@@ -20,36 +20,36 @@ struct s_blam_zlib_memory;
 struct z_stream_s;
 class c_http_client;
 class c_online_files_active_transfer_tracker;
-struct s_font_cache_file;
+struct s_font_loading_state;
 class c_synchronized_long;
 
 // delete_file_callback and async_delete_file:
 // a 256-byte path, directory flag at +0x100, completion pointer at +0x104.
 struct s_delete_file_task
 {
-    char path[256];
+    char file_name[256];
     bool is_directory;
-    c_synchronized_long *success_out;
+    c_synchronized_long *success;
 };
 
 struct s_font_loading_task
 {
-    s_font_cache_file *file;
+    s_font_loading_state *loading_state;
 };
 
 struct s_work_item_transfer_task {
-    s_file_reference *file_reference;
+    s_file_reference *queued_file;
     s_file_reference *source_file;
     s_file_reference *destination_file;
-    char flag_c;
-    char flag_d;
-    long first;
-    long second;
-    long *succeeded;
+    char source_file_open;
+    char destination_file_open;
+    long controller_index;
+    long content_item_index;
+    long *success;
     long *cancelled;
-    bool *error_forced;
-    char *area;
-    void get_base_filename(c_static_string<17> *filename);
+    bool *failure_was_fatal;
+    char *transfer_tracker;
+    void get_base_filename(c_static_string<17> *base_filename);
 };
 
 struct s_online_file_enumerate_task {
@@ -220,7 +220,7 @@ typedef char s_async_task_size[(sizeof(void *) != 4 || ((sizeof(s_async_task) ==
 #if defined(_XBOX)
 typedef char s_delete_file_task_size[(sizeof(void *) != 4 || ((sizeof(s_delete_file_task) == 0x108) )) ? 1 : -1];
 typedef char s_delete_file_task_directory_offset[(offsetof(s_delete_file_task, is_directory) == 0x100) ? 1 : -1];
-typedef char s_delete_file_task_success_offset[(sizeof(void *) != 4 || ((offsetof(s_delete_file_task, success_out) == 0x104) )) ? 1 : -1];
+typedef char s_delete_file_task_success_offset[(sizeof(void *) != 4 || ((offsetof(s_delete_file_task, success) == 0x104) )) ? 1 : -1];
 typedef char s_async_callback_task_size[(sizeof(void *) != 4 || ((sizeof(s_async_callback_task) == 8) )) ? 1 : -1];
 typedef char s_async_callback_task_handle_offset[(offsetof(s_async_callback_task, handle) == 0) ? 1 : -1];
 typedef char s_async_callback_task_file_size_out_offset[(sizeof(void *) != 4 || ((offsetof(s_async_callback_task, file_size_out) == 4) )) ? 1 : -1];
@@ -231,41 +231,40 @@ typedef char s_async_callback_task_file_size_out_offset[(sizeof(void *) != 4 || 
 
 class c_async_double_buffer;
 
-extern "C" void async_double_buffer_flush(c_async_double_buffer *buffer);
 
 struct s_async_task;
 
-extern "C" int write_buffer_to_file_callback(s_async_task *task_base);
+extern "C" int write_buffer_to_file_callback(s_async_task *in_task);
 
 class c_synchronized_long;
 extern "C" long async_read_entire_file(const char *path, void *buffer, unsigned long buffer_size,
     volatile unsigned long *file_size_out, e_async_category category, e_async_priority priority,
-    c_synchronized_long *completion, c_synchronized_long *done);
-extern "C" e_async_completion async_close_file_callback(s_async_task *task);
-extern "C" e_async_completion async_close_file_no_flush_callback(s_async_task *task);
-extern "C" e_async_completion get_file_size_callback(s_async_task *task);
-extern "C" e_async_completion async_flush_file_callback(s_async_task *task);
-extern "C" e_async_completion async_copy_file_callback(s_async_task *task);
-e_async_completion async_read_position_callback(s_async_task *task);
-extern "C" e_async_completion async_read_overlapped_callback(s_async_task *task);
-e_async_completion async_write_position_callback(s_async_task *task);
-e_async_completion set_file_size_callback(s_async_task *task);
+    c_synchronized_long *success, c_synchronized_long *done);
+extern "C" e_async_completion close_file_callback(s_async_task *in_task);
+extern "C" e_async_completion close_file_no_stfs_flush_callback(s_async_task *in_task);
+extern "C" e_async_completion get_file_size_callback(s_async_task *in_task);
+extern "C" e_async_completion async_flush_file_callback(s_async_task *in_task);
+extern "C" e_async_completion async_copy_file_callback(s_async_task *in_task);
+e_async_completion async_read_position_callback(s_async_task *in_task);
+extern "C" e_async_completion async_read_position_overlapped_callback(s_async_task *in_task);
+e_async_completion async_write_position_callback(s_async_task *in_task);
+e_async_completion set_file_size_callback(s_async_task *in_task);
 extern "C" long async_read_position(void *handle, void *buffer, long size, unsigned long offset, long category, long priority,
     c_synchronized_long *bytes_read, c_synchronized_long *done);
-e_async_completion async_create_file_callback(s_async_task *task);
-e_async_completion async_simple_callback_task_callback(s_async_task *task);
+e_async_completion async_create_file_callback(s_async_task *in_task);
+e_async_completion async_simple_callback_task_callback(s_async_task *in_task);
 long async_get_file_size(s_file_handle file_handle, volatile unsigned long *file_size_out, e_async_category category, e_async_priority priority,
     c_synchronized_long *done);
 long async_set_file_size(s_file_handle file_handle, long size, e_async_category category, e_async_priority priority,
     c_synchronized_long *success_out, c_synchronized_long *done);
-e_async_completion delete_file_callback(s_async_task *task);
+e_async_completion delete_file_callback(s_async_task *in_task);
 
-static __forceinline long async_close_file(s_file_handle handle, long category, long priority, c_synchronized_long *done)
+static __forceinline long async_close_file(s_file_handle file, long category, long priority, c_synchronized_long *done)
 {
     s_async_task task;
     memset(&task, 0, sizeof(task));
-    task.flush_file.handle = handle.handle;
-    return async_task_add_ex((e_async_priority)priority, &task, (e_async_category)category, async_close_file_callback,
+    task.flush_file.handle = file.handle;
+    return async_task_add_ex((e_async_priority)priority, &task, (e_async_category)category, close_file_callback,
         done, true);
 }
 

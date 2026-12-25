@@ -7,17 +7,17 @@
 
 class c_director;
 
-extern "C" void director_update_scoreboard_screen(c_director *director);
+extern "C" void director_player_switch_gui_create_or_update(c_director *director);
 void player_set_desired_respawn_player(long player_index, long target_index);
 
 enum e_director_perspective;
 enum e_seat_state;
 
 e_director_perspective director_game_desired_perspective(long unit_index, e_seat_state *seat_state);
-extern "C" unsigned char director_update_watched_player(c_director *director);
+extern "C" unsigned char director_player_switch_update(c_director *director);
 
 class c_gui_screen_widget;
 
-extern "C" c_gui_screen_widget *director_get_scoreboard_screen(e_window_index window_index);
+extern "C" c_gui_screen_widget *try_and_get_camera_list_screen_for_window(e_window_index window_index);
 
 #endif // CAMERA_GAME_DIRECTOR_H

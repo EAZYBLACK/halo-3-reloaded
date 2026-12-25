@@ -25,14 +25,14 @@ static __forceinline void sound_xaudio_xenon_source_assert(bool condition) { (vo
 
 static __forceinline unsigned long sound_xaudio_xenon_source_uses_xma2(s_sound_permutation_chunk *chunk)
 {
-    return (unsigned long)chunk->flags_and_sample_size >> 31;
+    return chunk->chunk_size_and_flags.m_designator >> 31;
 }
 
 __forceinline void c_platform_source_datum::release_sound_data()
 {
     while (packet_count > 0)
     {
-        sound_cache_sound_release(packets[packet_count - 1]);
+        sound_cache_sound_finished(packets[packet_count - 1]);
         --packet_count;
     }
 }
@@ -84,7 +84,7 @@ void c_platform_source_datum::dequeue_sound(s_sound_permutation_chunk *finished_
 {
     --current_packet;
     --packet_count;
-    sound_cache_sound_release(finished_sound);
+    sound_cache_sound_finished(finished_sound);
     memmove(packets, packets + 1, packet_count * sizeof(packets[0]));
     memset(packets + packet_count, 0, (2 - packet_count) * sizeof(packets[0]));
     switch (packet_count)
@@ -213,7 +213,7 @@ void c_platform_source_datum::fake_finish_packets_due_to_stop()
     {
         while (packet_count > current_packet)
         {
-            sound_cache_sound_release(packets[packet_count - 1]);
+            sound_cache_sound_finished(packets[packet_count - 1]);
             --packet_count;
         }
     }

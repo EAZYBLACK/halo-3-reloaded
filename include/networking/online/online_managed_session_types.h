@@ -21,24 +21,24 @@ typedef c_flags_no_init<e_online_managed_session_operation_flags, unsigned short
 struct s_online_managed_session
 {
     long session_class;
-    long platform;
+    long secure_key_platform;
     union { unsigned long flags; c_online_managed_session_flags managed_flags; };
     union { unsigned short primary_flags; unsigned short current_operations; c_online_managed_session_operation_flags current_operation_bits; };
     union { unsigned short secondary_flags; unsigned short pending_operations; c_online_managed_session_operation_flags pending_operation_bits; };
     c_managed_session_overlapped_task task;
-    unsigned long modification_time;
-    bool create_failed_online_disabled;
-    bool create_failed_network_unavailable;
-    bool create_failed_session_id_in_use;
+    unsigned long time_of_last_failure;
+    bool not_connected_to_live;
+    bool has_no_valid_address;
+    bool has_conflicting_session_id;
     s_online_session desired;
     s_online_session pending;
     s_online_session actual;
-    unsigned __int64 queued_player_xuids[16];
-    bool queued_player_filter[16];
-    bool queued_player_private_slots[16];
-    long queued_player_count;
-    bool host_migration_requires_new_key;
-    bool previous_host;
+    unsigned __int64 session_player_operation_xuids[16];
+    bool session_player_operation_online_enabled[16];
+    bool session_player_operation_as_privates[16];
+    long session_player_operation_count;
+    bool we_are_the_new_host;
+    bool we_were_the_host;
     s_transport_session_description previous_description;
     s_online_context creation_contexts[4];
     long creation_context_count;

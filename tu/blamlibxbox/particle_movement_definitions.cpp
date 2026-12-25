@@ -37,24 +37,24 @@ struct s_particle_system_state;
 
 // @address 0x15abd0 ?update_particles@c_particle_movement_definition@@QBAXPBVc_particle_system@@PBVc_particle_location@@JM@Z
 void c_particle_movement_definition::update_particles(
-    class c_particle_system const *system, class c_particle_location const *location, long particle_count, float dt) const
+    class c_particle_system const *system, class c_particle_location const *location, long particle_list_head, float delta_time) const
 {
     for (long controller_index = 0; controller_index < this->m_controllers.count; controller_index++)
     {
         const c_particle_controller *controller = this->get_controller_by_index(controller_index);
-        controller->update_particles(system, location, particle_count, dt, this->m_flags);
+        controller->update_particles(system, location, particle_list_head, delta_time, this->m_flags);
     }
 }
 
-const c_editable_property<c_particle_state_list> *c_particle_movement_definition::get_property_by_index(long type, long index) const
+const c_editable_property<c_particle_state_list> *c_particle_movement_definition::get_property_by_index(long controller_type, long parameter_index) const
 {
     // match: 0x160da8: all callers pass type 0; without this the controller-type loop compares cmpw r8,r4 instead of cmplwi r8,0
-    __assume(type == 0);
+    __assume(controller_type == 0);
     const c_editable_property<c_particle_state_list> *property = 0;
-    const c_particle_controller *controller = get_controller_by_type(type);
+    const c_particle_controller *controller = get_controller_by_type(controller_type);
     if (controller)
     {
-        const c_particle_controller_parameter *parameter = &controller->get_parameter_by_index(index);
+        const c_particle_controller_parameter *parameter = &controller->get_parameter_by_index(parameter_index);
         if (parameter)
             property = &parameter->get_property();
     }
@@ -67,9 +67,9 @@ void c_particle_collision_event::initialize(
     real_vector3d forward = *direction;
     normalize3d_with_default(&forward, global_down3d);
     m_material_type = material_type;
-    m_position = *position;
-    m_forward = forward;
-    m_normal = *normal;
+    m_collision_point = *position;
+    m_collision_forward = forward;
+    m_collision_normal = *normal;
 }
 
 
@@ -118,25 +118,25 @@ static __forceinline void particle_movement_definitions_separation_direction(rea
 }
 // @address 0x329b68 ?accumulate_separation_force@@YAXPBVc_particle@@0MMPATreal_vector3d@@@Z
 void accumulate_separation_force(
-    const c_particle *particle, const c_particle *neighbor, float separation_distance, float separation_strength, real_vector3d *force)
+    const c_particle *particle, const c_particle *neighbor, float separation_distance, float separation_weight, real_vector3d *force)
 {
-    if (fabsf(separation_strength) >= 0.0001f)
+    if (fabsf(separation_weight) >= 0.0001f)
     {
         float ratio = particle_movement_definitions_ratio(separation_distance, &neighbor->m_position, &particle->m_position);
         real_vector3d direction;
         vector_from_points3d(&particle->m_position, &neighbor->m_position, &direction);
         normalize3d(&direction);
-        particle_movement_definitions_separation_direction(&direction, ratio, separation_strength);
+        particle_movement_definitions_separation_direction(&direction, ratio, separation_weight);
         particle_movement_definitions_add_vectors3d(force, &direction, force);
     }
 }
 
 // @address 0x15acc8 ?update_particles_physics@c_particle_controller@@ABAXPBVc_particle_system@@PBVc_particle_location@@JM@Z
 void c_particle_controller::update_particles_physics(
-    const c_particle_system *system, const c_particle_location *location, long first_particle_index, float dt) const
+    const c_particle_system *system, const c_particle_location *location, long particle_list_head, float delta_time) const
 {
     const c_particle_controller_parameter *parameter_list = (const c_particle_controller_parameter *)m_parameters.address;
-    long particle_index = first_particle_index;
+    long particle_index = particle_list_head;
     c_particle_state_list state_list;
     float parameters[3] = {0.0f, 0.0f, 0.0f};
     unsigned long constant_parameters = m_runtime_data[0];
@@ -150,20 +150,20 @@ void c_particle_controller::update_particles_physics(
     }
     while (particle_index != -1) {
         c_particle *particle = &((c_particle *)g_particle_data->data)[(unsigned short)particle_index];
-        particle_index = particle->m_next_index;
+        particle_index = particle->m_next_particle;
         if (particle->get_run_physics()) {
             state_list.set_particle(particle);
             for (unsigned long parameter_index = 0; parameter_index < 3; ++parameter_index) {
                 if (!((unsigned long)m_runtime_data[0] & (1 << parameter_index)))
                     parameters[parameter_index] = parameter_list[parameter_index].get_property().evaluate(&state_list);
             }
-            float drag = parameters[1] * dt;
-            float rotational_drag = parameters[2] * dt;
+            float drag = parameters[1] * delta_time;
+            float rotational_drag = parameters[2] * delta_time;
             drag = MIN(MAX(drag, 0.0f), 1.0f);
             rotational_drag = MIN(MAX(rotational_drag, 0.0f), 1.0f);
-            particle->m_velocity.k -= g_physics_constants->gravity * parameters[0] * dt;
+            particle->m_velocity.k -= g_physics_constants->gravity * parameters[0] * delta_time;
             scale_vector3d(&particle->m_velocity, 1.0f - drag, &particle->m_velocity);
-            particle->m_rotational_velocity *= 1.0f - rotational_drag;
+            particle->m_angular_velocity *= 1.0f - rotational_drag;
         }
     }
 }
@@ -202,7 +202,7 @@ static __forceinline const c_particle *particle_movement_definitions_find_neares
     particle_movement_definitions_normalize3d(&direction);
     while (particle_index != -1) {
         const c_particle *other = particle_movement_definitions_get_particle(particle_index);
-        particle_index = other->m_next_index;
+        particle_index = other->m_next_particle;
         if (other != particle) {
             real_vector3d displacement;
             vector_from_points3d(&other->m_position, &particle->m_position, &displacement);
@@ -247,21 +247,21 @@ static __forceinline void particle_movement_definitions_accumulate_cohesion_forc
 
 // @address 0x329dc8 ?update_particles_flocking@c_particle_controller@@ABAXPBVc_particle_system@@PBVc_particle_location@@JM@Z
 void c_particle_controller::update_particles_flocking(
-    const c_particle_system *system, const c_particle_location *location, long first_particle_index, float dt) const
+    const c_particle_system *system, const c_particle_location *location, long particle_list_head, float delta_time) const
 {
     const long separation_distance_parameter = 0;
     const long separation_strength_parameter = 1;
     const long cohesion_distance_parameter = 2;
     const long cohesion_strength_parameter = 3;
     const c_particle_controller_parameter *parameter_list = (const c_particle_controller_parameter *)m_parameters.address;
-    long particle_index = first_particle_index;
+    long particle_index = particle_list_head;
     c_particle_state_list state_list;
     state_list.set_particle_system(system);
     while (particle_index != -1) {
         c_particle *particle = particle_movement_definitions_get_particle(particle_index);
         state_list.set_particle(particle);
-        particle_index = particle->m_next_index;
-        const c_particle *neighbor = particle_movement_definitions_find_nearest_particle(particle, first_particle_index, system);
+        particle_index = particle->m_next_particle;
+        const c_particle *neighbor = particle_movement_definitions_find_nearest_particle(particle, particle_list_head, system);
         const float minimum_speed = parameter_list[6].get_property().evaluate(&state_list);
         float maximum_speed = parameter_list[7].get_property().evaluate(&state_list);
         float maximum_acceleration = parameter_list[8].get_property().evaluate(&state_list);
@@ -276,7 +276,7 @@ void c_particle_controller::update_particles_flocking(
             parameter_list[cohesion_distance_parameter].get_property().evaluate(&state_list),
             parameter_list[cohesion_strength_parameter].get_property().evaluate(&state_list), &force);
         accumulate_avoidance_force(particle, parameter_list[5].get_property().evaluate(&state_list), &force);
-        scale_vector3d(&force, dt, &force);
+        scale_vector3d(&force, delta_time, &force);
         float magnitude = sqrtf(dot_product3d(&force, &force));
         if (magnitude > maximum_acceleration) {
             particle_movement_definitions_normalize3d(&force);
@@ -301,10 +301,10 @@ void c_particle_controller::update_particles_flocking(
 
 // @address 0x32a3a0 ?update_particles_wind@c_particle_controller@@ABAXPBVc_particle_system@@PBVc_particle_location@@JM@Z
 void c_particle_controller::update_particles_wind(
-    const c_particle_system *system, const c_particle_location *location, long first_particle_index, float dt) const
+    const c_particle_system *system, const c_particle_location *location, long particle_list_head, float delta_time) const
 {
     const c_particle_controller_parameter *parameter_list = (const c_particle_controller_parameter *)m_parameters.address;
-    long particle_index = first_particle_index;
+    long particle_index = particle_list_head;
     c_particle_state_list state_list;
     float parameters[3] = {0.0f, 0.0f, 0.0f};
     unsigned long constant_parameters = m_runtime_data[0];
@@ -318,17 +318,17 @@ void c_particle_controller::update_particles_wind(
     }
     while (particle_index != -1) {
         c_particle *particle = &((c_particle *)g_particle_data->data)[(unsigned short)particle_index];
-        particle_index = particle->m_next_index;
+        particle_index = particle->m_next_particle;
         if (particle->get_run_physics()) {
             state_list.set_particle(particle);
             for (unsigned long parameter_index = 0; parameter_index < 3; ++parameter_index) {
                 if (!((unsigned long)m_runtime_data[0] & (1 << parameter_index)))
                     parameters[parameter_index] = parameter_list[parameter_index].get_property().evaluate(&state_list);
             }
-            float wind = periodic_function_evaluate(10, (float)tls_game_time_globals()->time * tls_game_time_globals()->tick_length + dt * parameters[1]);
+            float wind = periodic_function_evaluate(10, (float)tls_game_time_globals()->time * tls_game_time_globals()->tick_length + delta_time * parameters[1]);
             wind -= 0.5f;
-            wind *= dt;
-            particle->m_rotational_velocity += wind * parameters[2];
+            wind *= delta_time;
+            particle->m_angular_velocity += wind * parameters[2];
             real_vector3d wind_direction;
             real_vector3d velocity_change;
             scale_vector3d(&wind_direction, wind * parameters[0], &velocity_change);
@@ -338,7 +338,7 @@ void c_particle_controller::update_particles_wind(
 }
 
 // @address 0x329cb8 ?accumulate_avoidance_force@@YAXPBVc_particle@@MPATreal_vector3d@@@Z
-void accumulate_avoidance_force(const c_particle *particle, float distance, real_vector3d *force)
+void accumulate_avoidance_force(const c_particle *particle, float avoidance_distance, real_vector3d *acceleration)
 {
     s_collision_test_flags flags;
     flags.collision_flags = 0x800;
@@ -348,12 +348,12 @@ void accumulate_avoidance_force(const c_particle *particle, float distance, real
     test_flags.collision_flags |= 9;
     collision_result collision;
     normalize3d(&direction);
-    scale_vector3d(&direction, distance, &direction);
+    scale_vector3d(&direction, avoidance_distance, &direction);
     if (collision_test_vector(test_flags, false, &particle->m_position, &direction, -1, -1, -1, &collision))
     {
-        force->i = force->i + collision.plane.n.i;
-        force->j = collision.plane.n.j + force->j;
-        force->k = collision.plane.n.k + force->k;
+        acceleration->i = acceleration->i + collision.plane.n.i;
+        acceleration->j = collision.plane.n.j + acceleration->j;
+        acceleration->k = collision.plane.n.k + acceleration->k;
     }
 }
 
@@ -364,11 +364,11 @@ static __forceinline bool particle_movement_test_bit(unsigned long flags, long b
 
 // @address 0x15af50 ?update_particles_collider@c_particle_controller@@ABAXPBVc_particle_system@@PBVc_particle_location@@JMK@Z
 void c_particle_controller::update_particles_collider(
-    const c_particle_system *system, const c_particle_location *location, long first_particle_index, float dt, unsigned long flags) const
+    const c_particle_system *system, const c_particle_location *location, long particle_list_head, float delta_time, unsigned long flags) const
 {
     const c_particle_controller_parameter *parameter_list = (const c_particle_controller_parameter *)m_parameters.address;
     const c_particle_definition *definition = system->get_particle_definition();
-    long particle_index = first_particle_index;
+    long particle_index = particle_list_head;
     c_particle_state_list state_list;
     float parameters[2] = {0.0f, 0.0f};
     unsigned long constant_parameters = m_runtime_data[0];
@@ -383,7 +383,7 @@ void c_particle_controller::update_particles_collider(
     }
     while (particle_index != -1) {
         c_particle *particle = &((c_particle *)g_particle_data->data)[(unsigned short)particle_index];
-        particle_index = particle->m_next_index;
+        particle_index = particle->m_next_particle;
         if (particle->get_run_physics()) {
             if (!(particle->m_flags & 7)) {
                 s_collision_test_flags collision_test_flags;
@@ -403,9 +403,9 @@ void c_particle_controller::update_particles_collider(
                     particle_movement_test_bit(test_flags.collision_flags, 3) || particle_movement_test_bit(test_flags.object_flags, 0))
                 {
                     collision_result collision;
-                    delta.i = dt * particle->m_velocity.i;
-                    delta.j = dt * particle->m_velocity.j;
-                    delta.k = dt * particle->m_velocity.k;
+                    delta.i = delta_time * particle->m_velocity.i;
+                    delta.j = delta_time * particle->m_velocity.j;
+                    delta.k = delta_time * particle->m_velocity.k;
                     if (collision_test_vector(test_flags, false, &particle->m_position, &delta, -1, -1, -1, &collision)) {
                         if (collision.fraction < 1.0f) {
                             state_list.set_particle(particle);
@@ -422,14 +422,14 @@ void c_particle_controller::update_particles_collider(
                             particle->m_position.x = collision.point.x + collision.plane.n.i * 0.005f;
                             particle->m_position.y = collision.point.y + collision.plane.n.j * 0.005f;
                             particle->m_position.z = collision.point.z + collision.plane.n.k * 0.005f;
-                            collision_event.initialize(&particle->m_position, &particle->m_velocity, &collision.plane.n, collision.global_material);
+                            collision_event.initialize(&particle->m_position, &particle->m_velocity, &collision.plane.n, collision.global_material_type);
                             particle->m_velocity.i = perpendicular.i * elasticity - parallel.i * friction;
                             particle->m_velocity.j = perpendicular.j * elasticity - parallel.j * friction;
                             particle->m_velocity.k = perpendicular.k * elasticity - parallel.k * friction;
-                            particle->m_rotational_velocity *= elasticity;
+                            particle->m_angular_velocity *= elasticity;
                             if (!TEST_BIT(particle->m_flags, 4)) {
-                                if (system->get_particle_system_definition()->get_camera_mode() != 1 && definition->get_has_collision_effect())
-                                    particle_handle_collision_event(particle, 1, -1, &collision_event, &state_list);
+                                if (system->get_particle_system_definition()->get_camera_mode() != 1 && definition->get_particle_has_collision_attachment())
+                                    particle_play_attachments(particle, 1, -1, &collision_event, &state_list);
                                 particle->m_flags |= FLAG(4);
                             }
                             SET_BIT(particle->m_flags, 7, collision.plane.n.k > 0.8f);

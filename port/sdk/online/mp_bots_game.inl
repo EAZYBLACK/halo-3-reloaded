@@ -206,13 +206,13 @@ static void world_unit_motion(long unit_index, real_point3d *pos, real_vector3d 
     if (!o)
         return;
     object_get_origin(unit_index, pos);
-    *vel = o->linear_velocity;
+    *vel = o->translational_velocity;
     if (o->parent_object_index != NONE) {
         long root = object_get_ultimate_parent(unit_index);
         const object_datum *ro = (root != NONE && root != unit_index)
             ? (const object_datum *)object_try_and_get_unsafe_and_verify_type(root, 0xFFFFFFFFul) : 0;
         if (ro)
-            *vel = ro->linear_velocity;
+            *vel = ro->translational_velocity;
     }
 }
 
@@ -259,7 +259,7 @@ static void game_world_tick(long now_tick)
             const s_statborg_team &t = stats->teams[o.team];
             g_world_live.side_score[s] = t.round_locked ? (long)t.total : (long)t.total + (long)t.pending;
         } else if (!game_engine_has_teams()) {
-            g_world_live.side_score[s] = game_engine_get_player_score(o.handle, true);
+            g_world_live.side_score[s] = game_engine_get_player_score_for_display(o.handle, true);
         }
     }
     for (int s = 0; s < WORLD_SIDES; s++) {
@@ -288,7 +288,7 @@ static void game_world_tick(long now_tick)
     memset(g_world_live.hill_count, 0, sizeof(g_world_live.hill_count));
     int holder = -1;
     if (ge->game_engine_index == _game_engine_king) {
-        const c_area *hill = obj_selected_area(ge->king().areas);
+        const c_area *hill = obj_selected_area(ge->king().the_hills);
         if (hill) {
             g_world_live.hill = true;
             hill->get_center(&g_world_live.hill_pos);
@@ -322,23 +322,23 @@ static void game_world_tick(long now_tick)
         s_world_item &it = g_world_live.items[g_world_live.item_count];
         memset(&it, 0, sizeof(it));
         it.weapon = tr.weapon_index;
-        it.id = (int)tr.id;
+        it.id = (int)tr.multiplayer_weapon_identifier;
         it.carrier = -1;
         it.carrier_side = -1;
         it.on_object = NONE;
         if (!obj_tracker_pos(tr, &it.pos))
             continue;
-        if (tr.carrier_player_index != NONE) {
+        if (tr.owner_player_index != NONE) {
             it.state = 2;
-            it.carrier = (int)(tr.carrier_player_index & 0xFFFF);
+            it.carrier = (int)(tr.owner_player_index & 0xFFFF);
             if (it.carrier >= 0 && it.carrier < 16)
                 it.carrier_side = g_obj_players[it.carrier].side;
-            if (tr.carrier_unit_index != NONE)
-                world_unit_motion(tr.carrier_unit_index, &it.pos, &it.vel);
+            if (tr.owner_unit_index != NONE)
+                world_unit_motion(tr.owner_unit_index, &it.pos, &it.vel);
         } else {
             // At home (a flag on its stand, a bomb or ball where it started) or dropped: the game's own flags say
             // which for a flag; anything else counts as dropped once it has been carried.
-            bool away = (ge->game_engine_index == _game_engine_ctf && it.id >= 0 && it.id < 9 && (ge->flag_state[it.id] & 1) != 0);
+            bool away = (ge->game_engine_index == _game_engine_ctf && it.id >= 0 && it.id < 9 && (ge->ctf.flag_weapon_flags[it.id] & 1) != 0);
             it.state = away ? 1 : 0;
             // What it rests on.
             real_point3d from = { it.pos.x, it.pos.y, it.pos.z + 0.3f };
@@ -354,7 +354,7 @@ static void game_world_tick(long now_tick)
             }
         }
         if (ge->game_engine_index == _game_engine_assault && it.id >= 0 && it.id <= 8)
-            it.armed = (ge->bomb_weapon_flags[it.id] & 4) != 0;
+            it.armed = (ge->assault.bomb_flags[it.id] & 4) != 0;
         g_world_live.item_count++;
     }
 }

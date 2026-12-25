@@ -39,23 +39,23 @@ struct s_object_material_definition { ref model; } definition;
 struct s_model_definition { long physics_model_index; } model;
 struct s_physics_model_definition {} physics;
 struct s_physics_model_instance {
-    long object_index,component_index,model_index,physics_model_index;
-    real_matrix4x3 world_matrix;
+    long object_index,havok_component_index,model_definition_index,physics_model_definition_index;
+    real_matrix4x3 object_matrix;
     s_model_definition *model;
     s_physics_model_definition *physics_model;
-    char *regions;
-    real_matrix4x3 *node_matrices;
+    char *region_permutation_indices;
+    real_matrix4x3 *matrices;
 };
 object_datum *object_get(long) { return &obj; }
 void object_get_world_matrix(long,real_matrix4x3 *out) { out->data[0]=42; }
 struct s_render_geometry { struct { long count; } meshes; };
 struct structure_bsp { long import_info_checksum; s_render_geometry render_geometry; } bsp;
 struct scenario_structure_bsp_reference { ref structure_bsp; } link_bsp;
-struct scenario { struct { void *address; } structure_bsps; ref lightmap; } scene;
+struct scenario { struct { void *address; } structure_bsp_references; ref new_lightmaps; } scene;
 struct s_scenario_lightmap_bsp_data {
-    long structure_checksum;
-    s_render_geometry render_geometry;
-    ref coefficients_bitmap,dominant_light_bitmap;
+    long structure_bsp_import_checksum;
+    s_render_geometry imported_geometry;
+    ref lightprobe_textures_bitmap_group_reference,dominant_light_intensity_bitmap_group_reference;
 } lightmap;
 bool loaded;
 s_scenario_lightmap_bsp_data *scenario_lightmap_find_bsp(long, long) { return loaded ? &lightmap : nullptr; }
@@ -74,9 +74,9 @@ template<class T> struct entries {
     short count() const { return used; }
     const T &operator[](long index) const { assert(index>=0 && index<used); return data[index]; }
 };
-struct s_text_value_pair { long value; };
-struct s_object_property_definition { long name; entries<s_text_value_pair> values; };
-struct s_object_properties_tag_block_definition { entries<s_object_property_definition> properties; } props;
+struct s_text_value_pair { long integer_value; };
+struct s_object_property_definition { long property_name; entries<s_text_value_pair> allowed_values; };
+struct s_object_properties_tag_block_definition { entries<s_object_property_definition> property_values; } props;
 auto get_sandbox_object_property_values() { return &props; }
 struct weapon_first_person_interface_definition {};
 struct interfaces { long count; weapon_first_person_interface_definition items[2]; };
@@ -134,27 +134,27 @@ int main() {
     obj.nodes={sizeof(real_matrix4x3),offsetof(object_datum,matrix)};
     obj.flags=1<<11;
     assert(physics_model_instance_new(&instance,1));
-    assert(instance.regions==obj.region_data+16 && instance.node_matrices==&obj.matrix);
-    assert(instance.world_matrix.data[0]==42 && instance.physics_model==&physics);
+    assert(instance.region_permutation_indices==obj.region_data+16 && instance.matrices==&obj.matrix);
+    assert(instance.object_matrix.data[0]==42 && instance.physics_model==&physics);
     obj.flags=0;
-    assert(physics_model_instance_new(&instance,1) && instance.regions==obj.region_data+24);
+    assert(physics_model_instance_new(&instance,1) && instance.region_permutation_indices==obj.region_data+24);
 
-    scene.structure_bsps.address=&link_bsp;
-    auto baked=[] { return scenario_structure_bsp_get_render_geometry(0,0)==&lightmap.render_geometry; };
+    scene.structure_bsp_references.address=&link_bsp;
+    auto baked=[] { return scenario_structure_bsp_get_render_geometry(0,0)==&lightmap.imported_geometry; };
     assert(!baked());
     loaded=true;
     assert(baked());
-    for (long *field : {&scene.lightmap.index,&lightmap.coefficients_bitmap.index,
-                        &lightmap.dominant_light_bitmap.index,&lightmap.structure_checksum,
-                        &lightmap.render_geometry.meshes.count}) {
+    for (long *field : {&scene.new_lightmaps.index,&lightmap.lightprobe_textures_bitmap_group_reference.index,
+                        &lightmap.dominant_light_intensity_bitmap_group_reference.index,&lightmap.structure_bsp_import_checksum,
+                        &lightmap.imported_geometry.meshes.count}) {
         *field=-1;
         assert(!baked() && scenario_structure_bsp_get_render_geometry(0,0)==&bsp.render_geometry);
         *field=0;
     }
-    props.properties.used=1;
-    auto &v=props.properties.data[0].values;
+    props.property_values.used=1;
+    auto &v=props.property_values.data[0].allowed_values;
     v.used=3;
-    v.data[0].value=2; v.data[1].value=7; v.data[2].value=5;
+    v.data[0].integer_value=2; v.data[1].integer_value=7; v.data[2].integer_value=5;
     assert(map_variant_value_pair_get_value_index(0,7L)==1);
     assert(map_variant_value_pair_get_value_index(0,6L)==2);
     assert(map_variant_value_pair_get_value_index(0,1L)==-1);

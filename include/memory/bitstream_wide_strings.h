@@ -15,11 +15,11 @@ static __forceinline unsigned long bitstream_wide_strings_ustrnlen(const unsigne
 }
 
 // c_bitstream::write_string_wchar writes 16-bit characters; its length scanner lives beside it in this header.
-__forceinline void c_bitstream::write_string_wchar(const char *name, const unsigned short *string, long maximum_length)
+__forceinline void c_bitstream::write_string_wchar(const char *debug_string, const unsigned short *string, long max_string_size)
 {
-    unsigned long length = bitstream_wide_strings_ustrnlen(string, maximum_length);
-    m_encoded_value_bits += ((length ? maximum_length - 1 : 0) + 1) * 16;
-    for (long index = 0; index < maximum_length; index++)
+    unsigned long length = bitstream_wide_strings_ustrnlen(string, max_string_size);
+    m_potential_bit_position += ((length ? max_string_size - 1 : 0) + 1) * 16;
+    for (long index = 0; index < max_string_size; index++)
     {
         unsigned short character = string[index];
         write_value_internal((unsigned long)character, 16);

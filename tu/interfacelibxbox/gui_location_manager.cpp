@@ -48,7 +48,7 @@ class c_message;
 e_gui_location c_gui_location_manager::get_current_ui_location()
 {
     e_gui_location location = _gui_location_none;
-    if (game_in_progress() && !game_is_ui_shell()) {
+    if (game_in_progress_inline() && !game_is_ui_shell()) {
         location = _gui_location_in_game;
     } else {
         c_gui_screen_widget *screen = get_location_screen();
@@ -89,24 +89,24 @@ long c_gui_location_manager::get_pregame_lobby_name(e_gui_game_mode game_mode)
 
 
 
-void c_gui_location_manager::change_location(long screen_name)
+void c_gui_location_manager::change_location(long new_location_name)
 {
     bool can_change_location = false;
-    if (m_change_location_timer >= 30)
+    if (m_location_change_throttle_count >= 30)
         can_change_location = true;
     if (can_change_location)
     {
         long transition_type = 1;
         c_gui_screen_widget *location_screen = get_location_screen();
-        m_change_location_timer = 0;
+        m_location_change_throttle_count = 0;
         if (location_screen)
         {
-            if (screen_name == _string_id_matchmaking_searching)
+            if (new_location_name == _string_id_matchmaking_searching)
             {
                 if (location_screen->get_name() == _string_id_pregame_lobby_matchmaking)
                     transition_type = 5;
             }
-            else if (screen_name == _string_id_pregame_lobby_matchmaking)
+            else if (new_location_name == _string_id_pregame_lobby_matchmaking)
             {
                 if (location_screen->get_name() == _string_id_matchmaking_searching)
                     transition_type = 5;
@@ -114,7 +114,7 @@ void c_gui_location_manager::change_location(long screen_name)
             location_screen->transition_out_with_transition_type(0, (e_screen_transition_type)transition_type);
         }
         c_window_manager *window_manager = &g_window_manager;
-        if (screen_name == _string_id_matchmaking_searching)
+        if (new_location_name == _string_id_matchmaking_searching)
         {
             c_gui_screen_widget *excluded_screens[7];
             excluded_screens[0] = window_manager->get_screen_by_name(_console_window, _string_id_carnage_report);
@@ -137,10 +137,10 @@ void c_gui_location_manager::change_location(long screen_name)
             excluded_screens[5] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_ingame_split);
             window_manager->close_all_screens(excluded_screens, 6);
         }
-        if (screen_name != -1)
+        if (new_location_name != -1)
         {
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
-            c_load_screen_message *message = new (memory) c_load_screen_message(screen_name, k_any_controller, _console_window, _string_id_bottom_most);
+            c_load_screen_message *message = new (memory) c_load_screen_message(new_location_name, k_any_controller, _console_window, _string_id_bottom_most);
             if (message)
             {
                 ::user_interface_messaging_post(message);
@@ -160,13 +160,13 @@ bool input_abstraction_input_frame_advanced();
 // @address 0x9bfb0 ?update@c_gui_location_manager@@QAAXXZ
 void c_gui_location_manager::update()
 {
-    if (!m_initialized)
+    if (!m_running)
         return;
     long network_location = user_interface_networking_get_current_location();
-    unsigned long time = g_user_interface_globals.milliseconds.peek();
-    if (m_last_update_time != time)
+    unsigned long time = g_user_interface_globals.m_current_milliseconds.peek();
+    if (m_location_change_throttle_time != time)
     {
-        long timer = m_change_location_timer;
+        long timer = m_location_change_throttle_count;
 #if !defined(_XBOX) || defined(__clang__)
         // tmp/probe (GAME-CHANGES "High-Hz UI location changes"): change_location waits 30 of the console's 60 Hz
         // frames (500 ms, 15 game ticks) between two location screens. Counted per pass, at 240 Hz it waited 125 ms
@@ -176,29 +176,29 @@ void c_gui_location_manager::update()
 #else
         if (timer < 30)
 #endif
-            m_change_location_timer = timer + 1;
+            m_location_change_throttle_count = timer + 1;
     }
-    m_last_update_time = time;
+    m_location_change_throttle_time = time;
     if (network_location == -1)
         return;
 #if defined(__clang__)
     // The port places each global on its own, so the networking globals are not 0x120 below the progress.
-    if (g_user_interface_networking_globals.start_pending)
+    if (user_interface_networking_globals.start_game_when_ready)
 #else
     // match: 0x9bfb0: start_pending is tested at -0x120 off the matchmaking-progress base the function keeps for the later
     // progress copy; naming the global loads a second base and moves the save range from r26 to r27.
-    if (((s_user_interface_networking_globals *)offset_pointer(&g_user_interface_matchmaking_progress, -0x120))->start_pending)
+    if (((s_user_interface_networking_globals *)offset_pointer(&g_user_interface_matchmaking_progress, -0x120))->start_game_when_ready)
 #endif
         return;
     long current_location = get_current_ui_location();
     c_gui_screen_widget *location_screen = get_location_screen();
-    if (m_squad_type == 0 || network_location != 0)
-        m_squad_type = (!user_interface_squad_exists()) + 1;
+    if (m_location_mode == 0 || network_location != 0)
+        m_location_mode = (!user_interface_squad_exists()) + 1;
     c_network_session *session[4];
     bool in_session = network_life_cycle_in_session(session);
     do
     {
-        if (simulation_starting_up() && tls_game_globals()->options.game_mode == 3 && network_location == 4)
+        if (game_in_progress() && tls_game_globals()->options.game_mode == 3 && network_location == 4)
         {
             bool map_load_pending = false;
             if (g_network_life_cycle_globals.initialized)
@@ -220,7 +220,7 @@ void c_gui_location_manager::update()
         if (current_location != network_location)
         {
             bool skip_change = false;
-            if (network_location == 0 && current_location == 4 && m_squad_type == 2)
+            if (network_location == 0 && current_location == 4 && m_location_mode == 2)
             {
                 skip_change = true;
             }
@@ -236,7 +236,7 @@ void c_gui_location_manager::update()
                 if (tls_game_globals()->options.game_mode != 3 && (current_location == 4 || network_location == 1))
                 {
                     main_menu_launch();
-                    m_main_menu_launch_pending = true;
+                    m_show_postgame_stats = true;
                 }
                 else
                 {
@@ -244,12 +244,12 @@ void c_gui_location_manager::update()
                     {
                         g_online_file_manager.stop();
                     }
-                    else if (g_online_file_manager.m_buffer != 0 && !g_online_file_manager.m_active)
+                    else if (g_online_file_manager.m_compression_scratch_buffer != 0 && !g_online_file_manager.m_running)
                     {
-                        g_online_file_manager.m_active = true;
-                        g_online_file_manager.m_refresh_queue = true;
-                        g_online_file_manager.m_active_transfer_tracker.m_status_dirty = true;
-                        ++g_online_file_manager.m_active_transfer_tracker.m_refresh_count;
+                        g_online_file_manager.m_running = true;
+                        g_online_file_manager.m_upload_directory_dirty = true;
+                        g_online_file_manager.m_active_transfer_tracker.m_need_refresh = true;
+                        ++g_online_file_manager.m_active_transfer_tracker.m_file_share_changed_dirty_token;
                     }
                     long screen_name = -1;
                     switch (network_location)

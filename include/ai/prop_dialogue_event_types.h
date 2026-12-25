@@ -1,7 +1,7 @@
 #ifndef AI_PROP_DIALOGUE_EVENT_TYPES_H
 #define AI_PROP_DIALOGUE_EVENT_TYPES_H
 
-enum e_prop_dialogue_event { prop_dialogue_event_none, prop_dialogue_event_1, prop_dialogue_event_2, prop_dialogue_event_3,
-                             prop_dialogue_event_4, prop_dialogue_event_5, prop_dialogue_event_6 };
+enum e_prop_dialogue_event { prop_dialogue_event_none, _prop_dialogue_event_postcombat, _prop_dialogue_event_heard, _prop_dialogue_event_lost_contact,
+                             _prop_dialogue_event_abandoned, _prop_dialogue_event_sighted, _prop_dialogue_event_died };
 
 #endif // AI_PROP_DIALOGUE_EVENT_TYPES_H

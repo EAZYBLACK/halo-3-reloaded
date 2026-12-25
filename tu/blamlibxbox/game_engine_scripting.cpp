@@ -13,19 +13,19 @@
 #include "memory/data_types.h"
 #include "objects/object_datum.h"
 // @address 0x2abf90 game_engine_respawn_override_timers
-extern "C" void game_engine_respawn_override_timers(short team) {
- if(game_simulation::game_is_authoritative() && team>=0 && team<8) {
+extern "C" void game_engine_respawn_override_timers(short team_index) {
+ if(game_simulation::game_is_authoritative() && team_index>=0 && team_index<8) {
   c_player_in_game_iterator iterator;
-  iterator.m_iterator.m_iterator.data=tls_player_data();
-  iterator.m_iterator.m_iterator.absolute_index=-1;
-  iterator.m_iterator.m_iterator.index=-1;
+  iterator.m_player_iterator.m_iterator.data=tls_player_data();
+  iterator.m_player_iterator.m_iterator.absolute_index=-1;
+  iterator.m_player_iterator.m_iterator.index=-1;
   while(iterator.next()) {
-   player_datum *player=iterator.m_iterator.m_datum;
-   if(player->configuration.host.team_index==team && player->respawn_timer>0) {
-    long absolute_index=iterator.m_iterator.m_iterator.index & 65535;
-    s_game_engine_player_waypoint *waypoint=&tls_game_engine_globals()->player_waypoints[absolute_index];
+   player_datum *player=iterator.m_player_iterator.m_datum;
+   if(player->configuration.host.team_index==team_index && player->respawn_timer>0) {
+    long absolute_index=iterator.m_player_iterator.m_iterator.index & 65535;
+    s_player_navpoint_data *waypoint=&tls_game_engine_globals()->player_navpoint_data[absolute_index];
     player->respawn_timer=0;
-    waypoint->active=false;
+    waypoint->last_living_location_valid=false;
     ::simulation_action_game_engine_player_update((short)absolute_index, 1);
    }
   }

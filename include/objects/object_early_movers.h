@@ -15,18 +15,18 @@ void object_early_movers_dispose_from_old_map(void);
 void object_early_movers_dispose(void);
 
 
-void __tls_set_g_object_early_movers_globals_allocator(void *address);
-long object_early_mover_local_space_index(long object_index);
-void object_in_early_mover_join(long source_index, long object_index);
+void __tls_set_g_object_early_movers_globals_allocator(void *new_address);
+long object_early_mover_local_space_index(long moving_object_index);
+void object_in_early_mover_join(long object_index, long joining_object_index);
 void object_in_early_mover_detach(long object_index);
 void object_in_early_mover_physics_update(long object_index);
-void object_in_early_mover_physics_move(long object_index, void (*move)(long));
+void object_in_early_mover_physics_move(long object_index, void (*localize_callback)(long));
 void object_early_mover_notify_local_objects(long early_mover_object_index);
-void object_early_mover_delete(long object_index);
-extern "C" void object_early_mover_update_state(long object_index, long early_mover_index);
-extern "C" void object_early_mover_move(long object_index, long early_mover_index);
+void object_early_mover_delete(long early_mover_object_index);
+extern "C" void object_early_mover_update(long early_mover_object_index, long early_mover_array_index);
+extern "C" void object_early_mover_move(long early_mover_object_index, long early_mover_array_index);
 extern "C" bool object_early_mover_is_owner(long object_index, bool check_definition);
-extern "C" bool object_early_mover_get_node_and_rigid_body_index(long index, long *node, long *rigid);
+extern "C" bool object_early_mover_get_node_and_rigid_body_index(long early_mover_object_index, long *early_mover_node_index, long *early_mover_rigid_body_index);
 
 union real_point3d;
 union real_vector3d;

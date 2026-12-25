@@ -10,9 +10,9 @@ struct scenario;
 class c_scenerio_sky_objects_helper
 {
 public:
-    static long create_sky_object(long sky_index);
+    static long create_sky_object(long scenario_sky_index);
     static const s_game_cluster_bit_vectors *calculate_sky_object_cluster_visibility(long object_index,
-        s_game_cluster_bit_vectors *cluster_visibility);
+        s_game_cluster_bit_vectors *cluster_bitvector);
 };
 
 void scenario_sky_objects_initialize(void);

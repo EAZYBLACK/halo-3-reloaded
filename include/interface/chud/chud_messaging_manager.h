@@ -11,24 +11,24 @@ enum { k_chud_message_medal_count = 4 };
 enum { k_chud_message_count = 5 };
 enum { k_chud_message_length = 96 };
 
-struct s_chud_text_entry
+struct s_state_message
 {
     wchar_t text[k_chud_message_length];
     long : 32;
-    long duration;
+    long active_ticks;
     unsigned char precached;
-    long start_time;
-    bool active;
-    float scale;
+    long precached_time;
+    bool valid;
+    float character_scale;
     float alpha;
-    float offset;
+    float flash;
 };
 
 struct c_chud_messaging_manager
 {
     s_chud_medal_message m_medals[k_chud_message_medal_count];
-    s_chud_message m_messages[k_chud_message_count];
-    s_chud_text_entry m_state_messages[4];
+    s_normal_message m_normal_messages[k_chud_message_count];
+    s_state_message m_state_messages[4];
 
     __forceinline long get_new_message_index()
     {
@@ -37,15 +37,15 @@ struct c_chud_messaging_manager
         long oldest_index = -1;
         for (long message_index = 0; message_index < k_chud_message_count; message_index++)
         {
-            s_chud_message *message = &m_messages[message_index];
-            if (!message->active)
+            s_normal_message *message = &m_normal_messages[message_index];
+            if (!message->valid)
             {
                 index = message_index;
                 break;
             }
-            else if (message->time < oldest_time)
+            else if (message->post_time < oldest_time)
             {
-                oldest_time = message->time;
+                oldest_time = message->post_time;
                 oldest_index = message_index;
             }
         }
@@ -56,8 +56,8 @@ struct c_chud_messaging_manager
         return index;
     }
 
-    void post(const wchar_t *text, e_chud_message_context context);
-    void post_medal(long list_index, long medal_value);
+    void post(const wchar_t *buffer, e_chud_message_context context);
+    void post_medal(long skin_index, long medal_value);
 private:
     void update_medals(long);
 public:
@@ -66,7 +66,7 @@ public:
     __forceinline void clear_medals()
     {
         for (long i = 0; i < 4; i++)
-            m_medals[i].active = false;
+            m_medals[i].valid = false;
     }
     __forceinline void reset()
     {
@@ -76,11 +76,14 @@ public:
     __forceinline void update(long user_index);
 private:
     void update_state_messages(long user_index);
+public:
+    void set_state_text_from_buffer(const wchar_t *text, long value, long unused, long index);
+private:
 
 };
 
-typedef char chud_text_entry_size[(sizeof(s_chud_text_entry) == 0xe0) ? 1 : -1];
-typedef char chud_text_entry_active_offset[(offsetof(s_chud_text_entry, active) == 0xd0) ? 1 : -1];
+typedef char chud_text_entry_size[(sizeof(s_state_message) == 0xe0) ? 1 : -1];
+typedef char chud_text_entry_valid_offset[(offsetof(s_state_message, valid) == 0xd0) ? 1 : -1];
 typedef char chud_manager_state_messages_offset[(offsetof(c_chud_messaging_manager, m_state_messages) == 0x518) ? 1 : -1];
 typedef char chud_messaging_manager_size[(sizeof(c_chud_messaging_manager) == 0x898) ? 1 : -1];
 

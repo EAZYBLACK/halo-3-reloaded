@@ -8,26 +8,26 @@
 // (game_allegiance_broken takes a game_allegiance *).
 struct game_allegiance
 {
-    short team;
-    short other_team;
-    short threshold;
-    short delay;
-    bool reverse;
-    bool forward;
-    bool broken;
-    bool changed;
-    short incidents;
-    short timer;
-    long time;
+    short team1_index;
+    short team2_index;
+    short incident_threshold;
+    short incident_decay_time;
+    bool team1_suspicious;
+    bool team2_suspicious;
+    bool currently_broken;
+    bool status_changed;
+    short current_incidents;
+    short current_incident_decay_time;
+    long last_incident_time;
 };
 
-// relation_bits and enemy_bits hold one bit per (team, other team) pair of the 16 teams.
+// One bit per (team, other team) pair of the 16 teams: whether they are allies, and whether they do not fight each other.
 struct s_game_allegiance_globals
 {
-    short count;
+    short allegiance_count;
     game_allegiance allegiances[16];
-    unsigned long relation_bits[8];
-    unsigned long enemy_bits[8];
+    unsigned long ally_bitvector[8];
+    unsigned long friendly_bitvector[8];
 };
 
 typedef char game_allegiance_size[(sizeof(game_allegiance) == 20) ? 1 : -1];

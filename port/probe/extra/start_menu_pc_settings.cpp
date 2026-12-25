@@ -114,7 +114,7 @@ public:
 
     void reload_assets() override
     {
-        m_core_definition.name = _start_menu_string_start_menu_settings_controls;
+        m_definition.widget_identifier = _start_menu_string_start_menu_settings_controls;
         c_gui_screen_widget::reload_assets();
         m_name = PORT_SETTINGS_PANE_ID + category;
     }
@@ -145,7 +145,7 @@ public:
         if (rows->get_current_item_count() > list->get_item_count(false))
             add_scroll_indicators();
         if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text_widget, _string_id_title)) {
-            title->definition.string_list = PORT_SETTINGS_TITLE_ID + category;
+            title->definition.value_identifier = PORT_SETTINGS_TITLE_ID + category;
             title->definition.core.flags |= 0x40; // uppercase, like the localized retail titles
         }
         // Keep the two-column skin, but read live text rather than localized string IDs.
@@ -153,7 +153,7 @@ public:
             for (auto *child = item->get_children(); child; child = child->get_next()) {
                 if (child->get_type() != _gui_text_widget) continue;
                 auto *text = (c_gui_text_widget *)child;
-                if (text->definition.string_list == _string_id_name || text->definition.string_list == k_value)
+                if (text->definition.value_identifier == _string_id_name || text->definition.value_identifier == k_value)
                     text->definition.core.flags = (text->definition.core.flags & ~0x100) | 0x80;
             }
         }
@@ -254,10 +254,10 @@ public:
         c_start_menu_pane_screen_widget::update(time);
         auto *group = m_current_display_group_widgets[_display_group_type_group];
         if (rows && group) {
-            auto *help = static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget));
+            auto *help = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget));
             if (help) {
-                help->definition.string_id = k_items;
-                help->definition.string_list = k_hint;
+                help->definition.value_override_list = k_items;
+                help->definition.value_identifier = k_hint;
                 help->definition.core.flags = (help->definition.core.flags & ~0x100) | 0x80;
                 // Keyboard & Mouse: the hint is one line over the keyboard map (controls_map.h), which takes its room
                 if (is_kbm() && help->get_visible())
@@ -289,8 +289,8 @@ public:
             for (auto *child = item->get_children(); child; child = child->get_next()) {
                 if (child->get_type() != _gui_text_widget || child->get_enabled()) continue;
                 auto *text = static_cast<c_gui_text_widget *>(child);
-                if (text->definition.string_list == _string_id_name) label = text;
-                if (text->definition.string_list == k_value) value = text;
+                if (text->definition.value_identifier == _string_id_name) label = text;
+                if (text->definition.value_identifier == k_value) value = text;
             }
             // The retail skin supplies a disabled tint only for the name column.
             if (label && value)
@@ -306,24 +306,24 @@ private:
         if (!groups) return;
         auto *group = static_cast<const s_group_widget_block *>((void *)groups->address);
         for (long i = 0; i < groups->count; ++i) {
-            const auto *definition = &group[i].definition;
-            if (!definition->list_widgets.count && group[i].group_widget_template.index != NONE)
-                definition = TAG_GET('grup', s_group_widget_definition, group[i].group_widget_template.index);
-            auto *blocks = static_cast<const s_list_widget_block *>((void *)definition->list_widgets.address);
-            for (long j = 0; j < definition->list_widgets.count; ++j) {
-                const auto *donor = &blocks[j].definition;
-                if (donor->previous.index == NONE && blocks[j].list_widget_template.index != NONE)
-                    donor = TAG_GET('lst3', s_list_widget_definition, blocks[j].list_widget_template.index);
-                if (donor->previous.index == NONE || donor->next.index == NONE) continue;
-                list->m_definition.more_items_preceeding_bitmap_index = donor->previous.index;
-                list->m_definition.more_items_following_bitmap_index = donor->next.index;
+            const auto *definition = &group[i].override_definition;
+            if (!definition->list_blocks.count && group[i].widget_template_reference.index != NONE)
+                definition = TAG_GET('grup', s_group_widget_definition, group[i].widget_template_reference.index);
+            auto *blocks = static_cast<const s_list_widget_block *>((void *)definition->list_blocks.address);
+            for (long j = 0; j < definition->list_blocks.count; ++j) {
+                const auto *donor = &blocks[j].override_definition;
+                if (donor->previous_indicator_bitmap_reference.index == NONE && blocks[j].widget_template_reference.index != NONE)
+                    donor = TAG_GET('lst3', s_list_widget_definition, blocks[j].widget_template_reference.index);
+                if (donor->previous_indicator_bitmap_reference.index == NONE || donor->next_indicator_bitmap_reference.index == NONE) continue;
+                list->m_definition.previous_indicator_bitmap_reference_index = donor->previous_indicator_bitmap_reference.index;
+                list->m_definition.next_indicator_bitmap_reference_index = donor->next_indicator_bitmap_reference.index;
                 list->create_and_add_additional_items_indicators_bitmaps();
                 for (auto *item = list->get_children(); item; item = item->get_next()) {
                     if (item->get_type() != _gui_list_item_widget) continue;
                     long index = static_cast<c_gui_list_item_widget *>(item)->get_list_item_index();
                     auto *indicator = index == 0 ? list->get_more_items_preceeding_indicator() :
                         index == list->get_item_count(false) - 1 ? list->get_more_items_following_indicator() : nullptr;
-                    auto *bar = gui_widget_find_child_by_name(item, _gui_bitmap_widget);
+                    auto *bar = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap_widget);
                     if (!bar || !indicator) continue;
                     auto *core = indicator->get_core_definition();
                     const auto &row = bar->get_core_definition()->authored_bounds;
@@ -333,9 +333,9 @@ private:
                     bounds.y0 = (row.y0 + row.y1 - height) * 0.5f;
                     bounds.x1 = bounds.x0 + width;
                     bounds.y1 = bounds.y0 + height;
-                    core->current_bounds = bounds;
-                    scale_and_position_rectangle_for_display_resolution(_gui_bitmap_widget, &core->current_bounds,
-                        static_cast<e_widget_anchoring>(core->unknown));
+                    core->runtime_bounds = bounds;
+                    scale_and_position_rectangle_for_display_resolution(_gui_bitmap_widget, &core->runtime_bounds,
+                        static_cast<e_widget_anchoring>(core->scaled_anchoring));
                 }
                 return;
             }
@@ -539,9 +539,9 @@ c_gui_screen_widget *controls_page()
         return nullptr;
     const long kbm = kbm_pane_name();
     for (int window = 0; window < 5; window++) {
-        const long count = g_window_manager.m_screen_count[window].peek();
+        const long count = g_window_manager.m_current_channel_count[window].peek();
         for (long i = count - 1; i >= 0 && i >= count - 3; i--) {
-            c_gui_screen_widget *screen = g_window_manager.m_screens[window][i];
+            c_gui_screen_widget *screen = g_window_manager.m_channels[window][i];
             if (!screen || screen->transitioning_out())
                 continue;
             if (screen->get_name() != k_controls_pane && screen->get_name() != kbm)
@@ -563,10 +563,10 @@ void switch_view(c_gui_screen_widget *pane, bool next)
         pane->transitioning_in() || pane->transitioning_out() || port_settings_listening(pane->get_screen_index()))
         return;
     const long target = pane->get_name() == k_controls_pane ? kbm_pane_name() : k_controls_pane;
-    menu->m_breadcrumbs.get_top()->screen = target;
+    menu->m_breadcrumbs.get_top()->screen_id = target;
     const auto *from = static_cast<c_start_menu_pane_screen_widget *>(pane);
-    menu->load_pane_direct(target, next ? _screen_transition_start_menu_next : _screen_transition_start_menu_previous,
-        -1, -1, from->m_translation, from->m_rotation);
+    menu->load_pane_direct(target, next ? _screen_transition_type_cycle_next : _screen_transition_type_cycle_previous,
+        -1, -1, from->m_appearance_camera_zoom, from->m_appearance_camera_yaw);
 }
 } // namespace
 
@@ -593,11 +593,11 @@ void controls_map_update()
         static s_gui_text_widget_extra_large_render_data data;
         {
             c_font_cache_scope_lock render_lock; // the window manager's render state is published under it
-            const rectangle2d viewport = g_window_manager.m_window_bounds[page->get_render_window()];
+            const rectangle2d viewport = g_window_manager.m_last_known_viewport_bounds[page->get_render_window()];
             memset(&data, 0, sizeof(data));
             title->assemble_render_data(&data, &viewport, _controller0, true, true, true);
-            view.x = (data.bounds.x0 + viewport.x0) * g_interface_aspect_ratio_scaling.i;
-            view.y = (data.bounds.y0 + viewport.y0) * g_interface_aspect_ratio_scaling.j;
+            view.x = (data.bounds_rect.x0 + viewport.x0) * g_aspect_ratio_scale.i;
+            view.y = (data.bounds_rect.y0 + viewport.y0) * g_aspect_ratio_scale.j;
         }
         view.alpha = (float)(data.color >> 24) / 255.0f;
         if (page->get_name() == k_controls_pane) {
@@ -608,7 +608,7 @@ void controls_map_update()
                     controller_get((e_controller_index)controller)->get_player_profile_interface()->get_button_preset();
             // Halo 3's own hint gives its room to the controller and its labels (the mockup's page has none)
             c_gui_group_widget *group = page->m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_group];
-            auto *help = group ? static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget))
+            auto *help = group ? static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget))
                                : nullptr;
             if (help) {
                 if (help->get_visible())

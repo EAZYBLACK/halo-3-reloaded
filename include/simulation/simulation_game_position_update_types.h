@@ -4,7 +4,7 @@
 enum e_simulation_game_position_update_context
 {
     _simulation_game_position_update_context_authority = 0,
-    _simulation_game_position_update_context_predicted,
+    _position_update_context_correction,
     _simulation_game_position_update_context_client_prediction,
 
     k_simulation_game_position_update_context_count

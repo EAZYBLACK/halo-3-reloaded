@@ -7,7 +7,7 @@ struct s_saved_game_async_autosave_target { long controller_index; bool succeede
 struct s_async_task {};
 using game_state_header = int;
 using e_async_completion = int;
-enum { _async_priority_blocking_generic, _async_category_saved_games };
+enum { _async_priority_important_non_blocking, _async_category_saved_games };
 struct { long async_save_state; void *async_save_address; } g_game_state_async_file_state;
 int writes, completions, drains;
 bool queue_full;

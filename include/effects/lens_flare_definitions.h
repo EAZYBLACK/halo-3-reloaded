@@ -9,11 +9,11 @@
 
 struct s_lens_flare_color_function
 {
-    string_id input_variable;
-    string_id range_variable;
+    string_id input_string_id;
+    string_id range_string_id;
     short output_modifier;
     short pad10;
-    string_id output_modifier_input;
+    string_id output_modifier_string_id;
     c_function_definition function;
 };
 
@@ -24,45 +24,45 @@ struct s_lens_flare_reflection
     short bitmap_index;
     short pad6;
     float rotation_offset;
-    float radius_min;
-    float radius_max;
-    float brightness_min;
-    float brightness_max;
-    float tint_modulation_factor;
-    real_rgb_color tint_color;
-    float animation_speed;
+    float radius_lower_bounds;
+    float radius_upper_bounds;
+    float brightness_lower_bounds;
+    float brightness_upper_bounds;
+    float modulation_factor;
+    real_rgb_color color;
+    float tint_power;
 };
 
 struct s_lens_flare_definition
 {
     float falloff_angle;
     float cutoff_angle;
-    union { float cos_falloff_angle; float direction_offset; };
-    union { float cos_cutoff_angle; struct { short orientation; short exposure; }; };
-    float near_fade_begin;
-    float near_fade_end;
-    float far_fade_begin;
-    float far_fade_end;
+    union { float occlusion_offset_radius; float direction_offset; };
+    union { float occlusion_offset_direction; struct { short orientation; short occlusion_inner_radius_scale_enum; }; };
+    float near_fade_begin_distance;
+    float near_fade_end_distance;
+    float far_fade_begin_distance;
+    float far_fade_end_distance;
     s_tag_reference bitmap;
-    word occlusion_flags;
-    short pad32;
-    short rotation_function;
-    short pad36;
-    float rotation_function_scale;
-    short falloff_function;
-    short pad3e;
-    s_tag_block reflections;
     word flags;
-    short pad4e;
-    s_tag_block time_brightness;
-    s_tag_block age_brightness;
-    s_tag_block time_color;
-    s_tag_block age_color;
-    s_tag_block time_rotation;
-    s_tag_block age_rotation;
+    short runtime_flags;
+    short corona_rotation_function;
+    short corona_rotation_pad;
+    float corona_rotation_function_scale;
+    short effect_falloff_function;
+    short effect_pad;
+    s_tag_block reflections;
+    word animation_flags;
+    short animation_pad;
+    s_tag_block time_brightness_animation;
+    s_tag_block age_brightness_animation;
+    s_tag_block time_color_animation;
+    s_tag_block age_color_animation;
+    s_tag_block time_rotation_animation;
+    s_tag_block age_rotation_animation;
 };
 
-typedef char lens_flare_falloff_offset[(offsetof(s_lens_flare_definition, falloff_function) == 0x3c) ? 1 : -1];
+typedef char lens_flare_falloff_offset[(offsetof(s_lens_flare_definition, effect_falloff_function) == 0x3c) ? 1 : -1];
 typedef char lens_flare_definition_size[(sizeof(s_lens_flare_definition) == 0x98) ? 1 : -1];
 
 #endif

@@ -17,13 +17,13 @@ class Behavior_header
 {
 public:
     Behavior_header(short behavior_index, short behavior_type, long condition_flags)
-        : index(behavior_index), type(behavior_type), flags(condition_flags), kind(-2), executing_nonce(0) {}
+        : index(behavior_index), type(behavior_type), condition_flags(condition_flags), disallowed(-2), executing(0) {}
 
     short index;
     short type;
-    long flags;
-    long kind;
-    long executing_nonce;
+    long condition_flags;
+    long disallowed;
+    long executing;
 
 protected:
     Behavior_header() {}
@@ -32,8 +32,8 @@ protected:
 class Behavior_impulse : public Behavior_header
 {
 public:
-    Behavior_impulse(short index, long flags, short (*impulse)(long, c_behavior_state *))
-        : Behavior_header(index, 0, flags), get_impulse(impulse) {}
+    Behavior_impulse(short index, long condition_flags, short (*impulse)(long, c_behavior_state *))
+        : Behavior_header(index, 0, condition_flags), get_impulse(impulse) {}
 
     short (*get_impulse)(long, c_behavior_state *);
 };
@@ -45,14 +45,14 @@ public:
     behavior_next_proc next;
     behavior_action_proc activate;
     behavior_notify_proc deactivate;
-    short layer_behavior_index;
-    behavior_object_proc on_object_deleted;
+    short parent;
+    behavior_object_proc flush_actor;
     behavior_object_proc flush_prop;
-    behavior_object_proc handle_deleted_object;
-    behavior_notify_proc flush_structure;
-    behavior_firing_position_proc flush_firing_position;
-    behavior_notify_proc debug;
-    behavior_clear_state_proc clear_non_deterministic_state;
+    behavior_object_proc flush_object;
+    behavior_notify_proc flush_structure_indices;
+    behavior_firing_position_proc flush_firing_position_indices;
+    behavior_notify_proc behavior_debug;
+    behavior_clear_state_proc clear_non_deterministic_behavior_state;
     bool joint;
 
 protected:
@@ -64,9 +64,9 @@ protected:
         behavior_notify_proc flush_structure, behavior_firing_position_proc flush_positions,
         behavior_notify_proc debug, behavior_clear_state_proc clear_state)
         : Behavior_header(index, type, flags), get_desire(desire), next(next), activate(activate),
-          deactivate(deactivate), layer_behavior_index(layer), on_object_deleted(on_delete), flush_prop(flush_prop),
-          handle_deleted_object(handle_delete), flush_structure(flush_structure), flush_firing_position(flush_positions),
-          debug(debug), clear_non_deterministic_state(clear_state), joint(false) {}
+          deactivate(deactivate), parent(layer), flush_actor(on_delete), flush_prop(flush_prop),
+          flush_object(handle_delete), flush_structure_indices(flush_structure), flush_firing_position_indices(flush_positions),
+          behavior_debug(debug), clear_non_deterministic_behavior_state(clear_state), joint(false) {}
 };
 
 class Primitive_behavior : public Behavior
@@ -97,10 +97,10 @@ public:
         behavior_clear_state_proc clear_state = 0)
         : Behavior(index, 1, flags, desire, next, activate, deactivate, layer, on_delete, flush_prop,
               handle_delete, flush_structure, flush_positions, debug, clear_state),
-          decide(decide), child_count(count), children(children) {}
+          decide(decide), num_children(count), children(children) {}
 
     behavior_decide_proc decide;
-    short child_count;
+    short num_children;
     child_entry *children;
 
 protected:
@@ -109,10 +109,10 @@ protected:
 
 struct behavior_info
 {
-    Behavior_header *header;
-    short state_size;
-    short inhibit_flags;
-    bool flag;
+    Behavior_header *pointer;
+    short data_size;
+    short inhibitions;
+    bool default_value;
 };
 
 typedef char behavior_impulse_size[(sizeof(void *) != 4 || sizeof(Behavior_impulse) == 0x14) ? 1 : -1];
@@ -121,7 +121,7 @@ typedef char behavior_joint_offset[(sizeof(void *) != 4 || offsetof(Behavior, jo
 typedef char primitive_behavior_size[(sizeof(void *) != 4 || sizeof(Primitive_behavior) == 0x4c) ? 1 : -1];
 typedef char mutex_group_children_offset[(sizeof(void *) != 4 || offsetof(Mutex_group, children) == 0x4c) ? 1 : -1];
 typedef char behavior_info_size[(sizeof(void *) != 4 || sizeof(behavior_info) == 12) ? 1 : -1];
-typedef char behavior_info_flag_offset[(sizeof(void *) != 4 || offsetof(behavior_info, flag) == 8) ? 1 : -1];
+typedef char behavior_info_default_value_offset[(sizeof(void *) != 4 || offsetof(behavior_info, default_value) == 8) ? 1 : -1];
 
 class Joint_primitive_behavior;
 

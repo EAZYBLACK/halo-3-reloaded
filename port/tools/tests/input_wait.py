@@ -56,8 +56,8 @@ static void WaitForSingleObjectEx(void *, unsigned long, int)
 
 // ---- what the loop uses of the game ----
 struct s_main_time_globals {
-    bool custom_time, throttled;
-    __int64 game_time, milliseconds, vblank_index, target_vblank_index, initial_vblank_index;
+    bool temporary_throttle_control, temporary_throttle;
+    __int64 last_game_time, last_milliseconds, last_vblank_index, target_display_vblank_index, last_initial_vblank_index;
 };
 static s_main_time_globals time_globals, *g_main_time_globals = &time_globals;
 struct s_event { void *handle; };
@@ -65,16 +65,16 @@ static struct { s_event events[7]; } g_synch_globals;
 struct s_flags { long value; long peek() const { return value; } void bitwise_and(long v) { value &= v; }
                  long set_if_equal(long, long) { return 0; } };
 static s_flags g_single_thread_request_flags, g_render_thread_enabled = {1};
-static struct { long loop_exit_requested; unsigned long last_idle_tick; } main_globals;
-static struct { long status; } main_game_globals;
+static struct { long exit_game; unsigned long main_loop_pregame_last_time; } main_globals;
+static struct { long game_loaded_status; } main_game_globals;
 static bool disable_main_loop_throttle;
 static struct { long time; } game_time_globals;
 static auto *tls_game_time_globals() { return &game_time_globals; }
 static bool in_game, paused, wall;
 static unsigned long rate;
-static bool game_in_progress() { return in_game; }
+static bool game_in_progress_inline() { return in_game; }
 static __int64 rasterizer_get_vblank_index() { return rasterizer_globals.vblank_index.value; }
-static unsigned long rasterizer_get_refresh_rate() { return 60; }
+static unsigned long main_time_get_vblank_rate() { return 60; }
 static unsigned long port_d3d_vertical_blank_rate() { return rate <= 60 ? 60 : rate; }
 static unsigned long port_d3d_frame_blanks() { return rate == 30 ? 2 : 1; }
 static unsigned long port_d3d_frames_between_ticks() { return rate != 30; }
@@ -112,6 +112,7 @@ static void publish_waiting_gamestate()
 float main_time_update();
 static i64 poll, work, setup, stop_at, hitch_every, hitch, updates, passes;
 static double elapsed_total;
+static void main_loop_body_single_threaded() {}
 static void main_loop_body()
 {
     poll = now; ++passes;
@@ -124,7 +125,7 @@ static void main_loop_body()
         advance(hitch_every && updates % hitch_every == 0 ? hitch : work);
         ready_poll = poll; pending = true;
     }
-    if (now >= stop_at) main_globals.loop_exit_requested = 1;
+    if (now >= stop_at) main_globals.exit_game = 1;
 }
 """ + throttled + wait + update + loop + r"""
 struct result { double fps, p50, p99, drawn, draws, lost; };
@@ -133,14 +134,14 @@ static double at(std::vector<i64> v, double p)
 static void start(unsigned long cap)
 {
     rate = cap; period = 1000000 / port_d3d_vertical_blank_rate(); now = 5000000; next_blank = now + period;
-    rasterizer_globals.vblank_index.value = 1000; time_globals = {}; time_globals.vblank_index = 1000;
+    rasterizer_globals.vblank_index.value = 1000; time_globals = {}; time_globals.last_vblank_index = 1000;
     event_set = false; in_game = true; paused = wall = disable_main_loop_throttle = false; pending = false;
     drawn_until = updates = passes = 0; hitch_every = 0; hitch = 0; setup = 100; work = period / 4; draw_cost = period / 2;
 }
 static result run(double seconds)
 {
     ages.clear(); drawn_ages.clear(); update_starts.clear(); elapsed_total = 0;
-    main_globals.loop_exit_requested = 0;
+    main_globals.exit_game = 0;
     const i64 begin = now, count = updates; stop_at = now + (i64)(seconds * 1e6);
     main_loop();
     const double took = (now - begin) / 1e6;
@@ -155,7 +156,7 @@ int main(int argc, char **)
     for (unsigned long cap : caps) for (int kind = 0; kind < 5; ++kind) {
         start(cap);
         if (kind == 1 || kind == 4) { hitch_every = 97; hitch = period * 3 / 2; }        // one frame in 97 runs past its blank
-        if (kind == 2) advance(period / 3), time_globals.vblank_index = 1000; // joined part way through a frame
+        if (kind == 2) advance(period / 3), time_globals.last_vblank_index = 1000; // joined part way through a frame
         if (kind >= 3) draw_cost = period * 5 / 4;                            // drawing is slower than the cap
         const result r = run(20);
         const double frame = period / 1000.;
@@ -187,7 +188,7 @@ int main(int argc, char **)
         else CHECK(passes > blanks * 98 / 100 && passes <= blanks + 2);
     }
     // A saved game from another run can carry any frame number. It must not hold the loop.
-    start(60); time_globals.vblank_index = 900; r = run(1);
+    start(60); time_globals.last_vblank_index = 900; r = run(1);
     if (!show) CHECK(r.fps > 58);
     if (!show) std::puts("input wait: ok");
 }

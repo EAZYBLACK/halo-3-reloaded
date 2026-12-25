@@ -3,8 +3,8 @@
 
 enum e_biped_seat_impulse_type
 {
-    _biped_seat_impulse_enter = 0,
-    _biped_seat_impulse_exit,
+    _biped_seat_impulse_exit = 0,
+    _biped_seat_impulse_enter,
 
     k_biped_seat_impulse_type_count
 };

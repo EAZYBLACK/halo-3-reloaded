@@ -18,16 +18,16 @@ public:
     c_replication_scheduler() { m_initialized = false; }
     ~c_replication_scheduler() {}
     virtual const char *get_client_name() const;
-    virtual bool connection_lost(e_network_channel_closure_reason *reason) const { return false; }
-    virtual bool has_data_to_transmit(bool *has_urgent_data) const;
+    virtual bool connection_lost(e_network_channel_closure_reason *channel_closure_reason) const { return false; }
+    virtual bool has_data_to_transmit(bool *data_requires_acknowledgement) const;
     void register_client(long client_index, c_replication_scheduler_client *client);
-    virtual long space_required_bits(long packet_index, long packet_acknowledged_index);
-    virtual bool write_to_packet(long packet_index, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits);
-    virtual e_network_read_result read_from_packet(long *packet_index, c_bitstream *packet);
-    virtual void notify_packet_acknowledged(long packet_index);
-    virtual void notify_packet_retired(long packet_index, bool delivered);
+    virtual long space_required_bits(long packet_size_bits, long packet_remaining_bits);
+    virtual bool write_to_packet(long packet_sequence_number, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits);
+    virtual e_network_read_result read_from_packet(long *packet_sequence_number, c_bitstream *packet);
+    virtual void notify_packet_acknowledged(long outgoing_packet_sequence_number);
+    virtual void notify_packet_retired(long outgoing_packet_sequence_number, bool delivered);
     bool m_initialized;
-    long m_channel_index;
+    long m_view_index;
     c_replication_scheduler_client *m_clients[3];
     long m_client_terminator_bits[3];
     long m_total_terminator_bits;

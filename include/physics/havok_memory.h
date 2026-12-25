@@ -12,7 +12,7 @@ void havok_memory_initialize(void);
 void havok_memory_update_initialize(void);
 void havok_memory_garbage_collect(void);
 void havok_memory_garbage_collect_reset_allocated_state(void);
-void havok_compute_memory_in_use(s_havok_memory_usage *usage);
+void havok_compute_memory_in_use(s_havok_memory_usage *havok_memory_usage);
 class c_entity_listener;
 class c_world_entity_listener;
 void havok_components_initialize_for_new_map_ltcg_inline(s_data_array *components, c_entity_listener *entity_listener,

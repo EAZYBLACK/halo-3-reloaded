@@ -57,7 +57,7 @@ public:
         return result;
     }
 
-    bool get_width_height(long level, long *width, long *height);
+    bool get_width_height(long mipmap_level, long *width, long *height);
     inline unsigned long get_d3d_format();
 
 private:

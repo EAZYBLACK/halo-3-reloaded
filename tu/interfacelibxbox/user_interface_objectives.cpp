@@ -1,10 +1,6 @@
 // interfacelibxbox/user_interface_objectives.obj: from the records 0x211d60 0x495878 0x495888 0x4959c8 0x495b10 0x495c00 0x495cf0 0x495d90 0x495da8
 // @compiler xdk6130
 #include "scenario/scenario.h"
-// @address 0x120203c g_objectives_state
-extern "C" {
-__declspec(thread) signed char *g_objectives_state;
-}
 #include "multithreading/thread_tls.h"
 // @flags /TP /O2
 #include "memory/static_arrays.h"
@@ -24,6 +20,11 @@ __declspec(thread) signed char *g_objectives_state;
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_regions_inline.h"
 
+// @address 0x120203c g_objectives
+extern "C" {
+__declspec(thread) s_current_objective_state *g_objectives;
+}
+
 // @address 0x1bafe8 ?ustrnzcat@@YAPA_WPA_WPB_WJ@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 
@@ -35,15 +36,15 @@ const wchar_t k_objectives_line_break[] = { 0x000d, 0x000a, 0x0000, 0x0000 };
 
 static __forceinline scenario *user_interface_objectives_scenario() { return global_scenario; }
 
-void __tls_set_g_objectives_allocator(void *allocation)
+void __tls_set_g_player_control_globals_deterministic_allocator(void *new_address)
 {
-    g_player_control_globals_deterministic = (s_player_control_deterministic_globals *)allocation;
+    g_player_control_globals_deterministic = (s_player_control_deterministic_globals *)new_address;
 }
 
-// @address 0x4acb68 __tls_set_g_objectives_state_allocator
-void __tls_set_g_objectives_state_allocator(void *address)
+// @address 0x4acb68 __tls_set_g_objectives_allocator
+void __tls_set_g_objectives_allocator(void *new_address)
 {
-    g_objectives_state = (signed char *)address;
+    g_objectives = (s_current_objective_state *)new_address;
 }
 
 // @address 0x4ace00 ?primary_objectives_string_id_from_index@@YAJJ@Z
@@ -130,13 +131,13 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0,
-      __tls_set_g_objectives_state_allocator, 0, 0);
+      __tls_set_g_objectives_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
   void *address = restricted_region_get_base_address(1) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_objectives_state = (signed char *)address;
+  g_objectives = (s_current_objective_state *)address;
   return restricted_region_get_member_address(1, member_index);
 }
 
@@ -146,7 +147,7 @@ template <> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)
     &__tls_set_g_objectives_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
-    g_objectives_state = 0;
+    g_objectives = 0;
     restricted_region_free_member(1, value);
 }
 
@@ -158,10 +159,10 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 }
 
 // @address 0x4accb8 ?user_interface_build_secondary_objectives_text@@YAXPAV?$c_static_wchar_string@$0BAA@@@@Z
-void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *text)
+void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *objective_text)
 {
-    long list = user_interface_objectives_scenario()->objectives_string_list.index;
-    text->clear();
+    long list = user_interface_objectives_scenario()->objectives.index;
+    objective_text->clear();
     if (list != -1)
     {
         long index = 0;
@@ -171,7 +172,7 @@ void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *
         {
             if ((unsigned long)index <= 9)
             {
-                int state = g_objectives_state[index + 10];
+                int state = g_objectives->secondary_objective_states[index];
                 if (state != 0)
                 {
                     c_static_wchar_string<256> line;
@@ -179,17 +180,17 @@ void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *
                     if (state == 2)
                     {
                         wchar_t s[3] = { 0x2610, 32, 0 };
-                        text->append(s);
+                        objective_text->append(s);
                     }
                     else if (state == 1)
                     {
                         wchar_t s[3] = { 0x2717, 32, 0 };
-                        text->append(s);
+                        objective_text->append(s);
                     }
                     else
                     {
                         wchar_t s[3] = { 0x2611, 32, 0 };
-                        text->append(s);
+                        objective_text->append(s);
                     }
                     int string_id = secondary_objectives_string_id_from_index(index);
                     if (call_language == -1)
@@ -201,10 +202,10 @@ void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *
                     }
                     call_language = language;
                     string_list_get_normal_string_by_language(list, string_id, language, &line);
-                    wchar_t *line_end = ustrnzcat(text->m_string, line.m_string, 256);
-                    text->m_string[255] = 0;
+                    wchar_t *line_end = ustrnzcat(objective_text->m_string, line.m_string, 256);
+                    objective_text->m_string[255] = 0;
                     ustrnzcat(line_end, k_objectives_line_break, 256);
-                    text->m_string[255] = 0;
+                    objective_text->m_string[255] = 0;
                 }
             }
             index++;
@@ -213,10 +214,10 @@ void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *
 }
 
 // @address 0x4acb78 ?user_interface_build_primary_objectives_text@@YAXPAV?$c_static_wchar_string@$0BAA@@@@Z
-void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *text)
+void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *objective_text)
 {
-    long list = user_interface_objectives_scenario()->objectives_string_list.index;
-    text->clear();
+    long list = user_interface_objectives_scenario()->objectives.index;
+    objective_text->clear();
     if (list != -1)
     {
         long index = 0;
@@ -226,7 +227,7 @@ void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *te
         {
             if ((unsigned long)index <= 9)
             {
-                int state = g_objectives_state[index];
+                int state = g_objectives->primary_objective_states[index];
                 if (state != 0)
                 {
                     c_static_wchar_string<256> line;
@@ -234,17 +235,17 @@ void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *te
                     if (state == 2)
                     {
                         wchar_t s[3] = { 0x2610, 32, 0 };
-                        text->append(s);
+                        objective_text->append(s);
                     }
                     else if (state == 1)
                     {
                         wchar_t s[3] = { 0x2717, 32, 0 };
-                        text->append(s);
+                        objective_text->append(s);
                     }
                     else
                     {
                         wchar_t s[3] = { 0x2611, 32, 0 };
-                        text->append(s);
+                        objective_text->append(s);
                     }
                     int string_id = primary_objectives_string_id_from_index(index);
                     if (call_language == -1)
@@ -254,10 +255,10 @@ void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *te
                         call_language = language;
                     }
                     string_list_get_normal_string_by_language(list, string_id, language, &line);
-                    wchar_t *line_end = ustrnzcat(text->m_string, line.m_string, 256);
-                    text->m_string[255] = 0;
+                    wchar_t *line_end = ustrnzcat(objective_text->m_string, line.m_string, 256);
+                    objective_text->m_string[255] = 0;
                     ustrnzcat(line_end, k_objectives_line_break, 256);
-                    text->m_string[255] = 0;
+                    objective_text->m_string[255] = 0;
                 }
             }
             index++;

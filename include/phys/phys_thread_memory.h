@@ -13,10 +13,10 @@
 
 // The game's hooks (blamlibxbox/havok_memory.obj).
 bool havok_override_thread_memory_allocations();
-void *havok_thread_memory_allocate_chunk(int size, phys_memory_class memory_class);
-void havok_thread_memory_deallocate_chunk(void *block, int size, phys_memory_class memory_class);
+void *havok_thread_memory_allocate_chunk(int nbytes, phys_memory_class memory_class);
+void havok_thread_memory_deallocate_chunk(void *block, int nbytes, phys_memory_class memory_class);
 bool havok_override_thread_memory_stack_allocations();
-void *havok_thread_memory_allocate_stack(int size);
+void *havok_thread_memory_allocate_stack(int nbytes);
 void havok_thread_memory_deallocate_stack(void *block);
 // The game's debugger break, called where a Havok check fails.
 void halo_external_breakpoint();

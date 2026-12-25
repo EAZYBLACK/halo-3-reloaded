@@ -15,17 +15,18 @@ public:
     virtual ~c_environment_surface_shape() {}
     virtual void get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const;
     virtual int get_child_shape_count() const;
-    virtual unsigned int get_first_key() const;
-    virtual unsigned int get_next_key(unsigned int old_key) const;
+    virtual unsigned int getFirstKey() const;
+    virtual unsigned int getNextKey(unsigned int old_key) const;
     virtual const phys_shape *get_child_shape(unsigned int key, char (&buffer)[512]) const;
     __forceinline bool is_key_alive(unsigned int key) const
     {
-        return havok_runtime_pool_is_surface_enabled(m_structure_bsp_index, m_runtime_pool_index, 0, key);
+        return is_key_alive(m_structure_bsp_index, m_structure_bsp_tag_index, false, key);
     }
-    phys_vec4 m_aabb_center;
-    phys_vec4 m_aabb_half_extents;
+    static bool is_key_alive(long structure_bsp_index, long structure_bsp_tag_index, bool unused, unsigned int key);
+    phys_vec4 m_center;
+    phys_vec4 m_half_extent;
     long m_structure_bsp_index;
-    long m_runtime_pool_index;
+    long m_structure_bsp_tag_index;
 };
 
 #endif

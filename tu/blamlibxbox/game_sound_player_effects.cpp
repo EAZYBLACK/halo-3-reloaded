@@ -27,9 +27,9 @@
 
 
 #include "objects/damage_effect_definitions.h"
-// @address 0x1202068 g_player_effects_globals
+// @address 0x1202068 g_game_sound_player_effects_globals
 extern "C" {
-__declspec(thread) s_player_effects_globals *g_player_effects_globals;
+__declspec(thread) s_game_sound_player_effects_globals *g_game_sound_player_effects_globals;
 }
 
 // @address 0x24eea8 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_effects_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
@@ -40,20 +40,20 @@ void *t_restricted_allocation_manager<1,
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int member_index = restricted_memory_register_member(&g_restricted_regions[1],
-      name, type, size, 0, __tls_set_g_observer_globals_allocator, 0, 0);
+      name, type, size, 0, __tls_set_g_player_effects_globals_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
   void *address = g_restricted_address[1] + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_player_effects_globals = (s_player_effects_globals *)address;
+  g_game_sound_player_effects_globals = (s_game_sound_player_effects_globals *)address;
   return g_restricted_address[1] + g_restricted_regions[1].get_member_offset(member_index);
 }
 
 void game_sound_player_effects_initialize(void)
 {
-    g_player_effects_globals = (s_player_effects_globals *)g_player_effects_globals_allocator.reserve_memory(
-        "game sound player effects globals", 0, sizeof(s_player_effects_globals), 0);
+    g_game_sound_player_effects_globals = (s_game_sound_player_effects_globals *)g_player_effects_globals_allocator.reserve_memory(
+        "game sound player effects globals", 0, sizeof(s_game_sound_player_effects_globals), 0);
 }
 
 // The March release map folds this empty game-system callback into the shared blr at 0x5bec98.
@@ -64,7 +64,7 @@ void game_sound_player_effects_dispose(void)
 
 void game_sound_player_effects_initialize_for_new_map(void)
 {
-    memset(g_player_effects_globals, 0, sizeof(s_player_effects_globals));
+    memset(g_game_sound_player_effects_globals, 0, sizeof(s_game_sound_player_effects_globals));
 }
 
 // @address 0x233de8 ?game_sound_player_effects_dispose_from_old_map@@YAXXZ
@@ -87,7 +87,7 @@ void t_restricted_allocation_manager<1,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effects_globals_allocator>::deallocate(void *memory)
 {
-    g_player_effects_globals = 0;
+    g_game_sound_player_effects_globals = 0;
     restricted_region_free_member(1, m_member_index);
 }
 
@@ -98,7 +98,7 @@ static __forceinline void game_sound_player_effects_set_scale(int index, float s
 {
     s_sound_effect_datum *datum =
         datum_get<s_sound_effect_datum>(g_sound_effect_data, index);
-    datum->manual_volume = scale;
+    datum->scale = scale;
 }
 
 // @address 0x138140 ?game_sound_player_effects_update@@YAXM@Z
@@ -109,8 +109,8 @@ void game_sound_player_effects_update(float elapsed)
     float zero = 0.0f;
     for (int index = 0; index < 2; ++index)
     {
-        s_player_effect *effect = &g_player_effects_globals->effects[index];
-        if (effect->active)
+        s_game_sound_effect_datum *effect = &g_game_sound_player_effects_globals->sound_effects[index];
+        if (effect->valid)
         {
             bool stop = false;
             switch (index)
@@ -118,27 +118,27 @@ void game_sound_player_effects_update(float elapsed)
             case 0:
                 {
                     const s_damage_effect_definition *tag =
-                        TAG_GET('jpt!', const s_damage_effect_definition, effect->definition_index);
-                    const s_damage_effect_player_response *response =
-                        &tag->player_responses[effect->value.effect_index];
-                    float duration = response->sound_effect.duration > minimum_duration ? response->sound_effect.duration : minimum_duration;
-                    float progress = effect->time / duration;
-                    scale = response->sound_effect.function.evaluate_scalar(progress, zero);
-                    stop = effect->time > response->sound_effect.duration;
+                        TAG_GET('jpt!', const s_damage_effect_definition, effect->impulse.damage_effect_definition_index);
+                    const s_damage_effect_player_response_definition *response =
+                        &tag->player_responses[effect->impulse.response_index];
+                    float duration = response->sound_effect.effect_time > minimum_duration ? response->sound_effect.effect_time : minimum_duration;
+                    float progress = effect->time_elapsed / duration;
+                    scale = response->sound_effect.scale_function.evaluate_scalar(progress, zero);
+                    stop = effect->time_elapsed > response->sound_effect.effect_time;
                 }
                 break;
             case 1:
-                scale = effect->value.scale;
+                scale = effect->scripted.scale;
                 break;
             }
             if (effect->sound_effect_index != -1)
                 game_sound_player_effects_set_scale(effect->sound_effect_index, scale);
-            effect->time += elapsed;
+            effect->time_elapsed += elapsed;
             if (stop)
             {
                 if (effect->sound_effect_index != -1)
                     ::sound_effect_stop_internal(effect->sound_effect_index);
-                effect->active = false;
+                effect->valid = false;
             }
         }
     }

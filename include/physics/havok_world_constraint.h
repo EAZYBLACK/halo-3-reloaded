@@ -5,7 +5,7 @@
 
 static __forceinline void havok_world_add_constraint(phys_constraint *constraint)
 {
-    if (!g_havok_monitor_globals.inside_simulation_step)
+    if (!g_havok_globals.broadphase_attachment_disabled)
         g_havok_world->add_world_constraint(constraint);
 }
 

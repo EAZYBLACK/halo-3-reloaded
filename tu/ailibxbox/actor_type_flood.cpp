@@ -65,7 +65,7 @@ bool behavior_flood_eject_parasite_activate(long actor_index, c_behavior_state *
     random_seed_next(seed);
     float fraction = (float)(*seed >> 16) * 1.5259022e-05f;
     float scale = fraction * 2.0f + 2.0f;
-    eject_data->ticks = (short)(long)(scale * (float)tls_game_time_globals()->ticks_per_second + 0.5f);
+    eject_data->ticks = (short)(long)(scale * (float)tls_game_time_globals()->tick_rate + 0.5f);
     return true;
 }
 
@@ -75,7 +75,7 @@ bool behavior_flood_eject_parasite_activate(long actor_index, c_behavior_state *
 
 static __forceinline void actor_type_flood_swarm_iterator_new(clump_actor_cursor *cursor)
 {
-    if (tls_actor_globals()->enabled)
+    if (tls_actor_globals()->ai_initialized_for_map)
     {
         cursor->iterator.absolute_index = -1;
         cursor->iterator.index = -1;
@@ -84,8 +84,8 @@ static __forceinline void actor_type_flood_swarm_iterator_new(clump_actor_cursor
     }
 }
 
-// @address 0x583af0 actor_type_flood_handle_eject_parasite
-extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
+// @address 0x583af0 actor_flood_eject_parasite
+extern "C" void actor_flood_eject_parasite(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     long best_index = -1;
@@ -99,13 +99,13 @@ extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
         if (internal_object_get_markers_by_string_id(actor->unit_index, 0x250, &marker, 1, false) > 0)
             origin = marker.matrix.position;
         else
-            origin = actor->position.head;
+            origin = actor->position.head_position;
         if (properties && (properties->flags & 1))
         {
             float best_distance_squared = 25.0f;
             clump_actor_cursor cursor;
             actor_type_flood_swarm_iterator_new(&cursor);
-            swarm_datum *swarm = (swarm_datum *)clump_actor_cursor_next(&cursor);
+            swarm_datum *swarm = (swarm_datum *)clump_iterator_next(&cursor);
             if (swarm)
             {
                 real_point3d search_origin;
@@ -114,16 +114,16 @@ extern "C" void actor_type_flood_handle_eject_parasite(long actor_index)
                 search_origin.x = origin.x;
                 do
                 {
-                real_vector3d v; vector_from_points3d(&swarm->position, &search_origin, &v); float distance_squared = v.j * v.j + v.k * v.k + v.i * v.i;
+                real_vector3d v; vector_from_points3d(&swarm->swarm_center, &search_origin, &v); float distance_squared = v.j * v.j + v.k * v.k + v.i * v.i;
                 if (distance_squared < best_distance_squared)
                 {
                     best_index = cursor.index;
                     best_distance_squared = distance_squared;
                 }
-                } while ((swarm = (swarm_datum *)clump_actor_cursor_next(&cursor)) != 0);
+                } while ((swarm = (swarm_datum *)clump_iterator_next(&cursor)) != 0);
             }
         }
-        actor_new_child_from_object(actor->unit_index, best_index, effect, 1, 2, &origin);
+        actor_spawn_death_character(actor->unit_index, best_index, effect, 1, 2, &origin);
     }
 }
 
@@ -136,7 +136,7 @@ short behavior_flood_eject_parasite_next(long actor_index, c_behavior_state *beh
     eject_data->ticks--;
     if (eject_data->ticks <= 0)
     {
-        actor_type_flood_handle_eject_parasite(actor_index);
+        actor_flood_eject_parasite(actor_index);
         actor_kill(actor_index, true, true);
         result = -1;
     }
@@ -147,9 +147,9 @@ short behavior_flood_eject_parasite_next(long actor_index, c_behavior_state *beh
 void behavior_flood_eject_parasite_control(long actor_index, c_behavior_state *behavior_state)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    actor->blind_panic_control_active = true;
-    actor->control_type = 137;
-    actor->control_vector = actor->facing_vector;
+    actor->override_movement_direction = true;
+    actor->override_movement_type = 137;
+    actor->override_movement_direction_vector = actor->facing_vector;
 }
 
 
@@ -177,14 +177,14 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
         if (combatform != 0)
         {
             prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_index);
-            if ((int)(((unsigned int)prop->flags_1e << 24) & 0xf0000000u) >= 0x20000000
+            if ((int)(((unsigned int)prop->visibility_and_line_of_sight << 24) & 0xf0000000u) >= 0x20000000
                 && prop->distance < combatform->berserk_distance
-                && prop_state_get(prop)->object_index == -1)
+                && prop_state_get(prop)->vehicle_index == -1)
             {
-                actor_set_berserk(actor_index, true, false);
+                actor_berserk(actor_index, true, false);
                 return -1;
             }
-            if (actor->uncovering != 0)
+            if (actor->pathfinding_timeslice != 0)
             {
                 chance = ai_chance_this_tick(combatform->berserk_chance);
                 seed = *tls_random_seed() * 0x19660du + 0x3c6ef35fu;
@@ -192,9 +192,9 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
                 roll = (float)(double)(__int64)(unsigned int)(seed >> 16) * 1.5259022e-05f;
                 if (!(roll >= chance))
                 {
-                    if (actor->clump_index == -1 || (unsigned char)clump_can_berserk(actor->clump_index, actor_index, actor->target_prop_index) != 0)
+                    if (actor->clump_index == -1 || (unsigned char)clump_actor_berserk_allowed(actor->clump_index, actor_index, actor->target_prop_index) != 0)
                     {
-                        actor_set_berserk(actor_index, true, false);
+                        actor_berserk(actor_index, true, false);
                         return -1;
                     }
                 }
@@ -207,7 +207,7 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
     if (style != 0)
         attitude = style->attitude;
     if (attitude < 2)
-        actor->throttle_close = true;
+        actor->walk = true;
     return -1;
 }
 

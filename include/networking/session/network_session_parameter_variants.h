@@ -31,10 +31,10 @@ private:
     {
         return variant->m_game_engine_index != 0 && game_engine_variant_is_valid(variant);
     }
-    virtual void encode_update(c_bitstream *packet, const s_network_session_parameter_game_variant *data);
-    virtual bool decode_update(c_bitstream *packet, s_network_session_parameter_game_variant *data);
-    virtual void encode_change_request(c_bitstream *packet, const s_network_session_parameter_game_variant *data);
-    virtual bool decode_change_request(c_bitstream *packet, s_network_session_parameter_game_variant *data);
+    virtual void encode_update(c_bitstream *bitstream, const s_network_session_parameter_game_variant *data);
+    virtual bool decode_update(c_bitstream *bitstream, s_network_session_parameter_game_variant *variant_out);
+    virtual void encode_change_request(c_bitstream *bitstream, const s_network_session_parameter_game_variant *data);
+    virtual bool decode_change_request(c_bitstream *bitstream, s_network_session_parameter_game_variant *variant_out);
 };
 
 class c_network_session_parameter_map_variant : public c_network_session_parameter_chunked<s_network_session_parameter_map_variant>
@@ -58,10 +58,11 @@ public:
 
 private:
     bool variant_valid(const c_map_variant *map_variant);
-    virtual void encode_update(c_bitstream *packet, const s_network_session_parameter_map_variant *data);
-    virtual bool decode_update(c_bitstream *packet, s_network_session_parameter_map_variant *data);
-    virtual void encode_change_request(c_bitstream *packet, const s_network_session_parameter_map_variant *data);
-    virtual bool decode_change_request(c_bitstream *packet, s_network_session_parameter_map_variant *data);
+    virtual void encode_update(c_bitstream *bitstream, const s_network_session_parameter_map_variant *map_variant);
+    virtual bool decode_update(c_bitstream *bitstream, s_network_session_parameter_map_variant *map_variant_out);
+    virtual void encode_change_request(c_bitstream *bitstream, const s_network_session_parameter_map_variant *map_variant);
+    virtual bool decode_change_request(c_bitstream *bitstream, s_network_session_parameter_map_variant *map_variant_out);
+    bool lossy_compare(s_network_session_parameter_map_variant *parameter, s_network_session_parameter_map_variant *compare_to);
 };
 
 class c_network_session_parameter_saved_film_game_options : public c_network_session_parameter_chunked<s_network_session_parameter_saved_film_game_options>
@@ -69,10 +70,11 @@ class c_network_session_parameter_saved_film_game_options : public c_network_ses
 public:
     using c_network_session_parameter_base::set_desires_change_request;
 private:
-    virtual void encode_update(c_bitstream *packet, const s_network_session_parameter_saved_film_game_options *data);
-    virtual bool decode_update(c_bitstream *packet, s_network_session_parameter_saved_film_game_options *data);
-    virtual void encode_change_request(c_bitstream *packet, const s_network_session_parameter_saved_film_game_options *data);
-    virtual bool decode_change_request(c_bitstream *packet, s_network_session_parameter_saved_film_game_options *data);
+    virtual void encode_update(c_bitstream *bitstream, const s_network_session_parameter_saved_film_game_options *options);
+    virtual bool decode_update(c_bitstream *bitstream, s_network_session_parameter_saved_film_game_options *options);
+    virtual void encode_change_request(c_bitstream *bitstream, const s_network_session_parameter_saved_film_game_options *options);
+    virtual bool decode_change_request(c_bitstream *bitstream, s_network_session_parameter_saved_film_game_options *options);
+    bool lossy_compare(s_network_session_parameter_saved_film_game_options *parameter, s_network_session_parameter_saved_film_game_options *compared_to);
 };
 
 // Defined in tu/networkinglibxbox/network_session_parameters.cpp.

@@ -5,7 +5,7 @@
 #include "networking/logic/logic_matchmaking_desirability.h"
 
 struct s_network_message_peer_connect {
-    unsigned short protocol;
+    unsigned short protocol_version;
     // Filler ahead of session_id; encode/decode carry protocol, session-id and join-nonce only.
     unsigned short pad;
     s_transport_secure_identifier session_id;
@@ -17,35 +17,35 @@ struct s_network_message_peer_reestablish {
 };
 struct s_network_message_election_refuse {
     s_transport_secure_identifier session_id;
-    long refusal_reason;
+    long refuse_reason;
     bool alternate_host_valid;
     s_transport_secure_address alternate_host_address;
 };
 class c_network_message_peer_connect {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 class c_network_message_join_abort {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 class c_network_message_peer_reestablish {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
     static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
 };
 class c_network_message_election_refuse {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_join_refuse {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 struct s_network_message_session_disband {
@@ -53,7 +53,7 @@ struct s_network_message_session_disband {
 };
 class c_network_message_session_disband {
 public:
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 struct s_network_message_election {
     s_transport_secure_identifier session_id;
@@ -65,14 +65,14 @@ struct s_network_message_election {
 };
 class c_network_message_election {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 #include "networking/session/network_session.h"
 struct s_network_message_join_request {
-    unsigned short protocol;
-    long minimum_network_version;
-    long current_network_version;
+    unsigned short protocol_version;
+    long minimum_network_version_number;
+    long current_network_version_number;
     s_transport_secure_identifier session_id;
     unsigned __int64 join_nonce;
     unsigned __int64 join_party_nonce;
@@ -86,8 +86,8 @@ struct s_network_message_join_request {
 };
 class c_network_message_join_request {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

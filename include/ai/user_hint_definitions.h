@@ -3,9 +3,9 @@
 #include <stddef.h>
 #include "tag_files/tag_types.h"
 #include "math/real_math_types.h"
-struct s_flight_area_reference { short area; short point_index; unsigned short bsp; short pad6; };
+struct flight_hint_reference { short flight_hint_index; short point_index; unsigned short structure_index; short pad6; };
 struct s_flight_points { long count; TAG_POINTER(real_point3d) data; TAG_POINTER(void) def; };
-// Element of scenario.ai_user_hint_data. Block offsets follow March ai_render_user_hints and its
+// Element of scenario.ai_user_hints. Block offsets follow March ai_render_user_hints and its
 // render_* helpers; nothing in March reads the blocks at 0x24 and 0x48.
 struct s_flight_hints
 {

@@ -4,8 +4,8 @@ import subprocess
 import tempfile
 
 source = (Path(__file__).resolve().parents[3] / "tu/graphicslibxbox/render_objects.cpp").read_text()
-start = source.index("void c_object_renderer::render_object_context_mesh_part(")
-end = source.index("  render_method_submit_set_extern_info(", start)
+start = source.index("void c_object_renderer::setup_shared_state_for_mesh_part(")
+end = source.index("  render_method_submit_data(", start)
 branch = source[source.index("  if (mesh->vertex_type == 2)", start):end]
 fixture = """
 #include <cassert>
@@ -17,7 +17,7 @@ static const int *render_objects_skinning_region_matrices(const int *p, int, lon
 static const int *render_objects_skinning_rigid_matrix(const int *p, int) { return p; }
 static void render_mesh_submit_skinning(const int *p, long count)
 { ++submissions; uploaded = p[count-1]; }
-static void draw(Mesh *mesh, const int *skinning, int entry_point)
+static void draw(Mesh *mesh, const int *skinning, int possible_redundant_skinning_mesh_constant_update)
 {
   auto mesh_part = mesh;
   long matrix_count = 1;

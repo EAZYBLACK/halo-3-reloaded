@@ -5,40 +5,40 @@
 
 // Functions defined in tu/blamlibxbox/game_state_procs.cpp.
 
-void game_state_call_before_load_procs();
-void game_state_call_after_load_procs(long index, void *buffer);
+void restricted_region_handle_gamestate_load();
+void _optional_cache_free(long index, void *pointer);
 
 struct s_game_state_compressed_buffer;
 
-class c_game_state_autosave_listener : public c_game_state_proc_listener
+class c_screenshots_loader_optional_cache_callback : public c_optional_cache_user_callback
 {
 public:
-    virtual void set_mode(long mode, s_game_state_buffer_description *description);
-    virtual void update(void *);
-    virtual void dispose(void *);
+    virtual void get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration);
+    virtual void idle(const void *);
+    virtual void terminate(const void *);
 };
 
-extern c_game_state_autosave_listener g_game_state_autosave_listener;
+extern c_screenshots_loader_optional_cache_callback g_screenshots_optional_cache_callback;
 
-struct s_async_xoverlapped_memory;
-extern s_async_xoverlapped_memory g_game_state_proc_default_handler;
+struct c_fallback_optional_cache_backend;
+extern c_fallback_optional_cache_backend g_fallback_optional_cache;
 
-extern "C" unsigned char game_state_try_and_get_compressed_buffer(s_game_state_compressed_buffer *buffer);
-extern "C" void game_state_dispose_compressed_buffer(s_game_state_compressed_buffer *buffer);
-extern "C" void game_state_unlock_and_resume_render_thread(long arg);
-extern "C" void game_state_lock_and_halt_render_thread(int lock_mode);
-extern "C" void game_state_procs_dispose_active_entries(void);
-extern "C" void *game_state_procs_try_and_get_slot(long index, long allocation_parameter, long allocation_size, c_game_state_proc_listener *listener);
-extern "C" void cache_files_windows_update_copy_buffer(long arg);
+extern "C" unsigned char game_state_compressor_lock(s_game_state_compressed_buffer *buffer);
+extern "C" void game_state_compressor_unlock(s_game_state_compressed_buffer *buffer);
+extern "C" void game_state_call_after_save_procs(long game_state_proc_flags);
+extern "C" void game_state_call_before_save_procs(int game_state_proc_flags);
+extern "C" void optional_cache_terminate_allocations(void);
+extern "C" void *_optional_cache_try_to_allocate(long index, long priority, long allocation_size, c_optional_cache_user_callback *listener);
+extern "C" void cache_file_copy_allocate_buffer(long desired_buffer_size);
 extern "C" void game_state_dispose_shared_lock(void);
 extern "C" void game_state_dispose_stream_state(void);
 
 enum e_map_memory_configuration;
 
-extern "C" void game_state_procs_initialize(void);
-extern "C" void game_state_procs_set_mode_handler(e_map_memory_configuration configuration);
-extern "C" void game_state_procs_reset_current_handler(void);
-extern "C" void game_state_procs_set_autosave_listener(void);
-extern "C" void game_state_procs_reset_autosave_listener(void);
+extern "C" void optional_cache_initialize(void);
+extern "C" void optional_cache_memory_initialize(e_map_memory_configuration map_configuration);
+extern "C" void optional_cache_memory_dispose(void);
+extern "C" void screenshots_loader_initialize(void);
+extern "C" void screenshots_loader_dispose(void);
 
 #endif // SAVED_GAMES_GAME_STATE_PROCS_H

@@ -12,8 +12,8 @@
 // @address 0x2c4c50 ?get_unaligned_size@?$c_wrapped_array_allocation_description@Us_published_resources_state@c_tag_resource_address_cache@@@@UBAKXZ
 // @address 0x315978 ?assign_storage@?$c_wrapped_array_allocation_description@J@@UBAXAAVc_raw_storage_buffer_iterator@@@Z
 enum e_tag_resource_access_state_bit {
-    _tag_resource_access_state_available,
-    _tag_resource_access_state_loaded
+    _tag_resource_access_state_optional_data_available_bit,
+    _tag_resource_access_state_demanded_bit
 };
 
 #include "memory/wrapped_array_allocation_description.h"

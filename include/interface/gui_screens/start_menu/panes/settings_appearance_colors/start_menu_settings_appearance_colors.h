@@ -35,14 +35,14 @@ enum e_appearance_color_selector
     _appearance_color_emblem_background = 0x1012e,
 };
 
-extern "C" bool start_menu_settings_appearance_colors_get_primary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_secondary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_tertiary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_primary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_secondary(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_background(void *context, wchar_t *buffer, long count);
-extern "C" bool start_menu_settings_appearance_colors_get_focused_color_text(void *context, wchar_t *buffer, long count, int widget_name);
-extern "C" bool start_menu_settings_appearance_colors_get_focused_item_text(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_armor1(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_armor2(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_armor3(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_emblem1(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_emblem2(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_emblem3(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_color(void *screen_widget, wchar_t *buffer, long buffer_length, int list_name);
+extern "C" bool parse_xml_camera_setting_description(void *context, wchar_t *buffer, long buffer_length);
 
 // Game tag registered by the focused-item text parser.
 extern "C" {

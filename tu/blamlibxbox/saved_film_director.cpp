@@ -14,8 +14,8 @@
 #include "saved_games/saved_film.h"
 #include "saved_games/saved_film_timing.h"
 #include "saved_games/saved_film_tick.h"
-// @address 0x97040c g_saved_film_playback_tick
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x97040c g_universal_saved_film_tick
+// @address 0x970410 saved_film_manager_globals
 #include "camera/director.h"
 #include "camera/camera.h"
 #include "camera/camera_globals.h"
@@ -40,44 +40,44 @@
 // @address 0x293258 ?update@c_saved_film_director@@UAAXM@Z
 void c_saved_film_director::update(float elapsed_time)
 {
-    long controller = user_interface_controller_get_rumble_enabled(m_user_index);
-    if (controller != -1 && !camera_responding_gate((e_controller_index)controller))
+    long controller = controller_index_from_user_index(m_user_index);
+    if (controller != -1 && !camera_input_inhibited((e_controller_index)controller))
     {
-        s_game_input_state *input = &input_abstraction_globals.input_states[controller];
+        s_game_input_state *input = &input_abstraction_globals.input_state[controller];
         bool menu_open = g_window_manager.get_screen_by_name(_console_window, 0x100c2) != 0
             || g_window_manager.get_screen_by_name(_console_window, 0x1056e) != 0;
         if (game_is_film_playback_active())
         {
-            float amount = input->buttons[1].down_amount();
-            if (!player_control_is_old_controls_active() && !(amount <= 0.0f))
+            float amount = input->abstract_gamepad_buttons[1].down_amount();
+            if (!player_control_get_machinima_camera_use_old_controls() && !(amount <= 0.0f))
             {
-                m_adjusting_playback_speed = true;
-                float speed = (float)pow((double)(float)(g_camera_globals.saved_film_maximum_playback_speed + 1.0f), (double)amount) - 1.0f;
-                saved_film_set_playback_game_speed(speed);
+                m_speed_controlled_by_trigger = true;
+                float speed = (float)pow((double)(float)(g_camera_globals.saved_film_director_max_playback_speed + 1.0f), (double)amount) - 1.0f;
+                saved_film_manager_set_playback_game_speed(speed);
             }
-            else if (m_adjusting_playback_speed)
+            else if (m_speed_controlled_by_trigger)
             {
-                m_adjusting_playback_speed = false;
-                saved_film_set_playback_game_speed(0.0f);
+                m_speed_controlled_by_trigger = false;
+                saved_film_manager_set_playback_game_speed(0.0f);
             }
         }
         if (!menu_open)
         {
             bool show_menu = false;
             bool film_finished = false;
-            if (input->buttons[12].down_frames() == 1)
+            if (input->abstract_gamepad_buttons[12].down_frames() == 1)
             {
                 if (game_is_film_playback_active())
                     show_menu = true;
                 else
                     user_interface_play_sound(_ui_sound_error, -1);
             }
-            if (game_is_film_playback_active() && g_saved_film_timer_globals.film.get_current_tick() == 0 && saved_film_get_save_state() == 0)
+            if (game_is_film_playback_active() && saved_film_manager_globals.saved_film.get_ticks_remaining() == 0 && saved_film_manager_get_snippet_state() == 0)
             {
                 show_menu = true;
                 film_finished = true;
             }
-            if (saved_film_try_and_get_timer_elapsed(0))
+            if (saved_film_manager_film_is_ended(0))
                 show_menu = false;
             if (show_menu)
             {
@@ -87,7 +87,7 @@ void c_saved_film_director::update(float elapsed_time)
                     c_load_screen_message *message = new (memory) c_load_screen_message(0x100c2, k_any_controller, _console_window, 0x1000c);
                     if (message)
                     {
-                        long mode = saved_film_get_save_state();
+                        long mode = saved_film_manager_get_snippet_state();
                         long item;
                         if (mode == 5 || mode == 6)
                             item = 0x1056d;
@@ -95,7 +95,7 @@ void c_saved_film_director::update(float elapsed_time)
                             item = 0x10568;
                         else if (film_finished)
                             item = 0x10569;
-                        else if (!(g_saved_film_timer_globals.playback_speed <= 0.0f))
+                        else if (!(saved_film_manager_globals.playback_game_speed <= 0.0f))
                             item = 0x10567;
                         else
                             item = 0x10566;
@@ -109,58 +109,58 @@ void c_saved_film_director::update(float elapsed_time)
         }
         if (!menu_open)
         {
-            if (input->buttons[10].down_frames() == 1)
+            if (input->abstract_gamepad_buttons[10].down_frames() == 1)
             {
                 if (game_is_film_playback_active())
                 {
-                    if (g_saved_film_timer_globals.playback_speed == 0.0f)
+                    if (saved_film_manager_globals.playback_game_speed == 0.0f)
                     {
-                        saved_film_set_playback_game_speed(1.0f);
-                        m_adjusting_playback_speed = false;
+                        saved_film_manager_set_playback_game_speed(1.0f);
+                        m_speed_controlled_by_trigger = false;
                     }
                     else
-                        saved_film_set_playback_game_speed(0.0f);
+                        saved_film_manager_set_playback_game_speed(0.0f);
                 }
                 else
                     user_interface_play_sound(_ui_sound_error, -1);
             }
-            bool input_inhibited = player_control_can_use_debug_controls() && player_control_globals->thread_active;
-            if (!input_inhibited && input->buttons[2].down_amount() == 0.0f && input->buttons[3].down_amount() == 0.0f)
+            bool input_inhibited = player_control_can_use_debug_controls() && player_control_globals->machinima_camera_enabled;
+            if (!input_inhibited && input->abstract_gamepad_buttons[2].down_amount() == 0.0f && input->abstract_gamepad_buttons[3].down_amount() == 0.0f)
             {
-                if (input->buttons[4].down_frames() == 1)
+                if (input->abstract_gamepad_buttons[4].down_frames() == 1)
                 {
-                    if (game_is_film_playback_active() && saved_film_can_skip(1))
-                        saved_film_set_pending_seek(1);
+                    if (game_is_film_playback_active() && saved_film_manager_can_revert(1))
+                        saved_film_manager_request_revert(1);
                     else
                         user_interface_play_sound(_ui_sound_error, -1);
                 }
-                else if (input->buttons[5].down_frames() == 1)
+                else if (input->abstract_gamepad_buttons[5].down_frames() == 1)
                 {
-                    if (game_is_film_playback_active() && saved_film_can_skip(2))
-                        saved_film_set_pending_seek(2);
+                    if (game_is_film_playback_active() && saved_film_manager_can_revert(2))
+                        saved_film_manager_request_revert(2);
                     else
                         user_interface_play_sound(_ui_sound_error, -1);
                 }
             }
         }
     }
-    long target_tick = saved_film_get_target_tick();
-    if (target_tick != -1 && g_saved_film_playback_tick.peek() < target_tick)
+    long target_tick = saved_film_manager_get_snippet_start_tick();
+    if (target_tick != -1 && g_universal_saved_film_tick.peek() < target_tick)
     {
-        s_controllers *globals = g_director_globals;
-        globals->transition = -1.0f;
-        globals->transition_remaining = -1.0f;
+        s_director_globals *globals = g_director_globals;
+        globals->fade_timer = -1.0f;
+        globals->fade_maximum = -1.0f;
     }
     c_observer_director::update(elapsed_time);
     if (get_camera()->get_type() == _camera_mode_authored)
     {
-        s_controllers *globals = g_director_globals;
-        s_director_slot *user = &globals->slots[m_user_index];
+        s_director_globals *globals = g_director_globals;
+        s_director_info *user = &globals->director_info[m_user_index];
         user->perspective = director_get_effective_perspective(this);
     }
     if (*g_director_camera_scripted)
-        set_camera_mode(_camera_mode_scripted, 0.0f, 0);
+        set_camera_mode(_camera_mode_scripted, 0.0f);
     else if (get_camera()->get_type() == _camera_mode_scripted)
-        set_camera_mode(_camera_mode_first_person, 0.0f, 0);
+        set_camera_mode(_camera_mode_first_person, 0.0f);
 }
 

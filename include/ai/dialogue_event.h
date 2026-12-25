@@ -12,20 +12,20 @@ class c_dialogue_event
 public:
     c_dialogue_event() {}
     c_dialogue_event(short, long, long, long, short, ai_information_data *);
-    short type;
-    long subtype;
-    short vocalization;
-    long clump_index;
-    ai_information_data information;
-    long unit_index;
-    unit_datum *unit;
-    actor_datum *speaker;
-    short unit_team, speaker_team;
-    long target_index;
-    unit_datum *target_unit;
-    actor_datum *target_speaker;
-    long other_unit_index;
-    short target_team, target_speaker_team, relation;
+    short dialogue_index;
+    long record_im_responding_to_index;
+    short damage_type;
+    long required_state;
+    ai_information_data info;
+    long subject_unit_index;
+    unit_datum *subject_unit;
+    actor_datum *subject_actor;
+    short subject_team_index, subject_actor_type;
+    long cause_object_index;
+    unit_datum *cause_unit;
+    actor_datum *cause_actor;
+    long cause_unit_index;
+    short cause_team_index, cause_actor_type, hostility;
 };
 
 typedef char c_dialogue_event_size_check[(sizeof(void *) != 4 || sizeof(c_dialogue_event) == 0x50) ? 1 : -1];

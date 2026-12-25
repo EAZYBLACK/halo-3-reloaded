@@ -72,8 +72,8 @@ void input_set_gamepad_vibration(unsigned long user_index, const s_xinput_vibrat
 // match: 0x90800: restore the unit's optimization flags after the compatibility wrapper.
 #pragma optimize("", on)
 
-// @address 0x1b1eb8 ?input_clear_gamepads_rumble@@YAXXZ
-void input_clear_gamepads_rumble(void)
+// @address 0x1b1eb8 ?input_clear_all_rumblers@@YAXXZ
+void input_clear_all_rumblers(void)
 {
     if (input_globals.gamepad_connected[0])
     {
@@ -111,7 +111,7 @@ void input_update_gamepads_rumble(void)
     {
         game_running = true;
     }
-    if (!game_running || game_time_is_paused())
+    if (!game_running || game_time_get_paused())
         suppress_rumble = true;
 
     for (short controller_index = 0; controller_index < 4; controller_index++)
@@ -138,15 +138,15 @@ bool input_get_gamepad_raw_sticks(short controller_index, point2d sticks[2])
 }
 #endif
 
-const gamepad_state *input_get_gamepad_state(short controller_index)
+const gamepad_state *input_get_gamepad_state(short gamepad_index)
 {
     const gamepad_state *result = 0;
-    if (input_globals.gamepad_connected[controller_index])
+    if (input_globals.gamepad_connected[gamepad_index])
     {
         if (input_globals.input_suppressed)
             result = &input_globals.suppressed_gamepad;
         else
-            result = &input_globals.gamepads[controller_index];
+            result = &input_globals.gamepads[gamepad_index];
     }
     return result;
 }

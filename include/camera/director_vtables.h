@@ -13,7 +13,7 @@ enum e_director_mode
     _director_mode_saved_film,
     _director_mode_observer,
     _director_mode_debug,
-    _director_mode_unused,
+    _director_mode_cable_cam,
     _director_mode_editor
 };
 
@@ -38,7 +38,13 @@ public:
     virtual void handle_deleted_player(long player_index);
     virtual void handle_deleted_object(long object_index);
     virtual bool can_use_camera_mode(e_camera_mode) const { return true; }
-    bool set_camera_mode(e_camera_mode camera_mode, float blend, unsigned char force);
+    __forceinline bool set_camera_mode(e_camera_mode camera_mode, float interpolation_time) { return set_camera_mode_internal(camera_mode, interpolation_time, false); }
+    __forceinline bool force_set_camera_mode(e_camera_mode camera_mode, float interpolation_time) { return set_camera_mode_internal(camera_mode, interpolation_time, true); }
+private:
+    bool set_camera_mode_internal(e_camera_mode camera_mode, float interpolation_time, bool force);
+public:
+    bool player_switch_gui_destroy();
+private:
 public:
     union {
         mutable s_camera_interface m_camera;
@@ -48,25 +54,25 @@ public:
         unsigned char m_camera_storage[0x4c];
 #endif
     };
-    s_observer_command stored_command;
-    __forceinline const s_observer_command *get_last_observer_command() const { return &stored_command; }
+    s_observer_command m_last_observer_command;
+    __forceinline const s_observer_command *get_last_observer_command() const { return &m_last_observer_command; }
     __forceinline c_camera *get_camera() const { return (c_camera *)&m_camera; }
-    float blend;
+    float m_change_camera_pause;
     long m_user_index;
-    long watched_player_index;
+    long m_watched_player_index;
     union
     {
         long m_output_state;
-        bool scoreboard_animation_started;
+        bool m_player_switch_gui_activated;
     };
 public:
-    static long player_get_next_player_with_a_unit(long reference_player_index, long current_player_index,
-        long preferred_player_index, long direction, bool same_team_only, bool live_unit_only, bool wrap,
+    static long player_get_next_player_with_a_unit(long avoid_player_index, long starting_player_index,
+        long always_player_index, long search_direction, bool match_team, bool match_alive_unit, bool allow_wrapping,
         long *out_unit_index);
 };
 
 typedef char director_size[(sizeof(void *) != 4 || ((sizeof(c_director) == 0x14c))) ? 1 : -1];
-typedef char director_command_offset[(sizeof(void *) != 4 || ((offsetof(c_director, stored_command) == 0x50))) ? 1 : -1];
+typedef char director_command_offset[(sizeof(void *) != 4 || ((offsetof(c_director, m_last_observer_command) == 0x50))) ? 1 : -1];
 typedef char director_user_offset[(sizeof(void *) != 4 || ((offsetof(c_director, m_user_index) == 0x140))) ? 1 : -1];
 
 #endif // CAMERA_DIRECTOR_VTABLES_H

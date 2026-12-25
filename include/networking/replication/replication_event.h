@@ -8,8 +8,8 @@
 
 static __forceinline unsigned long replication_event_network_time_get()
 {
-    if (g_network_time_globals.enabled)
-        return g_network_time_globals.time;
+    if (network_time_globals.time_locked)
+        return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 
@@ -21,11 +21,11 @@ public:
     {
         m_state = 0;
         m_type = -1;
-        m_cancel_timer = -1;
+        m_cancel_timer_milliseconds = -1;
         for (long reference_index = 0; reference_index < 2; reference_index++)
             m_entity_references[reference_index] = -1;
         m_payload_data = 0;
-        m_payload_size = 0;
+        m_payload_data_size = 0;
         m_outgoing_mask = 0;
         m_pending_acknowledgement_mask = 0;
     }
@@ -34,23 +34,23 @@ public:
     const void *get_payload_data() const { return m_payload_data; }
     __forceinline long get_entity_reference(long reference_index) const { return m_entity_references[reference_index]; }
     __forceinline void set_type(long type) { m_type = type; }
-    __forceinline void set_cancel_timer(long cancel_timer) { m_cancel_timer = cancel_timer; }
+    __forceinline void set_cancel_timer(long milliseconds) { m_cancel_timer_milliseconds = milliseconds; }
     __forceinline void set_entity_reference(long reference_index, long entity_index) { m_entity_references[reference_index] = entity_index; }
-    bool set_payload(const void *payload, long payload_size);
+    bool set_payload(const void *payload, long payload_data_size);
     ~c_replication_outgoing_event()
     {
         if (m_payload_data)
             ::network_heap_free_block(m_payload_data);
     }
-    static void operator delete(void *pointer)
+    static void operator delete(void *where)
     {
-        ::network_heap_free_block(pointer);
+        ::network_heap_free_block(where);
     }
 
     void make_ready()
     {
         m_state = 1;
-        m_creation_time = replication_event_network_time_get();
+        m_timestamp = replication_event_network_time_get();
     }
     void set_outgoing_bit(long view_index) { m_outgoing_mask |= (1 << view_index); }
     void clear_outgoing_bit(long view_index) { m_outgoing_mask &= ~(1 << view_index); }
@@ -58,11 +58,11 @@ public:
 
     long m_state;
     long m_type;
-    unsigned long m_creation_time;
-    long m_cancel_timer;
+    unsigned long m_timestamp;
+    long m_cancel_timer_milliseconds;
     long m_entity_references[2];
     void *m_payload_data;
-    long m_payload_size;
+    long m_payload_data_size;
     unsigned long m_outgoing_mask;
     unsigned long m_pending_acknowledgement_mask;
     c_replication_outgoing_event *m_next;

@@ -14,7 +14,7 @@ struct s_game_engine_miscellaneous_options_definition {
     unsigned char round_time_limit_minutes;
     unsigned char round_limit;
     unsigned char early_victory_win_count;
-    signed char round_reset_setting;
+    signed char round_reset;
 };
 struct s_game_engine_respawn_options_definition {
     unsigned short flags;
@@ -24,14 +24,14 @@ struct s_game_engine_respawn_options_definition {
     unsigned char suicide_penalty_seconds;
     unsigned char betrayal_penalty_seconds;
     unsigned char respawn_growth_seconds;
-    long respawn_player_traits;
+    long respawn_player_traits_name;
     unsigned char respawn_player_traits_duration_seconds;
 };
 
 
 struct s_game_engine_map_override_options_definition {
     long flags;
-    long base_player_traits;
+    long player_traits;
     long weapon_set;
     long vehicle_set;
     long red_powerup_traits;

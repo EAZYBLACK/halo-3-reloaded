@@ -19,7 +19,7 @@ extern s_exposed_variable *g_exposed_variable_list;
 
 class c_tag_resource_page_table;
 extern "C" {
-float tag_resource_page_table_get_loading_progress(c_tag_resource_page_table *table);
+float tag_resource_page_table_prefetch_paging_progress(c_tag_resource_page_table *table);
 }
 
 #endif // CACHE_CACHE_FILE_RUNTIME_GLOBALS_H

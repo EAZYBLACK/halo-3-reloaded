@@ -7,21 +7,29 @@ struct s_replication_entity_data
 {
     unsigned char flags;
     unsigned char seed;
-    unsigned short views;
+    unsigned short deletion_mask;
     __forceinline bool allocated() const { return (flags & 1) != 0; }
 };
 // Full storage and method declarations from replication_entity_manager.cpp.
 class c_replication_entity_manager
 {
 public:
+    __forceinline c_replication_entity_manager()
+    {
+        s_replication_entity_data *entity = m_entity_data;
+        for (long remaining = 1023; remaining >= 0; --remaining, ++entity)
+            entity->flags = 0;
+    }
+    __forceinline void initialize();
+
     c_simulation_entity_database *m_client;
     c_replication_entity_manager_view *m_views[15];
     unsigned long m_view_mask;
     s_replication_entity_data m_entity_data[1024];
-    long m_next_entity;
+    long m_entity_creation_start_position;
 private:
     long preallocate_entity();
-    long create_local_entity_internal(long entity_index);
+    long create_local_entity_internal(long absolute_index);
 public:
     __forceinline s_replication_entity_data *get_entity(long entity_index) { return &m_entity_data[entity_index & 1023]; }
     __forceinline c_simulation_entity_database *get_client() { return m_client; }
@@ -31,9 +39,10 @@ private:
 public:
     __forceinline void register_view(long view_index, c_replication_entity_manager_view *view);
     void reset();
-    static void replication_entity_manager_view_notify_delete_remote_entity(c_replication_entity_manager *, long, bool);
-    static void replication_entity_manager_view_process_creation(c_replication_entity_manager *, long, long, unsigned long, long,
-        s_replication_allocation_block *);
+    __forceinline void set_entity_dirty(long entity_index, unsigned long update_mask);
+    __forceinline void notify_delete_remote_entity(long entity_index, bool deletion_from_entity_collision);
+    __forceinline void process_creation(long entity_index, long entity_type, unsigned long initial_update_mask, long block_count,
+        s_replication_allocation_block *blocks);
     long create_local_entity();
     void delete_local_entity(long entity_index);
     void make_all_local();

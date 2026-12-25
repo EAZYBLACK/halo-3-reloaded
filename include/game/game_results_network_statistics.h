@@ -11,8 +11,8 @@ struct s_game_results_network_peer_statistics
     unsigned __int64 party_nonce;
     s_transport_secure_address secure_address;     // (10)
     long peer_version;                             // (46)
-    long upstream_bandwidth;                       // (50)
-    long downstream_bandwidth;                     // (54)
+    long downstream_bandwidth;                       // (50)
+    long upstream_bandwidth;                     // (54)
     long nat_type;                                 // (58)
     unsigned short peer_connectivity_mask;         // (62)
     unsigned short peer_probe_mask;                // (64)

@@ -17,8 +17,8 @@
 // @flags /TP /O2 /J /Oc
 // @address 0x4e56d8 ?get_string_id_value@c_player_select_medals_datasource@@UAA_NJJPAJ@Z
 // @address 0x4e54b0 ?get_current_item_count_internal@c_player_select_medals_datasource@@UAAJXZ
-// @address 0x4e4d40 player_select_actions_datasource_rebuild
-// @address 0x4e4cc8 player_select_actions_datasource_set_target
+// @address 0x4e4d40 player_select_actions_datasource_update_actions
+// @address 0x4e4cc8 player_select_actions_datasource_set_player
 #include "interface/gui_player_select_dependencies.h"
 #include "interface/gui_screen_widget_text.h"
 #include "interface/gui_widget_hierarchy.h"
@@ -59,12 +59,12 @@
 // @address 0x9af20 ?is_signed_in_to_live@c_controller_interface@@QBA_NXZ
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
 // @address 0x9afd8 ?is_silver_or_gold_live@c_controller_interface@@QBA_NXZ
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 // @address 0x3d69e8 ?voice_get_mute@@YA_NJJ@Z
 // @address 0x482518 ?user_interface_squad_is_booting_allowed@@YA_NXZ
 // @address 0x483350 ?user_interface_session_is_player_valid@@YA_NJ@Z
 // @address 0x484a38 ?user_interface_interactive_session_is_group@@YA_NXZ
-// @address 0x4e82e8 online_guide_update_get_service_record
+// @address 0x4e82e8 gui_player_select_screen_widget_show_service_record_or_file_share
 // @address 0x5b6140 XShowPlayerReviewUI
 // @address 0x5b6168 XShowFriendRequestUI
 #include "cseries/crt_xdk.h"
@@ -132,33 +132,33 @@ class c_game_results;
 #include <new>
 #include "interface/gui_screens/campaign/gui_screen_campaign_options.h"
 
-class c_font_cache;
+class c_font_cache_base;
 
 class c_player_select_actions_datasource : public c_gui_ordered_data {
 public:
-    c_player_select_actions_datasource(e_controller_index controller_index, const s_player_identifier *player);
+    c_player_select_actions_datasource(e_controller_index controller_index, const s_player_identifier *current_player_id);
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long index, long property, long *out_value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *out_value);
 protected:
     virtual long get_current_item_count_internal(void);
 private:
-    friend void ::player_select_actions_datasource_rebuild(c_player_select_actions_datasource *datasource);
-    friend void ::player_select_actions_datasource_set_target(c_player_select_actions_datasource *datasource, const s_player_identifier *identifier,
+    friend void ::player_select_actions_datasource_update_actions(c_player_select_actions_datasource *datasource);
+    friend void ::player_select_actions_datasource_set_player(c_player_select_actions_datasource *datasource, const s_player_identifier *identifier,
         const s_player_configuration *configuration);
-    __forceinline void add_action(long action, bool available)
+    __forceinline void add_action(long action_name, bool add_condition)
     {
-        if (available && m_item_count < 8)
+        if (add_condition && m_action_count < 8)
         {
-            m_item_ids[m_item_count] = action;
-            m_item_count++;
+            m_actions[m_action_count] = action_name;
+            m_action_count++;
         }
     }
-    e_controller_index m_controller_index;
-    s_player_identifier m_player;
-    s_player_identifier m_target_player;
-    s_player_configuration m_target_configuration;
-    long m_item_ids[8];
-    long m_item_count;
+    e_controller_index m_controller;
+    s_player_identifier m_current_player_id;
+    s_player_identifier m_target_player_id;
+    s_player_configuration m_target_player_configuration;
+    long m_actions[8];
+    long m_action_count;
 };
 
 typedef char player_select_actions_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_player_select_actions_datasource) == 0x258))) ? 1 : -1];
@@ -186,9 +186,9 @@ __forceinline void c_gui_player_select_screen_widget::update_rematch_timer()
         timer->set_visible(show_rematch_timer);
 }
 
-static __forceinline void gui_player_select_screen_widget_set_child_visible(c_gui_widget *widget, e_gui_widget_type type, long name, bool visible)
+static __forceinline void gui_player_select_screen_widget_set_child_visible(c_gui_widget *widget, e_gui_widget_type widget_type, long widget_name, bool visible)
 {
-    c_gui_widget *child = widget->get_child_widget(type, name);
+    c_gui_widget *child = widget->get_child_widget(widget_type, widget_name);
     if (child)
         child->set_visible(visible);
 }
@@ -215,53 +215,53 @@ bool online_user_is_friend(e_controller_index controller_index, unsigned __int64
 }
 
 
-// @address 0x4d9e70 ?update@c_player_select_primary_skulls_datasource@@UAAXXZ
-void c_player_select_primary_skulls_datasource::update()
+// @address 0x4d9e70 ?update@c_gui_primary_skulls_data@@UAAXXZ
+void c_gui_primary_skulls_data::update()
 {
-    long first_mask = (long)controller_get_signed_in_mask1();
-    long second_mask = network_life_cycle_session_get_primary_skulls();
+    long unlocked_skulls = (long)get_unlocked_primary_skulls();
+    long active_skulls = network_life_cycle_session_get_campaign_active_primary_skulls();
     for (short index = 0; index < 9; index++)
     {
         long bit = 1 << index;
-        if ((bit & first_mask) != 0)
-            m_skull_states[index] = ((bit & second_mask) == 0) + 1;
+        if ((bit & unlocked_skulls) != 0)
+            m_skull_state[index] = (e_skull_state)(((bit & active_skulls) == 0) + _skull_enabled);
         else
-            m_skull_states[index] = 0;
+            m_skull_state[index] = _skull_locked;
     }
 }
 
-// @address 0x4d9f10 ?get_column_names@c_player_select_primary_skulls_datasource@@UAAXQAJPAJ@Z
-void c_player_select_primary_skulls_datasource::get_column_names(long *const names, long *count)
+// @address 0x4d9f10 ?get_column_names@c_gui_primary_skulls_data@@UAAXQAJPAJ@Z
+void c_gui_primary_skulls_data::get_column_names(long *const column_names, long *column_count)
 {
-    *count = 0;
-    names[0] = _player_select_string_primary_skull_image;
-    names[++*count] = _player_select_string_primary_skull_state;
-    names[++*count] = _player_select_string_skull_status;
-    names[++*count] = _player_select_string_skull_description;
-    names[++*count] = _player_select_string_skull_name;
-    ++*count;
+    *column_count = 0;
+    column_names[0] = _player_select_string_primary_skull_image;
+    column_names[++*column_count] = _player_select_string_primary_skull_state;
+    column_names[++*column_count] = _player_select_string_skull_status;
+    column_names[++*column_count] = _player_select_string_skull_description;
+    column_names[++*column_count] = _player_select_string_skull_name;
+    ++*column_count;
 }
 
-// @address 0x4d9fa8 ?get_integer_value@c_player_select_primary_skulls_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_primary_skulls_datasource::get_integer_value(long index, long property, long *out_value)
+// @address 0x4d9fa8 ?get_integer_value@c_gui_primary_skulls_data@@UAA_NJJPAJ@Z
+bool c_gui_primary_skulls_data::get_integer_value(long element_handle, long value_name, long *out_value)
 {
     bool result = false;
-    switch (property)
+    switch (value_name)
     {
     case _player_select_string_primary_skull_image:
-        if (index >= 0 && index < 9)
+        if (element_handle >= 0 && element_handle < 9)
         {
-            if (m_skull_states[index] == 0)
+            if (m_skull_state[element_handle] == _skull_locked)
                 *out_value = 0;
             else
-                *out_value = index + 1;
+                *out_value = element_handle + 1;
             result = true;
         }
         break;
     case _player_select_string_primary_skull_state:
-        if (index >= 0 && index < 9)
+        if (element_handle >= 0 && element_handle < 9)
         {
-            *out_value = m_skull_states[index];
+            *out_value = m_skull_state[element_handle];
             result = true;
         }
         break;
@@ -277,27 +277,27 @@ const long k_primary_skull_string_ids[2][9] = {
 };
 #endif
 
-// @address 0x4da020 ?get_string_id_value@c_player_select_primary_skulls_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_primary_skulls_datasource::get_string_id_value(long index, long property, long *out_value)
+// @address 0x4da020 ?get_string_id_value@c_gui_primary_skulls_data@@UAA_NJJPAJ@Z
+bool c_gui_primary_skulls_data::get_string_id_value(long element_handle, long value_name, long *out_value)
 {
     bool result = false;
-    long slot = index;
+    long slot = element_handle;
     if ((unsigned long)slot <= 8) {
-        long value = m_skull_states[slot];
-        switch (property) {
+        e_skull_state skull_state = m_skull_state[slot];
+        switch (value_name) {
         case _player_select_string_skull_status:
-            switch ((unsigned long)value) {
-            case 0: *out_value = _player_select_string_skulls_locked_title; break;
-            case 1: *out_value = _player_select_string_status_on; break;
-            case 2: *out_value = _player_select_string_status_off; break;
+            switch ((unsigned long)skull_state) {
+            case _skull_locked: *out_value = _player_select_string_skulls_locked_title; break;
+            case _skull_enabled: *out_value = _player_select_string_status_on; break;
+            case _skull_disabled: *out_value = _player_select_string_status_off; break;
             }
             break;
         case _player_select_string_skull_description:
-            if (value == 0) *out_value = _player_select_string_skulls_locked;
+            if (skull_state == _skull_locked) *out_value = _player_select_string_skulls_locked;
             else *out_value = k_primary_skull_string_ids[1][slot];
             break;
         case _player_select_string_skull_name:
-            if (value == 0) *out_value = _player_select_string_skulls_locked_title;
+            if (skull_state == _skull_locked) *out_value = _player_select_string_skulls_locked_title;
             else *out_value = k_primary_skull_string_ids[0][slot];
             break;
         }
@@ -306,41 +306,41 @@ bool c_player_select_primary_skulls_datasource::get_string_id_value(long index, 
     return result;
 }
 
-// @address 0x4da108 ?update@c_player_select_secondary_skulls_datasource@@UAAXXZ
-void c_player_select_secondary_skulls_datasource::update()
+// @address 0x4da108 ?update@c_gui_secondary_skulls_data@@UAAXXZ
+void c_gui_secondary_skulls_data::update()
 {
-    long controllers = controller_get_signed_in_mask();
-    long precache_status = network_life_cycle_session_get_global_map_precache_status();
+    long unlocked_skulls = get_unlocked_secondary_skulls();
+    long active_skulls = network_life_cycle_session_get_campaign_active_secondary_skulls();
     for (short i = 0; i < 5; i++)
     {
-        if ((controllers & (1 << i)) != 0)
-            m_skull_states[i] = ((precache_status & (1 << i)) == 0) + 1;
+        if ((unlocked_skulls & (1 << i)) != 0)
+            m_skull_state[i] = (e_skull_state)(((active_skulls & (1 << i)) == 0) + _skull_enabled);
         else
-            m_skull_states[i] = 0;
+            m_skull_state[i] = _skull_locked;
     }
 }
 
-// @address 0x4da198 ?get_column_names@c_player_select_secondary_skulls_datasource@@UAAXQAJPAJ@Z
-void c_player_select_secondary_skulls_datasource::get_column_names(long *const names, long *count)
+// @address 0x4da198 ?get_column_names@c_gui_secondary_skulls_data@@UAAXQAJPAJ@Z
+void c_gui_secondary_skulls_data::get_column_names(long *const column_names, long *column_count)
 {
-    *count = 0;
-    names[0] = _player_select_string_secondary_skull_image;
-    names[++*count] = _player_select_string_secondary_skull_state;
-    ++*count;
+    *column_count = 0;
+    column_names[0] = _player_select_string_secondary_skull_image;
+    column_names[++*column_count] = _player_select_string_secondary_skull_state;
+    ++*column_count;
 }
 
 
-// @address 0x4da1d8 ?get_integer_value@c_player_select_secondary_skulls_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_secondary_skulls_datasource::get_integer_value(long index, long property, long *out_value)
+// @address 0x4da1d8 ?get_integer_value@c_gui_secondary_skulls_data@@UAA_NJJPAJ@Z
+bool c_gui_secondary_skulls_data::get_integer_value(long element_handle, long value_name, long *out_value)
 {
     bool result = false;
-    long slot = index + 1;
-    switch (property)
+    long slot = element_handle + 1;
+    switch (value_name)
     {
     case _player_select_string_secondary_skull_image:
         if ((unsigned long)slot <= 4)
         {
-            if (m_skull_states[slot] == 0)
+            if (m_skull_state[slot] == _skull_locked)
                 *out_value = 0;
             else
                 *out_value = slot;
@@ -350,7 +350,7 @@ bool c_player_select_secondary_skulls_datasource::get_integer_value(long index, 
     case _player_select_string_secondary_skull_state:
         if ((unsigned long)slot <= 4)
         {
-            *out_value = m_skull_states[slot];
+            *out_value = m_skull_state[slot];
             result = true;
         }
         break;
@@ -365,27 +365,27 @@ const long k_secondary_skull_string_ids[2][5] = {
 };
 #endif
 
-// @address 0x4da240 ?get_string_id_value@c_player_select_secondary_skulls_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_secondary_skulls_datasource::get_string_id_value(long index, long property, long *out_value)
+// @address 0x4da240 ?get_string_id_value@c_gui_secondary_skulls_data@@UAA_NJJPAJ@Z
+bool c_gui_secondary_skulls_data::get_string_id_value(long element_handle, long value_name, long *out_value)
 {
     bool result = false;
-    long slot = index + 1;
+    long slot = element_handle + 1;
     if ((unsigned long)slot <= 4) {
-        long value = m_skull_states[slot];
-        switch (property) {
+        e_skull_state skull_state = m_skull_state[slot];
+        switch (value_name) {
         case _player_select_string_skull_status:
-            switch ((unsigned long)value) {
-            case 0: *out_value = _player_select_string_skulls_locked_title; break;
-            case 1: *out_value = _player_select_string_status_on; break;
-            case 2: *out_value = _player_select_string_status_off; break;
+            switch ((unsigned long)skull_state) {
+            case _skull_locked: *out_value = _player_select_string_skulls_locked_title; break;
+            case _skull_enabled: *out_value = _player_select_string_status_on; break;
+            case _skull_disabled: *out_value = _player_select_string_status_off; break;
             }
             break;
         case _player_select_string_skull_description:
-            if (value == 0) *out_value = _player_select_string_skulls_locked;
+            if (skull_state == _skull_locked) *out_value = _player_select_string_skulls_locked;
             else *out_value = k_secondary_skull_string_ids[1][slot];
             break;
         case _player_select_string_skull_name:
-            if (value == 0) *out_value = _player_select_string_skulls_locked_title;
+            if (skull_state == _skull_locked) *out_value = _player_select_string_skulls_locked_title;
             else *out_value = k_secondary_skull_string_ids[0][slot];
             break;
         }
@@ -407,16 +407,16 @@ void c_player_select_actions_datasource::get_column_names(long *const column_nam
 // @address 0x4e4c28 ?get_current_item_count_internal@c_player_select_actions_datasource@@MAAJXZ
 long c_player_select_actions_datasource::get_current_item_count_internal(void)
 {
-    return m_item_count;
+    return m_action_count;
 }
 
 // @address 0x4e5418 ?get_string_id_value@c_player_select_actions_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_actions_datasource::get_string_id_value(long index, long property, long *out_value)
+bool c_player_select_actions_datasource::get_string_id_value(long element_handle, long value_name, long *out_value)
 {
     bool result = false;
-    if (index >= 0 && index < m_item_count) {
-        if (property == _player_select_string_name) {
-            *out_value = m_item_ids[index];
+    if (element_handle >= 0 && element_handle < m_action_count) {
+        if (value_name == _player_select_string_name) {
+            *out_value = m_actions[element_handle];
             result = true;
         }
     }
@@ -425,28 +425,28 @@ bool c_player_select_actions_datasource::get_string_id_value(long index, long pr
 
 
 // @address 0x4e5608 ?get_column_names@c_player_select_medals_datasource@@UAAXQAJPAJ@Z
-void c_player_select_medals_datasource::get_column_names(long *const names, long *count)
+void c_player_select_medals_datasource::get_column_names(long *const column_names, long *column_count)
 {
-    *count = 0;
-    names[0] = _player_select_string_count;
-    names[++*count] = _player_select_string_image;
-    names[++*count] = _player_select_string_medal_name;
-    names[++*count] = _player_select_string_medal_description;
-    ++*count;
+    *column_count = 0;
+    column_names[0] = _player_select_string_count;
+    column_names[++*column_count] = _player_select_string_image;
+    column_names[++*column_count] = _player_select_string_medal_name;
+    column_names[++*column_count] = _player_select_string_medal_description;
+    ++*column_count;
 }
 
 // @address 0x4e5670 ?get_integer_value@c_player_select_medals_datasource@@UAA_NJJPAJ@Z
-bool c_player_select_medals_datasource::get_integer_value(long index, long property, long *out_value)
+bool c_player_select_medals_datasource::get_integer_value(long element_handle, long value_name, long *out_value)
 {
     bool result = false;
-    if (index >= 0 && index < m_cell_count) {
-        if (property != _player_select_string_image) {
-            if (property == _player_select_string_count) {
-                *out_value = m_cells[index].value_b;
+    if (element_handle >= 0 && element_handle < m_medal_count) {
+        if (value_name != _player_select_string_image) {
+            if (value_name == _player_select_string_count) {
+                *out_value = m_medal_results[element_handle].medal_count;
                 result = true;
             }
         } else {
-            *out_value = m_cells[index].value_a;
+            *out_value = m_medal_results[element_handle].medal_type;
             result = true;
         }
     }
@@ -455,10 +455,10 @@ bool c_player_select_medals_datasource::get_integer_value(long index, long prope
 
 
 
-// @address 0x4da8c0 player_select_test_and_show_load_dialog
-extern "C" bool player_select_test_and_show_load_dialog(c_gui_screen_widget *screen, e_controller_index controller)
+// @address 0x4da8c0 gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress
+extern "C" bool gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(c_gui_screen_widget *screen, e_controller_index controller_index)
 {
-    bool result = user_interface_squad_exists() && user_interface_networking_has_matching_saved_game(controller);
+    bool result = user_interface_squad_exists() && user_interface_networking_has_matching_saved_game(controller_index);
     if (result)
     {
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
@@ -466,7 +466,7 @@ extern "C" bool player_select_test_and_show_load_dialog(c_gui_screen_widget *scr
         {
             int layered_position = screen->get_name();
             c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(
-                controller, screen->get_render_window(), layered_position,
+                controller_index, screen->get_render_window(), layered_position,
                 _player_select_string_campaign_changing_setting_will_delete_saved_game, layered_position);
             if (message != 0)
             {
@@ -501,13 +501,13 @@ bool medal_compare(s_medal a, s_medal b, void *context)
 
 
 // @address 0x4e83c0 ?player_index_from_identifier@@YAFPBVc_game_results@@PBUs_player_identifier@@@Z
-short player_index_from_identifier(class c_game_results const * results, struct s_player_identifier const * identifier)
+short player_index_from_identifier(class c_game_results const * game_results, struct s_player_identifier const * identifier)
 {
     short result = -1;
     for (short i = 0; i < 16; i++)
     {
-        const s_game_results_player_data *p = &results->players[i];
-        if (p->player_exists && player_identifier_compare(identifier, (const s_player_identifier *)&p->identifier))
+        const s_game_results_player_data *p = &game_results->players[i];
+        if (p->exists && player_identifier_compare(identifier, (const s_player_identifier *)&p->identifier))
         {
             result = i;
             break;
@@ -521,16 +521,16 @@ short player_index_from_identifier(class c_game_results const * results, struct 
 void c_load_player_select_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     c_gui_player_select_screen_widget *screen = static_cast<c_gui_player_select_screen_widget *>(screen_widget);
-    screen->m_target_player_identifier = m_target_player_identifier;
-    screen->m_player_identifier = m_player_identifier;
-    screen->m_configuration = m_configuration;
-    screen->m_valid = m_valid;
-    screen->m_show_service_record = m_show_service_record;
+    screen->m_current_player_id = m_current_player_id;
+    screen->m_target_player_id = m_target_player_id;
+    screen->m_target_player_configuration = m_target_player_configuration;
+    screen->m_target_player_configuration_valid = m_target_player_configuration_valid;
+    screen->m_full_details = m_full_details;
 }
 
 long c_player_select_medals_datasource::get_current_item_count_internal()
 {
-    return m_cell_count;
+    return m_medal_count;
 }
 
 // @address 0xa56040 ?g_current_game_results@@3Vc_game_results@@A
@@ -539,56 +539,56 @@ static __forceinline const c_game_results *gui_player_select_screen_widget_final
 {
     const c_game_results *results = 0;
     bool finalized = g_current_game_results.initialized && g_current_game_results.finalized;
-    if (finalized && g_current_game_results.finish_valid)
+    if (finalized && g_current_game_results.finished)
         results = &g_current_game_results;
     return results;
 }
 
 // Populates the medal cells for one player from the final game results.
 // @address 0x4e54c0 player_select_medals_datasource_set_player
-extern "C" void player_select_medals_datasource_set_player(c_player_select_medals_datasource *datasource, s_player_identifier identifier)
+extern "C" void player_select_medals_datasource_set_player(c_player_select_medals_datasource *datasource, s_player_identifier player_id)
 {
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
-    datasource->m_cell_count = 0;
+    datasource->m_medal_count = 0;
     if (results)
     {
-        short player_index = ::player_index_from_identifier(results, &identifier);
+        short player_index = ::player_index_from_identifier(results, &player_id);
         if (player_index != -1)
         {
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
             for (short medal_index = 0; medal_index < 58; ++medal_index)
             {
-                datasource->m_cells[medal_index].value_a = medal_index;
-                datasource->m_cells[medal_index].value_b = statistics->medals[medal_index].value;
+                datasource->m_medal_results[medal_index].medal_type = medal_index;
+                datasource->m_medal_results[medal_index].medal_count = statistics->medals[medal_index].value;
             }
-            templated_sort<long>::qsort((long *)datasource->m_cells, 58,
+            templated_sort<long>::qsort((long *)datasource->m_medal_results, 58,
                 (templated_sort<long>::t_compare)medal_compare, 0);
             for (short medal_index = 0; medal_index < 58; ++medal_index)
             {
-                if (datasource->m_cells[medal_index].value_b <= 0)
+                if (datasource->m_medal_results[medal_index].medal_count <= 0)
                     break;
-                ++datasource->m_cell_count;
+                ++datasource->m_medal_count;
             }
         }
     }
 }
 
-bool c_player_select_medals_datasource::get_string_id_value(long index, long property, long *out_value)
+bool c_player_select_medals_datasource::get_string_id_value(long element_handle, long value_name, long *out_value)
 {
     bool result = false;
-    if (index >= 0 && index < m_cell_count) {
-        if (property != _player_select_string_medal_name) {
-            if (property == _player_select_string_medal_description) {
-                short value = m_cells[index].value_a;
+    if (element_handle >= 0 && element_handle < m_medal_count) {
+        if (value_name != _player_select_string_medal_name) {
+            if (value_name == _player_select_string_medal_description) {
+                short value = m_medal_results[element_handle].medal_type;
                 if (value >= 0 && value < 58) {
-                    *out_value = k_medal_description_string_ids[value];
+                    *out_value = g_game_results_medal_descriptions[value];
                     result = true;
                 }
             }
         } else {
-            short value = m_cells[index].value_a;
+            short value = m_medal_results[element_handle].medal_type;
             if (value >= 0 && value < 58) {
-                *out_value = k_medal_name_string_ids[value];
+                *out_value = g_game_results_medal_names[value];
                 result = true;
             }
         }
@@ -600,15 +600,15 @@ bool c_player_select_medals_datasource::get_string_id_value(long index, long pro
 static __forceinline void sort_datums(int *d, unsigned int n)
 {
     if (n >= 2)
-        templated_sort<long>::qsort((long *)d, n, (templated_sort<long>::t_compare)dialogue_compare_player_weighting, 0);
+        templated_sort<long>::qsort((long *)d, n, (templated_sort<long>::t_compare)play_line_compare, 0);
 }
 
 // @address 0x524508 ?ai_play_line@@YAFJJ@Z
-short ai_play_line(long ai_index, long dialogue_line)
+short ai_play_line(long ai_index, long line_name)
 {
     float zero = 0.0f;
     float best = zero;
-    if (dialogue_line != -1) {
+    if (line_name != -1) {
         const sound_class_definition *limits = sound_class_get(47);
         short limit = 4;
         short hits = 0;
@@ -632,7 +632,7 @@ short ai_play_line(long ai_index, long dialogue_line)
             sort_datums(datums, count);
         for (i = 0; i < count; i++) {
             float value;
-            mission_dialogue_play_line(datums[i], -1, 0, dialogue_line, &value);
+            mission_dialogue_play_line(datums[i], -1, 0, line_name, &value);
             if (value > zero) {
                 if (value > best) best = value;
                 hits++;
@@ -668,13 +668,13 @@ template const wchar_t *c_static_wchar_string<256>::append_print(const wchar_t *
 
 
 // Looks up a player configuration by identifier in the session, game results, or player data.
-// @address 0x4e6cc8 player_select_find_player_configuration
-extern "C" const s_player_configuration *player_select_find_player_configuration(const s_player_identifier *identifier)
+// @address 0x4e6cc8 player_configuration_get
+extern "C" const s_player_configuration *player_configuration_get(const s_player_identifier *target_player_id)
 {
     const s_player_configuration *configuration = 0;
-    if (identifier)
+    if (target_player_id)
     {
-        long player_index = user_interface_session_player_get_player_index(identifier);
+        long player_index = user_interface_session_player_get_player_index(target_player_id);
         if (player_index != -1)
             configuration = user_interface_session_get_player_data(player_index);
         if (!configuration)
@@ -682,7 +682,7 @@ extern "C" const s_player_configuration *player_select_find_player_configuration
             const c_game_results *results = user_interface_networking_get_final_game_results();
             if (results)
             {
-                short result_player_index = ::player_index_from_identifier(results, identifier);
+                short result_player_index = ::player_index_from_identifier(results, target_player_id);
                 if (result_player_index != -1)
                     configuration = (const s_player_configuration *)&results->players[result_player_index].configuration;
             }
@@ -693,7 +693,7 @@ extern "C" const s_player_configuration *player_select_find_player_configuration
             players.begin(player_data);
             while (players.next())
             {
-                if (player_identifier_compare(&players.m_datum->player_identifier, identifier))
+                if (player_identifier_compare(&players.m_datum->player_identifier, target_player_id))
                 {
                     configuration = &players.m_datum->configuration;
                     break;
@@ -705,8 +705,8 @@ extern "C" const s_player_configuration *player_select_find_player_configuration
 }
 
 
-// @address 0x4dac50 player_select_set_focused_list_state
-extern "C" void player_select_set_focused_list_state(c_gui_screen_widget *screen, long state, short player_index)
+// @address 0x4dac50 gui_screen_campaign_settings_set_focus
+extern "C" void gui_screen_campaign_settings_set_focus(c_gui_screen_widget *screen, long state, short player_index)
 {
     c_gui_widget *select_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_campaign_settings);
     c_gui_widget *team_list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_primary_skulls);
@@ -775,14 +775,14 @@ extern "C" void player_select_set_focused_list_state(c_gui_screen_widget *screen
 
 
 // @address 0x49c238 ?user_interface_free@@YAXPBX@Z
-// @address 0x53fd0 ??_7c_player_select_primary_skulls_datasource@@6B@
-// @address 0x5040a8 ??_Gc_player_select_primary_skulls_datasource@@UAAPAXI@Z
-// @address 0x5040a8 ??_Ec_player_select_primary_skulls_datasource@@UAAPAXI@Z
-// @address 0x43fd28 ?get_current_item_count_internal@c_player_select_primary_skulls_datasource@@MAAJXZ
-// @address 0x54040 ??_7c_player_select_secondary_skulls_datasource@@6B@
-// @address 0x5040a8 ??_Gc_player_select_secondary_skulls_datasource@@UAAPAXI@Z
-// @address 0x5040a8 ??_Ec_player_select_secondary_skulls_datasource@@UAAPAXI@Z
-// @address 0x415240 ?get_current_item_count_internal@c_player_select_secondary_skulls_datasource@@MAAJXZ
+// @address 0x53fd0 ??_7c_gui_primary_skulls_data@@6B@
+// @address 0x5040a8 ??_Gc_gui_primary_skulls_data@@UAAPAXI@Z
+// @address 0x5040a8 ??_Ec_gui_primary_skulls_data@@UAAPAXI@Z
+// @address 0x43fd28 ?get_current_item_count_internal@c_gui_primary_skulls_data@@MAAJXZ
+// @address 0x54040 ??_7c_gui_secondary_skulls_data@@6B@
+// @address 0x5040a8 ??_Gc_gui_secondary_skulls_data@@UAAPAXI@Z
+// @address 0x5040a8 ??_Ec_gui_secondary_skulls_data@@UAAPAXI@Z
+// @address 0x415240 ?get_current_item_count_internal@c_gui_secondary_skulls_data@@MAAJXZ
 
 template<class t_type> static __forceinline void gui_player_select_screen_widget_track_delete(t_type *data)
 {
@@ -794,10 +794,10 @@ template<class t_type> static __forceinline void gui_player_select_screen_widget
 void c_gui_screen_campaign_settings::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
-    void *primary_memory = user_interface_malloc_tracked(sizeof(c_player_select_primary_skulls_datasource), 0, 0);
+    void *primary_memory = user_interface_malloc_tracked(sizeof(c_gui_primary_skulls_data), 0, 0);
     if (primary_memory)
     {
-        c_player_select_primary_skulls_datasource *primary = new (primary_memory) c_player_select_primary_skulls_datasource();
+        c_gui_primary_skulls_data *primary = new (primary_memory) c_gui_primary_skulls_data();
         if (primary->initialize(_player_select_string_primary_skulls))
         {
             m_datasource[m_datasource_count] = primary;
@@ -808,10 +808,10 @@ void c_gui_screen_campaign_settings::initialize_datasource()
             gui_player_select_screen_widget_track_delete(primary);
         }
     }
-    void *secondary_memory = user_interface_malloc_tracked(sizeof(c_player_select_secondary_skulls_datasource), 0, 0);
+    void *secondary_memory = user_interface_malloc_tracked(sizeof(c_gui_secondary_skulls_data), 0, 0);
     if (secondary_memory)
     {
-        c_player_select_secondary_skulls_datasource *secondary = new (secondary_memory) c_player_select_secondary_skulls_datasource();
+        c_gui_secondary_skulls_data *secondary = new (secondary_memory) c_gui_secondary_skulls_data();
         if (secondary->initialize(_player_select_string_secondary_skulls))
         {
             m_datasource[m_datasource_count] = secondary;
@@ -830,21 +830,21 @@ void c_gui_screen_campaign_settings::initialize_datasource()
 void c_gui_player_select_screen_widget::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    if (m_valid)
+    if (m_target_player_configuration_valid)
     {
-        const s_player_configuration *configuration = &m_configuration;
+        const s_player_configuration *configuration = &m_target_player_configuration;
         const c_game_results *results = user_interface_networking_get_final_game_results();
         if (configuration)
         {
-            long color = configuration->client.appearance.primary_color;
+            long color = configuration->client.appearance.change_color_index[0];
             tint_widget_to_change_color(get_child_widget(_gui_bitmap_widget, _player_select_string_base_color), color, false);
-            color = configuration->client.appearance.primary_color;
+            color = configuration->client.appearance.change_color_index[0];
             tint_widget_to_change_color(get_child_widget(_gui_text_widget, _player_select_string_name), color, false);
-            color = configuration->client.appearance.primary_color;
+            color = configuration->client.appearance.change_color_index[0];
             tint_widget_to_change_color(get_child_widget(_gui_text_widget, _player_select_string_service_tag), color, false);
-            color = configuration->client.appearance.primary_color;
+            color = configuration->client.appearance.change_color_index[0];
             tint_widget_to_change_color(get_child_widget(_gui_text_widget, _player_select_string_player_rank), color, false);
-            color = configuration->client.appearance.primary_color;
+            color = configuration->client.appearance.change_color_index[0];
             tint_widget_to_change_color(get_child_widget(_gui_text_widget, _player_select_string_player_grade), color, false);
         }
         if (results)
@@ -853,50 +853,50 @@ void c_gui_player_select_screen_widget::update_render_state(unsigned long curren
             c_gui_widget *second = get_child_widget(_gui_bitmap_widget, _player_select_string_killed_by_image);
             c_gui_widget *first_background = get_child_widget(_gui_bitmap_widget, _player_select_string_killed_emblem);
             c_gui_widget *second_background = get_child_widget(_gui_bitmap_widget, _player_select_string_killed_by_emblem);
-            if (first && m_first_player_index != -1)
+            if (first && m_killed_most_player_index != -1)
             {
-                const s_player_configuration *player = &results->players[m_first_player_index].configuration;
-                tint_widget_to_change_color(first, player->client.appearance.primary_color, false);
+                const s_player_configuration *player = &results->players[m_killed_most_player_index].configuration;
+                tint_widget_to_change_color(first, player->client.appearance.change_color_index[0], false);
                 if (first_background)
-                    tint_widget_to_change_color(first_background, player->client.appearance.primary_color, false);
+                    tint_widget_to_change_color(first_background, player->client.appearance.change_color_index[0], false);
             }
-            if (second && m_second_player_index != -1)
+            if (second && m_killed_most_by_player_index != -1)
             {
-                const s_player_configuration *player = &results->players[m_second_player_index].configuration;
-                tint_widget_to_change_color(second, player->client.appearance.primary_color, false);
+                const s_player_configuration *player = &results->players[m_killed_most_by_player_index].configuration;
+                tint_widget_to_change_color(second, player->client.appearance.change_color_index[0], false);
                 if (second_background)
-                    tint_widget_to_change_color(second_background, player->client.appearance.primary_color, false);
+                    tint_widget_to_change_color(second_background, player->client.appearance.change_color_index[0], false);
             }
         }
     }
 }
 
-// @address 0x4e8210 ?get_emblem_info_for_widget@c_gui_player_select_screen_widget@@UAA_NPAVc_gui_widget@@PAUs_emblem_info@@@Z
-bool c_gui_player_select_screen_widget::get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *emblem_info)
+// @address 0x4e8210 ?try_and_get_render_data_emblem_info@c_gui_player_select_screen_widget@@UAA_NPAVc_gui_widget@@PAUs_emblem_info@@@Z
+bool c_gui_player_select_screen_widget::try_and_get_render_data_emblem_info(c_gui_widget *bitmap_widget, s_emblem_info *emblem_info)
 {
     bool result = false;
-    if ((_rotl(static_cast<c_gui_bitmap_widget *>(widget)->m_definition.flags, 27) & 1) != 0)
+    if ((_rotl(static_cast<c_gui_bitmap_widget *>(bitmap_widget)->m_definition.flags, 27) & 1) != 0)
     {
         const c_game_results *results = user_interface_networking_get_final_game_results();
         const s_player_configuration *configuration = 0;
-        switch (widget->name)
+        switch (bitmap_widget->name)
         {
         case _player_select_string_killed_emblem:
-            if (results && m_first_player_index != -1)
-                configuration = &results->players[m_first_player_index].configuration;
+            if (results && m_killed_most_player_index != -1)
+                configuration = &results->players[m_killed_most_player_index].configuration;
             break;
         case _player_select_string_killed_by_emblem:
-            if (results && m_second_player_index != -1)
-                configuration = &results->players[m_second_player_index].configuration;
+            if (results && m_killed_most_by_player_index != -1)
+                configuration = &results->players[m_killed_most_by_player_index].configuration;
             break;
         default:
-            if (m_valid)
-                configuration = &m_configuration;
+            if (m_target_player_configuration_valid)
+                configuration = &m_target_player_configuration;
             break;
         }
         if (configuration)
         {
-            *emblem_info = configuration->client.appearance.emblem;
+            *emblem_info = configuration->client.appearance.emblem_info;
             result = true;
         }
     }
@@ -904,52 +904,52 @@ bool c_gui_player_select_screen_widget::get_emblem_info_for_widget(c_gui_widget 
 }
 
 // 0x4d0010 parse_xml_target_player_name (dev name ?parse_xml_target_player_name@@YA_NPAXPA_WJ@Z): the target player's name
-bool parse_xml_target_player_name(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_name(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
-    if (self && self->m_valid)
+    if (self && self->m_target_player_configuration_valid)
     {
-        const s_player_configuration *configuration = &self->m_configuration;
+        const s_player_configuration *configuration = &self->m_target_player_configuration;
         if (configuration)
         {
             c_static_wchar_string<256> string;
             string.set(configuration->host.name);
-            string.copy_to(out, size);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
     return success;
 }
 
-bool parse_xml_target_player_rank(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_rank(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
-    const s_player_configuration *configuration = self && self->m_valid ? &self->m_configuration : 0;
+    const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<1024> string;
     long rank = 0, grade = 0;
     if (configuration) { rank = configuration->host.global_rank; grade = configuration->host.global_grade; }
     if (user_interface_get_player_rank_string((e_experience_rank)rank, (e_experience_grade)grade, &string))
     {
-        string.copy_to(out, size);
+        string.copy_to(buffer, buffer_length);
         success = true;
     }
     return success;
 }
 
 // @address 0x4e8570 ?parse_xml_target_player_grade@@YA_NPAXPA_WJ@Z
-bool parse_xml_target_player_grade(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_grade(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
-    const s_player_configuration *configuration = self && self->m_valid ? &self->m_configuration : 0;
+    const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<1024> string;
     long rank = 0, grade = 0;
     if (configuration) { rank = configuration->host.global_rank; grade = configuration->host.global_grade; }
     if (user_interface_get_player_grade_string((e_experience_rank)rank, (e_experience_grade)grade, false, true, &string))
     {
-        string.copy_to(out, size);
+        string.copy_to(buffer, buffer_length);
         success = true;
     }
     return success;
@@ -957,120 +957,120 @@ bool parse_xml_target_player_grade(void *context, wchar_t *out, long size)
 
 
 // 0x4d0278 parse_xml_target_player_highest_skill (dev name ?parse_xml_target_player_highest_skill@@YA_NPAXPA_WJ@Z): the player's highest skill value
-bool parse_xml_target_player_highest_skill(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_highest_skill(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
-    const s_player_configuration *configuration = self && self->m_valid ? &self->m_configuration : 0;
+    const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<256> string;
     long value = 0;
     if (configuration)
-        value = configuration->client.global_statistics.highest_skill;
+        value = configuration->client.global_statistics.highest_skill_attained;
     string.print(L"%d", value);
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 // 0x4d01d8 parse_xml_target_player_xp (dev name ?parse_xml_target_player_xp@@YA_NPAXPA_WJ@Z): the target player's experience points
-bool parse_xml_target_player_xp(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_xp(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
-    const s_player_configuration *configuration = self && self->m_valid ? &self->m_configuration : 0;
+    const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<256> string;
     long xp = configuration && configuration->host.global_experience > 0 ? configuration->host.global_experience : 0;
     string.print(L"%d", xp);
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 // 0x4d0310 parse_xml_target_player_ranked_games (dev name ?parse_xml_target_player_ranked_games@@YA_NPAXPA_WJ@Z): the target player's ranked games count
-bool parse_xml_target_player_ranked_games(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_ranked_games(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
-    const s_player_configuration *configuration = self && self->m_valid ? &self->m_configuration : 0;
+    const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<256> string;
     long count = 0;
     if (configuration && configuration->client.displayed_statistics.valid)
-        count = configuration->client.displayed_statistics.ranked_completed;
+        count = configuration->client.displayed_statistics.matchmade_ranked_games_completed;
     string.print(L"%d", count);
-    string.copy_to(out, (unsigned long)size);
+    string.copy_to(buffer, (unsigned long)buffer_length);
     return true;
 }
 
 // @address 0x4e87e8 ?parse_xml_target_player_social_games@@YA_NPAXPA_WJ@Z
-bool parse_xml_target_player_social_games(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_social_games(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
-    const s_player_configuration *configuration = self && self->m_valid ? &self->m_configuration : 0;
+    const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<256> string;
     long count = 0;
     if (configuration && configuration->client.displayed_statistics.valid)
-        count = configuration->client.displayed_statistics.unranked_completed;
+        count = configuration->client.displayed_statistics.matchmade_unranked_games_completed;
     string.print(L"%d", count);
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 // @address 0x4e8888 ?parse_xml_target_player_custom_games@@YA_NPAXPA_WJ@Z
-bool parse_xml_target_player_custom_games(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_custom_games(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
-    const s_player_configuration *configuration = self && self->m_valid ? &self->m_configuration : 0;
+    const s_player_configuration *configuration = self && self->m_target_player_configuration_valid ? &self->m_target_player_configuration : 0;
     c_static_wchar_string<256> string;
     long count = 0;
     if (configuration && configuration->client.displayed_statistics.valid)
-        count = configuration->client.displayed_statistics.custom_completed;
+        count = configuration->client.displayed_statistics.custom_games_completed;
     string.print(L"%d", count);
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 
 // 0x4d04f0 parse_xml_target_player_kills (dev name ?parse_xml_target_player_kills@@YA_NPAXPA_WJ@Z): the player's kill count
-bool parse_xml_target_player_kills(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_kills(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     long kills = 0;
     if (results)
     {
-        short player_index = ::player_index_from_identifier(results, &self->m_player_identifier);
+        short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
             kills = results->statistics.player[player_index].game_statistics[8].value;
     }
     c_static_wchar_string<256> string;
     string.print(L"%d", kills);
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 // 0x4d05c8 parse_xml_target_player_deaths (dev name ?parse_xml_target_player_deaths@@YA_NPAXPA_WJ@Z): the player's death count
-bool parse_xml_target_player_deaths(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_deaths(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     long deaths = 0;
     if (results)
     {
-        short player_index = ::player_index_from_identifier(results, &self->m_player_identifier);
+        short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
             deaths = results->statistics.player[player_index].game_statistics[10].value;
     }
     c_static_wchar_string<256> string;
     string.print(L"%d", deaths);
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 
 // 0x4d06a0 parse_xml_target_player_kd_spread (dev name ?parse_xml_target_player_kd_spread@@YA_NPAXPA_WJ@Z): kills minus deaths, signed
-bool parse_xml_target_player_kd_spread(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_kd_spread(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     long spread = 0;
     if (results)
     {
-        short player_index = ::player_index_from_identifier(results, &self->m_player_identifier);
+        short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
         {
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
@@ -1082,7 +1082,7 @@ bool parse_xml_target_player_kd_spread(void *context, wchar_t *out, long size)
         string.print(L"%d", spread);
     else
         string.print(L"+%d", spread);
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 // 0x4d07b0 parse_xml_target_player_implement (gui_screen_postgame_*.cpp): the damage reporting type's name
@@ -1105,14 +1105,14 @@ bool parse_xml_target_player_implement(void *data, wchar_t *buffer, long buffer_
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     c_static_wchar_string<256> text;
     c_gui_player_select_screen_widget *screen = static_cast<c_gui_player_select_screen_widget *>(data);
-    if (results && screen->m_implement_index >= 0 && screen->m_implement_index < _damage_reporting_type_count)
+    if (results && screen->m_implement_of_destruction >= 0 && screen->m_implement_of_destruction < _damage_reporting_type_count)
     {
         const s_user_interface_shared_globals *shared_globals =
             ((const s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
-        if (shared_globals && shared_globals->damage_reporting_strings.index != -1)
+        if (shared_globals && shared_globals->ui_damage_reporting_list.index != -1)
         {
             c_static_wchar_string<1024> name;
-            if (text_group_get_string(shared_globals->damage_reporting_strings.index, g_damage_reporting_type_string_list[screen->m_implement_index], &name))
+            if (string_list_get_interface_string(shared_globals->ui_damage_reporting_list.index, g_damage_reporting_type_string_list[screen->m_implement_of_destruction], &name))
                 text.print(L"%s", name.m_string);
         }
     }
@@ -1121,7 +1121,7 @@ bool parse_xml_target_player_implement(void *data, wchar_t *buffer, long buffer_
 }
 
 
-// 0x4ce990 (unpaired; March's update_player_information is the nearest): the target player's rank icon, rank and
+// 0x4ce990 (the official name is not known): the target player's rank icon, rank and
 // service tag line and skill text
 
 
@@ -1137,18 +1137,18 @@ static __forceinline bool gui_player_select_screen_widget_player_string(long str
 {
     bool result = false;
     const s_user_interface_shared_globals *shared_globals = ((const s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
-    if (shared_globals && shared_globals->global_strings.index != -1)
-        result = text_group_get_string(shared_globals->global_strings.index, string_id, string);
+    if (shared_globals && shared_globals->ui_string_list.index != -1)
+        result = string_list_get_interface_string(shared_globals->ui_string_list.index, string_id, string);
     return result;
 }
 
 
-// @address 0x4e6dc8 player_select_update_rank_display
-extern "C" void player_select_update_rank_display(c_gui_player_select_screen_widget *screen)
+// @address 0x4e6dc8 gui_player_select_screen_widget_update_player_information
+extern "C" void gui_player_select_screen_widget_update_player_information(c_gui_player_select_screen_widget *screen)
 {
-    if (screen->m_valid)
+    if (screen->m_target_player_configuration_valid)
     {
-        const s_player_configuration *configuration = &screen->m_configuration;
+        const s_player_configuration *configuration = &screen->m_target_player_configuration;
         if (configuration)
         {
             c_gui_bitmap_widget *skill_bitmap =
@@ -1156,7 +1156,7 @@ extern "C" void player_select_update_rank_display(c_gui_player_select_screen_wid
             c_gui_bitmap_widget *rank_bitmap =
                 (c_gui_bitmap_widget *)((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_experience);
             if (rank_bitmap)
-                rank_bitmap->m_bitmap_override = gui_player_select_screen_widget_rank_element_handle(configuration->host.global_rank,
+                rank_bitmap->m_override_sprite_frame = gui_player_select_screen_widget_rank_element_handle(configuration->host.global_rank,
                     configuration->host.global_grade);
             c_static_wchar_string<1024> rank_name;
             bool has_rank_name;
@@ -1173,11 +1173,11 @@ extern "C" void player_select_update_rank_display(c_gui_player_select_screen_wid
                 gui_screen_widget_set_text_widget_text((c_gui_screen_widget *)screen, _player_select_string_service_tag, text.m_string);
             }
             if (skill_bitmap)
-                skill_bitmap->m_bitmap_override = configuration->client.bungienet_user_role;
+                skill_bitmap->m_override_sprite_frame = configuration->client.campaign_difficulty_completed;
             long skill_string;
-            if (configuration->client.bungienet_user_role >= 5 && configuration->client.bungienet_user_role <= 8)
+            if (configuration->client.campaign_difficulty_completed >= 5 && configuration->client.campaign_difficulty_completed <= 8)
                 skill_string = _player_select_string_campaign_completion_partial;
-            else if (configuration->client.bungienet_user_role >= 0 && configuration->client.bungienet_user_role <= 3)
+            else if (configuration->client.campaign_difficulty_completed >= 0 && configuration->client.campaign_difficulty_completed <= 3)
                 skill_string = _player_select_string_campaign_completion_complete;
             else
                 skill_string = _player_select_string_campaign_completion_none;
@@ -1186,105 +1186,105 @@ extern "C" void player_select_update_rank_display(c_gui_player_select_screen_wid
     }
 }
 // 0x4d08c8 parse_xml_target_player_headshots (dev name in March 0x823d8b98 differs): the player's headshot total over the implement counters
-bool parse_xml_target_player_headshots(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_headshots(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     long count = 0;
     if (results)
     {
-        short player_index = ::player_index_from_identifier(results, &self->m_player_identifier);
+        short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
         {
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
             for (short i = 0; i < _damage_reporting_type_count; ++i)
-                count += statistics->damage_statistics[i].values[4].value;
+                count += statistics->damage_statistics[i].statistics[4].value;
         }
     }
     c_static_wchar_string<256> string;
     string.print(L"%d", count);
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 // 0x4d09c8 (no dev name): the player's general statistic 13 (halved) in the spree line
 // @address 0x4e8e00 ?parse_xml_target_player_spree@@YA_NPAXPA_WJ@Z
-bool parse_xml_target_player_spree(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_spree(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     long count = 0;
     if (results)
     {
-        short player_index = ::player_index_from_identifier(results, &self->m_player_identifier);
+        short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
             count = results->statistics.player[player_index].game_statistics[13].value;
     }
     c_static_wchar_string<256> string;
     string.print(L"%d", count);
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 
 // @address 0x4e8ed8 ?parse_xml_target_player_implement_count@@YA_NPAXPA_WJ@Z
-bool parse_xml_target_player_implement_count(void *context, wchar_t *out, long size)
+bool parse_xml_target_player_implement_count(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     c_static_wchar_string<256> string;
-    if (results && self->m_implement_index >= 0 && self->m_implement_index < _damage_reporting_type_count)
+    if (results && self->m_implement_of_destruction >= 0 && self->m_implement_of_destruction < _damage_reporting_type_count)
     {
-        short player_index = ::player_index_from_identifier(results, &self->m_player_identifier);
+        short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
-            string.print(L"%i", results->statistics.player[player_index].damage_statistics[self->m_implement_index].values[0].value);
+            string.print(L"%i", results->statistics.player[player_index].damage_statistics[self->m_implement_of_destruction].statistics[0].value);
     }
-    string.copy_to(out, size);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 
-// @address 0x4e8fc8 parse_xml_target_player_first_player_name
-extern "C" bool parse_xml_target_player_first_player_name(void *context, wchar_t *out, long size)
+// @address 0x4e8fc8 parse_xml_target_player_most_killed_name
+extern "C" bool parse_xml_target_player_most_killed_name(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     c_static_wchar_string<256> string;
-    if (results && self->m_first_player_index >= 0 && self->m_first_player_index < 16)
-        string.set(results->players[self->m_first_player_index].configuration.host.name);
-    string.copy_to(out, size);
+    if (results && self->m_killed_most_player_index >= 0 && self->m_killed_most_player_index < 16)
+        string.set(results->players[self->m_killed_most_player_index].configuration.host.name);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
-// @address 0x4e90a0 parse_xml_target_player_first_player_count
-extern "C" bool parse_xml_target_player_first_player_count(void *context, wchar_t *out, long size)
+// @address 0x4e90a0 parse_xml_target_player_most_killed_count
+extern "C" bool parse_xml_target_player_most_killed_count(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     c_static_wchar_string<256> string;
-    string.print(L"%d", (short)self->m_first_player_count);
-    string.copy_to(out, size);
+    string.print(L"%d", (short)self->m_killed_count);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
 
-// @address 0x4e9118 parse_xml_target_player_second_player_name
-extern "C" bool parse_xml_target_player_second_player_name(void *context, wchar_t *out, long size)
+// @address 0x4e9118 parse_xml_target_player_most_killed_by_name
+extern "C" bool parse_xml_target_player_most_killed_by_name(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     c_static_wchar_string<256> string;
-    if (results && self->m_second_player_index >= 0 && self->m_second_player_index < 16)
-        string.set(results->players[self->m_second_player_index].configuration.host.name);
-    string.copy_to(out, size);
+    if (results && self->m_killed_most_by_player_index >= 0 && self->m_killed_most_by_player_index < 16)
+        string.set(results->players[self->m_killed_most_by_player_index].configuration.host.name);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
-// @address 0x4e91f0 parse_xml_target_player_second_player_count
-extern "C" bool parse_xml_target_player_second_player_count(void *context, wchar_t *out, long size)
+// @address 0x4e91f0 parse_xml_target_player_most_killed_by_count
+extern "C" bool parse_xml_target_player_most_killed_by_count(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_player_select_screen_widget *self = static_cast<c_gui_player_select_screen_widget *>(context);
     c_static_wchar_string<256> string;
-    string.append_print(L"%i", (short)self->m_second_player_count);
-    string.copy_to(out, size);
+    string.append_print(L"%i", (short)self->m_killed_by_count);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
@@ -1313,22 +1313,22 @@ extern "C" bool parse_xml_matchmaking_progress_value(void *context, wchar_t *out
 // @address 0x5040a8 ??_Ec_player_select_actions_datasource@@UAAPAXI@Z
 
 // @address 0x4e4c30 ??0c_player_select_actions_datasource@@QAA@W4e_controller_index@@PBUs_player_identifier@@@Z
-c_player_select_actions_datasource::c_player_select_actions_datasource(e_controller_index controller_index, const s_player_identifier *player)
-    : m_controller_index(controller_index), m_player(*player), m_item_count(0)
+c_player_select_actions_datasource::c_player_select_actions_datasource(e_controller_index controller_index, const s_player_identifier *current_player_id)
+    : m_controller(controller_index), m_current_player_id(*current_player_id), m_action_count(0)
 {
 }
 
 // builds a throw-away action datasource for one controller/player
 // pair and reports whether it offers any action.
 
-// @address 0x4e8360 player_select_actions_has_available_action
-extern "C" bool player_select_actions_has_available_action(int controller_index, const s_player_identifier *player, const s_player_identifier *target,
-    const s_player_configuration *configuration, bool unused)
+// @address 0x4e8360 gui_player_select_screen_widget_get_would_actions_be_available
+extern "C" bool gui_player_select_screen_widget_get_would_actions_be_available(int controller_index, const s_player_identifier *current_player_id, const s_player_identifier *target_player_id,
+    const s_player_configuration *player_configuration, bool is_carnage_report)
 {
     bool result = false;
-    c_player_select_actions_datasource datasource((e_controller_index)controller_index, player);
+    c_player_select_actions_datasource datasource((e_controller_index)controller_index, current_player_id);
     datasource.set_name(-1);
-    player_select_actions_datasource_set_target(&datasource, target, configuration);
+    player_select_actions_datasource_set_player(&datasource, target_player_id, player_configuration);
     if (datasource.c_gui_ordered_data::get_current_item_count() > 0)
         result = true;
     return result;
@@ -1340,28 +1340,28 @@ extern "C" bool player_select_actions_has_available_action(int controller_index,
 // @address 0x4e5780 ??0c_gui_player_select_screen_widget@@QAA@J@Z
 c_gui_player_select_screen_widget::c_gui_player_select_screen_widget(long name) :
     c_gui_screen_widget(name),
-    m_implement_index(0),
-    m_first_player_index(-1),
-    m_first_player_count(0),
-    m_second_player_index(-1),
-    m_second_player_count(0)
+    m_implement_of_destruction(0),
+    m_killed_most_player_index(-1),
+    m_killed_count(0),
+    m_killed_most_by_player_index(-1),
+    m_killed_by_count(0)
 {
 }
 // @address 0x4e4a90 ??0c_load_player_select_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@JPBUs_player_identifier@@2_N@Z
-c_load_player_select_screen_message::c_load_player_select_screen_message(long screen_name, e_controller_index controller, e_window_index window,
-    long layered_position, const s_player_identifier *target_player_identifier, const s_player_identifier *player_identifier, bool)
-    : c_load_screen_message(screen_name, controller, window, layered_position),
-    m_target_player_identifier(*target_player_identifier),
-    m_player_identifier(*player_identifier),
-    m_valid(false),
-    m_show_service_record(true)
+c_load_player_select_screen_message::c_load_player_select_screen_message(long name, e_controller_index controller, e_window_index window,
+    long layered_position, const s_player_identifier *current_player_id, const s_player_identifier *target_player_identifier, bool)
+    : c_load_screen_message(name, controller, window, layered_position),
+    m_current_player_id(*current_player_id),
+    m_target_player_id(*target_player_identifier),
+    m_target_player_configuration_valid(false),
+    m_full_details(true)
 {
-    const s_player_configuration *configuration = player_select_find_player_configuration(player_identifier);
-    memset(&m_configuration, 0, sizeof(m_configuration));
+    const s_player_configuration *configuration = player_configuration_get(target_player_identifier);
+    memset(&m_target_player_configuration, 0, sizeof(m_target_player_configuration));
     if (configuration)
     {
-        memcpy(&m_configuration, configuration, sizeof(m_configuration));
-        m_valid = true;
+        memcpy(&m_target_player_configuration, configuration, sizeof(m_target_player_configuration));
+        m_target_player_configuration_valid = true;
     }
 }
 
@@ -1389,39 +1389,39 @@ static __forceinline bool gui_player_select_screen_widget_xuid_is_guest_account(
 
 // 0x4ccb70: stores the target identifier/configuration into the screen's player slots, then rebuilds
 // the action list.
-extern "C" void player_select_actions_datasource_set_target(c_player_select_actions_datasource *datasource, const s_player_identifier *identifier,
-    const s_player_configuration *configuration)
+extern "C" void player_select_actions_datasource_set_player(c_player_select_actions_datasource *datasource, const s_player_identifier *target_player_id,
+    const s_player_configuration *target_player_configuration)
 {
-    if (identifier == 0)
+    if (target_player_id == 0)
         return;
-    if (configuration == 0)
+    if (target_player_configuration == 0)
         return;
-    memcpy(&datasource->m_target_player, identifier, sizeof(s_player_identifier));
-    memcpy(&datasource->m_target_configuration, configuration, sizeof(s_player_configuration));
-    player_select_actions_datasource_rebuild(datasource);
+    memcpy(&datasource->m_target_player_id, target_player_id, sizeof(s_player_identifier));
+    memcpy(&datasource->m_target_player_configuration, target_player_configuration, sizeof(s_player_configuration));
+    player_select_actions_datasource_update_actions(datasource);
 }
 
-extern "C" void player_select_actions_datasource_rebuild(c_player_select_actions_datasource *datasource)
+extern "C" void player_select_actions_datasource_update_actions(c_player_select_actions_datasource *datasource)
 {
-    datasource->m_item_count = 0;
-    bool in_ui_shell = game_in_progress() && game_is_ui_shell();
-    c_controller_interface *controller = &g_controller_globals.controllers[datasource->m_controller_index];
+    datasource->m_action_count = 0;
+    bool in_ui_shell = game_in_progress_inline() && game_is_ui_shell();
+    c_controller_interface *controller = &g_controller_globals.controllers[datasource->m_controller];
     if (controller && controller->in_use())
     {
-        long player_index = user_interface_session_player_get_player_index(&datasource->m_player);
-        long target_index = user_interface_session_player_get_player_index(&datasource->m_target_player);
-        long squad_index = ::user_interface_squad_get_player_index(&datasource->m_target_player);
-        unsigned __int64 target_xuid = datasource->m_target_configuration.client.xuid;
-        unsigned __int64 local_xuid = gui_player_select_screen_widget_user_xuid(controller->user_index);
-        bool same_player = 0 == memcmp(&datasource->m_player, &datasource->m_target_player, sizeof(s_player_identifier));
-        bool online = ::online_local_xuid_is_online_enabled();
+        long player_index = user_interface_session_player_get_player_index(&datasource->m_current_player_id);
+        long target_index = user_interface_session_player_get_player_index(&datasource->m_target_player_id);
+        long squad_index = ::user_interface_squad_get_player_index(&datasource->m_target_player_id);
+        unsigned __int64 target_xuid = datasource->m_target_player_configuration.client.xuid;
+        unsigned __int64 local_xuid = gui_player_select_screen_widget_user_xuid(controller->m_user_index);
+        bool same_player = 0 == memcmp(&datasource->m_current_player_id, &datasource->m_target_player_id, sizeof(s_player_identifier));
+        bool online = ::online_is_connected_to_live();
         bool silver_or_gold_live = controller->is_silver_or_gold_live();
         bool local_guest = silver_or_gold_live && gui_player_select_screen_widget_xuid_is_guest_account(local_xuid);
-        bool target_local = target_index != -1 ? user_interface_session_is_local_peer_player(target_index) : false;
-        bool target_silver_or_gold_live = datasource->m_target_configuration.client.online;
+        bool target_local = target_index != -1 ? user_interface_session_is_local_player(target_index) : false;
+        bool target_silver_or_gold_live = datasource->m_target_player_configuration.client.is_silver_or_gold_live;
         bool target_guest = target_silver_or_gold_live && gui_player_select_screen_widget_xuid_is_guest_account(target_xuid);
         bool friends = online && target_silver_or_gold_live && !target_guest && silver_or_gold_live && !local_guest &&
-            online_user_is_friend(datasource->m_controller_index, target_xuid);
+            online_user_is_friend(datasource->m_controller, target_xuid);
         bool squad_leader = !user_interface_interactive_session_is_group() && ::network_life_cycle_squad_local_peer_is_leader();
         bool squad_player_valid = squad_index != -1 && user_interface_session_is_player_valid(squad_index);
         datasource->add_action(_player_select_string_service_record,
@@ -1430,7 +1430,7 @@ extern "C" void player_select_actions_datasource_rebuild(c_player_select_actions
             in_ui_shell && online && silver_or_gold_live && target_silver_or_gold_live && !target_guest);
         datasource->add_action(_player_select_string_gamercard, online && silver_or_gold_live && target_silver_or_gold_live && !target_guest);
         datasource->add_action(_player_select_string_abdicate_leadership,
-            game_is_map_active() && !game_is_cooperative() && squad_leader && squad_player_valid && !target_local);
+            game_is_map_active() && !game_is_playback() && squad_leader && squad_player_valid && !target_local);
         datasource->add_action(_player_select_string_boot_from_squad,
             squad_leader && squad_player_valid && !target_local && user_interface_squad_is_booting_allowed());
         datasource->add_action(_player_select_string_add_friend,
@@ -1454,16 +1454,16 @@ extern "C" void player_select_actions_datasource_rebuild(c_player_select_actions
 
 // @address 0x4e7180 ?handle_list_item_chosen@c_gui_player_select_screen_widget@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_player_select_screen_widget::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool result = false;
-    long target_index = user_interface_session_player_get_player_index(&m_target_player_identifier);
-    long player_index = user_interface_session_player_get_player_index(&m_player_identifier);
+    long target_index = user_interface_session_player_get_player_index(&m_current_player_id);
+    long player_index = user_interface_session_player_get_player_index(&m_target_player_id);
     bool muted = target_index != -1 && player_index != -1 && voice_get_local_mute_through_guide(target_index, player_index);
     if (list_name == _player_select_string_player_select)
     {
         long chosen = -1;
-        if (data->get_string_id_value(list_item->get_element_handle(), _player_select_string_name, &chosen))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _player_select_string_name, &chosen))
         {
             switch (chosen)
             {
@@ -1471,7 +1471,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 transition_out_with_transition_type(0, _screen_transition_normal);
                 if (::network_life_cycle_squad_local_peer_is_leader())
                 {
-                    long squad_index = ::user_interface_squad_get_player_index(&m_player_identifier);
+                    long squad_index = ::user_interface_squad_get_player_index(&m_target_player_id);
                     if (squad_index != -1 && !::user_interface_squad_is_local_player(squad_index))
                     {
                         if (::network_life_cycle_squad_local_peer_is_leader() && ::user_interface_squad_is_player_valid(squad_index) &&
@@ -1490,8 +1490,8 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 else
                 {
                     transition_out_with_transition_type(0, _screen_transition_normal);
-                    long first_index = user_interface_session_player_get_player_index(&m_target_player_identifier);
-                    long second_index = user_interface_session_player_get_player_index(&m_player_identifier);
+                    long first_index = user_interface_session_player_get_player_index(&m_current_player_id);
+                    long second_index = user_interface_session_player_get_player_index(&m_target_player_id);
                     if (first_index != -1 && second_index != -1)
                         voice_set_mute(first_index, second_index, true);
                 }
@@ -1506,8 +1506,8 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 else
                 {
                     transition_out_with_transition_type(0, _screen_transition_normal);
-                    long first_index = user_interface_session_player_get_player_index(&m_target_player_identifier);
-                    long second_index = user_interface_session_player_get_player_index(&m_player_identifier);
+                    long first_index = user_interface_session_player_get_player_index(&m_current_player_id);
+                    long second_index = user_interface_session_player_get_player_index(&m_target_player_id);
                     if (first_index != -1 && second_index != -1)
                         voice_set_mute(first_index, second_index, false);
                 }
@@ -1533,28 +1533,28 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 break;
             }
             case _player_select_string_gamercard:
-                if (m_valid)
+                if (m_target_player_configuration_valid)
                 {
-                    unsigned __int64 xuid = m_configuration.client.xuid;
+                    unsigned __int64 xuid = m_target_player_configuration.client.xuid;
                     if (xuid != 0)
                         online_guide_show_gamer_card_ui(message->get_controller(), xuid);
                 }
                 result = true;
                 break;
             case _player_select_string_achievements:
-                online_guide_update_get_service_record(this, message->get_controller(), 0);
+                gui_player_select_screen_widget_show_service_record_or_file_share(this, message->get_controller(), 0);
                 result = true;
                 break;
             case _player_select_string_service_record:
-                online_guide_update_get_service_record(this, message->get_controller(), 1);
+                gui_player_select_screen_widget_show_service_record_or_file_share(this, message->get_controller(), 1);
                 result = true;
                 break;
             case _player_select_string_add_friend:
             {
                 e_controller_index controller = message->get_controller();
-                if (m_valid)
+                if (m_target_player_configuration_valid)
                 {
-                    unsigned __int64 xuid = m_configuration.client.xuid;
+                    unsigned __int64 xuid = m_target_player_configuration.client.xuid;
                     if (xuid != 0 && (&g_controller_globals.controllers[controller])->is_signed_in_to_live())
                         XShowFriendRequestUI(controller, xuid);
                 }
@@ -1564,9 +1564,9 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
             case _player_select_string_status_assembling_summary_ranked_party:
             {
                 e_controller_index controller = message->get_controller();
-                if (m_valid)
+                if (m_target_player_configuration_valid)
                 {
-                    unsigned __int64 xuid = m_configuration.client.xuid;
+                    unsigned __int64 xuid = m_target_player_configuration.client.xuid;
                     if (xuid != 0 && (&g_controller_globals.controllers[controller])->is_signed_in_to_live())
                         XShowPlayerReviewUI(controller, xuid);
                 }
@@ -1580,7 +1580,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
         }
     }
     if (!result)
-        result = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item, data);
+        result = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return result;
 }
 
@@ -1592,7 +1592,7 @@ static __forceinline short gui_player_select_screen_widget_bitmap_frame_count(lo
     if (bitmap)
     {
         if (bitmap->sequences.count)
-            count = (short)((const bitmap_sequence *)bitmap->sequences.address)->sprites.count;
+            count = (short)((const bitmap_group_sequence *)bitmap->sequences.address)->sprites.count;
         else
             count = (short)bitmap->bitmaps.count;
     }
@@ -1614,22 +1614,22 @@ static __forceinline short gui_player_select_screen_widget_bitmap_frame_count(lo
 void c_gui_player_select_screen_widget::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
-    if (m_valid)
+    if (m_target_player_configuration_valid)
     {
         // match: 0x4e6768: pointer __restrict qualifier prevents alias reload
-        s_player_configuration *__restrict player_configuration = &m_configuration;
+        s_player_configuration *__restrict player_configuration = &m_target_player_configuration;
         void *memory = user_interface_malloc_tracked(sizeof(c_player_select_actions_datasource), 0, 0);
         if (memory)
         {
             long controller_index = get_any_responding_controller();
             c_player_select_actions_datasource *object = new (memory) c_player_select_actions_datasource(
                 (e_controller_index)controller_index,
-                &m_target_player_identifier);
+                &m_current_player_id);
             if (object)
             {
                 if (object->initialize(_player_select_string_player_select))
                 {
-                    player_select_actions_datasource_set_target(object, &m_player_identifier, player_configuration);
+                    player_select_actions_datasource_set_player(object, &m_target_player_id, player_configuration);
                     m_datasource[m_datasource_count] = object;
                     m_datasource_count++;
                 }
@@ -1647,7 +1647,7 @@ void c_gui_player_select_screen_widget::initialize_datasource()
         c_player_select_medals_datasource *message = new (message_memory) c_player_select_medals_datasource;
         if (((c_gui_data *)message)->initialize(_player_select_string_medals_list))
         {
-            player_select_medals_datasource_set_player((c_player_select_medals_datasource *)message, m_player_identifier);
+            player_select_medals_datasource_set_player((c_player_select_medals_datasource *)message, m_target_player_id);
             m_datasource[m_datasource_count] = (c_gui_data *)message;
             m_datasource_count++;
         }
@@ -1675,11 +1675,11 @@ void c_gui_player_select_screen_widget::initialize_datasource()
 void c_gui_screen_campaign_settings::initialize()
 {
     c_gui_screen_widget::initialize();
-    player_select_set_focused_list_state(this, 1, 0);
+    gui_screen_campaign_settings_set_focus(this, 1, 0);
     c_gui_list_widget *list =
         static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_scoring_option));
     c_gui_data *data = list ? list->get_data() : 0;
-    long variant_index = network_life_cycle_session_get_game_variant();
+    long variant_index = network_life_cycle_session_get_campaign_metagame_scoring();
     if (list && data && variant_index >= 0 && variant_index < data->get_current_item_count())
         list->set_focused_element_handle(variant_index, false);
 }
@@ -1687,19 +1687,19 @@ void c_gui_screen_campaign_settings::initialize()
 // @address 0x4da988 ?handle_list_item_chosen@c_gui_screen_campaign_settings@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_campaign_settings::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget,
-    c_gui_data *data)
+    c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _player_select_string_campaign_settings)
     {
-        if (!player_select_test_and_show_load_dialog(this, message->get_controller()))
+        if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
         {
             c_gui_list_widget *list =
                 static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_spinner));
             if (list)
             {
                 c_gui_data *list_data = list->get_data();
-                long variant_index = network_life_cycle_session_get_game_variant();
+                long variant_index = network_life_cycle_session_get_campaign_metagame_scoring();
                 if (variant_index >= 0 && variant_index < list_data->get_current_item_count())
                     list->set_focused_element_handle(variant_index, false);
             }
@@ -1708,10 +1708,10 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
     }
     else if (list_name == _player_select_string_spinner)
     {
-        if (!player_select_test_and_show_load_dialog(this, message->get_controller()))
+        if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
         {
-            c_gui_list_item_widget *child = !m_suppress_focus && m_focused_widget
-                && m_focused_widget->type == 5 ? static_cast<c_gui_list_item_widget *>(m_focused_widget) : 0;
+            c_gui_list_item_widget *child = !m_suppress_focus && m_current_focused_widget
+                && m_current_focused_widget->type == 5 ? static_cast<c_gui_list_item_widget *>(m_current_focused_widget) : 0;
             short element = (short)list_item_widget->get_element_handle();
             if (element >= 0 && element < 3)
                 network_squad_session_set_campaign_metagame_scoring(element);
@@ -1727,54 +1727,54 @@ bool c_gui_screen_campaign_settings::handle_list_item_chosen(
     else if (list_name == _player_select_string_primary_skulls)
     {
         long element = list_item_widget->get_element_handle();
-        long available = (long)controller_get_signed_in_mask1();
+        long available = (long)get_unlocked_primary_skulls();
         if ((unsigned long)element <= 8)
         {
             if (((1 << element) & available) != 0)
             {
-                if (!player_select_test_and_show_load_dialog(this, message->get_controller()))
+                if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
                 {
-                    long current = network_life_cycle_session_get_primary_skulls();
+                    long current = network_life_cycle_session_get_campaign_active_primary_skulls();
                     if ((current & (1 << element)) == 0)
-                        network_squad_session_set_primary_skulls(current | (1 << element));
+                        network_squad_session_set_campaign_active_primary_skulls(current | (1 << element));
                     else
-                        network_squad_session_set_primary_skulls(current & ~(1 << element));
+                        network_squad_session_set_campaign_active_primary_skulls(current & ~(1 << element));
                 }
                 handled = true;
             }
             else
             {
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
             }
         }
     }
     else if (list_name == _player_select_string_secondary_skulls)
     {
         long element = list_item_widget->get_element_handle();
-        long available = (long)controller_get_signed_in_mask();
+        long available = (long)get_unlocked_secondary_skulls();
         long slot = element + 1;
         if ((unsigned long)slot <= 4)
         {
             if (((1 << slot) & available) != 0)
             {
-                if (!player_select_test_and_show_load_dialog(this, message->get_controller()))
+                if (!gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
                 {
-                    long current = network_life_cycle_session_get_global_map_precache_status();
+                    long current = network_life_cycle_session_get_campaign_active_secondary_skulls();
                     if ((current & (1 << slot)) == 0)
-                        network_squad_session_set_secondary_skulls(current | (1 << slot));
+                        network_squad_session_set_campaign_active_secondary_skulls(current | (1 << slot));
                     else
-                        network_squad_session_set_secondary_skulls(current & ~(1 << slot));
+                        network_squad_session_set_campaign_active_secondary_skulls(current & ~(1 << slot));
                 }
                 handled = true;
             }
             else
             {
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
             }
         }
     }
     if (!handled)
-        handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, data);
+        handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 
@@ -1846,13 +1846,13 @@ bool c_gui_screen_campaign_settings::handle_controller_input_message(const c_con
                 break;
             case _event_type_button_press:
                 if (players->within_focus_chain() && message->get_component() == 0 &&
-                    player_select_test_and_show_load_dialog(this, message->get_controller()))
+                    gui_screen_campaign_settings_warn_about_loss_of_saved_game_progress(this, message->get_controller()))
                     suppress = true;
                 continue;
             default:
                 continue;
             }
-            player_select_set_focused_list_state(this, state, target);
+            gui_screen_campaign_settings_set_focus(this, state, target);
         } while (false);
     }
     if (!handled && !suppress)
@@ -1915,19 +1915,19 @@ void c_gui_player_select_screen_widget::initialize()
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<implement-count", this, parse_xml_target_player_implement_count));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<most-killed-name", this, parse_xml_target_player_first_player_name));
+            c_magic_string_game_tag_parser(L"<most-killed-name", this, parse_xml_target_player_most_killed_name));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<most-killed-count", this, parse_xml_target_player_first_player_count));
+            c_magic_string_game_tag_parser(L"<most-killed-count", this, parse_xml_target_player_most_killed_count));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<most-killed-by-name", this, parse_xml_target_player_second_player_name));
+            c_magic_string_game_tag_parser(L"<most-killed-by-name", this, parse_xml_target_player_most_killed_by_name));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<most-killed-by-count", this, parse_xml_target_player_second_player_count));
+            c_magic_string_game_tag_parser(L"<most-killed-by-count", this, parse_xml_target_player_most_killed_by_count));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<rematch-timer", this, parse_xml_matchmaking_progress_value));
-    player_select_update_statistics_display(this);
+    gui_player_select_screen_widget_setup_player(this);
 }
-// @address 0x4e7848 ?update_player_information@c_gui_player_select_screen_widget@@AAA_NF@Z
-bool c_gui_player_select_screen_widget::update_player_information(short player_index)
+// @address 0x4e7848 ?set_medal_focus@c_gui_player_select_screen_widget@@AAA_NF@Z
+bool c_gui_player_select_screen_widget::set_medal_focus(short player_index)
 {
     bool result = false;
     c_gui_widget *list = this->get_child_widget(_gui_list_widget, _player_select_string_medals_list);
@@ -1958,23 +1958,23 @@ bool c_gui_player_select_screen_widget::update_player_information(short player_i
 // TU2 (12070), guessed name. In matchmaking, the player select screen (0x100af) shows the playlist and the player's
 // experience in it on the eighth text widget of its first group: "<playlist> EXP: <n>" between two font glyphs, in a
 // fixed grey with fixed authored bounds.
-extern "C" c_gui_widget *gui_widget_get_next_sibling_of_type(c_gui_widget *widget, e_gui_widget_type type);
+extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget, e_gui_widget_type type);
 void scale_and_position_rectangle_for_display_resolution(e_gui_widget_type widget_type, real_rectangle2d *rectangle, e_widget_anchoring anchoring);
-// @address 0x4e5e80 player_select_update_playlist_experience_display
-extern "C" void player_select_update_playlist_experience_display(c_gui_player_select_screen_widget *screen)
+// @address 0x4e5e80 gui_player_select_screen_widget_set_per_hopper_experience
+extern "C" void gui_player_select_screen_widget_set_per_hopper_experience(c_gui_player_select_screen_widget *screen)
 {
     if (((c_gui_widget *)screen)->get_name() != 0x100af)
         return;
-    c_gui_widget *group = (c_gui_widget *)gui_widget_find_child_by_name((c_gui_widget *)screen, _gui_group_widget);
-    c_gui_widget *text_widget = (c_gui_widget *)gui_widget_find_child_by_name(group, _gui_text_widget);
+    c_gui_widget *group = (c_gui_widget *)gui_widget_get_first_child_widget_by_type((c_gui_widget *)screen, _gui_group_widget);
+    c_gui_widget *text_widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(group, _gui_text_widget);
     for (long index = 7; index != 0; index--)
-        text_widget = gui_widget_get_next_sibling_of_type(text_widget, _gui_text_widget);
+        text_widget = gui_widget_get_next_widget_of_type(text_widget, _gui_text_widget);
     if (network_life_cycle_squad_session_get_ui_game_mode() != _gui_game_mode_matchmaking)
         return;
     s_hopper_information hopper_information;
     if (!user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &hopper_information))
         return;
-    const s_player_configuration *configuration = screen->m_valid ? &screen->m_configuration : 0;
+    const s_player_configuration *configuration = screen->m_target_player_configuration_valid ? &screen->m_target_player_configuration : 0;
     long experience = 0;
     const wchar_t *experience_label = L"EXP:";
     switch (get_current_language())
@@ -1996,7 +1996,7 @@ extern "C" void player_select_update_playlist_experience_display(c_gui_player_se
         long global_grade = 0;
         long hopper_rank = 0;
         long hopper_grade = 0;
-        multiplayer_game_hopper_get_player_experience_ranks(configuration, &global_experience, &global_rank, &global_grade,
+        multiplayer_game_hopper_compute_player_experience_rank_and_grade(configuration, &global_experience, &global_rank, &global_grade,
             &experience, &hopper_rank, &hopper_grade);
         if (experience <= 0)
             experience = 0;
@@ -2008,11 +2008,11 @@ extern "C" void player_select_update_playlist_experience_display(c_gui_player_se
         (const wchar_t *)hopper_information.name, experience_label, (wchar_t)0xe409, experience);
     c_gui_text_widget *experience_text = (c_gui_text_widget *)text_widget;
     experience_text->set_text(text);
-    experience_text->definition.string_list = 0;
-    experience_text->definition.color.alpha = 1.0f;
-    experience_text->definition.color.rgb.red = 216.0f / 255.0f;
-    experience_text->definition.color.rgb.green = 216.0f / 255.0f;
-    experience_text->definition.color.rgb.blue = 216.0f / 255.0f;
+    experience_text->definition.value_identifier = 0;
+    experience_text->definition.text_color.alpha = 1.0f;
+    experience_text->definition.text_color.rgb.red = 216.0f / 255.0f;
+    experience_text->definition.text_color.rgb.green = 216.0f / 255.0f;
+    experience_text->definition.text_color.rgb.blue = 216.0f / 255.0f;
     real_vector2d scaling = interface_get_authoring_aspect_conversion_scaling(interface_get_closest_authored_ui_aspect_ratio());
     real_rectangle2d bounds;
     bounds.x0 = scaling.i * -101.0f;
@@ -2021,12 +2021,12 @@ extern "C" void player_select_update_playlist_experience_display(c_gui_player_se
     bounds.y1 = scaling.j * 78.0f;
     s_runtime_core_widget_definition *definition = text_widget->get_core_definition();
     definition->authored_bounds = bounds;
-    scale_and_position_rectangle_for_display_resolution(text_widget->get_type(), &bounds, (e_widget_anchoring)definition->unknown);
-    definition->current_bounds = bounds;
+    scale_and_position_rectangle_for_display_resolution(text_widget->get_type(), &bounds, (e_widget_anchoring)definition->scaled_anchoring);
+    definition->runtime_bounds = bounds;
 }
 
-// @address 0x4e6158 player_select_update_statistics_display
-extern "C" void player_select_update_statistics_display(c_gui_player_select_screen_widget *screen)
+// @address 0x4e6158 gui_player_select_screen_widget_setup_player
+extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select_screen_widget *screen)
 {
     c_gui_widget *implement = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_implement_image);
     if (implement)
@@ -2035,7 +2035,7 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
         if (results)
         {
             short player_index = ::player_index_from_identifier(
-                results, &screen->m_player_identifier);
+                results, &screen->m_target_player_id);
             if (player_index != -1)
             {
                 short best_implement = -1;
@@ -2044,7 +2044,7 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
                 const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
                 for (short implement_index = 0; implement_index < _damage_reporting_type_count; ++implement_index)
                 {
-                    short count = statistics->damage_statistics[implement_index].values[0].value;
+                    short count = statistics->damage_statistics[implement_index].statistics[0].value;
                     if (count > best_count)
                     {
                         best_count = count;
@@ -2054,10 +2054,10 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
                 if (best_implement >= 0 && best_implement < _damage_reporting_type_count)
                 {
                     short frame_count = gui_player_select_screen_widget_bitmap_frame_count(
-                        ((c_gui_bitmap_widget *)implement)->m_definition.bitmap_definition_index);
+                        ((c_gui_bitmap_widget *)implement)->m_definition.bitmap_reference_index);
                     visible = true;
-                    ((c_gui_bitmap_widget *)implement)->m_bitmap_override = best_implement % frame_count;
-                    screen->m_implement_index = best_implement;
+                    ((c_gui_bitmap_widget *)implement)->m_override_sprite_frame = best_implement % frame_count;
+                    screen->m_implement_of_destruction = best_implement;
                 }
                 implement->set_visible(visible);
                 c_gui_widget *name = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_implement);
@@ -2069,14 +2069,14 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
     }
     c_gui_widget *list = ((c_gui_widget *)screen)->get_child_widget(_gui_list_widget, _player_select_string_player_select);
     if (list) ((c_gui_screen_widget *)(c_gui_widget *)screen)->transfer_focus_to_list((c_gui_list_widget *)list, 0, false, false);
-    screen->update_player_information(-1);
+    screen->set_medal_focus(-1);
     c_gui_widget *victim = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed);
     c_gui_widget *victim_count = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed_most_name);
     const c_game_results *results = gui_player_select_screen_widget_final_game_results();
     short player_index = -1;
     if (results)
         player_index = ::player_index_from_identifier(
-            results, &screen->m_player_identifier);
+            results, &screen->m_target_player_id);
     if (victim)
     {
         c_gui_widget *victim_icon = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_killed_emblem);
@@ -2087,9 +2087,9 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
         {
             for (short opponent_index = 0; opponent_index < 16; ++opponent_index)
             {
-                if (opponent_index != player_index && results->players[opponent_index].player_exists)
+                if (opponent_index != player_index && results->players[opponent_index].exists)
                 {
-                    short count = results->statistics.pvp_statistics[player_index][opponent_index][0].value;
+                    short count = results->statistics.player_vs_player[player_index][opponent_index][0].value;
                     if (count > best_count)
                     {
                         bool enemy;
@@ -2110,8 +2110,8 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
         if (best_player != -1)
         {
             visible = true;
-            screen->m_first_player_index = best_player;
-            screen->m_first_player_count = best_count;
+            screen->m_killed_most_player_index = best_player;
+            screen->m_killed_count = best_count;
         }
         c_gui_widget *victim_background = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_killed_image);
         c_gui_widget *victim_name = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed_count);
@@ -2133,9 +2133,9 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
         {
             for (short opponent_index = 0; opponent_index < 16; ++opponent_index)
             {
-                if (opponent_index != player_index && results->players[opponent_index].player_exists)
+                if (opponent_index != player_index && results->players[opponent_index].exists)
                 {
-                    short count = results->statistics.pvp_statistics[player_index][opponent_index][1].value;
+                    short count = results->statistics.player_vs_player[player_index][opponent_index][1].value;
                     if (count > best_count)
                     {
                         bool enemy;
@@ -2156,8 +2156,8 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
         if (best_player != -1)
         {
             visible = true;
-            screen->m_second_player_index = best_player;
-            screen->m_second_player_count = best_count;
+            screen->m_killed_most_by_player_index = best_player;
+            screen->m_killed_by_count = best_count;
         }
         c_gui_widget *nemesis_background = ((c_gui_widget *)screen)->get_child_widget(_gui_bitmap_widget, _player_select_string_killed_by_image);
         c_gui_widget *nemesis_name = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_killed_by_count);
@@ -2167,7 +2167,7 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
         nemesis->set_visible(visible);
         nemesis_name->set_visible(visible);
     }
-    if (!screen->m_show_service_record)
+    if (!screen->m_full_details)
     {
         c_gui_widget *service_record = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_caption_column);
         c_gui_widget *service_record_description = ((c_gui_widget *)screen)->get_child_widget(_gui_text_widget, _player_select_string_value_column);
@@ -2175,7 +2175,7 @@ extern "C" void player_select_update_statistics_display(c_gui_player_select_scre
         if (service_record_description) service_record_description->set_visible(false);
     }
     // TU2 (12070)
-    player_select_update_playlist_experience_display(screen);
+    gui_player_select_screen_widget_set_per_hopper_experience(screen);
 }
 
 static inline c_gui_list_widget *gui_player_select_screen_widget_get_child_list_widget(c_gui_widget *widget, long name)
@@ -2187,8 +2187,8 @@ static inline c_gui_list_widget *gui_player_select_screen_widget_get_child_list_
 void c_gui_player_select_screen_widget::update(unsigned long current_milliseconds)
 {
     const c_controller_interface *controller = (const c_controller_interface *)&g_controller_globals.controllers[get_any_responding_controller()];
-    long current_player_index = user_interface_session_player_get_player_index(&m_target_player_identifier);
-    long target_player_index = user_interface_session_player_get_player_index(&m_player_identifier);
+    long current_player_index = user_interface_session_player_get_player_index(&m_current_player_id);
+    long target_player_index = user_interface_session_player_get_player_index(&m_target_player_id);
     bool show_navigation =
         (get_parent_screen() != 0 &&
          gui_player_select_screen_widget_get_child_list_widget((c_gui_widget *)get_parent_screen(), _player_select_string_roster) != 0 &&
@@ -2207,44 +2207,44 @@ void c_gui_player_select_screen_widget::update(unsigned long current_millisecond
     {
         s_player_identifier controller_player_identifier;
         (controller)->get_player_identifier(&controller_player_identifier);
-        if (memcmp(&controller_player_identifier, &m_target_player_identifier, sizeof(s_player_identifier)) != 0)
+        if (memcmp(&controller_player_identifier, &m_current_player_id, sizeof(s_player_identifier)) != 0)
             transition_out_with_transition_type(0, _screen_transition_normal);
     }
 
-    if (!m_valid)
+    if (!m_target_player_configuration_valid)
         transition_out_with_transition_type(0, _screen_transition_normal);
 
-    if (m_name == _player_select_string_carnage_report_player_details && m_valid)
+    if (m_name == _player_select_string_carnage_report_player_details && m_target_player_configuration_valid)
     {
         e_controller_index controller_index = get_any_responding_controller();
-        if (!player_select_actions_has_available_action(controller_index, &m_target_player_identifier, &m_player_identifier, &m_configuration, false))
+        if (!gui_player_select_screen_widget_get_would_actions_be_available(controller_index, &m_current_player_id, &m_target_player_id, &m_target_player_configuration, false))
         {
             c_gui_list_item_widget *focused_widget = (c_gui_list_item_widget *)get_focused_widget();
-            c_gui_widget *focused_list = (focused_widget && focused_widget->type == 5) ? gui_widget_get_parent_list_widget((c_gui_widget *)focused_widget) : 0;
+            c_gui_widget *focused_list = (focused_widget && focused_widget->type == 5) ? gui_widget_get_parent_list((c_gui_widget *)focused_widget) : 0;
             c_gui_widget *medals_list = get_child_widget(_gui_list_widget, _player_select_string_medals_list);
             if (medals_list && focused_list != medals_list)
             {
                 this->transfer_focus_to_list((c_gui_list_widget *)medals_list, 0, false, false);
-                update_player_information(0);
+                set_medal_focus(0);
             }
         }
     }
 
-    player_select_update_rank_display(this);
+    gui_player_select_screen_widget_update_player_information(this);
     update_rematch_timer();
     gui_player_select_screen_widget_set_child_visible(this, _gui_text_widget, _player_select_string_next_player, show_navigation);
 
     if (actions_list && actions_data)
     {
-        for (c_player_select_focus_item *item = gui_widget_find_child_by_name((c_gui_widget *)actions_list, 5);
+        for (c_player_select_focus_item *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)actions_list, 5);
              item != 0;
-             item = gui_widget_get_next_list_item(item, true))
+             item = gui_widget_get_next_list_item_widget(item, true))
         {
             long item_name = -1;
             if (actions_data->get_string_id_value(item->get_element_handle(), _player_select_string_name, &item_name) &&
                 (item_name == _player_select_string_mute || item_name == _player_select_string_unmute))
             {
-                gui_widget_set_alternate_state(item, muted_through_guide);
+                gui_widget_set_use_alternate_ambient_state(item, muted_through_guide);
             }
         }
     }
@@ -2277,16 +2277,16 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                 if (data && data->get_current_item_count() > 0 && medals->m_focused_item_index % 3 != 0)
                     blocked = true;
             }
-            if (m_valid &&
-                !player_select_actions_has_available_action(
-                    message->get_controller(), &m_target_player_identifier, &m_player_identifier, &m_configuration, false))
+            if (m_target_player_configuration_valid &&
+                !gui_player_select_screen_widget_get_would_actions_be_available(
+                    message->get_controller(), &m_current_player_id, &m_target_player_id, &m_target_player_configuration, false))
                 blocked = true;
             if (!blocked)
             {
                 this->transfer_focus_to_list(actions, 0, false, false);
                 if (actions->within_focus_chain())
                 {
-                    update_player_information(-1);
+                    set_medal_focus(-1);
                     handled = true;
                 }
             }
@@ -2297,7 +2297,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
     {
         c_gui_list_widget *medals = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _player_select_string_medals_list);
         if (medals && medals->get_item_count(0) != 0 && !medals->within_focus_chain())
-            handled = update_player_information(0);
+            handled = set_medal_focus(0);
         break;
     }
     case _event_type_button_press:
@@ -2318,13 +2318,13 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
             c_gui_widget *roster_list = ((c_gui_widget *)parent)->get_child_widget(_gui_list_widget, _player_select_string_roster);
             c_gui_widget *players_list = ((c_gui_widget *)parent)->get_child_widget(_gui_list_widget, _player_select_string_scoreboard);
             c_gui_widget *results_list = ((c_gui_widget *)parent)->get_child_widget(_gui_list_widget, _player_select_string_player_list);
-            old_player = m_player_identifier;
+            old_player = m_target_player_id;
             if (roster_list)
             {
                 c_gui_roster_data *data = (c_gui_roster_data *)((c_gui_list_widget *)roster_list)->get_data();
                 for (long element = data->get_first_element_handle(); element != -1; element = data->get_next_element_handle(element))
                 {
-                    if (data->get_player_identifier(element, &candidate) &&
+                    if (data->get_player_identifier_value(element, &candidate) &&
                         memcmp(&candidate, &old_player, sizeof(s_player_identifier)) == 0)
                     {
                         long next_element = element;
@@ -2333,8 +2333,8 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                             next_element = forward ? data->get_next_element_handle(next_element) : data->get_previous_element_handle(next_element);
                             if (next_element == -1)
                                 break;
-                            if (data->get_player_identifier(next_element, &candidate) &&
-                                data->get_player_configuration(next_element, &candidate_configuration))
+                            if (data->get_player_identifier_value(next_element, &candidate) &&
+                                data->get_player_configuration_value(next_element, &candidate_configuration))
                             {
                                 new_identifier = &candidate;
                                 new_configuration = &candidate_configuration;
@@ -2396,7 +2396,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                             index = 15;
                         else if (index >= 16)
                             index = 0;
-                        if (results->players[index].player_exists)
+                        if (results->players[index].exists)
                         {
                             new_identifier = (const s_player_identifier *)&results->players[index].identifier;
                             new_configuration = (const s_player_configuration *)&results->players[index].configuration;
@@ -2409,8 +2409,8 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
             }
             if (new_identifier && memcmp(new_identifier, &old_player, sizeof(s_player_identifier)) != 0 && new_configuration)
             {
-                m_player_identifier = *new_identifier;
-                m_configuration = *new_configuration;
+                m_target_player_id = *new_identifier;
+                m_target_player_configuration = *new_configuration;
                 c_gui_screen_widget *lists = (c_gui_screen_widget *)this;
                 for (long i = 0; i < lists->m_datasource_count; i++)
                 {
@@ -2418,7 +2418,7 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                     {
                         c_player_select_actions_datasource *datasource = (c_player_select_actions_datasource *)lists->m_datasource[i];
                         if (datasource)
-                            player_select_actions_datasource_set_target(datasource, &m_player_identifier, new_configuration);
+                            player_select_actions_datasource_set_player(datasource, &m_target_player_id, new_configuration);
                         break;
                     }
                 }
@@ -2428,11 +2428,11 @@ bool c_gui_player_select_screen_widget::handle_controller_input_message(const c_
                     {
                         c_player_select_medals_datasource *datasource = (c_player_select_medals_datasource *)lists->m_datasource[i];
                         if (datasource)
-                            player_select_medals_datasource_set_player(datasource, m_player_identifier);
+                            player_select_medals_datasource_set_player(datasource, m_target_player_id);
                         break;
                     }
                 }
-                player_select_update_statistics_display(this);
+                gui_player_select_screen_widget_setup_player(this);
                 parent->transfer_focus_to_list((c_gui_list_widget *)new_list, new_element, true, true);
             }
         }
@@ -2453,7 +2453,7 @@ bool c_gui_player_select_screen_widget::handle_dialog_result(const c_dialog_resu
     {
         if (network_life_cycle_squad_local_peer_is_leader())
         {
-            long boot_target_index = user_interface_squad_get_player_index(&m_player_identifier);
+            long boot_target_index = user_interface_squad_get_player_index(&m_target_player_id);
             if (boot_target_index != -1 && !user_interface_squad_is_local_player(boot_target_index))
             {
                 int boot_result = 0;
@@ -2462,7 +2462,7 @@ bool c_gui_player_select_screen_widget::handle_dialog_result(const c_dialog_resu
                     && !user_interface_squad_is_local_player(boot_target_index))
                     boot_result = network_squad_session_boot_player(boot_target_index, 4);
                 if ((unsigned char)boot_result == 0)
-                    user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                    user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
             }
         }
         transition_out_with_transition_type(0, _screen_transition_normal);
@@ -2483,10 +2483,10 @@ bool c_gui_player_select_screen_widget::handle_dialog_result(const c_dialog_resu
 }
 
 typedef char gui_player_configuration_bounds_offset[((offsetof(s_player_configuration, client)
-    + offsetof(s_player_configuration_from_client, appearance) + offsetof(s_player_appearance, emblem)) == 0x26) ? 1 : -1];
+    + offsetof(s_player_configuration_from_client, appearance) + offsetof(s_player_appearance, emblem_info)) == 0x26) ? 1 : -1];
 typedef char gui_player_squad_iterator_size[(sizeof(squad_actor_iterator) == 0x10) ? 1 : -1];
-typedef char gui_player_implement_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_player_select_screen_widget, m_implement_index) == 0x1bac))) ? 1 : -1];
+typedef char gui_player_implement_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_player_select_screen_widget, m_implement_of_destruction) == 0x1bac))) ? 1 : -1];
 typedef char gui_player_second_index_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_player_select_screen_widget, m_second_player_index) == 0x1bb8))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_player_select_screen_widget, m_killed_most_by_player_index) == 0x1bb8))) ? 1 : -1];
 typedef char gui_player_medals_size[(sizeof(void *) != 4 || ((sizeof(c_player_select_medals_datasource) == 0x1f8) )) ? 1 : -1];
 typedef char gui_player_rematch_value_offset[(offsetof(s_life_cycle_matchmaking_progress, countdown_timer) == 0x54) ? 1 : -1];

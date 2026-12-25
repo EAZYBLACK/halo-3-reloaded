@@ -112,7 +112,7 @@ static void team_watch_sector(s_bot_task *t, int self, const real_point3d &centr
 static const c_area *team_bomb_post(const real_point3d &pos, int *at, real_point3d *goal)
 {
     for (int d = 0; d < 9; ++d) {
-        auto &set = game_engine_globals->assault_goal_areas[d];
+        auto &set = game_engine_globals->assault.goal_areas_by_team_designator[d];
         c_area *area = nullptr;
         if (!set.exist() || !set.point_in_set(&pos, &area)) continue;
         if (!area) area = set.find_selected_area();
@@ -153,8 +153,8 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
     int des = (int)game_engine_team_index_to_team_designator((e_game_team)side);
     if (des < 0 || des >= 8 || !ge || !game_engine_in_round()) return false;
     const bool bomb = ge->game_engine_index == _game_engine_assault;
-    const long rate = game_time_globals && game_time_globals->ticks_per_second > 0 ?
-        game_time_globals->ticks_per_second : 30;
+    const long rate = game_time_globals && game_time_globals->tick_rate > 0 ?
+        game_time_globals->tick_rate : 30;
     const c_game_variant *variant = current_game_variant();
     const c_game_engine_base_variant *base = variant ? variant->get_active_variant() : nullptr;
     const c_game_engine_ctf_variant *ctf = nullptr;
@@ -175,9 +175,9 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
     f.time_left = world_time_left_ticks();
     const auto &origin = f.view.allies[self].pos;
     f.home = origin;
-    const c_area *home = obj_nearest_area(ge->assault_goal_areas[des], origin, &f.home);
+    const c_area *home = obj_nearest_area(ge->ctf.goal_areas_by_team_designator[des], origin, &f.home);
     if (!bomb) {
-        auto *stand = obj_nearest_area(ge->assault_bomb_spawn_areas[des], origin, &f.home);
+        auto *stand = obj_nearest_area(ge->ctf.spawn_areas_by_team_designator[des], origin, &f.home);
         if (stand) home = stand;
     }
     f.site = f.escape = f.home;
@@ -203,8 +203,8 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
     const s_multiplayer_weapon_tracker *quarry = nullptr;
     for (long i = 0; i < ge->multiplayer_weapon_count && i < 8; ++i) {
         const auto &tr = ge->multiplayer_weapons[i];
-        if (tr.id < 0 || tr.id > 8 || tr.weapon_index == NONE) continue;
-        if (bomb && (ge->bomb_weapon_flags[tr.id] & 4)) {
+        if (tr.multiplayer_weapon_identifier < 0 || tr.multiplayer_weapon_identifier > 8 || tr.weapon_index == NONE) continue;
+        if (bomb && (ge->assault.bomb_flags[tr.multiplayer_weapon_identifier] & 4)) {
             real_point3d pos, centre;
             if (!obj_tracker_pos(tr, &pos)) continue;
             int at = -1;
@@ -215,52 +215,50 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
                 live.defuse = area;
                 f.site = centre;
                 f.threat_object = tr.weapon_index;
-                team_bomb_clock(f, assault->m_bomb_fuse_time, ge->bomb_reset_timers[tr.id],
-                    ge->timeout_return_second_counter[tr.id], assault->m_bomb_disarming_time,
-                    ge->bomb_arming_timers[tr.id], rate);
-            } else if (tr.id == side || tr.id == 8) {
+                team_bomb_clock(f, assault->m_bomb_fuse_time, ge->assault.bomb_reset_timer[tr.multiplayer_weapon_identifier],
+                    ge->assault.assault_timeout_return_second_counter[tr.multiplayer_weapon_identifier], assault->m_bomb_disarming_time,
+                    ge->assault.arming_or_disarming_timer[tr.multiplayer_weapon_identifier], rate);
+            } else if (tr.multiplayer_weapon_identifier == side || tr.multiplayer_weapon_identifier == 8) {
                 f.delivery = f.planted = true;
-                f.item = {tr.id, -1, tr.weapon_index, centre, f.home};
+                f.item = {tr.multiplayer_weapon_identifier, -1, tr.weapon_index, centre, f.home};
             }
             continue;
         }
-        if (!bomb && tr.id == side) {
+        if (!bomb && tr.multiplayer_weapon_identifier == side) {
             f.base = home != nullptr;
-            if (!(ge->flag_state[side] & 1)) {
-                if (tr.carrier_player_index == NONE && tr.carrier_unit_index == NONE &&
+            if (!(ge->ctf.flag_weapon_flags[side] & 1)) {
+                if (tr.owner_player_index == NONE && tr.owner_unit_index == NONE &&
                     obj_tracker_pos(tr, &f.home)) f.base = true;
                 f.site = f.home;
                 continue;
             }
-            if (tr.carrier_player_index == NONE && tr.carrier_unit_index == NONE && obj_tracker_pos(tr, &f.site)) {
-                // The CTF touch and auto-reset timers occupy the same arrays
-                // as Assault's arming and reset timers (game_engine_ctf.cpp).
+            if (tr.owner_player_index == NONE && tr.owner_unit_index == NONE && obj_tracker_pos(tr, &f.site)) {
                 const auto *constants = game_engine_multiplayer_constants_try_and_get();
-                if (constants && constants->flag_touch_return_radius > 0.0f)
-                    live.touch_radius = constants->flag_touch_return_radius;
-                team_flag_clock(f, (short)ctf->m_option_d, ge->bomb_arming_timers[side],
-                    ctf->m_option_g, ge->bomb_reset_timers[side], rate);
+                if (constants && constants->flag_reset_stop_distance > 0.0f)
+                    live.touch_radius = constants->flag_reset_stop_distance;
+                team_flag_clock(f, (short)ctf->m_touch_return_time, ge->ctf.touch_return_timer[side],
+                    ctf->m_flag_reset_time, ge->ctf.flag_reset_timer[side], rate);
                 f.threat_object = tr.weapon_index;
                 continue;
             }
-        } else if (bomb && tr.id != side) {
+        } else if (bomb && tr.multiplayer_weapon_identifier != side) {
             f.base = home != nullptr;
-        } else if (bomb || tr.id != 8) continue;
-        if (tr.carrier_player_index == NONE) continue;
-        int c = (int)(tr.carrier_player_index & 0xffff);
-        if (c >= 16 || f.view.allies[c].live || g_obj_players[c].handle != tr.carrier_player_index) continue;
-        if (!quarry || tr.id == side || f.view.reports[c].tick) quarry = &tr;
+        } else if (bomb || tr.multiplayer_weapon_identifier != 8) continue;
+        if (tr.owner_player_index == NONE) continue;
+        int c = (int)(tr.owner_player_index & 0xffff);
+        if (c >= 16 || f.view.allies[c].live || g_obj_players[c].handle != tr.owner_player_index) continue;
+        if (!quarry || tr.multiplayer_weapon_identifier == side || f.view.reports[c].tick) quarry = &tr;
     }
     if (quarry && f.danger == _team_quiet) {
-        int c = (int)(quarry->carrier_player_index & 0xffff);
+        int c = (int)(quarry->owner_player_index & 0xffff);
         const auto &report = f.view.reports[c];
         f.threat_object = quarry->weapon_index;
         f.site = f.escape = f.home;
-        if (report.tick && quarry->carrier_unit_index != NONE) {
+        if (report.tick && quarry->owner_unit_index != NONE) {
             f.danger = _team_runner;
             f.site = report.pos;
             f.enemy = c;
-            live.quarry_unit = quarry->carrier_unit_index;
+            live.quarry_unit = quarry->owner_unit_index;
         } else if (home) {
             f.danger = _team_missing;
             // A last call can guide a cut-off. Never read the hidden carrier's position.
@@ -275,8 +273,8 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
         if (!bomb) {
             int dest = (int)game_engine_team_index_to_team_designator((e_game_team)g_obj_players[c].team);
             if (dest >= 0 && dest < 8 &&
-                obj_nearest_area(ge->assault_goal_areas[dest], f.site, &f.escape))
-                f.flag_route = home && quarry->id == side;
+                obj_nearest_area(ge->ctf.goal_areas_by_team_designator[dest], f.site, &f.escape))
+                f.flag_route = home && quarry->multiplayer_weapon_identifier == side;
         }
     }
     team_approach(side, f);

@@ -11,7 +11,7 @@ public:
     __forceinline void clear() { m_graph_index = -1; m_animation_index = -1; }
     __forceinline bool valid() const { return m_animation_index >= 0; }
     // March 827dd710: compare the subgraph, then the animation within it.
-    bool operator!=(const c_animation_id &other) const { return m_graph_index != other.m_graph_index || m_animation_index != other.m_animation_index; }
+    bool operator!=(const c_animation_id &rsa) const { return m_graph_index != rsa.m_graph_index || m_animation_index != rsa.m_animation_index; }
 
     union { short m_graph_index; short graph_index; };
     union { short m_animation_index; short animation_index; };

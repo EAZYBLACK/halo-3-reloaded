@@ -1,11 +1,11 @@
 #ifndef TEXT_ASCII_WCHAR_CONVERSION_H
 #define TEXT_ASCII_WCHAR_CONVERSION_H
 
-static __forceinline void ascii_string_to_wchar_string(const char *source, wchar_t *destination, long maximum_count, long *length)
+static __forceinline void ascii_string_to_wchar_string(const char *in_src, wchar_t *in_dst, long in_buffer_count, long *number_of_source_characters_converted)
 {
-    const char *read = source;
-    wchar_t *write = destination;
-    long remaining = maximum_count;
+    const char *read = in_src;
+    wchar_t *write = in_dst;
+    long remaining = in_buffer_count;
     long converted_count = 0;
     while (remaining > 0) {
         unsigned char character = (unsigned char)*read;
@@ -24,8 +24,8 @@ static __forceinline void ascii_string_to_wchar_string(const char *source, wchar
             --remaining;
         }
     }
-    if (length)
-        *length = converted_count;
+    if (number_of_source_characters_converted)
+        *number_of_source_characters_converted = converted_count;
 }
 
 #endif

@@ -28,10 +28,10 @@ class RecordTests(unittest.TestCase):
         # These two switch order across the builds.
         self.assertEqual(by_disc["0x4132a8"]["tu2_rva"], "0x429eb8")
         self.assertEqual(by_disc["0x4132f8"]["tu2_rva"], "0x429db0")
-        for rva, arg in (("0x580128", "long"), ("0x580270", "float")):
+        for rva, arg in (("0x580128", "long integer"), ("0x580270", "float search_value")):
             r = by_disc[rva]
             line = (records.ROOT / r["path"]).read_text(encoding="utf8").splitlines()[r["line"]-1]
-            self.assertIn(f"{arg} search_value", line)
+            self.assertIn(arg, line)
 
     def test_changed_inventory_rejected(self):
         incomplete = self.headers.copy()

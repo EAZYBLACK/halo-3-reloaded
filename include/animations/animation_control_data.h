@@ -5,21 +5,21 @@
 // Shared with motor animation playback.
 struct s_animation_control_data
 {
-    long mode;
-    long state;
-    bool moved;
-    union { bool crouch; bool crouching; };
+    long mode_desired;
+    long state_desired;
+    bool state_is_urgent;
+    bool crouching;
     union
     {
-        long secondary_states[2];
+        long blend_state[2];
         struct { long secondary_state, secondary_mode; };
     };
     union
     {
-        float blend_ratios[2];
+        float blend_weight[2];
         struct { float primary_weight, secondary_weight; };
     };
-    long flags;
+    long animation_flags;
     unsigned long playback_flags;
 
     void set_defaults();

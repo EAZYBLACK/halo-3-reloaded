@@ -73,7 +73,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_start_game::update
     switch (mode)
     {
     case 2:
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case 3:
         manager->request_state_change(_life_cycle_state_in_game, 0, 0);
@@ -102,7 +102,7 @@ bool c_life_cycle_state_handler_start_game::check_host(
     if ((session)->is_host())
     {
         bool can_delegate = allow_delegation;
-        if (!network_bandwidth_globals.online_network_environment)
+        if (!network_bandwidth_globals.online_environment)
             can_delegate = false;
 
         if (!can_delegate)
@@ -252,7 +252,7 @@ void c_life_cycle_state_handler_start_game::enter(c_life_cycle_state_handler *pr
     m_attempted_delegation = false;
     m_allow_delegation = true;
     m_require_random_delegation = false;
-    session->m_close_session_for_matchmaking = false;
+    session->m_enable_speculative_host_migration = false;
     if (parameters->start_mode.get_allowed() && *parameters->start_mode.get() == 3)
         m_allow_delegation = false;
     if (session->is_host() && parameters->session_mode.get() == 2)
@@ -329,7 +329,7 @@ void c_life_cycle_state_handler_start_game::set_unique_game_parameters()
             }
             parameter_value.language = language;
             parameters->language.set(&parameter_value.language);
-            parameter_value.determinism_version = network_session_membership_get_common_determinism_version(life_cycle_handler_start_game_membership(session));
+            parameter_value.determinism_version = network_session_membership_get_compatible_determinism_version_from_peers(life_cycle_handler_start_game_membership(session));
             parameters->determinism_version.set(&parameter_value.determinism_version);
 #if !defined(_XBOX) || defined(__clang__)
             life_cycle_handler_start_game_choose_campaign_netcode(session, parameters, game_mode);

@@ -5,11 +5,11 @@
 // display size and the shadow map size. Fields past shadow_size are not read by any unit yet.
 struct s_rasterizer_render_globals
 {
-    long width;
-    long height;
-    long display_width;
-    long display_height;
-    long shadow_size;
+    long k_render_resolution_x;
+    long k_render_resolution_y;
+    long k_display_offset_x;
+    long k_display_offset_y;
+    long k_shadow_resolution;
 };
 
 #endif // RASTERIZER_RASTERIZER_RENDER_GLOBALS_TYPES_H

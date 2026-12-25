@@ -36,11 +36,11 @@ float node_y,node_z;
 namespace capacity {
 #include "simulation/simulation_queue.h"
 struct c_simulation_world {
-    c_simulation_queue bookkeeping,simulation;
+    c_simulation_queue m_bookkeeping_simulation_queue,m_game_simulation_queue;
     bool runs_simulation() { return true; }
     void simulation_queue_allocate(e_simulation_queue_element_type,long,s_simulation_queue_element **);
 };
-struct { float simulation_queue_allocated_bytes_limit,simulation_queue_allocated_elements_limit; }
+struct { float game_simulation_queue_danger_allocation_size_percentage,game_simulation_queue_danger_allocation_count_percentage; }
     g_network_configuration{.9f,.9f};
 alignas(s_simulation_queue_element) unsigned char space[1100];
 void *queue_network_heap_allocate_block(int,int,int,long n) {
@@ -51,9 +51,9 @@ void queue_copy_memory_description(...) { std::abort(); }
 #include "admission.inc"
 bool admits(int count,int bytes,int payload) {
     c_simulation_world w{};
-    w.simulation.initialized=true;
-    w.simulation.allocated_elements=count;
-    w.simulation.allocated_bytes=bytes;
+    w.m_game_simulation_queue.initialized=true;
+    w.m_game_simulation_queue.m_allocated_count=count;
+    w.m_game_simulation_queue.m_allocated_size=bytes;
     s_simulation_queue_element *e=nullptr;
     w.simulation_queue_allocate(_simulation_queue_element_type_event,payload,&e);
     return e!=nullptr;
@@ -63,13 +63,14 @@ bool admits(int count,int bytes,int payload) {
 namespace fire {
 using s_data_array=decltype(header_table);
 struct s_player_motion {
-    int type,identifier,facing,throttle,flags,weapon_set,zoom,exceeded;
-    bool fire[4],aim_exists;
-    struct { float primary_autoaim_level,secondary_autoaim_level; int target,model_target; } aim_assist;
+    int control_context,control_context_identifier,desired_facing_angles,throttle,motion_flags,weapon_set,zoom_level,player_velocity_exceeds_motion_sensor_threshold;
+    bool predicted_weapon_fire[4],predicted_aim_assist_valid;
+    struct { float primary_autoaim_level,secondary_autoaim_level; int entity_index,model_target_index; } predicted_aim_assist;
 };
 struct player_action {
-    int unit_valid,unit_flags,facing,move_vector,flags,extra_short,weapons,zoom;
-    int aim_assist,velocity_exceeds_motion_tracker_threshold;
+    int control_context,control_context_identifier,desired_facing_angles,throttle,control_flags,desired_weapon_set,desired_zoom_level;
+    int aim_assist_data,player_velocity_exceeds_motion_sensor_threshold;
+    struct { int flags; } map_editor_data;
 };
 void player_action_clear(player_action *a) { *a={}; }
 auto simulation_game_motion_weapon(const s_player_motion *m) { return &m->weapon_set; }
@@ -77,7 +78,7 @@ auto unit_inventory_get_weapon_or_none(long i,int slot) { return unit_inventory_
 long u_networkinglibxbox_simulation_game_interface_object_get_ultimate_parent(long) { std::abort(); }
 void get_ultimate_parent_weapon_control_weapon_indicies(unsigned int,int *) { std::abort(); }
 void simulation_game_build_predicted_aim_assist(...) {}
-void simulation_game_reconstruct_predicted_aim_assist(const decltype(s_player_motion::aim_assist)*,int*) {}
+void simulation_game_reconstruct_predicted_aim_assist(const decltype(s_player_motion::predicted_aim_assist)*,int*) {}
 #define TEST_BIT bit_test
 #define SET_BIT(v,b,on) ((v)=(on)?((v)|(1u<<(b))):((v)&~(1u<<(b))))
 #include "motion.inc"
@@ -86,18 +87,18 @@ void simulation_game_reconstruct_predicted_aim_assist(const decltype(s_player_mo
 
 int motion_flags() {
     s_player_motion m{};
-    m.fire[0]=true;
-    simulation_game_build_predicted_weapon(owner,&world.unit.unit.targeting,&m);
+    m.predicted_weapon_fire[0]=true;
+    simulation_game_build_predicted_weapon(owner,&world.unit.unit.aim_assist_data,&m);
     player_action action{};
     simulation_game_reconstruct_simulated_action(&m,&action);
-    return action.flags;
+    return action.control_flags;
 }
 
 void start(const Profile &p,int hz,int mode) {
     p.start(hz,mode);
     seed=2007;
     assert(trigger.prediction_type==0 && bd.prediction_type==2 && trigger.behavior==4);
-    assert(def.misfire_chance==0 && bd.rounds_per_second_lower==15 && bd.shots_minimum==3);
+    assert(def.misfire_chance==0 && bd.initial_rate_of_fire==15 && bd.shots_minimum==3);
     step(0);
 }
 
@@ -137,7 +138,7 @@ Burst local(const Profile &p,int hz,bool host,bool emit,bool guard=true) {
             assert(events::seen.errors==!guard && !events::seen.debits);
         }
         assert(launch.updates==n+1 && launch.initial[n].shot_id==701+n);
-        s.fraction=b.firing_error_fraction;
+        s.fraction=b.current_error;
         s.limit=launch.cone_max;
         s.ray=launch.placements[n].forward;
         int increments=t+1+(guard ? 0 : n+1);
@@ -172,15 +173,15 @@ void spread(const Profile &p,int hz,const Burst &client) {
             auto &r=s.event;
             assert(r.primary==(i==2));
             if(i) for(int k=0;k<gap;++k) step(0);
-            float before=b.firing_error_fraction;
+            float before=b.current_error;
             r.deliver();
             assert(events::seen.checks && events::seen.errors && launch.updates==i+1);
             float expected=(gap ? 1 : i+1)*5.f/hz;
-            assert(std::fabs(b.firing_error_fraction-expected)<.00001f);
-            assert(b.state_1==(i==2 ? 2 : 0));
+            assert(std::fabs(b.current_error-expected)<.00001f);
+            assert(b.state==(i==2 ? 2 : 0));
             auto ray=launch.placements[i].forward;
             assert(std::fabs(angle(ray)-angle(s.ray)*launch.cone_max/s.limit)<.0001f);
-            std::cout<<"spread "<<hz<<' '<<gap<<' '<<i+1<<' '<<before<<' '<<b.firing_error_fraction
+            std::cout<<"spread "<<hz<<' '<<gap<<' '<<i+1<<' '<<before<<' '<<b.current_error
                      <<' '<<s.limit*57.2957795f<<' '<<launch.cone_max*57.2957795f
                      <<' '<<angle(s.ray)<<' '<<angle(host.shots[i].ray)<<' '<<angle(ray)<<'\n';
         }
@@ -218,7 +219,7 @@ void loss(const Profile &p,int hz,unsigned alive,unsigned dead) {
 #ifndef BR_RETAIL
         assert(events::seen.queue_reports==launch.attempts);
 #endif
-        assert(identifiers.next_shot_identifier==701+launch.attempts && mag.rounds_loaded==35);
+        assert(identifiers.global_shot_id==701+launch.attempts && mag.rounds_loaded==35);
         assert(!events::PM_QUEUE_REJECTIONS);
         std::cout<<"loss "<<hz<<' '<<fault<<' '<<events::seen.queued<<' '<<events::seen.queue_reports
                  <<' '<<launch.attempts<<' '<<launch.updates<<' '<<mag.rounds_loaded<<'\n';

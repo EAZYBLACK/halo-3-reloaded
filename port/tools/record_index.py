@@ -96,7 +96,7 @@ def resolve(records, historical=False):
         if name == "map_variant_value_pair_get_value_index":
             # Same printed name, distinct MSVC parameter types in the mangled key.
             param = {"YAJJJ@Z": "long", "YAJJM@Z": "float"}[row["name"].split("@@")[1]]
-            hits = [(n, line) for n, line in hits if f", {param} search_value)" in text.splitlines()[line-1]]
+            hits = [(n, line) for n, line in hits if re.search(rf", {param} \w+\)", text.splitlines()[line-1])]
         if len(hits) != 1:
             raise ValueError(f"Review source body for {name} in {path}")
         result = dict(zip(FIELDS, (disc, row["rva"], path, name, row["method"])))

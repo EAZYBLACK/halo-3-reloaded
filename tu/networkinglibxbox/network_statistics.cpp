@@ -17,7 +17,7 @@
 
 inline unsigned long NS_NETWORK_TIME_GET()
 {
-    if (g_network_time_globals.enabled) return g_network_time_globals.time;
+    if (network_time_globals.time_locked) return network_time_globals.time_locked_timestamp;
     return GetTickCount();
 }
 
@@ -25,7 +25,7 @@ void c_network_time_statistics::initialize(long period_duration_msec)
 {
     m_period_duration_msec = period_duration_msec;
     m_interval_duration_msec = m_period_duration_msec / 20;
-    m_period_reciprocal = 1000.0f / (float)m_period_duration_msec;
+    m_period_inverse_seconds = 1000.0f / (float)m_period_duration_msec;
     reset();
 }
 
@@ -34,48 +34,48 @@ void c_network_time_statistics::add_event(long value)
     check_interval_rollover();
     m_total_events = m_total_events + 1;
     m_total_values = (long long)value + m_total_values;
-    m_current.events = m_current.events + 1;
-    m_current.total_values = value + m_current.total_values;
+    m_current_interval.events = m_current_interval.events + 1;
+    m_current_interval.total_values = value + m_current_interval.total_values;
 }
 
 // @address 0x4537b0 ?check_interval_rollover@c_network_time_statistics@@AAAXXZ
 void c_network_time_statistics::check_interval_rollover()
 {
-    unsigned long last = m_interval_start;
+    unsigned long last = m_current_interval_start_timestamp;
     unsigned long now = NS_NETWORK_TIME_GET();
     if (last == 0 || (long)(now - last) >= m_interval_duration_msec)
     {
         ::internal_critical_section_enter(55);
-        last = m_interval_start;
+        last = m_current_interval_start_timestamp;
         long elapsed = NS_NETWORK_TIME_GET() - last;
-        if (m_interval_start == 0)
+        if (m_current_interval_start_timestamp == 0)
         {
-            m_interval_start = NS_NETWORK_TIME_GET();
+            m_current_interval_start_timestamp = NS_NETWORK_TIME_GET();
         }
         else if (elapsed >= m_interval_duration_msec * 20)
         {
-            memset(m_intervals, 0, sizeof(m_intervals));
+            memset(m_stored_intervals, 0, sizeof(m_stored_intervals));
             m_stored_total.events = 0;
             m_stored_total.total_values = 0;
-            m_current.events = 0;
-            m_current.total_values = 0;
-            m_interval_start = NS_NETWORK_TIME_GET() - elapsed % m_interval_duration_msec;
+            m_current_interval.events = 0;
+            m_current_interval.total_values = 0;
+            m_current_interval_start_timestamp = NS_NETWORK_TIME_GET() - elapsed % m_interval_duration_msec;
         }
         else
         {
             while (elapsed >= m_interval_duration_msec)
             {
-                long old_events = m_intervals[m_next_interval_index].events;
-                long old_values = m_intervals[m_next_interval_index].total_values;
+                long old_events = m_stored_intervals[m_next_interval_index].events;
+                long old_values = m_stored_intervals[m_next_interval_index].total_values;
                 m_stored_total.events -= old_events;
                 m_stored_total.total_values -= old_values;
-                m_stored_total.events += m_current.events;
-                m_stored_total.total_values += m_current.total_values;
-                m_intervals[m_next_interval_index] = m_current;
+                m_stored_total.events += m_current_interval.events;
+                m_stored_total.total_values += m_current_interval.total_values;
+                m_stored_intervals[m_next_interval_index] = m_current_interval;
                 m_next_interval_index = (m_next_interval_index + 1) % 20;
-                m_interval_start += m_interval_duration_msec;
-                m_current.events = 0;
-                m_current.total_values = 0;
+                m_current_interval_start_timestamp += m_interval_duration_msec;
+                m_current_interval.events = 0;
+                m_current_interval.total_values = 0;
                 elapsed -= m_interval_duration_msec;
             }
         }

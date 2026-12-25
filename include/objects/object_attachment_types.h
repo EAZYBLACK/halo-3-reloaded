@@ -3,15 +3,15 @@
 
 #include <stddef.h>
 
-// object_datum::attached_lights is an array of type/datum pairs (objects.cpp).
+// object_datum::attachments is an array of type/datum pairs (objects.cpp).
 struct s_object_datum_attachment
 {
-    signed char type;
+    signed char attachment_type;
     char alignment[3];
-    long datum_index;
+    long attachment_index;
 };
 
 typedef char object_datum_attachment_size[(sizeof(s_object_datum_attachment) == 8) ? 1 : -1];
-typedef char object_datum_attachment_index_offset[(offsetof(s_object_datum_attachment, datum_index) == 4) ? 1 : -1];
+typedef char object_datum_attachment_index_offset[(offsetof(s_object_datum_attachment, attachment_index) == 4) ? 1 : -1];
 
 #endif

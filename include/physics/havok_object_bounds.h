@@ -4,7 +4,7 @@
 union real_rectangle3d;
 
 // Functions defined in tu/blamlibxbox/havok_utilities.cpp.
-extern "C" void havok_update_bodies_in_bounds(unsigned long filter_info, const real_rectangle3d *bounds);
-extern "C" int havok_get_object_bounds_and_group(long object_index, real_rectangle3d *rectangle);
+extern "C" void havok_activate_region(unsigned long havok_group, const real_rectangle3d *bounds);
+extern "C" int havok_object_activation_region_calculate(long object_index, real_rectangle3d *bounds);
 
 #endif // PHYSICS_HAVOK_OBJECT_BOUNDS_H

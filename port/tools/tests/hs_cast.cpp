@@ -19,7 +19,7 @@ struct fixture_string {
 static_assert(sizeof(hs_value) == 4 && sizeof(long) == 4);
 
 using converter = long (*)(long);
-converter g_hs_typecasting_table[k_hs_type_count][k_hs_type_count];
+converter g_typecasting_procedures[k_hs_type_count][k_hs_type_count];
 converter expected[k_hs_type_count][k_hs_type_count];
 long g_object_name_list[2048];
 constexpr long NONE = -1;
@@ -64,7 +64,7 @@ static void check_dispatch() {
     int entries = 0;
     for (int a = 0; a < k_hs_type_count; ++a) {
         for (int d = 0; d < k_hs_type_count; ++d) {
-            auto &entry = g_hs_typecasting_table[d][a];
+            auto &entry = g_typecasting_procedures[d][a];
             assert(entry == expected[d][a]);
             entries += entry != nullptr;
             // Intercept every indirect call, including empty cells, before probing.
@@ -93,7 +93,7 @@ static void check_dispatch() {
     }
     for (int d = 0; d < k_hs_type_count; ++d)
         for (int a = 0; a < k_hs_type_count; ++a)
-            g_hs_typecasting_table[d][a] = expected[d][a];
+            g_typecasting_procedures[d][a] = expected[d][a];
     assert(entries == 118);
     std::printf("%d registered cells, %d dispatch paths checked\n",
                 entries, k_hs_type_count * k_hs_type_count);
@@ -107,7 +107,7 @@ static long bits(float value) {
 
 int main() {
     g_object_name_list[17] = 22;
-    hs_initialize_type_conversion_table();
+    hs_typecasting_table_initialize();
     check_dispatch();
     // Execute each registered pair with a suitable sample, using the restored table.
     for (int a = 0; a < k_hs_type_count; ++a)

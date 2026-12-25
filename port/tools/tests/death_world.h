@@ -10,17 +10,17 @@ enum { _game_results_player_vs_player_statistic_kills, _game_results_player_vs_p
        _game_results_statistic_most_kills_in_a_row };
 constexpr long handle(int slot) { return slot<0 ? NONE : 0x10000+slot; }
 long datum_index_to_absolute_index(long i) { return i&0xffff; }
-struct s_player_appearance { long primary_color; wchar_t service_tag[8]; };
+struct s_player_appearance { long change_color_index[3]; wchar_t service_tag[8]; };
 struct s_player_configuration {
     struct { union { int team_index,team; }; wchar_t name[8]; } host;
     struct { s_player_appearance appearance; } client;
 };
 struct player_datum {
     short identifier;
-    union { short lives,count; };
-    short airborne_ticks;
-    int respawn_timer,respawn_penalty_ticks,flags,last_death_round_ticks;
-    long unit_index,respawn_player_index;
+    union { short remaining_lives,count; };
+    short dead_timer;
+    int respawn_timer,respawn_penalty,flags,time_of_death;
+    long unit_index,last_betrayer_player_index;
     s_player_configuration configuration;
     int player_identifier;
 } roster[8];
@@ -38,13 +38,13 @@ struct unit_datum {
         short parent_seat_index,current_weapon_index;
         long weapon_object_indices[4];
         e_game_team team;
-        long player_index,driver_object_index,gunner_object_index,killing_spree_time,killing_spree_count;
-        s_unit_damage_record damage_records[4];
-        unsigned char damage_record_flags[4];
+        long player_index,motion_control_unit_index,weapon_control_unit_index,killing_spree_time,killing_spree_count;
+        unit_attacker attackers[4];
+        unsigned char attacker_damage_reporting_infos[4];
 #ifdef CHAIN_SCORE
-        long actor_index, damage_type, damaging_object_index;
-        short damage_timer, damage_stun_ticks;
-        float damage, look_difficulty_scale;
+        long actor_index, delayed_damage_category, delayed_damage_owner_object_index;
+        short damage_timer, movement_stun_ticks;
+        float damage, movement_stun;
 #endif
     } unit;
 } units[10];
@@ -72,9 +72,9 @@ int tick,hz;
 long game_time_get() { return tick; }
 long game_seconds_to_ticks_round(float f) { return long(f*hz+.5f); }
 float game_ticks_to_seconds(float t) { return t/hz; }
-struct Game { struct { int game_mode,determinism_version; union { int game_simulation,simulation_type; }; } options;
-    union { int game_finished,game_finished_state; }; } game;
-struct Allegiance { unsigned long enemy_bits[8]; } allegiance;
+struct Game { struct { int game_mode,determinism_version; int game_simulation; } options;
+    int game_finished; } game;
+struct Allegiance { unsigned long friendly_bitvector[8]; } allegiance;
 struct Mapping { int player_input_user_mapping[8]; } mapping;
 struct Observations {
     long killer,source,victim,info,inserted,grief,update_player,update_mask;
@@ -87,16 +87,16 @@ struct Observations {
 struct c_game_statborg {
     union {
         short m_player_stats[16][26];
-        s_player_statborg_statistics player_stats[16];
+        s_game_statborg_player_stats player_stats[16];
         s_statborg_player players[16];
-        s_statborg_kill_stat stats[16];
+        s_game_statborg_team_stats stats[16];
     };
     void record_kill(long,long,e_game_team,unsigned char,float,bool);
     void record_player_kill(long,long,long,unsigned char);
     void record_player_death(long,long,bool,bool,unsigned char);
 #ifdef SLAYER_SCORING
     union { short m_team_stats[8][12]; s_statborg_team teams[8]; };
-    unsigned long update_mask;
+    unsigned long m_stats_valid_mask;
     union { bool m_finalized; unsigned char flag; };
     void stats_reset_for_round_switch();
     void build_statborg_update(unsigned long *,long,void *);
@@ -116,11 +116,11 @@ struct c_game_statborg {
 #endif
 };
 struct s_game_engine_globals {
-    c_game_statborg statborg;
+    c_game_statborg stats;
     long ever_active_teams;
     long game_engine_index,flags,round_start_time,active_teams,shared_team_lives[8];
 } globals,*game_engine_globals=&globals;
-auto &tracker=globals.statborg;
+auto &tracker=globals.stats;
 s_game_engine_score_cache g_game_engine_score_cache[2];
 auto tls_game_globals() { return &game; }
 auto tls_game_allegiance_globals() { return &allegiance; }
@@ -162,7 +162,7 @@ void game_results_statistic_set(long,int,int,long);
 #else
 void game_results_statistic_set(long,int,int,long) {}
 #endif
-void game_statborg_try_and_grant_forge_kill_achievement(long) {}
+void check_player_for_tankdropper_achievement(long) {}
 void game_grief_record_betrayal(long player) { seen.grief=player; }
 void simulation_action_game_engine_player_update(short player,int mask) {
     seen.update_player=player; seen.update_mask=mask;

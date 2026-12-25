@@ -10,8 +10,8 @@ union real_point2d;
 union real_point3d;
 struct s_tag_block;
 
-long sector_bsp2d_traverse(const pathfinding_data *data, const collision_bsp *bsp, long index,
-    const s_tag_block *block, const real_point3d *point, const real_matrix4x3 *matrix);
-long recursive_traverse_sector_bsp2d_node(const pathfinding_data *data, long node_index, const real_point2d *point);
+long sector_bsp2d_traverse(const pathfinding_data *pf_data, const collision_bsp *bsp, long surface_index,
+    const s_tag_block *ref_block, const real_point3d *collision_point, const real_matrix4x3 *transform);
+long recursive_traverse_sector_bsp2d_node(const pathfinding_data *pf_data, long node_index, const real_point2d *point);
 
 #endif // AI_SECTOR_SURFACE_BSP_H

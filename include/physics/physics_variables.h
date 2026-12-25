@@ -5,10 +5,10 @@
 
 struct physics_variable_position;
 
-bool physics_variable_position_update_seek(float *value, const physics_variable_position *position, bool unused, float target, float rate, float delta_time);
+bool physics_variable_position_update_seek(float *position, const physics_variable_position *definition, bool cyclical_position, float desired_position, float speed, float dt);
 
 struct physics_variable_speed;
 
-extern "C" int physics_variable_speed_update_seek(float *v, const physics_variable_speed *s, float target, float unused, float dt);
+extern "C" int physics_variable_speed_update_seek(float *speed, const physics_variable_speed *definition, float desired_speed, float magnitude, float dt);
 
 #endif // PHYSICS_PHYSICS_VARIABLES_H

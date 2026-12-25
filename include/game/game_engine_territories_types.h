@@ -6,47 +6,47 @@
 
 struct s_territory_data : c_area
 {
-    unsigned short capture_progress[8];
-    unsigned char capturing_teams[8];
-    long team_designator;
-    long flags;
+    unsigned short team_capture_time[8];
+    unsigned char team_capture_time_in_seconds[8];
+    long controlling_team_designator;
+    long state;
     __forceinline s_territory_data()
     {
-        team_designator = 8;
+        controlling_team_designator = 8;
         for (long index = 0; index < 8; ++index)
-            capturing_teams[index] = 0;
+            team_capture_time_in_seconds[index] = 0;
         for (long index = 0; index < 8; ++index)
-            capture_progress[index] = 0;
-        flags = 0;
+            team_capture_time[index] = 0;
+        state = 0;
     }
     long get_object_index() const { return m_object_index; }
 };
 struct s_territory_area_set
 {
     s_territory_data areas[8];
-    long count;
-    long maximum_count, types, area_flags;
+    long number_of_areas;
+    long team_designator, area_object_type_flags, area_flags;
     __forceinline s_territory_area_set()
     {
-        count = 0;
-        types = 0;
+        number_of_areas = 0;
+        area_object_type_flags = 0;
         area_flags = 0;
     }
     s_territory_data *begin() { return areas; }
-    s_territory_data *end() { return areas + count; }
-    long get_area_count() const { return count; }
+    s_territory_data *end() { return areas + number_of_areas; }
+    long get_area_count() const { return number_of_areas; }
     s_territory_data &operator[](long index) { return areas[index]; }
     const s_territory_data &operator[](long index) const { return areas[index]; }
 };
 struct s_territories_globals : s_territory_area_set
 {
-    long defending_team;
-    long sudden_death_timer, ending_timer;
+    long defending_team_index;
+    long sudden_death_time_left, grace_period_time_left;
     __forceinline s_territories_globals()
     {
-        defending_team = -1;
-        sudden_death_timer = -1;
-        ending_timer = -1;
+        defending_team_index = -1;
+        sudden_death_time_left = -1;
+        grace_period_time_left = -1;
     }
 };
 
@@ -55,7 +55,7 @@ typedef char territories_globals_size[(sizeof(s_territories_globals) == 0x43c) ?
 
 __forceinline s_territories_globals &s_game_engine_globals::territories()
 {
-    return *(s_territories_globals *)variant_globals;
+    return *(s_territories_globals *)multiplayer_globals_storage;
 }
 
 #endif

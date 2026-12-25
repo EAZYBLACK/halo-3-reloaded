@@ -20,16 +20,16 @@ struct hs_destination_pointer {
 
 struct hs_global_runtime {
     short identifier;
-    short type;
+    short distributed_global_runtime_index;
     hs_value value;
 };
 
 struct hs_stack_frame {
     long expression_index;
     long script_index;
-    hs_destination_pointer destination;
-    short parameters_offset;
-    short previous;
+    hs_destination_pointer child_result;
+    short parameters;
+    short parent;
     short size;
 };
 
@@ -39,7 +39,7 @@ struct s_hs_thread_iterator;
 
 extern "C" void hs_wake(long thread_index, long waking_thread_index);
 void hs_return(long thread_index, long value);
-void hs_thread_delete(long thread_index, bool internal);
+void hs_thread_delete(long thread_index, bool validate);
 // match: 0xe43b0: __restrict iterator keeps the field stores from reloading through an alias
 void hs_thread_iterator_new(s_hs_thread_iterator *__restrict iterator);
 void hs_runtime_update(void);
@@ -48,22 +48,22 @@ void hs_runtime_dispose_from_old_map();
 long *hs_arguments_evaluate(long thread_index, short formal_parameter_count, const short *formal_parameters, bool initialize);
 void hs_runtime_initialize_for_new_map();
 void hs_scripting_kill_running_thread(long thread_index);
-void __tls_set_g_hs_thread_non_deterministic_data_allocator(void *object);
-void __tls_set_g_hs_runtime_globals_allocator(void *allocation);
+void __tls_set_g_contrail_profile_allocator(void *new_address);
+void __tls_set_g_hs_runtime_globals_allocator(void *new_address);
 long hs_find_thread_by_name(const char *name);
 extern "C" long hs_runtime_internal_evaluate(long expression_index);
 extern "C" long hs_thread_iterator_next(s_hs_thread_iterator *iterator);
 extern "C" long hs_runtime_evaluate(long expression_index, bool, bool);
 extern "C" void hs_scripting_kill_all_threads();
 void hs_thread_main(long thread_index);
-long hs_cast(long thread, short actual_type, short desired_type, long value);
-void __tls_set_g_hs_thread_tracking_data_allocator(void *allocation);
-void __tls_set_g_hs_global_data_allocator(void *allocation);
-void __tls_set_g_hs_distributed_global_data_allocator(void *allocation);
-long hs_global_evaluate(short global_index);
-extern "C" char *hs_stack_allocate(long thread_index, unsigned int size, __int64 alignment_bits, short *out_offset);
-extern "C" void hs_initialize_type_conversion_table();
-void hs_global_reconcile_read(short global_index);
+long hs_cast(long thread_index, short actual_type, short desired_type, long value);
+void __tls_set_g_hs_thread_tracking_data_allocator(void *new_address);
+void __tls_set_g_hs_global_data_allocator(void *new_address);
+void __tls_set_g_hs_distributed_global_data_allocator(void *new_address);
+long hs_global_evaluate(short global_designator);
+extern "C" char *hs_stack_allocate(long thread_index, unsigned int size, __int64 alignment_bits, short *out_reference);
+extern "C" void hs_typecasting_table_initialize();
+void hs_global_reconcile_read(short global_designator);
 long hs_find_thread_by_script(short script_index);
 void hs_script_evaluate(short script_index, long thread_index, bool initialize);
 long hs_thread_new(e_hs_thread_type type, long script_index, bool deterministic);
@@ -82,21 +82,21 @@ template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 
 extern const hs_enum_definition hs_enum_table[];
-bool hs_evaluate(long thread_index, long expression_index, hs_destination_pointer destination_pointer, long *out_value);
+bool hs_evaluate(long thread_index, long expression_index, hs_destination_pointer destination_pointer, long *local_destination);
 extern "C" long *hs_destination_get_pointer(hs_thread *thread, hs_destination_pointer destination);
-extern "C" hs_inspect_procedure k_hs_inspect_functions[];
-extern "C" const short k_hs_value_type_sizes[];
-extern "C" long (*g_hs_typecasting_table[83][83])(long);
+extern "C" hs_inspect_procedure hs_type_inspectors[];
+extern "C" const short hs_type_sizes[];
+extern "C" long (*g_typecasting_procedures[83][83])(long);
 extern bool debug_globals;
 extern bool debug_scripting;
-void __tls_set_g_prop_ref_data_allocator(void *object);
-extern "C" void hs_thread_set_nondet_data_base(void *allocation);
+void __tls_set_g_hs_thread_deterministic_data_allocator(void *new_address);
+void __tls_set_g_hs_thread_non_deterministic_data_allocator(void *new_address);
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &__tls_set_g_prop_ref_data_allocator> g_hs_thread_deterministic_data_allocator;
+    &__tls_set_g_hs_thread_deterministic_data_allocator> g_hs_thread_deterministic_data_allocator;
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_tracking_data_allocator> g_hs_thread_tracking_data_allocator;
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
-    &hs_thread_set_nondet_data_base> g_hs_thread_non_deterministic_data_allocator;
+    &__tls_set_g_hs_thread_non_deterministic_data_allocator> g_hs_thread_non_deterministic_data_allocator;
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_global_data_allocator> g_hs_global_data_allocator;
 extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),

@@ -5,7 +5,7 @@
 
 class c_bitstream;
 
-void matchmaking_hopper_statistics_encode_function(c_bitstream *packet, const void *data, long data_size);
-bool matchmaking_hopper_statistics_decode_function(c_bitstream *packet, void *data, long data_size);
+void matchmaking_hopper_statistics_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size);
+bool matchmaking_hopper_statistics_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size);
 
 #endif // NETWORKING_LOGIC_STORAGE_NETWORK_STORAGE_FILES_H

@@ -261,7 +261,7 @@ port_xbox_krnl_version XboxKrnlVersion = { 2, 0, 0x17f2, 0 };
 
 // ---- cache-line copies ----
 //
-// The two 128-byte block copy loops of xapilib's copycachelines.obj that restricted_memory_copy picks between by
+// The two 128-byte block copy loops of xapilib's copycachelines.obj that restricted_memory_copy_data_between_sections picks between by
 // source alignment (the game's names: restricted_memory_copy_aligned_blocks / _unaligned_blocks). They copy
 // `size` bytes, a multiple of 128, between buffers that do not overlap.
 #if defined(__linux__)

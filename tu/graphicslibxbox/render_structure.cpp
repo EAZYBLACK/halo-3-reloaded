@@ -1,7 +1,7 @@
 // graphicslibxbox/render_structure.obj: from the records 0x88c60 0x162958 0x163450 0x163490 0x1660f8 0x1752e8 0x1753b0 0x175490 0x175a78 0x175c68 0x17a778 0x17a830 0x182688 0x18f2c8 0x449748 0x449758 0x449760 0x4497a0 0x449890 0x4498d0 0x449910 0x4499b0 0x16f8c0
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x8e6747 ?m_valid@c_render_method_data@@2_NA
-// @address 0x8e688a g_render_method_submit_cache_bypass
+// @address 0x8e688a g_disable_render_state_cache_optimization
 // @address 0x8e688b g_render_method_submit_cached_state_enabled
 #include "geometry/geometry_material_types.h"
 #include "structures/structure_instanced_geometry.h"
@@ -27,7 +27,7 @@
 // @address 0x98c60 ?get_resources@c_structure_bsp_resource_interface@@QBAPAUs_structure_bsp_resources@@XZ
 // @address 0x1734c0 ?pop_marker@c_structure_renderer@@SAXXZ
 // @address 0x173500 ?get_is_transparent@c_render_method@@SA_NJ@Z
-// @address 0x185af0 structure_renderer_setup_instance_lighting
+// @address 0x185af0 select_instance_entry_point
 // @address 0x18a8a8 xm_convert_half_to_float_stream
 // @address 0x4605a0 ?initialize_for_new_structure_bsp@c_structure_renderer@@SAXK@Z
 // @address 0x4605b0 ?dispose_from_old_structure_bsp@c_structure_renderer@@SAXK@Z
@@ -36,8 +36,8 @@
 // @address 0x4605b8 ?reset_bsp_cached_data@c_structure_renderer@@CAXK@Z
 // @address 0x4606a8 ?instance_list_sort_proc@@YA_NFFPBX@Z
 // @address 0x19ef10 ?render_transparent_cluster_mesh_part@c_structure_renderer@@SAXPBXJ@Z
-// @address 0x4607c8 structure_renderer_render_static_lighting
-// @address 0x460728 structure_renderer_render_shadows_generate
+// @address 0x4607c8 structure_renderer_render_shadows_generate
+// @address 0x460728 structure_renderer_render_lights
 #include <xtl.h>
 #include "multithreading/thread_tls.h"
 #include "rasterizer/rasterizer.h"
@@ -79,7 +79,7 @@
 
 #include "rasterizer/rasterizer_geometry_types.h"
 
-// a base class 0x320 bytes into s_geometry_storage_member: converting a pointer to it checks for null
+// a base class 0x320 bytes into c_thread_safeish_tag_resource_cache: converting a pointer to it checks for null
 
 
 
@@ -91,7 +91,7 @@
 // @address 0x83f7a0 ?g_wind_values@@3Us_wind_values@@A
 s_wind_values g_wind_values;
 render_structure_globals g_render_structure_globals = {0};
-c_sorter<s_render_cluster_part, 512> g_cluster_sorted_order = {{0}, 0, g_render_structure_globals.cluster_parts};
+c_sorter<s_render_cluster_part, 512> g_cluster_sorted_order = {{0}, 0, g_render_structure_globals.render_cluster_parts};
 #include "render/structure_renderer.h"
 
 #include "rasterizer/rasterizer_vertex_definitions.h"
@@ -100,7 +100,7 @@ c_sorter<s_render_cluster_part, 512> g_cluster_sorted_order = {{0}, 0, g_render_
 #include "visibility/visible_items_types.h"
 #include "visibility/visible_items.h"
 #include "cseries/read_write_barrier.h"
-#include "geometry/render_geometry_part_types.h"
+#include "geometry/render_geometry_parts.h"
 #include "geometry/render_geometry_mesh_types.h"
 #include "scenario/scenario_lightmap_lighting_types.h"
 #include "rasterizer/rasterizer_stencil.h"
@@ -116,7 +116,6 @@ c_sorter<s_render_cluster_part, 512> g_cluster_sorted_order = {{0}, 0, g_render_
 #include "tag_files/tag_groups.h"
 
 #if !defined(_XBOX) || defined(__clang__)
-#include "geometry/render_geometry_parts.h"
 #include "main/main_render_prediction_types.h"
 #include "models/render_model_definitions.h"
 #include "platform/renderer.h"
@@ -170,18 +169,17 @@ struct s_render_method_extern_parameter_table {
 s_structure_bsp_resources *c_structure_bsp_resource_interface::get_resources() const
 {
   unsigned int index = m_datum_index;
-  s_geometry_storage_member *member = &g_geometry_globals.manager->m_resource_cache.m_geometry_storage;
-  s_geometry_second_base *secondary = member;
+  c_tag_resource_thread_access *secondary = &g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache;
   return static_cast<s_structure_bsp_resources *>(
-      secondary->m_per_thread_access_cache[get_current_thread_index()]->m_resource_values[datum_index_to_absolute_index(index)]);
+      secondary->m_per_thread_access_cache[get_current_thread_index()]->m_cached_resources[datum_index_to_absolute_index(index)]);
 }
 
 void c_structure_renderer::pop_marker()
 {
-  g_render_structure_globals.depth--;
-  g_render_structure_globals.current_a = g_render_structure_globals.stack_a[g_render_structure_globals.depth];
-  g_cluster_sorted_order.m_count = (short)g_render_structure_globals.current_a;
-  g_render_structure_globals.current_b = g_render_structure_globals.stack_b[g_render_structure_globals.depth];
+  g_render_structure_globals.marker_index--;
+  g_render_structure_globals.render_cluster_part_count = g_render_structure_globals.stack_a[g_render_structure_globals.marker_index];
+  g_cluster_sorted_order.m_count = (short)g_render_structure_globals.render_cluster_part_count;
+  g_render_structure_globals.render_instance_part_count = g_render_structure_globals.stack_b[g_render_structure_globals.marker_index];
 }
 
 class c_rasterizer_compiled_pixel_shader;
@@ -193,7 +191,7 @@ inline bool c_render_method::get_is_transparent(long index)
 bool c_render_method::get_is_transparent(long index)
 #endif
 {
-    bool result = index != -1 && get(index)->get_postprocess_definition()->alpha_blend_mode != 0;
+    bool result = index != -1 && get(index)->get_postprocess_definition()->m_blend_mode != 0;
     return result;
 }
 
@@ -1307,9 +1305,9 @@ FLOAT* xm_convert_half_to_float_stream
 #endif // _VMX128_INTRINSICS_
 }
 
-void c_structure_renderer::render_transparent_cluster_mesh_part(const void *context, long mesh_part)
+void c_structure_renderer::render_transparent_cluster_mesh_part(const void *user_data, long context)
 {
-    render_cluster_mesh_part(mesh_part, _entry_point_static_per_pixel, 4);
+    render_cluster_mesh_part(context, _entry_point_static_per_pixel, 4);
 }
 
 void c_structure_renderer::initialize_for_new_map()
@@ -1319,13 +1317,13 @@ void c_structure_renderer::initialize_for_new_map()
 
 void c_structure_renderer::dispose_from_old_map()
 {
-    g_render_structure_globals.current_a = 0;
-    g_render_structure_globals.current_b = 0;
-    g_render_structure_globals.depth = -1;
+    g_render_structure_globals.render_cluster_part_count = 0;
+    g_render_structure_globals.render_instance_part_count = 0;
+    g_render_structure_globals.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     g_render_structure_globals.stack_b[5] = -1;
-    g_render_structure_globals.cached_definition_index = -1;
-    g_render_structure_globals.cached_instance_marker = -1;
+    g_render_structure_globals.last_instance_definition_index = -1;
+    g_render_structure_globals.last_structure_instance_index = -1;
 }
 
 // 0x449748
@@ -1339,19 +1337,19 @@ void c_structure_renderer::dispose()
 {
 }
 
-void c_structure_renderer::initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
+void c_structure_renderer::initialize_for_new_structure_bsp(unsigned long new_structure_bsp_mask)
 {
     reset_bsp_cached_data(g_active_structure_bsp_mask);
 }
 
-void c_structure_renderer::dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
+void c_structure_renderer::dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask)
 {
     reset_bsp_cached_data(0);
 }
 
-void c_structure_renderer::reset_bsp_cached_data(unsigned long structure_bsp_mask)
+void c_structure_renderer::reset_bsp_cached_data(unsigned long active_bsp_mask)
 {
-    g_render_structure_globals.lightmap_geometry_valid = true;
+    g_render_structure_globals.lightmaps_available_on_all_active_bsps = true;
     memset(g_render_structure_globals.lightmap_bsp_data, 0, sizeof(g_render_structure_globals.lightmap_bsp_data));
     memset(g_render_structure_globals.render_geometry, 0, sizeof(g_render_structure_globals.render_geometry));
     scenario *current_scenario = render_structure_global_scenario_try_and_get();
@@ -1359,18 +1357,18 @@ void c_structure_renderer::reset_bsp_cached_data(unsigned long structure_bsp_mas
     {
         for (long structure_bsp_index = 0; structure_bsp_index < 16; ++structure_bsp_index)
         {
-            if (structure_bsp_mask & (1 << structure_bsp_index))
+            if (active_bsp_mask & (1 << structure_bsp_index))
             {
                 if (scenario_structure_bsp_has_valid_lightmap_geometry(global_scenario_index, structure_bsp_index))
                 {
                     s_scenario_lightmap_bsp_data *lightmap_bsp_data = scenario_lightmap_find_bsp(
-                        ((scenario *)current_scenario)->lightmap.index, structure_bsp_index);
+                        ((scenario *)current_scenario)->new_lightmaps.index, structure_bsp_index);
                     g_render_structure_globals.lightmap_bsp_data[structure_bsp_index] = lightmap_bsp_data;
-                    g_render_structure_globals.lightmap_geometry_valid &= lightmap_bsp_data != 0;
+                    g_render_structure_globals.lightmaps_available_on_all_active_bsps &= lightmap_bsp_data != 0;
                 }
                 else
                 {
-                    g_render_structure_globals.lightmap_geometry_valid = false;
+                    g_render_structure_globals.lightmaps_available_on_all_active_bsps = false;
                 }
                 g_render_structure_globals.render_geometry[structure_bsp_index] = scenario_structure_bsp_get_render_geometry(
                     global_scenario_index, structure_bsp_index);
@@ -1379,7 +1377,7 @@ void c_structure_renderer::reset_bsp_cached_data(unsigned long structure_bsp_mas
     }
     else
     {
-        g_render_structure_globals.lightmap_geometry_valid = false;
+        g_render_structure_globals.lightmaps_available_on_all_active_bsps = false;
     }
 }
 
@@ -1391,19 +1389,19 @@ static __forceinline s_visible_items &render_structure_get_global_items()
 }
 
 // 0x449890: compare visible instance lists in descending mesh order.
-bool instance_list_sort_proc(short first_index, short second_index, const void *context)
+bool instance_list_sort_proc(short first_index, short second_index, const void *data)
 {
     unsigned short first_list_index = first_index;
     unsigned short second_list_index = second_index;
-    const s_visible_instance_list &first_list = render_structure_get_global_items().instance_lists[first_list_index];
-    const s_visible_instance_list &second_list = render_structure_get_global_items().instance_lists[second_list_index];
+    const s_visible_instance_list &first_list = render_structure_get_global_items().instance_list[first_list_index];
+    const s_visible_instance_list &second_list = render_structure_get_global_items().instance_list[second_list_index];
     return first_list.mesh_index > second_list.mesh_index;
 }
 
 // @address 0x4606e8 ?cluster_sort_proc@@YA_NFFPBX@Z
-bool cluster_sort_proc(short first_index, short second_index, const void *context)
+bool cluster_sort_proc(short first_index, short second_index, const void *data)
 {
-    const s_render_cluster *clusters = static_cast<const s_render_cluster *>(context);
+    const s_render_cluster *clusters = static_cast<const s_render_cluster *>(data);
     const s_render_cluster *first_cluster = &clusters[static_cast<unsigned short>(first_index)];
     const s_render_cluster *second_cluster = &clusters[static_cast<unsigned short>(second_index)];
     return reinterpret_cast<intptr_t>(first_cluster) > reinterpret_cast<intptr_t>(second_cluster);
@@ -1411,11 +1409,11 @@ bool cluster_sort_proc(short first_index, short second_index, const void *contex
 
 // 0x449910 (no dev name recorded; FUN_ name): draws the sorted cluster parts of one entry point
 struct D3DDevice;
-void structure_renderer_render_shadows_generate(e_entry_point entry_point)
+void structure_renderer_render_lights(e_entry_point entry_point)
 {
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
-    long first = g_render_structure_globals.stack_a[g_render_structure_globals.depth - 1];
+    long first = g_render_structure_globals.stack_a[g_render_structure_globals.marker_index - 1];
     long count = (unsigned short)g_cluster_sorted_order.m_count - first;
     if ((unsigned long)count >= 2)
     {
@@ -1424,39 +1422,39 @@ void structure_renderer_render_shadows_generate(e_entry_point entry_point)
     ::c_structure_renderer::render_cluster_parts(entry_point, 1);
 }
 
-// @address 0x8470a4 g_water_part_count
-long g_water_part_count;
+// @address 0x8470a4 g_water_render_structure_part_count
+long g_water_render_structure_part_count;
 
 // @address 0x176168 ?update_water_structure_part_list@c_structure_renderer@@SAXPAJ0@Z
 void c_structure_renderer::update_water_structure_part_list(long *, long *)
 {
-    long count = (unsigned short)g_cluster_sorted_order.m_count - (g_render_structure_globals.stack_a[g_render_structure_globals.depth - 1]);
-    g_water_part_count = 0;
+    long count = (unsigned short)g_cluster_sorted_order.m_count - (g_render_structure_globals.stack_a[g_render_structure_globals.marker_index - 1]);
+    g_water_render_structure_part_count = 0;
     if ((unsigned long)count >= 2)
     {
-        templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[(g_render_structure_globals.stack_a[g_render_structure_globals.depth - 1])],
+        templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[(g_render_structure_globals.stack_a[g_render_structure_globals.marker_index - 1])],
             count, cluster_sort_proc, g_cluster_sorted_order.m_context);
     }
-    for (long index = g_render_structure_globals.stack_a[g_render_structure_globals.depth - 1];
+    for (long index = g_render_structure_globals.stack_a[g_render_structure_globals.marker_index - 1];
         index < (unsigned short)g_cluster_sorted_order.m_count; index++)
     {
-        const s_render_cluster_part *part = &g_render_structure_globals.cluster_parts[(unsigned short)g_cluster_sorted_order.m_order[index]];
+        const s_render_cluster_part *part = &g_render_structure_globals.render_cluster_parts[(unsigned short)g_cluster_sorted_order.m_order[index]];
         const s_render_geometry *geometry = (const s_render_geometry *)g_render_structure_globals.render_geometry[part->cluster_reference.bsp_index];
         const s_mesh *section = (const s_mesh *)tag_block_get_element_with_size(
             &geometry->meshes, part->mesh_index, sizeof(s_mesh));
-        const s_render_part *element = (const s_render_part *)tag_block_get_element_with_size(
-            &section->parts, part->part_index, sizeof(s_render_part));
-        if ((element->flags[0] & 8) != 0)
+        const s_part *element = (const s_part *)tag_block_get_element_with_size(
+            &section->parts, part->part_index, sizeof(s_part));
+        if ((element->flags & 8) != 0)
         {
 #if defined(_XBOX) && !defined(__clang__)
-            g_water_cluster_part_indices[g_water_part_count] = index;
+            g_water_cluster_part_indices[g_water_render_structure_part_count] = index;
 #elif defined(HALO3_64BIT)
-            g_water_render_structure_part_indices[g_water_part_count] = (unsigned short)g_cluster_sorted_order.m_order[index];
+            g_water_render_structure_part_indices[g_water_render_structure_part_count] = (unsigned short)g_cluster_sorted_order.m_order[index];
 #else
-            g_water_render_structure_part_indices[g_water_part_count] = index;
+            g_water_render_structure_part_indices[g_water_render_structure_part_count] = index;
 #endif
             _ReadWriteBarrier();
-            g_water_part_count = g_water_part_count + 1;
+            g_water_render_structure_part_count = g_water_render_structure_part_count + 1;
         }
     }
 }
@@ -1466,12 +1464,12 @@ void c_structure_renderer::update_water_structure_part_list(long *, long *)
 
 
 // 0x4499b0 (no dev name recorded; FUN_ name): draws the sorted cluster parts with the given z-buffer mode
-void structure_renderer_render_static_lighting(c_rasterizer::e_z_buffer_mode z_buffer_mode)
+void structure_renderer_render_shadows_generate(c_rasterizer::e_z_buffer_mode z_buffer_mode)
 {
     c_rasterizer::set_z_buffer_mode(z_buffer_mode);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
-    long first = g_render_structure_globals.stack_a[g_render_structure_globals.depth - 1];
+    long first = g_render_structure_globals.stack_a[g_render_structure_globals.marker_index - 1];
     long count = (unsigned short)g_cluster_sorted_order.m_count - first;
     if ((unsigned long)count >= 2)
     {
@@ -1485,27 +1483,27 @@ static __forceinline s_scenario_lightmap_bsp_data *render_structure_get_lightmap
   return g_render_structure_globals.lightmap_bsp_data[structure_bsp_index];
 }
 
-// @address 0x185af0 structure_renderer_setup_instance_lighting
-extern "C" long structure_renderer_setup_instance_lighting(long mode, long bsp_index, const s_scenario_lightmap_bsp_data *structure_lighting,
-                  const s_render_geometry *object_lighting, const s_mesh *render_object,
-                  const s_render_part *material_reference, const geometry_material *materials,
-                  const s_render_instance_part *instance, const structure_instanced_geometry_instance *instance_render_lighting)
+// @address 0x185af0 select_instance_entry_point
+extern "C" long select_instance_entry_point(long entry_point_in, long structure_bsp_index, const s_scenario_lightmap_bsp_data *bsp_lightmap_data,
+                  const s_render_geometry *geometry, const s_mesh *mesh,
+                  const s_part *material_reference, const geometry_material *materials,
+                  const s_render_instance_part *instance_part, const structure_instanced_geometry_instance *structure_instance)
 {
-    long result = mode;
+    long result = entry_point_in;
     bool use_default_lighting = false;
-    if (mode == 3)
+    if (entry_point_in == 3)
     {
-        if (render_structure_get_lightmap_bsp_data(bsp_index) != NULL && structure_lighting != NULL)
+        if (render_structure_get_lightmap_bsp_data(structure_bsp_index) != NULL && bsp_lightmap_data != NULL)
         {
             const s_structure_lighting_cluster *cluster_ref =
-                &((const s_structure_lighting_cluster *)structure_lighting->instanced_geometry_lighting.address)[instance->instance_index];
+                &((const s_structure_lighting_cluster *)bsp_lightmap_data->instances.address)[instance_part->structure_instance_index];
             short primary = cluster_ref->primary;
             if (primary != -1)
             {
-                long sample_index = ((const s_lighting_cluster *)structure_lighting->static_per_vertex_lighting.address)[primary].sample_index;
+                long sample_index = ((const s_lighting_cluster *)bsp_lightmap_data->bsp_pervertex_blocks.address)[primary].sample_index;
                 if (sample_index != -1)
                 {
-                    const c_rasterizer_vertex_buffer *samples = render_geometry_get_vertex_buffer(&structure_lighting->render_geometry, sample_index);
+                    const c_rasterizer_vertex_buffer *samples = render_geometry_get_vertex_buffer(&bsp_lightmap_data->imported_geometry, sample_index);
                     if (samples == NULL || samples->get_d3d_buffer() == NULL)
                     {
                         result = 5;
@@ -1521,29 +1519,29 @@ extern "C" long structure_renderer_setup_instance_lighting(long mode, long bsp_i
             else
             {
                 short secondary = cluster_ref->secondary;
-                if (secondary != -1 && secondary >= 0 && secondary < structure_lighting->instanced_geometry_light_probes.count)
+                if (secondary != -1 && secondary >= 0 && secondary < bsp_lightmap_data->single_probes.count)
                 {
                     s_lighting_data lighting;
                     xm_convert_half_to_float_stream((FLOAT *)&lighting, 4,
-        (const HALF *)((const unsigned char *)structure_lighting->instanced_geometry_light_probes.address + secondary * 72), 2, 36);
+        (const HALF *)((const unsigned char *)bsp_lightmap_data->single_probes.address + secondary * 72), 2, 36);
                     c_lighting_interface::calculate_and_set_ravi_constants(lighting.red, lighting.green, lighting.blue, 1.0f);
                     c_lighting_interface::set_object_dominant_light_direction_and_intensity(
                         &lighting.dominant_direction,
                         &lighting.dominant_intensity);
                     result = 5;
-                    if (instance_render_lighting->lightmap_policy == 2 && (unsigned short)render_object->vertex_buffer_indices[3] != 0xffff)
+                    if (structure_instance->lightmapping_policy == 2 && (unsigned short)mesh->vertex_buffer_indices[3] != 0xffff)
                         result = 8;
                 }
                 else
                 {
-                    short object_cluster = instance_render_lighting->lightmap_texcoords_index;
-                    if (object_cluster >= 0 && object_cluster < object_lighting->per_instance_lightmap_texcoords.count)
+                    short object_cluster = structure_instance->lightmap_texcoord_block_index;
+                    if (object_cluster >= 0 && object_cluster < geometry->per_instance_lightmap_texcoords.count)
                     {
                         long sample_index =
-                            ((const s_object_lighting_cluster *)object_lighting->per_instance_lightmap_texcoords.address)[object_cluster].sample_index;
+                            ((const s_object_lighting_cluster *)geometry->per_instance_lightmap_texcoords.address)[object_cluster].scenario_cubemap_index;
                         if (sample_index != -1)
                         {
-                            c_rasterizer::set_vertex_stream(render_geometry_get_vertex_buffer(object_lighting, sample_index));
+                            c_rasterizer::set_vertex_stream(render_geometry_get_vertex_buffer(geometry, sample_index));
                         }
                         else
                         {
@@ -1573,19 +1571,19 @@ extern "C" long structure_renderer_setup_instance_lighting(long mode, long bsp_i
 }
 
 
-// @address 0x18a7f0 structure_renderer_render_lighting
-extern "C" void structure_renderer_render_lighting()
+// @address 0x18a7f0 structure_renderer_render_static_lighting
+extern "C" void structure_renderer_render_static_lighting()
 {
-    long first = g_render_structure_globals.stack_a[g_render_structure_globals.depth - 1];
+    long first = g_render_structure_globals.stack_a[g_render_structure_globals.marker_index - 1];
     long count = (unsigned short)g_cluster_sorted_order.m_count - first;
     if ((unsigned long)count >= 2)
     {
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[first], count, cluster_sort_proc, g_cluster_sorted_order.m_context);
     }
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read_only);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
-    g_render_method_submit_cached_state_enabled = g_render_method_submit_cache_bypass == 0;
+    g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
     ::c_structure_renderer::render_cluster_parts(_entry_point_static_per_pixel, 3);
     render_method_submit_reset_cached_state();
 }
@@ -1594,17 +1592,17 @@ extern "C" void structure_renderer_render_lighting()
 // @address 0x185360 ?render_albedo@c_structure_renderer@@SAXXZ
 void c_structure_renderer::render_albedo()
 {
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 2);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 15);
-    long first = g_render_structure_globals.stack_a[g_render_structure_globals.depth - 1];
+    long first = g_render_structure_globals.stack_a[g_render_structure_globals.marker_index - 1];
     long count = (unsigned short)g_cluster_sorted_order.m_count - first;
     if ((unsigned long)count >= 2)
     {
         templated_sort<short>::qsort(&g_cluster_sorted_order.m_order[first], count, cluster_sort_proc, g_cluster_sorted_order.m_context);
     }
-    g_render_method_submit_cached_state_enabled = g_render_method_submit_cache_bypass == 0;
+    g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
     ::c_structure_renderer::render_cluster_parts(_entry_point_albedo, 3);
     render_method_submit_reset_cached_state();
 }
@@ -1632,46 +1630,46 @@ struct s_render_structure_instance_part_context
 void render_structure_draw_instance_part(s_render_structure_instance_part_context &context, long part_index, long mode, long count);
 }
 
-// @address 0x192700 structure_renderer_render_transparent_instance_part
-extern "C" void structure_renderer_render_transparent_instance_part(long unused, long part_index)
+// @address 0x192700 structure_renderer_render_transparent_instance_mesh_part
+extern "C" void structure_renderer_render_transparent_instance_mesh_part(long unused, long part_index)
 {
   long mode = 3;
-  if (render_structure_get_lightmap_bsp_data(g_render_structure_globals.parts[part_index].structure_bsp_index) == 0) {
+  if (render_structure_get_lightmap_bsp_data(g_render_structure_globals.render_instance_parts[part_index].structure_bsp_index) == 0) {
     mode = 5;
     c_lighting_interface::setup_default_lighting();
   }
-  structure_renderer_render_instance_part(part_index, mode, 4);
+  structure_renderer_render_instance_mesh_part(part_index, mode, 4);
   g_render_structure_globals.stack_b[5] = -1;
-  g_render_structure_globals.cached_definition_index = -1;
-  g_render_structure_globals.cached_instance_marker = -1;
+  g_render_structure_globals.last_instance_definition_index = -1;
+  g_render_structure_globals.last_structure_instance_index = -1;
   if (g_render_static_lighting_active == 0)
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
 }
 
 
 // @address 0x185428 ?render_cluster_parts@c_structure_renderer@@SAXW4e_entry_point@@J@Z
-void c_structure_renderer::render_cluster_parts(enum e_entry_point p0, long p1)
+void c_structure_renderer::render_cluster_parts(enum e_entry_point entry_point, long mesh_part_mask)
 {
-    long instance_part_index = g_render_structure_globals.stack_a[g_render_structure_globals.depth + 5];
-    if (instance_part_index < g_render_structure_globals.current_b)
+    long instance_part_index = g_render_structure_globals.stack_a[g_render_structure_globals.marker_index + 5];
+    if (instance_part_index < g_render_structure_globals.render_instance_part_count)
     {
         s_render_structure_instance_part_context context;
         do
         {
-            render_structure_draw_instance_part(context, instance_part_index, p0, p1);
+            render_structure_draw_instance_part(context, instance_part_index, entry_point, mesh_part_mask);
             instance_part_index = instance_part_index + 1;
-        } while (instance_part_index < g_render_structure_globals.current_b);
+        } while (instance_part_index < g_render_structure_globals.render_instance_part_count);
     }
     g_render_structure_globals.stack_b[5] = -1;
-    g_render_structure_globals.cached_definition_index = -1;
-    g_render_structure_globals.cached_instance_marker = -1;
+    g_render_structure_globals.last_instance_definition_index = -1;
+    g_render_structure_globals.last_structure_instance_index = -1;
     rasterizer_set_shadow_stencil_ref(255, 0, 0, 0);
-    long cluster_part_index = g_render_structure_globals.cluster_markers[g_render_structure_globals.depth];
+    long cluster_part_index = g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index];
     if (cluster_part_index < (unsigned short)g_cluster_sorted_order.m_count)
     {
         do
         {
-            render_cluster_mesh_part(cluster_part_index, p0, p1);
+            render_cluster_mesh_part(cluster_part_index, entry_point, mesh_part_mask);
             cluster_part_index = cluster_part_index + 1;
         } while (cluster_part_index < (unsigned short)g_cluster_sorted_order.m_count);
     }
@@ -1687,7 +1685,7 @@ static __forceinline structure_bsp *get_structure_bsp_for_rendering(long structu
 {
     const scenario *current_scenario = (const scenario *)global_scenario;
     const scenario_structure_bsp_reference *reference = (const scenario_structure_bsp_reference *)tag_block_get_element_with_size(
-        &current_scenario->structure_bsps, structure_bsp_index, sizeof(scenario_structure_bsp_reference));
+        &current_scenario->structure_bsp_references, structure_bsp_index, sizeof(scenario_structure_bsp_reference));
     return (structure_bsp *)global_tag_instances[datum_index_to_absolute_index(reference->structure_bsp.index)].definition;
 }
 static __forceinline real_point3d *render_structure_matrix4x3_transform_point(const real_matrix4x3 *matrix, const real_point3d *point, real_point3d *result)
@@ -1715,9 +1713,9 @@ static __forceinline real_plane3d *render_structure_matrix4x3_transform_plane(co
     result->d = plane->d * matrix->scale + dot_product3d(&result->normal, &matrix->position);
     return result;
 }
-static __forceinline bool render_part_has_render_method(const s_render_part *part, const geometry_material *materials)
+static __forceinline bool render_part_has_render_method(const s_part *part, const geometry_material *materials)
 {
-    return part->part_type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1;
+    return part->type != 5 && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1;
 }
 }
 
@@ -1741,10 +1739,10 @@ static bool render_structure_piece_by_its_reflection(long bsp_index, const struc
         real_point3d center;
         bool by_it;
     } cache[1024];
-    const long slot = (long)((instance->checksum ^ (unsigned long)bsp_index * 701ul) & 1023ul);
+    const long slot = (long)((instance->transform_checksum ^ (unsigned long)bsp_index * 701ul) & 1023ul);
     const real_point3d *center = &instance->world_bounding_sphere_center;
     if (cache[slot].scenario_index == global_scenario_index && cache[slot].bsp_index == bsp_index &&
-        cache[slot].cubemap_index == instance->cubemap_index && cache[slot].center.x == center->x &&
+        cache[slot].cubemap_index == instance->cubemap_0_bitmap_index && cache[slot].center.x == center->x &&
         cache[slot].center.y == center->y && cache[slot].center.z == center->z)
         return cache[slot].by_it;
     const structure_bsp *bsp = get_structure_bsp_for_rendering(bsp_index);
@@ -1760,13 +1758,13 @@ static bool render_structure_piece_by_its_reflection(long bsp_index, const struc
                 gap = 0.0f;
             if (gap < nearest)
                 nearest = gap;
-            if (info->cubemap_bitmap_index == instance->cubemap_index && gap < own)
+            if (info->cubemap_bitmap_index == instance->cubemap_0_bitmap_index && gap < own)
                 own = gap;
         }
     }
     cache[slot].scenario_index = global_scenario_index;
     cache[slot].bsp_index = bsp_index;
-    cache[slot].cubemap_index = instance->cubemap_index;
+    cache[slot].cubemap_index = instance->cubemap_0_bitmap_index;
     cache[slot].center = *center;
     cache[slot].by_it = own <= nearest;
     return cache[slot].by_it;
@@ -1776,11 +1774,11 @@ static bool render_structure_piece_by_its_reflection(long bsp_index, const struc
 namespace {
 void render_structure_draw_instance_part(s_render_structure_instance_part_context &context, long part_index, long mode, long count)
 {
-    s_render_instance_part *instance_part = &g_render_structure_globals.parts[part_index];
-    if (instance_part->lod != 0 && (instance_part->pass & count) != 0)
+    s_render_instance_part *instance_part = &g_render_structure_globals.render_instance_parts[part_index];
+    if (instance_part->alpha_byte != 0 && (instance_part->flags & count) != 0)
     {
         long bsp_index = instance_part->structure_bsp_index;
-        long instance_index = instance_part->instance_index;
+        long instance_index = instance_part->structure_instance_index;
         if (bsp_index != context.bsp_index)
         {
             const structure_bsp *bsp = get_structure_bsp_for_rendering(bsp_index);
@@ -1797,7 +1795,7 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
         {
             context.instance_index = instance_index;
             context.instance = &context.instances[instance_index];
-            long definition_index = context.instance->definition_index;
+            long definition_index = context.instance->definition_block_index;
             if (!context.definition || definition_index != context.definition_index)
             {
                 context.definition_index = definition_index;
@@ -1813,48 +1811,48 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
         if (bsp_index != g_render_structure_globals.stack_b[5])
         {
             g_render_structure_globals.stack_b[5] = bsp_index;
-            g_render_structure_globals.cached_definition_index = -1;
-            g_render_structure_globals.cached_instance_index = -1;
+            g_render_structure_globals.last_instance_definition_index = -1;
+            g_render_structure_globals.last_structure_instance_index = -1;
         }
-        if (definition_index != g_render_structure_globals.cached_definition_index)
+        if (definition_index != g_render_structure_globals.last_instance_definition_index)
         {
             const s_compression_info *compression =
-                &((const s_compression_info *)geometry->compression_info.address)[(unsigned short)definition->compression_index];
+                &((const s_compression_info *)geometry->compression_infos.address)[(unsigned short)definition->compression_index];
             render_mesh_submit_compression(compression);
-            g_render_structure_globals.cached_definition_index = definition_index;
+            g_render_structure_globals.last_instance_definition_index = definition_index;
         }
-        if (instance_index != (long)g_render_structure_globals.cached_instance_index)
+        if (instance_index != (long)g_render_structure_globals.last_structure_instance_index)
         {
-            render_mesh_submit_rigid_matrix(&instance->transform);
-            g_render_structure_globals.cached_instance_index = instance_index;
+            render_mesh_submit_rigid_matrix(&instance->world_transform);
+            g_render_structure_globals.last_structure_instance_index = instance_index;
         }
         s_cluster_reference option;
         option.bsp_index = (signed char)bsp_index;
         option.cluster_index = 0;
         union { unsigned short value; s_cluster_reference option; } invalid;
         invalid.value = 0xffff;
-        long cubemap_index = instance->cubemap_index;
+        long cubemap_index = instance->cubemap_0_bitmap_index;
 #if !defined(_XBOX) || defined(__clang__)
         const bool reflection_apart = render_quality_reflection_size() != 0 && !render_structure_piece_by_its_reflection(bsp_index, instance);
         if (reflection_apart)
             port_renderer_reflection_apart(1);
 #endif
-        render_method_submit_set_structure_data(true, bsp_index, invalid.option, instance_part->instance_index,
-            option, cubemap_index, option, cubemap_index, 1.0f, 0, instance_part->instance_index, 0);
+        render_method_submit_set_structure_data(true, bsp_index, invalid.option, instance_part->structure_instance_index,
+            option, cubemap_index, option, cubemap_index, 1.0f, 0, instance_part->structure_instance_index, 0);
         const s_mesh *mesh = context.mesh;
-        const s_render_part *part = &((const s_render_part *)mesh->parts.address)[instance_part->part_index];
-        mode = structure_renderer_setup_instance_lighting(mode, bsp_index, context.lightmap,
+        const s_part *part = &((const s_part *)mesh->parts.address)[instance_part->part_index];
+        mode = select_instance_entry_point(mode, bsp_index, context.lightmap,
             geometry, mesh,
             part, materials,
             instance_part, instance);
         unsigned long *selection = 0;
-        rasterizer_set_shadow_stencil_ref(instance_part->lod, 0, 0, 0);
-        unsigned char set_index = materials[part->render_method_index].breakable_surface_index;
+        rasterizer_set_shadow_stencil_ref(instance_part->alpha_byte, 0, 0, 0);
+        unsigned char set_index = materials[part->render_method_index].breakable_surface_set_index;
         if (set_index != 255 && (instance->flags & 2) == 0)
         {
-            s_breakable_surface_set *sets = breakable_surface_get_first_set(instance_part->structure_bsp_index, instance_part->instance_index);
+            s_breakable_surface_set *sets = breakable_surface_get_first_set(instance_part->structure_bsp_index, instance_part->structure_instance_index);
             s_breakable_surface_set *set = sets ? &sets[set_index] : 0;
-            selection = set ? set->surface_flags.get_writeable_bits_direct() : 0;
+            selection = set ? set->extant_flags.get_writeable_bits_direct() : 0;
             if ((long)c_render_globals::get_frame_index() != g_breakable_surface_frame_index)
             {
                 g_breakable_surface_frame_index = c_render_globals::get_frame_index();
@@ -1862,16 +1860,16 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
             }
             if (++g_breakable_surface_stencil_ref == 0)
                 g_breakable_surface_stencil_ref = 1;
-            rasterizer_set_stencil_mode_with_ref(c_rasterizer::_stencil_mode_decal_write, g_breakable_surface_stencil_ref);
+            rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_decal_write, g_breakable_surface_stencil_ref);
         }
         __int64 mesh_part_key = ((__int64)(short)instance_part->part_index << 16) + (short)definition->mesh_index;
         unsigned __int64 key = (mesh_part_key << 32) + (__int64)geometry;
         render_method_submit_draw_mesh_part(key, geometry, mesh, (const s_part *)part, mode, selection, materials);
-        if (materials[part->render_method_index].breakable_surface_index != 255 && (instance->flags & 2) == 0)
+        if (materials[part->render_method_index].breakable_surface_set_index != 255 && (instance->flags & 2) == 0)
         {
-            rasterizer_set_stencil_mode_with_ref(c_rasterizer::_stencil_mode_decal_read, g_breakable_surface_stencil_ref);
-            breakable_surface_render_cracks(instance_part->structure_bsp_index, instance_part->instance_index,
-                materials[part->render_method_index].breakable_surface_index);
+            rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_decal_read, g_breakable_surface_stencil_ref);
+            breakable_surface_render_cracks(instance_part->structure_bsp_index, instance_part->structure_instance_index,
+                materials[part->render_method_index].breakable_surface_set_index);
         }
 #if !defined(_XBOX) || defined(__clang__)
         if (reflection_apart)
@@ -1883,19 +1881,19 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
 }
 }
 
-// @address 0x185508 structure_renderer_render_instance_part
-extern "C" void structure_renderer_render_instance_part(long part_index, long mode, long count)
+// @address 0x185508 structure_renderer_render_instance_mesh_part
+extern "C" void structure_renderer_render_instance_mesh_part(long instance_mesh_part_index, long entry_point, long mesh_part_mask)
 {
     s_render_structure_instance_part_context context;
-    render_structure_draw_instance_part(context, part_index, mode, count);
+    render_structure_draw_instance_part(context, instance_mesh_part_index, entry_point, mesh_part_mask);
 }
 
 // @address 0x1729c8 ?submit_visibility@c_structure_renderer@@SAX_N@Z
-void c_structure_renderer::submit_visibility(bool render_transparents)
+void c_structure_renderer::submit_visibility(bool submit_transparents)
 {
     long iterator;
     // match: 0x1729c8: value range assumption guides branch lowering
-    __assume(render_transparents <= 1);
+    __assume(submit_transparents <= 1);
     for (s_visible_clusters *cluster =
              render_structure_get_global_items().clusters.list_iterator_new_reset(&iterator, c_visible_items::get_cluster_starting_index());
         cluster; cluster = render_structure_get_global_items().clusters.list_iterator_next_reset(&iterator))
@@ -1915,22 +1913,22 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                 ASSERT(mesh->parts.count > 0 && mesh->subparts.count > 0);
                 for (long part_index = 0; part_index < mesh->parts.count; part_index++)
                 {
-                    const s_render_part *part = (const s_render_part *)tag_block_get_element_with_size(&mesh->parts, part_index, sizeof(s_render_part));
-                    if (cluster->visible_parts && (cluster->visible_parts[part_index >> 5] & (1 << (part_index & 31))) == 0)
+                    const s_part *part = (const s_part *)tag_block_get_element_with_size(&mesh->parts, part_index, sizeof(s_part));
+                    if (cluster->part_bitvector && (cluster->part_bitvector[part_index >> 5] & (1 << (part_index & 31))) == 0)
                         continue;
                     ASSERT(part->render_method_index >= 0 &&
                         part->render_method_index < get_structure_bsp_for_rendering(structure_bsp_index)->materials.count);
-                    if (render_part_has_render_method(part, materials) && (unsigned long)g_render_structure_globals.current_a <= 511)
+                    if (render_part_has_render_method(part, materials) && (unsigned long)g_render_structure_globals.render_cluster_part_count <= 511)
                     {
-                        s_render_cluster_part *cluster_part = &g_render_structure_globals.cluster_parts[g_render_structure_globals.current_a];
+                        s_render_cluster_part *cluster_part = &g_render_structure_globals.render_cluster_parts[g_render_structure_globals.render_cluster_part_count];
                         bool is_transparent = c_render_method::get_is_transparent(materials[part->render_method_index].render_method.index);
                         long pass = is_transparent ? 4 : (cluster->flags & 3);
                         ASSERT(iterator >= 0 && iterator < render_structure_get_global_items().clusters.get_count());
                         cluster_part->mesh_index = cluster->mesh_index;
                         cluster_part->part_index = (unsigned short)part_index;
-                        cluster_part->pass = pass;
+                        cluster_part->flags = pass;
                         cluster_part->cluster_reference = cluster->cluster_reference;
-                        if (render_transparents && is_transparent)
+                        if (submit_transparents && is_transparent)
                         {
                             real_plane3d plane;
                             real_point3d point;
@@ -1944,8 +1942,8 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                                 if ((unsigned short)sorting_index & 0x8000)
                                     sorting_index = (short)(sorting_index - 0x8000);
                                 ASSERT(part->transparent_sorting_index & 0x8000);
-                                const s_transparent_sorting_node *node = (const s_transparent_sorting_node *)tag_block_get_element_with_size(
-                                    &render_geometry->part_sorting_position, sorting_index, sizeof(s_transparent_sorting_node));
+                                const s_positioning *node = (const s_positioning *)tag_block_get_element_with_size(
+                                    &render_geometry->positioning, sorting_index, sizeof(s_positioning));
                                 point = node->position;
                                 radius = node->radius;
                                 plane = node->plane;
@@ -1953,18 +1951,18 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                             e_transparent_sort_layer sort_layer = (e_transparent_sort_layer)c_render_method::get(
                                 materials[part->render_method_index].render_method.index)
                                                                       ->get_sort_layer();
-                            render_objects_add_transparent_element(&point, &plane, 0.0f, sort_layer,
-                                c_structure_renderer::render_transparent_cluster_mesh_part, 0, g_render_structure_globals.current_a,
+                            c_transparency_renderer::add_element(&point, &plane, 0.0f, sort_layer,
+                                c_structure_renderer::render_transparent_cluster_mesh_part, 0, g_render_structure_globals.render_cluster_part_count,
                                 radius);
                         }
-                        g_cluster_sorted_order.set_order_entry(g_render_structure_globals.current_a, (unsigned short)g_render_structure_globals.current_a);
-                        g_render_structure_globals.current_a++;
+                        g_cluster_sorted_order.set_order_entry(g_render_structure_globals.render_cluster_part_count, (unsigned short)g_render_structure_globals.render_cluster_part_count);
+                        g_render_structure_globals.render_cluster_part_count++;
                     }
                 }
             }
         }
     }
-    long instance_list_count = render_structure_get_global_items().instance_lists.get_count();
+    long instance_list_count = render_structure_get_global_items().instance_list.get_count();
     long instance_list_start = c_visible_items::get_instance_list_starting_index();
     long sorted_list_count = instance_list_count - instance_list_start;
     c_sorter<s_render_instance_part, 1024> sorter;
@@ -1974,20 +1972,20 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
     for (long list_iterator = 0; list_iterator < sorter.get_count(); list_iterator++)
     {
         long instance_list_index = sorter.get_order_entry(list_iterator);
-        const s_visible_instance_list *list = &render_structure_get_global_items().instance_lists[instance_list_index];
+        const s_visible_instance_list *list = &render_structure_get_global_items().instance_list[instance_list_index];
         long structure_bsp_index = list->bsp_index;
         if (get_structure_bsp_for_rendering(structure_bsp_index)->materials.count > 0)
         {
             const s_render_geometry *render_geometry = g_render_structure_globals.render_geometry[structure_bsp_index];
             const geometry_material *materials =
                 (const geometry_material *)get_structure_bsp_for_rendering(structure_bsp_index)->materials.address;
-            long first_instance = list->first_instance;
-            long last_instance = first_instance + list->instance_count;
+            long first_instance = list->first_visible_instance_list_instance_index;
+            long last_instance = first_instance + list->visible_instance_list_count;
             const s_mesh *mesh = (const s_mesh *)tag_block_get_element_with_size(
                 &render_geometry->meshes, list->mesh_index, sizeof(s_mesh));
             for (long part_index = 0; part_index < mesh->parts.count; part_index++)
             {
-                const s_render_part *part = (const s_render_part *)tag_block_get_element_with_size(&mesh->parts, part_index, sizeof(s_render_part));
+                const s_part *part = (const s_part *)tag_block_get_element_with_size(&mesh->parts, part_index, sizeof(s_part));
                 long render_method_index = materials[part->render_method_index].render_method.index;
                 ASSERT(part->render_method_index >= 0 &&
                     part->render_method_index < get_structure_bsp_for_rendering(structure_bsp_index)->materials.count);
@@ -1996,24 +1994,24 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                     for (long instance_iterator = first_instance; instance_iterator < last_instance; instance_iterator++)
                     {
                         s_visible_instances *instance = &render_structure_get_global_items().instances[instance_iterator];
-                        if (instance->visible_parts && (instance->visible_parts[part_index >> 5] & (1 << (part_index & 31))) == 0)
+                        if (instance->part_bitvector && (instance->part_bitvector[part_index >> 5] & (1 << (part_index & 31))) == 0)
                             continue;
-                        if (((instance->flags & (1 << 3)) || (instance->flags & (1 << 2))) && (unsigned long)g_render_structure_globals.current_b <= 1535)
+                        if (((instance->flags & (1 << 3)) || (instance->flags & (1 << 2))) && (unsigned long)g_render_structure_globals.render_instance_part_count <= 1535)
                         {
-                            s_render_instance_part *instance_part = &g_render_structure_globals.parts[g_render_structure_globals.current_b];
+                            s_render_instance_part *instance_part = &g_render_structure_globals.render_instance_parts[g_render_structure_globals.render_instance_part_count];
                             bool is_transparent = c_render_method::get_is_transparent(render_method_index);
                             long pass = is_transparent ? 4 : (instance->flags & 3);
                             instance_part->part_index = (unsigned short)part_index;
-                            instance_part->pass = pass;
-                            instance_part->structure_bsp_index = instance->bsp_index;
+                            instance_part->flags = pass;
+                            instance_part->structure_bsp_index = instance->structure_bsp_index;
                             instance_part->mesh_index = list->mesh_index;
-                            instance_part->lod = instance->lod;
-                            instance_part->instance_index = instance->instance_index;
-                            if (render_transparents && is_transparent)
+                            instance_part->alpha_byte = instance->alpha_byte;
+                            instance_part->structure_instance_index = instance->structure_bsp_instance_index;
+                            if (submit_transparents && is_transparent)
                             {
                                 const real_matrix4x3 *matrix = (const real_matrix4x3 *)tag_block_get_element_with_size(
                                     &get_structure_bsp_for_rendering(structure_bsp_index)->instanced_geometry_instances,
-                                    instance_part->instance_index, sizeof(structure_instanced_geometry_instance));
+                                    instance_part->structure_instance_index, sizeof(structure_instanced_geometry_instance));
                                 real_plane3d plane;
                                 real_point3d point;
                                 float radius = 0.0f;
@@ -2021,10 +2019,10 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                                 plane.d = 0.0f;
                                 if (part->transparent_sorting_index != -1)
                                 {
-                                    const s_transparent_sorting_node *node =
-                                        (const s_transparent_sorting_node *)tag_block_get_element_with_size(
-                                            &render_geometry->part_sorting_position, part->transparent_sorting_index,
-                                            sizeof(s_transparent_sorting_node));
+                                    const s_positioning *node =
+                                        (const s_positioning *)tag_block_get_element_with_size(
+                                            &render_geometry->positioning, part->transparent_sorting_index,
+                                            sizeof(s_positioning));
                                     point = node->position;
                                     radius = node->radius;
                                     plane = node->plane;
@@ -2038,11 +2036,11 @@ void c_structure_renderer::submit_visibility(bool render_transparents)
                                 e_transparent_sort_layer sort_layer = (e_transparent_sort_layer)c_render_method::get(
                                     materials[part->render_method_index].render_method.index)
                                                                           ->get_sort_layer();
-                                render_objects_add_transparent_element(&point, &plane, 0.0f, sort_layer,
-                                    (void (*)(const void *, long))structure_renderer_render_transparent_instance_part, 0,
-                                    g_render_structure_globals.current_b, radius);
+                                c_transparency_renderer::add_element(&point, &plane, 0.0f, sort_layer,
+                                    (void (*)(const void *, long))structure_renderer_render_transparent_instance_mesh_part, 0,
+                                    g_render_structure_globals.render_instance_part_count, radius);
                             }
-                            g_render_structure_globals.current_b++;
+                            g_render_structure_globals.render_instance_part_count++;
                         }
                     }
                 }
@@ -2147,17 +2145,17 @@ static __forceinline void render_structure_submit_data(bool valid, long structur
         for (long i = 0; i < 49; i++)
         {
             if (render_structure_shader_parameters.parameters[i].type == 2)
-                rasterizer_set_global_shader_parameter(i);
+                render_method_submit_single_extern(i);
         }
         g_render_method_submit_cached_definition_index = structure_bsp_index;
     }
 }
 
 // @address 0x185ce0
-void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_point entry_point, long count)
+void c_structure_renderer::render_cluster_mesh_part(long render_cluster_part_index, e_entry_point entry_point, long mesh_part_mask)
 {
-    s_render_cluster_part *cluster_part = &g_render_structure_globals.cluster_parts[g_cluster_sorted_order.get_order_entry(mesh_part)];
-    if ((cluster_part->pass & count) != 0)
+    s_render_cluster_part *cluster_part = &g_render_structure_globals.render_cluster_parts[g_cluster_sorted_order.get_order_entry(render_cluster_part_index)];
+    if ((cluster_part->flags & mesh_part_mask) != 0)
     {
         long bsp_index = cluster_part->cluster_reference.bsp_index;
         structure_bsp *bsp = get_structure_bsp_for_rendering(bsp_index);
@@ -2166,16 +2164,16 @@ void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_poin
         long cubemap_index = c_dynamic_cubemap_sample::get_cluster_cubemap_index(cluster_part->cluster_reference);
         geometry = g_render_structure_globals.render_geometry[bsp_index];
         const s_mesh *mesh = (const s_mesh *)tag_block_get_element_with_size(&geometry->meshes, cluster_part->mesh_index, sizeof(s_mesh));
-        const s_render_part *part = (const s_render_part *)tag_block_get_element_with_size(&mesh->parts, cluster_part->part_index, sizeof(s_render_part));
-        if (!TEST_BIT(part->flags[0], 3))
+        const s_part *part = (const s_part *)tag_block_get_element_with_size(&mesh->parts, cluster_part->part_index, sizeof(s_part));
+        if (!TEST_BIT(part->flags, 3))
         {
             unsigned long *selection = 0;
             const geometry_material *material = &materials[part->render_method_index];
-            if (material->breakable_surface_index != 255)
+            if (material->breakable_surface_set_index != 255)
             {
                 s_breakable_surface_set *sets = breakable_surface_get_first_set(bsp_index, -1);
-                s_breakable_surface_set *set = sets ? &sets[material->breakable_surface_index] : 0;
-                selection = set ? set->surface_flags.get_writeable_bits_direct() : 0;
+                s_breakable_surface_set *set = sets ? &sets[material->breakable_surface_set_index] : 0;
+                selection = set ? set->extant_flags.get_writeable_bits_direct() : 0;
             }
             if (entry_point == 3 && (render_structure_get_lightmap_bsp_data(bsp_index) == 0 || (unsigned long)material->render_method.group_tag == 'rmfl'))
             {
@@ -2189,8 +2187,8 @@ void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_poin
             unsigned __int64 key = (mesh_part_key << 32) + (__int64)geometry;
             render_method_submit_draw_mesh_part(
                 key, geometry, mesh, (const s_part *)part, entry_point, selection, materials);
-            if (materials[part->render_method_index].breakable_surface_index != 255)
-                breakable_surface_render_cracks(bsp_index, -1, materials[part->render_method_index].breakable_surface_index);
+            if (materials[part->render_method_index].breakable_surface_set_index != 255)
+                breakable_surface_render_cracks(bsp_index, -1, materials[part->render_method_index].breakable_surface_set_index);
         }
     }
     c_render_method_data::m_valid = false;
@@ -2198,14 +2196,14 @@ void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_poin
 }
 
 
-// @address 0x17f938 ?decorator_set_wind@@YAXPBUs_wind_definition@@@Z
-void decorator_set_wind(const s_wind_definition *wind)
+// @address 0x17f938 ?setup_wind_constants@@YAXPBUs_wind_definition@@@Z
+void setup_wind_constants(const s_wind_definition *wind)
 {
     c_rasterizer_texture_ref texture;
-    if (wind != 0 && wind->gust_noise_bitmap.index != -1)
+    if (wind != 0 && wind->m_decorator_gust_bitmap.index != -1)
     {
         const bitmap_data *bitmap;
-        bitmap_group_get_xenon_hardware_format(wind->gust_noise_bitmap.index, 0, &texture, &bitmap, 0);
+        bitmap_group_get_xenon_hardware_format(wind->m_decorator_gust_bitmap.index, 0, &texture, &bitmap, 0);
     }
     else
     {
@@ -2235,30 +2233,30 @@ static const long k_decorator_explicit_shaders[] = { 0x2f, 0x46, 0x47, 0x48, 0x4
 
 void c_structure_renderer::render_decorators()
 {
-    const float distance_scale = g_player_render_tuning.decorator_distance_scale;
+    const float distance_scale = c_performance_throttles::m_current_throttles.decorator_fade_distance_scale;
     if (distance_scale == 0.0f)
         return;
     const float draw_distance_scale = port_config_draw_distance();
 
-    const real_point3d camera_position = c_player_view::get_current()->render_camera_state.position;
+    const real_point3d camera_position = c_player_view::get_global_player_view()->m_render_camera.position;
     const s_cluster_reference camera_cluster = scenario_cluster_reference_from_point(&camera_position);
     const scenario *scenario_definition = global_scenario_get();
-    long wind_index = global_game_globals->default_wind.index;
+    long wind_index = global_game_globals->default_wind_settings.index;
     if (camera_cluster.bsp_index != NONE)
     {
         const scenario_structure_bsp_reference *reference = TAG_BLOCK_GET_ELEMENT(
-            &scenario_definition->structure_bsps, camera_cluster.bsp_index, const scenario_structure_bsp_reference);
-        wind_index = reference->wind.index;
+            &scenario_definition->structure_bsp_references, camera_cluster.bsp_index, const scenario_structure_bsp_reference);
+        wind_index = reference->wind_reference.index;
     }
     const s_wind_definition *wind = wind_index != NONE ? TAG_GET('wind', const s_wind_definition, wind_index) : 0;
     if (wind)
         wind->update(&g_wind_values);
 
     D3DDevice *device = c_rasterizer::get_device();
-    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_normal);
+    c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     D3DDevice_SetRenderState_ColorWriteEnable(device, 0xF);
-    decorator_set_wind(wind);
-    c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_stipple_write);
+    setup_wind_constants(wind);
+    c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_decorators);
 
     const c_visibility_collection collection(g_visibility_globals.collection_input);
     const s_visibility_region *region = collection.get_region();
@@ -2279,7 +2277,7 @@ void c_structure_renderer::render_decorators()
 
         const structure_bsp *bsp = global_structure_bsp_get(bsp_index);
         const structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&bsp->clusters, cluster_index, const structure_cluster);
-        if (cluster->decorator_groups.count > 0)
+        if (cluster->decorator_blocks.count > 0)
         {
             const long sky_index = scenario_zone_set_structure_bsp_cluster_visible_sky_index_get(
                 scenario_definition, global_zone_set_index, bsp_index, cluster_index);
@@ -2289,7 +2287,7 @@ void c_structure_renderer::render_decorators()
                 {
                     real_linear_rgb_color color;
                     real_vector3d direction;
-                    atmosphere_query_sky_sun_parameters(sky_index, &color, &direction);
+                    get_sun_constants_from_sky(sky_index, &color, &direction);
                     sun_color = real_vector4d{{color.red, color.green, color.blue, 0.0f}};
                     sun_direction = real_vector4d{{direction.i, direction.j, direction.k, 0.0f}};
                     last_sky_index = sky_index;
@@ -2299,9 +2297,9 @@ void c_structure_renderer::render_decorators()
             }
         }
 
-        const s_decorator_group *groups = static_cast<const s_decorator_group *>(cluster->decorator_groups.address);
-        const s_tag_reference *sets = static_cast<const s_tag_reference *>(bsp->decorator_sets.address);
-        for (long group_index = 0; group_index < cluster->decorator_groups.count; ++group_index)
+        const s_decorator_group *groups = static_cast<const s_decorator_group *>(cluster->decorator_blocks.address);
+        const s_tag_reference *sets = static_cast<const s_tag_reference *>(bsp->decorator_set_references.address);
+        for (long group_index = 0; group_index < cluster->decorator_blocks.count; ++group_index)
         {
             rasterizer_set_alpha_test_enabled(true, group_index);
             const s_decorator_group &group = groups[group_index];
@@ -2311,36 +2309,36 @@ void c_structure_renderer::render_decorators()
             if (set->render_model.index == NONE)
                 continue;
 
-            const float pixel_scale = (distance_scale / render_player_view_compute_pixel_scale()) * draw_distance_scale;
-            const float fade_start = set->fade_start * pixel_scale;
-            const float fade_end = set->fade_end * pixel_scale;
+            const float pixel_scale = (distance_scale / rasterizer_camera_get_fov_scale()) * draw_distance_scale;
+            const float fade_start = set->start_fade_distance * pixel_scale;
+            const float fade_end = set->end_fade_distance * pixel_scale;
             const float radius = group.instance_shader_parameters.l;
-            if (distance3d(&group.bounding_center, &camera_position) > (1.0f - set->early_cull_fraction) * (radius + fade_end))
+            if (distance3d(&group.bounding_center, &camera_position) > (1.0f - set->early_cull) * (radius + fade_end))
                 continue;
             bool fully_contained;
             if (!visibility_region_test_sphere(region, visible_index, &group.bounding_center, radius, &fully_contained))
                 continue;
 
-            c_rasterizer::set_explicit_shaders(k_decorator_explicit_shaders[set->render_type], _vertex_type_decorator,
+            c_rasterizer::set_explicit_shaders(k_decorator_explicit_shaders[set->render_shader], _vertex_type_decorator,
                 _transfer_vector_vertex_none, _entry_point_default);
             const float fade_scale = 0.7f / (fade_start - fade_end);
             const real_vector4d fade = {{fade_scale, 1.0f - fade_scale * fade_start, 0.0f, 0.0f}};
             c_rasterizer::set_vertex_shader_constant(245, 1, &fade);
-            c_rasterizer::set_vertex_shader_constant(246, 1, &set->vertex_constants_246);
-            c_rasterizer::set_pixel_shader_constant(13, 1, &set->pixel_constants_13);
-            c_rasterizer::set_vertex_shader_constant(249, 1, &set->vertex_constants_249);
-            D3DDevice_SetRenderState_CullMode(device, TEST_BIT(set->flags, 0) ? D3DCULL_NONE : D3DCULL_CW);
+            c_rasterizer::set_vertex_shader_constant(246, 1, &set->translucency);
+            c_rasterizer::set_pixel_shader_constant(13, 1, &set->contrast);
+            c_rasterizer::set_vertex_shader_constant(249, 1, &set->wave_flow);
+            D3DDevice_SetRenderState_CullMode(device, TEST_BIT(set->render_flags, 0) ? D3DCULL_NONE : D3DCULL_CW);
 
             const render_model_definition *model = TAG_GET('mode', const render_model_definition, set->render_model.index);
             const s_render_geometry &geometry = model->render_geometry;
             c_rasterizer::set_vertex_stream(render_geometry_get_vertex_buffer(&geometry, 0));
-            d3d9_set_vertex_shader_bounds(static_cast<const s_compression_info *>(geometry.compression_info.address));
+            d3d9_set_vertex_shader_bounds(static_cast<const s_compression_info *>(geometry.compression_infos.address));
             render_method_submit_set_texture(0, set->texture.index, 0);
             c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_wrap);
             c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);
 
             const c_rasterizer_vertex_buffer *instance_buffer = render_geometry_get_vertex_buffer(
-                &bsp->decorator_instance_buffer, group.instance_buffer_index);
+                &bsp->decorator_instance_buffers, group.instance_buffer_index);
             if (!instance_buffer || instance_buffer->get_d3d_buffer() == 0 ||
                 (unsigned long)instance_buffer->get_declaration() >= c_rasterizer_vertex_buffer::k_number_of_vertex_buffer_declarations)
                 continue;
@@ -2353,7 +2351,7 @@ void c_structure_renderer::render_decorators()
             };
             c_rasterizer::set_vertex_shader_constant(240, 2, instance_constants);
 
-            const s_mesh *mesh = TAG_BLOCK_GET_ELEMENT(&geometry.meshes, model->instance_starting_mesh_index, const s_mesh);
+            const s_mesh *mesh = TAG_BLOCK_GET_ELEMENT(&geometry.meshes, model->instance_mesh_index, const s_mesh);
             const s_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&mesh->subparts, 0, const s_subpart);
             const real_vector4d index_count = {{(float)subpart->index_count, 0.0f, 0.0f, 0.0f}};
             c_rasterizer::set_vertex_shader_constant(242, 1, &index_count);

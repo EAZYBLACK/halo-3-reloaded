@@ -8,7 +8,7 @@ public:
     c_life_cycle_state_handler_joining() : m_flags(0) {}
     // Entering this state records the game mode and the previous state.
     unsigned char m_flags;
-    long m_game_mode;
+    long m_failure_game_mode;
     e_life_cycle_state m_previous_state;
     virtual void update();
     virtual void enter(c_life_cycle_state_handler *from_handler, long entry_data_size, void *entry_data);

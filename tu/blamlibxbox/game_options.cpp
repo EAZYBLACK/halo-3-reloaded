@@ -5,7 +5,7 @@
 #include "text/unicode.h"
 #include <new>
 #pragma pack(push, 1)
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #pragma pack(pop)
 #include "game/game_globals.h"
 #include "game/game_globals_storage.h"
@@ -344,7 +344,7 @@ bool c_game_engine_ctf_variant::can_be_cast_to(e_game_engine_type engine_type, c
 
 long c_game_engine_ctf_variant::get_score_to_win_round() const
 {
-    return m_option_f;
+    return m_score_to_win;
 }
 
 // March game_options.obj calls get_score_to_win(); m_score_to_win sits at ctf's m_option_f
@@ -390,11 +390,11 @@ long c_game_engine_vip_variant::get_game_engine_default_description_string_id() 
 }
 
 // @address 0x1d2488 ?can_be_cast_to@c_game_engine_vip_variant@@UBA_NW4e_game_engine_type@@PAPBX@Z
-bool c_game_engine_vip_variant::can_be_cast_to(e_game_engine_type engine_type, const void **out) const
+bool c_game_engine_vip_variant::can_be_cast_to(e_game_engine_type engine_type, const void **pointer) const
 {
     const void *result = this;
     if (engine_type != _game_engine_vip) result = 0;
-    *out = result;
+    *pointer = result;
     return result != 0;
 }
 
@@ -411,11 +411,11 @@ long c_game_engine_juggernaut_variant::get_game_engine_default_description_strin
 }
 
 // @address 0x1d24c0 ?can_be_cast_to@c_game_engine_juggernaut_variant@@UBA_NW4e_game_engine_type@@PAPBX@Z
-bool c_game_engine_juggernaut_variant::can_be_cast_to(e_game_engine_type engine_type, const void **out) const
+bool c_game_engine_juggernaut_variant::can_be_cast_to(e_game_engine_type engine_type, const void **pointer) const
 {
     const void *result = this;
     if (engine_type != _game_engine_juggernaut) result = 0;
-    *out = result;
+    *pointer = result;
     return result != 0;
 }
 
@@ -436,16 +436,16 @@ static __forceinline game_options *game_options_engine_globals()
     return &tls_game_globals()->options;
 }
 
-// @address 0x1d2530 game_options_find_player
-extern "C" int game_options_find_player(const void *identifier, const void *address)
+// @address 0x1d2530 game_options_get_game_options_player_index_from_player_identifier
+extern "C" int game_options_get_game_options_player_index_from_player_identifier(const void *player_identifier, const void *machine_identifier)
 {
     int result = -1;
     game_options *globals = game_options_engine_globals();
     for (unsigned int index = 0; index < 16; ++index) {
         game_player_options *entry = &globals->players[index];
         if (entry->valid &&
-            memcmp(identifier, &entry->player_identifier, sizeof(entry->player_identifier)) == 0 &&
-            memcmp(address, &entry->machine_identifier, sizeof(entry->machine_identifier)) == 0) {
+            memcmp(player_identifier, &entry->player_identifier, sizeof(entry->player_identifier)) == 0 &&
+            memcmp(machine_identifier, &entry->machine_identifier, sizeof(entry->machine_identifier)) == 0) {
             result = index;
             break;
         }
@@ -465,13 +465,13 @@ bool c_game_engine_sandbox_variant::can_be_cast_to(e_game_engine_type engine_typ
 }
 
 // 0x1c27c0: the variant's identifier, the first 8 bytes of a hash of its storage; a built-in variant is hashed as a
-// copy whose metadata date is zeroed and normalized (game_engine_variant_set_metadata)
+// copy whose metadata date is zeroed and normalized (game_engine_base_variant_set_metadata)
 
 // @address 0x1d26a8 ?encode@c_game_variant@@QBAXPAVc_bitstream@@@Z
 void c_game_variant::encode(c_bitstream *packet) const
 {
-    packet->write_integer("variant-game-engine-index", engine_type, 4);
-    if (engine_type != 0) ((const c_game_engine_base_variant *)variant_storage)->encode(packet);
+    packet->write_integer("variant-game-engine-index", m_game_engine_index, 4);
+    if (m_game_engine_index != 0) ((const c_game_engine_base_variant *)variant_storage)->encode(packet);
 }
 
 // 0x1c28d8: the variant read back from a packet (c_game_variant::encode writes it)
@@ -483,7 +483,7 @@ extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet
     // Its last word is zero-padded. Check bits actually consumed as well.
     const auto read_failed = [packet]() {
         return packet->error_occurred() ||
-               packet->m_current.current_memory_bit_position > packet->m_data_size_bytes * 8;
+               packet->m_bitstream_data.current_stream_bit_position > packet->m_data_size_bytes * 8;
     };
     const long engine = packet->read_integer("game-engine-index", 4);
     if (read_failed() || engine < _game_engine_ctf || engine >= k_game_engine_type_count)
@@ -493,7 +493,7 @@ extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet
     decoded.get_active_variant_writeable()->decode(packet);
     if (read_failed())
         return false;
-    game_variant_set_from(variant, &decoded);
+    game_variant_copy_from_unsafe(variant, &decoded);
     return true;
 #else
     bool result = false;
@@ -518,7 +518,7 @@ extern "C" long game_variant_get_size(const c_game_variant *variant, long engine
 #else
     const long vptr_extra = 0;
 #endif
-    switch (variant->engine_type) {
+    switch (variant->m_game_engine_index) {
     case 0: return 0x1b0 + vptr_extra;
     case 1:
     case 4: return 0x1d8 + vptr_extra;
@@ -537,11 +537,11 @@ extern "C" long game_variant_get_size(const c_game_variant *variant, long engine
 
 bool c_game_variant::get_rules_are_symmetric() const
 {
-  switch (engine_type) {
+  switch (m_game_engine_index) {
   case 9:
     return ((const c_game_engine_assault_variant *)variant_storage)->m_game_type != 1;
   case 1:
-    return ((const c_game_engine_ctf_variant *)variant_storage)->m_option_b != 1;
+    return ((const c_game_engine_ctf_variant *)variant_storage)->m_game_type != 1;
   case 7:
   case _game_engine_infection:
     return false;
@@ -569,9 +569,9 @@ static void game_options_blf_swap(t_field &field)
 
 static void game_options_blf_swap_traits(c_player_traits &traits)
 {
-    game_options_blf_swap(traits.m_weapon_traits.m_grenade_count);
-    game_options_blf_swap(traits.m_sensor_traits.m_motion_tracker);
-    game_options_blf_swap(traits.m_sensor_traits.m_motion_tracker_range);
+    game_options_blf_swap(traits.m_weapons.m_initial_grenade_count_setting);
+    game_options_blf_swap(traits.m_sensors.m_motion_tracker_setting);
+    game_options_blf_swap(traits.m_sensors.m_motion_tracker_range_setting);
 }
 
 // Swapping byte order is not an edit. The writable accessors clear the
@@ -589,7 +589,7 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
     for (size_t index = 0; index < NUMBEROF(variant->m_name); ++index)
         game_options_blf_swap(variant->m_name[index]);
     game_options_blf_swap(variant->file_type);
-    game_options_blf_swap(variant->author_id);
+    game_options_blf_swap(variant->author_xuid);
     game_options_blf_swap(variant->size_in_bytes);
     game_options_blf_swap(variant->date);
     game_options_blf_swap(variant->length_seconds);
@@ -597,8 +597,8 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
     game_options_blf_swap(variant->map_id);
     game_options_blf_swap(variant->game_engine_type);
     game_options_blf_swap(variant->campaign_difficulty);
-    game_options_blf_swap(variant->campaign_insertion_point);
-    game_options_blf_swap(variant->campaign_survival_enabled);
+    game_options_blf_swap(variant->hopper_id);
+    game_options_blf_swap(variant->pad);
     game_options_blf_swap(variant->game_id);
     game_options_blf_swap_traits(variant->respawn_player_traits);
     game_options_blf_swap(variant->social_options_flags);
@@ -618,11 +618,11 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
     case _game_engine_ctf:
     {
         auto &ctf = game_options_blf_mode<c_game_engine_ctf_variant>(variant);
-        game_options_blf_swap(ctf.m_option_d);
-        game_options_blf_swap(ctf.m_option_e);
-        game_options_blf_swap(ctf.m_option_f);
-        game_options_blf_swap(ctf.m_option_g);
-        game_options_blf_swap_traits(ctf.m_carrier_traits);
+        game_options_blf_swap(ctf.m_touch_return_time);
+        game_options_blf_swap(ctf.m_sudden_death_time);
+        game_options_blf_swap(ctf.m_score_to_win);
+        game_options_blf_swap(ctf.m_flag_reset_time);
+        game_options_blf_swap_traits(ctf.m_carrier_player_traits);
         break;
     }
     case _game_engine_slayer:
@@ -708,7 +708,7 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
     {
         auto &infection = game_options_blf_mode<c_game_engine_infection_variant>(variant);
         game_options_blf_swap(infection.m_safe_haven_movement_time);
-        game_options_blf_swap_traits(infection.m_traits);
+        game_options_blf_swap_traits(infection.m_zombie_traits);
         game_options_blf_swap_traits(infection.m_first_zombie_traits);
         game_options_blf_swap_traits(infection.m_safe_haven_defender_traits);
         game_options_blf_swap_traits(infection.m_last_human_traits);
@@ -766,7 +766,7 @@ bool game_variant_decode_blf(const char *chunk, long payload_size, bool swap, c_
 }
 #endif
 
-bool s_blffile_game_variant::copy_to_and_validate(c_game_variant *variant, bool *valid) const
+bool s_blffile_game_variant::copy_to_and_validate(c_game_variant *game_variant, bool *out_was_valid) const
 {
     const char *file = (const char *)this;
     long file_size = sizeof(*this);
@@ -802,13 +802,13 @@ bool s_blffile_game_variant::copy_to_and_validate(c_game_variant *variant, bool 
                 c_game_variant decoded;
                 if (!game_variant_decode_blf(chunk, payload_size, swap, &decoded))
                     break;
-                variant->copy_from_and_validate(&decoded);
+                game_variant->copy_from_and_validate(&decoded);
 #else
-                variant->copy_from_and_validate((const c_game_variant *)chunk);
+                game_variant->copy_from_and_validate((const c_game_variant *)chunk);
 #endif
-                validated = game_engine_variant_validate(variant);
-                if (valid)
-                    *valid = validated;
+                validated = game_engine_variant_validate(game_variant);
+                if (out_was_valid)
+                    *out_was_valid = validated;
                 result = true;
                 break;
             }
@@ -819,7 +819,7 @@ bool s_blffile_game_variant::copy_to_and_validate(c_game_variant *variant, bool 
 }
 
 // 0x1c3000: the blf file's map variant chunk, copied into the map variant
-bool s_blffile_map_variant::copy_to_and_validate(c_map_variant *map_variant, bool *valid) const
+bool s_blffile_map_variant::copy_to_and_validate(c_map_variant *map_variant, bool *out_was_valid) const
 {
     const char *file = (const char *)this;
     long file_size = sizeof(*this);
@@ -840,8 +840,8 @@ bool s_blffile_map_variant::copy_to_and_validate(c_map_variant *map_variant, boo
             if (!byte_swap && chunk)
             {
                 ((const s_blf_chunk_map_variant_payload *)chunk)->map_variant.save_to(map_variant);
-                if (valid)
-                    *valid = true;
+                if (out_was_valid)
+                    *out_was_valid = true;
                 result = true;
                 break;
             }
@@ -2133,7 +2133,7 @@ static __forceinline s_multiplayer_vehicle_set *name_table_get(int index)
 }
 
 // @address 0x1d3958 ?get_game_engine_setting@c_game_variant@@IBA_NW4e_game_variant_parameter@@W4e_text_value_pair_parameter_type@@PAJ@Z
-bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text_value_pair_parameter_type sub, long *out) const
+bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text_value_pair_parameter_type sub, long *out_value) const
 {
   bool success = false;
   int value;
@@ -2557,7 +2557,7 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
       int id = 1;
       if (index != -1) {
         s_multiplayer_vehicle_set *entry = name_table_get(index);
-        if (entry != 0) id = entry->name;
+        if (entry != 0) id = entry->vehicle_set_name;
       }
       value = id;
       success = true;
@@ -4436,7 +4436,7 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
     break;
   }
   if (success) {
-    *out = value;
+    *out_value = value;
   }
   return success;
 }
@@ -4451,12 +4451,12 @@ inline s_game_engine_setting_variant *c_game_variant::writeable()
 }
 
 // @address 0x1d60c8 ?set_game_engine_setting@c_game_variant@@IAA_NW4e_game_variant_parameter@@W4e_text_value_pair_parameter_type@@J@Z
-bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter parameter, enum e_text_value_pair_parameter_type parameter_type, long value)
+bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter parameter, enum e_text_value_pair_parameter_type type, long value)
 {
   bool result = false;
   switch (parameter) {
   case _game_variant_base_miscellaneous_teams:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u8(0xfc, 0x1);
@@ -4467,7 +4467,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_base_miscellaneous_round_reset_map:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         bool a = false;
@@ -4483,7 +4483,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_base_miscellaneous_round_time_limit:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 60) {
@@ -4494,7 +4494,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_base_miscellaneous_round_limit:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 10) {
@@ -4505,7 +4505,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_base_miscellaneous_early_victory_win_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 5) {
@@ -4516,7 +4516,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_inherit_respawn_timer:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u8(0x100, 0x1);
@@ -4527,7 +4527,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_with_teammate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u8(0x100, 0x2);
@@ -4538,7 +4538,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_at_location:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u8(0x100, 0x4);
@@ -4549,7 +4549,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_upon_kill:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u8(0x100, 0x8);
@@ -4560,7 +4560,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_lives_per_round:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x <= 50) {
@@ -4572,7 +4572,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_team_lives_per_round:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x <= 100) {
@@ -4584,7 +4584,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 240) {
@@ -4595,7 +4595,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_suicide_penalty:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 240) {
@@ -4606,7 +4606,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_betrayal_penalty:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 240) {
@@ -4617,7 +4617,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_growth:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x <= 15) {
@@ -4629,7 +4629,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_respawn_traits_duration:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 60) {
@@ -4640,7 +4640,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x108, value);
@@ -4651,7 +4651,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x10c, value);
@@ -4662,7 +4662,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x109, value);
@@ -4673,7 +4673,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x10b, value);
@@ -4684,7 +4684,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x10a, value);
@@ -4695,7 +4695,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x114, value);
@@ -4706,21 +4706,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x110))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _respawn_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x110))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _respawn_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x110, value);
@@ -4731,7 +4731,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x115, value);
@@ -4742,7 +4742,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x116, value);
@@ -4753,7 +4753,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x117, value);
@@ -4764,7 +4764,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x118, value);
@@ -4775,7 +4775,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x119, value);
@@ -4786,7 +4786,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x11a, value);
@@ -4797,7 +4797,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x120, value);
@@ -4808,7 +4808,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x122, value);
@@ -4819,7 +4819,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x11c, value);
@@ -4830,7 +4830,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x11d, value);
@@ -4841,7 +4841,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x11e, value);
@@ -4852,7 +4852,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _respawn_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x11f, value);
@@ -4863,13 +4863,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_social_observers:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       this->writeable();
       result = true; break;
     }
     break;
   case _game_variant_social_team_changing:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x126, value);
@@ -4878,42 +4878,42 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_social_friendly_fire:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       v->fields.word_flags(0x124)->set(0, value != 0);
       result = true; break;
     }
     break;
   case _game_variant_social_betrayal_booting:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       v->fields.word_flags(0x124)->set(1, value != 0);
       result = true; break;
     }
     break;
   case _game_variant_social_enemy_voice:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       v->fields.word_flags(0x124)->set(2, value != 0);
       result = true; break;
     }
     break;
   case _game_variant_social_open_channel_voice:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       v->fields.word_flags(0x124)->set(3, value != 0);
       result = true; break;
     }
     break;
   case _game_variant_social_dead_player_voice:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       v->fields.word_flags(0x124)->set(4, value != 0);
       result = true; break;
     }
     break;
   case _game_variant_map_override_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u32(0x128, 0x1);
@@ -4924,7 +4924,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_map_override_indestructible_vehicles:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u32(0x128, 0x2);
@@ -4935,7 +4935,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x12c, value);
@@ -4946,7 +4946,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x130, value);
@@ -4957,7 +4957,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x12d, value);
@@ -4968,7 +4968,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x12f, value);
@@ -4979,7 +4979,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x12e, value);
@@ -4990,7 +4990,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x138, value);
@@ -5001,21 +5001,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x134))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _player_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x134))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _player_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x134, value);
@@ -5026,7 +5026,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x139, value);
@@ -5037,7 +5037,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x13a, value);
@@ -5048,7 +5048,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x13b, value);
@@ -5059,7 +5059,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x13c, value);
@@ -5070,7 +5070,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x13d, value);
@@ -5081,7 +5081,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x13e, value);
@@ -5092,7 +5092,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x144, value);
@@ -5103,7 +5103,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x146, value);
@@ -5114,7 +5114,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x140, value);
@@ -5125,7 +5125,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x141, value);
@@ -5136,7 +5136,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x142, value);
@@ -5147,7 +5147,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _player_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x143, value);
@@ -5158,7 +5158,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_map_override_weapon_set:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       (&v->map_override_options)
           ->set_weapon_set_absolute_index(multiplayer_universal_data_get_weapon_set_absolute_index_from_string_id(value));
@@ -5166,7 +5166,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_map_override_vehicle_set:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       (&v->map_override_options)
           ->set_vehicle_set_absolute_index(multiplayer_universal_data_get_vehicle_set_absolute_index_from_string_id(value));
@@ -5174,7 +5174,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x14c, value);
@@ -5185,7 +5185,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x150, value);
@@ -5196,7 +5196,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x14d, value);
@@ -5207,7 +5207,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x14f, value);
@@ -5218,7 +5218,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x14e, value);
@@ -5229,7 +5229,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x158, value);
@@ -5240,21 +5240,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x154))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _red_powerup_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x154))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _red_powerup_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x154, value);
@@ -5265,7 +5265,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x159, value);
@@ -5276,7 +5276,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x15a, value);
@@ -5287,7 +5287,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x15b, value);
@@ -5298,7 +5298,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x15c, value);
@@ -5309,7 +5309,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x15d, value);
@@ -5320,7 +5320,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x15e, value);
@@ -5331,7 +5331,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x164, value);
@@ -5342,7 +5342,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x166, value);
@@ -5353,7 +5353,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x160, value);
@@ -5364,7 +5364,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x161, value);
@@ -5375,7 +5375,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x162, value);
@@ -5386,7 +5386,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _red_powerup_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x163, value);
@@ -5397,7 +5397,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x168, value);
@@ -5408,7 +5408,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x16c, value);
@@ -5419,7 +5419,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x169, value);
@@ -5430,7 +5430,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x16b, value);
@@ -5441,7 +5441,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x16a, value);
@@ -5452,7 +5452,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x174, value);
@@ -5463,21 +5463,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x170))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _blue_powerup_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x170))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _blue_powerup_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x170, value);
@@ -5488,7 +5488,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x175, value);
@@ -5499,7 +5499,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x176, value);
@@ -5510,7 +5510,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x177, value);
@@ -5521,7 +5521,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x178, value);
@@ -5532,7 +5532,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x179, value);
@@ -5543,7 +5543,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x17a, value);
@@ -5554,7 +5554,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x180, value);
@@ -5565,7 +5565,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x182, value);
@@ -5576,7 +5576,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x17c, value);
@@ -5587,7 +5587,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x17d, value);
@@ -5598,7 +5598,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x17e, value);
@@ -5609,7 +5609,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _blue_powerup_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x17f, value);
@@ -5620,7 +5620,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x184, value);
@@ -5631,7 +5631,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x188, value);
@@ -5642,7 +5642,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x185, value);
@@ -5653,7 +5653,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x187, value);
@@ -5664,7 +5664,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x186, value);
@@ -5675,7 +5675,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x190, value);
@@ -5686,21 +5686,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x18c))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _yellow_powerup_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x18c))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _yellow_powerup_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x18c, value);
@@ -5711,7 +5711,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x191, value);
@@ -5722,7 +5722,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x192, value);
@@ -5733,7 +5733,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x193, value);
@@ -5744,7 +5744,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x194, value);
@@ -5755,7 +5755,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x195, value);
@@ -5766,7 +5766,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x196, value);
@@ -5777,7 +5777,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x19c, value);
@@ -5788,7 +5788,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x19e, value);
@@ -5799,7 +5799,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x198, value);
@@ -5810,7 +5810,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x199, value);
@@ -5821,7 +5821,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x19a, value);
@@ -5832,7 +5832,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _yellow_powerup_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x19b, value);
@@ -5843,7 +5843,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_map_override_red_powerup_traits_duration:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 120 && x != 0) {
@@ -5854,7 +5854,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_map_override_blue_powerup_traits_duration:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 120 && x != 0) {
@@ -5865,7 +5865,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _game_variant_map_override_yellow_powerup_traits_duration:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x > 120 && x != 0) {
@@ -5878,7 +5878,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_team_scoring:
   case _oddball_team_scoring:
   case _king_team_scoring:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u16(0x1a6, value);
@@ -5889,7 +5889,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_score_to_win:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -1 || x > 250) {
@@ -5900,7 +5900,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_kill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -5911,7 +5911,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_assist_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -5923,7 +5923,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_death_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -5935,7 +5935,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_suicide_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -5946,7 +5946,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_betrayal_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -5957,7 +5957,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_leader_killed_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -5969,7 +5969,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_elimination_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -5981,7 +5981,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_assassination_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -5993,7 +5993,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_headshot_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6005,7 +6005,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_melee_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6017,7 +6017,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_sticky_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6029,7 +6029,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_splatter_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6041,7 +6041,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _slayer_killing_spree_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6055,7 +6055,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_shld_dmg_resistance:
   case _ball_carrier_shld_dmg_resistance:
   case _juggernaut_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1bc, value);
@@ -6068,7 +6068,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_shld_multiplier:
   case _ball_carrier_shld_multiplier:
   case _juggernaut_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1c0, value);
@@ -6081,7 +6081,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_shld_recharge_rate:
   case _ball_carrier_shld_recharge_rate:
   case _juggernaut_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x1bd, value);
@@ -6094,7 +6094,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_headshot_immunity:
   case _ball_carrier_headshot_immunity:
   case _juggernaut_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1bf, value);
@@ -6107,7 +6107,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_vampirism:
   case _ball_carrier_vampirism:
   case _juggernaut_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1be, value);
@@ -6120,7 +6120,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_dmg_modifier_percentage:
   case _ball_carrier_dmg_modifier_percentage:
   case _juggernaut_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1c8, value);
@@ -6133,7 +6133,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_initial_primary_weapon:
   case _ball_carrier_initial_primary_weapon:
   case _juggernaut_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c4))->set_initial_primary_weapon(value, true);
       result = true; break;
@@ -6142,7 +6142,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_initial_secondary_weapon:
   case _ball_carrier_initial_secondary_weapon:
   case _juggernaut_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c4))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -6151,7 +6151,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_initial_grenade_count:
   case _ball_carrier_initial_grenade_count:
   case _juggernaut_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x1c4, value);
@@ -6164,7 +6164,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_recharging_grenades:
   case _ball_carrier_recharging_grenades:
   case _juggernaut_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1c9, value);
@@ -6177,7 +6177,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_infinite_ammo:
   case _ball_carrier_infinite_ammo:
   case _juggernaut_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1ca, value);
@@ -6190,7 +6190,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_weapon_pickup:
   case _ball_carrier_weapon_pickup:
   case _juggernaut_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1cb, value);
@@ -6203,7 +6203,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_walking_speed:
   case _ball_carrier_walking_speed:
   case _juggernaut_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x1cc, value);
@@ -6216,7 +6216,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_personal_gravity:
   case _ball_carrier_personal_gravity:
   case _juggernaut_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1cd, value);
@@ -6229,7 +6229,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_vehicle_use:
   case _ball_carrier_vehicle_use:
   case _juggernaut_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1ce, value);
@@ -6242,7 +6242,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_motion_tracker:
   case _ball_carrier_motion_tracker:
   case _juggernaut_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x1d4, value);
@@ -6255,7 +6255,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_motion_tracker_range:
   case _ball_carrier_motion_tracker_range:
   case _juggernaut_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x1d6, value);
@@ -6268,7 +6268,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_active_camo:
   case _ball_carrier_active_camo:
   case _juggernaut_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1d0, value);
@@ -6281,7 +6281,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_waypoint:
   case _ball_carrier_waypoint:
   case _juggernaut_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1d1, value);
@@ -6294,7 +6294,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_visual:
   case _ball_carrier_visual:
   case _juggernaut_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1d2, value);
@@ -6307,7 +6307,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _slayer_leader_forced_change_colors:
   case _ball_carrier_forced_change_colors:
   case _juggernaut_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x1d3, value);
@@ -6319,7 +6319,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _oddball_auto_ball_pickup:
   case _game_variant_king_opaque_hill:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u32(0x1ac, 0x1);
@@ -6330,7 +6330,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _oddball_ball_effect:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u32(0x1ac, 0x2);
@@ -6341,7 +6341,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _oddball_score_to_win:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -1 || x > 1000) {
@@ -6352,7 +6352,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _oddball_carrying_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -6364,7 +6364,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _oddball_kill_points:
   case _infection_safe_haven_arrival_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6376,7 +6376,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _oddball_ball_kill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6388,7 +6388,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _oddball_carrier_kill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6400,7 +6400,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _oddball_ball_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 1 || x > 3) {
@@ -6411,7 +6411,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _oddball_ball_spawn_delay:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 120) {
@@ -6422,7 +6422,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _oddball_inactive_respawn_delay:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 120) {
@@ -6433,21 +6433,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _ctf_touch_return_timeout:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       v->fields.set_u16(0x1b0, value);
       result = true; break;
     }
     break;
   case _ctf_flag_at_home_to_score:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       v->fields.char_flags(0x1ac)->set(0, value != 0);
       result = true; break;
     }
     break;
   case _ctf_home_flag_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1ad, value);
@@ -6458,7 +6458,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _ctf_game_type:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1ae, value);
@@ -6469,7 +6469,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _ctf_respawn:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1af, value);
@@ -6480,7 +6480,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _ctf_score_to_win:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 50) {
@@ -6491,7 +6491,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _ctf_sudden_death_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -1 && x <= 300) {
@@ -6503,7 +6503,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _ctf_flag_reset_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 300) {
@@ -6516,7 +6516,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_shld_dmg_resistance:
   case _zombie_shld_dmg_resistance:
   case _on_hill_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1b8, value);
@@ -6529,7 +6529,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_shld_multiplier:
   case _zombie_shld_multiplier:
   case _on_hill_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1bc, value);
@@ -6542,7 +6542,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_shld_recharge_rate:
   case _zombie_shld_recharge_rate:
   case _on_hill_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x1b9, value);
@@ -6555,7 +6555,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_headshot_immunity:
   case _zombie_headshot_immunity:
   case _on_hill_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1bb, value);
@@ -6568,7 +6568,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_vampirism:
   case _zombie_vampirism:
   case _on_hill_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1ba, value);
@@ -6581,7 +6581,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_dmg_modifier_percentage:
   case _zombie_dmg_modifier_percentage:
   case _on_hill_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1c4, value);
@@ -6594,7 +6594,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_initial_primary_weapon:
   case _zombie_initial_primary_weapon:
   case _on_hill_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c0))->set_initial_primary_weapon(value, true);
       result = true; break;
@@ -6603,7 +6603,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_initial_secondary_weapon:
   case _zombie_initial_secondary_weapon:
   case _on_hill_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c0))->set_initial_secondary_weapon(value, true);
       result = true; break;
@@ -6612,7 +6612,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_initial_grenade_count:
   case _zombie_initial_grenade_count:
   case _on_hill_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x1c0, value);
@@ -6625,7 +6625,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_recharging_grenades:
   case _zombie_recharging_grenades:
   case _on_hill_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1c5, value);
@@ -6638,7 +6638,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_infinite_ammo:
   case _zombie_infinite_ammo:
   case _on_hill_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1c6, value);
@@ -6651,7 +6651,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_weapon_pickup:
   case _zombie_weapon_pickup:
   case _on_hill_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1c7, value);
@@ -6664,7 +6664,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_walking_speed:
   case _zombie_walking_speed:
   case _on_hill_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x1c8, value);
@@ -6677,7 +6677,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_personal_gravity:
   case _zombie_personal_gravity:
   case _on_hill_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1c9, value);
@@ -6690,7 +6690,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_vehicle_use:
   case _zombie_vehicle_use:
   case _on_hill_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1ca, value);
@@ -6703,7 +6703,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_motion_tracker:
   case _zombie_motion_tracker:
   case _on_hill_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x1d0, value);
@@ -6716,7 +6716,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_motion_tracker_range:
   case _zombie_motion_tracker_range:
   case _on_hill_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x1d2, value);
@@ -6729,7 +6729,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_active_camo:
   case _zombie_active_camo:
   case _on_hill_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1cc, value);
@@ -6742,7 +6742,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_waypoint:
   case _zombie_waypoint:
   case _on_hill_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1cd, value);
@@ -6755,7 +6755,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_visual:
   case _zombie_visual:
   case _on_hill_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1ce, value);
@@ -6768,7 +6768,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _flag_carrier_forced_change_colors:
   case _zombie_forced_change_colors:
   case _on_hill_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x1cf, value);
@@ -6779,7 +6779,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _infection_respawn_on_haven_move:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u8(0x1ac, 0x1);
@@ -6790,7 +6790,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _infection_safe_haven_setting:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value > 2) {
         v->fields.set_u8(0x1ad, 0);
@@ -6801,7 +6801,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _infection_next_zombie:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1ae, value);
@@ -6812,7 +6812,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _infection_initial_zombie_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value > 16) {
         v->fields.set_u8(0x1af, 2);
@@ -6823,7 +6823,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _infection_safe_haven_movement_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 120) {
@@ -6834,7 +6834,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _infection_zombie_kill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -6845,7 +6845,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _infection_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6857,7 +6857,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _infection_suicide_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -6868,7 +6868,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _infection_betrayal_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -6880,7 +6880,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _infection_last_man_standing_bonus_points:
   case _king_kill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -6892,7 +6892,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1d4, value);
@@ -6903,7 +6903,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1d8, value);
@@ -6914,7 +6914,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x1d5, value);
@@ -6925,7 +6925,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1d7, value);
@@ -6936,7 +6936,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1d6, value);
@@ -6947,7 +6947,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1e0, value);
@@ -6958,21 +6958,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1dc))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _first_zombie_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1dc))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _first_zombie_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x1dc, value);
@@ -6983,7 +6983,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1e1, value);
@@ -6994,7 +6994,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1e2, value);
@@ -7005,7 +7005,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1e3, value);
@@ -7016,7 +7016,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x1e4, value);
@@ -7027,7 +7027,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1e5, value);
@@ -7038,7 +7038,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1e6, value);
@@ -7049,7 +7049,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x1ec, value);
@@ -7060,7 +7060,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x1ee, value);
@@ -7071,7 +7071,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1e8, value);
@@ -7082,7 +7082,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1e9, value);
@@ -7093,7 +7093,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1ea, value);
@@ -7104,7 +7104,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _first_zombie_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x1eb, value);
@@ -7115,7 +7115,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1f0, value);
@@ -7126,7 +7126,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1f4, value);
@@ -7137,7 +7137,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x1f1, value);
@@ -7148,7 +7148,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1f3, value);
@@ -7159,7 +7159,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1f2, value);
@@ -7170,7 +7170,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1fc, value);
@@ -7181,21 +7181,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1f8))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _haven_defender_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1f8))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _haven_defender_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x1f8, value);
@@ -7206,7 +7206,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1fd, value);
@@ -7217,7 +7217,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1fe, value);
@@ -7228,7 +7228,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1ff, value);
@@ -7239,7 +7239,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x200, value);
@@ -7250,7 +7250,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x201, value);
@@ -7261,7 +7261,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x202, value);
@@ -7272,7 +7272,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x208, value);
@@ -7283,7 +7283,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x20a, value);
@@ -7294,7 +7294,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x204, value);
@@ -7305,7 +7305,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x205, value);
@@ -7316,7 +7316,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x206, value);
@@ -7327,7 +7327,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _haven_defender_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x207, value);
@@ -7338,7 +7338,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x20c, value);
@@ -7349,7 +7349,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x210, value);
@@ -7360,7 +7360,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x20d, value);
@@ -7371,7 +7371,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x20f, value);
@@ -7382,7 +7382,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x20e, value);
@@ -7393,7 +7393,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x218, value);
@@ -7404,21 +7404,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x214))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _last_human_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x214))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _last_human_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x214, value);
@@ -7429,7 +7429,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x219, value);
@@ -7440,7 +7440,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x21a, value);
@@ -7451,7 +7451,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x21b, value);
@@ -7462,7 +7462,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x21c, value);
@@ -7473,7 +7473,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x21d, value);
@@ -7484,7 +7484,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x21e, value);
@@ -7495,7 +7495,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x224, value);
@@ -7506,7 +7506,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x226, value);
@@ -7517,7 +7517,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x220, value);
@@ -7528,7 +7528,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x221, value);
@@ -7539,7 +7539,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x222, value);
@@ -7550,7 +7550,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _last_human_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x223, value);
@@ -7561,7 +7561,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _king_score_to_win:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 1000) {
@@ -7572,7 +7572,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _king_moving_hill:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 8) {
         v->fields.set_u8(0x1b2, value);
@@ -7583,7 +7583,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _king_moving_hill_order:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value > 1) {
         v->fields.set_u8(0x1b3, 1);
@@ -7594,7 +7594,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _king_inside_hill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -7606,7 +7606,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _king_outside_hill_points:
   case _juggernaut_kill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -7618,7 +7618,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _king_uncontested_hill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -10 && x <= 10) {
@@ -7630,7 +7630,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territories_capture_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 120) {
@@ -7642,21 +7642,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _territories_one_sided:
   case _assault_reset_bomb_on_disarm:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       v->fields.word_flags(0x1ac)->set(0, value != 0);
       result = true; break;
     }
     break;
   case _territories_lock_after_capture:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       v->fields.word_flags(0x1ac)->set(1, value != 0);
       result = true; break;
     }
     break;
   case _territories_sudden_death:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -1 || x > 300) {
@@ -7668,7 +7668,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _territories_respawn_on_capture:
   case _assault_respawn:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u16(0x1ae, value);
@@ -7679,7 +7679,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1b4, value);
@@ -7690,7 +7690,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1b8, value);
@@ -7701,7 +7701,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x1b5, value);
@@ -7712,7 +7712,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1b7, value);
@@ -7723,7 +7723,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1b6, value);
@@ -7735,7 +7735,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _territory_defender_dmg_modifier_percentage:
   case _assault_carrier_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1c0, value);
@@ -7746,21 +7746,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1bc))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _territory_defender_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1bc))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _territory_defender_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x1bc, value);
@@ -7771,7 +7771,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1c1, value);
@@ -7782,7 +7782,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1c2, value);
@@ -7794,7 +7794,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _territory_defender_weapon_pickup:
   case _assault_carrier_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1c3, value);
@@ -7805,7 +7805,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x1c4, value);
@@ -7816,7 +7816,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1c5, value);
@@ -7827,7 +7827,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1c6, value);
@@ -7838,7 +7838,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x1cc, value);
@@ -7849,7 +7849,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x1ce, value);
@@ -7860,7 +7860,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1c8, value);
@@ -7871,7 +7871,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1c9, value);
@@ -7882,7 +7882,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1ca, value);
@@ -7893,7 +7893,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_defender_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x1cb, value);
@@ -7904,7 +7904,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1d0, value);
@@ -7915,7 +7915,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1d4, value);
@@ -7926,7 +7926,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x1d1, value);
@@ -7937,7 +7937,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1d3, value);
@@ -7948,7 +7948,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1d2, value);
@@ -7960,7 +7960,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _territory_attacker_dmg_modifier_percentage:
   case _assault_arming_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1dc, value);
@@ -7971,21 +7971,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1d8))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _territory_attacker_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1d8))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _territory_attacker_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x1d8, value);
@@ -7996,7 +7996,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1dd, value);
@@ -8007,7 +8007,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1de, value);
@@ -8019,7 +8019,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     break;
   case _territory_attacker_weapon_pickup:
   case _assault_arming_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1df, value);
@@ -8030,7 +8030,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x1e0, value);
@@ -8041,7 +8041,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1e1, value);
@@ -8052,7 +8052,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1e2, value);
@@ -8063,7 +8063,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x1e8, value);
@@ -8074,7 +8074,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x1ea, value);
@@ -8085,7 +8085,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1e4, value);
@@ -8096,7 +8096,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1e5, value);
@@ -8107,7 +8107,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1e6, value);
@@ -8118,7 +8118,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _territory_attacker_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x1e7, value);
@@ -8129,7 +8129,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_score_to_win:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       if (x < 0 || x > 500) {
         x = 15;
@@ -8139,25 +8139,25 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_single_vip:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_variant_single_vip, value != 0);
       result = true; break;
     }
     break;
   case _vip_destination_zones_enabled:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_variant_destination_zones_enabled, value != 0);
       result = true; break;
     }
     break;
   case _vip_end_round_on_vip_death:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       ((c_game_engine_vip_variant *)variant_storage)->m_variant_flags.set(c_game_engine_vip_variant::_vip_variant_end_round_on_vip_death, value != 0);
       result = true; break;
     }
     break;
   case _vip_kill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
         ((c_game_engine_vip_variant *)variant_storage)->m_kill_points = x;
@@ -8168,7 +8168,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_takedown_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
         ((c_game_engine_vip_variant *)variant_storage)->m_takedown_points = x;
@@ -8179,7 +8179,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_kill_as_vip_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
         ((c_game_engine_vip_variant *)variant_storage)->m_kill_as_vip_points = x;
@@ -8190,7 +8190,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_death_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
         ((c_game_engine_vip_variant *)variant_storage)->m_vip_death_points = x;
@@ -8201,7 +8201,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_zone_arrival_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
         ((c_game_engine_vip_variant *)variant_storage)->m_destination_arrival_points = x;
@@ -8212,7 +8212,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_suicide_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
         ((c_game_engine_vip_variant *)variant_storage)->m_suicide_points = x;
@@ -8223,7 +8223,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_vip_friendly_death_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
         ((c_game_engine_vip_variant *)variant_storage)->m_vip_suicide_points = x;
@@ -8234,7 +8234,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_betrayal_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       if (x >= -10 && x <= 10) {
         ((c_game_engine_vip_variant *)variant_storage)->m_betrayal_points = x;
@@ -8245,7 +8245,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_selection:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 3) {
         U8(this, 0x1c0) = value;
       } else {
@@ -8255,7 +8255,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_zone_movement:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 10) {
         U8(this, 0x1c1) = value;
       } else {
@@ -8265,7 +8265,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_zone_order:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value > 1) {
         U8(this, 0x1c2) = 1;
       } else {
@@ -8275,7 +8275,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_radius:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       if (x >= 0 && x <= 50) {
         ((c_game_engine_vip_variant *)variant_storage)->m_influence_radius = x;
@@ -8286,7 +8286,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 12) {
         U8(this, 0x1c6) = value;
       } else {
@@ -8296,7 +8296,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x1ca) = value;
       } else {
@@ -8306,7 +8306,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 9) {
         U8(this, 0x1c7) = value;
       } else {
@@ -8316,7 +8316,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1c9) = value;
       } else {
@@ -8326,7 +8326,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x1c8) = value;
       } else {
@@ -8336,7 +8336,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 12) {
         U8(this, 0x1d2) = value;
       } else {
@@ -8346,19 +8346,19 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_team_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_team_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_team_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_team_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U16(this, 0x1ce) = value;
       } else {
@@ -8368,7 +8368,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1d3) = value;
       } else {
@@ -8378,7 +8378,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1d4) = value;
       } else {
@@ -8388,7 +8388,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1d5) = value;
       } else {
@@ -8398,7 +8398,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 10) {
         U8(this, 0x1d6) = value;
       } else {
@@ -8408,7 +8408,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x1d7) = value;
       } else {
@@ -8418,7 +8418,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 3) {
         U8(this, 0x1d8) = value;
       } else {
@@ -8428,7 +8428,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U16(this, 0x1de) = value;
       } else {
@@ -8438,7 +8438,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 7) {
         U16(this, 0x1e0) = value;
       } else {
@@ -8448,7 +8448,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U8(this, 0x1da) = value;
       } else {
@@ -8458,7 +8458,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 3) {
         U8(this, 0x1db) = value;
       } else {
@@ -8468,7 +8468,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U8(this, 0x1dc) = value;
       } else {
@@ -8478,7 +8478,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_team_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 13) {
         U8(this, 0x1dd) = value;
       } else {
@@ -8488,7 +8488,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 12) {
         U8(this, 0x1e2) = value;
       } else {
@@ -8498,7 +8498,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x1e6) = value;
       } else {
@@ -8508,7 +8508,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 9) {
         U8(this, 0x1e3) = value;
       } else {
@@ -8518,7 +8518,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1e5) = value;
       } else {
@@ -8528,7 +8528,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x1e4) = value;
       } else {
@@ -8538,7 +8538,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 12) {
         U8(this, 0x1ee) = value;
       } else {
@@ -8548,19 +8548,19 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_influence_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_influence_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_influence_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_influence_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U16(this, 0x1ea) = value;
       } else {
@@ -8570,7 +8570,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1ef) = value;
       } else {
@@ -8580,7 +8580,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1f0) = value;
       } else {
@@ -8590,7 +8590,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1f1) = value;
       } else {
@@ -8600,7 +8600,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 10) {
         U8(this, 0x1f2) = value;
       } else {
@@ -8610,7 +8610,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x1f3) = value;
       } else {
@@ -8620,7 +8620,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 3) {
         U8(this, 0x1f4) = value;
       } else {
@@ -8630,7 +8630,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U16(this, 0x1fa) = value;
       } else {
@@ -8640,7 +8640,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 7) {
         U16(this, 0x1fc) = value;
       } else {
@@ -8650,7 +8650,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U8(this, 0x1f6) = value;
       } else {
@@ -8660,7 +8660,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 3) {
         U8(this, 0x1f7) = value;
       } else {
@@ -8670,7 +8670,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U8(this, 0x1f8) = value;
       } else {
@@ -8680,7 +8680,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_influence_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 13) {
         U8(this, 0x1f9) = value;
       } else {
@@ -8690,7 +8690,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 12) {
         U8(this, 0x1fe) = value;
       } else {
@@ -8700,7 +8700,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x202) = value;
       } else {
@@ -8710,7 +8710,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 9) {
         U8(this, 0x1ff) = value;
       } else {
@@ -8720,7 +8720,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x201) = value;
       } else {
@@ -8730,7 +8730,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x200) = value;
       } else {
@@ -8740,7 +8740,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 12) {
         U8(this, 0x20a) = value;
       } else {
@@ -8750,19 +8750,19 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       ((c_game_engine_vip_variant *)variant_storage)->m_vip_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _vip_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U16(this, 0x206) = value;
       } else {
@@ -8772,7 +8772,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x20b) = value;
       } else {
@@ -8782,7 +8782,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x20c) = value;
       } else {
@@ -8792,7 +8792,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x20d) = value;
       } else {
@@ -8802,7 +8802,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 10) {
         U8(this, 0x20e) = value;
       } else {
@@ -8812,7 +8812,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x20f) = value;
       } else {
@@ -8822,7 +8822,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 3) {
         U8(this, 0x210) = value;
       } else {
@@ -8832,7 +8832,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U16(this, 0x216) = value;
       } else {
@@ -8842,7 +8842,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 7) {
         U16(this, 0x218) = value;
       } else {
@@ -8852,7 +8852,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U8(this, 0x212) = value;
       } else {
@@ -8862,7 +8862,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 3) {
         U8(this, 0x213) = value;
       } else {
@@ -8872,7 +8872,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U8(this, 0x214) = value;
       } else {
@@ -8882,7 +8882,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _vip_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 13) {
         U8(this, 0x215) = value;
       } else {
@@ -8892,7 +8892,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_score_to_win:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 500) {
@@ -8903,7 +8903,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_juggernaut_kill_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -8914,7 +8914,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_kill_as_juggernaut_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -8925,7 +8925,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_zone_arrival_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -8936,7 +8936,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_suicide_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -8947,7 +8947,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_betrayal_points:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       signed char x = (signed char)value;
       c_game_engine_variant *v = this->writeable();
       if (x < -10 || x > 10) {
@@ -8958,7 +8958,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_initial_juggernaut:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1b0, value);
@@ -8969,7 +8969,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_next_juggernaut:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1b1, value);
@@ -8980,7 +8980,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_allied_against_juggernaut:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u8(0x1b2, 0x1);
@@ -8991,7 +8991,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_delay:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       unsigned char x = (unsigned char)value;
       c_game_engine_variant *v = this->writeable();
       if (x <= 10) {
@@ -9003,7 +9003,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_zones_enabled:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u8(0x1b2, 0x4);
@@ -9014,7 +9014,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_zone_movement:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x1b3, value);
@@ -9025,7 +9025,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_zone_order:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 1) {
         v->fields.set_u8(0x1b4, value);
@@ -9036,7 +9036,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _juggernaut_respawn_on_lone_juggernaut:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if (value != 0) {
         v->fields.or_u8(0x1b2, 0x2);
@@ -9047,7 +9047,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1e0, value);
@@ -9058,7 +9058,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x1dd, value);
@@ -9069,7 +9069,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1de, value);
@@ -9080,7 +9080,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1e8, value);
@@ -9091,21 +9091,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1e4))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _assault_arming_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1e4))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _assault_arming_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x1e4, value);
@@ -9116,7 +9116,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1e9, value);
@@ -9127,7 +9127,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1ea, value);
@@ -9138,7 +9138,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1eb, value);
@@ -9149,7 +9149,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x1ec, value);
@@ -9160,7 +9160,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1ed, value);
@@ -9171,7 +9171,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1ee, value);
@@ -9182,7 +9182,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x1f4, value);
@@ -9193,7 +9193,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x1f6, value);
@@ -9204,7 +9204,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1f0, value);
@@ -9215,7 +9215,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1f1, value);
@@ -9226,7 +9226,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1f2, value);
@@ -9237,7 +9237,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_arming_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x1f3, value);
@@ -9248,7 +9248,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_bomb_arming_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 30) {
@@ -9259,7 +9259,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_bomb_disarming_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 30) {
@@ -9270,7 +9270,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_bomb_fuse_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 30) {
@@ -9281,7 +9281,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_bomb_reset_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 60) {
@@ -9292,7 +9292,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1c4, value);
@@ -9303,7 +9303,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 9) {
         v->fields.set_u8(0x1c1, value);
@@ -9314,7 +9314,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1c2, value);
@@ -9325,7 +9325,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 12) {
         v->fields.set_u8(0x1cc, value);
@@ -9336,21 +9336,21 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c8))->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _assault_carrier_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       c_game_engine_variant *v = this->writeable();
       ((c_player_trait_weapons *)v->fields.addr(0x1c8))->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _assault_carrier_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u16(0x1c8, value);
@@ -9361,7 +9361,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1cd, value);
@@ -9372,7 +9372,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1ce, value);
@@ -9383,7 +9383,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 2) {
         v->fields.set_u8(0x1cf, value);
@@ -9394,7 +9394,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 10) {
         v->fields.set_u8(0x1d0, value);
@@ -9405,7 +9405,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 5) {
         v->fields.set_u8(0x1d1, value);
@@ -9416,7 +9416,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1d2, value);
@@ -9427,7 +9427,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u16(0x1d8, value);
@@ -9438,7 +9438,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 7) {
         v->fields.set_u16(0x1da, value);
@@ -9449,7 +9449,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1d4, value);
@@ -9460,7 +9460,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u8(0x1d5, value);
@@ -9471,7 +9471,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 4) {
         v->fields.set_u8(0x1d6, value);
@@ -9482,7 +9482,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_carrier_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 13) {
         v->fields.set_u8(0x1d7, value);
@@ -9493,7 +9493,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_enemy_bomb_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value <= 3) {
         v->fields.set_u16(0x1b2, value);
@@ -9504,7 +9504,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_game_type:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       c_game_engine_variant *v = this->writeable();
       if ((unsigned)value > 2) {
         v->fields.set_u16(0x1b0, 0);
@@ -9515,7 +9515,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_score_to_win:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x < 0 || x > 50) {
@@ -9526,7 +9526,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _assault_sudden_death_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       c_game_engine_variant *v = this->writeable();
       if (x >= -1 && x <= 300) {
@@ -9538,13 +9538,13 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_open_channel_voice:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       ((c_game_engine_sandbox_variant *)variant_storage)->m_variant_flags.set(c_game_engine_sandbox_variant::_sandbox_variant_open_channel_voice, value != 0);
       result = true; break;
     }
     break;
   case _sandbox_enter_editor_mode:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 1) {
         U8(this, 0x1b5) = value;
       } else {
@@ -9554,7 +9554,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_respawn_time:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       short x = (short)value;
       if (x < 0 || x > 60) {
         x = 5;
@@ -9564,7 +9564,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_shld_dmg_resistance:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 12) {
         U8(this, 0x1b8) = value;
       } else {
@@ -9574,7 +9574,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_shld_multiplier:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x1bc) = value;
       } else {
@@ -9584,7 +9584,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_shld_recharge_rate:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 9) {
         U8(this, 0x1b9) = value;
       } else {
@@ -9594,7 +9594,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_headshot_immunity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1bb) = value;
       } else {
@@ -9604,7 +9604,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_vampirism:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x1ba) = value;
       } else {
@@ -9614,7 +9614,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_dmg_modifier_percentage:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 12) {
         U8(this, 0x1c4) = value;
       } else {
@@ -9624,19 +9624,19 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_initial_primary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       ((c_game_engine_sandbox_variant *)variant_storage)->m_player_traits.get_weapons_traits_writeable()->set_initial_primary_weapon(value, true);
       result = true; break;
     }
     break;
   case _sandbox_editor_initial_secondary_weapon:
-    if (parameter_type == _text_value_pair_parameter_string_id) {
+    if (type == _text_value_pair_parameter_string_id) {
       ((c_game_engine_sandbox_variant *)variant_storage)->m_player_traits.get_weapons_traits_writeable()->set_initial_secondary_weapon(value, true);
       result = true; break;
     }
     break;
   case _sandbox_editor_initial_grenade_count:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U16(this, 0x1c0) = value;
       } else {
@@ -9646,7 +9646,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_recharging_grenades:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1c5) = value;
       } else {
@@ -9656,7 +9656,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_infinite_ammo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1c6) = value;
       } else {
@@ -9666,7 +9666,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_weapon_pickup:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 2) {
         U8(this, 0x1c7) = value;
       } else {
@@ -9676,7 +9676,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_walking_speed:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 10) {
         U8(this, 0x1c8) = value;
       } else {
@@ -9686,7 +9686,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_personal_gravity:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 5) {
         U8(this, 0x1c9) = value;
       } else {
@@ -9696,7 +9696,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_vehicle_use:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 3) {
         U8(this, 0x1ca) = value;
       } else {
@@ -9706,7 +9706,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_motion_tracker:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U16(this, 0x1d0) = value;
       } else {
@@ -9716,7 +9716,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_motion_tracker_range:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 7) {
         U16(this, 0x1d2) = value;
       } else {
@@ -9726,7 +9726,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_active_camo:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U8(this, 0x1cc) = value;
       } else {
@@ -9736,7 +9736,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_waypoint:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 3) {
         U8(this, 0x1cd) = value;
       } else {
@@ -9746,7 +9746,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_visual:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 4) {
         U8(this, 0x1ce) = value;
       } else {
@@ -9756,7 +9756,7 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
     }
     break;
   case _sandbox_editor_forced_change_colors:
-    if (parameter_type == _text_value_pair_parameter_integer) {
+    if (type == _text_value_pair_parameter_integer) {
       if ((unsigned)value <= 13) {
         U8(this, 0x1cf) = value;
       } else {
@@ -9790,10 +9790,10 @@ bool c_game_variant::is_equal_to(const c_game_variant *other) const
 void c_game_variant::recreate_variant_vtable_for_game_engine_index(e_game_engine_type game_engine_index)
 {
     if (game_engine_index >= _game_engine_base_variant && game_engine_index < k_game_engine_type_count)
-        engine_type = game_engine_index;
+        m_game_engine_index = game_engine_index;
     else
-        engine_type = _game_engine_base_variant;
-    switch (engine_type)
+        m_game_engine_index = _game_engine_base_variant;
+    switch (m_game_engine_index)
     {
     case _game_engine_base_variant:
         new (variant_storage) c_game_engine_base_variant();
@@ -9834,19 +9834,19 @@ void c_game_variant::recreate_variant_vtable_for_game_engine_index(e_game_engine
     }
 }
 
-// @address 0x1d2780 game_variant_set_from
-extern "C" void game_variant_set_from(c_game_variant *variant, const c_game_variant *source)
+// @address 0x1d2780 game_variant_copy_from_unsafe
+extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *other)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (variant == source)
+    if (variant == other)
         return;
 #endif
-    variant->recreate_variant_vtable_for_game_engine_index((e_game_engine_type)source->engine_type);
-    long size = game_variant_get_size(variant, source->engine_type);
+    variant->recreate_variant_vtable_for_game_engine_index((e_game_engine_type)other->m_game_engine_index);
+    long size = game_variant_get_size(variant, other->m_game_engine_index);
 #ifdef HALO3_64BIT
-    memcpy(variant_layout::fields(variant), variant_layout::fields(source), size - variant_layout::k_live_slot);
+    memcpy(variant_layout::fields(variant), variant_layout::fields(other), size - variant_layout::k_live_slot);
 #else
-    memcpy(variant->variant_storage + 4, source->variant_storage + 4, size - 4);
+    memcpy(variant->variant_storage + 4, other->variant_storage + 4, size - 4);
 #endif
     if ((unsigned long)size < sizeof(variant->variant_storage))
         memset(variant->variant_storage + size, 0, sizeof(variant->variant_storage) - size);
@@ -9859,10 +9859,10 @@ void c_game_variant::set_game_engine_index(e_game_engine_type engine_type)
 }
 
 // 0x1c29c8
-void c_game_variant::copy_from_and_validate(const c_game_variant *source)
+void c_game_variant::copy_from_and_validate(const c_game_variant *other)
 {
-    if (source->get_game_engine_index() >= _game_engine_ctf && source->get_game_engine_index() <= _game_engine_infection)
-        game_variant_set_from(this, source);
+    if (other->get_game_engine_index() >= _game_engine_ctf && other->get_game_engine_index() <= _game_engine_infection)
+        game_variant_copy_from_unsafe(this, other);
     else
         set_game_engine_index(_game_engine_base_variant);
     bool built_in = get_active_variant()->get_built_in();
@@ -9912,8 +9912,8 @@ void c_game_variant::copy_from_and_validate(const c_game_variant *source)
 // saved_game_files.cpp map_variant_set_metadata)
 // match: 0x276cc8: out-of-line memset; the aligned dests would otherwise inline where the image calls
 #pragma function(memset)
-// @address 0x276cc8 game_engine_variant_set_metadata
-extern "C" void game_engine_variant_set_metadata(void *variant, const s_saved_game_item_metadata_packed *metadata)
+// @address 0x276cc8 game_engine_base_variant_set_metadata
+extern "C" void game_engine_base_variant_set_metadata(void *variant, const s_saved_game_item_metadata *metadata)
 {
     // Adapt the opaque C entry point to canonical storage; the packed
     // on-disk metadata shares its layout with the in-memory struct.
@@ -9925,9 +9925,9 @@ extern "C" void game_engine_variant_set_metadata(void *variant, const s_saved_ga
         char author[16];
     } scratch;
     char description[128];
-    ustrnzcpy_inline(scratch.name, base_variant->m_metadata.name, 16);
-    memset(base_variant->m_metadata.name, 0, sizeof(metadata->name));
-    ustrnzcpy_inline(base_variant->m_metadata.name, scratch.name, 16);
+    ustrnzcpy_inline(scratch.name, base_variant->m_metadata.display_name, 16);
+    memset(base_variant->m_metadata.display_name, 0, sizeof(metadata->display_name));
+    ustrnzcpy_inline(base_variant->m_metadata.display_name, scratch.name, 16);
     csstrnzcpy(description, base_variant->m_metadata.description, 128);
     memset(base_variant->m_metadata.description, 0, sizeof(metadata->description));
     csstrnzcpy(base_variant->m_metadata.description, description, 128);
@@ -9940,8 +9940,8 @@ extern "C" void game_engine_variant_set_metadata(void *variant, const s_saved_ga
 // match: 0x276cc8: restore intrinsic memset after the out-of-line region above
 #pragma intrinsic(memset)
 
-// @address 0x1d25f0 game_variant_compute_unique_id
-extern "C" unsigned __int64 game_variant_compute_unique_id(const c_game_variant *variant)
+// @address 0x1d25f0 game_variant_get_unique_id
+extern "C" unsigned __int64 game_variant_get_unique_id(const c_game_variant *variant)
 {
     s_network_http_request_hash hash;
 #ifdef HALO3_64BIT
@@ -9951,11 +9951,11 @@ extern "C" unsigned __int64 game_variant_compute_unique_id(const c_game_variant 
     if (variant->get_active_variant()->get_built_in())
     {
         c_game_variant copy;
-        game_variant_set_from(&copy, variant);
-        s_saved_game_item_metadata_packed metadata;
+        game_variant_copy_from_unsafe(&copy, variant);
+        s_saved_game_item_metadata metadata;
         memcpy(&metadata, &copy.get_active_variant()->m_metadata, sizeof(metadata));
         metadata.date = 0;
-        game_engine_variant_set_metadata(copy.variant_storage, &metadata);
+        game_engine_base_variant_set_metadata(copy.variant_storage, &metadata);
         game_variant_encode_blf(&payload, &copy);
     }
     else
@@ -9967,15 +9967,15 @@ extern "C" unsigned __int64 game_variant_compute_unique_id(const c_game_variant 
     memcpy(&id, hash.hash, sizeof(id));
     return id;
 #else
-    s_saved_game_item_metadata_packed metadata;
+    s_saved_game_item_metadata metadata;
     const char *data;
     if (variant->get_active_variant()->get_built_in())
     {
         c_game_variant copy;
-        game_variant_set_from(&copy, variant);
+        game_variant_copy_from_unsafe(&copy, variant);
         memcpy(&metadata, &copy.get_active_variant()->m_metadata, sizeof(metadata));
         metadata.date = 0;
-        game_engine_variant_set_metadata(copy.variant_storage, &metadata);
+        game_engine_base_variant_set_metadata(copy.variant_storage, &metadata);
         data = copy.variant_storage + 4;
     }
     else

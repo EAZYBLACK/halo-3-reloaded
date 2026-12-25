@@ -36,11 +36,11 @@ struct s_runtime_bitmap_widget_definition;
 // zero-fills all four (value-initialised members), which a c_typed_tag_block member (not plain data to this
 // compiler) would not be.
 struct s_runtime_group_widget_definition : s_runtime_core_widget_definition {
-    s_tag_block list_widgets;                              // s_list_widget_block
-    s_tag_block text_widgets;                              // s_text_widget_block
-    s_tag_block bitmap_widgets;                            // s_bitmap_widget_block
-    s_tag_block model_widgets;                             // s_model_widget_block
-    long string_list_index;                                // use: text_group_get_string's tag index, -1 when none
+    s_tag_block list_blocks;                              // s_list_widget_block
+    s_tag_block text_blocks;                              // s_text_widget_block
+    s_tag_block bitmap_blocks;                            // s_bitmap_widget_block
+    s_tag_block model_blocks;                             // s_model_widget_block
+    long string_list_tag_reference_index;                                // use: string_list_get_interface_string's tag index, -1 when none
 
     s_runtime_group_widget_definition();
 };
@@ -60,9 +60,9 @@ public:
     virtual c_gui_list_widget *create_list_widget(const s_list_widget_block *definition);                   // slot 20
     virtual c_gui_list_item_widget *create_list_item_widget(const s_list_item_widget_block *definition);    // slot 21
     virtual c_gui_model_widget *create_model_widget(const s_model_widget_block *definition);                // slot 22
-    virtual void initialize(const s_group_widget_block *group_widget_block, bool create_children);           // slot 32
+    virtual void initialize(const s_group_widget_block *template_and_override_block, bool create_and_add_children);           // slot 32
 
-    void add_definition_fields(const s_group_widget_definition *group_widget_definition, bool create_children);
+    void add_definition_fields(const s_group_widget_definition *group_widget_definition, bool was_templated);
     bool contains_submenu_control_definition(long submenu_name, s_list_widget_block *submenu_definition);
     static bool group_widget_loaded_on_initialization(const s_group_widget_block *group_widget_block);
     bool get_dispose_as_display_group() { return m_dispose_as_display_group; } // March: inline

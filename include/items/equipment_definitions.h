@@ -6,11 +6,11 @@
 #include "items/item_definitions.h"
 #include "tag_files/tag_types.h"
 
-struct s_equipment_super_shield_definition
+struct s_equipment_type_super_shield
 {
-    float shield_recharge_delay_scale;
-    float shield_recharge_rate_scale;
-    float shield_ceiling_scale;
+    float shield_recharge_delay_multiplier;
+    float shield_recharge_rate_multiplier;
+    float shield_ceiling_multiplier;
     s_tag_reference shield_effect;
     s_tag_reference overcharge_effect;
     s_tag_reference overcharge_damage_effect;
@@ -24,18 +24,18 @@ struct s_equipment_spawner_definition
     float spawn_z_offset;
     float spawn_area_radius;
     float spawn_velocity;
-    short type;
+    short spawn_type;
 };
 
-struct s_equipment_orbit_definition
+struct s_equipment_type_motion_tracker_noise
 {
     float arm_time;
-    float radius;
-    long function;
-    float speed;
+    float noise_radius;
+    long noise_count;
+    float flash_radius;
 };
 
-typedef char equipment_shield_ceiling_offset[(offsetof(s_equipment_super_shield_definition, shield_ceiling_scale) == 8) ? 1 : -1];
+typedef char equipment_shield_ceiling_offset[(offsetof(s_equipment_type_super_shield, shield_ceiling_multiplier) == 8) ? 1 : -1];
 typedef char equipment_spawner_object_index_offset[
     (offsetof(s_equipment_spawner_definition, spawned_object) + offsetof(s_tag_reference, index) == 0xc) ? 1 : -1];
 
@@ -47,37 +47,37 @@ enum e_equipment_type
 
 struct s_equipment_type_invincibility
 {
-    long material_name;
-    c_global_material_type material_type;
+    long invincibility_material_name;
+    c_global_material_type invincibility_material_type;
 
-    float duration;
-    s_tag_reference start_effect;
-    s_tag_reference looping_effect;
-    s_tag_reference end_effect;
+    float shield_recharge_time;
+    s_tag_reference activation_effect;
+    s_tag_reference ongoing_effect;
+    s_tag_reference ending_effect;
 };
 
-struct s_equipment_proximity_mine_definition
+struct s_equipment_type_proximity_mine
 {
-    s_tag_reference detonation_effect;
-    s_tag_reference detonation_damage_effect;
+    s_tag_reference explosion_effect;
+    s_tag_reference explosion_damage_effect;
     float arm_time;
     float self_destruct_time;
     float trigger_time;
-    float trigger_velocity;
+    float minimum_velocity_to_trigger;
 };
 
-typedef char equipment_invincibility_material_offset[(offsetof(s_equipment_type_invincibility, material_type) == 4) ? 1 : -1];
-typedef char equipment_invincibility_duration_offset[(offsetof(s_equipment_type_invincibility, duration) == 8) ? 1 : -1];
+typedef char equipment_invincibility_material_offset[(offsetof(s_equipment_type_invincibility, invincibility_material_type) == 4) ? 1 : -1];
+typedef char equipment_invincibility_shield_recharge_time_offset[(offsetof(s_equipment_type_invincibility, shield_recharge_time) == 8) ? 1 : -1];
 typedef char equipment_invincibility_size[(sizeof(s_equipment_type_invincibility) == 0x3c) ? 1 : -1];
 
-typedef char equipment_layout_start_effect[(offsetof(s_equipment_type_invincibility, start_effect) == 0xc) ? 1 : -1];
-typedef char equipment_layout_looping_effect[(offsetof(s_equipment_type_invincibility, looping_effect) == 0x1c) ? 1 : -1];
-typedef char equipment_layout_end_effect[(offsetof(s_equipment_type_invincibility, end_effect) == 0x2c) ? 1 : -1];
-typedef char equipment_layout_mine_size[(sizeof(s_equipment_proximity_mine_definition) == 0x30) ? 1 : -1];
+typedef char equipment_layout_activation_effect[(offsetof(s_equipment_type_invincibility, activation_effect) == 0xc) ? 1 : -1];
+typedef char equipment_layout_ongoing_effect[(offsetof(s_equipment_type_invincibility, ongoing_effect) == 0x1c) ? 1 : -1];
+typedef char equipment_layout_ending_effect[(offsetof(s_equipment_type_invincibility, ending_effect) == 0x2c) ? 1 : -1];
+typedef char equipment_layout_mine_size[(sizeof(s_equipment_type_proximity_mine) == 0x30) ? 1 : -1];
 
 struct s_equipment_definition
 {
-    s_item_definition item;
+    _item_definition item;
     float duration;
     float phantom_duration;
     short max_charges;
@@ -115,7 +115,7 @@ typedef char equipment_definition_sound_offset[(offsetof(s_equipment_definition,
 typedef char equipment_definition_size[(sizeof(s_equipment_definition) == 0x280) ? 1 : -1];
 typedef char equipment_definition_hud_offset[(offsetof(s_equipment_definition, hud_interface_index) == 0x23c) ? 1 : -1];
 
-e_equipment_type equipment_definition_get_type(long tag_index, long which);
+e_equipment_type equipment_definition_get_type(long equipment_definition_index, long type_index);
 
 typedef char equipment_ai_throw_distance_offset[(offsetof(s_equipment_definition, ai_throw_distance) == 0x1bc) ? 1 : -1];
 

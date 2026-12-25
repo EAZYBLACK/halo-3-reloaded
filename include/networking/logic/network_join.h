@@ -29,13 +29,13 @@ enum e_life_cycle_join_result
 
 // Functions defined in tu/networkinglibxbox/network_join.cpp.
 
-extern "C" long network_join_is_any_join_in_progress(void);
+extern "C" long network_join_get_squad_join_result(void);
 
 bool network_join_is_join_to_squad_in_progress(void);
 void network_join_update();
 void network_join_clear_squad_join_result(void);
 void network_join_flush_join_queue(void);
-extern "C" bool network_join_is_eula_accepted(void);
+extern "C" bool get_alpha_eula_accepted(void);
 extern "C" bool network_join_is_leaving_group(void);
 
 class c_network_session_membership;
@@ -44,11 +44,11 @@ struct s_networking_join_data;
 struct s_transport_secure_address;
 
 extern "C" unsigned char network_join_is_busy(void);
-extern "C" bool network_join_test_catalogues_busy(unsigned long *mask);
+extern "C" bool content_catalogue_enumeration_active_on_controllers(unsigned long *out_controller_mask);
 extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group, const c_network_session *s, long reason);
 void network_join_queue_update(void);
-extern "C" void network_join_calculate_full_queue_desirability(const c_network_session_membership *membership);
-void network_join_flush_our_join_from_join_queue(const s_transport_secure_address *our_address, unsigned __int64 our_join_nonce);
+extern "C" void network_join_calculate_full_queue_desirability(const c_network_session_membership *session_membership);
+void network_join_flush_our_join_from_join_queue(const s_transport_secure_address *host_we_are_joining, unsigned __int64 our_join_nonce);
 bool network_join_process_joins_from_queue();
 
 // Data defined in tu/networkinglibxbox/network_join.cpp that other units use.
@@ -57,17 +57,17 @@ extern s_networking_join_data g_network_join_data;
 struct s_transport_secure_identifier;
 struct s_transport_secure_key;
 
-unsigned char network_join_to_remote_squad(bool join_directly, bool join_as_friend, bool require_leader,
-    e_network_session_class session_class, const s_transport_secure_identifier *session_identifier,
-    const s_transport_secure_key *session_key, const s_transport_secure_address *session_address);
+unsigned char network_join_to_remote_squad(bool join_local_machine_only, bool join_to_public_slots, bool enforce_leader_restriction,
+    e_network_session_class session_class, const s_transport_secure_identifier *session_id,
+    const s_transport_secure_key *session_key, const s_transport_secure_address *remote_address);
 
 class c_network_session;
 struct transport_address;
 struct s_network_session_join_request;
 
-void network_join_add_join_to_queue(c_network_session *session, const transport_address *address, const s_network_session_join_request *request);
+void network_join_add_join_to_queue(c_network_session *session, const transport_address *incoming_address, const s_network_session_join_request *request);
 
 struct s_online_context;
-extern "C" const s_online_context k_network_join_squad_contexts[2];
-extern "C" s_online_context g_network_join_group_contexts[2];
+extern "C" const s_online_context g_group_creation_contexts[2];
+extern "C" s_online_context g_squad_creation_contexts[2];
 #endif // NETWORKING_LOGIC_NETWORK_JOIN_H

@@ -5,13 +5,13 @@
 
 // Functions defined in tu/networkinglibxbox/simulation_game_events.cpp.
 
-void simulation_event_build_entity_reference_indices(long count, const long *references, long *indices, long index_count);
-void simulation_event_generate(e_simulation_event_type event_type, long reference_count, const long *reference_indices, long player_index,
-	long payload_size, const void *payload, long time);
-void simulation_event_generate_for_simulation_queue(e_simulation_event_type type, long count, const long *references, long size, void *payload);
-void simulation_event_generate_exclusive(e_simulation_event_type event_type, long reference_count, const long *reference_indices, long player_index,
-	long payload_size, const void *payload, long time);
-void simulation_event_generate_exclusive_list(e_simulation_event_type event_type, long reference_count, const long *reference_indices, long *player_list,
-	long player_count, long payload_size, const void *payload, long time);
+void simulation_event_build_entity_reference_indices(long object_reference_count, const long *object_reference_indices, long *reference_entity_indices_out, long reference_entity_indices_count);
+void simulation_event_generate(e_simulation_event_type event_type, long object_reference_count, const long *object_reference_indices, long exclude_player_index,
+	long event_payload_size, const void *event_payload, long cancel_timer_milliseconds);
+void simulation_event_generate_for_simulation_queue(e_simulation_event_type event_type, long object_reference_count, const long *object_reference_indices, long event_payload_size, void *event_payload);
+void simulation_event_generate_exclusive(e_simulation_event_type event_type, long object_reference_count, const long *object_reference_indices, long exclusive_player_index,
+	long event_payload_size, const void *event_payload, long cancel_timer_milliseconds);
+void simulation_event_generate_exclusive_list(e_simulation_event_type event_type, long object_reference_count, const long *object_reference_indices, long *exclusive_player_index_list,
+	long exclusive_player_count, long event_payload_size, const void *event_payload, long cancel_timer_milliseconds);
 
 #endif // SIMULATION_GAME_INTERFACE_SIMULATION_GAME_EVENTS_H

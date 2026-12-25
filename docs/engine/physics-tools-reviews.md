@@ -174,7 +174,7 @@ Collects small writes and passes them on together. Without anything behind it, i
 
 ### Starting and stopping the library
 
-**Understood** · [`init`](../../tu/hkbase/hkBaseSystem.cpp#L259)
+**Understood** · [`init`](../../tu/hkbase/hkBaseSystem.cpp#L266)
 
 Sets up the memory, the messages and the other single parts, and takes them down again in the reverse order. It also holds the plain way to show an error and to open files. Halo provides its own versions of some of these.
 
@@ -198,7 +198,7 @@ Sets up the memory in which the library writes how long each part of its work to
 
 ### A network link: the common part
 
-**Understood** · [`read`](../../tu/hkbase/hkSocket.cpp#L32)
+**Understood** · [`read`](../../tu/hkbase/hkSocket.cpp#L42)
 
 Reads or writes until everything has gone through or the link breaks. It belongs to the maker's viewing program, not to online play.
 

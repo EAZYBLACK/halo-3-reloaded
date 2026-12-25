@@ -46,7 +46,7 @@
 // @address 0x9a410 wcslen
 
 // @address 0xb07f0 ?current_game_engine@@YAPBVc_game_engine@@XZ
-// @address 0x260560 game_engine_util_compare_token
+// @address 0x260560 ustrnfullcmp
 // @address 0x260f80 ?game_engine_get_player_name@@YAXJPAV?$c_static_wchar_string@$0BAA@@@@Z
 // @address 0x2612d0 ?game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index@@YAJFW4e_weapon_set@@@Z
 // @address 0x2615a0 game_engine_get_current_variant
@@ -54,10 +54,10 @@
 // @address 0x261480 ?game_engine_get_game_object_definition_index@@YAJJ@Z
 // @address 0x2615c8 ?game_engine_get_carried_multiplayer_weapon_index@@YAJJJ@Z
 // @address 0x261218 ?game_engine_get_multiplayer_weapon_selection_name@@YAJF@Z
-// @address 0x2894b0 game_engine_get_active_team_mask
+// @address 0x2894b0 game_engine_get_available_teams
 // @address 0x2603d8 ?build_multiplayer_string@@YAXJPB_WPBUs_game_engine_event_data@@JPA_W@Z
 // @address 0x261080 ?game_engine_send_event@@YAXPAUs_game_engine_event_data@@@Z
-// @address 0x2890a8 ?game_engine_handle_time_messages@@YAXHHJJPAH@Z
+// @address 0x2890a8 ?game_engine_award_medal@@YAXHHJJPAH@Z
 // @address 0x261670 ?player_get_composite_score@@YAJJ@Z
 // @address 0x5a5710 wcschr
 
@@ -95,9 +95,9 @@ const c_game_engine *current_game_engine(void)
 static __forceinline void game_engine_util_copy_variant(wchar_t *dest, const wchar_t *source, long count) {
 for (long i=0; i<=count; ++i) { wchar_t c=*source; dest[i]=c; if (!c) break; ++source; }
 }
-void build_multiplayer_string(long player_index, wchar_t const * string, struct s_game_engine_event_data const * event_data, long buffer_size, wchar_t * buffer)
+void build_multiplayer_string(long player_index, wchar_t const * raw_string, struct s_game_engine_event_data const * event_data, long buffer_size, wchar_t * buffer)
 {
-    const wchar_t *source_ptr = string;
+    const wchar_t *source_ptr = raw_string;
     wchar_t *dest_ptr = buffer;
     bool done = false;
     long remaining = buffer_size - 1;
@@ -135,10 +135,10 @@ void build_multiplayer_string(long player_index, wchar_t const * string, struct 
 }
 
 // Compares a token (not null-terminated) against a name: the token's characters first, then the lengths.
-extern "C" long game_engine_util_compare_token(const wchar_t *name, const wchar_t *token, long token_length)
+extern "C" long ustrnfullcmp(const wchar_t *string1, const wchar_t *string2, long token_length)
 {
-  long name_length = wcslen(name);
-  long result = wcsncmp(name, token, token_length);
+  long name_length = wcslen(string1);
+  long result = wcsncmp(string1, string2, token_length);
   if (result == 0 && token_length != name_length) {
     if (token_length - name_length != 0) {
       if (token_length - name_length < 0)
@@ -179,15 +179,15 @@ static __forceinline void game_engine_util_copy_string(wchar_t *destination, con
     }
     destination[count - 1] = 0;
 }
-static __forceinline void user_interface_parse_interface_string(long user_index, c_static_wchar_string<1024> *string)
+static __forceinline void user_interface_parse_interface_string(long user_index, c_static_wchar_string<1024> *text)
 {
     wchar_t buffer[256];
-    game_engine_util_copy_string(buffer, string->get_string(), 256);
+    game_engine_util_copy_string(buffer, text->get_string(), 256);
     user_interface_parse_string(user_index, buffer, 256);
-    string->set(buffer);
+    text->set(buffer);
 }
 }
-void game_engine_get_player_name(long player_index, c_static_wchar_string<256> *name)
+void game_engine_get_player_name(long player_index, c_static_wchar_string<256> *text)
 {
     player_datum *player = game_engine_util_try_player(tls_player_data(), player_index);
     if (player) {
@@ -195,9 +195,9 @@ void game_engine_get_player_name(long player_index, c_static_wchar_string<256> *
         c_static_wchar_string<1024> player_name;
         player_name.set(player->configuration.host.name);
         user_interface_parse_interface_string(user_index, &player_name);
-        name->set(player_name.get_string());
+        text->set(player_name.get_string());
     } else {
-        name->m_string[0] = 0;
+        text->m_string[0] = 0;
     }
 }
 
@@ -215,17 +215,17 @@ void game_engine_send_event(s_game_engine_event_data *event_data)
 {
   if (!game_engine_util_simulation_is_predicted(tls_game_globals()->options.game_simulation)) {
     s_game_engine_globals *globals = (s_game_engine_globals *)tls_game_engine_globals();
-    event_data->identifier = globals->predicted_event;
-    globals->predicted_event = (globals->predicted_event + 1) % 64;
+    event_data->event_identifier = globals->game_engine_event_identifier;
+    globals->game_engine_event_identifier = (globals->game_engine_event_identifier + 1) % 64;
     simulation_action_multiplayer_event(event_data);
     game_engine_handle_event(event_data, true);
   }
 }
 
-short game_engine_get_multiplayer_weapon_selection_absolute_index(long name)
+short game_engine_get_multiplayer_weapon_selection_absolute_index(long weapon_name)
 {
     short result = -1;
-    switch(name) {
+    switch(weapon_name) {
     case -1: case 0: result = -1; break;
     case _multiplayer_weapon_selection_name_none: result = -2; break;
     case _multiplayer_weapon_selection_name_random: result = -3; break;
@@ -235,7 +235,7 @@ short game_engine_get_multiplayer_weapon_selection_absolute_index(long name)
             s_multiplayer_universal_globals_definition *s = (s_multiplayer_universal_globals_definition *)m->universal.address;
             for (short index = 0; index < s->weapon_selection_count; ++index) {
                 s_multiplayer_weapon_selection *e = &s->weapon_selections[index];
-                if (e->name == name && e->weapon.index != -1) { result = index; break; }
+                if (e->weapon_name == weapon_name && e->weapon_reference.index != -1) { result = index; break; }
             }
         }
         break;
@@ -259,7 +259,7 @@ long game_engine_get_multiplayer_weapon_selection_name(short absolute_index)
                 (s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address;
             if (absolute_index >= 0 && absolute_index < weapon_selections->weapon_selection_count) {
                 s_multiplayer_weapon_selection *selection = &weapon_selections->weapon_selections[absolute_index];
-                result = selection->name;
+                result = selection->weapon_name;
             }
         }
     }
@@ -277,17 +277,17 @@ long game_engine_weapon_item_definition_index_from_absolute_weapons_selection_bl
             for (long attempt = 0; attempt < 100; attempt++) {
                 absolute_index = random_range(tls_random_seed(), 0, (short)weapon_selections->weapon_selection_count);
                 s_multiplayer_weapon_selection *selection = &weapon_selections->weapon_selections[absolute_index];
-                if (selection->weapon.index != -1 && selection->weight > 0.0f)
+                if (selection->weapon_reference.index != -1 && selection->random_weapon_set_weight > 0.0f)
                     break;
             }
         } else if (absolute_index == -1) {
             struct scenario *scenario = ((struct scenario *)global_scenario);
-            s_scenario_starting_profile *profile = scenario->starting_profiles.count > 0
-                ? (s_scenario_starting_profile *)scenario->starting_profiles.address : 0;
+            scenario_starting_profile *profile = scenario->starting_profiles.count > 0
+                ? (scenario_starting_profile *)scenario->starting_profiles.address : 0;
             if (profile) {
-                long weapon = profile->weapons[weapon_set].weapon.index;
+                long weapon = profile->starting_weapons[weapon_set].weapon.index;
                 for (long index = 0; index < weapon_selections->weapon_selection_count; index++) {
-                    if (weapon_selections->weapon_selections[index].weapon.index == weapon) {
+                    if (weapon_selections->weapon_selections[index].weapon_reference.index == weapon) {
                         absolute_index = (short)index;
                         break;
                     }
@@ -296,29 +296,29 @@ long game_engine_weapon_item_definition_index_from_absolute_weapons_selection_bl
         }
         if (absolute_index >= 0 && absolute_index < weapon_selections->weapon_selection_count) {
             s_multiplayer_weapon_selection *selection = &weapon_selections->weapon_selections[absolute_index];
-            if (selection->weapon.index != -1)
-                result = selection->weapon.index;
+            if (selection->weapon_reference.index != -1)
+                result = selection->weapon_reference.index;
         }
     }
     return result;
 }
 
-long game_engine_get_game_object_definition_index(long type)
+long game_engine_get_game_object_definition_index(long game_object_index)
 {
     long result = -1;
     if (game_engine_running()) {
         s_multiplayer_globals_definition *definition = scenario_definition_get();
         if (definition) {
             s_multiplayer_runtime_globals_definition *references = (s_multiplayer_runtime_globals_definition *)definition->runtime.address;
-            switch (type) {
+            switch (game_object_index) {
             // match: 0x261480: default __assume(0) omits the cmplwi type,5 / bgt default guard before the jump table
             default: __assume(0);
-            case 2: result = references->ball.index; break;
-            case 3: result = references->flag.index; break;
-            case 4: result = references->bomb.index; break;
-            case 5: result = references->vip_influence_area.index; break;
-            case 0: result = references->editor_biped.index; break;
-            case 1: result = references->editor_helper_object.index; break;
+            case 2: result = references->ball_reference.index; break;
+            case 3: result = references->flag_reference.index; break;
+            case 4: result = references->assault_bomb_reference.index; break;
+            case 5: result = references->vip_influence_area_reference.index; break;
+            case 0: result = references->editor_biped_reference.index; break;
+            case 1: result = references->editor_helper_reference.index; break;
             }
         }
     }
@@ -329,11 +329,11 @@ long game_engine_get_game_object_definition_index(long type)
 extern "C" c_game_variant *game_engine_get_current_variant(void)
 {
   game_options *options = &tls_game_globals()->options;
-  return options->game_mode == 2 ? &options->game_variant : 0;
+  return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 
 // The first weapon the player's unit carries whose definition has this type.
-long game_engine_get_carried_multiplayer_weapon_index(long player_index, long weapon_type)
+long game_engine_get_carried_multiplayer_weapon_index(long player_index, long multiplayer_type)
 {
   long result = -1;
   long unit_index = (*datum_get<player_datum>(tls_player_data(), player_index)).unit_index;
@@ -342,7 +342,7 @@ long game_engine_get_carried_multiplayer_weapon_index(long player_index, long we
     for (long i = 0; i < 4; i++) {
       long weapon_index = unit->unit.weapon_object_indices[i];
       if (weapon_index != -1 &&
-          TAG_GET(0, weapon_definition, object_get(weapon_index)->definition_index)->multiplayer_weapon_type == weapon_type) {
+          TAG_GET(0, weapon_definition, object_get(weapon_index)->definition_index)->multiplayer_weapon_type == multiplayer_type) {
         result = weapon_index;
         break;
       }
@@ -359,11 +359,11 @@ static __forceinline c_game_engine *game_engine_util_running_engine(void)
   return 0;
 }
 
-extern "C" unsigned short game_engine_get_active_team_mask(void)
+extern "C" unsigned short game_engine_get_available_teams(void)
 {
   unsigned short result = 0;
   if (game_engine_util_running_engine() && game_engine_has_teams())
-    result = ((s_game_engine_globals *)tls_game_engine_globals())->valid_team_mask;
+    result = ((s_game_engine_globals *)tls_game_engine_globals())->valid_teams;
   return result;
 }
 
@@ -371,8 +371,8 @@ static __forceinline int game_engine_util_range_check(int x) { if (x < 1) return
 static __forceinline int game_engine_util_bit_out_of_range(int x) { if (x < 0) return 1; if (x >= 25) return 1; return 0; }
 class c_game_results;
 extern "C" {
-// @address 0x764d18 g_game_engine_time_message_lookup
-s_lookup g_game_engine_time_message_lookup[55] =
+// @address 0x764d18 g_game_engine_medal_events
+s_lookup g_game_engine_medal_events[55] =
 {
     { 0, 0, 23 },
     { 1, 1, 24 },
@@ -433,21 +433,21 @@ s_lookup g_game_engine_time_message_lookup[55] =
 }
 // @address 0x7654b8 ?g_game_results_medal_statistic_definitions@@3PAUs_integer_statistic_definition@@A
 
-void game_engine_handle_time_messages(
-    int time_message_index, int results_absolute_index, long cause_player_datum, long effect_player_datum, int *message_flags)
+void game_engine_award_medal(
+    int medal, int player_absolute_index, long cause_player_index, long effect_player_index, int *kill_flags)
 {
     bool ok = true;
     int engine = ((s_game_engine_globals *)tls_game_engine_globals())->game_engine_index;
     if (!game_engine_util_range_check(engine)) {
         c_game_engine *e = game_engines[engine];
-        if (e != 0) ok = e->is_multiplayer_object_type_allowed(time_message_index);
+        if (e != 0) ok = e->is_medal_allowed(medal);
     }
     if (!ok) return;
     int found = -1;
-    if (g_game_results_globals.active && !g_game_results_globals.finished) {
-        s_game_results_statistic *cell = &g_current_game_results.statistics.player[results_absolute_index].medals[time_message_index];
-        int lo = g_game_results_medal_statistic_definitions[time_message_index].minimum;
-        int hi = g_game_results_medal_statistic_definitions[time_message_index].maximum;
+    if (g_game_results_globals.recording && !g_game_results_globals.recording_paused) {
+        s_integer_statistic *cell = &g_current_game_results.statistics.player[player_absolute_index].medals[medal];
+        int lo = g_game_results_medal_statistic_definitions[medal].minimum_value;
+        int hi = g_game_results_medal_statistic_definitions[medal].maximum_value;
         int value = cell->value + 1;
         value = MIN(MAX(value, lo), hi);
         cell->value = value;
@@ -455,40 +455,40 @@ void game_engine_handle_time_messages(
     {
         unsigned int n = 55;
         int i = 0;
-        s_lookup *p = g_game_engine_time_message_lookup;
+        s_lookup *p = g_game_engine_medal_events;
         do {
-            if (p->key == time_message_index) found = i;
+            if (p->key == medal) found = i;
             n--;
             i++;
             p++;
         } while (n != 0);
     }
     if (found == -1) return;
-    int word = g_game_engine_time_message_lookup[found].value;
-    int bit = g_game_engine_time_message_lookup[found].bit;
-    if (!game_engine_util_bit_out_of_range(bit)) *message_flags |= 1 << bit;
+    int word = g_game_engine_medal_events[found].value;
+    int bit = g_game_engine_medal_events[found].bit;
+    if (!game_engine_util_bit_out_of_range(bit)) *kill_flags |= 1 << bit;
     if (word == -1) return;
     bool mode4 = false;
     if ((unsigned char)tls_game_globals()->options.game_simulation == 4) mode4 = true;
     if (mode4) return;
     s_game_engine_event_data d;
-    d.type = 1;
+    d.event_type = 1;
     d.event = word;
-    d.identifier = -1;
-    d.flags = -1;
+    d.event_identifier = -1;
+    d.audience_player_index = -1;
     d.cause_player_index = -1;
     d.cause_team_index = -1;
     d.effect_player_index = -1;
     d.effect_team_index = -1;
-    d.data = mode4;
-    d.data_word = -1;
-    if (cause_player_datum != -1) {
-        d.cause_player_index = cause_player_datum;
-        d.cause_team_index = (*datum_get<player_datum>(tls_player_data(), cause_player_datum)).configuration.host.team_index;
+    d.event_quantity = mode4;
+    d.territory_index = -1;
+    if (cause_player_index != -1) {
+        d.cause_player_index = cause_player_index;
+        d.cause_team_index = (*datum_get<player_datum>(tls_player_data(), cause_player_index)).configuration.host.team_index;
     }
-    if (effect_player_datum != -1) {
-        d.effect_player_index = effect_player_datum;
-        d.effect_team_index = (*datum_get<player_datum>(tls_player_data(), effect_player_datum)).configuration.host.team_index;
+    if (effect_player_index != -1) {
+        d.effect_player_index = effect_player_index;
+        d.effect_team_index = (*datum_get<player_datum>(tls_player_data(), effect_player_index)).configuration.host.team_index;
     }
     game_engine_send_event(&d);
 }
@@ -496,7 +496,7 @@ void game_engine_handle_time_messages(
 static __forceinline c_game_variant *game_engine_util_current_session(void)
 {
   game_options *options = &tls_game_globals()->options;
-  return options->game_mode == 2 ? &options->game_variant : 0;
+  return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 
 #define GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, value, value_length) \
@@ -505,125 +505,125 @@ static __forceinline c_game_variant *game_engine_util_current_session(void)
 
 
 // @address 0x2605d8 ?parse_multiplayer_string_token@@YAJJPB_WJPBUs_game_engine_event_data@@PA_WJ@Z
-long parse_multiplayer_string_token(long player_index, const wchar_t *token, long token_length, const s_game_engine_event_data *event,
-                             wchar_t *buffer, long buffer_size)
+long parse_multiplayer_string_token(long player_index, const wchar_t *token, long token_length, const s_game_engine_event_data *event_data,
+                             wchar_t *destination, long available_characters_to_write)
 {
   long result = 0;
-  if (!game_engine_util_compare_token(L"#cause_player", token, token_length) && event && event->cause_player_index != -1) {
+  if (!ustrnfullcmp(L"#cause_player", token, token_length) && event_data && event_data->cause_player_index != -1) {
     c_static_wchar_string<256> name;
-    game_engine_get_player_name(event->cause_player_index, &name);
-    GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
-  } else if (!game_engine_util_compare_token(L"#effect_player", token, token_length) && event && event->effect_player_index != -1) {
+    game_engine_get_player_name(event_data->cause_player_index, &name);
+    GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, name.get_string(), wcslen(name.get_string()));
+  } else if (!ustrnfullcmp(L"#effect_player", token, token_length) && event_data && event_data->effect_player_index != -1) {
     c_static_wchar_string<256> name;
-    game_engine_get_player_name(event->effect_player_index, &name);
-    GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
-  } else if (!game_engine_util_compare_token(L"#cause_team", token, token_length) && event) {
-    if ((event->type == 0 && (event->event == 46 || event->event == 24)) || event->cause_team_index != -1) {
+    game_engine_get_player_name(event_data->effect_player_index, &name);
+    GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, name.get_string(), wcslen(name.get_string()));
+  } else if (!ustrnfullcmp(L"#cause_team", token, token_length) && event_data) {
+    if ((event_data->event_type == 0 && (event_data->event == 46 || event_data->event == 24)) || event_data->cause_team_index != -1) {
       c_static_wchar_string<256> name;
-      game_engine_get_team_name(event->cause_team_index, &name);
-      GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
+      game_engine_get_team_name(event_data->cause_team_index, &name);
+      GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, name.get_string(), wcslen(name.get_string()));
     }
-  } else if (!game_engine_util_compare_token(L"#effect_team", token, token_length) && event) {
-    if ((event->type == 0 && (event->event == 46 || event->event == 24)) || event->effect_team_index != -1) {
+  } else if (!ustrnfullcmp(L"#effect_team", token, token_length) && event_data) {
+    if ((event_data->event_type == 0 && (event_data->event == 46 || event_data->event == 24)) || event_data->effect_team_index != -1) {
       c_static_wchar_string<256> name;
-      game_engine_get_team_name(event->effect_team_index, &name);
-      GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
+      game_engine_get_team_name(event_data->effect_team_index, &name);
+      GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, name.get_string(), wcslen(name.get_string()));
     }
-  } else if (!game_engine_util_compare_token(L"#winning_team", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#winning_team", token, token_length)) {
     c_static_wchar_string<256> name;
     long team = game_engine_get_winning_team();
     if (team == 8)
       team = 0;
     game_engine_get_team_name(team, &name);
-    GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
-  } else if (!game_engine_util_compare_token(L"#winning_player", token, token_length)) {
+    GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, name.get_string(), wcslen(name.get_string()));
+  } else if (!ustrnfullcmp(L"#winning_player", token, token_length)) {
     c_static_wchar_string<256> name;
     long player = game_engine_get_winning_player();
     game_engine_get_player_name(player, &name);
-    GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, name.get_string(), wcslen(name.get_string()));
-  } else if (!game_engine_util_compare_token(L"#current_round", token, token_length)) {
+    GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, name.get_string(), wcslen(name.get_string()));
+  } else if (!ustrnfullcmp(L"#current_round", token, token_length)) {
     c_static_wchar_string<256> text;
     text.print(L"%d", game_engine_get_round() + 1);
-    result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
+    result = usnprintf(destination, available_characters_to_write, L"%s", text.get_string());
     if (result < 0)
-      result = buffer_size;
-  } else if (!game_engine_util_compare_token(L"#total_rounds", token, token_length)) {
+      result = available_characters_to_write;
+  } else if (!ustrnfullcmp(L"#total_rounds", token, token_length)) {
     if (game_engine_util_current_session()) {
       c_static_wchar_string<256> text;
       text.print(L"%d", game_engine_util_current_session()->round_limit);
-      result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
+      result = usnprintf(destination, available_characters_to_write, L"%s", text.get_string());
       if (result < 0)
-        result = buffer_size;
+        result = available_characters_to_write;
     }
-  } else if (!game_engine_util_compare_token(L"#cause_team_score", token, token_length) && event && event->cause_team_index != -1) {
+  } else if (!ustrnfullcmp(L"#cause_team_score", token, token_length) && event_data && event_data->cause_team_index != -1) {
     c_static_wchar_string<256> text;
-    game_engine_get_score_string(game_engine_get_team_rounds_won((e_game_team)event->cause_team_index), &text);
-    result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
+    game_engine_get_score_string(game_engine_get_team_score((e_game_team)event_data->cause_team_index), &text);
+    result = usnprintf(destination, available_characters_to_write, L"%s", text.get_string());
     if (result < 0)
-      result = buffer_size;
-  } else if (!game_engine_util_compare_token(L"#cause_team_opponent_score", token, token_length) && game_engine_has_teams() && event) {
+      result = available_characters_to_write;
+  } else if (!ustrnfullcmp(L"#cause_team_opponent_score", token, token_length) && game_engine_has_teams() && event_data) {
     c_static_wchar_string<256> text;
     long best = 0x80000000;
     for (long team = 0; team < 8; team++) {
-      if (game_engine_is_team_active((e_game_team)team) && team != event->cause_team_index) {
-        long score = game_engine_get_team_rounds_won((e_game_team)team);
+      if (game_engine_is_team_active((e_game_team)team) && team != event_data->cause_team_index) {
+        long score = game_engine_get_team_score((e_game_team)team);
         best = maximum(best, score);
       }
     }
     game_engine_get_score_string(best, &text);
-    result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
+    result = usnprintf(destination, available_characters_to_write, L"%s", text.get_string());
     if (result < 0)
-      result = buffer_size;
-  } else if (!game_engine_util_compare_token(L"#local_player_score", token, token_length)) {
+      result = available_characters_to_write;
+  } else if (!ustrnfullcmp(L"#local_player_score", token, token_length)) {
     if (player_index != -1) {
       c_static_wchar_string<256> text;
-      game_engine_get_score_string(game_engine_get_player_kills(player_index), &text);
-      result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
+      game_engine_get_score_string(game_engine_get_player_score(player_index), &text);
+      result = usnprintf(destination, available_characters_to_write, L"%s", text.get_string());
       if (result < 0)
-        result = buffer_size;
+        result = available_characters_to_write;
     }
-  } else if (!game_engine_util_compare_token(L"#local_team_score", token, token_length) && game_engine_has_teams()) {
+  } else if (!ustrnfullcmp(L"#local_team_score", token, token_length) && game_engine_has_teams()) {
     if (player_index != -1) {
       player_datum *player = &(*datum_get<player_datum>(tls_player_data(), player_index));
       if (player->configuration.host.team_index != -1) {
         c_static_wchar_string<256> text;
-        game_engine_get_score_string(game_engine_get_team_rounds_won((e_game_team)player->configuration.host.team_index), &text);
-        result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
+        game_engine_get_score_string(game_engine_get_team_score((e_game_team)player->configuration.host.team_index), &text);
+        result = usnprintf(destination, available_characters_to_write, L"%s", text.get_string());
         if (result < 0)
-          result = buffer_size;
+          result = available_characters_to_write;
       }
     }
-  } else if (!game_engine_util_compare_token(L"#score_to_win", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#score_to_win", token, token_length)) {
     c_static_wchar_string<256> text;
     game_engine_get_score_string(game_engine_get_score_to_win_round(), &text);
-    result = usnprintf(buffer, buffer_size, L"%s", text.get_string());
+    result = usnprintf(destination, available_characters_to_write, L"%s", text.get_string());
     if (result < 0)
-      result = buffer_size;
-  } else if (!game_engine_util_compare_token(L"#local_spawn_time", token, token_length)) {
+      result = available_characters_to_write;
+  } else if (!ustrnfullcmp(L"#local_spawn_time", token, token_length)) {
     if (player_index != -1) {
       player_datum *player = &(*datum_get<player_datum>(tls_player_data(), player_index));
-      result = usnprintf(buffer, buffer_size, L"%d", player->respawn_seconds);
+      result = usnprintf(destination, available_characters_to_write, L"%d", player->respawn_timer_seconds);
       if (result < 0)
-        result = buffer_size;
+        result = available_characters_to_write;
     }
-  } else if (!game_engine_util_compare_token(L"#local_lives_remaining", token, token_length)) {
+  } else if (!ustrnfullcmp(L"#local_lives_remaining", token, token_length)) {
     if (player_index != -1) {
       player_datum *player = &(*datum_get<player_datum>(tls_player_data(), player_index));
-      result = usnprintf(buffer, buffer_size, L"%d", player->lives);
+      result = usnprintf(destination, available_characters_to_write, L"%d", player->remaining_lives);
       if (result < 0)
-        result = buffer_size;
+        result = available_characters_to_write;
     }
-  } else if (!game_engine_util_compare_token(L"#switch_side_time", token, token_length)) {
-    result = usnprintf(buffer, buffer_size, L"%d", ((s_game_engine_globals *)tls_game_engine_globals())->timer_seconds);
+  } else if (!ustrnfullcmp(L"#switch_side_time", token, token_length)) {
+    result = usnprintf(destination, available_characters_to_write, L"%d", ((s_game_engine_globals *)tls_game_engine_globals())->round_timer_in_seconds);
     if (result < 0)
-      result = buffer_size;
+      result = available_characters_to_write;
   } else {
     const c_game_engine *engine = current_game_engine();
     long length;
-    if (engine && (length = engine->parse_multiplayer_string_token(player_index, token, token_length, event, buffer, buffer_size)) != 0)
+    if (engine && (length = engine->parse_multiplayer_string_token(player_index, token, token_length, event_data, destination, available_characters_to_write)) != 0)
       result = length;
     else
-      GAME_ENGINE_UTIL_COPY_VALUE(result, buffer, buffer_size, token, token_length);
+      GAME_ENGINE_UTIL_COPY_VALUE(result, destination, available_characters_to_write, token, token_length);
   }
   return result;
 }
@@ -632,12 +632,12 @@ static __forceinline c_game_statborg *game_engine_util_get_statborg()
 {
     c_game_statborg *result = 0;
     if (current_game_engine_entry())
-        result = &((s_game_engine_globals *)tls_game_engine_globals())->statborg;
+        result = &((s_game_engine_globals *)tls_game_engine_globals())->stats;
     return result;
 }
-static __forceinline short game_engine_util_get_team_stat(const c_game_statborg *statborg, e_game_team team, e_statborg_entry statistic)
+static __forceinline short game_engine_util_get_team_stat(const c_game_statborg *statborg, e_game_team team_index, e_statborg_entry statistic)
 {
-    return statborg->m_team_stats[team][statistic];
+    return statborg->m_team_stats[team_index][statistic];
 }
 static __forceinline short game_engine_util_get_player_stat(const c_game_statborg *statborg, long player_index, e_statborg_entry statistic)
 {

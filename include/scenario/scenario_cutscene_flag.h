@@ -7,7 +7,7 @@
 // Named position and facing used to place cutscene cameras.
 struct scenario_cutscene_flag
 {
-    long pad0;
+    unsigned long flags;
     long name;
     real_point3d position;
     real_euler_angles2d facing;

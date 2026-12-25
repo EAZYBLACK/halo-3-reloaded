@@ -9,8 +9,9 @@
 #include "game/game_engine_player_traits.h"
 #include "game/game_engine_infection_variant.h"
 #include "game/game_engine_infection_services.h"
-#include "game/game_engine_infection_constants.h"
-#include "game/game_engine_infection_variant_copy.h"
+#include "game/game_engine_ctf_constants.h"
+#include "game/game_engine_ctf_variant.h"
+#include "game/game_engine_ctf_variant_copy.h"
 // @address 0x277ea0 ?set@c_player_traits@@QAAXPBV1@_N@Z
 // @address 0x231fc8 ?write_value_internal@c_bitstream@@QAAXKJ@Z
 // @address 0x231ee0 ?write_bit_internal@c_bitstream@@AAAX_N@Z
@@ -20,72 +21,68 @@
 // @address 0x2322b0 ?read_value_internal@c_bitstream@@AAAKJ@Z
 // @address 0x2782f8 ?decode@c_player_traits@@QAAXPAVc_bitstream@@@Z
 // @address 0x276498 ?decode@c_game_engine_base_variant@@UAAXPAVc_bitstream@@@Z
-// @address 0x27a350 ?set@c_game_engine_infection_variant@@QAAXPBUs_game_engine_infection_variant_definition@@@Z
+// @address 0x27a350 ?set@c_game_engine_ctf_variant@@QAAXPBUs_game_engine_ctf_variant_definition@@@Z
 // @address 0x277f98 ?set@c_player_traits@@QAAXPBUs_game_engine_player_traits@@_N@Z
 // @address 0x2d1a88 ?game_engine_settings_player_traits_get_by_name@@YAPBUs_game_engine_player_traits@@J@Z
 // @address 0x276b98 game_engine_base_variant_set
 
 // @address 0x276190 ?initialize@c_game_engine_base_variant@@UAAXXZ
 
-// @address 0x27a210 game_engine_infection_variant_copy
-extern "C" void game_engine_infection_variant_copy(void *destination, const void *source)
+// @address 0x27a210 game_engine_ctf_variant_copy
+extern "C" void game_engine_ctf_variant_copy(void *destination, const void *source)
 {
-    c_game_engine_infection_variant *self = (c_game_engine_infection_variant *)destination;
-    const c_game_engine_infection_variant *variant = (const c_game_engine_infection_variant *)source;
+    c_game_engine_ctf_variant *self = (c_game_engine_ctf_variant *)destination;
+    const c_game_engine_ctf_variant *variant = (const c_game_engine_ctf_variant *)source;
     self->c_game_engine_base_variant::set(variant);
     self->m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, true);
 
-    int safe_havens = (signed char)variant->m_safe_havens;
-    if ((unsigned int)safe_havens > 3) {
-        safe_havens = 1;
+    int home_flag_waypoint = (signed char)variant->m_home_flag_waypoint;
+    if ((unsigned int)home_flag_waypoint > 3) {
+        home_flag_waypoint = 1;
     }
-    self->m_safe_havens = (signed char)safe_havens;
+    self->m_home_flag_waypoint.set_raw_value((signed char)home_flag_waypoint);
 
-    int next_zombie = (signed char)variant->m_next_zombie;
-    if ((unsigned int)next_zombie <= 2) {
-        self->m_next_zombie = (signed char)next_zombie;
+    int game_type = (signed char)variant->m_game_type;
+    if ((unsigned int)game_type <= 2) {
+        self->m_game_type.set_raw_value((signed char)game_type);
     } else {
-        self->m_next_zombie = 0;
+        self->m_game_type = _game_type_multi_flag;
     }
 
-    int initial_zombies = (signed char)variant->m_initial_zombie_count;
-    if ((unsigned int)initial_zombies <= 3) {
-        self->m_initial_zombie_count = (signed char)initial_zombies;
+    int respawn = (signed char)variant->m_respawn;
+    if ((unsigned int)respawn <= 3) {
+        self->m_respawn.set_raw_value((signed char)respawn);
     } else {
-        self->m_initial_zombie_count = 0;
+        self->m_respawn = _respawn_normal;
     }
 
-    unsigned short limit_val = variant->m_limit;
-    short limit = (short)limit_val;
-    if (limit < 0 || limit > 50) {
-        limit_val = 5;
+    unsigned short score_value = variant->m_score_to_win;
+    short score_to_win = (short)score_value;
+    if (score_to_win < 0 || score_to_win > 50) {
+        score_value = 5;
     }
-    self->m_limit = limit_val;
+    self->m_score_to_win = score_value;
 
-    unsigned short points_val = variant->m_points;
-    short points = (short)points_val;
-    if (points >= -1 && points <= 300) {
-        self->m_points = points_val;
+    unsigned short sudden_death_value = variant->m_sudden_death_time;
+    short sudden_death_time = (short)sudden_death_value;
+    if (sudden_death_time >= -1 && sudden_death_time <= 300) {
+        self->m_sudden_death_time = sudden_death_value;
     } else {
-        self->m_points = 0;
+        self->m_sudden_death_time = 0;
     }
 
-    unsigned short time_val = variant->m_time;
-    short time = (short)time_val;
-    if (time < 0 || time > 300) {
-        time_val = 30;
+    unsigned short reset_value = variant->m_flag_reset_time;
+    short flag_reset_time = (short)reset_value;
+    if (flag_reset_time < 0 || flag_reset_time > 300) {
+        reset_value = 30;
     }
-    self->m_time = time_val;
+    self->m_flag_reset_time = reset_value;
 
-    self->m_safe_haven_movement_time = variant->m_safe_haven_movement_time;
+    self->m_touch_return_time = variant->m_touch_return_time;
 
-    unsigned char flag = variant->m_flags & 1;
-    if (flag)
-        self->m_flags |= 1;
-    else
-        self->m_flags &= ~1;
+    self->m_flags.set(_flag_at_home_to_score_bit, variant->m_flags.test(_flag_at_home_to_score_bit));
 
-    self->m_traits.set(&variant->m_traits, true);
+    self->m_carrier_player_traits.set(&variant->m_carrier_player_traits, true);
 }
 
 static __forceinline void game_engine_infection_traits_set_enum(signed char &field, long value, long maximum, signed char fallback)
@@ -124,13 +121,13 @@ void c_game_engine_infection_variant::initialize()
     game_engine_infection_traits_set_enum(m_next_zombie, 0, 3, 0);
     game_engine_infection_traits_set_enum(m_initial_zombie_count, 2, 16, 2);
     m_safe_haven_movement_time = game_engine_infection_traits_normalize_time(30);
-    m_points_signed_bytes[0] = game_engine_infection_traits_normalize_points(1, 1);
-    m_points_signed_bytes[1] = game_engine_infection_traits_normalize_points(0, 0);
-    m_limit_signed_bytes[0] = game_engine_infection_traits_normalize_points(0, 0);
-    m_limit_signed_bytes[1] = game_engine_infection_traits_normalize_points(-1, -1);
-    m_time_signed_bytes[0] = game_engine_infection_traits_normalize_points(-1, -1);
-    m_time_signed_bytes[1] = game_engine_infection_traits_normalize_points(0, 0);
-    m_traits.clear();
+    m_zombie_kill_points = game_engine_infection_traits_normalize_points(1, 1);
+    m_infection_points = game_engine_infection_traits_normalize_points(0, 0);
+    m_safe_haven_arrival_points = game_engine_infection_traits_normalize_points(0, 0);
+    m_suicide_points = game_engine_infection_traits_normalize_points(-1, -1);
+    m_betrayal_points = game_engine_infection_traits_normalize_points(-1, -1);
+    m_last_man_bonus_points = game_engine_infection_traits_normalize_points(0, 0);
+    m_zombie_traits.clear();
     m_first_zombie_traits.clear();
     m_safe_haven_defender_traits.clear();
     m_last_human_traits.clear();
@@ -140,8 +137,8 @@ void c_game_engine_infection_variant::initialize()
 void c_game_engine_infection_variant::validate()
 {
     c_game_engine_infection_variant validated;
-    game_engine_king_variant_copy((s_king_variant *)&validated, (s_king_variant *)this);
-    game_engine_king_variant_copy((s_king_variant *)this, (s_king_variant *)&validated);
+    validated.set(this);
+    set(&validated);
 }
 
 // @address 0x27aee0 ?encode@c_game_engine_infection_variant@@UBAXPAVc_bitstream@@@Z
@@ -153,13 +150,13 @@ void c_game_engine_infection_variant::encode(c_bitstream *packet) const
     packet->write_integer("infection-next-zombie", m_next_zombie, 2);
     packet->write_integer("infection-initial-zombie-count", m_initial_zombie_count, 5);
     packet->write_integer("infection-safe-haven-movement-time", (short)m_safe_haven_movement_time, 7);
-    packet->write_integer("infection-zombie-kill-points", m_points_bytes[0] & 31, 5);
-    packet->write_integer("infection-infection-points", m_points_bytes[1] & 31, 5);
-    packet->write_integer("infection-safe-haven-arrival-points", m_limit_bytes[0] & 31, 5);
-    packet->write_integer("infection-suicide-points", m_limit_bytes[1] & 31, 5);
-    packet->write_integer("infection-betrayal-points", m_time_bytes[0] & 31, 5);
-    packet->write_integer("infection-last-man-bonus-points", m_time_bytes[1] & 31, 5);
-    m_traits.encode(packet);
+    packet->write_integer("infection-zombie-kill-points", m_zombie_kill_points & 31, 5);
+    packet->write_integer("infection-infection-points", m_infection_points & 31, 5);
+    packet->write_integer("infection-safe-haven-arrival-points", m_safe_haven_arrival_points & 31, 5);
+    packet->write_integer("infection-suicide-points", m_suicide_points & 31, 5);
+    packet->write_integer("infection-betrayal-points", m_betrayal_points & 31, 5);
+    packet->write_integer("infection-last-man-bonus-points", m_last_man_bonus_points & 31, 5);
+    m_zombie_traits.encode(packet);
     m_first_zombie_traits.encode(packet);
     m_safe_haven_defender_traits.encode(packet);
     m_last_human_traits.encode(packet);
@@ -201,45 +198,45 @@ void c_game_engine_infection_variant::decode(c_bitstream *packet)
     signed char value = infection_read_signed5(packet);
     if (value < -10 || value > 10)
         value = 1;
-    m_points_bytes[0] = value;
+    m_zombie_kill_points = value;
     value = infection_read_signed5(packet);
     if (value >= -10 && value <= 10)
-        m_points_bytes[1] = value;
+        m_infection_points = value;
     else
-        m_points_bytes[1] = 0;
+        m_infection_points = 0;
     value = infection_read_signed5(packet);
     if (value >= -10 && value <= 10)
-        m_limit_bytes[0] = value;
+        m_safe_haven_arrival_points = value;
     else
-        m_limit_bytes[0] = 0;
+        m_safe_haven_arrival_points = 0;
     value = infection_read_signed5(packet);
     if (value >= -10 && value <= 10)
-        m_limit_bytes[1] = value;
+        m_suicide_points = value;
     else
-        *(signed char *)&m_limit_bytes[1] = -1;
+        m_suicide_points = -1;
     value = infection_read_signed5(packet);
     if (value >= -10 && value <= 10)
-        m_time_bytes[0] = value;
+        m_betrayal_points = value;
     else
-        *(signed char *)&m_time_bytes[0] = -1;
+        m_betrayal_points = -1;
     value = infection_read_signed5(packet);
     if (value >= -10 && value <= 10)
-        m_time_bytes[1] = value;
+        m_last_man_bonus_points = value;
     else
-        m_time_bytes[1] = 0;
-    m_traits.decode(packet);
+        m_last_man_bonus_points = 0;
+    m_zombie_traits.decode(packet);
     m_first_zombie_traits.decode(packet);
     m_safe_haven_defender_traits.decode(packet);
     m_last_human_traits.decode(packet);
 }
 
-// @address 0x40d2c k_infection_safe_haven_movement_times
+// @address 0x40d2c k_ctf_touch_return_times
 // @rdata 0x82040d2c..0x82040d40
-const short k_infection_safe_haven_movement_times[] = { -1, 0, 5, 10, 15, 20, 30, 45, 60, 0 };
+const short k_ctf_touch_return_times[] = { -1, 0, 5, 10, 15, 20, 30, 45, 60, 0 };
 // @rdata-end
 // @address 0x40d40 k_game_variant_score_time_values
 
-static __forceinline void game_engine_infection_set_enum(signed char &field, long value, long maximum, long fallback)
+static __forceinline void game_engine_ctf_set_enum(signed char &field, long value, long maximum, long fallback)
 {
     if (value >= 0 && value <= maximum)
         field = (signed char)value;
@@ -247,7 +244,7 @@ static __forceinline void game_engine_infection_set_enum(signed char &field, lon
         field = (signed char)fallback;
 }
 
-static __forceinline void game_engine_infection_set_range(unsigned short &field, short value, short maximum, short fallback)
+static __forceinline void game_engine_ctf_set_range(short &field, short value, short maximum, short fallback)
 {
     if (value >= 0 && value <= maximum)
         field = value;
@@ -255,25 +252,25 @@ static __forceinline void game_engine_infection_set_range(unsigned short &field,
         field = fallback;
 }
 
-// @address 0x27a350 ?set@c_game_engine_infection_variant@@QAAXPBUs_game_engine_infection_variant_definition@@@Z
-void c_game_engine_infection_variant::set(const s_game_engine_infection_variant_definition *definition)
+// @address 0x27a350 ?set@c_game_engine_ctf_variant@@QAAXPBUs_game_engine_ctf_variant_definition@@@Z
+void c_game_engine_ctf_variant::set(const s_game_engine_ctf_variant_definition *definition)
 {
     game_engine_base_variant_set(this, definition, true);
     m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, true);
-    game_engine_infection_set_enum(m_safe_havens, definition->haven, 3, 1);
-    game_engine_infection_set_enum(m_next_zombie, definition->next, 2, 0);
-    game_engine_infection_set_enum(m_initial_zombie_count, definition->initial, 3, 0);
-    game_engine_infection_set_range(m_limit, definition->limit, 50, 5);
-    game_engine_infection_set_range(m_time, definition->time, 300, 30);
-    m_safe_haven_movement_time = k_infection_safe_haven_movement_times[definition->movement];
-    short points = k_game_variant_score_time_values[definition->points];
-    if (points >= -1 && points <= 300)
-        m_points = points;
+    game_engine_ctf_set_enum(m_home_flag_waypoint.m_storage, definition->home_flag_waypoint, 3, 1);
+    game_engine_ctf_set_enum(m_game_type.m_storage, definition->game_type, 2, 0);
+    game_engine_ctf_set_enum(m_respawn.m_storage, definition->respawn, 3, 0);
+    game_engine_ctf_set_range(m_score_to_win, definition->score_to_win, 50, 5);
+    game_engine_ctf_set_range(m_flag_reset_time, definition->flag_reset_time, 300, 30);
+    m_touch_return_time = k_ctf_touch_return_times[definition->touch_return_time];
+    short sudden_death_time = k_game_variant_score_time_values[definition->sudden_death_time];
+    if (sudden_death_time >= -1 && sudden_death_time <= 300)
+        m_sudden_death_time = sudden_death_time;
     else
-        m_points = 0;
-    if (m_next_zombie == 0 && (definition->flags & 1))
-        m_flags |= 1;
+        m_sudden_death_time = 0;
+    if (m_game_type == _game_type_multi_flag && (definition->flags & 1))
+        m_flags.set(_flag_at_home_to_score_bit, true);
     else
-        m_flags &= ~1;
-    m_traits.set(game_engine_settings_player_traits_get_by_name(definition->traits), true);
+        m_flags.set(_flag_at_home_to_score_bit, false);
+    m_carrier_player_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_player_traits), true);
 }

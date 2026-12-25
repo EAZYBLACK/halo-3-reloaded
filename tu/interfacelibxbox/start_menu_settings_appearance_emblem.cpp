@@ -18,7 +18,7 @@ enum e_emblem_list_name { _emblem_foreground_list = 0x10594, _emblem_background_
 
 enum e_emblem_navigation_component { _emblem_previous_color = 14, _emblem_next_color = 15 };
 
-class c_font_cache;
+class c_font_cache_base;
 #include "interface/gui_widget.h"
 #include "interface/c_gui_list_widget.h"
 #include "interface/c_gui_screen_widget.h"
@@ -40,22 +40,22 @@ class c_font_cache;
 // @address 0x119cb88 g_controller_globals
 namespace {
 
-static __forceinline c_player_profile_interface *get_player_profile_interface(c_controller_interface *controller) {
-    return controller->get_player_profile_interface();
+static __forceinline c_player_profile_interface *get_player_profile_interface(c_controller_interface *screen) {
+    return screen->get_player_profile_interface();
 }
 static __forceinline bool get_async_io_busy(const c_player_profile_interface *profile) {
-    return (profile->flags & 0x100) != 0;
+    return (profile->m_flags & 0x100) != 0;
 }
 static __forceinline s_emblem_info get_emblem_info(const c_player_profile_interface *profile) {
-    return profile->customization.emblem_info;
+    return profile->m_appearance.emblem_info;
 }
 static __forceinline bool emblem_foreground_is_alternate(const s_emblem_info *info) {
-    bool result = (info->flags & 1) != 0;
+    bool result = (info->emblem_info_flags & 1) != 0;
     return result;
 }
 static __forceinline void emblem_foreground_set_alternate(s_emblem_info *info, bool alternate) {
-    if (alternate) info->flags |= 1;
-    else info->flags &= ~1;
+    if (alternate) info->emblem_info_flags |= 1;
+    else info->emblem_info_flags &= ~1;
 }
 }
 // @address 0x4d3ec0 ?post_initialize@c_start_menu_settings_appearance_emblem@@UAAXXZ
@@ -64,23 +64,23 @@ void c_start_menu_settings_appearance_emblem::post_initialize() {
     e_controller_index controller_index = get_any_responding_controller();
     c_controller_interface *controller = controller_get(controller_index);
     c_player_profile_interface *profile = get_player_profile_interface(controller);
-    s_emblem_info emblem = profile->customization.emblem_info;
+    s_emblem_info emblem = profile->m_appearance.emblem_info;
     c_gui_widget *foreground_list = get_child_widget(_gui_list_widget, _emblem_foreground_list);
     c_gui_widget *background_list = get_child_widget(_gui_list_widget, _emblem_background_list);
     if (foreground_list != 0 && background_list != 0) {
-        ((c_gui_list_widget *)foreground_list)->set_focused_datasource_element_from_value(0x10327, emblem.foreground, true);
-        ((c_gui_list_widget *)background_list)->set_focused_datasource_element_from_value(0x10327, emblem.background, true);
+        ((c_gui_list_widget *)foreground_list)->set_focused_datasource_element_from_value(0x10327, emblem.foreground_emblem_index, true);
+        ((c_gui_list_widget *)background_list)->set_focused_datasource_element_from_value(0x10327, emblem.background_emblem_index, true);
     }
 }
 // @address 0x4d3f88 ?update@c_start_menu_settings_appearance_emblem@@UAAXK@Z
 void c_start_menu_settings_appearance_emblem::update(unsigned long current_milliseconds) {
-    if (!m_suppress_focus && m_focused_widget) {
-        c_gui_widget *list = gui_widget_get_parent_list_widget(m_focused_widget);
+    if (!m_suppress_focus && m_current_focused_widget) {
+        c_gui_widget *list = gui_widget_get_parent_list(m_current_focused_widget);
         if (list) {
             c_gui_data *data = ((c_gui_list_widget *)list)->get_data();
             if (data) {
                 long value = -1;
-                if (data->get_string_id_value(0, 0x10012, &value)) gui_screen_widget_set_display_group(this, 0, value);
+                if (data->get_string_id_value(0, 0x10012, &value)) gui_screen_widget_load_display_group_by_name(this, 0, value);
             }
         }
     }
@@ -91,42 +91,42 @@ void c_start_menu_settings_appearance_emblem::update_render_state(unsigned long 
     e_controller_index controller_index = get_any_responding_controller();
     c_controller_interface *controller = controller_get(controller_index);
     // match: 0x4d4638: retain the existing field-first indexed load; profile-pointer access shrinks this body by 4 bytes (check 3).
-    long color = *(int *)((char *)g_controller_globals.controllers + offsetof(c_controller_interface, player_profile) +
-        offsetof(c_player_profile_interface, customization.primary_change_color) + controller_index * sizeof(s_controller));
+    long color = *(int *)((char *)g_controller_globals.controllers + offsetof(c_controller_interface, m_player_profile) +
+        offsetof(c_player_profile_interface, m_appearance.primary_change_color) + controller_index * sizeof(s_controller));
     c_gui_widget::update_render_state(current_milliseconds);
     c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
     while (child != 0) {
         if (child->m_name == _start_menu_string_base_color) tint_widget_to_change_color(child, color, false);
-        child = gui_widget_get_next_sibling_of_type(child, _gui_bitmap_widget);
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget);
     }
 }
 // @address 0x4d4040 ?handle_list_item_chosen@c_start_menu_settings_appearance_emblem@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_start_menu_settings_appearance_emblem::handle_list_item_chosen(
-    const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     bool foreground = false;
-    switch (list) {
+    switch (list_name) {
     case _emblem_foreground_list:
         foreground = true;
     case _emblem_background_list: {
         c_controller_interface *controller = controller_get(message->get_controller());
         c_player_profile_interface *profile = get_player_profile_interface(controller);
         s_emblem_info info = get_emblem_info(profile);
-        long element = item->get_element_handle();
+        long element = list_item_widget->get_element_handle();
         long image = -1;
-        if (data->get_integer_value(element, 0x10327, &image)) {
+        if (datasource->get_integer_value(element, 0x10327, &image)) {
             bool valid = image >= 0;
             if (valid) {
-                if (foreground) info.foreground = (unsigned char)image;
-                else info.background = (unsigned char)image;
+                if (foreground) info.foreground_emblem_index = (unsigned char)image;
+                else info.background_emblem_index = (unsigned char)image;
                 profile->set_emblem_info(&info, true);
             }
         }
         handled = true;
     } break;
     }
-    if (!handled) handled = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list, item, data);
+    if (!handled) handled = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 // @address 0x4d4158 ?handle_controller_input_message@c_start_menu_settings_appearance_emblem@@UAA_NPBVc_controller_input_message@@@Z
@@ -137,17 +137,17 @@ bool c_start_menu_settings_appearance_emblem::handle_controller_input_message(co
     case 4: {
         c_gui_widget *focused = get_focused_widget();
         if (focused) {
-            c_gui_widget *list = gui_widget_get_parent_list_widget(focused);
+            c_gui_widget *list = gui_widget_get_parent_list(focused);
             if (list) {
                 c_gui_widget *next_list = 0;
                 if (message->get_event_type() == 2)
-                    next_list = gui_widget_get_previous_sibling_of_type(list, _gui_list_widget);
+                    next_list = gui_widget_get_previous_widget_of_type(list, _gui_list_widget);
                 else if (message->get_event_type() == 4)
-                    next_list = gui_widget_get_next_sibling_of_type(list, _gui_list_widget);
+                    next_list = gui_widget_get_next_widget_of_type(list, _gui_list_widget);
                 if (next_list) {
                     long element = ((c_gui_list_widget *)next_list)->get_focused_element_handle();
                     if (element != -1) {
-                        c_gui_widget *item = gui_list_widget_find_item_by_element_handle(next_list, element);
+                        c_gui_widget *item = gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(next_list, element);
                         if (item) {
                             gui_screen_widget_transfer_focus_without_animations(this, item, true, true);
                             handled = true;

@@ -42,11 +42,11 @@ extern "C" void guide_menu_update(void)
         return; // no UI globals (between maps): nothing can play; a sound waiting goes stale (guide_sound_take)
     static long s_hold_delay = -1;
     static unsigned long s_repeat_delay, s_repeat_interval;
-    if (globals->hold_delay != s_hold_delay || globals->repeat_delay != s_repeat_delay ||
-        globals->repeat_interval != s_repeat_interval) {
-        s_hold_delay = globals->hold_delay;
-        s_repeat_delay = globals->repeat_delay;
-        s_repeat_interval = globals->repeat_interval;
+    if (globals->navigation_tab_delay != s_hold_delay || globals->navigation_tab_fast_wait != s_repeat_delay ||
+        globals->navigation_tab_fast_delay != s_repeat_interval) {
+        s_hold_delay = globals->navigation_tab_delay;
+        s_repeat_delay = globals->navigation_tab_fast_wait;
+        s_repeat_interval = globals->navigation_tab_fast_delay;
         guide_menu_timing(s_hold_delay > 0 ? (unsigned long)s_hold_delay : 0, s_repeat_delay, s_repeat_interval);
     }
     const unsigned long now = GetTickCount();

@@ -10,29 +10,29 @@ struct biped_ground_program_state
     c_motor_program_state motor;
 
     short flags;
-    unsigned char state_index;
-    unsigned char control_state_index;
+    unsigned char state;
+    unsigned char last_desired_biped_state;
     unsigned char idle_ticks;
 
     short facing_direction;
     real_vector3d movement_vector;
     bool snap_facing;
     signed char airborne_ticks;
-    signed char ticks_since_jump;
+    signed char jump_recovery_timer;
 
-    short program;
-    signed char landing_ticks;
-    signed char landing_duration_ticks;
-    char pad36;
+    short landing;
+    signed char landing_recovery_counter;
+    signed char landing_recovery_time;
+    char falling_danger_counter;
     signed char slipping_ticks;
-    unsigned char stopped_moving_ticks;
+    unsigned char stop_ticks;
 
-    real_vector3d delta;
-    float turn_amount;
-    float turn_velocity;
+    real_vector3d sentinel_offset;
+    float landing_velocity;
+    float landing_offset;
 };
 typedef char ground_state_flags_offset[(offsetof(biped_ground_program_state, flags) == 8) ? 1 : -1];
-typedef char ground_state_delta_offset[(offsetof(biped_ground_program_state, delta) == 40) ? 1 : -1];
+typedef char ground_state_sentinel_offset_offset[(offsetof(biped_ground_program_state, sentinel_offset) == 40) ? 1 : -1];
 typedef char ground_state_size[(sizeof(biped_ground_program_state) == 60) ? 1 : -1];
 
 #endif

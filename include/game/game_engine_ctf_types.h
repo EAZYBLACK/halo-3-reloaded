@@ -11,7 +11,7 @@
 struct s_static_spawn_zone
 {
     string_id name;
-    unsigned long relevant_team;
+    unsigned long relevant_team_designators;
     unsigned long relevant_games;
     long flags;
     real_point3d position;

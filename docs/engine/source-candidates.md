@@ -18,18 +18,18 @@ The tables below record manual leads for all 35 rows outside the single-candidat
 
 | RVA | How to distinguish the candidates |
 | --- | --- |
-| `0x9b460` | [`cinematic_in_progress`](../../tu/blamlibxbox/cinematics.cpp#L180) is the ordinary definition in the recorded unit. [`cinematic_in_progress`](../../tu/blamlibxbox/game_save.cpp#L173) is a local inline copy. |
+| `0x9b460` | [`cinematic_in_progress`](../../tu/blamlibxbox/cinematics.cpp#L179) is the ordinary definition in the recorded unit. [`cinematic_in_progress`](../../tu/blamlibxbox/game_save.cpp#L173) is a local inline copy. |
 | `0xc7f70` | [`ai_vector_from_points3d`](../../tu/ailibxbox/ai_reference_frame.cpp#L182) takes a real point first. |
 | `0xd4ca0` | [`ai_vector_from_points3d`](../../tu/ailibxbox/ai_reference_frame.cpp#L193) starts with two AI points. |
-| `0x106788` | [`players_first_active_user`](../../tu/blamlibxbox/players.cpp#L545) is in the recorded unit. [`players_first_active_user`](../../tu/blamlibxbox/observer.cpp#L150) has local linkage. |
+| `0x106788` | [`players_first_active_user`](../../tu/blamlibxbox/players.cpp#L545) is in the recorded unit. [`players_first_active_user`](../../tu/blamlibxbox/observer.cpp#L149) has local linkage. |
 | `0x1ae788` | The requested [`project_point2d`](../../tu/blamlibxbox/real_math.cpp#L1416) returns a 3D point from a 2D point and plane. [`project_point2d`](../../tu/ailibxbox/sector_geometry.cpp#L384) goes the other direction. The first signature is split by a preprocessor branch. |
-| `0x3171d8` | [`scripted_camera_set_animation_relative`](../../tu/blamlibxbox/camera_scripting.cpp#L615) has three long arguments and a short. The [`scripted_camera_set_animation_relative`](../../tu/blamlibxbox/camera_scripting.cpp#L210) overload has additional playback arguments. |
-| `0x3360f8` | The [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2634) overload has only the object and mask. Compare [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2573). |
-| `0x463708` | Both water allocators use the same callback. [`reserve_memory`](../../tu/graphicslibxbox/render_water.cpp#L701) has region 3. The region 1 [`reserve_memory`](../../tu/graphicslibxbox/render_water.cpp#L643) already has its own annotation. |
-| `0x46c508` | [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L820) takes a UTF-32 pointer. The [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L684) overload takes a wide character pointer. |
+| `0x278e70` | [`set`](../../tu/blamlibxbox/game_engine_slayer_traits.cpp#L84) copies another Slayer variant. The [`set`](../../tu/blamlibxbox/game_engine_oddball_traits.cpp#L173) overload takes the built-in settings definition. |
+| `0x3171d8` | [`scripted_camera_set_animation_relative_with_speed_loop_offset`](../../tu/blamlibxbox/camera_scripting.cpp#L615) has three long arguments and a short. The [`scripted_camera_set_animation_relative_with_speed_loop_offset`](../../tu/blamlibxbox/camera_scripting.cpp#L210) overload has additional playback arguments. |
+| `0x3360f8` | The [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2633) overload has only the object and mask. Compare [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2572). |
+| `0x46c508` | [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L819) takes a UTF-32 pointer. The [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L683) overload takes a wide character pointer. |
 | `0x47ed60` | [`get_target_from_target_type`](../../tu/graphicslibxbox/rasterizer_dynamic_render_targets.cpp#L196) and [`get_target_from_target_type`](../../tu/graphicslibxbox/rasterizer_dynamic_render_targets.cpp#L250) are alternate target branches. Inspect the second for the Xbox branch. |
 | `0x47f7a8` | [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L65) accepts the gamma ramp. The [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L102) overload takes the piecewise-linear form. |
-| `0x55b080` | [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L7390) takes typed vehicle-flip and joint data. The local [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L679) takes generic state pointers. |
+| `0x55b080` | [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L7353) takes typed vehicle-flip and joint data. The local [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L657) takes generic state pointers. |
 | `0x596218` | [`map_variant_value_pair_get_value_index`](../../tu/blamlibxbox/scenario_map_variant_utilities.cpp#L10) searches for a long. |
 | `0x596360` | [`map_variant_value_pair_get_value_index`](../../tu/blamlibxbox/scenario_map_variant_utilities.cpp#L58) searches for a float. |
 
@@ -38,19 +38,19 @@ The tables below record manual leads for all 35 rows outside the single-candidat
 | RVA | Candidate or limit |
 | --- | --- |
 | `0x137b38` | [count_bits](../../include/math/integer_math_count_bits.h#L5) is defined in a header. The explicit [`count_bits`](../../tu/blamlibxbox/integer_math.cpp#L8) instantiation names a signed type. Verify the unsigned instantiation separately. |
-| `0x1a8158` | [`length`](../../tu/interfacelibxbox/c_gui_widget.cpp#L231) has an explicit [`length`](../../tu/interfacelibxbox/c_gui_widget.cpp#L241) instantiation for 256 characters. |
-| `0x1af2b0` | Nested settings constructor [`s_multiplayer_settings`](../../tu/blamlibxbox/game_preferences.cpp#L214). |
+| `0x1a8158` | [`length`](../../tu/interfacelibxbox/c_gui_widget.cpp#L230) has an explicit [`length`](../../tu/interfacelibxbox/c_gui_widget.cpp#L238) instantiation for 256 characters. |
+| `0x1af2b0` | Nested settings constructor [`s_multiplayer_settings`](../../tu/blamlibxbox/game_preferences.cpp#L212). |
 | `0x270ca0` | Environment collision shape destructor [`c_environment_mopp_bv_tree_shape`](../../tu/blamlibxbox/havok_shapes.cpp#L192). |
 | `0x2c0328` | Three-entry cache availability event queue [`initialize`](../../tu/blamlibxbox/tag_resource_cache_thread_lock.cpp#L80). |
 | `0x2c03a0` | Same queue's [`reset`](../../tu/blamlibxbox/tag_resource_cache_thread_lock.cpp#L101). |
-| `0x2fca88` | Area set [`player_in_set`](../../tu/blamlibxbox/game_engine_assault.cpp#L556) with explicit three-area [`player_in_set`](../../tu/blamlibxbox/game_engine_assault.cpp#L575) instantiation. |
-| `0x3372c8` | Object message queue template [`try_to_append_message_queue`](../../tu/objectslibxbox/objects.cpp#L3045). Check the instantiated message and capacity. |
+| `0x2fca88` | Area set [`player_in_set`](../../tu/blamlibxbox/game_engine_assault.cpp#L552) with explicit three-area [`player_in_set`](../../tu/blamlibxbox/game_engine_assault.cpp#L571) instantiation. |
+| `0x3372c8` | Object message queue template [`try_to_append_message_queue`](../../tu/objectslibxbox/objects.cpp#L3038). Check the instantiated message and capacity. |
 | `0x358c50` | Collision result assignment [`collision_result`](../../tu/objectslibxbox/projectiles.cpp#L200). |
 | `0x3b3ba0` | Verification task [`c_string_verify_task`](../../tu/networkinglibxbox/online_guide_xenon.cpp#L270) takes a file and line. |
-| `0x3cbcb0` | Session map [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1530) specialization. |
-| `0x3cbd48` | Session simulation protocol [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1545) specialization. |
-| `0x47c348` | Global light-volume render vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L837). |
-| `0x47c420` | Light-volume update vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L929). |
+| `0x3cbcb0` | Session map [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1528) specialization. |
+| `0x3cbd48` | Session simulation protocol [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1543) specialization. |
+| `0x47c348` | Global light-volume render vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L827). |
+| `0x47c420` | Light-volume update vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L919). |
 | `0x4a4708` | In-class [`get_text_buffer_size`](../../tu/interfacelibxbox/c_gui_widget.cpp#L122) returns the template capacity. Verify the instantiated size separately. |
 | `0x4a48a0` | In-class [`get_string`](../../tu/interfacelibxbox/c_gui_widget.cpp#L114) forwards to the stored string. Verify the instantiated size separately. |
 | `0x5958c0` | Wide-character tag parser [`xml_get_hexidecimal_attribute`](../../tu/blamlibxbox/xml_parser.cpp#L59). The spelling matches the source. |

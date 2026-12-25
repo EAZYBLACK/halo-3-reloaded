@@ -20,8 +20,8 @@
 #include "visibility/visibility_collection.h"
 
 extern "C" {
-// @address 0x8e6898 g_lighting_debug_mode
-long g_lighting_debug_mode;
+// @address 0x8e6898 c_lighting_interface::m_render_debug_lightprobes
+long c_lighting_interface::m_render_debug_lightprobes;
 }
 
 struct s_debug_sh_probe
@@ -31,8 +31,8 @@ struct s_debug_sh_probe
     float blue[36];
 };
 
-// @address 0x750e88 g_lighting_debug_sh_probes
-static s_debug_sh_probe g_lighting_debug_sh_probes[5] = {
+// @address 0x750e88 debug_probes
+static s_debug_sh_probe debug_probes[5] = {
     {
         {
             10.054f, -5.078f, -4.346f, 3.762f, -1.428f, 3.344f, -2.053f, -7.145f, 2.725f, 
@@ -111,21 +111,21 @@ static s_debug_sh_probe g_lighting_debug_sh_probes[5] = {
 #include "visibility/visible_items_types.h"
 
 // @address 0x189a48 ?calculate_and_set_ravi_constants@c_lighting_interface@@SAXPBM00M@Z
-void c_lighting_interface::calculate_and_set_ravi_constants(const float *red,const float *green,const float *blue,float scale) {
- if (g_lighting_debug_mode == _lighting_debug_disabled) {
+void c_lighting_interface::calculate_and_set_ravi_constants(const float *sh_r,const float *sh_g,const float *sh_b,float scale) {
+ if (c_lighting_interface::m_render_debug_lightprobes == _lighting_debug_disabled) {
   float local_red[9];
   float local_green[9];
   float local_blue[9];
-  memcpy(local_red, red, sizeof(float) * 9);
-  memcpy(local_green, green, sizeof(float) * 9);
-  memcpy(local_blue, blue, sizeof(float) * 9);
+  memcpy(local_red, sh_r, sizeof(float) * 9);
+  memcpy(local_green, sh_g, sizeof(float) * 9);
+  memcpy(local_blue, sh_b, sizeof(float) * 9);
   calculate_and_set_ravi_constants_internal(local_red, local_green, local_blue, scale);
  } else {
   float sh_red[16];
   float sh_green[16];
   float sh_blue[16];
   real_vector3d direction;
-  switch (g_lighting_debug_mode) {
+  switch (c_lighting_interface::m_render_debug_lightprobes) {
   case _lighting_debug_positive_x:
    set_real_vector3d(&direction, 1.0f, 0.0f, 0.0f);
    sh_eval_directional_light(3, &direction, 1.0f, 1.0f, 1.0f, sh_red, sh_green, sh_blue);
@@ -187,19 +187,19 @@ void c_lighting_interface::calculate_and_set_ravi_constants(const float *red,con
    calculate_and_set_ravi_constants_internal(sh_red, sh_green, sh_blue, scale);
    break;
   case _lighting_debug_probe_0:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[0].red, g_lighting_debug_sh_probes[0].green, g_lighting_debug_sh_probes[0].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[0].red, debug_probes[0].green, debug_probes[0].blue, scale);
    break;
   case _lighting_debug_probe_1:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[1].red, g_lighting_debug_sh_probes[1].green, g_lighting_debug_sh_probes[1].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[1].red, debug_probes[1].green, debug_probes[1].blue, scale);
    break;
   case _lighting_debug_probe_2:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[2].red, g_lighting_debug_sh_probes[2].green, g_lighting_debug_sh_probes[2].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[2].red, debug_probes[2].green, debug_probes[2].blue, scale);
    break;
   case _lighting_debug_probe_3:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[3].red, g_lighting_debug_sh_probes[3].green, g_lighting_debug_sh_probes[3].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[3].red, debug_probes[3].green, debug_probes[3].blue, scale);
    break;
   case _lighting_debug_probe_4:
-   calculate_and_set_ravi_constants_internal(g_lighting_debug_sh_probes[4].red, g_lighting_debug_sh_probes[4].green, g_lighting_debug_sh_probes[4].blue, scale);
+   calculate_and_set_ravi_constants_internal(debug_probes[4].red, debug_probes[4].green, debug_probes[4].blue, scale);
    break;
   }
  }
@@ -208,20 +208,20 @@ void c_lighting_interface::calculate_and_set_ravi_constants(const float *red,con
 // @address 0x11bd78c ?sqrt_pi@?1??calculate_and_set_ravi_constants_internal@c_lighting_interface@@CAXPBM00M@Z@4MA
 // @address 0x11bd790 ?$S1@?1??calculate_and_set_ravi_constants_internal@c_lighting_interface@@CAXPBM00M@Z@4IA
 // @address 0x189fb8 ?calculate_and_set_ravi_constants_internal@c_lighting_interface@@CAXPBM00M@Z
-void c_lighting_interface::calculate_and_set_ravi_constants_internal(const float *red,const float *green,const float *blue,float scale) {
+void c_lighting_interface::calculate_and_set_ravi_constants_internal(const float *sh_r,const float *sh_g,const float *sh_b,float scale) {
  float root3=sqrt(3.0);
  static float sqrt_pi = sqrt(k_pi);
  XMFLOAT4 constants[10];
- constants[0]=XMFLOAT4(red[0],green[0],blue[0],0.0f);
- constants[1]=XMFLOAT4(red[3],red[1],-red[2],0.0f);
- constants[2]=XMFLOAT4(green[3],green[1],-green[2],0.0f);
- constants[3]=XMFLOAT4(blue[3],blue[1],-blue[2],0.0f);
- constants[4]=XMFLOAT4(-red[4],red[5],red[7],0.0f);
- constants[5]=XMFLOAT4(-green[4],green[5],green[7],0.0f);
- constants[6]=XMFLOAT4(-blue[4],blue[5],blue[7],0.0f);
- constants[7]=XMFLOAT4(-red[8],red[8],-red[6]*root3,red[6]*root3);
- constants[8]=XMFLOAT4(-green[8],green[8],-green[6]*root3,green[6]*root3);
- constants[9]=XMFLOAT4(-blue[8],blue[8],-blue[6]*root3,blue[6]*root3);
+ constants[0]=XMFLOAT4(sh_r[0],sh_g[0],sh_b[0],0.0f);
+ constants[1]=XMFLOAT4(sh_r[3],sh_r[1],-sh_r[2],0.0f);
+ constants[2]=XMFLOAT4(sh_g[3],sh_g[1],-sh_g[2],0.0f);
+ constants[3]=XMFLOAT4(sh_b[3],sh_b[1],-sh_b[2],0.0f);
+ constants[4]=XMFLOAT4(-sh_r[4],sh_r[5],sh_r[7],0.0f);
+ constants[5]=XMFLOAT4(-sh_g[4],sh_g[5],sh_g[7],0.0f);
+ constants[6]=XMFLOAT4(-sh_b[4],sh_b[5],sh_b[7],0.0f);
+ constants[7]=XMFLOAT4(-sh_r[8],sh_r[8],-sh_r[6]*root3,sh_r[6]*root3);
+ constants[8]=XMFLOAT4(-sh_g[8],sh_g[8],-sh_g[6]*root3,sh_g[6]*root3);
+ constants[9]=XMFLOAT4(-sh_b[8],sh_b[8],-sh_b[6]*root3,sh_b[6]*root3);
  for (long i = 0; i < 10; i++)
  {
      constants[i].x = scale * constants[i].x;
@@ -242,30 +242,30 @@ void c_lighting_interface::set_object_dominant_light_direction_and_intensity(con
  c_rasterizer::get_device()->SetPixelShaderConstantF(13,(const float *)&constant,1);
 }
 
-// @address 0x4731c0 lighting_interface_get_visible_sky_lighting
-extern "C" unsigned char lighting_interface_get_visible_sky_lighting(long *dst0, long *dst1, long *dst2, real_vector3d *dir, real_rgb_color *intensity)
+// @address 0x4731c0 lighting_interface_get_default_sky_lightprobe
+extern "C" unsigned char lighting_interface_get_default_sky_lightprobe(long *dst0, long *dst1, long *dst2, real_vector3d *dominant_light_dir, real_rgb_color *dominant_light_intensity)
 {
     bool result = false;
-    if (c_visible_items::m_items.skies.count != 0) {
-        long sky_index = c_visible_items::m_items.skies.entries[0];
+    if (c_visible_items::m_items.skies.m_count != 0) {
+        long sky_index = c_visible_items::m_items.skies.data[0];
         if (sky_index != -1) {
             void *obj = object_try_and_get_and_verify_type(sky_index, -1);
             if (obj != 0) {
                 long object_definition_index = ((const object_datum *)obj)->definition_index;
                 if (object_definition_index != -1) {
                     const void *object_definition = tag_get('obje', object_definition_index);
-                    long model_index = ((const s_object_definition *)object_definition)->model.index;
+                    long model_index = ((const _object_definition *)object_definition)->model.index;
                     if (model_index != -1) {
                         const void *model = tag_get('hlmt', model_index);
                         long render_model_index = ((const s_model_definition *)model)->render_model_index;
                         if (render_model_index != -1) {
                             const render_model_definition *def3 =
                                 (const render_model_definition *)tag_get('mode', render_model_index);
-                            memcpy(dst0, def3->ravi_red, 9 * sizeof(long));
-                            memcpy(dst1, def3->ravi_green, 9 * sizeof(long));
-                            memcpy(dst2, def3->ravi_blue, 9 * sizeof(long));
+                            memcpy(dst0, def3->default_lightprobe_r, 9 * sizeof(long));
+                            memcpy(dst1, def3->default_lightprobe_g, 9 * sizeof(long));
+                            memcpy(dst2, def3->default_lightprobe_b, 9 * sizeof(long));
                             float out_value;
-                            calculate_dominant_light_from_lightprobe(def3->ravi_red, def3->ravi_green, def3->ravi_blue, dir, intensity, &out_value);
+                            calculate_dominant_light_from_lightprobe(def3->default_lightprobe_r, def3->default_lightprobe_g, def3->default_lightprobe_b, dominant_light_dir, dominant_light_intensity, &out_value);
                             result = true;
                         }
                     }
@@ -287,16 +287,16 @@ void c_lighting_interface::setup_default_lighting()
     float light_scale[2];
     bool lighting_set = false;
 
-    if (c_visible_items::m_items.skies.count != 0)
+    if (c_visible_items::m_items.skies.m_count != 0)
     {
-        long sky_index = c_visible_items::m_items.skies.entries[0];
+        long sky_index = c_visible_items::m_items.skies.data[0];
         if (sky_index != -1)
         {
             long definition_index = OBJECT_GET(sky_index, object_datum, _object_mask_all)->definition_index;
             if (definition_index != -1)
             {
-                const s_object_definition *object_definition =
-                    (const s_object_definition *)tag_get('obje', definition_index);
+                const _object_definition *object_definition =
+                    (const _object_definition *)tag_get('obje', definition_index);
                 long address = object_definition->model.index;
                 if (address != -1)
                 {
@@ -307,8 +307,8 @@ void c_lighting_interface::setup_default_lighting()
                     {
                         const render_model_definition *definition =
                             (const render_model_definition *)tag_get('mode', group0);
-                        calculate_and_set_ravi_constants(definition->ravi_red, definition->ravi_green, definition->ravi_blue, 1.0f);
-                        calculate_dominant_light_from_lightprobe(definition->ravi_red, definition->ravi_green, definition->ravi_blue,
+                        calculate_and_set_ravi_constants(definition->default_lightprobe_r, definition->default_lightprobe_g, definition->default_lightprobe_b, 1.0f);
+                        calculate_dominant_light_from_lightprobe(definition->default_lightprobe_r, definition->default_lightprobe_g, definition->default_lightprobe_b,
                             &light_direction, &light_intensity, light_scale);
                         set_object_dominant_light_direction_and_intensity(&light_direction, &light_intensity);
                         lighting_set = true;
@@ -319,8 +319,8 @@ void c_lighting_interface::setup_default_lighting()
     }
     if (!lighting_set)
     {
-        calculate_and_set_ravi_constants(c_geometry_sampler::m_default_lightprobe_sample.red, c_geometry_sampler::m_default_lightprobe_sample.green,
-            c_geometry_sampler::m_default_lightprobe_sample.blue, 1.0f);
+        calculate_and_set_ravi_constants(c_geometry_sampler::m_default_lightprobe_sample.light_probe_r, c_geometry_sampler::m_default_lightprobe_sample.light_probe_g,
+            c_geometry_sampler::m_default_lightprobe_sample.light_probe_b, 1.0f);
         const real_argb_color *white = objects_get_default_argb_white();
         const real_vector3d *down = lighting_interface_get_default_direction();
         set_object_dominant_light_direction_and_intensity(down, &white->rgb);

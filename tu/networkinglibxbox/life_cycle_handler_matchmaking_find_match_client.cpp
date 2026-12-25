@@ -14,9 +14,9 @@
 #include "networking/logic/network_join_queue_types.h"
 
 extern "C" {
-// @address 0x2691c k_matchmaking_start_entry_data
+// @address 0x2691c k_default_matchmaking_start_data
 // @rdata 0x8202691c..0x82026928
-const char k_matchmaking_start_entry_data[12] = { 0 };
+const char k_default_matchmaking_start_data[12] = { 0 };
 // @rdata-end
 }
 
@@ -30,10 +30,10 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_find_m
     }
     switch (squadSession->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_matchmaking_searching:
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_start:
-        manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);
+        manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
         transition = _life_cycle_state_transition_change;
         break;
     case _network_session_mode_matchmaking_slave:

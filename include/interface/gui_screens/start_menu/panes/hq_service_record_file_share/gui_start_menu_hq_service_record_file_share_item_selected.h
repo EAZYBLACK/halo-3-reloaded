@@ -16,7 +16,7 @@
 #include <string.h>
 
 class c_gui_start_menu_hq_service_record_file_share_item_selected;
-extern "C" void file_share_item_selected_show_recommendation(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
+extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
 
 #include "networking/online/file_share_slot_types.h"
 #include "networking/online/online_files_deleter.h"
@@ -28,36 +28,36 @@ public:
     __forceinline c_gui_start_menu_hq_service_record_file_share_item_selected(long name) :
         c_gui_screen_widget(name),
         m_deleter(),
-        m_deleting(false),
+        m_deletion_running(false),
         m_find_friend_task(),
         m_keyboard(c_virtual_keyboard_task::get_instance(k_file_share_keyboard_task_name, 135,
             _controller_index_none, 0, 0, 0, 256, 0)),
-        m_state(0)
+        m_prepare_to_download_state(0)
     {
     }
     virtual void dispose();
-    virtual void update(unsigned long milliseconds);
+    virtual void update(unsigned long current_milliseconds);
     virtual void initialize_datasource();
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
 private:
-    bool set_string_with_substitute(long string_id, e_saved_game_file_type file_type, const wchar_t *argument, c_static_wchar_string<256> *text);
-    friend void file_share_item_selected_show_recommendation(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
+    bool set_string_with_substitute(long format_string_id, e_saved_game_file_type saved_game_file_type, const wchar_t *file_type_name, c_static_wchar_string<256> *text);
+    friend void gui_start_menu_hq_service_record_file_share_item_selected_recommend_file(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
 public:
     unsigned __int64 m_owner_xuid;
-    unsigned __int64 m_player_xuid;
-    long m_size;
+    unsigned __int64 m_share_xuid;
+    long m_slot_index;
     s_file_share_slot m_file_share_slot;
     union {
         char raw[0x1c30 - 0x1bd0];
         s_service_record_identity identity;
     } m_identity;
     c_online_files_deleter m_deleter;
-    bool m_deleting;
+    bool m_deletion_running;
     c_online_find_friend_task m_find_friend_task;
     c_virtual_keyboard_task *m_keyboard;
-    long m_state;
-    wchar_t m_new_name[16];
+    long m_prepare_to_download_state;
+    wchar_t m_requested_display_name[16];
 };
 
 
@@ -75,7 +75,7 @@ typedef char file_share_screen_keyboard_check[(sizeof(void *) != 4
 typedef char file_share_screen_size_check[(sizeof(void *) != 4
     || sizeof(c_gui_start_menu_hq_service_record_file_share_item_selected) == 0x6d40) ? 1 : -1];
 
-extern "C" void file_share_selected_update_pending_action(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
+extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download(c_gui_start_menu_hq_service_record_file_share_item_selected *screen);
 
 extern "C" const wchar_t k_file_share_recommendation_title_format[];
 
@@ -84,26 +84,26 @@ class c_load_screenshots_file_share_previewer_screen_message : public c_load_scr
 {
 public:
     __forceinline c_load_screenshots_file_share_previewer_screen_message(e_controller_index controller, e_window_index window,
-        long layered_position, unsigned __int64 owner_xuid, unsigned __int64 target_xuid, long slot,
-        const s_online_file_description *description, const char *filename) :
+        long layered_position, unsigned __int64 owner_xuid, unsigned __int64 share_xuid, long slot_index,
+        const s_online_file_description *description, const char *server_identifier) :
         c_load_screen_message(_string_id_screenshots_file_share_previewer, controller, window, layered_position)
     {
         m_owner_xuid = owner_xuid;
-        m_target_xuid = target_xuid;
-        m_slot = slot;
+        m_share_xuid = share_xuid;
+        m_slot_index = slot_index;
         memcpy(&m_description, description, sizeof(m_description));
-        memcpy(m_filename, filename, sizeof(m_filename));
+        memcpy(m_server_identifier, server_identifier, sizeof(m_server_identifier));
     }
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     unsigned __int64 m_owner_xuid;
-    unsigned __int64 m_target_xuid;
-    long m_slot;
-    char m_filename[33];
+    unsigned __int64 m_share_xuid;
+    long m_slot_index;
+    char m_server_identifier[33];
     s_online_file_description m_description;
 };
 typedef char load_screenshots_file_share_previewer_filename_offset[(sizeof(void *) != 4
-    || offsetof(c_load_screenshots_file_share_previewer_screen_message, m_filename) == 0x54) ? 1 : -1];
+    || offsetof(c_load_screenshots_file_share_previewer_screen_message, m_server_identifier) == 0x54) ? 1 : -1];
 typedef char load_screenshots_file_share_previewer_description_offset[(sizeof(void *) != 4
     || offsetof(c_load_screenshots_file_share_previewer_screen_message, m_description) == 0x78) ? 1 : -1];
 

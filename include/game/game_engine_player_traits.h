@@ -8,16 +8,16 @@
 struct s_game_engine_player_traits
 {
     long name;
-    s_tag_block shield_vitality;
-    s_tag_block weapons;
-    s_tag_block movement;
-    s_tag_block appearance;
-    s_tag_block sensors;
+    s_tag_block shield_traits;
+    s_tag_block weapon_traits;
+    s_tag_block movement_traits;
+    s_tag_block appearance_traits;
+    s_tag_block sensor_traits;
 };
 
 typedef char game_engine_player_traits_size[(sizeof(s_game_engine_player_traits) == 0x40) ? 1 : -1];
-typedef char game_engine_player_traits_off_shield[(offsetof(s_game_engine_player_traits, shield_vitality) == 4) ? 1 : -1];
-typedef char game_engine_player_traits_off_sensors[(offsetof(s_game_engine_player_traits, sensors) == 0x34) ? 1 : -1];
+typedef char game_engine_player_traits_off_shield[(offsetof(s_game_engine_player_traits, shield_traits) == 4) ? 1 : -1];
+typedef char game_engine_player_traits_off_sensor_traits[(offsetof(s_game_engine_player_traits, sensor_traits) == 0x34) ? 1 : -1];
 
 // Functions defined in tu/blamlibxbox/game_engine_player_traits.cpp.
 
@@ -36,7 +36,7 @@ extern "C" const float k_player_traits_good_camo_maximum;
 
 class c_player_traits;
 enum e_multiplayer_powerup_flavor;
-void game_get_powerup_traits(e_multiplayer_powerup_flavor flavor, c_player_traits *powerup_traits);
+void game_get_powerup_traits(e_multiplayer_powerup_flavor powerup_flavor, c_player_traits *powerup_traits);
 
 extern "C" {
 extern const float k_player_traits_quarter_speed;

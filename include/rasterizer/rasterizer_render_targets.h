@@ -12,8 +12,7 @@
 struct s_rasterizer_tiling_settings;
 
 const s_rasterizer_tiling_settings *rasterizer_xenon_main_get_tiling_settings(long screen_resolution, long tiling_configuration);
-extern "C" void rasterizer_set_default_render_targets(void);
-extern "C" void rasterizer_clear_postprocess_target(unsigned long color);
+extern "C" void rasterizer_setup_targets_simple(void);
 
 class c_render_surface;
 
@@ -26,11 +25,9 @@ extern "C" void rasterizer_set_depth_stencil_surface_direct(D3DSurface *surface)
 extern "C" int g_antialiasing_mode;
 extern "C" unsigned long g_rasterizer_resolved_surface_mask[7];
 extern "C" long g_rasterizer_surface_count;
-extern "C" real_vector2d g_rasterizer_viewport_offset;
 
 #include "rasterizer/rasterizer.h"
 
-extern "C" bool rasterizer_is_surface_resolved(c_rasterizer::e_surface surface);
 struct D3DBaseTexture;
 struct s_render_targets_surface_desc;
 extern "C" bool get_texture_level_desc(D3DBaseTexture *texture, int level, s_render_targets_surface_desc *desc);
@@ -38,6 +35,6 @@ extern "C" bool get_texture_level_desc(D3DBaseTexture *texture, int level, s_ren
 class c_render_surface_group;
 struct s_data_array;
 extern "C" {
-extern bool g_rasterizer_using_albedo_sampler;
+extern bool g_using_albedo_sampler;
 }
 #endif

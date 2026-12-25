@@ -81,12 +81,12 @@ c_spectral_curve cie_cmf_curve_Z = c_spectral_curve(k_cie_cmf_tables[0], k_cie_c
 
 c_spectral_curve::c_spectral_curve(const float *, const float *y_values, long)
 {
-	m_count = 90;
+	m_num_control_points = 90;
 	for (long i = 0; i < 90; i++)
 	{
-		m_samples[i].x = k_cie_cmf_tables[0][i];
-		m_samples[i].y = y_values ? y_values[i] : 0.0f;
-		m_samples[i].z = 0.0f;
-		m_samples[i].w = 0.0f;
+		m_control_points[i].x = k_cie_cmf_tables[0][i];
+		m_control_points[i].y = y_values ? y_values[i] : 0.0f;
+		m_control_points[i].z = 0.0f;
+		m_control_points[i].w = 0.0f;
 	}
 }

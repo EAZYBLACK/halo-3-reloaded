@@ -7,7 +7,7 @@
 struct s_game_results_team_statistics
 {
     union {
-        s_game_results_statistic statistics[k_game_results_statistic_count];
+        s_integer_statistic statistics[k_game_results_statistic_count];
         unsigned short values[k_game_results_statistic_count];
     };
 };

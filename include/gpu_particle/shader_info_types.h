@@ -5,7 +5,7 @@
 
 #include "tag_files/tag_types.h"
 
-struct s_entry_table
+struct c_rasterizer_constant_table_definition
 {
     int count;
     TAG_POINTER(s_constant_entry) entries;

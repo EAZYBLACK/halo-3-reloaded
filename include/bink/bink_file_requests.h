@@ -5,7 +5,7 @@
 #include "memory/static_arrays.h"
 
 // Staging view of one netdebug upload slot, layout-identical to
-// s_netdebug_upload_task; bink_playback_queue_file_request fills one
+// s_netdebug_upload_task; netdebug_upload_file fills one
 // locally and copies it into g_netdebug_globals.requests.
 struct s_bink_file_request
 {

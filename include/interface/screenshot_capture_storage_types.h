@@ -1,15 +1,17 @@
 #ifndef INTERFACE_SCREENSHOT_CAPTURE_STORAGE_TYPES_H
 #define INTERFACE_SCREENSHOT_CAPTURE_STORAGE_TYPES_H
 
+#include "main/saved_camera.h"
 #include "memory/data_types.h"
 #include "multithreading/synchronized_value.h"
+#include "saved_games/saved_film_slot_types.h"
 
 struct s_screenshot_capture_storage
 {
     __forceinline s_screenshot_capture_storage() {}
     __forceinline ~s_screenshot_capture_storage() {}
 
-    long *slot;
+    c_saved_film_scratch_memory::s_system_data *slot;
     void *buffer;
     long texture_size;
     long slot_size;
@@ -25,9 +27,9 @@ struct s_screenshot_capture_storage
     unsigned short width;
     short height;
     short rows_per_block;
-    // TU2 (12070): filled by the screenshot capture (main_screenshot_start_capture) and written into the screenshot
-    // file as the new 'scnc' chunk (saved_film_encode_screenshot_header).
-    char camera_data[0x158];
+    // TU2 (12070): filled by the screenshot capture (screenshot_to_memory) and written into the screenshot
+    // file as the new 'scnc' chunk (s_blf_saved_screenshot::write_into_buffer).
+    s_saved_camera saved_camera;
     c_synchronized_long lock;
 };
 

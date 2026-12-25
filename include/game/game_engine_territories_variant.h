@@ -34,7 +34,7 @@ public:
     virtual void decode(c_bitstream *packet);
     virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **variant) const;
 
-    void set(const c_game_engine_territories_variant *source);
+    void set(const c_game_engine_territories_variant *variant);
     void set(const s_game_engine_territories_variant_definition *definition);
     __forceinline void set_one_sided(bool enabled) { m_flags.set(_territories_flags_one_sided, enabled); }
     __forceinline void set_lock_after_first_capture(bool enabled) { m_flags.set(_territories_flags_lock_after_first_capture, enabled); }

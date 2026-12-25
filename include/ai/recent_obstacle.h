@@ -25,7 +25,7 @@ public:
 
     __forceinline bool successful() { return flags.test(_recent_obstacle_successful); }
     __forceinline bool valid() { return flags.test(_recent_obstacle_valid); }
-    void set(long index, float seconds, bool success);
+    void set(long index, float delay, bool successful);
     static c_recent_obstacle *find_recent_obstacle(c_recent_obstacle *obstacles, short count, long object_index);
 };
 

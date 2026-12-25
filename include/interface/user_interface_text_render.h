@@ -7,18 +7,18 @@ struct s_user_interface_text_render_data : s_gui_widget_render_data
     long font;
     long style;
     long justification;
-    long shadow_style;
+    long drop_shadow_style;
     unsigned long color;
     unsigned long shadow_color;
     bool wrap_horizontally;
     bool align_vertically;
-    short tab_count;
-    short tabs[16];
+    short tab_stop_count;
+    short tab_stops[16];
     real_point2d rotation_origin;
-    float rotation;
-    float scale;
-    real_rectangle2d bounds;
-    real_rectangle2d clip_bounds;
+    float rotation_angle_radians;
+    float glyph_scale;
+    real_rectangle2d bounds_rect;
+    real_rectangle2d clip_rect;
 };
 
 struct s_gui_text_widget_small_render_data : s_user_interface_text_render_data

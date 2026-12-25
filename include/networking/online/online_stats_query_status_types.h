@@ -5,7 +5,7 @@ enum e_online_stats_query_status
 {
     _online_stats_query_status_none,
     _online_stats_query_status_pending,
-    _online_stats_query_status_success,
+    _online_stats_query_complete,
     _online_stats_query_status_failure
 };
 

@@ -29,18 +29,18 @@ void c_static_camera::set_forward(const real_vector3d *forward)
 // @address 0x2a9200 ?update@c_static_camera@@UAAXJMPAUs_observer_command@@@Z
 void c_static_camera::update(long user_index, float elapsed_time, s_observer_command *command)
 {
-    command->position = m_position;
+    command->focus_position = m_position;
     command->focus_distance = 0.0f;
     command->forward = m_forward;
     command->up = m_up;
-    command->field_of_view = m_field_of_view;
+    command->horizontal_field_of_view = m_field_of_view;
     command->flags = 1;
 }
 
 // @address 0x2a92a0 ?get_target@c_authored_camera@@UBAJXZ
 long c_authored_camera::get_target() const
 {
-    if (m_sub_camera_active)
-        return m_camera.get_target();
-    return m_target;
+    if (m_last_update_first_person)
+        return m_first_person_camera.get_target();
+    return m_target_object_index;
 }

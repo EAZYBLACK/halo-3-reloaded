@@ -6,9 +6,9 @@ Run `python -B port/tools/tests/vehicle_handling.py` from the repository root. T
 
 ### Vehicle control and physics eligibility
 
-**Understood** · [`vehicle_program_update`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L963)
+**Understood** · [`vehicle_program_update`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L955)
 
-On the enabled physics path, a parent can send the vehicle to rest. For an eligible unparented vehicle the program runs [`update_control`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L996) before deciding whether to take the resting path. The active path can clear throttle and restore facing. It needs a successful [`havok_vehicle_physics_instance_new`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L1032) and vehicle flag bit 2 clear to dispatch [`update_physics`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L1034). Engine scales, suspension and airborne accounting follow inside the successful initialization block. No resting or parented state is simulated here.
+On the enabled physics path, a parent can send the vehicle to rest. For an eligible unparented vehicle the program runs [`update_control`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L988) before deciding whether to take the resting path. The active path can clear throttle and restore facing. It needs a successful [`havok_vehicle_physics_instance_new`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L1024) and vehicle flag bit 2 clear to dispatch [`update_physics`](../../tu/objectslibxbox/vehicle_motor_program.cpp#L1026). Engine scales, suspension and airborne accounting follow inside the successful initialization block. No resting or parented state is simulated here.
 
 ### Selecting a vehicle physics implementation
 
@@ -20,13 +20,13 @@ The switch uses the runtime vehicle type and hands the same instance to the [`ge
 
 ### Opposing input, braking and delay before damping
 
-**Verified** · [`c_vehicle_braking_counter::update`](../../tu/objectslibxbox/vehicle_utilities.cpp#L336)
+**Verified** · [`c_vehicle_braking_counter::update`](../../tu/objectslibxbox/vehicle_utilities.cpp#L335)
 
-The jeep calls [`vehicle_compute_throttle1d`](../../tu/objectslibxbox/vehicle_utilities.cpp#L298). It takes the planar input magnitude, caps it at one, supplies the sign from the forward axis, then applies throttle scale. Pure lateral input gives zero. With scale one, (−0.6, 0.8) gives −1.
+The jeep calls [`vehicle_compute_throttle1d`](../../tu/objectslibxbox/vehicle_utilities.cpp#L297). It takes the planar input magnitude, caps it at one, supplies the sign from the forward axis, then applies throttle scale. Pure lateral input gives zero. With scale one, (−0.6, 0.8) gives −1.
 
-The counter sees opposing motion only above speed 1 with a nonzero forward input. While velocity stays forward at 2, the [`is_braking`](../../tu/objectslibxbox/vehicle_utilities.cpp#L367) test holds on updates 1–14 at 30 Hz and 1–29 at 60 Hz. The next update reaches half a second and allows reverse. Control mask 2 holds the brake beyond that time. At speed exactly 1 the opposing-input counter clears. This is distinct from the jeep's [`e_braking`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L57) mask 0x800. A slowing vehicle can reverse sooner than this constant-speed example.
+The counter sees opposing motion only above speed 1 with a nonzero forward input. While velocity stays forward at 2, the [`is_braking`](../../tu/objectslibxbox/vehicle_utilities.cpp#L366) test holds on updates 1–14 at 30 Hz and 1–29 at 60 Hz. The next update reaches half a second and allows reverse. Control mask 2 holds the brake beyond that time. At speed exactly 1 the opposing-input counter clears. This is distinct from the jeep's [`m_control_e_brake`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L57) mask 0x800. A slowing vehicle can reverse sooner than this constant-speed example.
 
-The [`c_vehicle_stop_counter::update`](../../tu/objectslibxbox/vehicle_utilities.cpp#L309) path uses the stored translational speed, unlike the brake counter's velocity getter. With no input or forced braking, at least one gripping point and speed at most 1.75, the count advances. At speed exactly 1.75 and nonzero throttle scale, [`calculate_fraction`](../../tu/objectslibxbox/vehicle_utilities.cpp#L322) still gives zero. Below that boundary the count must exceed the rounded 0.45-second delay. The jeep reads it before incrementing. With a fresh counter the first observed reduction was on update 16 at 30 Hz and 29 at 60 Hz.
+The [`c_vehicle_stop_counter::update`](../../tu/objectslibxbox/vehicle_utilities.cpp#L308) path uses the stored translational speed, unlike the brake counter's velocity getter. With no input or forced braking, at least one gripping point and speed at most 1.75, the count advances. At speed exactly 1.75 and nonzero throttle scale, [`calculate_fraction`](../../tu/objectslibxbox/vehicle_utilities.cpp#L321) still gives zero. Below that boundary the count must exceed the rounded 0.45-second delay. The jeep reads it before incrementing. With a fresh counter the first observed reduction was on update 16 at 30 Hz and 29 at 60 Hz.
 
 ### Torque curve, gear timing and load feedback
 
@@ -40,9 +40,9 @@ The [`vehicle_get_torque_from_torque_curve_definition`](../../tu/objectslibxbox/
 
 **Verified** · [`c_vehicle_type_human_jeep::update_physics`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L88)
 
-The gearbox gets signed input for direction and absolute input for engine update. Braking requests zero wheel speed. Otherwise the request is RPM times the selected ratio. The fourth wheel receives the same forward speed request as the first before contact resolution. After the shared update the jeep stores [`load_torque`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L130) and clears [`up_ticks`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L138) if no point touched ground. Continuous loss of all contacts prevented the tested upshift.
+The gearbox gets signed input for direction and absolute input for engine update. Braking requests zero wheel speed. Otherwise the request is RPM times the selected ratio. The fourth wheel receives the same forward speed request as the first before contact resolution. After the shared update the jeep stores [`wheel_total_frictional_torque`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L130) and clears [`ticks_above_shift_threshold`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L138) if no point touched ground. Continuous loss of all contacts prevented the tested upshift.
 
-The selector parameter named `airborne` receives [`driver_object_index`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L100) compared with −1. At half RPM with more than one second on the idle counter, zero input retained first gear with a driver and selected neutral without one. The low-RPM branch can still select neutral. This describes the current call and leaves the original intent open.
+The selector parameter named `airborne` receives [`motion_control_unit_index`](../../tu/objectslibxbox/vehicle_type_human_jeep.cpp#L100) compared with −1. At half RPM with more than one second on the idle counter, zero input retained first gear with a driver and selected neutral without one. The low-RPM branch can still select neutral. This describes the current call and leaves the original intent open.
 
 ### Tank differential and tread direction
 
@@ -54,13 +54,13 @@ The tank supplies throttle magnitude and locks the selector's powered gear choic
 
 ### Wheel status bits, platform velocity and damping
 
-**Verified** · [`havok_vehicle_physics_update`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L782)
+**Verified** · [`havok_vehicle_physics_update`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L783)
 
-The game clears the [`friction_points`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L286) array during initialization. The fixture supplies fresh contact decisions. The output [`grounded`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L855) mask has a **clear** bit for a touching, non-sliding point. Point 0 sliding and point 2 off the ground produced mask 5. Four sliding points produced 15 and cleared the stop counter. The individual point's `grounded` field has a different meaning. A wheel can touch the ground and slide at the same time.
+The game clears the [`friction_points`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L287) array during initialization. The fixture supplies fresh contact decisions. The output [`slipping_wheels_bit_vector`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L856) mask has a **clear** bit for a touching, non-sliding point. Point 0 sliding and point 2 off the ground produced mask 5. Four sliding points produced 15 and cleared the stop counter. The individual point's `slipping_wheels_bit_vector` field has a different meaning. A wheel can touch the ground and slide at the same time.
 
 With damping enabled, the update subtracts mover velocity, integrates force and torque, applies horizontal linear damping and yaw damping, then restores mover motion. With a supplied platform speed of 10 and vehicle speed of 13, full damping left 10 and preserved vertical speed 4. Without a platform the horizontal reduction was capped at 270 times the tick length. The yaw reduction was capped at 18 times the tick length. The test separately rejected damping through the compute result and observed the force contribution alone.
 
-**Boundary.** The actual [`havok_vehicle_physics_compute`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L419) return requires [`grounded_count`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L737) above half the active count, enough upright orientation, friction points and no moving-object veto. The synthetic platform case isolates the velocity calculation by forcing acceptance. It cannot establish that a particular moving surface permits damping. Surface queries, friction coefficients, steering geometry, body activation and motion over a map remain open.
+**Boundary.** The actual [`havok_vehicle_physics_compute`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L420) return requires [`grounded_count`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L738) above half the active count, enough upright orientation, friction points and no moving-object veto. The synthetic platform case isolates the velocity calculation by forcing acceptance. It cannot establish that a particular moving surface permits damping. Surface queries, friction coefficients, steering geometry, body activation and motion over a map remain open.
 
 ## Every type of vehicle
 

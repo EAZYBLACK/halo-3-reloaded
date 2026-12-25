@@ -21,9 +21,9 @@ struct s_multiplayer_runtime_globals_definition {
 } runtime;
 struct s_game_globals { long multiplayer_globals_index; } globals;
 struct s_game_engine_event_data {
-    long type, event, cause_player_index, cause_team_index, effect_player_index, effect_team_index;
+    long event_type, event, cause_player_index, cause_team_index, effect_player_index, effect_team_index;
 } event;
-struct s_multiplayer_event_response_definition { long event, audience, required_field, excluded_audience; };
+struct s_multiplayer_event_response_definition { long event, audience, required_input, excluded_input; };
 struct player_datum { struct { struct { long team_index; } host; } configuration; };
 template<class T> T *datum_get(int, long) { static T player{}; return &player; }
 int tls_player_data() { return 0; }
@@ -33,7 +33,7 @@ bool loaded;
 """
 checks = r"""
 int main() {
-    event.type = _game_engine_event_response_flavor;
+    event.event_type = _game_engine_event_response_flavor;
     event.event = 42;
     auto find = [] { return find_event_response(0, &event, 2); };
     assert(!find());
@@ -51,9 +51,9 @@ int main() {
     globals.multiplayer_globals_index = -1;
     assert(!find());
     globals.multiplayer_globals_index = 0;
-    event.type = 5; // unused category
+    event.event_type = 5; // unused category
     assert(!find());
-    event.type = _game_engine_event_response_slayer;
+    event.event_type = _game_engine_event_response_slayer;
     runtime.slayer_events = {1, &response};
     assert(find() == &response);
 }

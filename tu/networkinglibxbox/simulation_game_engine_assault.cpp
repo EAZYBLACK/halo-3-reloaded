@@ -52,14 +52,14 @@ bool c_simulation_assault_engine_globals_definition::entity_state_lossy_compare(
 
 // @address 0x43e848 ?write_update_description_to_string@c_simulation_assault_engine_globals_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
 void c_simulation_assault_engine_globals_definition::write_update_description_to_string(
-    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_length, char *buffer)
 {
     char name[1024];
     float relevance = 0.0f;
     long period = 0;
     global_update_write_description_to_string(update_data, sizeof(name), name);
     simulation_calculate_entity_update_priority(entity, update_data, &relevance, &period);
-    csnzprintf(buffer, buffer_size, "assault update: %s relevance=%5.3f: period=%d", name, relevance, period);
+    csnzprintf(buffer, buffer_length, "assault update: %s relevance=%5.3f: period=%d", name, relevance, period);
 }
 
 // @address 0x43e8d0 ?update_minimum_required_bits@c_simulation_assault_engine_globals_definition@@UAAJPBUs_simulation_entity@@PBUs_entity_update_data@@@Z
@@ -100,20 +100,20 @@ long c_simulation_assault_engine_globals_definition::update_minimum_required_bit
 c_simulation_assault_engine_globals_definition g_simulation_assault_engine_globals_definition;
 
 bool c_simulation_assault_engine_globals_definition::entity_update_encode(bool initial_update,
-    unsigned long update_mask, unsigned long *updated_mask, long state_data_size,
-    const void *state_data, const s_simulation_view_telemetry_data *telemetry,
-    c_bitstream *packet, long maximum_bits, bool final_update)
+    unsigned long update_mask, unsigned long *update_mask_written, long state_data_size,
+    const void *state_data, const s_simulation_view_telemetry_data *telemetry_data,
+    c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     const s_assault_engine_state_data *state = (const s_assault_engine_state_data *)state_data;
     bool result = false;
-    if (global_update_encode(update_mask & 63, updated_mask,
-        (const s_game_engine_state_data *)state, packet, maximum_bits + 10))
+    if (global_update_encode(update_mask & 63, update_mask_written,
+        (const s_game_engine_state_data *)state, packet, must_leave_space_bits + 10))
     {
         c_entity_update_encode_helper helper;
-        if (helper.make_room_for_update(packet, maximum_bits, 6, 10, update_mask & 0xffc0))
+        if (helper.make_room_for_update(packet, must_leave_space_bits, 6, 10, update_mask & 0xffc0))
         {
             if (helper.write_component_header(6, "defensive-team-exists"))
-                packet->write_integer("defensive-team", state->defensive_team + 1, 4);
+                packet->write_integer("defensive-team", state->defensive_team_index + 1, 4);
             helper.finish_component();
 
             if (helper.write_component_header(13, "bomb-reset-timers"))
@@ -142,9 +142,9 @@ bool c_simulation_assault_engine_globals_definition::entity_update_encode(bool i
             {
                 for (long flag_index = 0; flag_index < 9; ++flag_index)
                 {
-                    packet->write_bool("bomb-weapon-flag-exists", state->bomb_weapon_flags[flag_index] != 0);
-                    if (state->bomb_weapon_flags[flag_index] != 0)
-                        packet->write_integer("bomb-weapon-flag", state->bomb_weapon_flags[flag_index], 3);
+                    packet->write_bool("bomb-weapon-flag-exists", state->bomb_flags[flag_index] != 0);
+                    if (state->bomb_flags[flag_index] != 0)
+                        packet->write_integer("bomb-weapon-flag", state->bomb_flags[flag_index], 3);
                 }
             }
             helper.finish_component();
@@ -152,7 +152,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_encode(bool i
             if (helper.write_component_header(15, "player-that-placed-bombs"))
             {
                 for (long player_index = 0; player_index < 9; ++player_index)
-                    packet->write_integer("player-that-placed-bomb", state->player_that_placed_bombs[player_index] + 1, 5);
+                    packet->write_integer("player-that-placed-bomb", state->absolute_player_that_placed_bomb[player_index] + 1, 5);
             }
             helper.finish_component();
 
@@ -160,7 +160,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_encode(bool i
                 packet->write_integer("helper-flags", state->helper_flags, 3);
             helper.finish_component();
 
-            helper.finish_update(updated_mask);
+            helper.finish_update(update_mask_written);
             result = true;
         }
     }
@@ -173,7 +173,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
     long state_data_size,
     void *state_data,
     c_bitstream *packet,
-    bool use_encoding)
+    bool decode_for_network)
 {
     s_assault_engine_state_data *state = (s_assault_engine_state_data *)state_data;
     unsigned long decoded_mask = 0;
@@ -187,7 +187,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
     if (packet->read_bool("defensive-team-exists"))
     {
         long defensive_team = packet->read_integer("defensive-team", 4) - 1;
-        state->defensive_team = defensive_team;
+        state->defensive_team_index = defensive_team;
         if (defensive_team != -1)
         {
             success = (success && defensive_team >= 0) ? (defensive_team < 8) : 0;
@@ -237,11 +237,11 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
         {
             if (packet->read_bool("bomb-weapon-flag-exists"))
             {
-                state->bomb_weapon_flags[flag_index] = (unsigned char)packet->read_integer("bomb-weapon-flag", 3);
+                state->bomb_flags[flag_index] = (unsigned char)packet->read_integer("bomb-weapon-flag", 3);
             }
             else
             {
-                state->bomb_weapon_flags[flag_index] = 0;
+                state->bomb_flags[flag_index] = 0;
             }
         }
         mask |= 0x4000;
@@ -251,7 +251,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
     {
         for (long player_index = 0; player_index < 9; ++player_index)
         {
-            state->player_that_placed_bombs[player_index] = packet->read_integer("player-that-placed-bomb", 5) - 1;
+            state->absolute_player_that_placed_bomb[player_index] = packet->read_integer("player-that-placed-bomb", 5) - 1;
         }
         mask |= 0x8000;
     }

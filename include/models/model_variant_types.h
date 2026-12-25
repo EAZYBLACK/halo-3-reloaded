@@ -8,15 +8,15 @@
 struct s_model_instance_group_member {
     long subgroup;
     long instance_name;
-    float weight;
+    float probability;
     unsigned long instances[2];
 };
 
-struct s_model_instance_group {
-    long name;
-    long mode;
-    s_tag_block members;
-    float weight;
+struct c_model_instance_group {
+    long group_name;
+    long choice;
+    s_tag_block member_list;
+    float total_probability;
 };
 
 struct s_model_node {
@@ -27,7 +27,7 @@ struct s_model_node {
     short import_node_index;
     real_point3d default_translation;
     real_quaternion default_rotation;
-    real_matrix4x3 default_inverse;
+    real_matrix4x3 default_inverse_matrix;
 };
 
 typedef char model_node_parent_offset[(offsetof(s_model_node, parent_node_index) == 4) ? 1 : -1];
@@ -35,8 +35,8 @@ typedef char model_node_size[(sizeof(s_model_node) == 0x5c) ? 1 : -1];
 typedef char model_node_rotation_offset[(offsetof(s_model_node, default_rotation) == 0x18) ? 1 : -1];
 
 struct s_model_customization_region {
-    long region_name;
-    long permutation_name;
+    long region;
+    long permutation;
 };
 
 struct s_model_variant_attachment
@@ -52,66 +52,66 @@ typedef char model_variant_attachment_object_index_offset[
 
 struct s_model_variant {
     long name;
-    signed char region_indices[16];
+    signed char runtime_variant_region_indices[16];
     s_tag_block regions;
-    s_tag_block attachments;
+    s_tag_block objects;
     long instance_group_index;
     // The serialized Xbox 360 variant has eight trailing padding bytes.
     unsigned long : 32;
     unsigned long : 32;
 };
 
-typedef char model_variant_attachments_offset[(offsetof(s_model_variant, attachments) == 0x20) ? 1 : -1];
+typedef char model_variant_objects_offset[(offsetof(s_model_variant, objects) == 0x20) ? 1 : -1];
 typedef char model_variant_size[(sizeof(s_model_variant) == 0x38) ? 1 : -1];
 
 struct s_model_permutation_possibility {
-    long permutation_index;
-    long variant_index;
-    long type;
-    long property;
-    long effect;
-    long flags;
-    float weight;
+    long region_permutation_index;
+    long variant_permutation_index;
+    long state;
+    long state_property_flags;
+    long looping_effect_definition_index;
+    long looping_effect_marker_name;
+    float probability;
 };
 
 
-struct s_model_permutation_state {
-    long name;
-    signed char permutation_index;
-    unsigned char property;
-    unsigned short type;
+struct s_model_variant_state {
+    long permutation_name;
+    signed char runtime_permutation_index;
+    unsigned char state_property_flags;
+    unsigned short state;
     s_tag_reference looping_effect;
-    long flags;
-    float weight;
+    long looping_effect_marker_name;
+    float initial_probability;
 };
 
-struct s_model_permutation {
-    long name;
-    signed char index;
+struct s_model_variant_permutation {
+    long permutation_name;
+    signed char runtime_permutation_index;
     unsigned char flags;
-    float weight;
+    float probability;
     s_tag_block states;
     signed char runtime_state_permutation_indices[12];
 };
 
 struct s_model_variant_region {
-    long name;
-    signed char render_model_region_index;
-    signed char runtime_flags;
-    short parent_variant;
+    long region_name;
+    signed char runtime_region_index;
+    signed char flags;
+    short parent_variant_index;
     s_tag_block permutations;
-    unsigned short zsort;
+    unsigned short sort_offset_enum;
 };
-typedef char model_variant_region_zsort_offset[(offsetof(s_model_variant_region, zsort) == 20) ? 1 : -1];
+typedef char model_variant_region_sort_offset_enum_offset[(offsetof(s_model_variant_region, sort_offset_enum) == 20) ? 1 : -1];
 typedef char model_variant_region_size[(sizeof(s_model_variant_region) == 24) ? 1 : -1];
 
 
 typedef char model_node_translation_offset[(offsetof(s_model_node, default_translation) == 0xc) ? 1 : -1];
-typedef char model_node_inverse_offset[(offsetof(s_model_node, default_inverse) == 0x28) ? 1 : -1];
-typedef char model_permutation_state_size[(sizeof(s_model_permutation_state) == 0x20) ? 1 : -1];
-typedef char model_permutation_state_effect_offset[(offsetof(s_model_permutation_state, looping_effect) == 8) ? 1 : -1];
-typedef char model_permutation_size[(sizeof(s_model_permutation) == 0x24) ? 1 : -1];
+typedef char model_node_inverse_offset[(offsetof(s_model_node, default_inverse_matrix) == 0x28) ? 1 : -1];
+typedef char model_permutation_state_size[(sizeof(s_model_variant_state) == 0x20) ? 1 : -1];
+typedef char model_permutation_state_effect_offset[(offsetof(s_model_variant_state, looping_effect) == 8) ? 1 : -1];
+typedef char model_permutation_size[(sizeof(s_model_variant_permutation) == 0x24) ? 1 : -1];
 typedef char model_permutation_runtime_indices_offset[
-    (offsetof(s_model_permutation, runtime_state_permutation_indices) == 0x18) ? 1 : -1];
+    (offsetof(s_model_variant_permutation, runtime_state_permutation_indices) == 0x18) ? 1 : -1];
 
 #endif

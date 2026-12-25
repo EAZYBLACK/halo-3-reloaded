@@ -3,14 +3,14 @@
 
 struct s_animation_event_data
 {
-    long frame;
+    long frame_index;
     long event_type;
     union {
-        long definition_index;
-        short frame_event_type;
+        long event_tag_index;
+        short keyframe_type;
         unsigned short dialogue_index;
     };
-    long flags;
+    long event_flags;
     long marker_name;
 };
 

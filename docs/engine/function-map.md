@@ -21,7 +21,7 @@ The measured set includes the ten individual [combat and vehicle suites](fixture
 
 - Tree-sitter reports syntax problems somewhere in 236 files. The inventory flags 425 candidate definitions with internal parse errors. It excludes 19 function nodes without a recognised name or compound body. Missing definitions can also leave no node at all.
 - Two measured functions have syntax flags, `weapon_owner_autoaimed_on_lockable_target` and `c_havok_component::calculate_impulse`. Their complete extracted text matched the profiles and Clang compiled both. Inspect the source before using their internal syntax trees.
-- Of the 1,078 [file examples](gameplay-reviews.md), one names data. The parser matched 1,076 of the remaining 1,077 function signatures. The exception is `actor_moving_compute_jump_velocity`. The example points to the Xbox signature and this scan selects the PC branch. Both signatures use the same body.
+- Of the 1,078 [file examples](gameplay-reviews.md), one names data. The parser matched 1,076 of the remaining 1,077 function signatures. The exception is `actor_aim_jump`. The example points to the Xbox signature and this scan selects the PC branch. Both signatures use the same body.
 - This is a source scan. It selects the PC side of three common preprocessor guards, handles a few calling convention and inline markers, and otherwise leaves macros and alternatives unresolved. It includes inline methods defined in these files. Headers, host port files, generated output, lambdas as separate entries and runtime dispatch are outside scope. There is no reliable percentage for total engine understanding.
 
 ## Battle rifle delivery extension

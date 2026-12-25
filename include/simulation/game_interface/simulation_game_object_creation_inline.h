@@ -6,14 +6,14 @@
 #include "objects/object_header.h"
 
 __forceinline void c_simulation_object_entity_definition::object_build_creation_data(
-    long object_index, s_simulation_object_creation_data *data)
+    long object_index, s_simulation_object_creation_data *object_creation_data)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0);
-    data->definition_index = object->definition_index;
-    data->scenario_datum_index = object->scenario_datum_index;
-    data->map_variant_index = object->map_variant_index;
-    data->allow_duplicate_scenario_objects = (object->flags_d6 >> 2) & 1;
-    data->child_variant_index = object->marker;
+    object_creation_data->object_definition_index = object->definition_index;
+    object_creation_data->scenario_datum_index = object->scenario_datum_index;
+    object_creation_data->map_variant_index = object->map_variant_index;
+    object_creation_data->object_respawned = (object->simulation_flags >> 2) & 1;
+    object_creation_data->child_variant_index = object->child_variant_index;
 }
 
 #endif

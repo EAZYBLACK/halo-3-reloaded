@@ -28,7 +28,7 @@ struct fpw_manager {
  };
  short counter;
  s_animation_goal_settings current, previous;
- // Same bytes as c_animation_manager::m_transition_translation: first_person_weapons.cpp
+ // Same bytes as c_animation_manager::m_transition_delta: first_person_weapons.cpp
  // calls c_animation_manager methods on this struct, and they read these 12 bytes as that field.
  real_vector3d transition_translation;
  __forceinline void reset_state_channels(){channels[0].reset(); channels[1].reset(); flags&=~0x40;}

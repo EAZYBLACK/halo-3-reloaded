@@ -29,7 +29,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
     info.radius = 2.6f;
     if (slot < 0 || slot >= 4 || !global_game_globals || slot >= global_game_globals->grenades.count())
         return info;
-    const s_grenade_definition *grenade = &((const s_grenade_definition *)global_game_globals->grenades.address)[slot];
+    const s_game_globals_grenade *grenade = &((const s_game_globals_grenade *)global_game_globals->grenades.address)[slot];
     if (grenade->projectile.index == NONE)
         return info;
     const projectile_definition *projectile = (const projectile_definition *)tag_get('proj', grenade->projectile.index);
@@ -38,7 +38,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
     info.valid = true;
     float speed = projectile->initial_velocity;
     if (!(speed > 0.5f && speed < 100.0f))
-        speed = projectile->single_player_velocity;
+        speed = projectile->ai_velocity_scale_normal;
     info.speed = clampf(speed > 0.5f && speed < 100.0f ? speed : 8.2f, 5.5f, 14.0f);
     info.gravity_scale = (projectile->air_gravity_scale > 0.05f && projectile->air_gravity_scale < 5.0f)
         ? projectile->air_gravity_scale : 1.0f;
@@ -55,7 +55,7 @@ static s_bot_grenade_info bot_grenade_info(short slot)
         for (long i = 0; i < count; i++) {
             const s_projectile_material_response_definition *response =
                 (const s_projectile_material_response_definition *)(base + i * 64);
-            if (response->response == 3 || response->potential_response == 3)
+            if (response->default_response == 3 || response->possible_response == 3)
                 info.sticky = true;
         }
     }
@@ -243,5 +243,5 @@ static void bot_aim_assist(long user_index, long player_index, float yaw, float 
     c_aim_assist_flags flags;
     flags.clear();
     real_euler_angles2d angles[2]; // (the stick's pull toward the target, which a bot's hand stands in for)
-    aim_assist_compute_control(user_index, flags, &aiming, zoom, angles, out);
+    player_aim_assist(user_index, flags, &aiming, zoom, angles, out);
 }

@@ -14,19 +14,19 @@ struct s_scenario_acoustics_environment
 {
     s_tag_reference sound_environment;
     float cutoff_distance;
-    float interpolation_speed;
+    float interpolation_time;
 };
 
 struct s_scenario_acoustics_ambience
 {
     s_tag_reference background_sound;
-    s_tag_reference inside_cluster_sound;
+    s_tag_reference active_cluster_sound;
     float cutoff_distance;
     unsigned long scale_flags;
     float interior_scale;
     float portal_scale;
     float exterior_scale;
-    float interpolation_speed;
+    float interpolation_time;
 };
 
 struct s_scenario_acoustics_palette_entry
@@ -80,7 +80,7 @@ public:
     }
     static __forceinline short get_palette_index(const structure_cluster *cluster)
     {
-        return cluster->acoustics;
+        return cluster->acoustics_palette_index;
     }
     static __forceinline short get_sound_cluster_index(const structure_cluster *cluster)
     {
@@ -112,7 +112,7 @@ void game_sound_find_cluster_attributes<c_reverb_helper, 2>(long scenario_index,
     c_static_array<long, 2> *out_portal_indices, c_static_array<long, 2> *out_cluster_indices,
     long *out_count);
 
-bool game_sound_distance_compare(long index_a, long index_b, const void *distances);
+bool game_sound_distance_compare(long inA, long inB, const void *distance_array);
 
 extern float k_game_sound_spatialization_golden_ratio;
 extern float g_game_sound_spatialization_golden_ratio;

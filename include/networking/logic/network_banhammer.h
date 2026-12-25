@@ -8,7 +8,7 @@
 enum e_controller_index;
 enum e_hopper_load_status;
 
-e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index controller_index, bool *unused_status);
+e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index controller_index, bool *refreshing_out);
 
 bool network_banhammer_initialize();
 void network_banhammer_upload_network_statistics();
@@ -17,14 +17,14 @@ void network_banhammer_update_controllers();
 void network_banhammer_update_machine(void);
 
 class c_life_cycle_state_handler;
-extern "C" bool network_banhammer_test_local_player_xuids(const c_life_cycle_state_handler *owner);
+extern "C" bool life_cycle_state_handler_matchmaking_arbitration_ready_to_update_repeated_play(const c_life_cycle_state_handler *owner);
 
-extern "C" void network_banhammer_find_cheaters_in_session(void);
-extern "C" bool network_banhammer_test_map_signature(const unsigned char *signature);
-extern "C" unsigned short network_banhammer_find_cheaters_in_current_session(void);
-extern "C" void network_banhammer_update_user_download(c_online_service_record_manager *download);
-extern "C" void network_banhammer_update_map_manifest();
-extern "C" void network_banhammer_update_banned_sessions(void); // TU2 0x3ea550
+extern "C" void network_banhammer_find_cheaters_in_current_session(void);
+extern "C" bool network_banhammer_check_manifest_for_file_hash(const unsigned char *hash);
+extern "C" unsigned short network_life_cycle_session_get_campaign_insertion_point(void);
+extern "C" void online_service_record_manager_update(c_online_service_record_manager *download);
+extern "C" void network_banhammer_update_map_file_manifest();
+extern "C" void network_banhammer_update_live_ban(void); // TU2 0x3ea550
 
 // Data defined in tu/networkinglibxbox/network_banhammer.cpp that other units use.
 struct s_network_banhammer_globals;

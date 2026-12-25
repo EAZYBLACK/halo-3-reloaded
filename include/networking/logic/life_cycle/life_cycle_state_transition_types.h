@@ -4,10 +4,10 @@
 enum e_life_cycle_state_transition_type
 {
     _life_cycle_state_transition_none,
-    _life_cycle_state_transition_continue,
+    _life_cycle_state_transition_unchanged,
     _life_cycle_state_transition_change
 };
 
-extern "C" { extern const char k_matchmaking_start_entry_data[12]; }
+extern "C" { extern const char k_default_matchmaking_start_data[12]; }
 
 #endif // NETWORKING_LOGIC_LIFE_CYCLE_LIFE_CYCLE_STATE_TRANSITION_TYPES_H

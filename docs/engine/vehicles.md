@@ -74,21 +74,19 @@ Such a turret looks for the best target at every update, except in the first sec
 
 | Name | What it really means |
 | --- | --- |
-| `human_boat` | In one list the human plane. No boat code was found |
 | `alien_scout` | The Ghost, and also the Prowler and the Wraith |
-| `buckling` | The Scarab going down on its knees |
 | `trick` | A loop, a roll or a hop |
 
 ## Left in the source
 
 The code for a walking vehicle (mantis) and a guardian is complete, but no vehicle that uses it was identified here.
 
-## Open questions
+## Oddities of the original game
 
-These look odd but were not tested. None is a confirmed bug.
+These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
-- With a given area, a turret that aims by itself prefers the player who is furthest away. Without one it prefers the nearest.
-- The same turret does not check teams in the code that was read.
+- With a given area, a turret that aims by itself prefers players who are further away. Without one it prefers the nearest.
+- The same turret does not check teams when it picks a target.
 
 ## Evidence limits
 

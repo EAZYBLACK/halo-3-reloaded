@@ -7,7 +7,7 @@
 struct pathfinding_sector
 {
     short flags;
-    short first_hint_index;
+    short hint_data;
     long first_link_index;
 };
 

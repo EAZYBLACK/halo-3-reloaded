@@ -21,7 +21,7 @@ public:
     long m_value;
     s_file_reference file;
     s_online_file_buffered_writer buffered_writer;
-    s_online_files_encrypted_writer encrypted_writer;
+    c_minidump_secure_writer_helper encrypted_writer;
 };
 
 #endif // NETWORKING_ONLINE_MINIDUMP_FILE_OUTPUT_SECURE_H

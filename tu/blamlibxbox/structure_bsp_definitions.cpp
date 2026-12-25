@@ -63,12 +63,12 @@ bool c_bit_vector_iterator::next_index(long *out_index)
     }
 }
 
-// @address 0xe5ad8 structure_bsp_get_actor_clusters
-extern "C" bool structure_bsp_get_actor_clusters(long index, unsigned long *bit_vector, long count)
+// @address 0xe5ad8 ai_get_active_clusters
+extern "C" bool ai_get_active_clusters(long structure_bsp_index, unsigned long *activation_bitvector, long cluster_count)
 {
     bool result = false;
-    memset(bit_vector, 0, ((count + 31) >> 5) * 4);
-    if (tls_actor_globals()->enabled) {
+    memset(activation_bitvector, 0, ((cluster_count + 31) >> 5) * 4);
+    if (tls_actor_globals()->ai_initialized_for_map) {
         result = true;
         actor_iterator iterator;
         iterator.m_iterator.absolute_index = -1;
@@ -77,11 +77,11 @@ extern "C" bool structure_bsp_get_actor_clusters(long index, unsigned long *bit_
         iterator.m_iterator.data = tls_actor_data();
         actor_datum *actor = actor_iterator_next(&iterator);
         while (actor != 0) {
-            if (actor->position.location.cluster_reference.bsp_index != -1 &&
-                actor->position.location.cluster_reference.bsp_index == index &&
-                actor->position.location.cluster_reference.cluster_index < count) {
-                bit_vector[actor->position.location.cluster_reference.cluster_index >> 5] |=
-                    result << (actor->position.location.cluster_reference.cluster_index & 31);
+            if (actor->position.body_location.cluster_reference.bsp_index != -1 &&
+                actor->position.body_location.cluster_reference.bsp_index == structure_bsp_index &&
+                actor->position.body_location.cluster_reference.cluster_index < cluster_count) {
+                activation_bitvector[actor->position.body_location.cluster_reference.cluster_index >> 5] |=
+                    result << (actor->position.body_location.cluster_reference.cluster_index & 31);
             }
             actor = actor_iterator_next(&iterator);
         }
@@ -92,7 +92,7 @@ extern "C" bool structure_bsp_get_actor_clusters(long index, unsigned long *bit_
 static __forceinline structure_bsp *structure_bsp_definitions_get(scenario *scenario, const cache_file_tag_instance *tags, long index)
 {
     return (structure_bsp *)tags[datum_index_to_absolute_index(
-        ((scenario_structure_bsp_reference *)scenario->structure_bsps.address)[index].structure_bsp.index)].definition;
+        ((scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[index].structure_bsp.index)].definition;
 }
 static __forceinline structure_cluster *structure_bsp_definitions_cluster(structure_bsp *bsp, const s_cluster_reference &reference)
 {
@@ -122,9 +122,9 @@ static __forceinline void structure_bsp_definitions_intersect(
     }
 }
 // @address 0xe5418 ?structure_bsp_compute_cluster_active_pvs@@YAXUs_cluster_reference@@PAUs_game_cluster_bit_vectors@@@Z
-void structure_bsp_compute_cluster_active_pvs(s_cluster_reference cluster_reference, s_game_cluster_bit_vectors *pvs)
+void structure_bsp_compute_cluster_active_pvs(s_cluster_reference cluster_reference, s_game_cluster_bit_vectors *destination_pvs)
 {
-    memset(pvs, 0, sizeof(*pvs));
+    memset(destination_pvs, 0, sizeof(*destination_pvs));
     if (cluster_reference.bsp_index != -1) {
         long zone_index = global_zone_set_index;
         long scenario_index = global_scenario_index;
@@ -141,8 +141,8 @@ void structure_bsp_compute_cluster_active_pvs(s_cluster_reference cluster_refere
             scenario *scenario_definition = global_scenario;
             const cache_file_tag_instance *tags = ((const cache_file_tag_instance *)global_tag_instances);
             scenario_zone_set_pvs_get_row(scenario_index, &row, zone_index, cluster_reference, true);
-            scenario_zone_set_pvs_write_row(pvs, &row);
-            s_game_cluster_bit_vectors expanded = *pvs;
+            scenario_zone_set_pvs_write_row(destination_pvs, &row);
+            s_game_cluster_bit_vectors expanded = *destination_pvs;
             union { unsigned long rows[16][16]; long words[256]; } visited;
             memset(&visited, 0, sizeof(visited));
             unsigned long active_mask = g_active_structure_bsp_mask;
@@ -153,7 +153,7 @@ void structure_bsp_compute_cluster_active_pvs(s_cluster_reference cluster_refere
                 for (; bsp_index != -1; bsp_index = structure_bsp_definitions_first_bit(active_mask & ~((1i64 << (bsp_index + 1)) - 1))) {
                     c_bit_vector_iterator iterator;
                     iterator.m_index = 0;
-                    iterator.m_bits = (long *)pvs->bit_vectors[bsp_index].m_storage;
+                    iterator.m_bits = (long *)destination_pvs->bit_vectors[bsp_index].m_storage;
                     iterator.m_word = iterator.m_bits[0];
                     structure_bsp *bsp = structure_bsp_definitions_get(scenario_definition, tags, bsp_index);
                     iterator.m_count = (short)((bsp->clusters.count + 31) >> 5);
@@ -196,21 +196,21 @@ void structure_bsp_compute_cluster_active_pvs(s_cluster_reference cluster_refere
                         }
                     }
                 }
-                if (memcmp(&expanded, pvs, sizeof(expanded)) != 0) {
-                    *pvs = expanded;
+                if (memcmp(&expanded, destination_pvs, sizeof(expanded)) != 0) {
+                    *destination_pvs = expanded;
                     changed = true;
                 }
             } while (changed);
         } else {
-            *pvs = potential;
+            *destination_pvs = potential;
         }
     }
 }
 
 // @address 0x1d15f8 ?structure_bsp_tag_resources_postprocess@@YA_NJPAX@Z
-bool structure_bsp_tag_resources_postprocess(long tag_index, void *resources)
+bool structure_bsp_tag_resources_postprocess(long tag_index, void *resource_memory)
 {
-    return collision_model_instance_list_fixup(tag_index, resources);
+    return structure_bsp_fixup_havok_definitions(tag_index, resource_memory);
 }
 
 // @address 0x765db0 ?scenario_structure_bsp_cache_file_tag_resource_vtable@@3Us_cache_file_tag_resource_vtable@@A

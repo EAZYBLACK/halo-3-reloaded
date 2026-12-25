@@ -28,12 +28,12 @@ extern "C" {
 #include "ai/character_properties_types.h"
 
 // March 82f84cf8. Keep the time-helper dependency in the owning unit.
-__forceinline void c_recent_obstacle::set(long index, float seconds, bool success)
+__forceinline void c_recent_obstacle::set(long index, float delay, bool successful)
 {
     clear();
     object_index = index;
-    ticks = (short)game_seconds_to_ticks_round(seconds);
-    flags.set(_recent_obstacle_successful, success);
+    ticks = (short)game_seconds_to_ticks_round(delay);
+    flags.set(_recent_obstacle_successful, successful);
     flags.set(_recent_obstacle_valid, true);
 }
 
@@ -45,7 +45,7 @@ c_recent_obstacle *actor_find_recent_obstacle(long actor_index, long object_inde
     return c_recent_obstacle::find_recent_obstacle(actor->recent_obstacles, 3, object_index);
 }
 
-void ignored_obstacle_register(long actor_index, long object_index, short unused, bool success)
+void ignored_obstacle_register(long actor_index, long object_index, short type, bool successful)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     short selected_index = -1;
@@ -65,8 +65,8 @@ void ignored_obstacle_register(long actor_index, long object_index, short unused
     }
     if (selected_index != -1) {
         c_recent_obstacle *obstacle = &actor->recent_obstacles[selected_index];
-        float seconds = success ? 3.0f : 5.0f;
-        obstacle->set(object_index, seconds, success);
+        float seconds = successful ? 3.0f : 5.0f;
+        obstacle->set(object_index, seconds, successful);
     }
 }
 
@@ -80,13 +80,13 @@ static inline void actor_moving_objects_action_request_clear(action_request *req
 
 static __forceinline void actor_moving_objects_clear_obstacle(actor_datum *actor)
 {
-    actor->path.obstacle_object_index = -1;
-    actor->path.result_value = 0;
+    actor->path.ignorable_object_index = -1;
+    actor->path.ignorable_object_flags.clear();
 }
 
 
 // @address 0x581f28 ?actor_moving_handle_object_hint@@YA_NJJPBFPATreal_vector3d@@1@Z
-bool actor_moving_handle_object_hint(long actor_index, long object_index, const short *hint_flags, real_vector3d *avoidance_vector, real_vector3d *throttle)
+bool actor_moving_handle_object_hint(long actor_index, long object_index, const short *obstacle_flags, real_vector3d *desired_facing_vector, real_vector3d *desired_throttle)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
@@ -95,20 +95,20 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
     float minimum_alignment = 0.5f;
     short hint_type = -1;
     short type = -1;
-    if (flag_test((unsigned long)*hint_flags, 3L))
+    if (flag_test((unsigned long)*obstacle_flags, 3L))
         type = 3;
-    else if (flag_test((unsigned long)*hint_flags, 5L))
+    else if (flag_test((unsigned long)*obstacle_flags, 5L))
         type = 5;
     switch (type) {
     case 3:
-        if (movement->hoist_flags & 0x3) {
+        if (movement->movement_hint_flags & 0x3) {
             minimum_alignment = 0.95f;
             hint_type = 3;
             can_jump = true;
         }
         break;
     case 5:
-        if (movement->hoist_flags & 0x1800) {
+        if (movement->movement_hint_flags & 0x1800) {
             minimum_alignment = 0.8660254f;
             hint_type = 5;
         }
@@ -141,7 +141,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                 animation = 0x117;
                 break;
             case 5:
-                switch (((long)::ai_hint_get_best_hoist_height(actor->unit_index, point.z - actor->position.body.z))) {
+                switch (((long)::ai_hint_get_best_hoist_height(actor->unit_index, point.z - actor->position.body_position.z))) {
                 case 1:
                     animation = 0x1cd;
                     fallback_animation = 0x1cc;
@@ -162,7 +162,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                 has_animation = true;
             if (has_animation) {
                 real_vector3d direction;
-                vector_from_points3d(&actor->position.body, &point, &direction);
+                vector_from_points3d(&actor->position.body_position, &point, &direction);
                 direction.k = 0.0f;
                 float distance = normalize3d(&direction);
                 if (distance > 0.0f && distance < root_matrix.position.x * -1.3f &&
@@ -176,23 +176,21 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                             case 3: {
                                 special_movement special;
                                 actor_special_movement_new(actor_index, &special);
-                                if (ai_hint_vault_range_valid(&actor->position.body, &point, &special)) {
-                                    request.action = 40;
+                                if (ai_hint_vault_range_valid(&actor->position.body_position, &point, &special)) {
+                                    request.type = _action_vault;
                                     submitted = true;
-                                    request.hint.object_index = object_index;
-                                    request.hint.hint = true;
-                                    request.hint.direction = direction;
-                                    request.hint.point = point;
+                                    request.vault.target.set_object(object_index);
+                                    request.vault.alignment = direction;
+                                    request.vault.point = point;
                                 }
                                 break;
                             }
                             case 5:
-                                request.action = 41;
+                                request.type = _action_hoist;
                                 submitted = true;
-                                request.hint.object_index = object_index;
-                                request.hint.hint = true;
-                                request.hint.direction = direction;
-                                request.hint.point = point;
+                                request.hoist.target.set_object(object_index);
+                                request.hoist.alignment = direction;
+                                request.hoist.point = point;
                                 break;
                             }
                             if (submitted) {
@@ -206,8 +204,8 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                             if (!submitted)
                                 failed = true;
                         } else {
-                            *avoidance_vector = direction;
-                            *throttle = *global_zero_vector3d;
+                            *desired_facing_vector = direction;
+                            *desired_throttle = *global_zero_vector3d;
                             actor->flags &= ~1;
                             actor->flags = (actor->flags & ~0x600) | 0x400;
                         }
@@ -223,7 +221,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
             failed = true;
         }
         if (failed) {
-            *throttle = *global_zero_vector3d;
+            *desired_throttle = *global_zero_vector3d;
             ignored_obstacle_register(actor_index, object_index, hint_type, false);
         }
     }

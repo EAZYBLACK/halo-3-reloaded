@@ -62,22 +62,22 @@ enum e_chud_draw_anchor
 
 struct s_chud_aux_animation_data
 {
-    float zero;
-    float scalar;
-    real_vector4d texture;
+    float flash_value;
+    float alpha_value;
+    real_vector4d texture_animation_value;
 };
 
 typedef char chud_aux_animation_size[(sizeof(s_chud_aux_animation_data) == 0x18) ? 1 : -1];
 
 struct s_chud_bitmap_info
 {
-    long group_index;
+    long bitmap_group_index;
     long bitmap_index;
-    long width;
-    long height;
-    real_rectangle2d bounds;
-    float real_width;
-    float real_height;
+    long bitmap_width;
+    long bitmap_height;
+    real_rectangle2d bitmap_sampled_bounds;
+    float sampled_width;
+    float sampled_height;
 };
 struct s_chud_render_data
 {
@@ -93,40 +93,40 @@ struct s_chud_widget_placement_data
     union { float f0; struct { unsigned short anchor; unsigned short anchor_flags; }; };
     float anchor_x;
     float anchor_y;
-    real_point2d offset;
-    real_vector2d scale;
+    real_point2d origin_offset;
+    real_vector2d widget_scale;
 };
-struct s_widget_geometry_vertex
+struct s_widget_geometry_vertex_simple
 {
     real_point2d position;
     real_point2d texcoord;
 };
-struct s_widget_geometry_character
+struct s_widget_geometry_quad_simple
 {
-    s_widget_geometry_vertex vertices[4];
+    s_widget_geometry_vertex_simple corners[4];
 };
 struct s_widget_geometry
 {
-    real_point3d position;
-    real_vector2d scale;
-    real_point3d offset;
-    real_euler_angles3d rotation;
+    real_point3d widget_origin;
+    real_vector2d widget_scale;
+    real_point3d origin_offset;
+    real_euler_angles3d widget_orientation;
     long texture_handle;
-    long render_type;
+    long texture_address_mode;
     union { struct { float x0, x1, y0, y1; }; real_rectangle2d bounds; };
     real_rectangle2d texture_bounds;
-    long character_count;
-    s_widget_geometry_character characters[96];
+    long quad_count;
+    s_widget_geometry_quad_simple quads[96];
 };
 struct s_chud_widget_render_data
 {
     short shader_type;
     short pad2;
     short external_inputs[2];
-    unsigned long color_outputs[4];
-    float scalar_outputs[4];
-    unsigned short color_inputs[6];
-    unsigned short scalar_inputs[6];
+    unsigned long custom_colors[4];
+    float custom_scalars[4];
+    unsigned short color_outputs[6];
+    unsigned short scalar_outputs[6];
 };
 struct s_anchor_basis
 {
@@ -140,14 +140,14 @@ struct s_anchor_basis
 struct s_chud_runtime_widget_datum
 {
     short identifier;
-    signed char widget_index;
+    signed char runtime_hud_num;
     signed char collection_index;
-    signed char definition_index;
+    signed char widget_index;
     unsigned char flags;
-    short state;
-    short state_time;
-    long next_index;
-    float external_inputs[2];
+    short widget_state;
+    short state_timer_msec;
+    long next_drawn_widget_index;
+    float input_values[2];
 };
 
 
@@ -162,28 +162,28 @@ struct s_chud_cortana_suck_definition
 
 
 class c_curved_hud_test;
-extern "C" void chud_compute_projection_point(c_curved_hud_test *, float, float, real_point2d *);
+extern "C" void curved_hud_test_transform_simple(c_curved_hud_test *, float, float, real_point2d *);
 
 class c_curved_hud_test
 {
-    friend void chud_compute_projection_point(c_curved_hud_test *, float, float, real_point2d *);
+    friend void curved_hud_test_transform_simple(c_curved_hud_test *, float, float, real_point2d *);
 public:
     // Projects the HUD onto the curved surface described by g_chud_draw_globals (curvature, pixel bounds).
     c_curved_hud_test();
-    void inverse_transform(real_point2d *point, float *x, float *y);
+    void inverse_transform(real_point2d *source, float *x, float *y);
     void set_constants(long);
 private:
     // Four 16-byte rows uploaded to vertex shader constants 24..27.
-    real_vector4d m_shader_constants[4];
+    real_vector4d m_basis[4];
     // tan of the half-angles: i = horizontal (angle * aspect), j = vertical.
     real_vector2d m_corner_tangents;
     real_point2d m_origin;
     real_vector2d m_half_size;
-    float m_horizontal_angle;
-    float m_aspect_ratio;
-    float m_distance;
+    float m_source_fov_y;
+    float m_source_aspect;
+    float m_offset_z;
     // Angle spanned by the top edge divided by the HUD width in pixels.
-    float m_radians_per_pixel;
+    float m_z_value_scale;
     real_vector2d m_projection_scale;
 };
 
@@ -191,52 +191,52 @@ private:
 struct s_chud_cortana_effect_basis
 {
     real_point2d position;
-    real_vector2d velocity;
+    real_vector2d vec0;
 };
 
 class c_chud_cortana_effect;
-struct s_chud_persistent_display_state;
-extern "C" void chud_cortana_effect_render(c_chud_cortana_effect *, long);
+struct s_chud_shared_persistent_user_data;
+extern "C" void chud_cortana_effect_begin_frame(c_chud_cortana_effect *, long);
+void cortana_effect_render_cortana_buffer();
 
 class c_chud_cortana_effect
 {
-    friend void chud_cortana_effect_render(c_chud_cortana_effect *, long);
-    friend void chud_persistent_display_state_reset(s_chud_persistent_display_state *);
+    friend void chud_cortana_effect_begin_frame(c_chud_cortana_effect *, long);
+    friend void chud_persistent_display_state_reset(s_chud_shared_persistent_user_data *);
     friend void chud_dispose_from_old_map();
 public:
-    static void begin_frame();
-    void set_constants(float blend, float amount, float fade);
-    void update_noise(float blend);
+    void set_constants(float effect_blend, float suck_virtual_x, float suck_virtual_y);
+    void update_noise(float effect_blend);
     void compute_effect_config(long user_index);
     void render_debug(long user_index);
     void update(long user_index);
 
 private:
-    long object_index;
-    long marker_name;
-    bool active;
-    float radius;
+    long m_suck_object_index;
+    long m_suck_marker_id;
+    bool m_suck_enabled;
+    float m_range_multiplier;
     real_vector4d m_vertex_constant0;
     s_chud_cortana_effect_basis m_vertex_constant1;
     real_vector4d m_vertex_constant3;
     s_chud_cortana_effect_basis m_vertex_constant4;
-    float m_pixel_constant_z;
-    float m_pixel_constant_w;
-    real_point3d m_position;
-    c_chud_point_tracker m_tracker;
+    float m_noise_a_theta;
+    float m_noise_b_theta;
+    real_point3d m_effect_origin;
+    c_chud_point_tracker m_effect_tracker;
     float m_effect_blend;
-    float m_pixel_constant_tail;
-    float m_desired_scale;
-    float m_scale;
+    float m_cortana_distance_t;
+    float m_desired_power;
+    float m_current_power;
     // match: 0x4883b8: reset traverses all four contiguous sound handles.
     union
     {
-        struct { long m_sounds[2]; long m_secondary_sounds[2]; };
+        struct { long m_sounds[2]; long m_sound_handles_far[2]; };
         long m_sound_handles[4];
     };
     union
     {
-        struct { long m_state0; long m_state1; };
+        struct { long m_near_config_flags; long m_far_config_flags; };
         long m_states[2];
     };
     // The blended heading config contains twelve bounds followed by its sound reference.

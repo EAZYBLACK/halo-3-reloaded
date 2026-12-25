@@ -18,7 +18,7 @@ static void director_broadcast(long now, const s_director_member *members)
             const auto &ball = ge->multiplayer_weapons[j];
             if (ball.weapon_index == NONE)
                 continue;
-            int c = ball.carrier_player_index == NONE ? -1 : (int)(ball.carrier_player_index & 0xffff);
+            int c = ball.owner_player_index == NONE ? -1 : (int)(ball.owner_player_index & 0xffff);
             if (ball_mode) {
                 int i = count++;
                 if (d.loose_object[i] != ball.weapon_index) {
@@ -31,12 +31,12 @@ static void director_broadcast(long now, const s_director_member *members)
                 if (c < 0) {
                     // Public loose-ball waypoint. On pickup this freezes in place.
                     real_point3d pos;
-                    if (ball.carrier_unit_index == NONE && obj_tracker_pos(ball, &pos))
+                    if (ball.owner_unit_index == NONE && obj_tracker_pos(ball, &pos))
                         d.loose[i] = {pos, now, _dir_drop};
                 }
             }
             if (c < 0 || c >= 16 || !members[c].live || !g_obj_players[c].public_waypoint ||
-                g_obj_players[c].handle != ball.carrier_player_index || members[c].unit != ball.carrier_unit_index)
+                g_obj_players[c].handle != ball.owner_player_index || members[c].unit != ball.owner_unit_index)
                 continue;
             const auto *u = (const unit_datum *)object_try_and_get_unsafe_and_verify_type(
                 members[c].unit, _object_mask_unit);

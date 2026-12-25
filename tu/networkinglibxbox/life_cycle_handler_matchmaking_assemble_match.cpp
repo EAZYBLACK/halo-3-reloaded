@@ -10,7 +10,7 @@
 #include "cseries/crt_xdk.h"
 #include "networking/logic/network_session_interface.h"
 #include "text/unicode.h"
-#include "game/multiplayer_game_hopper.h"
+#include "game/multiplayer_game_hopper_globals.h"
 #include "networking/logic/network_join.h"
 #include "networking/transport/transport_security.h"
 #include "networking/session/network_session_membership.h"
@@ -39,7 +39,7 @@ struct utf8;
 
 class c_life_cycle_state_handler_matchmaking_assemble_match;
 extern "C" {
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 }
 
 #include "game/hopper_configuration.h"
@@ -54,13 +54,13 @@ extern "C" void port_matchmaking_note_disband(const char *where, int line);
 // @address 0x61fd00 XNetQosGetListenStats
 
 
-// @address 0x3ec088 life_cycle_initialize_qos_request
-extern "C" bool life_cycle_initialize_qos_request(const void *description, s_life_cycle_qos_request *request)
+// @address 0x3ec088 transport_qos_listener_get_stats
+extern "C" bool transport_qos_listener_get_stats(const void *secure_id, s_transport_qos_listener_stats *transport_qos_listener_stats_out)
 {
     bool result = false;
-    memset(request, 0, sizeof(*request));
-    request->size = sizeof(*request);
-    if (XNetQosGetListenStats(description, request) == 0)
+    memset(transport_qos_listener_stats_out, 0, sizeof(*transport_qos_listener_stats_out));
+    transport_qos_listener_stats_out->data_size = sizeof(*transport_qos_listener_stats_out);
+    if (XNetQosGetListenStats(secure_id, transport_qos_listener_stats_out) == 0)
         result = true;
     return result;
 }
@@ -73,27 +73,27 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_assemb
     e_life_cycle_state_transition_type transition = _life_cycle_state_transition_none;
     switch (groupSession->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_matchmaking_gathering:
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_disbanding:
         if (squadSession->is_host()) {
             squadSession->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
         }
-        transition = _life_cycle_state_transition_continue;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_arbitrating:
         manager->request_state_change(_life_cycle_state_matchmaking_arbitration, 0, 0);
         transition = _life_cycle_state_transition_change;
         break;
     }
-    if (transition == _life_cycle_state_transition_continue) {
+    if (transition == _life_cycle_state_transition_unchanged) {
         transition = _life_cycle_state_transition_none;
         switch (squadSession->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
-            transition = _life_cycle_state_transition_continue;
+            transition = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_matchmaking_start:
-            manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_matchmaking_start_entry_data);
+            manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
             transition = _life_cycle_state_transition_change;
             break;
         }
@@ -108,7 +108,7 @@ static __forceinline const long &assemble_match_maximum(const long &a, const lon
 
 // @address 0x3ff180 ?get_gather_party_properties@c_life_cycle_state_handler_matchmaking_assemble_match@@QAA_NPAUs_matchmaking_gather_party_properties@@@Z
 bool c_life_cycle_state_handler_matchmaking_assemble_match::get_gather_party_properties(
-    s_matchmaking_gather_party_properties *properties)
+    s_matchmaking_gather_party_properties *gather_party_properties_out)
 {
     bool result = false;
     c_life_cycle_state_manager *manager = get_manager();
@@ -118,12 +118,12 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::get_gather_party_pro
         network_session_build_matchmaking_composition(group, &composition) ==
             _network_session_matchmaking_composition_build_result_success)
     {
-        long seconds = network_time_since(m_start_time) / 1000;
+        long seconds = network_time_since(m_gather_start_time) / 1000;
         const c_network_session_parameters *parameters = group->get_session_parameters();
         long preference = 0;
         if (parameters->m_parameters.matchmaking_search_preference.get_allowed())
             preference = *parameters->m_parameters.matchmaking_search_preference.get();
-        network_matchmaking_build_gather_party_properties(&composition.session_properties, seconds, preference, properties);
+        network_matchmaking_build_gather_party_properties(&composition.session_properties, seconds, preference, gather_party_properties_out);
         result = true;
     }
     return result;
@@ -143,17 +143,17 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::exit(c_life_cycle_st
     if (g_network_join_data.join_queue_mode != 4) network_join_flush_join_queue();
     g_network_join_data.join_queue_mode = _network_join_queue_closed_while_in_matchmaking;
     if (squad_session->is_host()) {
-        unsigned long start_time = m_start_time;
+        unsigned long start_time = m_gather_start_time;
         c_matchmaking_quality *quality = manager->get_matchmaking_quality();
         quality->m_gather_time = (long)(network_time_get() - start_time) / 1000;
         if (life_cycle_state_handler->m_state != 12) {
             if (life_cycle_state_handler->m_state != 7) quality->m_aborted = 1;
-            if (group_session->is_host() && (m_flags & 0x40)) quality->m_gather_timed_out = 1;
+            if (group_session->is_host() && (m_flags & 0x40)) quality->m_assemble_timed_out = 1;
             quality->m_left_assemble = 1;
             quality->submit_to_webstats();
         }
     }
-    group_session->m_close_session = false;
+    group_session->m_only_use_squad_session_for_election = false;
 }
 
 // @address 0x3ff8b0 ?enter@c_life_cycle_state_handler_matchmaking_assemble_match@@UAAXPAVc_life_cycle_state_handler@@JPAX@Z
@@ -168,30 +168,30 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::enter(c_life_cycle_s
     assemble_group_session = get_manager()->get_group_session();
     c_life_cycle_state_handler::enter(from_handler, 0, 0);
     m_flags = 0;
-    time_override_enabled = g_network_time_globals.enabled;
+    time_override_enabled = network_time_globals.time_locked;
     if (!((time_override_enabled == 0))) {
-        progress_timestamp = (int)g_network_time_globals.time;
+        progress_timestamp = (int)network_time_globals.time_locked_timestamp;
         start_timestamp = progress_timestamp;
     } else {
         start_timestamp = (int)GetTickCount();
-        progress_timestamp = (int)g_network_time_globals.time;
-        time_override_enabled = g_network_time_globals.enabled;
+        progress_timestamp = (int)network_time_globals.time_locked_timestamp;
+        time_override_enabled = network_time_globals.time_locked;
     }
-    m_start_time = start_timestamp;
+    m_gather_start_time = start_timestamp;
     if (!((((unsigned char)time_override_enabled) != 0))) {
         progress_timestamp = (int)GetTickCount();
     }
-    m_progress_update_time = progress_timestamp;
-    m_qos_update_time = 0;
-    m_gather_start_time = 0;
-    memset(&m_advertised_properties, 0, sizeof(m_advertised_properties));
-    memset(&m_address_state, 0, sizeof(m_address_state));
+    m_qos_listener_stats_query_time = progress_timestamp;
+    m_last_qos_listener_data_replies_sent = 0;
+    m_ready_to_start_time = 0;
+    memset(&m_advertised_session_properties, 0, sizeof(m_advertised_session_properties));
+    memset(&m_qos_listener_data, 0, sizeof(m_qos_listener_data));
     cond = assemble_group_session->is_host();
     if (cond) {
         assemble_group_session->get_session_parameters()->clear_parameters_with_mask(
             (((((unsigned __int64)1) << 37) | (((unsigned __int64)1) >> 27)) & 0xffffffffffffffffui64));
     }
-    assemble_group_session->m_close_session = true;
+    assemble_group_session->m_only_use_squad_session_for_election = true;
     current_join_mode = g_network_join_data.join_queue_mode;
     if (current_join_mode != _network_join_process_queued_group_joins &&
         current_join_mode != _network_join_queue_joins_to_group)
@@ -224,7 +224,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::ready_to_lockdown()
 {
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *group = manager->get_group_session();
-    const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals);
+    const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
     s_network_session_matchmaking_composition composition;
     bool result = false;
     network_session_build_matchmaking_composition(group, &composition);
@@ -242,9 +242,9 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::ready_to_lockdown()
         long start_early_seconds = hopper->get_gather_start_game_early_seconds();
         long give_up_seconds = hopper->get_gather_give_up_seconds();
         long start_early_countdown = assemble_match_maximum(0, start_early_seconds -
-            network_time_since(m_gather_start_time) / 1000);
+            network_time_since(m_ready_to_start_time) / 1000);
         long give_up_countdown = assemble_match_maximum(0, give_up_seconds -
-            network_time_since(m_start_time) / 1000);
+            network_time_since(m_gather_start_time) / 1000);
         if (start_early_countdown == 0 || give_up_countdown == 0)
             return true;
     }
@@ -271,31 +271,31 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update_progress()
 {
     c_network_session *group = get_manager()->get_group_session();
     c_network_session_parameters *parameters = group->get_session_parameters();
-    const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals);
+    const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
     s_replicated_life_cycle_matchmaking_progress progress;
     memset(&progress, 0, sizeof(progress));
     unsigned long contacted = 0;
-    if (parameters->m_parameters.matchmaking_progress.get_allowed() && parameters->m_parameters.matchmaking_progress.get()->type == 2)
-        contacted = parameters->m_parameters.matchmaking_progress.get()->assembling_match.qos_listener_data_replies_sent;
-    progress.type = 2;
-    if (network_time_since(m_progress_update_time) / 1000 >= 1)
+    if (parameters->m_parameters.matchmaking_progress.get_allowed() && parameters->m_parameters.matchmaking_progress.get()->progress_type == 2)
+        contacted = parameters->m_parameters.matchmaking_progress.get()->assembling.qos_listener_data_replies_sent;
+    progress.progress_type = 2;
+    if (network_time_since(m_qos_listener_stats_query_time) / 1000 >= 1)
     {
         s_transport_session_description description;
-        s_life_cycle_qos_request stats;
+        s_transport_qos_listener_stats stats;
         int managed_session_index = group->managed_session_index();
         if (::managed_session_get_security_information(
                 managed_session_index, false, &description, 0) &&
-            life_cycle_initialize_qos_request(&description, &stats))
+            transport_qos_listener_get_stats(&description, &stats))
         {
-            contacted = (stats.words[3] - m_qos_update_time + contacted) % 255;
-            m_qos_update_time = stats.words[3];
+            contacted = (stats.words[3] - m_last_qos_listener_data_replies_sent + contacted) % 255;
+            m_last_qos_listener_data_replies_sent = stats.words[3];
         }
-        m_progress_update_time = network_time_get();
+        m_qos_listener_stats_query_time = network_time_get();
     }
-    progress.assembling_match.qos_listener_data_replies_sent = contacted;
-    progress.assembling_match.give_up_timer_seconds = assemble_match_maximum(0, hopper->get_gather_give_up_seconds() -
-        network_time_since(m_start_time) / 1000);
-    progress.assembling_match.give_up_timer_maximum_seconds = hopper->get_gather_give_up_seconds();
+    progress.assembling.qos_listener_data_replies_sent = contacted;
+    progress.assembling.give_up_timer_seconds = assemble_match_maximum(0, hopper->get_gather_give_up_seconds() -
+        network_time_since(m_gather_start_time) / 1000);
+    progress.assembling.give_up_timer_maximum_seconds = hopper->get_gather_give_up_seconds();
     parameters->m_parameters.matchmaking_progress.set(&progress);
 }
 
@@ -323,7 +323,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::pick_games()
     unsigned long game_mask = ~0UL;
     long player_count = membership->get_player_count();
     for (long peer = membership->get_first_peer(); peer != -1; peer = membership->get_next_peer(peer))
-        game_mask &= membership->get_peer(peer)->properties.map_content_mask;
+        game_mask &= membership->get_peer(peer)->properties.available_multiplayer_map_mask;
     s_game_hopper_picked_game_collection picked_games;
     bool picked = multiplayer_game_hoppers_pick_random_game_collection(player_count, game_mask, &picked_games);
     if (picked)
@@ -357,12 +357,12 @@ static unsigned long assemble_match_peers_without_a_shared_map(c_network_session
     unsigned long evict_mask = 0;
     if (host_peer == -1)
         return 0;
-    shared &= (unsigned long)membership->get_peer(host_peer)->properties.map_content_mask;
+    shared &= (unsigned long)membership->get_peer(host_peer)->properties.available_multiplayer_map_mask;
     if (shared == 0)
         return 0;
     for (long peer = membership->get_first_peer(); peer != -1; peer = membership->get_next_peer(peer))
     {
-        unsigned long theirs = (unsigned long)membership->get_peer(peer)->properties.map_content_mask;
+        unsigned long theirs = (unsigned long)membership->get_peer(peer)->properties.available_multiplayer_map_mask;
         // (a built-in bot is played by the host, with the host's maps, and has no party that could leave)
         if (peer == host_peer || port_is_virtual_bot_address(&membership->get_peer(peer)->secure_address))
             continue;
@@ -398,8 +398,8 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
             // are separate updates. Don't reject a party between those updates.
             s_network_session_matchmaking_composition composition;
             long status = network_session_build_matchmaking_composition(group, &composition);
-            long assembling_ms = network_time_since(m_start_time);
-            if (status == _network_session_matchmaking_composition_build_result_player_not_ready &&
+            long assembling_ms = network_time_since(m_gather_start_time);
+            if (status == _network_session_matchmaking_composition_build_result_session_not_ready_no_stats &&
                 assembling_ms < 5000)
                 return;
             char text[192];
@@ -412,7 +412,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
         }
         else
         {
-            life_cycle_update_session_qos_address((c_life_cycle_state_handler *)this, &m_address_state);
+            life_cycle_state_handler_update_group_qos_listener_data((c_life_cycle_state_handler *)this, &m_qos_listener_data);
             update_progress();
             if (m_flag_bits.test(5))
             {
@@ -431,20 +431,20 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
             {
 #if !defined(_XBOX) || defined(__clang__)
                 long elapsed = port_config_bot_backfill() == 1 ?
-                    (long)port_matchmaking_search_elapsed_ms() : network_time_since(m_start_time);
+                    (long)port_matchmaking_search_elapsed_ms() : network_time_since(m_gather_start_time);
                 port_bots_matchmaking_assemble_update(group, elapsed);
 #endif
                 s_matchmaking_gather_party_properties properties;
                 if (get_gather_party_properties(&properties) &&
-                    memcmp(&properties.session_properties, &m_advertised_properties, sizeof(m_advertised_properties)))
+                    memcmp(&properties.session_properties, &m_advertised_session_properties, sizeof(m_advertised_session_properties)))
                 {
-                    memcpy(&m_advertised_properties, &properties.session_properties, sizeof(m_advertised_properties));
-                    c_life_cycle_state_handler::update_advertised_session(&m_advertised_properties);
+                    memcpy(&m_advertised_session_properties, &properties.session_properties, sizeof(m_advertised_session_properties));
+                    c_life_cycle_state_handler::update_advertised_session(&m_advertised_session_properties);
                 }
                 if (!(m_flag_bits.test(1)) && (m_flag_bits.test(0)))
                 {
                     group->get_session_membership_for_update()->set_slot_counts(0,
-                        (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals)->get_maximum_player_count(), false);
+                        multiplayer_game_hoppers_get_current_hopper_configuration()->get_maximum_player_count(), false);
                     m_flag_bits.set(1, true);
                 }
                 if (!(m_flag_bits.test(2)))
@@ -453,7 +453,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                         assemble_match_set_join_mode(3);
                     else
                     {
-                        m_gather_start_time = network_time_get();
+                        m_ready_to_start_time = network_time_get();
                         m_flag_bits.set(2, true);
                     }
                 }
@@ -549,7 +549,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::ready_to_start()
     c_network_session *group = get_manager()->get_group_session();
     if (group->m_session_membership.all_peers_established())
     {
-        const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals);
+        const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
         s_network_session_matchmaking_composition composition;
         network_session_build_matchmaking_composition(group, &composition);
         long player_count = composition.session_properties.player_count;
@@ -576,7 +576,7 @@ unsigned long c_life_cycle_state_handler_matchmaking_assemble_match::get_peer_ma
     if (network_session_build_matchmaking_composition(group, &composition) ==
         _network_session_matchmaking_composition_build_result_success)
     {
-        const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals);
+        const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
         if (hopper->is_team_based() && composition.session_properties.player_count > hopper->get_minimum_player_count() &&
             !this->pick_teams_for_group_internal(false, 0))
         {
@@ -638,12 +638,12 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
         group_parameters->m_parameters.matchmaking_hopper_list.get_allowed() &&
         group_parameters->m_parameters.matchmaking_hopper.get_allowed()) {
         const s_replicated_life_cycle_matchmaking_progress *progress = group_parameters->m_parameters.matchmaking_progress.get();
-        if (progress->type == 2) {
+        if (progress->progress_type == 2) {
             const e_matchmaking_search_preference *search_preference = squad_parameters->m_parameters.matchmaking_search_preference.get();
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
                 squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
             progress_out->type = 2;
-            progress_out->assemble = progress->assembling_match;
+            progress_out->assemble = progress->assembling;
             progress_out->replicated_search_criteria = *search_criteria;
             progress_out->search_preference = *search_preference;
             const c_network_session_membership *group_membership = group_session->get_session_membership();
@@ -652,22 +652,22 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
             const s_network_session_matchmaking_hopper *hopper =
                 group_parameters->m_parameters.matchmaking_hopper.get();
             for (long hopper_index = 0; hopper_index < hopper_list->hopper_count; hopper_index++) {
-                if (hopper_list->hoppers[hopper_index].identifier == hopper->hopper_identifier) {
+                if (hopper_list->hoppers[hopper_index].hopper_identifier == hopper->hopper_identifier) {
                     ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)hopper_list->hoppers[hopper_index].name,
                         (wchar_t *)(progress_out->hopper_name), 32, (long *)(0));
                     break;
                 }
             }
-            progress_out->minimum_players = hopper->is_ranked;
-            progress_out->maximum_players = hopper->team_game;
+            progress_out->hopper_is_ranked_value = hopper->is_ranked;
+            progress_out->hopper_is_team_value = hopper->team_game;
             progress_out->squad_player_count = squad_session->get_session_membership()->get_player_count();
             long established_count = 0;
             for (long player_index = group_membership->get_first_player(); player_index != -1;
                  player_index = group_membership->get_next_player(player_index)) {
-                if (group_membership->m_current_membership.peers[group_membership->m_current_membership.players[player_index].peer_index].connection_state == 8)
+                if (group_membership->m_shared_network_membership.peers[group_membership->m_shared_network_membership.players[player_index].peer_index].peer_connection_state == 8)
                     established_count++;
             }
-            progress_out->group_player_count = established_count;
+            progress_out->current_group_player_count = established_count;
         }
     }
 }
@@ -687,12 +687,12 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::continue_assembling(
 {
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *group = manager->get_group_session();
-    bool result = (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals) != 0;
+    bool result = multiplayer_game_hoppers_get_current_hopper_configuration() != 0;
     if (result && group->get_session_membership()->all_peers_established() &&
         !c_life_cycle_state_handler::session_has_minimum_player_count_to_start_game_in_hopper(group))
     {
-        result = group->get_session_membership()->m_current_membership.peer_count >
-            manager->get_active_squad_session()->get_session_membership()->m_current_membership.peer_count;
+        result = group->get_session_membership()->m_shared_network_membership.peer_count >
+            manager->get_active_squad_session()->get_session_membership()->m_shared_network_membership.peer_count;
 #if !defined(_XBOX) || defined(__clang__)
         // A party can be alone again if another group leaves during assembly.
         if (!result && port_bots_matchmaking_fill_pending(group))
@@ -706,8 +706,8 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::continue_assembling(
     if (result && !m_flag_bits.test(2) &&
         !m_flag_bits.test(5))
     {
-        const c_hopper_configuration *hopper = (*(c_hopper_configuration * *)&g_multiplayer_game_hopper_globals);
-        if (network_time_since(m_start_time) / 1000 > hopper->get_gather_give_up_seconds()) {
+        const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
+        if (network_time_since(m_gather_start_time) / 1000 > hopper->get_gather_give_up_seconds()) {
 #if !defined(_XBOX) || defined(__clang__)
             // Some playlists give up before the human-only window ends. Don't
             // evict a party for team imbalance while its opponents can still join.

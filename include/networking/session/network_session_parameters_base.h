@@ -82,8 +82,8 @@ enum e_parameter_update_priority
 enum e_parameter_change_request_access
 {
     _parameter_change_request_access_default,
-    _parameter_change_request_access_peer,
     _parameter_change_request_access_leader,
+    _parameter_change_request_access_peer,
 };
 
 struct s_network_session_parameter_update
@@ -93,32 +93,32 @@ struct s_network_session_parameter_update
 
 class c_network_session_parameter_saved_film_game_options;
 // Existing C bridge used by the session interface.
-extern "C" bool network_session_game_options_set(
+extern "C" bool network_session_parameter_saved_film_game_options_request_change(
     c_network_session_parameter_saved_film_game_options *parameter,
-    long length_in_ticks, long start_ticks, const void *options);
+    long length_in_ticks, long start_tick, const void *options);
 
 template<typename t_type> class c_generic_network_session_parameter;
 struct s_network_session_parameter_matchmaking_messaging;
 // Sets the matchmaking message (network_session_parameters_session.cpp).
-extern "C" bool network_session_request_parameter_set_value(
+extern "C" bool network_session_parameter_matchmaking_messaging_set(
     c_generic_network_session_parameter<s_network_session_parameter_matchmaking_messaging> *parameter, long message_type);
 
 class c_network_session_parameter_base
 {
-    friend bool network_session_game_options_set(
+    friend bool network_session_parameter_saved_film_game_options_request_change(
         c_network_session_parameter_saved_film_game_options *parameter,
         long length_in_ticks, long start_ticks, const void *options);
-    friend bool network_session_request_parameter_set_value(
+    friend bool network_session_parameter_matchmaking_messaging_set(
         c_generic_network_session_parameter<s_network_session_parameter_matchmaking_messaging> *parameter, long message_type);
     friend struct c_network_session_parameters;
 public:
-    void initialize(e_network_session_parameter_type type, const char *name, e_parameter_update_priority update_priority,
+    void initialize(e_network_session_parameter_type parameter_type, const char *parameter_type_description, e_parameter_update_priority update_priority,
         e_parameter_change_request_access change_request_access, c_network_session *session);
     void clear();
     void reset_peer_state(long peer_index);
     __forceinline void transition_state_to_become_host()
     {
-        m_peers_updated.set_all(false);
+        m_transmitted_peer_updates.set_all(false);
         m_flags &= 1;
         notify_transition_state_to_become_host();
     }
@@ -139,7 +139,7 @@ public:
 
     bool desires_change_request() const { return ((m_flags >> 1) & 1) != 0; }
     long get_change_request_size() const;
-    void build_change_request(long peer_index, void *change_request, long change_request_size) const;
+    void build_change_request(long peer_index, void *payload, long payload_size) const;
     bool handle_change_request(const void *change_request, long change_request_size);
     void notify_change_request_sent();
 
@@ -150,7 +150,7 @@ protected:
     void set_update_required()
     {
         m_flags |= 1;
-        m_peers_updated.set_all(false);
+        m_transmitted_peer_updates.set_all(false);
         notify_set_update_required();
     }
     void set_desires_change_request()
@@ -180,12 +180,12 @@ protected:
     virtual void notify_clear() = 0;
     virtual void notify_transition_state_to_become_host() = 0;
 
-    long m_type;                                    // e_network_session_parameter_type
-    const char *m_name;
+    long m_parameter_type;                                    // e_network_session_parameter_type
+    const char *m_parameter_type_description;
     c_network_session *m_session;
     long m_update_priority;                         // e_parameter_update_priority
     long m_change_request_access;                   // e_parameter_change_request_access
-    c_static_array<bool, 16> m_peers_updated;       // one per peer: this peer has the current value
+    c_static_array<bool, 16> m_transmitted_peer_updates;       // one per peer: this peer has the current value
     unsigned long m_flags;                          // bit 0 allowed (has a value), bit 1 desires a change request
 };
 typedef char network_session_parameter_base_size_check[(sizeof(void *) != 4 || ((sizeof(c_network_session_parameter_base) == 0x2c) )) ? 1 : -1];

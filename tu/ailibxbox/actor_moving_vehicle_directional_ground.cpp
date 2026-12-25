@@ -26,25 +26,25 @@
 
 struct character_vehicle_properties;
 
-void rate_turn(long a, long b, character_vehicle_properties *properties, turn_info *turn, float f1,
-  real_point2d *point, real_vector2d *vector, float speed, real_vector2d *facing)
+void rate_turn(long actor_index, long unit_index, character_vehicle_properties *vehicle_properties, turn_info *turn, float f1,
+  real_point2d *center, real_vector2d *forward, float forward_speed, real_vector2d *desired_alignment)
 {
   bool backwards = turn->angle < 0.0f;
-  bool moving = speed > 0.0f;
+  bool moving = forward_speed > 0.0f;
   float rating = 10.0f;
-  if ((backwards || turn->reverse) && moving)
+  if ((backwards || turn->rev) && moving)
   {
-    float scaled_speed = speed * (1.0f / 15.0f);
+    float scaled_speed = forward_speed * (1.0f / 15.0f);
     rating = rating / (1.0f + 0.5f * scaled_speed);
   }
-  if (backwards ^ turn->reverse)
+  if (backwards ^ turn->rev)
     rating = rating / (1.0f + f1 * 0.1f);
-  if (turn->reverse)
+  if (turn->rev)
     rating *= 0.8f;
   rating = rating / (1.0f + (float)fabs(turn->angle) * 0.1f);
-  if (facing)
+  if (desired_alignment)
   {
-    rating *= 3.0f + dot_product2d(&turn->direction, facing);
+    rating *= 3.0f + dot_product2d(&turn->expected_facing, desired_alignment);
     rating *= 0.25f;
   }
   turn->rating = rating;
@@ -67,49 +67,49 @@ static __forceinline float directional_ground_arccosine(float cosine)
     return (float)acos((double)PIN(cosine, -1.0f, 1.0f));
 }
 // @address 0x584e18 ?generate_turns@@YAFJJPAUcharacter_vehicle_properties@@PATreal_point3d@@PATreal_vector2d@@22MPBTreal_vector3d@@PAUturn_info@@F@Z
-short generate_turns(long actor_index, long object_index, character_vehicle_properties *properties,
-    real_point3d *position, real_vector2d *forward, real_vector2d *right, real_vector2d *facing,
-    float radius, const real_vector3d *displacement, turn_info *turns, short maximum_turn_count)
+short generate_turns(long actor_index, long unit_index, character_vehicle_properties *vehicle_properties,
+    real_point3d *position, real_vector2d *facing, real_vector2d *left_vector, real_vector2d *desired_alignment,
+    float turning_radius, const real_vector3d *desired_movement_vector, turn_info *turns, short max_turn_count)
 {
-    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 8195);
+    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, 8195);
     short turn_count = 0;
     real_point2d target;
-    point_from_line2d(&position->xy, &displacement->xy, 1.0f, &target);
-    real_vector2d movement_direction = { displacement->i, displacement->j };
+    point_from_line2d(&position->xy, &desired_movement_vector->xy, 1.0f, &target);
+    real_vector2d movement_direction = { desired_movement_vector->i, desired_movement_vector->j };
     directional_ground_normalize(&movement_direction);
-    BLAM_ASSUME(maximum_turn_count >= 8);
+    BLAM_ASSUME(max_turn_count >= 8);
     real_point2d centers[2];
-    point_from_line2d(&position->xy, right, -radius, &centers[0]);
-    point_from_line2d(&position->xy, right, radius, &centers[1]);
-    bool moving_forward = dot_product2d(forward, &movement_direction) >= 0.0f;
-    float speed = dot_product2d(&object->linear_velocity.xy, forward);
+    point_from_line2d(&position->xy, left_vector, -turning_radius, &centers[0]);
+    point_from_line2d(&position->xy, left_vector, turning_radius, &centers[1]);
+    bool moving_forward = dot_product2d(facing, &movement_direction) >= 0.0f;
+    float speed = dot_product2d(&object->translational_velocity.xy, facing);
     for (short side = 0; side < 2; ++side) {
         float distance = distance2d(&centers[side], &target);
         bool left = side == 1;
-        if (distance < properties->minimum_turn_distance) {
+        if (distance < vehicle_properties->ai_inner_turning_radius) {
             turns[turn_count].angle = 1.5707963705062866f;
             if (!left)
-                rotate_vector2d(forward, (float)sin(-1.5707963705062866f),
-                    (float)cos(1.5707963705062866f), &turns[turn_count].direction);
+                rotate_vector2d(facing, (float)sin(-1.5707963705062866f),
+                    (float)cos(1.5707963705062866f), &turns[turn_count].expected_facing);
             else
-                rotate_vector2d(forward, (float)sin(1.5707963705062866f),
-                    (float)cos(1.5707963705062866f), &turns[turn_count].direction);
+                rotate_vector2d(facing, (float)sin(1.5707963705062866f),
+                    (float)cos(1.5707963705062866f), &turns[turn_count].expected_facing);
             turns[turn_count].left = left;
-            turns[turn_count].reverse = false;
+            turns[turn_count].rev = false;
             turns[turn_count].rating = 1.0f;
-            turns[turn_count].index = turn_count;
+            turns[turn_count].turn_index = turn_count;
             ++turn_count;
             turns[turn_count].angle = -1.5707963705062866f;
             if (!left)
-                rotate_vector2d(forward, (float)sin(1.5707963705062866f),
-                    (float)cos(-1.5707963705062866f), &turns[turn_count].direction);
+                rotate_vector2d(facing, (float)sin(1.5707963705062866f),
+                    (float)cos(-1.5707963705062866f), &turns[turn_count].expected_facing);
             else
-                rotate_vector2d(forward, (float)sin(-1.5707963705062866f),
-                    (float)cos(-1.5707963705062866f), &turns[turn_count].direction);
+                rotate_vector2d(facing, (float)sin(-1.5707963705062866f),
+                    (float)cos(-1.5707963705062866f), &turns[turn_count].expected_facing);
             turns[turn_count].left = left;
-            turns[turn_count].reverse = false;
+            turns[turn_count].rev = false;
             turns[turn_count].rating = 1.0f;
-            turns[turn_count].index = turn_count;
+            turns[turn_count].turn_index = turn_count;
             ++turn_count;
         } else {
             short tangent_count = 2;
@@ -117,13 +117,13 @@ short generate_turns(long actor_index, long object_index, character_vehicle_prop
             vector_from_points2d(&centers[side], &target, &toward_target);
             directional_ground_normalize(&toward_target);
             float tangent_offset;
-            if (radius >= distance) {
+            if (turning_radius >= distance) {
                 tangent_count = 1;
                 tangent_offset = 0.0f;
             } else {
-                tangent_offset = directional_ground_arccosine(radius / distance);
+                tangent_offset = directional_ground_arccosine(turning_radius / distance);
             }
-            float target_cosine = dot_product2d(right, &toward_target);
+            float target_cosine = dot_product2d(left_vector, &toward_target);
             target_cosine = PIN(target_cosine, -1.0f, 1.0f);
             float angle = directional_ground_arccosine(target_cosine);
             if (left) {
@@ -148,21 +148,21 @@ short generate_turns(long actor_index, long object_index, character_vehicle_prop
                 float complement = tangent_angle[tangent] - 6.2831854820251465f;
                 float rotation_angle = left ? complement : -complement;
                 real_vector2d direction;
-                rotate_vector2d(forward, (float)sin(rotation_angle), (float)cos(rotation_angle), &direction);
+                rotate_vector2d(facing, (float)sin(rotation_angle), (float)cos(rotation_angle), &direction);
                 bool points_forward = dot_product2d(&direction, &movement_direction) > 0.0f;
                 turns[turn_count].angle = tangent_angle[tangent];
                 turns[turn_count].left = left;
-                turns[turn_count].reverse = !points_forward;
-                turns[turn_count].direction = direction;
-                turns[turn_count].index = turn_count;
-                rate_turn(actor_index, object_index, properties, &turns[turn_count], distance, &centers[side], forward, speed, facing);
+                turns[turn_count].rev = !points_forward;
+                turns[turn_count].expected_facing = direction;
+                turns[turn_count].turn_index = turn_count;
+                rate_turn(actor_index, unit_index, vehicle_properties, &turns[turn_count], distance, &centers[side], facing, speed, desired_alignment);
                 ++turn_count;
                 turns[turn_count].angle = complement;
                 turns[turn_count].left = left;
-                turns[turn_count].reverse = points_forward;
-                turns[turn_count].direction = direction;
-                turns[turn_count].index = turn_count;
-                rate_turn(actor_index, object_index, properties, &turns[turn_count], distance, &centers[side], forward, speed, facing);
+                turns[turn_count].rev = points_forward;
+                turns[turn_count].expected_facing = direction;
+                turns[turn_count].turn_index = turn_count;
+                rate_turn(actor_index, unit_index, vehicle_properties, &turns[turn_count], distance, &centers[side], facing, speed, desired_alignment);
                 ++turn_count;
             }
         }
@@ -172,7 +172,7 @@ short generate_turns(long actor_index, long object_index, character_vehicle_prop
 
 static __forceinline bool directional_ground_sector_valid(c_sector_ref sector)
 {
-    return sector.structure_bsp_index != -1 || sector.sector_index != 0xffff;
+    return sector.m_bsp_index != -1 || sector.sector_index != 0xffff;
 }
 static __forceinline float directional_ground_dot_product3d(const real_vector3d *a, const real_vector3d *b)
 {
@@ -188,8 +188,8 @@ static const float directional_ground_minimum_rating_scale = 0.33f;
 static const float directional_ground_short_side_fraction = 0.8f;
 
 // @address 0x5853c0 ?test_turn@@YA_NJPAUturn_info@@PAUunit_datum@@PAUcharacter_vehicle_properties@@PATreal_point3d@@PATreal_vector3d@@4MPAUobstacles@@@Z
-bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_vehicle_properties *properties,
-    real_point3d *position, real_vector3d *forward, real_vector3d *right, float radius, obstacles *obstacles)
+bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_vehicle_properties *vehicle_properties,
+    real_point3d *position, real_vector3d *facing, real_vector3d *left_vector, float turning_radius, obstacles *obstacles)
 {
     bool result = true;
     // match: 0x5853c0: the raw TLS slot, not tls_actor_data(); the inline getter swaps r10/r11 here (probe 2026-11-14)
@@ -199,43 +199,43 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
     bool right_blocked = false;
     bool blocked = false;
     bool facing_destination = false;
-    if (!actor->blind_panic_control_active) {
+    if (!actor->override_movement_direction) {
         real_point2d center;
         if (turn->left)
-            point_from_line2d(&position->xy, &right->xy, radius, &center);
+            point_from_line2d(&position->xy, &left_vector->xy, turning_radius, &center);
         else
         {
-            float negative_radius = -radius;
-            point_from_line2d(&position->xy, &right->xy, negative_radius, &center);
+            float negative_radius = -turning_radius;
+            point_from_line2d(&position->xy, &left_vector->xy, negative_radius, &center);
         }
-        float pathfinding_radius = properties->pathfinding_radius;
+        float pathfinding_radius = vehicle_properties->ai_pathfinding_radius;
         actor_find_pathfinding_location(actor_index);
-        const real_point3d *point = &actor->pathfinding_point.point;
+        const real_point3d *point = &actor->pathfinding_point.m_point;
         real_vector3d local_right_vector;
-        ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.location[0], right, &local_right_vector);
+        ai_reference_frame_inverse_transform_vector(actor->pathfinding_point.location[0], left_vector, &local_right_vector);
         const real_vector3d *local_right = &local_right_vector;
         BLAM_ASSUME_VALID_REAL(local_right_vector.j);
         real_point2d local_center;
         if (turn->left)
-            point_from_line2d(&point->xy, &local_right->xy, radius, &local_center);
+            point_from_line2d(&point->xy, &local_right->xy, turning_radius, &local_center);
         else
-            point_from_line2d(&point->xy, &local_right->xy, -radius, &local_center);
+            point_from_line2d(&point->xy, &local_right->xy, -turning_radius, &local_center);
         real_vector3d local_left;
         scale_vector3d(local_right, -1.0f, &local_left);
         float destination_distance_squared;
         real_vector3d destination_direction;
-        if (actor_moving_try_and_get_path_direction(actor_index, &destination_distance_squared, &destination_direction))
-            facing_destination = destination_distance_squared < properties->deceleration_distance * properties->deceleration_distance;
-        c_sector_ref sector = actor->pathfinding_sector;
+        if (actor_path_find_jump(actor_index, &destination_distance_squared, &destination_direction))
+            facing_destination = destination_distance_squared < vehicle_properties->ai_decel_distance * vehicle_properties->ai_decel_distance;
+        c_sector_ref sector = actor->sector_ref;
         path_collision_result right_result;
         path_collision_result left_result;
         c_sector_ref right_sector;
         c_sector_ref left_sector;
         if (directional_ground_sector_valid(sector)) {
             pathfinding_test_vector(point, sector, g_sector_none, local_right, pathfinding_radius * directional_ground_side_test_fraction, NULL, &right_result);
-            right_sector = right_result.sector;
+            right_sector = right_result.sector_ref;
             pathfinding_test_vector(point, sector, g_sector_none, &local_left, pathfinding_radius * directional_ground_side_test_fraction, NULL, &left_result);
-            left_sector = left_result.sector;
+            left_sector = left_result.sector_ref;
         } else {
             return true;
         }
@@ -246,17 +246,17 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
         float right_distance;
         float left_distance;
         if (turn->left) {
-            right_distance = radius - right_result.t;
-            left_distance = radius + left_result.t;
+            right_distance = turning_radius - right_result.t;
+            left_distance = turning_radius + left_result.t;
             scale_vector2d(&local_right->xy, -right_distance, &right_offset);
             scale_vector2d(&local_right->xy, -left_distance, &left_offset);
-            scale_vector2d(&local_right->xy, -radius, &center_offset);
+            scale_vector2d(&local_right->xy, -turning_radius, &center_offset);
         } else {
-            right_distance = radius + right_result.t;
-            left_distance = radius - left_result.t;
+            right_distance = turning_radius + right_result.t;
+            left_distance = turning_radius - left_result.t;
             scale_vector2d(&local_right->xy, right_distance, &right_offset);
             scale_vector2d(&local_right->xy, left_distance, &left_offset);
-            scale_vector2d(&local_right->xy, radius, &center_offset);
+            scale_vector2d(&local_right->xy, turning_radius, &center_offset);
         }
         real_point3d center_point = *point;
         real_point3d right_point;
@@ -311,7 +311,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
                 right_blocked = pathfinding_test_vector(&right_point, right_sector, g_sector_none, &direction, right_length, NULL, &right_result);
                 if (!right_blocked) {
                     pathfinding_test_vector(&right_point, right_sector, g_sector_none, &direction, right_length - pathfinding_radius, NULL, &right_result);
-                    right_sector = right_result.sector;
+                    right_sector = right_result.sector_ref;
                 } else {
                     turn->rating *= (1.0f - directional_ground_minimum_rating_scale) * (float)(step - 1) / (float)step_count +
                         directional_ground_minimum_rating_scale;
@@ -324,14 +324,14 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
             center_blocked = pathfinding_test_vector(&center_point, sector, g_sector_none, &direction, center_length, NULL, &center_result);
             if (!center_blocked) {
                 pathfinding_test_vector(&center_point, sector, g_sector_none, &direction, center_length - pathfinding_radius, NULL, &center_result);
-                sector = center_result.sector;
+                sector = center_result.sector_ref;
             }
             if (!left_blocked) {
                 float left_length = distance3d(&new_left.point, &left_point) + pathfinding_radius;
                 left_blocked = pathfinding_test_vector(&left_point, left_sector, g_sector_none, &direction, left_length, NULL, &left_result);
                 if (!left_blocked) {
                     pathfinding_test_vector(&left_point, left_sector, g_sector_none, &direction, left_length - pathfinding_radius, NULL, &left_result);
-                    left_sector = left_result.sector;
+                    left_sector = left_result.sector_ref;
                 } else {
                     turn->rating *= (1.0f - directional_ground_minimum_rating_scale) * (float)(step - 1) / (float)step_count +
                         directional_ground_minimum_rating_scale;
@@ -362,19 +362,19 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
                     unit_datum *obstacle_unit = (unit_datum *)object;
                     if (obstacle_unit->unit.actor_index != NONE) {
                         actor_datum *obstacle_actor = datum_get<actor_datum>(tls_actor_data(), obstacle_unit->unit.actor_index);
-                        if (game_team_is_enemy((e_game_team)actor->team, (e_game_team)obstacle_actor->team))
+                        if (game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)obstacle_actor->team_index))
                             continue;
                     }
                 }
                 float distance = distance2d(&disc->center, &center);
-                float maximum_distance = disc->radius + radius + pathfinding_radius;
-                float minimum_distance = radius - pathfinding_radius - disc->radius;
+                float maximum_distance = disc->radius + turning_radius + pathfinding_radius;
+                float minimum_distance = turning_radius - pathfinding_radius - disc->radius;
                 if (distance < maximum_distance && distance > minimum_distance) {
                     real_vector2d obstacle_direction;
                     vector_from_points2d(&center, &disc->center, &obstacle_direction);
                     directional_ground_normalize(&obstacle_direction);
-                    bool in_front = dot_product2d(&obstacle_direction, &forward->xy) >= 0.0f;
-                    float obstacle_cosine = dot_product2d(&obstacle_direction, &right->xy);
+                    bool in_front = dot_product2d(&obstacle_direction, &facing->xy) >= 0.0f;
+                    float obstacle_cosine = dot_product2d(&obstacle_direction, &left_vector->xy);
                     obstacle_cosine = (float)(obstacle_cosine > 1.0 ? 1.0 : (obstacle_cosine < -1.0 ? -1.0 : obstacle_cosine));
                     float obstacle_angle = directional_ground_arccosine(obstacle_cosine);
                     if (turn->left) {
@@ -392,7 +392,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
                         intersects = turn->angle + 6.2831855f < obstacle_angle;
                     float penetration = 0.0f;
                     if (intersects) {
-                        if (distance < radius)
+                        if (distance < turning_radius)
                             penetration = distance - minimum_distance;
                         else
                             penetration = maximum_distance - distance;
@@ -400,13 +400,13 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
                         real_vector2d end_offset;
                         real_point2d end_point;
                         if (turn->left)
-                            rotate_vector2d(&right->xy,
+                            rotate_vector2d(&left_vector->xy,
                                 (float)sin(3.1415927f + turn->angle), (float)cos(3.1415927f + turn->angle),
                                 &end_offset);
                         else
-                            rotate_vector2d(&right->xy, (float)sin(-turn->angle),
+                            rotate_vector2d(&left_vector->xy, (float)sin(-turn->angle),
                                 (float)cos(-turn->angle), &end_offset);
-                        scale_vector2d(&end_offset, radius, &end_offset);
+                        scale_vector2d(&end_offset, turning_radius, &end_offset);
                         point_from_line2d(&center, &end_offset, 1.0f, &end_point);
                         penetration = disc->radius + pathfinding_radius - distance2d(&disc->center, &end_point);
                         if (penetration > 0.0f)
@@ -439,9 +439,9 @@ static __forceinline void directional_ground_obstacles_new(obstacles *list)
 {
     list->obstacle_count = 0;
     list->disc_count = 0;
-    list->flag1_count = 0;
-    list->flag8_count = 0;
-    list->unused = 0;
+    list->disc_optional_count = 0;
+    list->high_threshold_disc_count = 0;
+    list->medium_threshold_disc_count = 0;
 }
 
 // @rdata 0x82039de0
@@ -457,11 +457,11 @@ static const float directional_ground_two = 2.0f;
 
 
 // @address 0x585f70
-e_movement_result actor_move_calculate_directional_ground_movement(long actor_index, long vehicle_index,
-    const real_vector3d *displacement, real_vector3d *out_direction, real_vector3d *out_throttle, short iteration)
+e_movement_result actor_move_calculate_directional_ground_movement(long actor_index, long unit_index,
+    const real_vector3d *desired_movement_vector, real_vector3d *desired_facing_vector, real_vector3d *desired_throttle, short iteration_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    unit_datum *unit = (unit_datum *)object_get(vehicle_index);
+    unit_datum *unit = (unit_datum *)object_get(unit_index);
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, unit->object.definition_index);
     obstacles *obstacle_list = 0;
     bool next_step_valid = false;
@@ -471,10 +471,10 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
     e_movement_result result = _movement_result_none;
     const real_vector2d *turn_direction = 0;
     float throttle_delta = 0.0f;
-    if (iteration == 0)
+    if (iteration_index == 0)
     {
-        actor->vehicle_turn.previous_throttle = actor->vehicle_turn.throttle;
-        actor->vehicle_turn.previous_steering = actor->vehicle_turn.steering;
+        actor->turn.last_throttle = actor->turn.current_throttle;
+        actor->turn.last_yaw_angle = actor->turn.current_yaw_angle;
     }
     actor->flags &= ~FLAG(9);
     real_vector3d forward = actor->facing_vector;
@@ -484,25 +484,25 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
     // match: 0x585f70: zero-bit rotate preserves 32-bit GPR value
     if (!TEST_BIT((long)_rotl((unsigned long)actor->flags, 0), 0) || !properties)
     {
-        actor->vehicle_turn.throttle = 0.0f;
-        actor->vehicle_turn.valid = false;
+        actor->turn.current_throttle = 0.0f;
+        actor->turn.valid = false;
     }
     else
     {
         real_point3d position;
-        object_get_origin(vehicle_index, &position);
+        object_get_origin(unit_index, &position);
         actor_path *path = &actor->path;
-        real_vector3d direction = *displacement;
+        real_vector3d direction = *desired_movement_vector;
         direction.k = 0.0f;
         float distance = normalize3d(&direction);
-        float radius = properties->turning_radius;
+        float radius = properties->ai_turning_radius;
         actor_find_pathfinding_location(actor_index);
         real_point3d destination;
-        point_from_line3d(&position, &unit->object.linear_velocity, properties->velocity_lookahead, &destination);
+        point_from_line3d(&position, &unit->object.translational_velocity, properties->ai_skid_scale, &destination);
         real_vector3d next_direction;
-        if (actor_moving_has_vehicle_reached_step(actor_index, vehicle_index, &destination, distance, false, &last_step, &next_step_valid, &next_direction))
+        if (actor_moving_vehicle_test_destination(actor_index, unit_index, &destination, distance, false, &last_step, &next_step_valid, &next_direction))
         {
-            result = _movement_result_advance;
+            result = _movement_complete;
         }
         else
         {
@@ -525,25 +525,25 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                 special_movement special;
                 actor_special_movement_new(actor_index, &special);
                 directional_ground_obstacles_new(&obstacle_storage);
-                obstacles_add_nearby_discs(actor_index, 129, 2, true, &special, &obstacle_storage, 0, &position, 0,
-                    radius * 3.0f, &direction, 0, vehicle_index, NONE);
-                obstacles_recompute(&obstacle_storage, properties->pathfinding_radius);
+                obstacles_get_discs_in_sphere(actor_index, 129, 2, true, &special, &obstacle_storage, 0, &position, 0,
+                    radius * 3.0f, &direction, 0, unit_index, NONE);
+                obstacles_recompute(&obstacle_storage, properties->ai_pathfinding_radius);
             }
-            turn_info *state = &actor->vehicle_turn;
-            if (actor->uncovering)
+            turn_info *state = &actor->turn;
+            if (actor->pathfinding_timeslice)
                 update_turn = true;
             else if (!state->valid)
                 update_turn = true;
             else
             {
-                float alignment = dot_product2d(&state->direction, &forward.xy);
+                float alignment = dot_product2d(&state->expected_facing, &forward.xy);
                 if (alignment > 0.0f)
                 {
                     if (alignment > 0.93f)
                         update_turn = true;
                     else
                     {
-                        turn_direction = &state->direction;
+                        turn_direction = &state->expected_facing;
                         bool left = dot_product2d(turn_direction, &right.xy) > 0.0f;
                         update_turn = (state->left && ((state->angle > 0.0f && !left) || (state->angle < 0.0f && left))) ||
                             (!state->left && ((state->angle > 0.0f && left) || (state->angle < 0.0f && !left)));
@@ -553,11 +553,11 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
             if (update_turn)
             {
                 turn_info turns[8];
-                short turn_count = generate_turns(actor_index, vehicle_index, properties, &position,
+                short turn_count = generate_turns(actor_index, unit_index, properties, &position,
                     &forward.xy, &right.xy, next_step_valid ? &next_direction.xy : 0,
-                    radius, displacement, turns, 8);
+                    radius, desired_movement_vector, turns, 8);
                 if (fabs(state->angle) > 0.1f)
-                    turns[state->index].rating *= 1.1f;
+                    turns[state->turn_index].rating *= 1.1f;
                 short tested = 0;
                 short best_turn;
                 short first_turn = NONE;
@@ -596,17 +596,17 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                 if (best_turn != NONE)
                 {
                     state->left = turns[best_turn].left;
-                    state->reverse = turns[best_turn].reverse;
+                    state->rev = turns[best_turn].rev;
                     state->angle = turns[best_turn].angle;
                     state->rating = turns[best_turn].rating;
-                    state->direction = turns[best_turn].direction;
-                    state->index = turns[best_turn].index;
+                    state->expected_facing = turns[best_turn].expected_facing;
+                    state->turn_index = turns[best_turn].turn_index;
                     state->valid = true;
                 }
             }
             else
             {
-                float angle_delta = facing_angle - actor->vehicle_turn.facing_angle;
+                float angle_delta = facing_angle - actor->turn.world_orientation;
                 if (state->left)
                     state->angle -= angle_delta;
                 else
@@ -615,9 +615,9 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
             if (movement_valid)
             {
                 float round_angle = 0.0f;
-                if (next_step_valid && state->angle > 0.0f && !state->reverse)
-                    round_angle = actor_moving_vehicle_round_turn(actor_index, vehicle_index, !last_step,
-                        &position.xy, &path->points[path->point_index].point.point.xy,
+                if (next_step_valid && state->angle > 0.0f && !state->rev)
+                    round_angle = actor_moving_vehicle_round_turn(actor_index, unit_index, !last_step,
+                        &position.xy, &path->steps[path->step_index].point.m_point.xy,
                         &next_direction.xy, obstacle_list);
                 float angle = state->left ? state->angle : -state->angle;
                 float scale = 0.0f;
@@ -625,30 +625,30 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                     scale = 1.0f;
                 else
                 {
-                    float stopping_scale = properties->deceleration_distance / (MAX(distance, 0.001f) * directional_ground_two) * directional_ground_half;
-                    float turn_scale = (1.0f - MAX(dot_product2d(&state->direction, &forward.xy), 0.0f)) * directional_ground_half;
+                    float stopping_scale = properties->ai_decel_distance / (MAX(distance, 0.001f) * directional_ground_two) * directional_ground_half;
+                    float turn_scale = (1.0f - MAX(dot_product2d(&state->expected_facing, &forward.xy), 0.0f)) * directional_ground_half;
                     scale = MAX(stopping_scale, turn_scale);
                     scale *= directional_ground_two;
-                    scale = properties->minimum_urgency + (1.0f - properties->minimum_urgency) * scale;
+                    scale = properties->min_urgency + (1.0f - properties->min_urgency) * scale;
                     scale = PIN(scale, directional_ground_minimum_steering_scale, 1.0f);
                 }
-                actor->vehicle_turn.steering_scale = scale;
-                steering_control2d(actor_index, vehicle_index, &forward, angle, round_angle, scale,
-                    actor->vehicle_turn.previous_steering, &actor->vehicle_turn.steering, out_direction);
+                actor->turn.last_urgency = scale;
+                steering_control2d(actor_index, unit_index, &forward, angle, round_angle, scale,
+                    actor->turn.last_yaw_angle, &actor->turn.current_yaw_angle, desired_facing_vector);
                 float speed = 1.0f;
                 if (state->angle >= 0.0f)
-                    speed = actor_moving_vehicle_desired_speed(actor_index, vehicle_index, &position.xy,
-                        &direction.xy, &out_direction->xy, &forward.xy,
+                    speed = actor_moving_vehicle_desired_speed(actor_index, unit_index, &position.xy,
+                        &direction.xy, &desired_facing_vector->xy, &forward.xy,
                         next_step_valid ? &next_direction.xy : 0, distance, false);
                 else
                     speed *= -1.0f;
-                float forward_speed = directional_ground_dot_product3d(&unit->object.linear_velocity, &forward);
+                float forward_speed = directional_ground_dot_product3d(&unit->object.translational_velocity, &forward);
                 float maximum_speed;
                 float error_scale;
-                if (properties->theoretical_maximum_speed > 0.0f)
+                if (properties->theoretical_max_speed > 0.0f)
                 {
-                    error_scale = properties->error_scale;
-                    maximum_speed = properties->theoretical_maximum_speed;
+                    error_scale = properties->throttle_error_scale;
+                    maximum_speed = properties->theoretical_max_speed;
                 }
                 else
                 {
@@ -658,38 +658,38 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
                 float throttle = speed + (speed - (forward_speed / maximum_speed > 1.0f ? 1.0f : forward_speed / maximum_speed)) * error_scale;
                 if (throttle > 0.0f)
                 {
-                    if (properties->throttle_delta > 0.0f)
+                    if (properties->ai_acceleration_scale > 0.0f)
                     {
-                        throttle_delta = throttle - actor->vehicle_turn.previous_throttle;
-                        throttle_delta = MIN(throttle_delta, properties->throttle_delta);
-                        throttle = actor->vehicle_turn.previous_throttle + throttle_delta;
+                        throttle_delta = throttle - actor->turn.last_throttle;
+                        throttle_delta = MIN(throttle_delta, properties->ai_acceleration_scale);
+                        throttle = actor->turn.last_throttle + throttle_delta;
                     }
                 }
-                actor->vehicle_turn.throttle = MAX(throttle, 0.0f);
-                float throttle_maximum = properties->throttle_maximum;
-                if (actor->throttle_override_valid &&
-                    actor->throttle_override != 0.0f)
-                    throttle_maximum = actor->throttle_override;
-                out_throttle->i = throttle;
+                actor->turn.current_throttle = MAX(throttle, 0.0f);
+                float throttle_maximum = properties->ai_max_throttle;
+                if (actor->throttle_vehicle_speed &&
+                    actor->throttle_vehicle_desired != 0.0f)
+                    throttle_maximum = actor->throttle_vehicle_desired;
+                desired_throttle->i = throttle;
                 if (throttle > throttle_maximum)
                     throttle = throttle_maximum;
                 else if (throttle < -throttle_maximum)
                     throttle = -throttle_maximum;
-                out_throttle->i = throttle;
+                desired_throttle->i = throttle;
                 if (throttle > 1.0f)
                     throttle = 1.0f;
                 else if (throttle < -1.0f)
                     throttle = -1.0f;
-                out_throttle->i = throttle;
+                desired_throttle->i = throttle;
             }
             else
             {
                 actor->flags &= ~FLAG(0);
                 actor->flags &= ~FLAG(9);
-                result = _movement_result_done;
+                result = _movement_failed;
             }
         }
     }
-    actor->vehicle_turn.facing_angle = facing_angle;
+    actor->turn.world_orientation = facing_angle;
     return result;
 }

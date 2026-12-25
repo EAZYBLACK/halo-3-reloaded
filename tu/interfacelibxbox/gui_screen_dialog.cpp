@@ -37,8 +37,8 @@ class c_gui_data;
 #include "tag_files/string_ids.h"
 #include "interface/gui_screens/start_menu/start_menu_string_ids.h"
 
-// @address 0x8e69ac g_gui_last_dialog_name
-long g_gui_last_dialog_name;
+// @address 0x8e69ac local_last_selected_category
+long local_last_selected_category;
 // @address 0x4d8d48 ?get_current_item_count_internal@c_dialog_screen_widget_dialog_items_datasource@@MAAJXZ
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
 // @address 0x49dcb8 ?set_text_widget_string_id@c_gui_screen_widget@@QAAXJJ@Z
@@ -51,8 +51,8 @@ long g_gui_last_dialog_name;
 // @address 0x233de8 ?update@c_message@@UAAXXZ
 
 __forceinline c_dialog_result_message::c_dialog_result_message(long screen_name,
-    e_controller_index controller, e_window_index window, long dialog_name, e_gui_dialog_choice choice)
-    : c_message(_message_type_dialog_result, screen_name, controller, window), m_dialog_result(choice), m_dialog_name(dialog_name)
+    e_controller_index controller, e_window_index window, long dialog_name, e_gui_dialog_choice dialog_result)
+    : c_message(_message_type_dialog_result, screen_name, controller, window), m_dialog_result(dialog_result), m_dialog_name(dialog_name)
 {
 }
 
@@ -63,13 +63,13 @@ static __forceinline void update_placeable_object(c_gui_widget *child, long inde
     {
         s_game_engine_globals *g = tls_game_engine_globals();
         c_gui_placeable_object_datasource::s_sandbox_placeable_object definition = list->get_placeable_object(index);
-        c_map_variant *variant = &g->map_info;
+        c_map_variant *variant = &g->runtime_map_variant;
         long budget = map_variant_find_quota_index(variant, definition.object_definition_index);
         if (budget != -1)
         {
-            s_variant_quota *entry = &g->map_info.quotas[budget];
+            s_variant_quota *entry = &g->runtime_map_variant.quotas[budget];
             if (entry->placed_on_map >= entry->maximum_allowed ||
-                (variant->current_budget + entry->price > variant->maximum_budget &&
+                (variant->m_spent_budget + entry->price_per_item > variant->maximum_budget &&
                     entry->maximum_count <= entry->placed_on_map))
                 child->set_enabled(false);
         }
@@ -78,26 +78,26 @@ static __forceinline void update_placeable_object(c_gui_widget *child, long inde
 
 long c_dialog_screen_widget_dialog_items_datasource::get_current_item_count_internal()
 {
-    return m_current_item_count;
+    return m_item_name_count;
 }
 
 // @address 0x4d8d50 ?get_string_id_value@c_dialog_screen_widget_dialog_items_datasource@@UAA_NJJPAJ@Z
-bool c_dialog_screen_widget_dialog_items_datasource::get_string_id_value(long index, long name, long *value)
+bool c_dialog_screen_widget_dialog_items_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (index >= 0 && index < m_current_item_count && name == _string_id_name)
+    if (element_handle >= 0 && element_handle < m_item_name_count && value_name == _string_id_name)
     {
-        *value = m_values[index];
+        *value = m_item_names[element_handle];
         found = true;
     }
     return found;
 }
 
 // @address 0x4bf630 ?update@c_sandbox_object_menu_screen_widget@@UAAXK@Z
-void c_sandbox_object_menu_screen_widget::update(unsigned long time)
+void c_sandbox_object_menu_screen_widget::update(unsigned long current_milliseconds)
 {
-    gui_screen_widget_update(this, time);
-    gui_screen_widget_set_display_group(this, 0, m_category);
+    gui_screen_widget_update(this, current_milliseconds);
+    gui_screen_widget_load_display_group_by_name(this, 0, m_category);
     c_gui_list_widget *list = get_child_list_widget(m_category);
     if (list)
     {
@@ -109,7 +109,7 @@ void c_sandbox_object_menu_screen_widget::update(unsigned long time)
         }
         list->set_enabled(true);
         c_gui_placeable_object_datasource *source = ((c_gui_placeable_object_datasource *)list->get_data());
-        for (c_gui_widget *child = gui_widget_find_child_by_name(list, _gui_list_item_widget); child; child = gui_widget_get_next_list_item(child, true))
+        for (c_gui_widget *child = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); child; child = gui_widget_get_next_list_item_widget(child, true))
         {
             long index = child->get_element_handle();
             update_placeable_object(child, index, source);
@@ -121,18 +121,18 @@ void c_sandbox_object_menu_screen_widget::update(unsigned long time)
 void c_sandbox_object_menu_screen_widget::dispose()
 {
     c_gui_screen_widget::dispose();
-    g_gui_last_dialog_name = m_category;
+    local_last_selected_category = m_category;
 }
 
 // @address 0x4d8fb0 ?update@c_gui_dialog_screen_widget@@UAAXK@Z
-void c_gui_dialog_screen_widget::update(unsigned long time)
+void c_gui_dialog_screen_widget::update(unsigned long current_milliseconds)
 {
     c_gui_group_widget *button_key_group = m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_button_key];
     set_text_widget_string_id(_string_id_title, m_title);
-    set_text_widget_string_id(_start_menu_string_message, m_description);
+    set_text_widget_string_id(_start_menu_string_message, m_message);
     if (button_key_group && button_key_group->m_name != m_button_key)
-        gui_screen_widget_set_display_group(this, 1, m_button_key);
-    gui_screen_widget_update(this, time);
+        gui_screen_widget_load_display_group_by_name(this, 1, m_button_key);
+    gui_screen_widget_update(this, current_milliseconds);
 }
 
 // @address 0x4d87f0 ?post_initialize@c_gui_dialog_screen_widget@@UAAXXZ
@@ -157,7 +157,7 @@ bool c_gui_dialog_screen_widget::handle_controller_input_message(const c_control
 }
 
 bool c_gui_dialog_screen_widget::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool result = false;
     if (list_name == _gui_dialog_string_dialog_items)
@@ -167,7 +167,7 @@ bool c_gui_dialog_screen_widget::handle_list_item_chosen(
         result = true;
     }
     if (!result)
-        result = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, data);
+        result = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return result;
 }
 
@@ -177,31 +177,31 @@ void c_gui_dialog_screen_widget::set_dialog_name(long dialog_name)
     m_dialog_name = dialog_name;
     if (globals)
     {
-        for (long dialog_index = 0; dialog_index < globals->dialogs.count; ++dialog_index)
+        for (long dialog_index = 0; dialog_index < globals->gui_dialog_descriptions.count; ++dialog_index)
         {
-            const s_gui_dialog_definition *dialog = TAG_BLOCK_GET_ELEMENT(&globals->dialogs, dialog_index, const s_gui_dialog_definition);
+            const s_gui_dialog_definition *dialog = TAG_BLOCK_GET_ELEMENT(&globals->gui_dialog_descriptions, dialog_index, const s_gui_dialog_definition);
             if (dialog->name == dialog_name)
             {
                 m_title = dialog->title;
-                m_description = dialog->description;
-                m_description_flags = dialog->description_flags;
+                m_message = dialog->description;
+                m_dialog_flags = dialog->description_flags;
                 m_button_key = dialog->button_key ? dialog->button_key : _gui_dialog_string_default_button_key;
-                m_choices[m_choice_count] = dialog->choices[0];
-                ++m_choice_count;
+                m_item_names[m_item_name_count] = dialog->choices[0];
+                ++m_item_name_count;
                 if (dialog->choices[1])
                 {
-                    m_choices[m_choice_count] = dialog->choices[1];
-                    ++m_choice_count;
+                    m_item_names[m_item_name_count] = dialog->choices[1];
+                    ++m_item_name_count;
                 }
                 if (dialog->choices[2])
                 {
-                    m_choices[m_choice_count] = dialog->choices[2];
-                    ++m_choice_count;
+                    m_item_names[m_item_name_count] = dialog->choices[2];
+                    ++m_item_name_count;
                 }
                 if (dialog->choices[3])
                 {
-                    m_choices[m_choice_count] = dialog->choices[3];
-                    ++m_choice_count;
+                    m_item_names[m_item_name_count] = dialog->choices[3];
+                    ++m_item_name_count;
                 }
                 m_b_button_action = dialog->b_button_action;
                 set_initial_focus(_gui_dialog_string_dialog_items, dialog->initial_choice);
@@ -211,17 +211,17 @@ void c_gui_dialog_screen_widget::set_dialog_name(long dialog_name)
     }
 }
 
-void c_gui_dialog_screen_widget::send_dialog_result(e_controller_index controller, e_gui_dialog_choice choice)
+void c_gui_dialog_screen_widget::send_dialog_result(e_controller_index controller_index, e_gui_dialog_choice dialog_result)
 {
     if (!m_test_mode)
     {
         c_dialog_result_message *message = new (0, 0, _ui_allocation_marker_dummy)
-            c_dialog_result_message(m_dialog_invoker, controller, get_render_window(), m_dialog_name, choice);
+            c_dialog_result_message(m_dialog_invoker, controller_index, get_render_window(), m_dialog_name, dialog_result);
         if (message)
         {
             message->set_dispose_on_success_screen_index(m_dispose_on_success_screen_index);
             ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
-            m_result_sent = true;
+            m_messages_sent = true;
         }
     }
 }
@@ -229,7 +229,7 @@ void c_gui_dialog_screen_widget::send_dialog_result(e_controller_index controlle
 // @address 0x4d8ef8 ?dispose@c_gui_dialog_screen_widget@@UAAXXZ
 void c_gui_dialog_screen_widget::dispose()
 {
-    if (!m_result_sent && m_b_button_action != 0 && m_b_button_action != 1)
+    if (!m_messages_sent && m_b_button_action != 0 && m_b_button_action != 1)
     {
         long choice;
         switch (m_b_button_action - 2)
@@ -265,7 +265,7 @@ void c_gui_dialog_screen_widget::initialize_datasource()
     gui_screen_widget_initialize_datasource(this);
     void *memory = ::user_interface_malloc_tracked(sizeof(c_dialog_screen_widget_dialog_items_datasource), (char const *)(0), 0);
     c_dialog_screen_widget_dialog_items_datasource *data =
-        memory ? new (memory) c_dialog_screen_widget_dialog_items_datasource(m_choices, m_choice_count) : 0;
+        memory ? new (memory) c_dialog_screen_widget_dialog_items_datasource(m_item_names, m_item_name_count) : 0;
     if (data) {
         if (data->initialize(_gui_dialog_string_dialog_items)) {
             m_datasource[m_datasource_count] = data;
@@ -284,11 +284,11 @@ void c_gui_dialog_screen_widget::initialize_datasource()
 c_gui_dialog_screen_widget::c_gui_dialog_screen_widget(long name) :
     c_gui_screen_widget(name),
     m_title(-1),
-    m_description(-1),
+    m_message(-1),
     m_button_key(-1),
-    m_choice_count(0),
+    m_item_name_count(0),
     m_b_button_action(0),
     m_test_mode(false),
-    m_result_sent(false)
+    m_messages_sent(false)
 {
 }

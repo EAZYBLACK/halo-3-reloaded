@@ -32,12 +32,12 @@ real_vector3d zero{}, up_axis{0,0,1};
 auto global_zero_vector3d = &zero, global_up3d = &up_axis;
 
 struct s_damage_owner {
-    long object_index, player_index, team;
+    long damage_owner_object_index, damage_owner_player_index, damage_owner_team_index;
     void set(long s,long p,long t) { *this = {s,p,t}; }
 };
 const s_damage_owner k_damage_owner_unknown{-1,-1,-1};
-struct s_vehicle_auto_control { bool active; s_damage_owner damage_owner; } control;
-auto vehicle_get_auto_control(int, long) { return &control; }
+struct c_vehicle_auto_turret { bool m_damage_owner_valid; s_damage_owner m_damage_owner; } auto_turret;
+struct c_vehicle_type_component { c_vehicle_auto_turret *get_auto_turret(long) { return &auto_turret; } };
 struct physics_state {
     int mode;
     bool immune;
@@ -50,14 +50,14 @@ enum e_object_type { _object_type_biped, _object_type_vehicle };
 struct object_datum {
     struct { e_object_type type; long parent_object_index; int definition_index;
              long first_child_object_index, next_object_index; } object;
-    real_vector3d linear_velocity;
+    real_vector3d translational_velocity;
     long parent;
     e_object_type object_type;
     int collision_damage_scale;
-    struct { int type_state; } vehicle;
-    struct { long driver_object_index, actor_index, player_index, team, death_state, gunner_object_index;
+    struct { c_vehicle_type_component type_component; } vehicle;
+    struct { long motion_control_unit_index, actor_index, player_index, team, special_death_type, weapon_control_unit_index;
              unsigned unit_flags;
-             float boost_time, boost_decay_time; short parent_seat_index; } unit;
+             float boost_time, boost_dead_time; short parent_seat_index; } unit;
     struct { physics_state physics; } biped;
     s_damage_owner damage_owner;
     int definition_index, havok_component_index, location;
@@ -93,7 +93,7 @@ int vehicle_get_type(object_datum *) { assert(false); return 0; }
 struct reference { int index; };
 struct globals {
     struct { int game_mode, campaign_difficulty; } options;
-    reference breakable_surface_damage, collision_damage;
+    reference collision_damage_effect_reference, collision_damage_reference;
 } data{{2,0},{2},{3}}, *game_globals = &data;
 auto havok_collision_damage_get_game_globals() { return &data; }
 struct s_collision_damage_definition { float v[10]; };
@@ -104,24 +104,24 @@ s_collision_damage_definition profiles[] = {
 };
 struct damage_definition {
     struct { float lower, upper; } damage_upper_bound;
-    float damage_lower_bound;
+    float damage_minimum;
 };
 struct s_damage_effect_definition {
     damage_definition damage;
     float aoe_spike_damage_bump;
 } effect{{{100,100},0},0};
-struct s_object_definition {
-    e_object_type object_type;
+struct _object_definition {
+    e_object_type type;
     reference model, material_effects;
     int sweetener_size;
-    reference collision_damage, boost_collision_damage;
-    float boost_peak_time, boost_decay_time;
+    reference collision_damage_definition, boost_collision_damage;
+    float boost_rise_time, boost_fall_time;
 } defs[] = {
     {_object_type_biped,{-1},{-1},0,{-1},{-1},1,1},
     {_object_type_vehicle,{-1},{-1},0,{4},{5},2,1},
 };
-using unit_definition = s_object_definition;
-using vehicle_definition = s_object_definition;
+using unit_definition = _object_definition;
+using vehicle_definition = _object_definition;
 void *tag_get(int,long index) {
     assert(index >= 0 && index <= 5);
     if (index >= 3) return &profiles[index-3];
@@ -156,13 +156,13 @@ constexpr int _effect_type_collision_damage = 1, _action_none = 0;
 void havok_collision_damage_material_effect_new(...) { assert(false); }
 int damage_reporting_info_build(int a,int) { return a; }
 struct s_damage_data {
-    int effect, reporting_info;
+    int definition_index, damage_reporting_info;
     real_vector3d direction;
-    real_point3d position, origin;
-    float amount, multiplier;
-    bool close, in_range;
-    s_damage_owner owner;
-    long damage_owner_object_index;
+    real_point3d epicenter, origin;
+    float scale, multiplier;
+    bool area_of_effect_spike, area_of_effect_emp;
+    s_damage_owner damage_owner;
+    long collision_damage_object_index;
     unsigned flags;
 } captured;
 // The impact path sets flag 8, so the team/difficulty path must stay unused.
@@ -173,26 +173,26 @@ void ai_adjust_damage(long,long,s_damage_data *,float *) { assert(false); }
 object_datum *object_try_and_get_and_verify_type(long,int) { assert(false); return nullptr; }
 bool game_engine_running() { assert(false); return false; }
 long damage_unit_get_player_index(long) { assert(false); return -1; }
-float game_engine_spawn_influencers_add_ally_bias(long,long) { assert(false); return 0; }
+float game_engine_get_damage_multiplier(long,long) { assert(false); return 0; }
 bool game_team_is_enemy(int,int) { assert(false); return false; }
 float game_difficulty_get_value_by_difficulty(int,int) { assert(false); return 0; }
 bool edited;
 bool game_engine_is_object_being_edited(long,long *) { return edited; }
-extern "C" float damage_compute_amount(s_damage_data *,const s_damage_effect_definition *,
+extern "C" float compute_total_damage(s_damage_data *,const s_damage_effect_definition *,
                                        const damage_definition *,long,bool *);
 float computed_amount;
 int submissions, stuns;
 void damage_data_new(s_damage_data *d,long id) {
     *d = {};
-    d->effect = id;
-    d->damage_owner_object_index = NONE;
-    d->owner = k_damage_owner_unknown;
-    d->amount = d->multiplier = 1;
+    d->definition_index = id;
+    d->collision_damage_object_index = NONE;
+    d->damage_owner = k_damage_owner_unknown;
+    d->scale = d->multiplier = 1;
 }
 void object_cause_damage(s_damage_data *d,long id,int,int,int,void *) {
     assert(id == 0);
     bool scaled = true;
-    computed_amount = damage_compute_amount(d,&effect,&effect.damage,id,&scaled);
+    computed_amount = compute_total_damage(d,&effect,&effect.damage,id,&scaled);
     assert(!scaled);
     captured = *d;
     ++submissions;
@@ -235,10 +235,10 @@ void setup() {
     objects[0].maximum_body_vitality = 100;
     objects[0].shield_vitality = 0.25f;
     objects[0].maximum_shield_vitality = 40;
-    objects[1].unit.driver_object_index = 2;
+    objects[1].unit.motion_control_unit_index = 2;
     objects[1].damage_owner = {10,11,12};
     objects[2].unit.player_index = 42;
-    control = {false,{90,91,92}};
+    auto_turret = {false,{90,91,92}};
     predicted = distributed = edited = boarding = false;
     data.options.game_mode = 2;
 }
@@ -250,7 +250,7 @@ bool hit(float impulse, float victim_speed = 0, float vehicle_speed = 4) {
     *body.get_rigid_body_pre_simulation_linear_velocity(0) = {vehicle_speed,0,0};
     submissions = stuns = 0;
     captured = {};
-    bool result = havok_collision_damage_apply_impact_damage(
+    bool result = havok_collision_damage_apply_game_damage(
         &target,&car,&origin,0,victim_speed,nullptr,&up_axis,1,0,impulse);
     assert(submissions == (result && !predicted ? 1 : 0));
     assert(stuns == submissions);
@@ -262,18 +262,18 @@ void impact() {
     assert(!hit(2) && hit(std::nextafter(2.0f,3.0f)));
     assert(!hit(10,1,1.49f) && hit(10,1,1.5f));
     assert(!hit(4,8,4) && hit(8,8,4));
-    assert(hit(4) && near(captured.amount,0.6f) && near(captured.multiplier,0.6001f));
+    assert(hit(4) && near(captured.scale,0.6f) && near(captured.multiplier,0.6001f));
     assert(near(computed_amount,36.006f));
     assert(captured.flags & FLAG(15));
-    assert(hit(6) && captured.amount == 1 && near(captured.multiplier,0.8001f));
+    assert(hit(6) && captured.scale == 1 && near(captured.multiplier,0.8001f));
     assert(near(computed_amount,80.01f));
     assert(!(captured.flags & FLAG(15)));
     edited = true;
     assert(hit(6) && computed_amount == 0);
     edited = false;
-    assert(hit(20) && captured.amount == 1);
+    assert(hit(20) && captured.scale == 1);
     objects[1].unit.team = 0;
-    assert(!hit(4) && hit(8) && near(captured.amount,0.6f));
+    assert(!hit(4) && hit(8) && near(captured.scale,0.6f));
     distributed = true;
     assert(hit(8) && submissions == 1);
     predicted = true;
@@ -285,9 +285,9 @@ void impact() {
     objects[0].biped.physics.immune = true;
     assert(!hit(8));
     distributed = false;
-    assert(havok_collision_damage_can_damage_objects(0,2));
+    assert(havok_collision_damage_game_can_apply_to_object(0,2));
     distributed = true;
-    assert(!havok_collision_damage_can_damage_objects(0,2));
+    assert(!havok_collision_damage_game_can_apply_to_object(0,2));
 }
 
 void hierarchy() {
@@ -295,7 +295,7 @@ void hierarchy() {
     *body.get_rigid_body_pre_simulation_linear_velocity(0) = {5,0,0};
     auto collide = [](float speed, float relative, bool valid) {
         submissions = stuns = collision_events = 0;
-        havok_collision_damage_apply_impact_to_hierarchy(
+        havok_collision_damage_apply_game_damage_recursive(
             &profiles[0],&profiles[1],&origin,0,speed,&up_axis,&up_axis,1,0,relative,valid,8);
         assert(collision_events == 1);
     };
@@ -308,24 +308,24 @@ void hierarchy() {
     data.options.game_mode = 1;
     collide(5,4,true);
     assert(event_qualified && submissions == 2 && stuns == 1);
-    assert((captured.flags & FLAG(14)) && captured.owner.player_index == 42);
+    assert((captured.flags & FLAG(14)) && captured.damage_owner.damage_owner_player_index == 42);
     collide(5,4,false);
     assert(submissions == 1 && !(captured.flags & FLAG(14)));
     collide(4,2,true);
     assert(!event_qualified && !submissions);
     collide(5,2,true);
     assert(!event_qualified && submissions == 1 && stuns == 0);
-    assert(captured.damage_owner_object_index == NONE);
+    assert(captured.collision_damage_object_index == NONE);
     // A seated child enters the list unless the seat is marked for boarding.
     objects[0].object.first_child_object_index = 2;
     objects[2].object.parent_object_index = 0;
     objects[2].unit.parent_seat_index = 0;
     int ids[513]{};
-    havok_collision_damage_collect_objects(0,ids);
+    havok_collision_damage_can_apply_to_object(0,ids);
     assert(ids[0] == 2 && ids[1] == 0 && ids[2] == 2);
     boarding = true;
     ids[0] = 0;
-    havok_collision_damage_collect_objects(0,ids);
+    havok_collision_damage_can_apply_to_object(0,ids);
     assert(ids[0] == 1 && ids[1] == 0);
 }
 
@@ -346,10 +346,10 @@ void contacts_to_request() {
     assert(near(measure(),4));
     assert(position.x == 0 && position.y == 0 && normal.i == 1 && normal.j == 0);
     submissions = stuns = 0;
-    havok_collision_damage_apply_impact_to_hierarchy(
+    havok_collision_damage_apply_game_damage_recursive(
         &profiles[0],&profiles[1],&position,0,0,&normal,&zero,1,0,impulse,true,impulse);
     assert(submissions == 1 && stuns == 1 && near(computed_amount,36.006f));
-    assert(captured.owner.player_index == 42);
+    assert(captured.damage_owner.damage_owner_player_index == 42);
     contacts[1].position.y = 1;
     assert(near(measure(),2));
     body.rigid.motion = k_motion_type_fixed;
@@ -363,11 +363,11 @@ void boost() {
     assert(!hit(2));
     objects[1].unit.boost_time = 0.5f;
     assert(near(unit_compute_boost_fraction(1),0.25f));
-    assert(hit(2) && near(captured.amount,0.6f));
-    objects[1].unit.boost_decay_time = 0.5f;
+    assert(hit(2) && near(captured.scale,0.6f));
+    objects[1].unit.boost_dead_time = 0.5f;
     assert(!hit(2));
     objects[0].collision_damage_scale = 40;
-    assert(!hit(4) && hit(8) && near(captured.amount,0.6f));
+    assert(!hit(4) && hit(8) && near(captured.scale,0.6f));
     s_collision_damage_definition car{};
     assert(havok_collision_damage_collision_damage_definition_get(1,&car));
     assert(car.v[2] == 2 && car.v[3] == 6 && car.v[4] == 0.2f);
@@ -375,31 +375,31 @@ void boost() {
 
 void attribution() {
     setup();
-    assert(hit(4) && captured.owner.player_index == 42 && captured.owner.object_index == 2);
-    assert(captured.damage_owner_object_index == 1);
-    control.active = true;
-    assert(hit(4) && captured.owner.object_index == 90 && captured.owner.player_index == 91);
-    control.active = false;
-    objects[1].unit.driver_object_index = NONE;
-    assert(hit(4) && captured.owner.object_index == 10);
+    assert(hit(4) && captured.damage_owner.damage_owner_player_index == 42 && captured.damage_owner.damage_owner_object_index == 2);
+    assert(captured.collision_damage_object_index == 1);
+    auto_turret.m_damage_owner_valid = true;
+    assert(hit(4) && captured.damage_owner.damage_owner_object_index == 90 && captured.damage_owner.damage_owner_player_index == 91);
+    auto_turret.m_damage_owner_valid = false;
+    objects[1].unit.motion_control_unit_index = NONE;
+    assert(hit(4) && captured.damage_owner.damage_owner_object_index == 10);
     objects[1].unit.actor_index = 8;
-    assert(hit(4) && captured.owner.object_index == 1 && captured.owner.player_index == NONE);
+    assert(hit(4) && captured.damage_owner.damage_owner_object_index == 1 && captured.damage_owner.damage_owner_player_index == NONE);
     s_damage_owner owner{};
     damage_compute_damage_owner_from_object_index(NONE,&owner);
-    assert(owner.object_index == NONE);
+    assert(owner.damage_owner_object_index == NONE);
 }
 
 void melee() {
     clock_state.tick_length = 1.0f/30;
     s_rate_input input{0,0,NONE,8};
-    assert(near(character_physics_mode_melee_predict_ticks(&input,2),6.5f));
+    assert(near(character_physics_mode_melee_datum_calculate_time_estimate(&input,2),6.5f));
     input.maximum = 2;
-    assert(near(character_physics_mode_melee_predict_ticks(&input,5),6.5f));
+    assert(near(character_physics_mode_melee_datum_calculate_time_estimate(&input,5),6.5f));
     clock_state.tick_length = 1.0f/60;
-    assert(near(character_physics_mode_melee_predict_ticks(&input,2),11.5f));
+    assert(near(character_physics_mode_melee_datum_calculate_time_estimate(&input,2),11.5f));
     s_melee_clamp_data start{{2,0,0}};
     auto clamp = [&](real_vector3d v, float x, float z, bool changed) {
-        assert(character_physics_mode_melee_clamp_velocity(&start,&v) == changed);
+        assert(character_physics_mode_melee_datum_pin_localized_velocity(&start,&v) == changed);
         assert(near(v.i,x) && near(v.k,z));
     };
     clamp({2,0,0},2,0,false);

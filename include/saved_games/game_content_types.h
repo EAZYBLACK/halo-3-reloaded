@@ -24,6 +24,6 @@ enum e_game_content_type
 
 enum e_saved_game_file_type;
 
-e_game_content_type saved_game_file_type_to_game_content_type(e_saved_game_file_type type);
+e_game_content_type saved_game_file_type_to_game_content_type(e_saved_game_file_type saved_game_file_type);
 
 #endif

@@ -38,5 +38,5 @@ extern "C" void upload_debug_report_progress(float value)
     csstrnzcat(message, string.get_string(), sizeof(message));
     _time64(0);
     csstrnzcat(message, "\r\n\r\nOops, something bad happened!  Visit http://www.bungie.net for more information.  (Please don't reboot)", sizeof(message));
-    main_crash_render_message(message);
+    crash_uploading_render_pregame_safe(message);
 }

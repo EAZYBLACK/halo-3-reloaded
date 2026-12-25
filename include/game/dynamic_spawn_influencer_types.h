@@ -10,7 +10,7 @@ struct s_dynamic_spawn_influencer
     short team_designator;
     float inner_radius, outer_radius, height;
     real_matrix4x3 transform;
-    float weight;
+    float raw_weight;
 };
 
 #endif // GAME_DYNAMIC_SPAWN_INFLUENCER_TYPES_H

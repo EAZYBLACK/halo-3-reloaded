@@ -61,8 +61,8 @@ struct c_keyframe_codec_template
         unsigned long channel_info = header->rotation_channels[node];
         long count = channel_info & 0xfff;
         unsigned long first = channel_info >> 12;
-        K *times = animation_codecs_keyframe_times(header, header->rotation_times_offset, first, (K *)0);
-        __int64 *values = (__int64 *)((char *)header + (first * 8 + header->rotation_values_offset));
+        K *times = animation_codecs_keyframe_times(header, header->rotation_key_time_offset, first, (K *)0);
+        __int64 *values = (__int64 *)((char *)header + (first * 8 + header->rotation_key_payload_offset));
         long lo = find_key(times, count, frame0);
         K *key_time = &times[lo];
         __int64 *key = &values[lo];
@@ -115,8 +115,8 @@ struct c_keyframe_codec_template
         unsigned long channel_info = header->rotation_channels[node];
         long count = channel_info & 0xfff;
         unsigned long first = channel_info >> 12;
-        K *times = animation_codecs_keyframe_times(header, header->rotation_times_offset, first, (K *)0);
-        __int64 *values = (__int64 *)((char *)header + (first * 8 + header->rotation_values_offset));
+        K *times = animation_codecs_keyframe_times(header, header->rotation_key_time_offset, first, (K *)0);
+        __int64 *values = (__int64 *)((char *)header + (first * 8 + header->rotation_key_payload_offset));
         long lo = find_key(times, count, frame0);
         K *key_time = &times[lo];
         __int64 *key = &values[lo];
@@ -159,9 +159,9 @@ struct c_keyframe_codec_template
             *(unsigned long *)((char *)header + header->translation_channels_offset + node * 4);
         long count = channel_info & 0xfff;
         unsigned long first = channel_info >> 12;
-        K *times = animation_codecs_keyframe_times(header, header->translation_times_offset, first, (K *)0);
+        K *times = animation_codecs_keyframe_times(header, header->translation_key_time_offset, first, (K *)0);
         const T *values = (const T *)((const char *)header +
-            (first * 12 + header->translation_values_offset));
+            (first * 12 + header->translation_key_payload_offset));
         long lo = find_key(times, count, frame0);
         K *key_time = &times[lo];
         const T *key = &values[lo];
@@ -184,9 +184,9 @@ struct c_keyframe_codec_template
         unsigned long channel_info = *(unsigned long *)((char *)header + header->scale_channels_offset + node * 4);
         long count = channel_info & 0xfff;
         unsigned long first = channel_info >> 12;
-        K *times = animation_codecs_keyframe_times(header, header->scale_times_offset, first, (K *)0);
+        K *times = animation_codecs_keyframe_times(header, header->scale_key_time_offset, first, (K *)0);
         const S *values = (const S *)((const char *)header +
-            (first * 4 + header->scale_values_offset));
+            (first * 4 + header->scale_key_payload_offset));
         long lo = find_key(times, count, frame0);
         K *key_time = &times[lo];
         const S *key = &values[lo];
@@ -575,8 +575,8 @@ void c_codec_decompressor<t_codec>::decompress_all(const typename t_codec::heade
     if (animation_codecs_flags_empty(requested))
         return;
 
-    XMemCpy(flags, animated, sizeof(s_node_flag_sets));
-    animation_mask_node_flags((s_node_flag_sets *)flags, (const flags256 *)requested);
+    XMemCpy(flags, animated, sizeof(c_node_component_flags));
+    animation_mask_node_flags((c_node_component_flags *)flags, (const flags256 *)requested);
     unsigned long words = (node_count + 31) >> 5;
     unsigned long word_count = words > 8 ? 8 : words;
 
@@ -691,7 +691,7 @@ void c_codec_decompressor<t_codec>::decompress_all(const typename t_codec::heade
         return;
     }
 
-    if (!animation_node_flags_are_empty(&((s_node_flag_sets *)flags)->translation))
+    if (!animation_node_flags_are_empty(&((c_node_component_flags *)flags)->translation))
     {
         long channel_next = 0;
         const unsigned long *mask = animated + 8;
@@ -1065,8 +1065,8 @@ void animation_codecs_decode_blend_screen_nodes(const s_fullframe_codec_header *
 {
     if (animation_codecs_flags_empty(requested))
         return;
-    XMemCpy(flags, animated, sizeof(s_node_flag_sets));
-    animation_mask_node_flags((s_node_flag_sets *)flags, (const flags256 *)requested);
+    XMemCpy(flags, animated, sizeof(c_node_component_flags));
+    animation_mask_node_flags((c_node_component_flags *)flags, (const flags256 *)requested);
     unsigned long words = (node_count + 31) >> 5;
     unsigned long word_count = (words > 8 ? 8 : words);
     if (!animation_node_flags_are_empty((const flags256 *)(flags)))
@@ -1086,7 +1086,7 @@ void animation_codecs_decode_blend_screen_nodes(const s_fullframe_codec_header *
         scale_flags[0] &= 1;
         return;
     }
-    if (!animation_node_flags_are_empty(&((s_node_flag_sets *)flags)->translation))
+    if (!animation_node_flags_are_empty(&((c_node_component_flags *)flags)->translation))
         animation_codecs_blend_screen_translations(header, node_count, frame0, frame1, w0, w1, animated, requested, word_count, out);
     if (!animation_codecs_flags_empty(flags + 16))
         animation_codecs_blend_screen_scales(header, node_count, frame0, frame1, w0, w1, animated, requested, word_count, out);
@@ -1108,7 +1108,7 @@ static __forceinline void animation_codecs_interpolated_keep_root(flags256 *flag
 
 // match: 0x328388: inlining the scale walk here keeps its popcount arithmetic in the skip path.
 static __forceinline void decompress_interpolated_scales(const s_fullframe_codec_header *header, long node_count,
-    unsigned long frame0, unsigned long frame1, real w0, real w1, const s_node_flag_sets *animated,
+    unsigned long frame0, unsigned long frame1, real w0, real w1, const c_node_component_flags *animated,
     const flags256 *requested, unsigned long word_count, real_orientation *out)
 {
     long channel_next = 0;
@@ -1187,13 +1187,13 @@ static __forceinline void decompress_interpolated_scales(const s_fullframe_codec
 // @address 0x328388 animation_codecs_decode_blend_screen_nodes_interpolated
 extern "C" void animation_codecs_decode_blend_screen_nodes_interpolated(const s_fullframe_codec_header *header, long node_count,
     unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only,
-    const s_node_flag_sets *animated, const flags256 *requested, s_node_flag_sets *flags,
+    const c_node_component_flags *animated, const flags256 *requested, c_node_component_flags *flags,
     // match: 0x328388: __restrict on out keeps the 32B of node-loop reloads that follow the out stores
     real_orientation *__restrict out)
 {
     if (!animation_codecs_interpolated_flags_empty(requested))
     {
-        XMemCpy(flags, animated, sizeof(s_node_flag_sets));
+        XMemCpy(flags, animated, sizeof(c_node_component_flags));
         animation_mask_node_flags(flags, requested);
         unsigned long words = (node_count + 31) >> 5;
         unsigned long word_count = words > 8 ? 8 : words;
@@ -1502,7 +1502,7 @@ template<typename t_header, void (*k_decompress)(const t_header *, long, unsigne
     real, real, bool, const unsigned long *, const unsigned long *, unsigned long *, real_orientation *)>
 void decompress_all_flag_words(const s_animation_codec_header *header, long node_count,
     unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only,
-    const s_node_flag_sets *animated, const flags256 *requested, s_node_flag_sets *flags, real_orientation *out)
+    const c_node_component_flags *animated, const flags256 *requested, c_node_component_flags *flags, real_orientation *out)
 {
     k_decompress(static_cast<const t_header *>(header), node_count, frame0, frame1, w0, w1, root_only,
         animated->rotation.m_storage, requested->m_storage, flags->rotation.m_storage, out);
@@ -1510,7 +1510,7 @@ void decompress_all_flag_words(const s_animation_codec_header *header, long node
 
 void decompress_blend_screen_interpolated(const s_animation_codec_header *header, long node_count,
     unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only,
-    const s_node_flag_sets *animated, const flags256 *requested, s_node_flag_sets *flags, real_orientation *out)
+    const c_node_component_flags *animated, const flags256 *requested, c_node_component_flags *flags, real_orientation *out)
 {
     animation_codecs_decode_blend_screen_nodes_interpolated(static_cast<const s_fullframe_codec_header *>(header),
         node_count, frame0, frame1, w0, w1, root_only, animated, requested, flags, out);

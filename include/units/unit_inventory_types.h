@@ -5,8 +5,8 @@ enum e_unit_drop_type
 {
     _unit_drop_type_drop = 0,
     _unit_drop_type_delete = 1,
-    _unit_drop_type_drop_secondary = 2,
-    _unit_drop_type_drop_dual = 3
+    _unit_drop_type_dual_primary = 2,
+    _unit_drop_type_dual_secondary = 3
 };
 
 enum e_unit_hand

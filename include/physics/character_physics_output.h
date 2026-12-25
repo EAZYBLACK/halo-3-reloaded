@@ -16,24 +16,17 @@ struct s_character_physics_update_output_datum {
 
     unsigned long flags;
     e_animation_state animation_state;
-    union {
-        bool animation_state_valid;
-        bool moving;
-        bool value;
-    };
-    real_vector3d velocity;
-    union {
-        real_vector3d facing;
-        real_vector3d forward;
-    };
+    bool animation_state_urgent;
+    real_vector3d new_velocity;
+    real_vector3d forward;
     real_vector3d up;
-    real_matrix3x3 localized_physics_space_rotation; // (ground update copies its support rotation)
-    bool origin_valid;
-    real_point3d origin;
-    real_vector3d previous_external_velocity;
+    real_matrix3x3 local_space_rotation; // (ground update copies its support rotation)
+    bool is_origin_translated_flag;
+    real_point3d translated_origin;
+    real_vector3d surface_velocity;
 };
 
 typedef char char_phys_output_size[(sizeof(s_character_physics_update_output_datum) == 0x70) ? 1 : -1];
-typedef char char_phys_output_off_rotation[(offsetof(s_character_physics_update_output_datum, localized_physics_space_rotation) == 0x30) ? 1 : -1];
+typedef char char_phys_output_off_rotation[(offsetof(s_character_physics_update_output_datum, local_space_rotation) == 0x30) ? 1 : -1];
 
 #endif // PHYSICS_CHARACTER_PHYSICS_OUTPUT_H

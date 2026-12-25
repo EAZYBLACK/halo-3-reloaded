@@ -27,10 +27,10 @@
 #include "interface/c_gui_widget.h"
 #include "interface/gui_screens/gui_screen_maximum_party_size.h"
 
-bool parse_party_size(void *context, wchar_t *buffer, long count)
+bool parse_party_size(void *context, wchar_t *buffer, long buffer_length)
 {
  long party_size = user_interface_networking_get_current_party_size();
- usnzprintf(buffer, count, L"%d", party_size);
+ usnzprintf(buffer, buffer_length, L"%d", party_size);
  return true;
 }
 
@@ -65,7 +65,7 @@ void c_gui_screen_maximum_party_size::update_availability()
     if (list == 0)
         return;
     c_gui_data *data = list->get_data();
-    c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget);
+    c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
     if (item == 0)
         return;
     do {
@@ -79,8 +79,8 @@ void c_gui_screen_maximum_party_size::update_availability()
                 focused = true;
         }
         item->set_enabled(enabled);
-        gui_widget_set_alternate_state(item, focused);
-        item = gui_widget_get_next_list_item(item, true);
+        gui_widget_set_use_alternate_ambient_state(item, focused);
+        item = gui_widget_get_next_list_item_widget(item, true);
     } while (item != 0);
 }
 
@@ -104,7 +104,7 @@ void c_gui_screen_maximum_party_size::post_initialize()
         long value = user_interface_networking_get_closed() ? -1 : network_squad_session_get_maximum_player_count();
         if (list->set_focused_datasource_element_from_value(0x100b2, value, 0)) {
             long handle = list->get_focused_element_handle();
-            c_gui_widget *item = gui_list_widget_find_item_by_element_handle(list, handle);
+            c_gui_widget *item = gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(list, handle);
             this->transfer_focus_without_animations(item, 1, 1);
         }
     }
@@ -119,7 +119,7 @@ bool c_gui_screen_maximum_party_size::handle_controller_input_message(const c_co
     if (event_type == 13 && component == 0) {
         c_gui_widget *focused = get_focused_widget();
         c_gui_widget *item = focused && focused->get_type() == _gui_list_item_widget ? focused : 0;
-        c_gui_list_widget *list = item ? gui_widget_get_parent_list_widget(item) : 0;
+        c_gui_list_widget *list = item ? gui_widget_get_parent_list(item) : 0;
         c_gui_data *data = list ? list->get_data() : 0;
         if (list && data) {
             if (item->get_enabled()) {

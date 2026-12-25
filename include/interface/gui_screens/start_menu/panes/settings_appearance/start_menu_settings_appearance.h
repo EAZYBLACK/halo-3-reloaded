@@ -21,14 +21,14 @@ public:
     virtual void update(unsigned long current_milliseconds);
     virtual void update_render_state(unsigned long current_milliseconds);
     virtual bool handle_list_item_chosen(
-        const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data);
+        const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
 
 protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return false; }
 
 private:
-    void set_service_tag(e_controller_index controller_index, const wchar_t *text);
+    void set_service_tag(e_controller_index controller_index, const wchar_t *service_tag);
     void cancel_service_tag_request();
 
     c_virtual_keyboard_task *m_virtual_keyboard_task;

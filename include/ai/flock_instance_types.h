@@ -19,31 +19,31 @@ struct boid_perch_entry_b;
 
 struct s_flock_instance {
   long name;
-  short definition;
+  short flock_palette_index;
   short bsp_index;
-  short trigger_volume_index;
+  short bounding_volume_index;
   unsigned short flags;
-  float boundary_distance;
+  float ecology_margin;
   long source_count;
   TAG_POINTER(ai_flocks_spawn_source) sources;
   long source_definition;
-  long random_count;
-  TAG_POINTER(boid_perch_entry_b) perch_b;
+  long sink_count;
+  TAG_POINTER(boid_perch_entry_b) sinks;
   long destination_definition;
-  float minimum_period;
-  float maximum_period;
-  float minimum_scale;
-  float maximum_scale;
-  float scale_a;
-  float scale_b;
-  short creature;
-  short minimum_boid_count;
-  short maximum_boid_count;
-  short target_flock;
+  float production_frequency_min;
+  float production_frequency_max;
+  float scale_min;
+  float scale_max;
+  float scale_to_zero_source_radius;
+  float scale_to_zero_sink_radius;
+  short creature_index;
+  short boid_count_min;
+  short boid_count_max;
+  short enemy_flock;
 };
 typedef char ai_flocks_instance_size[(sizeof(s_flock_instance) == 0x48) ? 1 : -1];
 typedef char ai_flocks_instance_sources[(offsetof(s_flock_instance, sources) == 0x14) ? 1 : -1];
-typedef char ai_flocks_instance_minimum_count[(offsetof(s_flock_instance, minimum_boid_count) == 0x42) ? 1 : -1];
-typedef char ai_flocks_instance_target[(offsetof(s_flock_instance, target_flock) == 0x46) ? 1 : -1];
+typedef char ai_flocks_instance_minimum_count[(offsetof(s_flock_instance, boid_count_min) == 0x42) ? 1 : -1];
+typedef char ai_flocks_instance_target[(offsetof(s_flock_instance, enemy_flock) == 0x46) ? 1 : -1];
 
 #endif

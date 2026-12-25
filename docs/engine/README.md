@@ -110,5 +110,4 @@ When lines move, run `python -B port/tools/refresh_engine_links.py <base>` with 
 1. Trace the path from a failed or interrupted zone resource commit through retry, rollback and script wake-up. The [lifecycle trace](lifecycle.md) identifies where teardown has already happened.
 2. Follow packet acknowledgement and predictive entity remapping between [the prediction producers and correction consumer](position-corrections.md).
 3. Check whether compilation rewrites [`cond` (slot 3)](script-names.md) before dispatch and which `cs_abort_on_*` opcodes it selects.
-4. Compare the [AI oddities](ai.md#open-questions) with the Xbox code, starting with the nine behaviors that nothing reaches and the callbacks that look swapped.
-5. Check [actor slot](actor-controls.md) reuse when a delayed controller update arrives after a checkpoint or a different unit has taken the slot.
+4. Check [actor slot](actor-controls.md) reuse when a delayed controller update arrives after a checkpoint or a different unit has taken the slot.

@@ -2,99 +2,101 @@
 #define CACHE_TAG_RESOURCE_EXTERNAL_ACCESS_STATE_H
 
 #include <stddef.h>
+#include "memory/wrapped_arrays.h"
 
-struct s_tag_resource_cache_external_access_key {
-    long value;
-    long first;
-    long second;
-    long third;
+// The resource predictor knows which resources are needed together, so they can be loaded before they are asked for.
+//   quantum:  one resource (its handle)
+//   atom:     a run of quanta, everything one tag needs
+//   molecule: what one drawn or simulated thing needs, a run of atoms plus a run of quanta of its own; found by a key of three numbers
+// The precompiled predictor comes ready-made with the map; the dynamic one learns while the map is played.
+
+// c_simple_hash_table<long, 8192, 3307, 3, 337>: molecule key to molecule index.
+struct c_prediction_molecule_hash_table {
+    struct s_data { long entry, key_a, key_b, key_c; };
+    long m_total_count;
+    s_data data[8192];
+    short m_hash_entry_count[8192];
+    short m_original_hash_entry[8192];
 };
-struct s_tag_resource_cache_external_access_hash_table {
-    long count;
-    s_tag_resource_cache_external_access_key keys[8192];
-    short bucket_counts[8192];
-    short slot_buckets[8192];
+// c_simple_hash_table<long, 2048, 3307, 0, 0>: tag index to atom.
+struct c_tag_index_hash_table {
+    struct s_data { int entry, key_a, key_b, key_c; };
+    int m_total_count;
+    s_data data[2048];
+    short m_hash_entry_count[2048];
+    short m_original_hash_entry[2048];
 };
 
-struct s_range {
-    unsigned short unused;
-    unsigned short count;
-    int offset;
+struct s_tag_resource_prediction_atom {
+    short identifier;
+    unsigned short predicted_resource_count;
+    long first_prediction_index;
 };
-struct s_range_set {
-    unsigned short range_count;
-    short first_range;
-    unsigned short index_count;
-    short first_index;
+struct s_tag_resource_prediction_molecule {
+    unsigned short predicted_atom_count;
+    short first_predicted_atom_index;
+    unsigned short predicted_resource_count;
+    short first_predicted_resource_index;
 };
-struct s_tag_resource_index_buffer { int *elements; };
-struct s_ranges {
-    int index_count;
-    union { int *indices; s_tag_resource_index_buffer index_buffer; };
-    int range_count;
-    s_range *ranges;
-    int range_index_count;
-    int *range_indices;
-    unsigned long set_count;
-    s_range_set *sets;
+struct s_tag_resource_prediction_molecule_key { long index_a, index_b, index_c; };
+
+struct c_tag_resource_cache_prediction_table {
+    c_wrapped_array<const long> m_prediction_quanta;
+    c_wrapped_array<const s_tag_resource_prediction_atom> m_prediction_atoms;
+    c_wrapped_array<const long> m_prediction_molecule_atoms;
+    c_wrapped_array<const s_tag_resource_prediction_molecule> m_prediction_molecules;
 };
-struct tag_resource_external_access_key_list {
-    long data[0x4000];
-    long count;
-};
-struct s_hash_entry { int value, key0, key1, key2; };
-struct s_tag_resource_cache_group_hash_table {
-    int entry_count;
-    s_hash_entry entries[2048];
-    short hash_entry_count[2048];
-    short original_hash_index[2048];
-};
-struct s_tag_resource_cache_external_access_pair { long count; void *elements; };
-struct s_tag_resource_cache_external_access_allocation_slot { unsigned short owner; short generation; unsigned short count; short next; };
-struct s_tag_resource_cache_external_access_group { short identifier; unsigned short count; long first; };
 template <typename t_type, long k_maximum_count>
-struct t_tag_resource_cache_external_access_list {
+struct t_tag_resource_prediction_list {
     t_type elements[k_maximum_count];
     long count;
 };
-class c_tag_resource_cache_external_access_iterator;
-struct s_tag_resource_cache_external_access_published_table {
-    s_tag_resource_cache_external_access_hash_table hash_table;
-    union { s_tag_resource_cache_external_access_pair pairs[4]; s_ranges ranges; };
+
+// Receives each resource a tag needs.
+class c_tag_resource_prediction_atom_collector {
+public:
+    virtual bool add_resource(long prediction_atom, long resource_handle) = 0;
 };
-struct s_tag_resource_cache_external_access_state : s_tag_resource_cache_external_access_published_table {
-    s_tag_resource_cache_group_hash_table group_hash_table;
-    c_tag_resource_cache_external_access_iterator *iterator;
-    unsigned short group_identifier;
-    tag_resource_external_access_key_list key_list;
-    s_tag_resource_cache_external_access_group groups[0x9000];
-    long group_count;
-    t_tag_resource_cache_external_access_list<long, 0x9000> value_list;
-    struct s_slot_list {
-        s_tag_resource_cache_external_access_allocation_slot slots[0x2000];
-        long count;
-    } slot_list;
-    unsigned char key_list_overflow_reported;
-    unsigned char group_overflow_reported;
-    unsigned char value_overflow_reported;
-    unsigned char slot_overflow_reported;
-    unsigned char key_list_overflow;
-    unsigned char group_overflow;
-    unsigned char value_overflow;
-    unsigned char slot_overflow;
+// Lists the resources a tag, and the tags it depends on, need.
+class c_tag_resource_prediction_atom_generator {
+public:
+    virtual bool collect_tag_resources(long tag_index, long prediction_atom, c_tag_resource_prediction_atom_collector *collector) = 0;
+};
+
+struct c_tag_resource_cache_precompiled_predictor {
+    c_prediction_molecule_hash_table m_molecule_index_table;
+    c_tag_resource_cache_prediction_table m_precomputed_prediction_table;
+};
+struct c_tag_resource_cache_dynamic_predictor : c_tag_resource_cache_precompiled_predictor {
+    c_tag_index_hash_table m_tag_to_atom_table;
+    c_tag_resource_prediction_atom_generator *m_tag_atom_generator;
+    unsigned short m_prediction_atom_salt_generator;
+    t_tag_resource_prediction_list<long, 0x4000> m_prediction_quanta;
+    t_tag_resource_prediction_list<s_tag_resource_prediction_atom, 0x9000> m_prediction_atoms;
+    t_tag_resource_prediction_list<long, 0x9000> m_prediction_molecule_atoms;
+    t_tag_resource_prediction_list<s_tag_resource_prediction_molecule, 0x2000> m_prediction_molecules;
+    unsigned char m_ever_ran_out_of_quanta;
+    unsigned char m_ever_ran_out_of_atoms;
+    unsigned char m_ever_ran_out_of_molecule_atoms;
+    unsigned char m_ever_ran_out_of_molecules;
+    unsigned char m_ran_out_of_quanta;
+    unsigned char m_ran_out_of_atoms;
+    unsigned char m_ran_out_of_molecule_atoms;
+    unsigned char m_ran_out_of_molecules;
+    unsigned long m_last_reset_time;
 };
 
 typedef char external_access_state_key_list_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, key_list) == 0x32030))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, m_prediction_quanta) == 0x32030))) ? 1 : -1];
 typedef char external_access_state_groups_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, groups) == 0x42034))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, m_prediction_atoms) == 0x42034))) ? 1 : -1];
 typedef char external_access_state_slots_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, slot_list) == 0xae03c))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, m_prediction_molecules) == 0xae03c))) ? 1 : -1];
 typedef char external_access_state_flags_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, key_list_overflow_reported) == 0xbe040))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, m_ever_ran_out_of_quanta) == 0xbe040))) ? 1 : -1];
 
 typedef char external_access_state_overflow_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_tag_resource_cache_external_access_state, key_list_overflow) == 0xbe044))) ? 1 : -1];
-typedef char external_access_state_size[(sizeof(void *) != 4 || ((sizeof(s_tag_resource_cache_external_access_state) == 0xbe048))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_dynamic_predictor, m_ran_out_of_quanta) == 0xbe044))) ? 1 : -1];
+typedef char external_access_state_size[(sizeof(void *) != 4 || ((sizeof(c_tag_resource_cache_dynamic_predictor) == 0xbe04c))) ? 1 : -1];
 
 #endif

@@ -16,15 +16,15 @@ A **surface** is a picture that the game draws into, not yet the one on the scre
 
 | Step | What happens | Where |
 | --- | --- | --- |
-| 1 | The game finishes a step and publishes a copy | [`publish_waiting_gamestate`](../../tu/blamlibxbox/main.cpp#L497) |
+| 1 | The game finishes a step and publishes a copy | [`publish_waiting_gamestate`](../../tu/blamlibxbox/main.cpp#L500) |
 | 2 | The drawing thread claims that copy | [`rasterizer_main_try_render_frame`](../../tu/graphicslibxbox/rasterizer_main.cpp#L346) |
-| 3 | One view is drawn for each player on this screen | [`player_view_render_frame`](../../tu/graphicslibxbox/render_player_view.cpp#L1810) |
+| 3 | One view is drawn for each player on this screen | [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1808) |
 | 4 | The views are placed in their part of the screen | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L194) |
 | 5 | The finished picture is shown | [`end_frame`](../../tu/graphicslibxbox/rasterizer_xenon_main.cpp#L331) |
 
 ## The order inside one view
 
-The whole list is in [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2342).
+The whole list is in [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2326).
 
 1. Find the rooms that can be seen from the camera, then the objects in them.
 2. Draw solid things with only their colours and the direction each point faces.
@@ -36,7 +36,7 @@ The whole list is in [`c_player_view::render`](../../tu/graphicslibxbox/render_o
 8. Add glow, exposure and colour changes.
 9. Draw the HUD, text and menus.
 
-A player's own weapon has its own camera ([`render_player_view_setup_first_person_camera`](../../tu/graphicslibxbox/render_player_view.cpp#L1137)). Its size can therefore be set apart from the rest of the view, and in a wide split-screen window it gets a smaller field of view.
+A player's own weapon has its own camera ([`override_projection`](../../tu/graphicslibxbox/render_player_view.cpp#L1135)). Its size can therefore be set apart from the rest of the view, and in a wide split-screen window it gets a smaller field of view.
 
 ## Light and shadow
 
@@ -47,9 +47,9 @@ A player's own weapon has its own camera ([`render_player_view_setup_first_perso
 | Characters, vehicles, weapons | The level around them, measured in the game | They move far enough |
 | Reflections | Recorded pictures in each room | The object gets nearer to another one |
 
-- A moving object that fills much of the screen can be measured again after 3 frames, a tiny one only after about 60 ([`render_objects_refresh_lighting`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1900)).
+- A moving object that fills much of the screen can be measured again after 3 frames, a tiny one only after about 60 ([`object_refresh_lighting`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1893)).
 - Each object casts one soft shadow along the main direction of its own light, so two objects next to each other can have shadows in slightly different directions ([`object_shadow_visible`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L143)).
-- When too many shadows are needed, all of them fade out nearer to the camera ([`render`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L1176)).
+- When too many shadows are needed, all of them fade out nearer to the camera ([`render`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L1189)).
 
 ## Limits that can be seen
 
@@ -69,15 +69,15 @@ A player's own weapon has its own camera ([`render_player_view_setup_first_perso
 
 | Question | Start here |
 | --- | --- |
-| Why does an object vanish far away? | [`render_object_compute_fade`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1209) |
+| Why does an object vanish far away? | [`visibility_render_objects_compute_lod_transparency`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1211) |
 | Why is a shadow blocky or missing? | [`render_lightmap_shadow_calculate_radius`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L108) |
 | Why does the picture get brighter or darker? | [`c_camera_fx_values`](../../tu/graphicslibxbox/camera_fx_settings.cpp#L150) |
 | Why does glass or smoke look wrong behind something? | [`render_transparents_test_sort_order`](../../tu/graphicslibxbox/render_transparents.cpp#L33) |
-| How does camouflage bend the background? | [`render_active_camo_object_context`](../../tu/graphicslibxbox/render_objects.cpp#L1422) |
-| How does a material move or change colour? | [`evaluate_function`](../../tu/graphicslibxbox/render_method_submit.cpp#L1114) |
+| How does camouflage bend the background? | [`render_active_camo_object_context`](../../tu/graphicslibxbox/render_objects.cpp#L1417) |
+| How does a material move or change colour? | [`evaluate_function`](../../tu/graphicslibxbox/render_method_submit.cpp#L1113) |
 | How wide is each window in split screen? | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L194) |
 | What changes when the resolution changes? | [`rasterizer_xenon_main_check_live_resolution`](../../tu/graphicslibxbox/rasterizer_xenon_main.cpp#L524) |
-| How are letters kept? | [`rasterizer_text_try_and_get_glyph`](../../tu/graphicslibxbox/rasterizer_text.cpp#L472) |
+| How are letters kept? | [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L471) |
 
 ## What is different on PC
 
@@ -92,11 +92,7 @@ The files here still speak the console's drawing language. A separate layer in `
 
 | Name | What it does |
 | --- | --- |
-| `c_contrail_gpu::spawn_all` | Starts new particles. `c_particle_emitter_gpu::spawn_all` starts new trail points. Both run each frame, so the swapped names do no harm |
-| `render_static_lighting` for objects | Also used to draw objects into a shadow picture |
-| `lens_flares_update` | Also empties the memory for bones at the start of a frame |
-| `render_mesh_game_paused` | Tells whether a cutscene is playing |
-| `rasterizer_resolve_accumulation_targets` | Draws the whole view again for one tile of a big screenshot |
+| `lens_flares_garbage_collect` | Also empties the memory for bones at the start of a frame |
 | `c_occlusion_view` | The picture from above that stops rain at a roof, not a test of what is hidden |
 
 ## Left in the source
@@ -105,13 +101,13 @@ The files here still speak the console's drawing language. A separate layer in `
 - Shadows can be shown as coloured boxes, and water as a wire frame. Both are switches for the developers.
 - The tiled screenshot can make a picture far larger than the screen.
 
-## Open questions
+## Oddities of the original game
 
-These look odd but were not tested. None is a confirmed bug.
+These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
 - In [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L102) the last step of green and blue uses the red value. With equal colours, the normal case, the result is the same.
 - [`create_texture`](../../tu/graphicslibxbox/rasterizer_d3d_allocations.cpp#L72) reports success when there was no memory for a picture.
-- [`submit_visibility`](../../tu/graphicslibxbox/render_structure.cpp#L1894) stops listing room pieces at 512 without a warning. Whether a PC view with a larger field of view can reach this is not known.
+- [`submit_visibility`](../../tu/graphicslibxbox/render_structure.cpp#L1892) stops listing room pieces at 512 without a warning. Whether a PC view with a larger field of view can reach this is not known.
 
 ## Evidence limits
 

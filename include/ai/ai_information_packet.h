@@ -3,10 +3,10 @@
 #include "ai/ai_information_data.h"
 struct ai_information_packet
 {
-    short type;
-    short padding;
+    short dialogue_index;
+    short pad0;
     long listener_object_index;
-    ai_information_data payload;
+    ai_information_data information_data;
 };
 typedef char ai_information_packet_size[(sizeof(ai_information_packet) == 32) ? 1 : -1];
 #endif

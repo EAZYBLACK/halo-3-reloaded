@@ -22,7 +22,7 @@ void notifications_event_set_cause(long i,s_game_engine_event_data *e) { e->caus
 void game_engine_send_event(s_game_engine_event_data *e) {
     seen.message=e->message; seen.event_cause=e->cause; seen.event_victim=e->effect_player_index;
 }
-void game_engine_handle_time_messages(int id,long,long,long,int *) {
+void game_engine_award_medal(int id,long,long,long,int *) {
     assert(id>=0 && id<46); ++seen.time_messages[id];
 }
 void simulation_action_game_engine_globals_update(long mask) { assert(mask==2); ++seen.shared_updates; }
@@ -39,7 +39,7 @@ struct c_player_with_unit_iterator {
     struct { s_data_array *data; long absolute_index,index; } iterator;
     bool next() { return false; }
 };
-struct weapon_definition { long animation_weapon_class; };
+struct weapon_definition { long weapon_class_name; };
 struct Tag { weapon_definition *definition; } global_tag_instances[1];
 bool notifications_kill_unit_is_action(s_object_header *) { return false; }
 constexpr int _unit_seat_driver_bit=0;

@@ -18,14 +18,13 @@ extern D3DSurface *g_rasterizer_accumulation_surface;
 extern D3DSurface *g_rasterizer_albedo_surface;
 extern D3DSurface *g_rasterizer_normal_surface;
 extern D3DSurface *g_rasterizer_depth_surface;
-extern long g_dynamic_render_target_alloc_mask;
 #if defined(_XBOX) && !defined(__clang__)
 extern c_static_array<long, 6> g_dynamic_render_target_indices;
 extern s_data_array *g_dynamic_render_targets;
 #endif
 }
 
-extern "C" void dynamic_render_targets_set_accumulation_texture();
+extern "C" void set_texture_proc_render_cortana();
 
 extern "C" {
 extern const double k_dynamic_render_target_tile_width, k_dynamic_render_target_tile_height;

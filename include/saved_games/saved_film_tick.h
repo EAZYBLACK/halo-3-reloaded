@@ -4,6 +4,6 @@
 #include "multithreading/synchronized_value.h"
 
 // saved_film.cpp owns the interlocked playback tick.
-extern "C" c_interlocked_long g_saved_film_playback_tick;
+extern "C" c_interlocked_long g_universal_saved_film_tick;
 
 #endif

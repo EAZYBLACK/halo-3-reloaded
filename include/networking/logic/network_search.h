@@ -6,8 +6,8 @@
 struct s_available_session;
 
 bool network_search_initialize();
-s_available_session *network_search_session(long index);
+s_available_session *network_search_session(long session_index);
 void network_search_end();
-extern "C" bool network_search_begin(long controller);
+extern "C" bool network_search_begin(long controller_index);
 
 #endif // NETWORKING_LOGIC_NETWORK_SEARCH_H

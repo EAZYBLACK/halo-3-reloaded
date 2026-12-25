@@ -72,13 +72,13 @@ static __forceinline const c_player_traits *game_engine_sandbox_traits_get_playe
 }
 
 // @address 0x27e268 ?set@c_game_engine_sandbox_variant@@QAAXPBV1@@Z
-void c_game_engine_sandbox_variant::set(const c_game_engine_sandbox_variant *source)
+void c_game_engine_sandbox_variant::set(const c_game_engine_sandbox_variant *variant)
 {
-    c_game_engine_base_variant::set(source);
-    game_engine_sandbox_traits_set_edit_mode(this, game_engine_sandbox_traits_get_edit_mode(source));
-    game_engine_sandbox_traits_set_respawn_time(this, game_engine_sandbox_traits_get_respawn_time(source));
-    game_engine_sandbox_traits_set_open_channel_voice(this, game_engine_sandbox_traits_get_open_channel_voice(source));
-    m_player_traits.set(game_engine_sandbox_traits_get_player_traits(source), true);
+    c_game_engine_base_variant::set(variant);
+    game_engine_sandbox_traits_set_edit_mode(this, game_engine_sandbox_traits_get_edit_mode(variant));
+    game_engine_sandbox_traits_set_respawn_time(this, game_engine_sandbox_traits_get_respawn_time(variant));
+    game_engine_sandbox_traits_set_open_channel_voice(this, game_engine_sandbox_traits_get_open_channel_voice(variant));
+    m_player_traits.set(game_engine_sandbox_traits_get_player_traits(variant), true);
 }
 
 void c_game_engine_sandbox_variant::validate()

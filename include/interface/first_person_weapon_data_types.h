@@ -14,23 +14,23 @@ struct s_first_person_weapon_data
     c_animation_manager animations;
     c_animation_channel extra_channels[2];
     c_animation_id ids[3];
-    float fire_overlay_weight;
-    float firing_time;
+    float firing_push_back;
+    float firing_push_back_velocity;
     short idle_timer;
-    short idle_delay;
-    short sound_timer;
-    short state_timer;
+    short ticks_until_pose;
+    short ticks_until_predict;
+    short ticks_until_automatic_firing_may_stop;
     long weapon_node_remap_count, hands_node_remap_count;
     long weapon_node_remapping[64], hands_node_remapping[64];
-    long hands_node_secondary_remapping[64];
+    long hands_matrix_remapping_table[64];
     short weapon_root_node_index, opposite_hand_node_index;
     long node_count;
     long node_matrix_count;
     real_matrix4x3 node_matrices[64];
-    long hands_node_count;
-    real_matrix4x3 camera_adjustment;
-    long weapon_index, unknown_index, sound_index;
-    bool pending_suppress;
+    long camera_control_node;
+    real_matrix4x3 camera_control_offset_matrix;
+    long current_sound_index, current_sound_state, pending_state;
+    bool pending_reset_sounds;
 };
 
 struct s_first_person_weapon_user_data

@@ -18,9 +18,9 @@ public:
     virtual long minimum_required_bits(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *);
     virtual float calculate_relevance(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *, float);
     virtual void write_description_to_string(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *, float, long, char *);
-    virtual s_simulation_event_requirements event_requirements(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *);
-    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool force);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool force);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *);
+    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
     virtual bool apply_game_event(long reference_count, const long *references, long payload_size, const void *payload);
 };
@@ -35,9 +35,9 @@ public:
     virtual long minimum_required_bits(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *);
     virtual float calculate_relevance(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *, float);
     virtual void write_description_to_string(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *, float, long, char *);
-    virtual s_simulation_event_requirements event_requirements(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *);
-    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool force);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool force);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *);
+    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
     virtual bool apply_game_event(long reference_count, const long *references, long payload_size, const void *payload);
 };
@@ -53,9 +53,9 @@ public:
     virtual long minimum_required_bits(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *);
     virtual float calculate_relevance(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *, float);
     virtual void write_description_to_string(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *, float, long, char *);
-    virtual s_simulation_event_requirements event_requirements(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *);
-    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool force);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool force);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *);
+    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
     virtual bool apply_game_event(long reference_count, const long *references, long payload_size, const void *payload);
 };

@@ -4,10 +4,10 @@
 
 #include "game/player_control_types.h"
 
-struct s_controllers;
+struct s_director_globals;
 extern "C" {
 extern __declspec(thread) bool *g_director_camera_scripted;
-extern __declspec(thread) s_controllers *g_director_globals;
+extern __declspec(thread) s_director_globals *g_director_globals;
 }
 
 #endif

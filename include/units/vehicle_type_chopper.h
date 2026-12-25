@@ -12,25 +12,25 @@ struct s_havok_vehicle_physics_instance;
 
 class c_vehicle_type_chopper {
 public:
-    __forceinline bool kills_riders_at_terminal_velocity(long object_index);
-    __forceinline bool should_override_deactivation(long object_index);
+    __forceinline bool kills_riders_at_terminal_velocity(long vehicle_index);
+    __forceinline bool should_override_deactivation(long vehicle_index);
 
     void process_animation_channels(long vehicle_index,
         void (*callback)(long, const render_model_definition *, c_animation_channel *, float, float, float, void *),
-        void *context, c_animation_channel *channel, bool refresh);
+        void *context, c_animation_channel *channel, bool find_animations);
 public:
     s_vehicle_engine engine;
-    c_animation_id turn;
-    c_animation_id wheel;
-    char spare_before_turn_angle[0x28 - 0x1c];
-    float turn_angle;
+    c_animation_id ground_speed_animation_id;
+    c_animation_id turn_animation_id;
+    char m_last_relative_angular_velocity[0x28 - 0x1c];
+    float wheel;
     float wheel_speed;
-    float wheel_position;
-    float steering_fraction;
-    c_vehicle_stop_counter stop_counter;
-    c_vehicle_braking_counter braking_counter;
-    bool e_braking;
-    bool compute_function_value(long vehicle_index, long function_name, float *value, bool *active);
+    float turn;
+    float bank;
+    c_vehicle_stop_counter m_stop_counter;
+    c_vehicle_braking_counter m_braking_counter;
+    bool m_control_e_brake;
+    bool compute_function_value(long vehicle_index, long function_name, float *magnitude, bool *force_active);
     void update_control(long vehicle_index);
     void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance);
     private:

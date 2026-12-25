@@ -5,17 +5,17 @@
 
 // Functions defined in tu/interfacelibxbox/c_controller.cpp.
 
-extern "C" void controller_update_all(unsigned long milliseconds);
-extern "C" unsigned long controller_get_signed_in_mask1();
-extern "C" unsigned long controller_get_signed_in_mask();
-extern "C" void controller_handle_xenon_messages();
+extern "C" void controllers_update(unsigned long current_milliseconds);
+extern "C" unsigned long get_unlocked_primary_skulls();
+extern "C" unsigned long get_unlocked_secondary_skulls();
+extern "C" void controllers_process_messages();
 
 struct c_controller_interface;
 
-extern "C" bool controller_is_live_gold_nonguest(c_controller_interface *controller);
+extern "C" bool controller_interface_is_gold_live(c_controller_interface *controller);
 extern "C" short controller_get_or_allocate_user_index(c_controller_interface *controller);
 extern "C" e_controller_index controller_get_first_signed_in_non_guest();
-extern "C" bool controller_is_live_content_available(e_controller_index controller_index, long *out_fallback);
+extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements(e_controller_index controller_index, long *out_failure_reason);
 e_controller_index controller_get_first_signed_in_controller();
 bool voice_device_is_connected(e_controller_index controller_index);
 

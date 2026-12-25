@@ -10,33 +10,33 @@ class c_hold_watcher
 {
 public:
     void check_action(long input_user_index, const player_action *action);
-    unsigned short action_type() const { return m_action_type; }
-    long object_index() const { return m_object_index; }
-    unsigned short hold_ticks() const { return m_hold_ticks; }
-    unsigned short secondary_hold_ticks() const { return m_secondary_hold_ticks; }
-    unsigned short action_count() const { return m_action_count; }
+    unsigned short action_type() const { return m_current_interaction_type; }
+    long object_index() const { return m_current_interaction_object_index; }
+    unsigned short hold_ticks() const { return m_primary_hold_fails; }
+    unsigned short secondary_hold_ticks() const { return m_secondary_hold_fails; }
+    unsigned short action_count() const { return m_current_interaction_flags; }
 private:
-    unsigned short m_action_type;
-    long m_object_index;
-    unsigned short m_hold_ticks;
-    unsigned short m_secondary_hold_ticks;
-    unsigned short m_action_count;
+    unsigned short m_current_interaction_type;
+    long m_current_interaction_object_index;
+    unsigned short m_primary_hold_fails;
+    unsigned short m_secondary_hold_fails;
+    unsigned short m_current_interaction_flags;
 };
 
 struct s_recent_action                 // 8 bytes
 {
     long time;
-    unsigned short type;
+    unsigned short action;
     short result; // action_submit records the submission result in the final halfword.
 };
 
 class c_recent_actions
 {
 public:
-    bool did_player_recently_perform_action(long action, long ticks);
-    __forceinline s_recent_action *entries() { return m_actions; }
+    bool did_player_recently_perform_action(long action_index, long max_time_ago);
+    __forceinline s_recent_action *entries() { return m_recent_actions; }
 private:
-    s_recent_action m_actions[4];
+    s_recent_action m_recent_actions[4];
 };
 
 struct s_training_profile
@@ -60,20 +60,20 @@ struct s_player_training_look_state     // 16 bytes
     unsigned char initialized;
     float yaw;
     float pitch;
-    unsigned char left_seen;
-    unsigned char right_seen;
+    unsigned char enough_left;
+    unsigned char enough_right;
 };
 
 struct s_player_training_move_state     // 16 bytes
 {
     unsigned char initialized;
-    real_point3d position;
+    real_point3d initial_origin;
 };
 
 struct s_player_training_zoom_state     // 8 bytes
 {
     unsigned char initialized;
-    long ticks;
+    long zoom_ticks;
 };
 
 struct s_player_training_entry_data     // 532 bytes (March 460)

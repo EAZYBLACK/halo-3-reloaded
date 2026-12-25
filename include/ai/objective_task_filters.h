@@ -2,7 +2,7 @@
 #define AI_OBJECTIVE_TASK_FILTERS_H
 
 // Task filters whose predicates are shared by objective squad assignment.
-// Actor and vehicle filter names follow the actor type and ai_type_name string_id each one tests.
+// Actor and vehicle filter names follow the actor type and type_name string_id each one tests.
 enum e_task_filter
 {
     _task_filter_none = 0,

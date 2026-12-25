@@ -21,8 +21,8 @@ struct s_raw_storage_alignment_bits<1>
 class c_raw_storage_buffer_iterator
 {
 public:
-    __forceinline c_raw_storage_buffer_iterator(void *buffer, long size)
-        : m_buffer_begin(buffer), m_buffer_end(offset_pointer(buffer, size)), m_buffer_iterator(buffer)
+    __forceinline c_raw_storage_buffer_iterator(void *begin, long size)
+        : m_buffer_begin(begin), m_buffer_end(offset_pointer(begin, size)), m_buffer_iterator(begin)
     {
     }
 

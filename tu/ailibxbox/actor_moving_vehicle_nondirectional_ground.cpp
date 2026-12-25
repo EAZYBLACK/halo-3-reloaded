@@ -37,45 +37,45 @@ static __forceinline bool actor_moving_vehicle_nondirectional_ground_turns_left(
 }
 
 // @address 0x586db0 ?steering_control@@YAXJJMPATreal_vector3d@@00@Z
-void steering_control(long actor_index, long object_index, float offset, real_vector3d *forward, real_vector3d *desired, real_vector3d *result)
+void steering_control(long actor_index, long unit_index, float angle_bonus, real_vector3d *current_facing_vector, real_vector3d *desired_facing_vector, real_vector3d *output_facing_vector)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    float angle = signed_angle_between_vectors2d(&forward->xy, &desired->xy);
-    if (!steering_control2d(actor_index, object_index, forward, angle, offset, 0.0f, actor->ground_steering.previous_steering,
-        &actor->ground_steering.steering, result))
+    float angle = signed_angle_between_vectors2d(&current_facing_vector->xy, &desired_facing_vector->xy);
+    if (!steering_control2d(actor_index, unit_index, current_facing_vector, angle, angle_bonus, 0.0f, actor->hovering_turn.last_yaw_angle,
+        &actor->hovering_turn.current_yaw_angle, output_facing_vector))
     {
-        actor->ground_steering.steering = 0.0f;
-        *result = *forward;
+        actor->hovering_turn.current_yaw_angle = 0.0f;
+        *output_facing_vector = *current_facing_vector;
     }
 }
 
 // @address 0x586e68 ?stationary_steering_control@@YAXJJPATreal_vector3d@@0@Z
-void stationary_steering_control(long actor_index, long object_index, real_vector3d *forward, real_vector3d *result)
+void stationary_steering_control(long actor_index, long unit_index, real_vector3d *current_facing_vector, real_vector3d *output_facing_vector)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     real_vector3d direction;
     if (actor->flags & 2)
     {
-        direction = actor->steering_vector;
+        direction = actor->moving_forced_aim_direction;
         direction.k = 0.0f;
         if (normalize3d(&direction) == 0.0f)
             direction = actor->facing_vector;
     }
-    else if (!(actor->look_mode >= 3 &&
-        actor->look_direction.get(actor_index, _ai_direction_mode_vector, NULL, &direction, NULL, NULL)))
+    else if (!(actor->aim_type >= 3 &&
+        actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, NULL, &direction, NULL, NULL)))
     {
         direction = actor->facing_vector;
     }
-    steering_control(actor_index, object_index, 0.0f, forward, &direction, result);
+    steering_control(actor_index, unit_index, 0.0f, current_facing_vector, &direction, output_facing_vector);
 }
 
 // @address 0x586f70 ?actor_move_calculate_nondirectional_ground_movement@@YA?AW4e_movement_result@@JJPBTreal_vector3d@@PAT2@1F@Z
 e_movement_result actor_move_calculate_nondirectional_ground_movement(
-    long actor_index, long object_index, const real_vector3d *input, real_vector3d *output_desired, real_vector3d *output_move, short movement_mode)
+    long actor_index, long unit_index, const real_vector3d *desired_movement_vector, real_vector3d *desired_facing_vector, real_vector3d *desired_throttle, short iteration_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     const real_vector2d *velocity = NULL;
-    vehicle_datum *object = (vehicle_datum *)object_get(object_index);
+    vehicle_datum *object = (vehicle_datum *)object_get(unit_index);
     character_vehicle_properties *props = character_vehicle_properties_get(actor_index, object->object.definition_index);
     long flags = actor->flags & ~0x200;
     real_vector3d desired;
@@ -85,11 +85,11 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
     bool desired_flag13 = true;
     e_movement_result result = _movement_result_none;
     actor->flags = flags;
-    if (movement_mode == 0)
+    if (iteration_index == 0)
     {
-        float old_speed = actor->ground_steering.throttle;
-        actor->ground_steering.previous_steering = actor->ground_steering.steering;
-        actor->ground_steering.previous_throttle = old_speed;
+        float old_speed = actor->hovering_turn.current_throttle_scale;
+        actor->hovering_turn.last_yaw_angle = actor->hovering_turn.current_yaw_angle;
+        actor->hovering_turn.last_throttle_scale = old_speed;
     }
     if (object->object.object_type == 1 && object->vehicle.airborne_ticks != 0)
     {
@@ -97,14 +97,14 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
         actor->flags = flags & ~1;
     }
     real_point3d origin;
-    object_get_origin(object_index, &origin);
+    object_get_origin(unit_index, &origin);
     real_vector3d facing_vec = actor->facing_vector;
     facing_vec.k = 0.0f;
     if (normalize3d(&facing_vec) == 0.0f)
         facing_vec = *global_forward3d;
-    if (actor->path_aim != 0)
+    if (actor->move_face_exactly != 0)
         actor->flags = actor->flags | 0x400;
-    real_vector3d input_dir = *input;
+    real_vector3d input_dir = *desired_movement_vector;
     input_dir.k = 0.0f;
     float input_length = normalize3d(&input_dir);
     if (input_length == 0.0f)
@@ -119,26 +119,26 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
     real_vector3d test_dir;
     if (props == 0)
     {
-        actor->ground_steering.throttle = 0.0f;
+        actor->hovering_turn.current_throttle_scale = 0.0f;
     }
     else
     {
         long actor_flags = actor->flags;
         if ((actor_flags & 1) == 0)
         {
-            actor->ground_steering.throttle = 0.0f;
-            stationary_steering_control(actor_index, object_index, &facing_vec, &desired);
+            actor->hovering_turn.current_throttle_scale = 0.0f;
+            stationary_steering_control(actor_index, unit_index, &facing_vec, &desired);
         }
         else
         {
             real_point3d future_point;
-            point_from_line3d(&origin, &object->object.linear_velocity, props->velocity_lookahead, &future_point);
-            if (actor_moving_has_vehicle_reached_step(actor_index, object_index, &future_point, input_length, false, &desired_flag13,
+            point_from_line3d(&origin, &object->object.translational_velocity, props->ai_skid_scale, &future_point);
+            if (actor_moving_vehicle_test_destination(actor_index, unit_index, &future_point, input_length, false, &desired_flag13,
                 &desired_flag14, &test_dir))
             {
-                actor->ground_steering.throttle = 0.0f;
-                stationary_steering_control(actor_index, object_index, &facing_vec, &desired);
-                result = _movement_result_advance;
+                actor->hovering_turn.current_throttle_scale = 0.0f;
+                stationary_steering_control(actor_index, unit_index, &facing_vec, &desired);
+                result = _movement_complete;
             }
             else
             {
@@ -153,11 +153,11 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                     if (normalize3d(&test_dir) == 0.0f)
                         desired_flag14 = false;
                 }
-                float direct_threshold = props->side_slip_distance;
+                float direct_threshold = props->ai_sideslip_distance;
                 unsigned char allow_direct = (unsigned char)(((unsigned long)actor_flags >> 1) & 1);
                 if (allow_direct != 0 && ((props->flags >> 1) & 1) != 0)
                 {
-                    velocity = &actor->steering_vector.xy;
+                    velocity = &actor->moving_forced_aim_direction.xy;
                     if (velocity->i * input_dir.i + velocity->j * input_dir.j > 0.5)
                         allow_direct = 0;
                 }
@@ -176,14 +176,14 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                     move_output = input_dir;
                     if (allow_direct != 0)
                     {
-                        desired = actor->steering_vector;
+                        desired = actor->moving_forced_aim_direction;
                     }
-                    else if (actor->destination_orders.test(_destination_flag_1))
+                    else if (actor->destination_orders.test(_destination_desired_facing_valid_bit))
                     {
                         desired = actor->destination_orders.m_destination_facing;
                     }
-                    else if (!(actor->look_mode >= 3 &&
-                        actor->look_direction.get(actor_index, _ai_direction_mode_vector, NULL, &desired, NULL, NULL)))
+                    else if (!(actor->aim_type >= 3 &&
+                        actor->aim_direction.get(actor_index, _ai_direction_mode_alignment, NULL, &desired, NULL, NULL)))
                     {
                         desired = facing_vec;
                     }
@@ -196,12 +196,12 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 }
                 actor_datum *path_actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
                 bool on_path = false;
-                if (path_actor->path.valid && path_actor->path_state == 1)
+                if (path_actor->path.valid && path_actor->path_status == 1)
                     on_path = true;
                 if (on_path)
                 {
-                    actor_path_point *entry = &path->points[path->point_index];
-                    if (entry->frame_index == 1)
+                    path_step *entry = &path->steps[path->step_index];
+                    if (entry->type == 1)
                     {
                         ai_point_get_position(&entry->point, &jump_point);
                         actor_moving_jump(actor_index, &jump_point, true);
@@ -215,9 +215,9 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 obstacles obs;
                 obs.obstacle_count = 0;
                 obs.disc_count = 0;
-                obs.flag1_count = 0;
-                obs.flag8_count = 0;
-                obs.unused = 0;
+                obs.disc_optional_count = 0;
+                obs.high_threshold_disc_count = 0;
+                obs.medium_threshold_disc_count = 0;
                 obstacles *obs_ptr = &obs;
                 if (actor->ignore_obstacles)
                 {
@@ -226,22 +226,22 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 else if (direct == 1)
                 {
                     actor_special_movement_new(actor_index, &temp.sp);
-                    obstacles_add_nearby_discs(actor_index, 129, 2, true, &temp.sp, &obs, 0, &origin, 0, 20.0f, input, 0, object_index, -1);
-                    obstacles_recompute(&obs, props->pathfinding_radius);
+                    obstacles_get_discs_in_sphere(actor_index, 129, 2, true, &temp.sp, &obs, 0, &origin, 0, 20.0f, desired_movement_vector, 0, unit_index, -1);
+                    obstacles_recompute(&obs, props->ai_pathfinding_radius);
                 }
                 if (direct == 1)
                 {
                     actor_find_pathfinding_location(actor_index);
-                    if (actor->sector_valid && actor->pathfinding_sector.valid())
+                    if (actor->pathfinding_location_valid && actor->sector_ref.valid())
                     {
                         float angle = angle_between_vectors2d(&facing_vec.xy, &input_dir.xy);
                         temp.turn.left = actor_moving_vehicle_nondirectional_ground_turns_left(
                             &input_dir.xy, &perp.xy);
-                        temp.turn.reverse = false;
+                        temp.turn.rev = false;
                         temp.turn.angle = angle;
                         temp.turn.rating = 1.0f;
                         temp.turn.valid = true;
-                        test_turn(actor_index, &temp.turn, (unit_datum *)object, props, &origin, &facing_vec, &perp, props->turning_radius, obs_ptr);
+                        test_turn(actor_index, &temp.turn, (unit_datum *)object, props, &origin, &facing_vec, &perp, props->ai_turning_radius, obs_ptr);
                         if (temp.turn.rating < 0.9f)
                         {
                             direct = 0;
@@ -253,10 +253,10 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 float turn_offset = 0.0f;
                 if (desired_flag14 && direct == 1)
                 {
-                    turn_offset = actor_moving_vehicle_round_turn(actor_index, object_index, desired_flag13 == false, &origin.xy,
-                        &path->points[path->point_index].point.point.xy, &test_dir.xy, obs_ptr);
+                    turn_offset = actor_moving_vehicle_round_turn(actor_index, unit_index, desired_flag13 == false, &origin.xy,
+                        &path->steps[path->step_index].point.m_point.xy, &test_dir.xy, obs_ptr);
                 }
-                steering_control(actor_index, object_index, turn_offset, &facing_vec, &desired, &desired);
+                steering_control(actor_index, unit_index, turn_offset, &facing_vec, &desired, &desired);
                 if (direct == 0)
                 {
                     movement = free_result;
@@ -266,14 +266,14 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                     movement = *global_forward3d;
                 }
                 real_vector2d *test_arg = desired_flag14 ? &test_dir.xy : NULL;
-                float desired_speed = actor_moving_vehicle_desired_speed(actor_index, object_index, &origin.xy, &input_dir.xy,
+                float desired_speed = actor_moving_vehicle_desired_speed(actor_index, unit_index, &origin.xy, &input_dir.xy,
                     &desired.xy, &facing_vec.xy, test_arg, input_length, direct == 0);
-                float projected = dot_product3d(&object->object.linear_velocity, &desired);
-                float max_speed = props->theoretical_maximum_speed;
+                float projected = dot_product3d(&object->object.translational_velocity, &desired);
+                float max_speed = props->theoretical_max_speed;
                 float accel;
                 if (!(max_speed <= 0.0f))
                 {
-                    accel = props->error_scale;
+                    accel = props->throttle_error_scale;
                 }
                 else
                 {
@@ -282,7 +282,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 }
                 if (!(object->unit.boost_time <= 0.0f))
                 {
-                    max_speed = (unit_compute_boost_fraction(object_index) *
+                    max_speed = (unit_compute_boost_fraction(unit_index) *
                                         (((const unit_definition *)tag_get('unit', object->object.definition_index))->boost_peak_power -
                                             1.0f) +
                                     1.0f) *
@@ -291,36 +291,36 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 float speed = (desired_speed - projected / max_speed) * accel + desired_speed;
                 if (!(speed <= 0.0f))
                 {
-                    float clamp = props->throttle_delta;
+                    float clamp = props->ai_acceleration_scale;
                     if (!(clamp <= 0.0f))
                     {
                         float delta = speed;
-                        float prev = actor->ground_steering.previous_throttle;
+                        float prev = actor->hovering_turn.last_throttle_scale;
                         delta -= prev;
                         if (!(delta < clamp))
                             delta = clamp;
                         speed = prev + delta;
                     }
                 }
-                actor->ground_steering.throttle = MAX(speed, 0.0f);
-                float max_reverse = props->throttle_maximum;
+                actor->hovering_turn.current_throttle_scale = MAX(speed, 0.0f);
+                float max_reverse = props->ai_max_throttle;
                 speed = PIN(speed, -max_reverse, max_reverse);
                 scale_vector3d(&movement, speed, &movement);
                 movement.i = PIN(movement.i, -1.0f, 1.0f);
                 movement.j = PIN(movement.j, -1.0f, 1.0f);
                 movement.k = PIN(movement.k, -1.0f, 1.0f);
-                actor->ground_steering.direct = direct;
+                actor->hovering_turn.last_mode = direct;
             }
         }
     }
-    *output_desired = desired;
-    *output_move = movement;
+    *desired_facing_vector = desired;
+    *desired_throttle = movement;
     if ((actor->flags & 1) == 0)
         actor_unit_control_boost(actor_index, false);
     if (desired_flag12)
     {
         actor_datum *flag_actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-        flag_actor->control_flags = flag_actor->control_flags | 2;
+        flag_actor->output_control_flags = flag_actor->output_control_flags | 2;
     }
     return result;
 }

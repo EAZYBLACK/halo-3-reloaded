@@ -5,59 +5,24 @@
 #include <stddef.h>
 
 #include "game/player_identifier_types.h"
-
-struct s_emblem_info {
-    unsigned char foreground;
-    unsigned char background;
-    unsigned char flags;
-    signed char primary_color;
-    signed char secondary_color;
-    signed char background_color;
-    unsigned short pad;
-};
+#include "objects/emblem_info.h"
 
 struct s_player_appearance {
-    union {
-        unsigned char data[30];
-        struct {
-            unsigned char flags;
-            union {
-                signed char change_colors[3];
-                struct {
-                    signed char primary_color;
-                    signed char secondary_color;
-                    signed char tertiary_color;
-                };
-            };
-            union {
-                signed char player_model_choice;
-                signed char model_choice;
-            };
-            union {
-                s_emblem_info emblem;
-                struct {
-                    unsigned char foreground_emblem;
-                    unsigned char background_emblem;
-                    unsigned char emblem_flags;
-                    signed char emblem_primary_color;
-                    signed char emblem_secondary_color;
-                    signed char emblem_background_color;
-                    unsigned short emblem_pad;
-                };
-            };
-            union {
-                unsigned char model_permutations[2][4];
-                signed char selections[2][4];
-            };
-            wchar_t service_tag[4];
-        };
-    };
+    unsigned char flags;
+    signed char change_color_index[3];
+    signed char player_model_choice;
+    s_emblem_info emblem_info;
+    unsigned char model_permutations[2][4];
+    wchar_t service_tag[4];
 };
 
+typedef char player_appearance_size[(sizeof(s_player_appearance) == 30) ? 1 : -1];
+typedef char player_appearance_emblem_info_offset[(offsetof(s_player_appearance, emblem_info) == 6) ? 1 : -1];
+
 // match: 0x1c86b0: the typed helper preserves the out-of-line appearance clear.
-static __forceinline void player_appearance_initialize(s_player_appearance *appearance)
+static __forceinline void player_appearance_initialize(s_player_appearance *player_appearance)
 {
-    memset(appearance, 0, sizeof(*appearance));
+    memset(player_appearance, 0, sizeof(*player_appearance));
 }
 
 typedef s_player_appearance s_player_appearance_header;
@@ -65,14 +30,14 @@ struct s_queried_player_global_statistics {
     bool valid;
     long experience_base;
     long experience_penalty;
-    long highest_skill;
+    long highest_skill_attained;
 };
 struct s_queried_player_hopper_statistics {
     bool valid;
     unsigned short hopper_identifier;
     float mu;
     float sigma;
-    long old_skill;
+    long old_displayed_skill;
     long games_played;
     long games_completed;
     long games_won;
@@ -80,28 +45,28 @@ struct s_queried_player_hopper_statistics {
 struct s_calculated_player_statistics {
     bool global_valid;
     long experience;
-    long experience_rank;
-    long experience_grade;
+    long rank;
+    long grade;
     bool hopper_valid;
-    long skill_level;
-    long displayed_skill_level;
+    long skill;
+    long skill_to_display;
     long skill_update_weight;
 };
 
-struct s_player_displayed_statistics {
+struct s_queried_player_displayed_statistics {
     bool valid;
-    long ranked_played;
-    long ranked_completed;
-    long ranked_won;
-    long unranked_played;
-    long unranked_completed;
-    long unranked_won;
-    long custom_completed;
-    long custom_won;
-    long first_played;
-    long last_played;
+    long matchmade_ranked_games_played;
+    long matchmade_ranked_games_completed;
+    long matchmade_ranked_games_won;
+    long matchmade_unranked_games_played;
+    long matchmade_unranked_games_completed;
+    long hopper_experience_base;
+    long custom_games_completed;
+    long hopper_experience_penalty;
+    long first_game_played_date;
+    long last_game_played_date;
 };
-typedef char player_types_size_displayed_statistics[(sizeof(s_player_displayed_statistics) == 0x2c) ? 1 : -1];
+typedef char player_types_size_displayed_statistics[(sizeof(s_queried_player_displayed_statistics) == 0x2c) ? 1 : -1];
 typedef char player_types_size_global_statistics[(sizeof(s_queried_player_global_statistics) == 0x10) ? 1 : -1];
 typedef char player_types_size_hopper_statistics[(sizeof(s_queried_player_hopper_statistics) == 0x1c) ? 1 : -1];
 typedef char player_types_size_calculated_statistics[(sizeof(s_calculated_player_statistics) == 0x20) ? 1 : -1];
@@ -118,27 +83,27 @@ struct s_player_configuration_from_client {
             };
             s_player_appearance appearance;
             unsigned __int64 xuid;
-            bool online;
-            bool silver;
-            bool is_content_creator;
-            signed char desired_team_index;
-            bool ready;
+            bool is_silver_or_gold_live;
+            bool is_online_enabled;
+            bool is_controller_attached;
+            signed char user_selected_team_index;
+            bool desires_veto;
             bool desires_rematch;
             unsigned char hopper_access_flags;
             bool is_free_live_gold_account;
-            bool guest;
-            bool bot;
+            bool is_user_created_content_allowed;
+            bool is_friend_created_content_allowed;
             bool is_griefer;
-            signed char bungienet_user_role;
+            signed char campaign_difficulty_completed;
             long bungienet_user;
             long gamer_region;
             long gamer_zone;
             unsigned long cheat_flags;
-            unsigned long player_flags;
+            unsigned long ban_flags;
             long repeated_play_coefficient;
             bool experience_growth_banned;
             s_queried_player_global_statistics global_statistics;
-            s_player_displayed_statistics displayed_statistics;
+            s_queried_player_displayed_statistics displayed_statistics;
             s_queried_player_hopper_statistics hopper_statistics;
         };
     };
@@ -148,14 +113,14 @@ struct s_player_matchmaking_properties {
     bool hopper_stats_valid;
     long hopper_skill;
     long hopper_skill_display;
-    long hopper_weight;
+    long skill_update_weight;
 };
 
 struct s_player_configuration_from_host {
     s_player_configuration_from_host()
     {
         memset(this, 0, sizeof(*this));
-        user_team_index = -1;
+        assigned_team_index = -1;
         team_index = -1;
     }
 
@@ -169,23 +134,13 @@ struct s_player_configuration_from_host {
             union {
                 long team_index;
                 long team;
-                long default_e8;
                 long results_team_index;
             };
-            union {
-                long user_team_index;
-                long default_ec;
-            };
+            long assigned_team_index;
             union {
                 struct {
-            union {
-                bool global_stats_valid;
-                bool game_team_override;
-            };
-            union {
-                long global_experience;
-                long game_team_index;
-            };
+            bool global_stats_valid;
+            long global_experience;
             union {
                 long global_rank;
                 long rank;
@@ -196,13 +151,10 @@ struct s_player_configuration_from_host {
             };
             union {
                 struct {
-                    union {
-                        bool hopper_stats_valid;
-                        bool team_override;
-                    };
+                    bool hopper_stats_valid;
                     long hopper_skill;
                     long hopper_skill_display;
-                    long hopper_weight;
+                    long hopper_skill_update_weight;
                 };
                 s_player_matchmaking_properties matchmaking;
             };

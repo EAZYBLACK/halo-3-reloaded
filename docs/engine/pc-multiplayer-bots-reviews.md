@@ -8,21 +8,21 @@ These notes cover files this project added; the original engine is described on 
 
 ### What a multiplayer bot is
 
-**Understood** · [`make_virtual_bot_address`](../../port/sdk/online/mp_bots.cpp#L316), [`port_bot_ai_generate_action`](../../port/sdk/online/mp_bots.h#L33)
+**Understood** · [`make_virtual_bot_address`](../../port/sdk/online/mp_bots.cpp#L312), [`port_bot_ai_generate_action`](../../port/sdk/online/mp_bots.h#L33)
 
-A multiplayer bot is a player without a person. It takes a seat in the lobby like anybody else. Its network address is invented by [`make_virtual_bot_address`](../../port/sdk/online/mp_bots.cpp#L316), and no PC answers there. The host's PC plays for it.
+A multiplayer bot is a player without a person. It takes a seat in the lobby like anybody else. Its network address is invented by [`make_virtual_bot_address`](../../port/sdk/online/mp_bots.cpp#L312), and no PC answers there. The host's PC plays for it.
 
-In every step of the game, the host asks [`port_bot_ai_generate_action`](../../port/sdk/online/mp_bots.cpp#L9017) what the bot's controller would be doing: sticks, buttons, where it looks. Only that goes into the match. The bot's program does not move bodies, change ammunition or decide hits. The original game does all of that, as it does for people. For everyone else, and for a saved film, a bot is an ordinary player, and their PCs need no bot code to play the match.
+In every step of the game, the host asks [`port_bot_ai_generate_action`](../../port/sdk/online/mp_bots.cpp#L9011) what the bot's controller would be doing: sticks, buttons, where it looks. Only that goes into the match. The bot's program does not move bodies, change ammunition or decide hits. The original game does all of that, as it does for people. For everyone else, and for a saved film, a bot is an ordinary player, and their PCs need no bot code to play the match.
 
 Usually each bot counts as a party of one. Where parties play against parties, the bots are added as one party of the size that is needed.
 
 ### Filling a search or a custom game with bots
 
-Part of [`port_bots_session_idle`](../../port/sdk/online/mp_bots.cpp#L7713).
+Part of [`port_bots_session_idle`](../../port/sdk/online/mp_bots.cpp#L7707).
 
 Bots come in when there are too few people. In matchmaking this is on unless the player changes it: the first bot joins after about eight seconds of searching, or after three once a group is being put together. With "delay" it is 45 seconds, and "off" means people only. The others follow one at a time, somewhat more than half a second apart, except where a whole party of bots is needed.
 
-[`compute_matchmaking_target_players`](../../port/sdk/online/mp_bots.cpp#L806) decides how many are needed. Small playlists are filled to their maximum. Large ones are filled to twelve, or to their minimum if that is higher. Teams are kept even. When a person joins and there is no free place, a bot gives up its seat.
+[`compute_matchmaking_target_players`](../../port/sdk/online/mp_bots.cpp#L800) decides how many are needed. Small playlists are filled to their maximum. Large ones are filled to twelve, or to their minimum if that is higher. Teams are kept even. When a person joins and there is no free place, a bot gives up its seat.
 
 In Custom Games the player picks a number from none to fifteen, and none is the default. Bots are added as far as there is room, and shared out over the teams.
 
@@ -30,11 +30,11 @@ There are no bots in a lobby with somebody who plays another project's version o
 
 ### Keeping the bots when the host changes
 
-Part of [`port_bots_follow_host_change`](../../port/sdk/online/mp_bots.cpp#L7660).
+Part of [`port_bots_follow_host_change`](../../port/sdk/online/mp_bots.cpp#L7654).
 
 While a matchmaking group forms, the PCs may agree that a different one should be the host. Each PC has to answer before that can happen, and an invented address never answers. The group used to wait for about 25 seconds and then fall apart.
 
-[`port_bots_follow_host_change`](../../port/sdk/online/mp_bots.cpp#L7660) settles this. In that phase the bots count as having answered, they keep their seats, and the new host plays them from then on. It is done only when the other PC runs a version that knows the same rule, which it can tell from the version number the game reports. In any other phase, a group with bots in it keeps the host it has.
+[`port_bots_follow_host_change`](../../port/sdk/online/mp_bots.cpp#L7654) settles this. In that phase the bots count as having answered, they keep their seats, and the new host plays them from then on. It is done only when the other PC runs a version that knows the same rule, which it can tell from the version number the game reports. In any other phase, a group with bots in it keeps the host it has.
 
 ### Names, and a record that follows each bot
 
@@ -52,9 +52,9 @@ Nothing in the name says "bot". The sign is the small mark that people have besi
 
 ### What all bots share, worked out once per step
 
-Part of [`bots_shared_tick`](../../port/sdk/online/mp_bots.cpp#L8205).
+Part of [`bots_shared_tick`](../../port/sdk/online/mp_bots.cpp#L8199).
 
-Some things are the same for every bot, so [`bots_shared_tick`](../../port/sdk/online/mp_bots.cpp#L8205) works them out once in each step, before the first bot has its turn. It reads who is alive and where, which vehicles, lifts and thrown grenades exist, and what the score and the objective look like. It updates the map of the level, the record of dangerous places, the jobs of each team and the calls for help.
+Some things are the same for every bot, so [`bots_shared_tick`](../../port/sdk/online/mp_bots.cpp#L8199) works them out once in each step, before the first bot has its turn. It reads who is alive and where, which vehicles, lifts and thrown grenades exist, and what the score and the objective look like. It updates the map of the level, the record of dangerous places, the jobs of each team and the calls for help.
 
 At the end it stores a copy of the whole situation, because the bots are not allowed to act on it yet. Why is explained in the note about reaction time.
 
@@ -62,9 +62,9 @@ After a round it saves what was learned about the level.
 
 ### The order in which a bot thinks
 
-Part of [`port_bot_ai_generate_action`](../../port/sdk/online/mp_bots.cpp#L9017).
+Part of [`port_bot_ai_generate_action`](../../port/sdk/online/mp_bots.cpp#L9011).
 
-[`port_bot_ai_generate_action`](../../port/sdk/online/mp_bots.cpp#L9017) is one very long function of nearly 7,000 lines. It runs once per step for each bot, always in the same order:
+[`port_bot_ai_generate_action`](../../port/sdk/online/mp_bots.cpp#L9011) is one very long function of nearly 7,000 lines. It runs once per step for each bot, always in the same order:
 
 - What happened to me? Which weapon do I hold, was I hit, by whom?
 - Whom can I see, hear or find on the tracker, and who is the one to deal with?
@@ -88,9 +88,9 @@ Where a bot stands and what its hands just did, it knows at once. Its own shield
 
 ### Reading the motion tracker
 
-Part of [`bot_radar_shows`](../../port/sdk/online/mp_bots.cpp#L5200).
+Part of [`bot_radar_shows`](../../port/sdk/online/mp_bots.cpp#L5194).
 
-Bots have the same motion tracker as people, with the same rules. [`bot_radar_shows`](../../port/sdk/online/mp_bots.cpp#L5200) shows somebody only within the range the game type sets, usually 25 meters, and normally only if they move fast, shoot, are in the middle of an action or sit in a moving vehicle. In game types with the enhanced tracker, everybody in range is on it. As on a person's screen, a dot does not say on which floor someone is.
+Bots have the same motion tracker as people, with the same rules. [`bot_radar_shows`](../../port/sdk/online/mp_bots.cpp#L5194) shows somebody only within the range the game type sets, usually 25 meters, and normally only if they move fast, shoot, are in the middle of an action or sit in a moving vehicle. In game types with the enhanced tracker, everybody in range is on it. As on a person's screen, a dot does not say on which floor someone is.
 
 Bots do not stare at it either. They glance at it a few times a second when all is quiet, and about once a second in a fight. They remember a dot for three seconds. Where the tracker is jammed by equipment, it tells them nothing.
 
@@ -212,9 +212,9 @@ It knows only what a team could know: where its own members are, and what they r
 
 ### One plan per team in Capture the Flag and Assault
 
-**Understood** · [`team_strategy`](../../port/sdk/online/mp_bots_team.inl#L385), [`team_assign`](../../port/sdk/online/mp_bots_team_policy.inl#L444), [`team_bind`](../../port/sdk/online/mp_bots_team_task.inl#L8)
+**Understood** · [`team_strategy`](../../port/sdk/online/mp_bots_team.inl#L383), [`team_assign`](../../port/sdk/online/mp_bots_team_policy.inl#L444), [`team_bind`](../../port/sdk/online/mp_bots_team_task.inl#L8)
 
-In these two game types it matters that the right number of players do the right thing. [`team_strategy`](../../port/sdk/online/mp_bots_team.inl#L385) looks at where both flags or the bomb are, the score and the time. [`team_assign`](../../port/sdk/online/mp_bots_team_policy.inl#L444) makes one decision for the whole side and hands out the jobs, such as carrying, going along, bringing back, defending or attacking. Each goes to the player it suits best. How soon they can be there matters, and so do health, character, the chances in the fight and who has the job already.
+In these two game types it matters that the right number of players do the right thing. [`team_strategy`](../../port/sdk/online/mp_bots_team.inl#L383) looks at where both flags or the bomb are, the score and the time. [`team_assign`](../../port/sdk/online/mp_bots_team_policy.inl#L444) makes one decision for the whole side and hands out the jobs, such as carrying, going along, bringing back, defending or attacking. Each goes to the player it suits best. How soon they can be there matters, and so do health, character, the chances in the fight and who has the job already.
 
 People count as well. If a person within about 21 meters runs for the flag, no bot is given that job at first. If the flag still lies there after two and a half seconds, a bot can be sent as well. The plan also keeps an eye on two clocks: when a dropped flag goes home by itself, and when a planted bomb goes off.
 
@@ -244,9 +244,9 @@ It works only in team games, and only for the first player on the PC that hosts 
 
 ### Knowing what each weapon is good for
 
-Part of [`bot_weapon_use`](../../port/sdk/online/mp_bots.cpp#L6489).
+Part of [`bot_weapon_use`](../../port/sdk/online/mp_bots.cpp#L6483).
 
-There is no list of weapon names. [`bot_weapon_use`](../../port/sdk/online/mp_bots.cpp#L6489) reads the numbers the game itself uses. How far a weapon is good comes from how far the game's aim help reaches, how strong the scope is and how fast the shot flies. How strong it is comes from the damage, the rate of fire and the time it takes to charge. Weapons the bots have never met are judged in the same way.
+There is no list of weapon names. [`bot_weapon_use`](../../port/sdk/online/mp_bots.cpp#L6483) reads the numbers the game itself uses. How far a weapon is good comes from how far the game's aim help reaches, how strong the scope is and how fast the shot flies. How strong it is comes from the damage, the rate of fire and the time it takes to charge. Weapons the bots have never met are judged in the same way.
 
 From this follows how they shoot. Far away they fire in short bursts. They do not shoot at somebody out of reach, unless that enemy is nearly dead. They do not shoot through team mates. They fire no rocket at somebody who stands next to a team mate or in front of their own nose. Some weapons need more: a plasma pistol is charged to take the shield, and then a precise weapon follows. A Spartan Laser must be held on the target while it warms up.
 
@@ -264,9 +264,9 @@ With a sword or a hammer in its own hands, a bot moves differently. Against anot
 
 ### Getting away from a grenade
 
-Part of [`update_hazards`](../../port/sdk/online/mp_bots.cpp#L7147).
+Part of [`update_hazards`](../../port/sdk/online/mp_bots.cpp#L7141).
 
-[`update_hazards`](../../port/sdk/online/mp_bots.cpp#L7147) lists, in every step, the grenades and other slow explosives that fly, lie or stick somewhere. A rocket in flight is too fast to be on the list. A bot does not get to know the whole list. It must have the grenade in view, or be close enough to hear it, and its reaction time must have passed.
+[`update_hazards`](../../port/sdk/online/mp_bots.cpp#L7141) lists, in every step, the grenades and other slow explosives that fly, lie or stick somewhere. A rocket in flight is too fast to be on the list. A bot does not get to know the whole list. It must have the grenade in view, or be close enough to hear it, and its reaction time must have passed.
 
 Then it runs straight away from it, or off to one side if a wall or a drop is in the way. When it is still well inside the dangerous area and the way is free, it jumps as well. It would sooner take the blast than run off the edge of the map. It notices one behind it as well, if nothing stands in between. A grenade behind a wall or a corner, more than about seven meters away, goes unnoticed.
 
@@ -290,19 +290,19 @@ Two more rules are in the same file. A bot gets out of the way of a vehicle that
 
 ### Choosing a way that suits the moment
 
-Part of [`nav_next_step`](../../port/sdk/online/mp_bots.cpp#L4673).
+Part of [`nav_next_step`](../../port/sdk/online/mp_bots.cpp#L4667).
 
 **Understood** · [`leg_observe`](../../port/sdk/online/mp_bots_reliability.inl#L37)
 
-[`nav_next_step`](../../port/sdk/online/mp_bots.cpp#L4673) finds the way over the map of the level that other files prepare. The shortest is not always taken. Places where members of the team died lately cost more, and half of that is forgotten in 40 seconds. Ways that team mates already take cost more as well, so a team spreads out. And in each life a bot fancies some parts of the level a little more than others, so it does not always walk the same path.
+[`nav_next_step`](../../port/sdk/online/mp_bots.cpp#L4667) finds the way over the map of the level that other files prepare. The shortest is not always taken. Places where members of the team died lately cost more, and half of that is forgotten in 40 seconds. Ways that team mates already take cost more as well, so a team spreads out. And in each life a bot fancies some parts of the level a little more than others, so it does not always walk the same path.
 
 [`leg_observe`](../../port/sdk/online/mp_bots_reliability.inl#L37) watches whether a jump or a drop works out. If one fails, the team avoids it for 20 to 40 seconds. If it works again, all is forgiven.
 
 ### Remembering a level from match to match
 
-Part of [`bot_map_memory_begin`](../../port/sdk/online/mp_bots.cpp#L3122).
+Part of [`bot_map_memory_begin`](../../port/sdk/online/mp_bots.cpp#L3116).
 
-What was found out about a level is kept in the folder `bot_maps`, one file for each layout and game type. If the game comes with a map for exactly this level, [`bot_map_memory_begin`](../../port/sdk/online/mp_bots.cpp#L3122) uses that one. From the PC's own file it then takes only how many matches were played, where bots fell and which ways the player showed. On any other level, for example one changed in Forge, the PC's own file is used. If there is none, the level is explored at the start of the match.
+What was found out about a level is kept in the folder `bot_maps`, one file for each layout and game type. If the game comes with a map for exactly this level, [`bot_map_memory_begin`](../../port/sdk/online/mp_bots.cpp#L3116) uses that one. From the PC's own file it then takes only how many matches were played, where bots fell and which ways the player showed. On any other level, for example one changed in Forge, the PC's own file is used. If there is none, the level is explored at the start of the match.
 
 A link on which bots keep failing is closed for eight seconds and then tried again. From a file made by an older version of the explorer, only the same three things are kept.
 
@@ -326,19 +326,19 @@ A jump needs free space all the way. [`nav_lane_clearance`](../../port/sdk/onlin
 
 ### Matches in which nobody plays
 
-Part of [`port_bot_sim_director_tick`](../../port/sdk/online/mp_bots.cpp#L7931).
+Part of [`port_bot_sim_director_tick`](../../port/sdk/online/mp_bots.cpp#L7925).
 
-To test a change, many matches are needed. With a special switch at the start, [`port_bot_sim_director_tick`](../../port/sdk/online/mp_bots.cpp#L7931) runs the game by itself. It opens a lobby, picks the levels and game types it was told to, lets bots play every player, starts a match and goes on to the next when it is over.
+To test a change, many matches are needed. With a special switch at the start, [`port_bot_sim_director_tick`](../../port/sdk/online/mp_bots.cpp#L7925) runs the game by itself. It opens a lobby, picks the levels and game types it was told to, lets bots play every player, starts a match and goes on to the next when it is over.
 
-[`bot_ab_off`](../../port/sdk/online/mp_bots.cpp#L7054) makes fair comparisons possible. It turns one ability off for every second player only. Both halves then play in the same match, and the result shows whether the ability helps. A few abilities that belong to a whole team are switched off for everyone instead. In a normal game none of this is active.
+[`bot_ab_off`](../../port/sdk/online/mp_bots.cpp#L7048) makes fair comparisons possible. It turns one ability off for every second player only. Both halves then play in the same match, and the result shows whether the ability helps. A few abilities that belong to a whole team are switched off for everyone instead. In a normal game none of this is active.
 
 ### Recording how a match was played
 
 **Understood** · [`rec_evidence_flush`](../../port/sdk/online/mp_bots_evidence.inl#L81), [`diag_graph_snapshot`](../../port/sdk/online/mp_bots_diagnostic.inl#L67)
 
-Part of [`rec_tick`](../../port/sdk/online/mp_bots.cpp#L8637).
+Part of [`rec_tick`](../../port/sdk/online/mp_bots.cpp#L8631).
 
-To find out why bots lose, one has to see what people do differently. [`rec_tick`](../../port/sdk/online/mp_bots.cpp#L8637) writes a recording of positions, looks, buttons and shots. The player's own part is kept for every step, that of the others ten times a second. This happens if the setting is on full sharing, or on a PC set up for training bots. In a test version full sharing is on unless the player changes it. In a normal version it is off. It does not run while a film is watched.
+To find out why bots lose, one has to see what people do differently. [`rec_tick`](../../port/sdk/online/mp_bots.cpp#L8631) writes a recording of positions, looks, buttons and shots. The player's own part is kept for every step, that of the others ten times a second. This happens if the setting is on full sharing, or on a PC set up for training bots. In a test version full sharing is on unless the player changes it. In a normal version it is off. It does not run while a film is watched.
 
 [`rec_evidence_flush`](../../port/sdk/online/mp_bots_evidence.inl#L81) adds the details of hits. [`diag_graph_snapshot`](../../port/sdk/online/mp_bots_diagnostic.inl#L67) adds the map the bots were using and what they had decided, at the first moment a bot failed to get where it was going. During the match the recording is written to the PC's disk in parts, at least one a minute. It is sent after the match. A match that was cut short is not sent. If a recording is not to be shared, the files are deleted.
 

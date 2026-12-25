@@ -10,7 +10,7 @@ struct s_game_globals_interface_tags
 {
     s_tag_reference interface_tags[14];
     s_tag_reference mainmenu;
-    s_tag_reference campaign;
+    s_tag_reference singleplayer_scenario_user_interface_globals;
     s_tag_reference multiplayer;
     s_tag_reference chud_globals;
 };

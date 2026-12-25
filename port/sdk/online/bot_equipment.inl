@@ -80,14 +80,14 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
 
     // 2. Inspect both outer equipment and any spawned equipment/object (types[2] spawner).
     const s_equipment_definition *inner_ed = 0;
-    const s_object_definition *spawn_od = 0;
+    const _object_definition *spawn_od = 0;
     const s_equipment_spawner_definition *sp = 0;
     unsigned long spawn_group = 0;
     if (ed->equipment_types[2].count > 0 && ed->equipment_types[2].address) {
         sp = (const s_equipment_spawner_definition *)ed->equipment_types[2].address;
         if (sp->spawned_object.index != NONE) {
             spawn_group = sp->spawned_object.group_tag;
-            spawn_od = (const s_object_definition *)tag_get(0, sp->spawned_object.index);
+            spawn_od = (const _object_definition *)tag_get(0, sp->spawned_object.index);
             if (spawn_group == 'eqip')
                 inner_ed = (const s_equipment_definition *)spawn_od;
             if (sp->spawn_area_radius > 0.5f && sp->spawn_area_radius < 30.0f)
@@ -104,11 +104,11 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
     }
 
     const s_equipment_definition *chk = inner_ed ? inner_ed : ed;
-    const s_equipment_proximity_mine_definition *mine_def = 0;
+    const s_equipment_type_proximity_mine *mine_def = 0;
     if (ed->equipment_types[3].count > 0 && ed->equipment_types[3].address)
-        mine_def = (const s_equipment_proximity_mine_definition *)ed->equipment_types[3].address;
+        mine_def = (const s_equipment_type_proximity_mine *)ed->equipment_types[3].address;
     else if (chk->equipment_types[3].count > 0 && chk->equipment_types[3].address)
-        mine_def = (const s_equipment_proximity_mine_definition *)chk->equipment_types[3].address;
+        mine_def = (const s_equipment_type_proximity_mine *)chk->equipment_types[3].address;
 
     if (ed->equipment_types[8].count > 0 || chk->equipment_types[8].count > 0) {
         info.kind = _bot_equip_regenerator;
@@ -120,8 +120,8 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
         info.kind = _bot_equip_flare;
         info.offensive_throw = true;
         info.pickup_value = 0.58f;
-    } else if (mine_def && !info.offensive_throw && mine_def->trigger_velocity > 0.01f &&
-               mine_def->detonation_damage_effect.index != NONE)
+    } else if (mine_def && !info.offensive_throw && mine_def->minimum_velocity_to_trigger > 0.01f &&
+               mine_def->explosion_damage_effect.index != NONE)
     {
         info.kind = _bot_equip_trip_mine;
         info.pickup_value = 0.65f;
@@ -142,7 +142,7 @@ static s_bot_equip_info bot_classify_equipment(long def_index)
             }
         } else if (spawn_group == 'bloc' && bound_r >= 1.35f) {
             // Large protective dome (Bubble Shield) vs medium directional shield (Deployable Cover).
-            info.kind = (bound_r >= 2.0f || sp->type == 0) ? _bot_equip_bubble_shield : _bot_equip_deploy_cover;
+            info.kind = (bound_r >= 2.0f || sp->spawn_type == 0) ? _bot_equip_bubble_shield : _bot_equip_deploy_cover;
             info.pickup_value = (info.kind == _bot_equip_bubble_shield) ? 0.92f : 0.68f;
         } else if (spawn_group == 'bloc' && bound_r >= 0.65f) {
             info.kind = _bot_equip_deploy_cover;

@@ -4,7 +4,7 @@
 
 #include "game/player_mapping_globals.h"
 
-struct s_user_globals;
+struct s_player_mapping_globals;
 #include "game/game_globals_storage.h"
 struct s_cinematic_globals_definition;
 

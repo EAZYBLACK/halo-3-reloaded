@@ -4,6 +4,6 @@
 class c_content_catalogue;
 enum e_game_content_type;
 
-e_game_content_type content_catalogue_get_game_content_type(c_content_catalogue *catalogue, long content_item_index);
+e_game_content_type content_catalogue_content_item_get_game_content_type(c_content_catalogue *catalogue, long content_item_index);
 
 #endif

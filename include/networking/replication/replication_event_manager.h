@@ -16,6 +16,7 @@ class c_replication_event_manager
     friend class c_replication_event_manager_view;
 
 public:
+    __forceinline void initialize(c_replication_entity_manager *entity_manager);
     __forceinline void reset()
     {
         for (long view_index = 0; view_index < 15; view_index++)
@@ -23,12 +24,12 @@ public:
                 m_views[view_index]->reset();
     }
     void delete_outgoing_event(c_replication_outgoing_event *outgoing_event);
-    void send_event(unsigned long view_mask, c_replication_outgoing_event *outgoing_event);
+    void send_event(unsigned long outgoing_mask, c_replication_outgoing_event *outgoing_event);
     __forceinline c_replication_outgoing_event *new_outgoing_event()
     {
         c_replication_outgoing_event *event = new c_replication_outgoing_event;
         if (event) {
-            c_replication_outgoing_event **link = &m_outgoing_events;
+            c_replication_outgoing_event **link = &m_outgoing_event_list;
             while (*link)
                 link = &(*link)->m_next;
             *link = event;
@@ -39,9 +40,9 @@ public:
     }
 
 private:
-    void process_incoming_event(long event_type, const long *entity_references,
+    void process_incoming_event(long event_type, const long *entity_reference_indices,
         long block_count, s_replication_allocation_block *payload_blocks);
-    void notify_outgoing_event_retired(long view_index, c_replication_outgoing_event *outgoing_event, bool acknowledged);
+    void notify_outgoing_event_retired(long view_index, c_replication_outgoing_event *outgoing_event, bool delivered);
 
 public:
     void retire_outgoing_event(long view_index, c_replication_outgoing_event *outgoing_event, bool acknowledged)
@@ -54,7 +55,7 @@ public:
     unsigned long m_view_mask;
     c_replication_event_manager_view *m_views[15];
     long m_outgoing_event_count;
-    c_replication_outgoing_event *m_outgoing_events;
+    c_replication_outgoing_event *m_outgoing_event_list;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

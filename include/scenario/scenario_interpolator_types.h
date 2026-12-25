@@ -5,19 +5,19 @@
 
 struct s_scenario_interpolator_state
 {
-    float current;
+    float value_current;
     float start;
     float target;
-    float last_time;
+    float time_current;
     float start_time;
     float end_time;
-    float integrated;
+    float phase;
     unsigned char flags;
 };
 
 struct s_scenario_interpolator_globals
 {
-    long name;
+    long last_interpolator_name_id;
     s_scenario_interpolator_state states[16];
 };
 

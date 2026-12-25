@@ -33,16 +33,16 @@ struct physical_globals {
     long initialized;
     physical_stage stages[8];
 };
-extern "C" physical_globals g_physical_memory_globals;
+extern "C" physical_globals physical_memory_globals;
 
-static __forceinline void *physical_memory_map_physical_address(unsigned long address)
+static __forceinline void *physical_memory_map_physical_address(unsigned long physical_address)
 {
-    return pointer_from_address(address | 0xa0000000);
+    return pointer_from_address(physical_address | 0xa0000000);
 }
 
 static __forceinline c_basic_buffer<void> physical_memory_current_stage_buffer()
 {
-    physical_stage *stage = &g_physical_memory_globals.stages[g_physical_memory_globals.current_stage];
+    physical_stage *stage = &physical_memory_globals.stages[physical_memory_globals.current_stage];
     char *begin = static_cast<char *>(physical_memory_map_physical_address(stage->begin));
     char *end = static_cast<char *>(physical_memory_map_physical_address(stage->end));
     return c_basic_buffer<void>(begin, end - begin);

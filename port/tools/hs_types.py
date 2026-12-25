@@ -47,7 +47,7 @@ def types(header):
 
 def registrations(text, values):
     """Expand the scalar assignments and the four ranges in the initializer."""
-    start = text.index('extern "C" void hs_initialize_type_conversion_table()\n{')
+    start = text.index('extern "C" void hs_typecasting_table_initialize()\n{')
     end = text.index("\n}", start)
     lines = text[start:end].splitlines()
     if lines[2].strip() != "long type;":
@@ -64,7 +64,7 @@ def registrations(text, values):
             if not pending:
                 raise ValueError(f"Empty conversion range at {number}")
             continue
-        m = re.fullmatch(r"g_hs_typecasting_table\[(\w+)\]\[(\w+)\] = (\w+);", line)
+        m = re.fullmatch(r"g_typecasting_procedures\[(\w+)\]\[(\w+)\] = (\w+);", line)
         if not m or (m[2] == "type") != (pending is not None):
             raise ValueError(f"Unknown conversion assignment at {number}")
         desired = values[m[1]]
@@ -87,7 +87,7 @@ def dispatch(text, names, registered):
             "passthrough", "ai", ["object", "unit", "vehicle", "weapon", "device",
                                   "scenery", "effect_scenery"], [n + "_name" for n in names[65:72]]):
         raise ValueError("Review hs_cast numeric ranges")
-    cursor = text.index("long hs_cast(long thread,")
+    cursor = text.index("long hs_cast(long thread_index,")
     end = text.index("\n}", cursor)
     lines = {}
     for key, fragment in (
@@ -97,7 +97,7 @@ def dispatch(text, names, registered):
         ("resolve_name", "actual_type >= 72 && actual_type <= 78"),
         ("resolve_ai", "actual_type == 19"),
         ("object_fallback", "result = value;"),
-        ("table", "g_hs_typecasting_table[desired_type][actual_type](value)"),
+        ("table", "g_typecasting_procedures[desired_type][actual_type](value)"),
     ):
         cursor = text.index(fragment, cursor, end)
         lines[key] = text.count("\n", 0, cursor) + 1
@@ -179,7 +179,7 @@ def identifiers(source, names, data=None):
 
 
 def catalog(header, runtime, names, sizes):
-    m = re.search(r"k_hs_inspect_functions\[(\d+)\] =\s*\{([^}]+)\};", runtime)
+    m = re.search(r"hs_type_inspectors\[(\d+)\] =\s*\{([^}]+)\};", runtime)
     if not m or int(m[1]) != len(names):
         raise ValueError("Inspect table size mismatch")
     inspectors = [s.strip() for s in m[2].strip().removesuffix(",").split(",")]
@@ -206,7 +206,7 @@ def load():
     header = (ROOT / "include/hs/hs_types.h").read_text(encoding="utf8")
     runtime = (ROOT / RUNTIME).read_text(encoding="utf8")
     names, values = types(header)
-    if f"g_hs_typecasting_table[{len(names)}][{len(names)}]" not in runtime:
+    if f"g_typecasting_procedures[{len(names)}][{len(names)}]" not in runtime:
         raise ValueError("Conversion table dimensions changed")
     return header, runtime, names, registrations(runtime, values)
 

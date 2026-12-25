@@ -91,7 +91,7 @@ static __forceinline bool creature_pathfinding_available(long creature_index)
     creature_datum *creature = (creature_datum *)pathfinding_object_get(creature_index, _object_mask_creature);
     bool result = false;
     if (creature->creature.physics.get_mode() == c_character_physics_component::_mode_ground)
-        result = !creature->creature.m_flags.test(_creature_flag_7);
+        result = !creature->creature.m_flags.test(_creature_no_contact_with_ground_bit);
     else
         result = true;
     return result;
@@ -101,7 +101,7 @@ bool actor_pathfinding_available(long actor_index)
 {
     actor_datum *actor = actor_get(actor_index);
     bool result = false;
-    if (actor->use_object)
+    if (actor->flying)
     {
         result = true;
     }
@@ -135,7 +135,7 @@ bool object_pathfinding_immediate(long object_index)
     case _object_type_biped:
         {
             biped_datum *biped = (biped_datum *)object;
-            if (biped->biped.pathfinding_surface_index != NONE || biped->biped.pathfinding_time == pathfinding_game_time_get())
+            if (biped->biped.pathfinding_surface_index != NONE || biped->biped.last_pathfinding_attempt_time == pathfinding_game_time_get())
                 result = true;
         }
         break;
@@ -153,42 +153,42 @@ bool object_pathfinding_immediate(long object_index)
 void actor_find_pathfinding_location(long actor_index)
 {
     actor_datum *actor = actor_get(actor_index);
-    if (!actor->sector_valid)
+    if (!actor->pathfinding_location_valid)
     {
-        actor->sector_valid = true;
-        actor->pathfinding_point.set(&actor->position.body);
-        actor->pathfinding_sector.clear();
-        if (actor->use_object)
+        actor->pathfinding_location_valid = true;
+        actor->pathfinding_point.set(&actor->position.body_position);
+        actor->sector_ref.clear();
+        if (actor->flying)
         {
             if (actor->root_vehicle_index != NONE)
-                ::ai_get_center_of_mass(actor->root_vehicle_index, &actor->pathfinding_point.point);
+                ::ai_get_center_of_mass(actor->root_vehicle_index, &actor->pathfinding_point.m_point);
             else
-                ::ai_get_center_of_mass(actor->unit_index, &actor->pathfinding_point.point);
+                ::ai_get_center_of_mass(actor->unit_index, &actor->pathfinding_point.m_point);
         }
         else if (actor->root_vehicle_index != NONE)
-            object_get_pathfinding_location(actor->root_vehicle_index, &actor->pathfinding_sector, &actor->pathfinding_point);
+            object_get_pathfinding_location(actor->root_vehicle_index, &actor->sector_ref, &actor->pathfinding_point);
         else if (actor->unit_index != NONE)
         {
-            if (actor_index == g_updating_actor_index && pathfinding_object_get_type(actor->unit_index) == _object_type_giant)
+            if (actor_index == global_updating_actor_index && pathfinding_object_get_type(actor->unit_index) == _object_type_giant)
             {
-                ::object_get_giant_pathfinding_location(actor->unit_index, &actor->pathfinding_sector, &actor->pathfinding_point);
-                if (!actor->pathfinding_sector.valid() && actor->command_script_index != NONE && actor->dialogue_sector.valid())
+                ::object_get_giant_pathfinding_location(actor->unit_index, &actor->sector_ref, &actor->pathfinding_point);
+                if (!actor->sector_ref.valid() && actor->command_list_active != NONE && actor->last_valid_sector.valid())
                 {
-                    actor->pathfinding_sector = actor->dialogue_sector;
-                    actor->pathfinding_point = actor->dialogue_point;
+                    actor->sector_ref = actor->last_valid_sector;
+                    actor->pathfinding_point = actor->last_valid_pathfinding_point;
                 }
             }
             else if (object_pathfinding_available(actor->unit_index))
-                object_get_pathfinding_location(actor->unit_index, &actor->pathfinding_sector, &actor->pathfinding_point);
+                object_get_pathfinding_location(actor->unit_index, &actor->sector_ref, &actor->pathfinding_point);
         }
-        if (actor->pathfinding_sector.valid())
+        if (actor->sector_ref.valid())
         {
-            actor->dialogue_sector = actor->pathfinding_sector;
-            actor->dialogue_point = actor->pathfinding_point;
-            actor->pathfinding_location_invalid = false;
+            actor->last_valid_sector = actor->sector_ref;
+            actor->last_valid_pathfinding_point = actor->pathfinding_point;
+            actor->pathfinding_currently_invalid = false;
         }
         else
-            actor->pathfinding_location_invalid = true;
+            actor->pathfinding_currently_invalid = true;
     }
 }
 
@@ -211,8 +211,8 @@ bool object_pathfinding_available(long object_index)
 
 static __forceinline prop_state *pathfinding_prop_state_get(const prop_ref_datum *ref)
 {
-    if (ref->view_index != NONE)
-        return &((tracking_datum *)pathfinding_datum_get(tls_prop_data(), ref->view_index, sizeof(tracking_datum)))->state;
+    if (ref->tracking_index != NONE)
+        return &((tracking_datum *)pathfinding_datum_get(tls_prop_data(), ref->tracking_index, sizeof(tracking_datum)))->state;
     return &((prop_datum *)pathfinding_datum_get(tls_ai_prop_data(), ref->prop_index, sizeof(prop_datum)))->state;
 }
 
@@ -220,8 +220,8 @@ static __forceinline swarm_creature_state *pathfinding_creature_get_swarm_state(
 {
     creature_datum *creature = (creature_datum *)pathfinding_object_get(creature_index, _object_mask_creature);
     swarm_creature_state *state = 0;
-    if (creature->creature.link_type == 0)
-        state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.creature_reference);
+    if (creature->creature.ai_state_type == 0)
+        state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.ai_state_storage);
     return state;
 }
 
@@ -237,7 +237,7 @@ static __forceinline long pathfinding_actor_index_from_object(long object_index)
     {
         swarm_creature_state *state = pathfinding_creature_get_swarm_state(object_index);
         if (state != 0)
-            actor_index = state->swarm_index;
+            actor_index = state->actor_index;
     }
     return actor_index;
 }
@@ -247,8 +247,8 @@ void prop_find_pathfinding_location_internal(long actor_index, long object_index
 {
     if (actor_index != NONE && actor_is_giant(actor_get(actor_index)))
     {
-        object_get_giant_pathfinding_location(object_index, &state->pathfinding_sector, &state->pathfinding_point);
-        state->valid = true;
+        object_get_giant_pathfinding_location(object_index, &state->pathfinding_sector_ref, &state->pathfinding_point);
+        state->pathfinding_data_valid = true;
     }
     else
     {
@@ -259,67 +259,67 @@ void prop_find_pathfinding_location_internal(long actor_index, long object_index
         if (actor != 0 && !actor_is_giant(actor) && actor->swarm_index == NONE)
         {
             actor_find_pathfinding_location(object_actor_index);
-            state->pathfinding_sector = actor->pathfinding_sector;
+            state->pathfinding_sector_ref = actor->sector_ref;
             state->pathfinding_point = actor->pathfinding_point;
         }
-        else if (state->object_index != NONE)
+        else if (state->vehicle_index != NONE)
         {
-            object_get_pathfinding_location(state->object_index, &state->pathfinding_sector, &state->pathfinding_point);
+            object_get_pathfinding_location(state->vehicle_index, &state->pathfinding_sector_ref, &state->pathfinding_point);
         }
         else
         {
-            object_get_pathfinding_location(object_index, &state->pathfinding_sector, &state->pathfinding_point);
+            object_get_pathfinding_location(object_index, &state->pathfinding_sector_ref, &state->pathfinding_point);
         }
     }
 }
-void prop_find_pathfinding_location(long actor_index, long ref_index)
+void prop_find_pathfinding_location(long actor_index, long prop_ref_index)
 {
-    prop_ref_datum *ref = (prop_ref_datum *)pathfinding_datum_get(tls_prop_ref_data(), ref_index, sizeof(prop_ref_datum));
+    prop_ref_datum *ref = (prop_ref_datum *)pathfinding_datum_get(tls_prop_ref_data(), prop_ref_index, sizeof(prop_ref_datum));
     prop_state *state = pathfinding_prop_state_get(ref);
-    if (ref->status >= 1 && ref->status <= 2 && (object_pathfinding_available(ref->object_index) || !state->valid))
+    if (ref->status >= 1 && ref->status <= 2 && (object_pathfinding_available(ref->object_index) || !state->pathfinding_data_valid))
     {
         prop_find_pathfinding_location_internal(actor_index, ref->object_index, state);
-        state->valid = true;
+        state->pathfinding_data_valid = true;
     }
-    else if (!state->valid)
+    else if (!state->pathfinding_data_valid)
     {
         if (actor_is_giant(actor_get(actor_index)))
         {
-            state->pathfinding_sector = giant_sector_from_point(&state->position);
-            state->pathfinding_point.set(&state->position);
+            state->pathfinding_sector_ref = giant_sector_from_point(&state->body_position);
+            state->pathfinding_point.set(&state->body_position);
         }
         else
         {
             collision_result collision;
-            state->pathfinding_sector = pathfinding_find_ground_sector(&state->position, global_up3d, &state->pathfinding_point, &collision, 0.5f);
+            state->pathfinding_sector_ref = sector_from_point(&state->body_position, global_up3d, &state->pathfinding_point, &collision, 0.5f);
         }
-        state->valid = true;
+        state->pathfinding_data_valid = true;
     }
 }
 
 
 static __forceinline bool pathfinding_unit_is_attached(long object_index)
 {
-    return TEST_BIT(((unit_datum *)pathfinding_object_get(object_index, 0x1003))->unit.flags400, 0);
+    return TEST_BIT(((unit_datum *)pathfinding_object_get(object_index, 0x1003))->unit.ai_flags, 0);
 }
 static __forceinline c_sector_ref pathfinding_unit_get_attached_sector(long object_index)
 {
     c_sector_ref result;
     result.clear();
     unit_datum *unit = (unit_datum *)pathfinding_object_get(object_index, 0x1003);
-    if (TEST_BIT(unit->unit.flags400, 0))
-        result = unit->unit.pathfinding_attached_sector;
+    if (TEST_BIT(unit->unit.ai_flags, 0))
+        result = unit->unit.ai_sector;
     return result;
 }
 
 static __forceinline c_sector_ref pathfinding_sector_from_point(const real_point3d *position, c_ai_point3d *point)
 {
     collision_result collision;
-    return pathfinding_find_ground_sector(position, global_up3d, point, &collision, 0.5f);
+    return sector_from_point(position, global_up3d, point, &collision, 0.5f);
 }
 
 // @address 0xc17c0 ?object_get_pathfinding_location@@YAXJPAVc_sector_ref@@PAVc_ai_point3d@@@Z
-void object_get_pathfinding_location(long object_index, c_sector_ref *sector, c_ai_point3d *point)
+void object_get_pathfinding_location(long object_index, c_sector_ref *sector_ref, c_ai_point3d *position_ref)
 {
     long parent = pathfinding_ultimate_parent_inline(object_index);
     object_datum *object = pathfinding_object_get(parent, NONE);
@@ -327,10 +327,10 @@ void object_get_pathfinding_location(long object_index, c_sector_ref *sector, c_
     c_sector_ref location;
     location.clear();
     if (TEST_BIT(0x1003, type) && pathfinding_unit_is_attached(parent)) {
-        if (point) {
+        if (position_ref) {
             real_point3d origin;
             object_get_origin(parent, &origin);
-            point->set(&origin);
+            position_ref->set(&origin);
         }
         location = pathfinding_unit_get_attached_sector(parent);
     } else {
@@ -345,42 +345,42 @@ void object_get_pathfinding_location(long object_index, c_sector_ref *sector, c_
         switch (type) {
         case _object_type_biped:
             biped_find_pathfinding_location(parent, 0, 0, &location, &position, &reference_object, &flags);
-            if (point) {
+            if (position_ref) {
                 if (location != NONE)
-                    ai_point_set_from_world_position(&position, reference_object, flags, point);
+                    ai_point3d_new(&position, reference_object, flags, position_ref);
                 else
-                    point->set(&position);
+                    position_ref->set(&position);
             }
             break;
         case _object_type_vehicle:
             vehicle_find_pathfinding_location(parent, 0, 0, &location, &position, &reference_object, &flags);
-            if (point) {
+            if (position_ref) {
                 if (location != NONE)
-                    ai_point_set_from_world_position(&position, reference_object, flags, point);
+                    ai_point3d_new(&position, reference_object, flags, position_ref);
                 else
-                    point->set(&position);
+                    position_ref->set(&position);
             }
             break;
         case _object_type_giant:
-            if (sector) {
+            if (sector_ref) {
                 giant_find_pathfinding_location(parent, 0, 0, &location, &position, &reference_object, &flags);
-            } else if (point) {
+            } else if (position_ref) {
                 object_get_origin(parent, &position);
-                point->set(&position);
+                position_ref->set(&position);
             }
             break;
         default:
             position = object->bounding_center;
-            location = pathfinding_sector_from_point(&position, point);
+            location = pathfinding_sector_from_point(&position, position_ref);
             break;
         }
     }
-    if (sector)
-        *sector = location;
+    if (sector_ref)
+        *sector_ref = location;
 }
 
 // @address 0x5836a8 ?object_get_giant_pathfinding_location@@YAXJPAVc_sector_ref@@PAVc_ai_point3d@@@Z
-void object_get_giant_pathfinding_location(long object_index, c_sector_ref *sector, c_ai_point3d *point)
+void object_get_giant_pathfinding_location(long object_index, c_sector_ref *sector_ref, c_ai_point3d *position_ref)
 {
     long parent = pathfinding_ultimate_parent_inline(object_index);
     object_datum *object = pathfinding_object_get(parent, NONE);
@@ -389,21 +389,21 @@ void object_get_giant_pathfinding_location(long object_index, c_sector_ref *sect
     location.clear();
     if (((1 << type) & 0x1003) != 0 && pathfinding_unit_is_attached(parent))
     {
-        if (point)
+        if (position_ref)
         {
             real_point3d origin;
             object_get_origin(parent, &origin);
-            point->set(&origin);
+            position_ref->set(&origin);
         }
         location = pathfinding_unit_get_attached_sector(parent);
     }
-    else if (point)
+    else if (position_ref)
     {
         object_datum *original = pathfinding_object_get(object_index, NONE);
-        point->set(&original->bounding_center);
-        if (sector)
-            location = giant_sector_from_point(&point->point);
+        position_ref->set(&original->bounding_center);
+        if (sector_ref)
+            location = giant_sector_from_point(&position_ref->m_point);
     }
-    if (sector)
-        *sector = location;
+    if (sector_ref)
+        *sector_ref = location;
 }

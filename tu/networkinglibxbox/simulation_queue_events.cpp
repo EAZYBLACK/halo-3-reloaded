@@ -23,16 +23,16 @@ static __forceinline void simulation_entity_references_get_gamestate_indices(con
 
 // 0x41c970: encode a queued event and copy it into the world's simulation queue.
 // @address 0x433478 simulation_queue_event_insert
-extern "C" void simulation_queue_event_insert(long type, long count, const long *references, long size, void *payload)
+extern "C" void simulation_queue_event_insert(long event_type, long reference_count, const long *entity_reference_indices, long payload_size, void *payload)
 {
-    c_simulation_event_definition *definition = simulation_get_type_collection()->get_event_definition((e_simulation_event_type)type);
+    c_simulation_event_definition *definition = simulation_get_type_collection()->get_event_definition((e_simulation_event_type)event_type);
     long encoded_size = 0;
     bool success = false;
-    definition->prepare_event_data_for_gameworld(size, payload);
+    definition->prepare_event_data_for_gameworld(payload_size, payload);
     long gamestate[2];
-    simulation_entity_references_get_gamestate_indices(references, count, gamestate);
+    simulation_entity_references_get_gamestate_indices(entity_reference_indices, reference_count, gamestate);
     unsigned char buffer[1024];
-    success = encode_event_to_buffer(buffer, 1024, &encoded_size, (e_simulation_event_type)type, count, gamestate, payload, size);
+    success = encode_event_to_buffer(buffer, 1024, &encoded_size, (e_simulation_event_type)event_type, reference_count, gamestate, payload, payload_size);
     if (success)
     {
         long bytes = encoded_size;
@@ -49,8 +49,8 @@ extern "C" void simulation_queue_event_insert(long type, long count, const long 
 
 // 0x41ca80: write one queued event (type, gamestate references, payload) into buffer; out_buffer_size gets its length.
 // @address 0x433588 encode_event_to_buffer
-extern "C" bool encode_event_to_buffer(unsigned char *buffer, long buffer_size, long *out_buffer_size, e_simulation_event_type event_type,
-    long reference_count, long *references, void *payload, long payload_size)
+extern "C" bool encode_event_to_buffer(unsigned char *buffer, long buffer_size, long *encoded_size_bytes_out, e_simulation_event_type event_type,
+    long reference_count, long *gamestate_indices, void *event_payload, long payload_size)
 {
     bool success = false;
     c_bitstream packet;
@@ -61,7 +61,7 @@ extern "C" bool encode_event_to_buffer(unsigned char *buffer, long buffer_size, 
     packet.write_integer("reference-count", reference_count, 2);
     for (long reference_index = 0; reference_index < reference_count; reference_index++)
     {
-        long gamestate_index = references[reference_index];
+        long gamestate_index = gamestate_indices[reference_index];
         packet.write_bool("gamestate-index-exists", gamestate_index != -1);
         if (gamestate_index != -1)
         {
@@ -70,39 +70,39 @@ extern "C" bool encode_event_to_buffer(unsigned char *buffer, long buffer_size, 
         }
     }
     c_simulation_event_definition *event_definition = simulation_get_type_collection()->get_event_definition(event_type);
-    event_definition->event_payload_encode(payload_size, payload, &packet, false);
+    event_definition->event_payload_encode(payload_size, event_payload, &packet, false);
     packet.finish_writing(0);
-    *out_buffer_size = packet.get_space_used_in_bytes();
+    *encoded_size_bytes_out = packet.get_space_used_in_bytes();
     success = !packet.error_occurred();
     return success;
 }
 
-bool decode_event_from_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_decoded_event_data *event)
+bool decode_event_from_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_decoded_event_data *decoded_event_data)
 {
     bool success = false;
     c_bitstream packet;
     packet.m_data_size_alignment = 1;
     packet.set_data(buffer, buffer_size);
     packet.begin_reading();
-    event->event_type = (e_simulation_event_type)packet.read_integer("event-type", 6);
-    event->reference_count = packet.read_integer("reference-count", 2);
-    if (event->event_type >= 0 && event->event_type < k_simulation_event_type_count
-        && (unsigned long)event->reference_count <= 2)
+    decoded_event_data->event_type = (e_simulation_event_type)packet.read_integer("event-type", 6);
+    decoded_event_data->reference_count = packet.read_integer("reference-count", 2);
+    if (decoded_event_data->event_type >= 0 && decoded_event_data->event_type < k_simulation_event_type_count
+        && (unsigned long)decoded_event_data->reference_count <= 2)
     {
-        for (long reference_index = 0; reference_index < event->reference_count; reference_index++)
+        for (long reference_index = 0; reference_index < decoded_event_data->reference_count; reference_index++)
         {
             if (packet.read_bool("gamestate-index-exists"))
-                simulation_gamestate_index_decode(&packet, &event->references[reference_index]);
+                simulation_gamestate_index_decode(&packet, &decoded_event_data->gamestate_indices[reference_index]);
             else
-                event->references[reference_index] = -1;
+                decoded_event_data->gamestate_indices[reference_index] = -1;
         }
         c_simulation_type_collection *type_collection = simulation_get_type_collection();
-        c_simulation_event_definition *event_definition = type_collection->get_event_definition(event->event_type);
-        event->payload_size = event_definition->payload_size();
-        if ((unsigned long)event->payload_size <= sizeof(event->payload))
+        c_simulation_event_definition *event_definition = type_collection->get_event_definition(decoded_event_data->event_type);
+        decoded_event_data->payload_size = event_definition->payload_size();
+        if ((unsigned long)decoded_event_data->payload_size <= sizeof(decoded_event_data->payload))
         {
-            if (event->payload_size > 0)
-                event_definition->event_payload_decode(event->payload_size, event->payload, &packet, false);
+            if (decoded_event_data->payload_size > 0)
+                event_definition->event_payload_decode(decoded_event_data->payload_size, decoded_event_data->payload, &packet, false);
             success = !packet.error_occurred();
             packet.finish_reading();
         }

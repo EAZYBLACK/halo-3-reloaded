@@ -11,7 +11,7 @@ struct game_grief_timers
 };
 
 extern "C" {
-extern game_grief_timers g_game_grief_globals;
+extern game_grief_timers game_grief_globals;
 }
 
 #endif

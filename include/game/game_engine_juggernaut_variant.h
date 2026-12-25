@@ -5,6 +5,8 @@
 
 #include "game/game_engine_juggernaut_variant_types.h"
 
+struct s_game_engine_juggernaut_variant_definition;
+
 class c_game_engine_juggernaut_variant : public c_game_engine_base_variant
 {
 protected:
@@ -15,10 +17,11 @@ public:
     virtual void validate();
     virtual void encode(c_bitstream *packet) const;
     virtual void decode(c_bitstream *packet);
-    virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **variant) const;
+    virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **pointer) const;
     virtual long get_score_to_win_round() const;
 
     void set(const c_game_engine_juggernaut_variant *variant);
+    void set(const s_game_engine_juggernaut_variant_definition *definition);
 
     __forceinline bool get_allied_against_juggernaut() const { return m_flags.test(_juggernaut_flags_allied_against_juggernaut); }
     __forceinline void set_allied_against_juggernaut(bool allied_against_juggernaut)
@@ -200,7 +203,7 @@ public:
 };
 
 typedef char juggernaut_initial_offset[(sizeof(void *) != 4 || offsetof(c_game_engine_juggernaut_variant, m_initial_juggernaut) == 0x1b4) ? 1 : -1];
-extern "C" c_game_engine_juggernaut_variant *g_juggernaut_variant;
+extern "C" c_game_engine_juggernaut_variant *juggernaut_variant;
 extern "C" const float k_juggernaut_delay_rounding_bias;
 
 #endif // GAME_GAME_ENGINE_JUGGERNAUT_VARIANT_H

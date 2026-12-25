@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "objects/object_definitions.h"
 
-struct s_device_definition : s_object_definition
+struct s_device_definition : _object_definition
 {
     unsigned long device_flags;
     float power_transition_time;

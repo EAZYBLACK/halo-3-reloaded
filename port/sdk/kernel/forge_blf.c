@@ -39,7 +39,7 @@ static void swap_chunk(unsigned char *p)
     swap_fields(p + 8, 2, 2); // major and minor versions
 }
 
-// s_saved_game_item_metadata_packed. The author and description are byte strings.
+// s_saved_game_item_metadata. The author and description are byte strings.
 static void swap_metadata(unsigned char *p)
 {
     swap_fields(p, 8, 1);

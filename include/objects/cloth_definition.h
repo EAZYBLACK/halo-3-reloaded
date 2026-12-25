@@ -7,8 +7,8 @@
 // Serialized clwd layout; ClothProperties ends with 24 padding bytes.
 // Evidence: TheGuardians/TagTool, TagTool/Tags/Definitions/Cloth.cs.
 struct s_cloth_definition_vertex {
-    real_point3d position;
-    real_point2d texcoord;
+    real_point3d initial_position;
+    real_point2d uvs;
 };
 struct s_cloth_attachment_edge {
     short vertex_index_a;

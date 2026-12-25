@@ -3,6 +3,7 @@
 
 #include "physics/havok_vehicle_physics.h"
 #include "physics/physics_variable_types.h"
+#include "units/vehicle_alien_scout_definitions.h"
 #include "units/vehicle_definitions.h"
 #include "units/vehicle_mantis_definitions.h"
 #include "units/vehicle_type_alien_fighter.h"
@@ -16,12 +17,5 @@
 #include "units/vehicle_type_turret.h"
 #include "units/vehicle_type_vtol.h"
 #include "units/vehicle_type_component.h"
-
-struct vehicle_type_component_control_definition
-{
-    s_vehicle_steering_control_definition steering;
-    char turning_control_storage[0x68 - 0x08];
-    s_vehicle_steering_animation_definition steering_animation;
-};
 
 #endif // UNITS_VEHICLE_TYPE_COMPONENT_INTERNALS_H

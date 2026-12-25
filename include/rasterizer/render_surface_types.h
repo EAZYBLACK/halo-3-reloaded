@@ -21,29 +21,29 @@ struct s_texture_header {
 };
 #pragma bitfield_order(pop)
 struct s_surface_description {
-    unsigned char depth_stencil;
-    long width;
-    long height;
-    int format;
+    unsigned char m_is_depth_stencil;
+    long m_texture_width;
+    long m_texture_height;
+    int m_texture_format;
     unsigned char texture_srgb;
-    unsigned int exponent_bias;
-    unsigned int resolve_width;
-    unsigned int resolve_height;
-    int resolve_format;
-    unsigned char srgb;
-    unsigned int color_exponent_bias;
-    unsigned int resolve_exponent_bias;
-    int multisample;
-    int alias_surface;
-    unsigned int alias_offset;
-    unsigned int base;
-    unsigned int hierarchical_z;
+    unsigned int m_texture_exp_bias;
+    unsigned int surface_width;
+    unsigned int surface_height;
+    int m_surface_format;
+    unsigned char m_surface_srgb;
+    unsigned int surface_exp_bias;
+    unsigned int m_resolve_exp_bias;
+    int m_multisample_type;
+    int m_texture_alias_surface;
+    unsigned int m_texture_alias_byte_offset;
+    unsigned int m_base_EDRAM_tile_offset;
+    unsigned int m_base_hierarchical_z_EDRAM_tile_offset;
 };
 
 typedef char surface_description_size[(sizeof(s_surface_description) == 0x44) ? 1 : -1];
-typedef char surface_description_resolve_format_offset[(offsetof(s_surface_description, resolve_format) == 0x20) ? 1 : -1];
-typedef char surface_description_resolve_exponent_bias_offset[(offsetof(s_surface_description, resolve_exponent_bias) == 0x2c) ? 1 : -1];
-typedef char surface_description_alias_surface_offset[(offsetof(s_surface_description, alias_surface) == 0x34) ? 1 : -1];
+typedef char surface_description_m_surface_format_offset[(offsetof(s_surface_description, m_surface_format) == 0x20) ? 1 : -1];
+typedef char surface_description_m_resolve_exp_bias_offset[(offsetof(s_surface_description, m_resolve_exp_bias) == 0x2c) ? 1 : -1];
+typedef char surface_description_m_texture_alias_surface_offset[(offsetof(s_surface_description, m_texture_alias_surface) == 0x34) ? 1 : -1];
 
 class c_render_surface {
 public:
@@ -72,29 +72,29 @@ typedef char render_surface_last_address_offset[(sizeof(void *) != 4 || ((offset
 typedef char render_surface_mask_offset[(sizeof(void *) != 4 || ((offsetof(c_render_surface, clear_mask) == 0x90))) ? 1 : -1];
 
 struct s_surface_group_description {
-    long flags;
-    unsigned char depth_stencil;
-    float resolve_width;
-    float resolve_height;
-    int resolve_format;
-    unsigned int color_exponent_bias;
-    unsigned char srgb;
-    int multisample;
-    float width;
-    float height;
-    int format;
-    unsigned int exponent_bias;
+    long specialization_flags;
+    unsigned char m_is_depth_stencil;
+    float surface_width_param;
+    float surface_height_param;
+    int surface_format;
+    unsigned int surface_exp_bias;
+    unsigned char m_surface_srgb;
+    int surface_msaa;
+    float m_texture_width_param;
+    float m_texture_height_param;
+    int m_texture_format;
+    unsigned int m_texture_exp_bias;
     unsigned char texture_srgb;
-    unsigned int resolve_exponent_bias;
-    unsigned int base;
-    unsigned int hierarchical_z;
-    int alias_surface;
-    long reserved;
+    unsigned int m_resolve_exp_bias;
+    unsigned int surface_EDRAM_offset;
+    unsigned int surface_HiZ_offset;
+    int m_texture_alias_surface;
+    long texture_alias_byte_offset;
 };
 
 typedef char surface_group_description_size[(sizeof(s_surface_group_description) == 0x48) ? 1 : -1];
-typedef char surface_group_resolve_width_offset[(offsetof(s_surface_group_description, resolve_width) == 0x8) ? 1 : -1];
-typedef char surface_group_multisample_offset[(offsetof(s_surface_group_description, multisample) == 0x1c) ? 1 : -1];
-typedef char surface_group_resolve_exponent_bias_offset[(offsetof(s_surface_group_description, resolve_exponent_bias) == 0x34) ? 1 : -1];
+typedef char surface_group_surface_width_param_offset[(offsetof(s_surface_group_description, surface_width_param) == 0x8) ? 1 : -1];
+typedef char surface_group_surface_msaa_offset[(offsetof(s_surface_group_description, surface_msaa) == 0x1c) ? 1 : -1];
+typedef char surface_group_m_resolve_exp_bias_offset[(offsetof(s_surface_group_description, m_resolve_exp_bias) == 0x34) ? 1 : -1];
 
 #endif

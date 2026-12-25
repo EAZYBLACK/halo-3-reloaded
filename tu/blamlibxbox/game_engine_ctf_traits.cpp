@@ -5,7 +5,6 @@
 #include "game/player_traits.h"
 #include "memory/bitstream.h"
 #include "game/game_engine_ctf_variant.h"
-// @address 0x279b70 game_engine_oddball_variant_set_from_definition
 // @address 0x279d48 ?encode@c_game_engine_oddball_variant@@UBAXPAVc_bitstream@@@Z
 // @address 0x279e28 ?decode@c_game_engine_oddball_variant@@UAAXPAVc_bitstream@@@Z
 // @address 0x27a4d0 ?encode@c_game_engine_ctf_variant@@UBAXPAVc_bitstream@@@Z
@@ -22,11 +21,10 @@
 
 #include "game/game_engine_traits.h"
 
-#include "game/game_engine_infection_variant_copy.h"
+#include "game/game_engine_ctf_variant_copy.h"
 
-extern "C" {
-void game_engine_oddball_variant_set_from_definition(
-    c_game_engine_oddball_variant *variant, const s_game_engine_oddball_variant_definition *settings)
+// @address 0x279b70 ?set@c_game_engine_oddball_variant@@QAAXPBUs_game_engine_oddball_variant_definition@@@Z
+void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_definition *definition)
 {
     int team_scoring_setting;
     short signed_score_to_win;
@@ -47,95 +45,93 @@ void game_engine_oddball_variant_set_from_definition(
     unsigned short score_to_win;
     unsigned short ball_spawn_delay;
     unsigned short ball_inactive_respawn_delay;
-    game_engine_base_variant_set(variant,
-        settings, _game_engine_oddball);
-    team_scoring_setting = ((short)settings->team_scoring);
+    game_engine_base_variant_set(this, definition, _game_engine_oddball);
+    team_scoring_setting = ((short)definition->team_scoring);
     if (!(((unsigned int)team_scoring_setting > 3))) {
-        variant->m_team_scoring_method = team_scoring_setting;
+        m_team_scoring_method = team_scoring_setting;
     } else {
-        variant->m_team_scoring_method = 0;
+        m_team_scoring_method = 0;
     }
-    if (!(((unsigned int)(settings->flags & 1) == 0))) {
-        flags_after_first_option = (variant->m_flags.m_storage | 1);
+    if (!(((unsigned int)(definition->flags & 1) == 0))) {
+        flags_after_first_option = (m_flags.m_storage | 1);
     } else {
-        flags_after_first_option = (variant->m_flags.m_storage & -2);
+        flags_after_first_option = (m_flags.m_storage & -2);
     }
     // match: 0x279b70: retain the intermediate flag store; removing volatile shortens the function by 4 bytes.
-    static_cast<volatile unsigned long &>(variant->m_flags.m_storage) = flags_after_first_option;
-    if (!((((unsigned char)(((unsigned int)settings->flags >> 1) & 1)) == 0))) {
-        flags_after_second_option = (variant->m_flags.m_storage | 2);
+    static_cast<volatile unsigned long &>(m_flags.m_storage) = flags_after_first_option;
+    if (!((((unsigned char)(((unsigned int)definition->flags >> 1) & 1)) == 0))) {
+        flags_after_second_option = (m_flags.m_storage | 2);
     } else {
-        flags_after_second_option = (variant->m_flags.m_storage & -3);
+        flags_after_second_option = (m_flags.m_storage & -3);
     }
-    variant->m_flags.m_storage = flags_after_second_option;
-    score_to_win = settings->score_to_win;
+    m_flags.m_storage = flags_after_second_option;
+    score_to_win = definition->score_to_win;
     signed_score_to_win = ((short)score_to_win);
     if (signed_score_to_win < -1 || signed_score_to_win > 0x3e8)
         score_to_win = 200;
-    variant->m_score_to_win = score_to_win;
-    carrying_points_value = ((signed char)settings->carrying_points);
+    m_score_to_win = score_to_win;
+    carrying_points_value = ((signed char)definition->carrying_points);
     carrying_points = carrying_points_value;
     if (carrying_points >= -10 && carrying_points <= 10)
     {
-        variant->m_carrying_points = carrying_points_value;
+        m_carrying_points = carrying_points_value;
     }
     else
     {
-        variant->m_carrying_points = 1;
+        m_carrying_points = 1;
     }
-    kill_points_byte = settings->kill_points;
+    kill_points_byte = definition->kill_points;
     kill_points = ((signed char)kill_points_byte);
     if (kill_points >= -10 && kill_points <= 10)
     {
-        variant->m_kill_points = kill_points_byte;
+        m_kill_points = kill_points_byte;
     }
     else
     {
-        variant->m_kill_points = 0;
+        m_kill_points = 0;
     }
-    ball_kill_points_byte = settings->ball_kill_points;
+    ball_kill_points_byte = definition->ball_kill_points;
     ball_kill_points = ((signed char)ball_kill_points_byte);
     if (ball_kill_points >= -10 && ball_kill_points <= 10)
     {
-        variant->m_ball_kill_points = ball_kill_points_byte;
+        m_ball_kill_points = ball_kill_points_byte;
     }
     else
     {
-        variant->m_ball_kill_points = 0;
+        m_ball_kill_points = 0;
     }
-    carrier_kill_points_byte = settings->carrier_kill_points;
+    carrier_kill_points_byte = definition->carrier_kill_points;
     carrier_kill_points = ((signed char)carrier_kill_points_byte);
     if (carrier_kill_points >= -10 && carrier_kill_points <= 10)
     {
-        variant->m_carrier_kill_points = carrier_kill_points_byte;
+        m_carrier_kill_points = carrier_kill_points_byte;
     }
     else
     {
-        variant->m_carrier_kill_points = 0;
+        m_carrier_kill_points = 0;
     }
-    ball_count_byte = settings->ball_count;
+    ball_count_byte = definition->ball_count;
     ball_count = ((signed char)ball_count_byte);
     if (ball_count >= 1 && ball_count <= 3)
     {
-        variant->m_ball_count = ball_count_byte;
+        m_ball_count = ball_count_byte;
     }
     else
     {
-        variant->m_ball_count = 1;
+        m_ball_count = 1;
     }
-    ball_spawn_delay = settings->ball_spawn_delay;
+    ball_spawn_delay = definition->ball_spawn_delay;
     signed_ball_spawn_delay = ((short)ball_spawn_delay);
     if (signed_ball_spawn_delay < 0 || signed_ball_spawn_delay > 120)
         ball_spawn_delay = 5;
-    variant->m_ball_spawn_delay = ball_spawn_delay;
-    ball_inactive_respawn_delay = settings->ball_inactive_respawn_delay;
+    m_ball_spawn_delay = ball_spawn_delay;
+    ball_inactive_respawn_delay = definition->ball_inactive_respawn_delay;
     signed_ball_inactive_respawn_delay = ((short)ball_inactive_respawn_delay);
     if (signed_ball_inactive_respawn_delay < 0 || signed_ball_inactive_respawn_delay > 120)
         ball_inactive_respawn_delay = 30;
-    variant->m_ball_inactive_respawn_delay = ball_inactive_respawn_delay;
-    variant->m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(settings->carrier_traits), 1);
+    m_ball_inactive_respawn_delay = ball_inactive_respawn_delay;
+    m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_player_traits), 1);
     return;
-}
 }
 
 void c_game_engine_oddball_variant::encode(c_bitstream *packet) const
@@ -291,37 +287,37 @@ void c_game_engine_ctf_variant::initialize()
     this->c_game_engine_base_variant::initialize();
     m_miscellaneous_options.set_teams_enabled(true);
     m_flags.clear();
-    m_flags.set(_ctf_variant_flags_0, false);
-    m_option_a = (e_ctf_option_a)(1);
-    m_option_b = (e_ctf_option_b)(0);
-    m_option_c = (e_ctf_option_c)(0);
-    m_option_f = 5;
-    m_option_e = 0;
-    m_option_g = 30;
-    m_option_d = 5;
-    m_carrier_traits.clear();
+    m_flags.set(_flag_at_home_to_score_bit, false);
+    m_home_flag_waypoint = _home_flag_waypoint_when_not_carried_by_enemy;
+    m_game_type = _game_type_multi_flag;
+    m_respawn = _respawn_normal;
+    m_score_to_win = 5;
+    m_sudden_death_time = 0;
+    m_flag_reset_time = 30;
+    m_touch_return_time = 5;
+    m_carrier_player_traits.clear();
 }
 
 // @address 0x27a1b8 ?validate@c_game_engine_ctf_variant@@UAAXXZ
 void c_game_engine_ctf_variant::validate()
 {
     c_game_engine_ctf_variant validated;
-    game_engine_infection_variant_copy(&validated, this);
-    game_engine_infection_variant_copy(this, &validated);
+    game_engine_ctf_variant_copy(&validated, this);
+    game_engine_ctf_variant_copy(this, &validated);
 }
 
 void c_game_engine_ctf_variant::encode(c_bitstream *packet) const
 {
     c_game_engine_base_variant::encode(packet);
-    packet->write_bool("ctf-flag-at-home-to-score", m_flags.test(_ctf_variant_flags_0));
-    packet->write_integer("ctf-home-flag-waypoint", m_option_a, 2);
-    packet->write_integer("ctf-game-type", m_option_b, 2);
-    packet->write_integer("ctf-respawn", m_option_c, 2);
-    packet->write_integer("ctf-score-to-win", m_option_f, 6);
-    packet->write_integer("ctf-sudden-death-time", m_option_e & 0x1ff, 9);
-    packet->write_integer("ctf-flag-reset-time", m_option_g, 9);
-    packet->write_integer("ctf-touch-return-time", m_option_d & 63, 6);
-    m_carrier_traits.encode(packet);
+    packet->write_bool("ctf-flag-at-home-to-score", m_flags.test(_flag_at_home_to_score_bit));
+    packet->write_integer("ctf-home-flag-waypoint", m_home_flag_waypoint, 2);
+    packet->write_integer("ctf-game-type", m_game_type, 2);
+    packet->write_integer("ctf-respawn", m_respawn, 2);
+    packet->write_integer("ctf-score-to-win", m_score_to_win, 6);
+    packet->write_integer("ctf-sudden-death-time", m_sudden_death_time & 0x1ff, 9);
+    packet->write_integer("ctf-flag-reset-time", m_flag_reset_time, 9);
+    packet->write_integer("ctf-touch-return-time", m_touch_return_time & 63, 6);
+    m_carrier_player_traits.encode(packet);
 }
 
 void c_game_engine_ctf_variant::custom_team_score_stats(long team_index, long old_score, long new_score) const
@@ -336,45 +332,45 @@ void c_game_engine_ctf_variant::decode(c_bitstream *packet)
     c_game_engine_base_variant::decode(packet);
     if (packet->read_bool("ctf-flag-at-home-to-score"))
     {
-        m_flags.set(_ctf_variant_flags_0, true);
+        m_flags.set(_flag_at_home_to_score_bit, true);
     }
     else
     {
-        m_flags.set(_ctf_variant_flags_0, false);
+        m_flags.set(_flag_at_home_to_score_bit, false);
     }
     unsigned long option_a = packet->read_integer("ctf-home-flag-waypoint", 2);
     if (option_a <= 3)
     {
-        m_option_a = (e_ctf_option_a)((signed char)option_a);
+        m_home_flag_waypoint = (e_ctf_home_flag_waypoint_settings)((signed char)option_a);
     }
     else
     {
-        m_option_a = (e_ctf_option_a)(1);
+        m_home_flag_waypoint = _home_flag_waypoint_when_not_carried_by_enemy;
     }
     unsigned long option_b = packet->read_integer("ctf-game-type", 2);
     if (option_b <= 2)
     {
-        m_option_b = (e_ctf_option_b)((signed char)option_b);
+        m_game_type = (e_ctf_game_type_settings)((signed char)option_b);
     }
     else
     {
-        m_option_b = (e_ctf_option_b)(0);
+        m_game_type = _game_type_multi_flag;
     }
     unsigned long option_c = packet->read_integer("ctf-respawn", 2);
     if (option_c <= 3)
     {
-        m_option_c = (e_ctf_option_c)((signed char)option_c);
+        m_respawn = (e_ctf_respawn_settings)((signed char)option_c);
     }
     else
     {
-        m_option_c = (e_ctf_option_c)(0);
+        m_respawn = _respawn_normal;
     }
     short option_f = (short)packet->read_integer("ctf-score-to-win", 6);
     if (option_f < 0 || option_f > 50)
     {
         option_f = 5;
     }
-    m_option_f = option_f;
+    m_score_to_win = option_f;
     long option_e_bits = packet->read_integer("ctf-sudden-death-time", 9);
     if ((option_e_bits & 0x100u) != 0)
     {
@@ -383,23 +379,23 @@ void c_game_engine_ctf_variant::decode(c_bitstream *packet)
     short option_e = (short)option_e_bits;
     if (option_e < -1 || option_e > 300)
     {
-        m_option_e = 0;
+        m_sudden_death_time = 0;
     }
     else
     {
-        m_option_e = option_e;
+        m_sudden_death_time = option_e;
     }
     short option_g = (short)packet->read_integer("ctf-flag-reset-time", 9);
     if (option_g < 0 || option_g > 300)
     {
         option_g = 30;
     }
-    m_option_g = option_g;
+    m_flag_reset_time = option_g;
     long option_d = packet->read_integer("ctf-touch-return-time", 6);
     if ((option_d & 32u) != 0)
     {
         option_d |= -64;
     }
-    m_option_d = (unsigned short)option_d;
-    m_carrier_traits.decode(packet);
+    m_touch_return_time = (unsigned short)option_d;
+    m_carrier_player_traits.decode(packet);
 }

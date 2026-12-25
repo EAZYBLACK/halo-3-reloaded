@@ -12,12 +12,12 @@ public:
     template<class T> __forceinline float evaluate(const T *states) const
     {
         if (m_flags & 0x20)
-            return m_constant;
-        float value = m_function.evaluate_scalar(states->get_state_value(m_input), states->get_state_value(m_range));
-        long modifier_input = m_modifier_input;
+            return m_constant_value;
+        float value = m_function.evaluate_scalar(states->get_state_value(m_input_index), states->get_state_value(m_range_input_index));
+        long modifier_input = m_output_modifier_input_index;
         if (modifier_input != -1)
         {
-            switch (m_modifier)
+            switch (m_output_modifier_type)
             {
             case 1: value += states->get_state_value(modifier_input); break;
             case 2: value *= states->get_state_value(modifier_input); break;
@@ -32,12 +32,12 @@ public:
     }
     template<class T> static bool property_value_is_initialized(const T *value) { return *reinterpret_cast<const long *>(value) != -1; }
 protected:
-    unsigned char m_input;
-    unsigned char m_range;
-    unsigned char m_modifier;
-    unsigned char m_modifier_input;
+    unsigned char m_input_index;
+    unsigned char m_range_input_index;
+    unsigned char m_output_modifier_type;
+    unsigned char m_output_modifier_input_index;
     c_function_definition m_function;
-    float m_constant;
+    float m_constant_value;
     unsigned char m_flags;
 };
 
@@ -46,11 +46,17 @@ template<> float c_editable_property_base::evaluate<c_particle_state_list>(const
 template<class T> class c_editable_property : public c_editable_property_base {};
 
 class c_contrail_states;
+class c_beam_states;
 class c_light_volume_states;
 template<> class c_editable_property<c_contrail_states> : public c_editable_property_base
 {
 public:
     float evaluate(const c_contrail_states *states) const;
+};
+template<> class c_editable_property<c_beam_states> : public c_editable_property_base
+{
+public:
+    float evaluate(const c_beam_states *states) const;
 };
 template<> class c_editable_property<c_light_volume_states> : public c_editable_property_base
 {
@@ -63,7 +69,7 @@ template<> class c_editable_property_type_base<real_point2d> : public c_editable
 {
 private:
     real_point2d m_start;
-    real_point2d m_end;
+    real_point2d m_ending_interpolant;
 };
 template<> class c_editable_property<real_point2d> : public c_editable_property_type_base<real_point2d> {};
 
@@ -75,7 +81,7 @@ public:
     __forceinline real_vector3d interpolate_public(float t) const { return interpolate(t); }
 private:
     real_vector3d m_start;
-    real_vector3d m_end;
+    real_vector3d m_ending_interpolant;
 };
 template<> class c_editable_property_type_base<real_point3d> : public c_editable_property_base
 {
@@ -83,14 +89,14 @@ protected:
     const real_point3d interpolate(float t) const
     {
         real_point3d result;
-        result.x = m_start.x * (1.0f - t) + m_end.x * t;
-        result.y = m_start.y * (1.0f - t) + m_end.y * t;
-        result.z = m_start.z * (1.0f - t) + m_end.z * t;
+        result.x = m_start.x * (1.0f - t) + m_ending_interpolant.x * t;
+        result.y = m_start.y * (1.0f - t) + m_ending_interpolant.y * t;
+        result.z = m_start.z * (1.0f - t) + m_ending_interpolant.z * t;
         return result;
     }
 private:
     real_point3d m_start;
-    real_point3d m_end;
+    real_point3d m_ending_interpolant;
 };
 template<> class c_editable_property<real_point3d> : public c_editable_property_type_base<real_point3d>
 {

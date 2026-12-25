@@ -10,7 +10,7 @@ public:
     c_game_director() {}
     __forceinline c_game_director(long user_index) : c_director(user_index)
     {
-        set_camera_mode(_camera_mode_first_person, 0.0f, 0);
+        set_camera_mode(_camera_mode_first_person, 0.0f);
     }
     virtual e_director_mode get_type() const { return _director_mode_game; }
     virtual void update(float dt);

@@ -7,12 +7,12 @@
 
 struct s_animation_codec_header
 {
-    unsigned char codec_type;
-    signed char rotation_count;
-    signed char translation_count;
-    signed char scale_count;
-    real error_percentage;
-    real playback_rate;
+    unsigned char compression_type;
+    signed char total_rotated_nodes;
+    signed char total_translated_nodes;
+    signed char total_scaled_nodes;
+    real error_value;
+    real compression_rate;
 };
 
 // The codecs store signed byte offsets relative to the start of the header.
@@ -48,12 +48,12 @@ struct s_keyframe_codec_header : s_animation_codec_header
 {
     long translation_channels_offset;
     long scale_channels_offset;
-    long rotation_times_offset;
-    long translation_times_offset;
-    long scale_times_offset;
-    long rotation_values_offset;
-    long translation_values_offset;
-    long scale_values_offset;
+    long rotation_key_time_offset;
+    long translation_key_time_offset;
+    long scale_key_time_offset;
+    long rotation_key_payload_offset;
+    long translation_key_payload_offset;
+    long scale_key_payload_offset;
     unsigned char rotation_channels_padding[4]; /* filler so the inline channel array starts at 0x30; no codec reader uses these bytes */
     unsigned long rotation_channels[1];
 };
@@ -65,11 +65,11 @@ struct s_static_codec_header : s_animation_codec_header
 };
 
 struct flags256;
-struct s_node_flag_sets;
+struct c_node_component_flags;
 typedef void animation_codec_decompress_all_function(const s_animation_codec_header *header, long node_count,
     unsigned long frame0, unsigned long frame1, real w0, real w1, bool root_only,
-    const s_node_flag_sets *animated, const flags256 *requested,
-    s_node_flag_sets *flags, real_orientation *orientations);
+    const c_node_component_flags *animated, const flags256 *requested,
+    c_node_component_flags *flags, real_orientation *orientations);
 typedef animation_codec_decompress_all_function *animation_codec_decompress_all_proc;
 typedef void (*animation_codec_decompress_translation_proc)(const s_animation_codec_header *header, long node,
     unsigned long frame0, unsigned long frame1, real w0, real w1, real_orientation *orientation);
@@ -85,7 +85,7 @@ class c_codec_description
 {
 public:
     const char *name;
-    long codec_type;
+    long type;
     long time_value;
     animation_codec_decompress_translation_proc decompress_rotation;
     animation_codec_decompress_translation_proc decompress_translation;
@@ -93,14 +93,14 @@ public:
     animation_codec_decompress_translation_proc fast_decompress_rotation;
     animation_codec_decompress_translation_proc fast_decompress_translation;
     animation_codec_decompress_translation_proc fast_decompress_scale;
-    animation_codec_decompress_all_proc decompress_all;
-    animation_codec_decompress_all_proc decompress_all_interpolated;
-    animation_codec_compress_proc compress;
-    animation_codec_byteswap_proc byteswap;
+    animation_codec_decompress_all_proc runtime_whole_frame_orientation_solver;
+    animation_codec_decompress_all_proc runtime_sub_frame_orientation_solver;
+    animation_codec_compress_proc compressor;
+    animation_codec_byteswap_proc byteswapper;
 };
 
 typedef char animation_codec_header_size[(sizeof(s_animation_codec_header) == 12) ? 1 : -1];
-typedef char animation_codec_playback_rate_offset[(offsetof(s_animation_codec_header, playback_rate) == 8) ? 1 : -1];
+typedef char animation_codec_compression_rate_offset[(offsetof(s_animation_codec_header, compression_rate) == 8) ? 1 : -1];
 typedef char static_codec_translation_offset[(offsetof(s_static_codec_header, translation_offset) == 0xc) ? 1 : -1];
 typedef char static_codec_scale_offset[(offsetof(s_static_codec_header, scale_offset) == 0x10) ? 1 : -1];
 typedef char static_codec_header_size[(sizeof(s_static_codec_header) == 0x14) ? 1 : -1];

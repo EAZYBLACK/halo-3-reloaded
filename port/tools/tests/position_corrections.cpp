@@ -4,7 +4,7 @@
 #include "simulation/simulation_game_position_update_types.h"
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
-enum { _havok_group_biped = 0 };
+enum { _havok_group_bipeds = 0 };
 struct real_point3d { float x, y, z; };
 struct real_vector3d { float i, j, k; };
 struct real_matrix4x3 { real_point3d position; };
@@ -12,7 +12,7 @@ struct unit_datum {
     struct {
         long object_type = 0, parent_object_index = -1, definition_index = 0, havok_component_index = 0;
     } object;
-    struct { long last_in_phantom_volume_time = -1; bool death_state = false; } unit;
+    struct { long last_in_phantom_volume_time = -1; bool special_death_type = false; } unit;
 };
 using biped_datum = unit_datum;
 struct biped_definition {};
@@ -23,12 +23,12 @@ struct phys_capsule_shape {
     int get_vertex(int i) const { return i; }
 };
 static unit_datum actor;
-static struct { float minimum_radius; } g_havok_constants = {0.01f};
+static struct { float havok_collision_tolerance; } g_havok_constants = {0.01f};
 static struct { const biped_definition *definition; } global_tag_instances[1];
 static struct { long time; float tick_length; } timing = {60, 1.0f / 30.0f};
 static struct {
-    float position_update_distance, position_update_distance_remote;
-    float vehicle_position_update_distance, vehicle_position_update_distance_remote;
+    float simulation_position_update_object_corrective_accept_tolerance, simulation_position_update_object_predicted_accept_tolerance;
+    float simulation_position_update_vehicle_corrective_accept_tolerance, simulation_position_update_vehicle_predicted_accept_tolerance;
 } g_network_configuration = {1.5f, 1.25f, 9.0f, 7.5f};
 
 static bool predicted, linked, blocked, dead;
@@ -48,7 +48,7 @@ static float distance_squared3d(const real_point3d *a, const real_point3d *b)
 {
     return (a->x - b->x) * (a->x - b->x); // All fixture inputs lie on the x axis.
 }
-static bool teleporter_are_points_linked(const real_point3d *, const real_point3d *) { return linked; }
+static bool game_engine_teleporters_check_teleport_feasibility(const real_point3d *, const real_point3d *) { return linked; }
 static long datum_index_to_absolute_index(long) { return 0; }
 static const phys_capsule_shape *simulation_game_internal_character_physics_get_shape(const biped_definition *, int)
 {
@@ -66,7 +66,7 @@ static bool havok_world_shape_collides(phys_capsule_shape *, long, real_matrix4x
 int main()
 {
     constexpr auto remote = _simulation_game_position_update_context_authority;
-    constexpr auto local = _simulation_game_position_update_context_predicted;
+    constexpr auto local = _position_update_context_correction;
     constexpr auto upstream = _simulation_game_position_update_context_client_prediction;
     constexpr auto none = _simulation_game_position_update_result_none;
     constexpr auto warp = _simulation_game_position_update_result_warp;

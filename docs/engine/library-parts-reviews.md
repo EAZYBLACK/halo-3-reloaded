@@ -56,7 +56,7 @@ Asks the game for memory, or the system if the game has nothing. It keeps the st
 
 ### One piece of memory for many things
 
-**Understood** · [`popmalloc`](../../tu/binkxenon/popmal.cpp#L9)
+**Understood** · [`popmalloc`](../../tu/binkxenon/popmal.cpp#L16)
 
 Several requests are written down first, and then one large piece is taken and shared out. Giving back that one piece gives back everything.
 
@@ -126,7 +126,7 @@ Takes and returns memory from the system when the caller has brought none. The g
 
 ### Packing a picture
 
-**Understood** · [`deflate`](../../tu/d3dx9/deflate.cpp#L51)
+**Understood** · [`deflate`](../../tu/d3dx9/deflate.cpp#L65)
 
 The picture tools have their own copy of the packer. Ten levels go from quick to thorough. On PC the four files in this section are left out of the finished game, because the port saves pictures with its own code.
 

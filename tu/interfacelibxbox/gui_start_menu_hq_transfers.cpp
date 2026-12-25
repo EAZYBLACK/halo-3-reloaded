@@ -23,12 +23,12 @@
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
 // @address 0x4a0b10 ?set_visible@c_gui_widget@@QAAX_N@Z
 // @address 0x4a2408 ?set_full_animation_state@c_gui_widget@@QAAXPBUs_animation_transform@@_N@Z
-// @address 0x4a3250 gui_widget_find_child_by_name
-// @address 0x4a33c8 gui_widget_get_next_list_item
-// @address 0x3cde30 online_files_is_transfer_ready
+// @address 0x4a3250 gui_widget_get_first_child_widget_by_type
+// @address 0x4a33c8 gui_widget_get_next_list_item_widget
+// @address 0x3cde30 online_file_manager_is_running
 // @address 0x3d1b20 ?get_transfer_status@c_online_files_active_transfer_tracker@@QBA_NJPAUs_queued_work_item_status@@@Z
-// @address 0x4a3438 gui_widget_set_alternate_state
-// @address 0x4a9b38 gui_start_menu_hq_service_record_file_share_set_map_image
+// @address 0x4a3438 gui_widget_set_use_alternate_ambient_state
+// @address 0x4a9b38 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource
 // @address 0x5024a8 ?update@c_start_menu_pane_screen_widget@@UAAXK@Z
 // @address 0x4d0390 ?update@c_gui_start_menu_hq_transfers@@UAAXK@Z
 // @address 0x49a518 ??0c_load_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@J@Z
@@ -81,13 +81,13 @@ class c_gui_screen_widget;
 void c_load_transfers_item_selected_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     c_gui_start_menu_hq_transfers_item_selected *screen = (c_gui_start_menu_hq_transfers_item_selected *)screen_widget;
-    screen->setup(m_name, &m_status, m_enabled);
+    screen->setup(m_transfer_name, &m_item_status, m_item_is_first_in_queue);
 }
 
 // 0x4b81d8
 long c_active_transfers_datasource::get_current_item_count_internal()
 {
-    return m_transfer_count;
+    return m_transfer_status_count;
 }
 
 class c_online_file_manager;
@@ -98,10 +98,10 @@ void c_active_transfers_datasource::update()
 {
     const c_online_files_active_transfer_tracker *transfers = c_online_file_manager::get()->get_active_transfers();
     if (transfers) {
-        m_transfer_count = 0;
+        m_transfer_status_count = 0;
         for (long index = 0; index < transfers->get_transfer_count(); ++index) {
-            if (transfers->get_transfer_status(index, &m_transfers[m_transfer_count]))
-                ++m_transfer_count;
+            if (transfers->get_transfer_status(index, &m_transfer_status[m_transfer_status_count]))
+                ++m_transfer_status_count;
         }
     }
 }
@@ -133,9 +133,9 @@ void c_active_transfers_datasource::get_column_names(long *const column_names, l
 bool c_active_transfers_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             if (value_name == _start_menu_string_sort_order)
@@ -144,7 +144,7 @@ bool c_active_transfers_datasource::get_integer_value(long element_handle, long 
                 result = true;
             }
             if (!result)
-                return saved_game_files_try_and_get_metadata_property(
+                return saved_game_item_metadata_get_metadata_integer(
                     &transfer->description.metadata, value_name, value);
         }
     }
@@ -154,9 +154,9 @@ bool c_active_transfers_datasource::get_integer_value(long element_handle, long 
 bool c_active_transfers_datasource::get_qword_value(long element_handle, long value_name, unsigned __int64 *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             if (value_name == _start_menu_string_date)
@@ -172,14 +172,14 @@ bool c_active_transfers_datasource::get_qword_value(long element_handle, long va
 bool c_active_transfers_datasource::get_real_value(long element_handle, long value_name, float *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             if (value_name == _start_menu_string_progress)
             {
-                *value = transfer->progress;
+                *value = transfer->progress_ratio;
                 result = true;
             }
         }
@@ -190,16 +190,16 @@ bool c_active_transfers_datasource::get_real_value(long element_handle, long val
 bool c_active_transfers_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             switch (value_name)
             {
             case _start_menu_string_status:
                 *value = -1;
-                switch (transfer->state)
+                switch (transfer->status_state)
                 {
                 case 1: *value = _start_menu_string_upload_pending; break;
                 case 2: *value = _start_menu_string_preparing_before_upload; break;
@@ -220,23 +220,23 @@ bool c_active_transfers_datasource::get_string_id_value(long element_handle, lon
 
 
 
-bool c_active_transfers_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_active_transfers_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             if (value_name == _start_menu_string_progress)
             {
-                if (transfer->progress > 0.0f)
-                    result = user_interface_get_percentage_string(transfer->progress, value);
+                if (transfer->progress_ratio > 0.0f)
+                    result = user_interface_get_percentage_string(transfer->progress_ratio, buffer);
                 else
                     result = false;
             }
             if (!result)
-                result = transfer->description.metadata.get_metadata_text(value_name, value);
+                result = transfer->description.metadata.get_metadata_text(value_name, buffer);
         }
     }
     return result;
@@ -251,7 +251,7 @@ void c_gui_start_menu_hq_transfers::update_render_state(unsigned long current_mi
     c_gui_data *data = ((c_gui_list_widget *)list_widget)->get_data();
     if (data == 0)
         return;
-    for (c_gui_widget *item = gui_widget_find_child_by_name(list_widget, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item(item, true)) {
+    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list_widget, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
         float scale = 0.0f;
         if (data->get_real_value(item->get_element_handle(), _start_menu_string_progress, &scale)) {
             c_gui_widget *animated = item->get_child_widget(_gui_bitmap_widget, _start_menu_string_progress);
@@ -285,7 +285,7 @@ void c_gui_start_menu_hq_transfers::initialize_datasource()
 // @address 0x4cac88 ?create_bitmap_widget@c_gui_start_menu_hq_transfers@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_start_menu_hq_transfers::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _start_menu_string_game_variant)
+    if (definition->widget_identifier == _start_menu_string_game_variant)
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }
@@ -299,7 +299,7 @@ static __forceinline void gui_start_menu_hq_transfers_set_child_flag(c_gui_widge
 {
     c_gui_widget *child = w->get_child_widget(type, name);
     if (child != 0)
-        gui_widget_set_alternate_state(child, value);
+        gui_widget_set_use_alternate_ambient_state(child, value);
 }
 
 void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
@@ -316,59 +316,59 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
     screen->set_child_visible(_gui_group_widget, _start_menu_string_empty, transfers->get_transfer_count() == 0);
     screen->set_child_visible(_gui_text_widget, _start_menu_string_empty, transfers->get_transfer_count() == 0);
     screen->set_child_visible(_gui_group_widget, _start_menu_string_pause,
-        transfers->get_transfer_count() > 0 && online_files_is_transfer_ready(((char *)&g_online_file_manager)) == 0);
+        transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) == 0);
     screen->set_child_visible(_gui_text_widget, _start_menu_string_pause,
-        transfers->get_transfer_count() > 0 && online_files_is_transfer_ready(((char *)&g_online_file_manager)) == 0);
+        transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) == 0);
     screen->set_child_visible(_gui_group_widget, _start_menu_string_failed,
-        transfers->get_transfer_count() > 0 && online_files_is_transfer_ready(((char *)&g_online_file_manager)) != 0
-        && !c_online_file_manager::get()->m_status_known);
+        transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
+        && !c_online_file_manager::get()->m_failed_last_attempt);
     screen->set_child_visible(_gui_text_widget, _start_menu_string_failed,
-        transfers->get_transfer_count() > 0 && online_files_is_transfer_ready(((char *)&g_online_file_manager)) != 0
-        && !c_online_file_manager::get()->m_status_known);
+        transfers->get_transfer_count() > 0 && online_file_manager_is_running(((char *)&g_online_file_manager)) != 0
+        && !c_online_file_manager::get()->m_failed_last_attempt);
     if (list != 0 && data != 0) {
         c_gui_widget *selected_group = screen->get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item(item, true)) {
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_custom_bitmap_widget *progress_bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(
                 _gui_bitmap_widget, _start_menu_string_game_variant);
             s_queued_work_item_status status;
             bool valid = transfers->get_transfer_status(item->get_element_handle(), &status);
             item->set_child_visible(_gui_bitmap_widget, _start_menu_string_transfers, valid);
-            long frame = valid && gui_start_menu_hq_transfers_is_in_progress(status.state);
+            long frame = valid && gui_start_menu_hq_transfers_is_in_progress(status.status_state);
             c_gui_bitmap_widget *icon = (c_gui_bitmap_widget *)item->get_child_widget(
                 _gui_bitmap_widget, _start_menu_string_transfers);
             if (icon != 0)
                 icon->set_sprite_frame(frame);
-            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap_widget, _start_menu_string_transfers, valid && status.state != 1 && status.state != 5);
+            gui_start_menu_hq_transfers_set_child_flag(item, _gui_bitmap_widget, _start_menu_string_transfers, valid && status.status_state != 1 && status.status_state != 5);
             if (progress_bitmap != 0)
-                gui_start_menu_hq_service_record_file_share_set_map_image(progress_bitmap, data, item->get_element_handle(), 1);
+                gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(progress_bitmap, data, item->get_element_handle(), 1);
         }
         if (selected_group != 0) {
             c_gui_custom_bitmap_widget *selected_bitmap = (c_gui_custom_bitmap_widget *)selected_group->get_child_widget(
                 _gui_bitmap_widget, _start_menu_string_game_variant);
             if (selected_bitmap != 0)
-                gui_start_menu_hq_service_record_file_share_set_map_image(
+                gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
                     selected_bitmap, data, ((c_gui_list_widget *)list)->get_focused_element_handle(), 1);
         }
     }
 }
 
 namespace {
-static __forceinline const char *get_transfer_name(const c_online_files_active_transfer_tracker *transfers, long index)
+static __forceinline const char *get_transfer_name(const c_online_files_active_transfer_tracker *transfers, long transfer_index)
 {
     internal_critical_section_enter(29);
-    const char *name = transfers->m_transfers[index].filename;
-    if (index >= 0)
+    const char *name = transfers->m_active_transfers[transfer_index].filename;
+    if (transfer_index >= 0)
         internal_critical_section_leave(29);
     return name;
 }
 }
 
 bool c_gui_start_menu_hq_transfers::handle_list_item_chosen(const c_controller_input_message *input, long list_name,
-                                                         c_gui_list_item_widget *item, c_gui_data *data)
+                                                         c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _start_menu_string_start_menu_items) {
-        long transfer_index = item->get_element_handle();
+        long transfer_index = list_item_widget->get_element_handle();
         const c_online_files_active_transfer_tracker *transfers = c_online_file_manager::get()->get_active_transfers();
         s_queued_work_item_status status;
         if (transfer_index >= 0 && transfer_index < transfers->get_transfer_count() &&

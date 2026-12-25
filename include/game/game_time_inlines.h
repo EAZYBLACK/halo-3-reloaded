@@ -6,6 +6,6 @@
 
 static __forceinline long game_seconds_integer_to_ticks(long seconds)
 {
-    return seconds * tls_game_time_globals()->ticks_per_second;
+    return seconds * tls_game_time_globals()->tick_rate;
 }
 #endif // GAME_GAME_TIME_INLINES_H

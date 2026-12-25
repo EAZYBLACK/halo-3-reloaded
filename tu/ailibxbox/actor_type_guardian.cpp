@@ -47,18 +47,18 @@ bool guardian_check_surge_timer(long actor_index)
 
   while (property_handle != -1) {
     character_definition *definition = TAG_GET('char', character_definition, property_handle);
-    if (definition->guardian_properties.count > 0) {
-      property = (character_guardian_properties *)definition->guardian_properties.address;
+    if (definition->guardian.count > 0) {
+      property = (character_guardian_properties *)definition->guardian.address;
       break;
     }
-    property_handle = definition->parent_character.index;
+    property_handle = definition->parent_reference.index;
   }
 
   bool result = false;
-  if (property == 0 || actor->child_test_times[12] == -1) {
+  if (property == 0 || actor->behavior_check_timer[12] == -1) {
     result = true;
   } else {
-    float elapsed = (float)(long long)(tls_game_time_globals()->time - actor->child_test_times[12]) * tls_game_time_globals()->tick_length;
+    float elapsed = (float)(long long)(tls_game_time_globals()->time - actor->behavior_check_timer[12]) * tls_game_time_globals()->tick_length;
     if (elapsed > property->surge_delay_time)
       result = true;
   }
@@ -76,13 +76,13 @@ inline character_guardian_properties *actor_type_guardian_proximity_properties_g
 {
   while (handle != -1) {
     character_definition *definition = TAG_GET('char', character_definition, handle);
-    if (definition->guardian_properties.count > 0)
-      return (character_guardian_properties *)definition->guardian_properties.address;
-    handle = definition->parent_character.index;
+    if (definition->guardian.count > 0)
+      return (character_guardian_properties *)definition->guardian.address;
+    handle = definition->parent_reference.index;
   }
   return 0;
 }
-short guardian_proximity_surge_get_impulse(long actor_index, c_behavior_state *state)
+short guardian_proximity_surge_get_impulse(long actor_index, c_behavior_state *new_data)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   short result = -1;
@@ -91,7 +91,7 @@ short guardian_proximity_surge_get_impulse(long actor_index, c_behavior_state *s
     prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_index);
     character_guardian_properties *properties = actor_type_guardian_proximity_properties_get(actor->character_index);
     float proximity = properties && properties->proximity_surge_distance > 0.0f ? properties->proximity_surge_distance : actor_type_guardian_default_proximity;
-    if (prop->distance < proximity && prop->awareness >= 2)
+    if (prop->distance < proximity && prop->line_of_sight >= 2)
       result = 154;
   }
   return result;
@@ -101,7 +101,7 @@ short guardian_isolation_surge_get_impulse(long guardian_actor_index, c_behavior
 {
     short result = -1;
     actor_datum *p = datum_get<actor_datum>(tls_actor_data(), guardian_actor_index);
-    if (p->isolation_level > 2 && !guardian_is_surging(guardian_actor_index))
+    if (p->isolation_count > 2 && !guardian_is_surging(guardian_actor_index))
         result = 154;
     return result;
 }
@@ -121,30 +121,30 @@ short guardian_danger_surge_get_impulse(long actor_index, c_behavior_state *)
         else if (danger || projectile_danger) {
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             actor->path.valid = false;
-            actor->path.obstacle_object_index = NONE;
-            actor->path.result_value = 0;
-            actor->path_result_time = 0;
-            actor->path_result_count = 0;
-            actor->path_state = 0;
+            actor->path.ignorable_object_index = NONE;
+            actor->path.ignorable_object_flags.clear();
+            actor->path_error_stage = 0;
+            actor->path_error_num_thresholds = 0;
+            actor->path_status = 0;
             actor->destination_orders.clear();
-            if (!fp_ref_equals(actor->firing_position_reference, FP_REF_NONE))
-                actor_discard_firing_position(actor_index, actor->firing_position_reference, 0);
+            if (!fp_ref_equals(actor->current_position_index, FP_REF_NONE))
+                actor_discard_firing_position(actor_index, actor->current_position_index, 0);
         }
     }
     return result;
 }
 
 // @address 0x58b500 ?behavior_surge_activate@@YA_NJPAVc_behavior_state@@@Z
-static __forceinline character_guardian_properties *character_definition_guardian_properties_get(long index)
+static __forceinline character_guardian_properties *character_definition_guardian_properties_get(long character_definition_index)
 {
   character_guardian_properties *result = 0;
-  while (index != -1) {
-    character_definition *definition = TAG_GET('char', character_definition, index);
-    if (definition->guardian_properties.count > 0) {
-      result = (character_guardian_properties *)definition->guardian_properties.address;
+  while (character_definition_index != -1) {
+    character_definition *definition = TAG_GET('char', character_definition, character_definition_index);
+    if (definition->guardian.count > 0) {
+      result = (character_guardian_properties *)definition->guardian.address;
       break;
     }
-    index = definition->parent_character.index;
+    character_definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -152,23 +152,23 @@ static __forceinline void actor_type_guardian_path_clear(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   actor->path.valid = false;
-  actor->path.obstacle_object_index = NONE;
-  actor->path.result_value = 0;
-  actor->path_result_time = 0;
-  actor->path_result_count = 0;
-  actor->path_state = 0;
+  actor->path.ignorable_object_index = NONE;
+  actor->path.ignorable_object_flags.clear();
+  actor->path_error_stage = 0;
+  actor->path_error_num_thresholds = 0;
+  actor->path_status = 0;
   actor->destination_orders.clear();
 }
-bool behavior_surge_activate(long actor_index, c_behavior_state *state)
+bool behavior_surge_activate(long actor_index, c_behavior_state *data)
 {
   bool result = false;
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   character_guardian_properties *properties = character_definition_guardian_properties_get(actor->character_index);
   action_request request;
   memset(&request, 0, sizeof(request));
-  request.surge.has_vector = 0;
-  request.action = _action_surge;
-  request.surge.value = properties ? properties->surge_time : 1.0f;
+  request.surge.phase_destination_valid = 0;
+  request.type = _action_surge;
+  request.surge.time = properties ? properties->surge_time : 1.0f;
   if (action_submit(actor->unit_index, &request)) {
     union {
       firing_position_ref reference;
@@ -178,19 +178,19 @@ bool behavior_surge_activate(long actor_index, c_behavior_state *state)
     no_firing_position.reference = FP_REF_NONE;
     actor_set_current_firing_position(actor_index, no_firing_position.word);
     actor->flags &= ~0x2000000ul;
-    static_cast<s_guardian_surge_behavior_state *>(state)->performed = false;
-    actor->child_test_times[12] = tls_game_time_globals()->time;
+    static_cast<s_guardian_surge_behavior_state *>(data)->performed = false;
+    actor->behavior_check_timer[12] = tls_game_time_globals()->time;
     result = true;
   }
   return result;
 }
 
 // @address 0x58b650 ?behavior_surge_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_surge_next(long surge_actor, c_behavior_state *surge_state, c_behavior_state *)
+short behavior_surge_next(long actor_index, c_behavior_state *surge_state, c_behavior_state *)
 {
   short result;
   result = -2;
-  if ((static_cast<s_guardian_surge_behavior_state *>(surge_state)->performed != '\0') && (guardian_is_surging(surge_actor) == 0)) {
+  if ((static_cast<s_guardian_surge_behavior_state *>(surge_state)->performed != '\0') && (guardian_is_surging(actor_index) == 0)) {
     result = -1;
   }
   return result;
@@ -202,30 +202,30 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
   s_guardian_surge_behavior_state *state = (s_guardian_surge_behavior_state *)behavior_state;
   actor_datum *a = datum_get<actor_datum>(tls_actor_data(), actor_index);
   bool result = true;
-  if (a->uncovering && !state->performed) {
+  if (a->pathfinding_timeslice && !state->performed) {
     float self_radius = 5.0f;
     float target_radius = 3.0f;
     character_guardian_properties *properties = character_definition_guardian_properties_get(a->character_index);
     if (properties) {
-      if (properties->current_position_distance > 0.0f)
-        self_radius = properties->current_position_distance;
-      if (properties->target_position_distance > 0.0f)
-        target_radius = properties->target_position_distance;
+      if (properties->current_pos_dist > 0.0f)
+        self_radius = properties->current_pos_dist;
+      if (properties->target_pos_dist > 0.0f)
+        target_radius = properties->target_pos_dist;
     }
     firing_position_evaluation_context c;
     memset(&c, 0, sizeof(c));
-    c.type = 0;
-    c.ignore_area_path = true;
-    c.influences[c.influence_count].reject = true;
-    c.influences[c.influence_count].position = a->position.body;
-    c.influences[c.influence_count].radius = self_radius;
-    c.influence_count++;
+    c.evaluation_mode = 0;
+    c.use_straight_line_distance_to_fp = true;
+    c.influence_point[c.influence_point_count].reject = true;
+    c.influence_point[c.influence_point_count].point = a->position.body_position;
+    c.influence_point[c.influence_point_count].radius = self_radius;
+    c.influence_point_count++;
     if (a->target_prop_index != -1) {
       prop_state *p = (prop_state *)prop_state_get_by_index(a->target_prop_index);
-      c.influences[c.influence_count].reject = true;
-      c.influences[c.influence_count].position = p->position;
-      c.influences[c.influence_count].radius = target_radius;
-      c.influence_count++;
+      c.influence_point[c.influence_point_count].reject = true;
+      c.influence_point[c.influence_point_count].point = p->body_position;
+      c.influence_point[c.influence_point_count].radius = target_radius;
+      c.influence_point_count++;
     }
     firing_position position;
     long index;
@@ -234,11 +234,11 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     {
       c_path_state path;
       ref = actor_select_firing_position(actor_index, &c, &position, &index,
-                         (path_state *)path.m_data, &found);
+                         (path_state *)path.m_path_state, &found);
     }
     if (!fp_ref_equals(ref, FP_REF_NONE)) {
       actor_change_firing_position(actor_index, ref, &position, index, 0, false);
-      a->surge_destination = position.definition->point;
+      a->phase_destination = position.definition->position;
       a->flags |= 0x2000000;
     }
     state->performed = true;

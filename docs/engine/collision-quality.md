@@ -4,7 +4,7 @@ A biped does not have one contact threshold for everything it touches. Follow th
 
 ## From game object to collider
 
-[`havok_component_create_rigid_body`](../../tu/blamlibxbox/havok_component.cpp#L4016) computes the largest shape dimension and can change the requested motion type before calling [`havok_component_compute_deactivation_params`](../../tu/blamlibxbox/havok_component.cpp#L3936). The helper returns a quality and a threshold.
+[`havok_component_build_rigid_body`](../../tu/blamlibxbox/havok_component.cpp#L4011) computes the largest shape dimension and can change the requested motion type before calling [`calculate_quality_type_and_maximum_penetration_depth`](../../tu/blamlibxbox/havok_component.cpp#L3931). The helper returns a quality and a threshold.
 
 | Branch in order | Initial classification and threshold |
 | --- | --- |
@@ -15,7 +15,7 @@ A biped does not have one contact threshold for everything it touches. Follow th
 | Type 1 | Critical. Vehicle definition flag 11 sets the threshold to 0.025. |
 | Remaining types in Havok groups 17 or 18 | Debris |
 
-These are ordered branches. Group 17 does not force a living biped through the final debris branch. After the helper, body flag 23 can still override the quality to debris outside motions 6 and 7. This caller multiplies the threshold by the deactivation scale and applies a floor when setting [`m_allowed_penetration_depth`](../../tu/blamlibxbox/havok_component.cpp#L4068). Keep this separate from world contact tolerance and the pair's contact-creation settings.
+These are ordered branches. Group 17 does not force a living biped through the final debris branch. After the helper, body flag 23 can still override the quality to debris outside motions 6 and 7. This caller multiplies the threshold by the deactivation scale and applies a floor when setting [`m_allowed_penetration_depth`](../../tu/blamlibxbox/havok_component.cpp#L4063). Keep this separate from world contact tolerance and the pair's contact-creation settings.
 
 At [`m_collider_quality`](../../tu/hkdynamics/hkRigidBody.cpp#L429), a nonzero quality is copied to the broadphase handle. Otherwise fixed bodies resolve to 1, keyframed to 2 and the remainder to 3. These are [phys_collider_quality](../../include/phys/phys_collide.h#L532). The [collision_quality](../../include/phys/phys_dispatcher.h#L86) is a different set of numbers.
 
@@ -53,15 +53,15 @@ These are calculated inputs, not observations of a running game. The 4D threshol
 
 ## World recreation can reuse the first thresholds
 
-[`havok_initialize_for_new_structure_bsp`](../../tu/blamlibxbox/havok.cpp#L2011) calls [`havok_initialize_havok_world`](../../tu/blamlibxbox/havok.cpp#L2043). The latter constructs a world first, so [`init_collision_quality`](../../tu/hkdynamics/hkWorld.cpp#L2203) runs before [`havok_initialize_collision_dispatcher`](../../tu/blamlibxbox/havok.cpp#L2212). On the first call the game caches the whole dispatcher. With `dispatcher_initialized` already set, [`memcpy`](../../tu/blamlibxbox/havok.cpp#L516) copies the cache back over the newly initialized dispatcher. The [m_quality_info](../../include/phys/phys_dispatcher.h#L118) and [m_expected_min_psi_dt](../../include/phys/phys_dispatcher.h#L129) are part of that object. On 64-bit builds [cached_dispatcher](../../include/physics/havok_monitor_storage.h#L33) uses its full size.
+[`havok_initialize_for_new_structure_bsp_internal`](../../tu/blamlibxbox/havok.cpp#L2011) calls [`havok_initialize_havok_world`](../../tu/blamlibxbox/havok.cpp#L2043). The latter constructs a world first, so [`init_collision_quality`](../../tu/hkdynamics/hkWorld.cpp#L2203) runs before [`havok_register_all_agents`](../../tu/blamlibxbox/havok.cpp#L2212). On the first call the game caches the whole dispatcher. With `collision_dispatcher_buffer_initialized` already set, [`memcpy`](../../tu/blamlibxbox/havok.cpp#L516) copies the cache back over the newly initialized dispatcher. The [m_quality_info](../../include/phys/phys_dispatcher.h#L118) and [m_expected_min_psi_dt](../../include/phys/phys_dispatcher.h#L129) are part of that object. On 64-bit builds [collision_dispatcher_buffer](../../include/physics/havok_monitor_storage.h#L33) uses its full size.
 
 The [CPU fixture](../../port/tools/tests/collision_quality.cpp) ran the extracted classification, quality initialization and cache functions against small stand-ins. It checked all 64 ordered pairs at both input rates with CCD on and off. With a retained cache, a synthetic 30 Hz initialization followed by 60 Hz restored the 30 Hz expected step and creation threshold. Clearing only the fixture cache before a fresh 60 Hz initialization retained the 60 Hz values.
 
 ## Which clock can change?
 
-[`game_time_initialize_for_new_map`](../../tu/blamlibxbox/game_time.cpp#L231) takes the options rate. HS slot 772, [`game_time_set_rate_scale_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L11558), passes three real arguments to [`game_time_set_rate_scale`](../../tu/blamlibxbox/hs_function.cpp#L11540). Both scales are clamped to 0.2–5.0. A positive duration starts at the initial scale. Otherwise the final scale takes effect immediately.
+[`game_time_initialize_for_new_map`](../../tu/blamlibxbox/game_time.cpp#L107) takes the options rate. HS slot 772, [`game_time_set_rate_scale_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L11557), passes three real arguments to [`game_time_set_rate_scale`](../../tu/blamlibxbox/hs_function.cpp#L11539). Both scales are clamped to 0.2–5.0. A positive duration starts at the initial scale. Otherwise the final scale takes effect immediately.
 
-[`game_time_set_rate_scale_direct`](../../tu/blamlibxbox/game_time.cpp#L250) divides the options rate by the scale, rounds to the nearest whole tick rate and takes its reciprocal for the step. With a synthetic 30 Hz options rate, the fixture confirmed that scale 0.5 gives 60 ticks per second and 0.7 gives 43. It also found that an immediate request leaves an earlier ramp's duration and target intact. [`game_time_update`](../../tu/blamlibxbox/game_time.cpp#L471) checks that duration on subsequent in-progress updates. This last part is a source trace. The fixture runs the two setters and map-time initialization, without the full clock update.
+[`game_time_set_rate_scale_direct`](../../tu/blamlibxbox/game_time.cpp#L126) divides the options rate by the scale, rounds to the nearest whole tick rate and takes its reciprocal for the step. With a synthetic 30 Hz options rate, the fixture confirmed that scale 0.5 gives 60 ticks per second and 0.7 gives 43. It also found that an immediate request leaves an earlier ramp's duration and target intact. [`game_time_update`](../../tu/blamlibxbox/game_time.cpp#L348) checks that duration on subsequent in-progress updates. This last part is a source trace. The fixture runs the two setters and map-time initialization, without the full clock update.
 
 [`havok_update`](../../tu/blamlibxbox/havok.cpp#L2103) reads the current [`game_tick_length`](../../include/game/game_time_inline.h#L18) each step. The quality records above are built during world creation. These are distinct reads. An ordinary rate change does not require recreating the world.
 

@@ -9,30 +9,26 @@
 #include "saved_games/saved_film_runtime.h"
 class c_saved_film;
 struct game_options;
-typedef game_options s_game_options;
 class c_interlocked_long;
-extern "C" bool saved_film_load_game_state(long index);
+extern "C" bool saved_film_history_revert_internal(long target_record_index);
 class c_allocation_base;
 namespace {
 struct s_async_buffer
 {
     s_async_buffer() {}
     void *data;
-    long capacity;
-    bool initialized;
-    long used;
-    long position;
-    c_synchronized_long pending;
-    long transferred;
-    c_synchronized_long complete;
+    long allocated_size;
+    bool external_buffer;
+    long data_offset;
+    long data_size;
+    c_synchronized_long async_bytes;
+    long async_expected_bytes;
+    c_synchronized_long async_ready;
 };
 }
 
 
 
-
-class c_async_double_buffer;
-extern "C" void async_double_buffer_flush(c_async_double_buffer *buffer);
 
 class c_async_double_buffer
 {
@@ -50,14 +46,14 @@ public:
     bool close_file();
     bool set_position(long position);
     bool flush();
+    void block_until_not_busy();
     void release_storage(c_allocation_base *allocator);
     void read(void *buffer, long size, long *bytes_read);
     void write(const void *data, long size, long *bytes_written);
 private:
-    friend void async_double_buffer_flush(c_async_double_buffer *buffer);
     friend class c_saved_film;
-    friend bool saved_film_new_recording(c_saved_film *, const char *, const s_game_options *, e_controller_index);
-    friend bool saved_film_load_game_state(long index);
+    friend bool saved_film_open_for_write(c_saved_film *, const char *, const game_options *, e_controller_index);
+    friend bool saved_film_history_revert_internal(long index);
     void initialize_internal();
     void complete_pending_async_buffer_activity();
     void prime_buffers_for_reading();
@@ -75,11 +71,11 @@ private:
     __forceinline void initialize_buffer(long index)
     {
         s_async_buffer *buffer = &buffers[index];
-        buffer->pending.set(0);
-        buffer->transferred = 0;
-        buffer->position = 0;
-        buffer->used = 0;
-        buffer->complete.set(1);
+        buffer->async_bytes.set(0);
+        buffer->async_expected_bytes = 0;
+        buffer->data_size = 0;
+        buffer->data_offset = 0;
+        buffer->async_ready.set(1);
     }
 public:
     long buffer_count;
@@ -101,7 +97,7 @@ public:
 __forceinline bool c_async_double_buffer::handle_write_state()
 {
     bool result = false;
-    bool usable = g_thread_crashed[3].peek() != 1;
+    bool usable = g_crashed_thread_signal[3].peek() != 1;
     if (usable)
     {
         unsigned long current_state = state;

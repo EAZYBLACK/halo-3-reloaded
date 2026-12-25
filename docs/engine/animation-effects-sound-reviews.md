@@ -14,7 +14,7 @@ Every animated object has one manager. It holds a goal, such as "standing with a
 
 ### One running animation
 
-**Understood** · [`c_animation_channel::note_all_future_and_past_events`](../../tu/blamlibxbox/animation_channel.cpp#L663)
+**Understood** · [`c_animation_channel::internal_note_all_events`](../../tu/blamlibxbox/animation_channel.cpp#L662)
 
 Keeps the position in one animation, its speed and whether it repeats. It may mix up to two more animations into the first by weight. It also tells which marked moments are still to come and which have passed, so that other code can ask "has the shot been fired yet?".
 
@@ -38,13 +38,13 @@ A channel that does not run with time. Something else sets its position, for exa
 
 ### Faces
 
-**Understood** · [`c_facial_animation_channel::update`](../../tu/blamlibxbox/facial_animation_channel.cpp#L400)
+**Understood** · [`c_facial_animation_channel::update`](../../tu/blamlibxbox/facial_animation_channel.cpp#L380)
 
 Mixes nine moods, mouth shapes for speech and a small movement, probably a blink, that comes back at random every few seconds. The mouth shapes come from data stored with each spoken line, with three sounds per moment and a soft change between two moments. When the line ends, the mouth closes within a few ticks.
 
 ### Animations as data, and their marked moments
 
-**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L213)
+**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L212)
 
 A set of animations can build on another set and only replace some. An animation has marked moments: footsteps, sounds, effects, spoken lines, or the instant in which a grenade leaves the hand. As time moves from one frame to another, everything marked in between is reported once. Where there are several versions of one movement, one is drawn at random by weight.
 
@@ -62,7 +62,7 @@ Counts time forwards or backwards and turns it into a smooth value, with several
 
 ### Movement stored with an animation
 
-**Understood** · [`c_animation_data::get_pill_offset_for_frame`](../../tu/blamlibxbox/animation_data.cpp#L11)
+**Understood** · [`c_animation_data::get_motion_data_for_frame`](../../tu/blamlibxbox/animation_data.cpp#L11)
 
 Some animations carry how far the body moves in each frame, for example a dive or an assassination. This reads that value for a frame. It moves the real body, not only the picture.
 
@@ -74,7 +74,7 @@ There are several packed forms: every frame stored in full, only key moments wit
 
 ### From animation to the angle of each bone
 
-**Understood** · [`animation_compute_node_orientations`](../../tu/blamlibxbox/animation_compute_orientations.cpp#L998)
+**Understood** · [`internal_compute_node_orientations_new`](../../tu/blamlibxbox/animation_compute_orientations.cpp#L998)
 
 Works out turning, position and size of every bone at one moment, and adds the result by weight to what is there: replace, blend, or put on top. Bones that no animation touches keep their resting position. It can also keep a hand in the same place in space although the arm above it moved.
 
@@ -86,7 +86,7 @@ A model has regions, such as helmet or door, and each has several versions: whol
 
 ### Bones handed to the graphics card
 
-**Understood** · [`render_model_get_animated_node_matrices`](../../tu/blamlibxbox/model_skinning.cpp#L201)
+**Understood** · [`object_compute_render_time_node_matrices`](../../tu/blamlibxbox/model_skinning.cpp#L201)
 
 Turns the bones of a model into the matrices that bend its surface. Some bones, such as those of the face, are not worked out in every tick. They are filled in only when the model is drawn, and only if it is near: 7.5 units, unless the model says otherwise.
 
@@ -106,9 +106,9 @@ A slider moves from where it is to a new strength over a set time, in one of sev
 
 ### What an effect can do
 
-**Understood** · [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5632)
+**Understood** · [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5586)
 
-An effect is a small script from the map's data: a list of events, each with a delay, a length and a chance to be skipped. An event can start particles, sounds, lights, marks on walls, trails and beams. It can also do real things: [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5632) causes damage in an area and puts objects or characters into the world. That is why effects that must be the same on every machine have their own half of the list (320 of 640 places) and are run first.
+An effect is a small script from the map's data: a list of events, each with a delay, a length and a chance to be skipped. An event can start particles, sounds, lights, marks on walls, trails and beams. It can also do real things: [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5586) causes damage in an area and puts objects or characters into the world. That is why effects that must be the same on every machine have their own half of the list (320 of 640 places) and are run first.
 
 ### Things touching things
 
@@ -130,31 +130,31 @@ Materials form a family tree: each can name another material as its parent. The 
 
 ### Marks on walls and floors
 
-**Understood** · [`decal_system_create`](../../tu/blamlibxbox/decals.cpp#L2528)
+**Understood** · [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2527)
 
 Bullet holes, scorch marks and blood. The mark is thrown one unit forward from the hit. What it touches is cut to the shape of the walls and floors there, also around corners. There is room for 448 marks placed by the map and 256 made in play. Less important effects can have a lower limit. A mark is refused when too many of the same kind already overlap there.
 
 ### Trails behind moving things
 
-**Understood** · [`c_contrail::pulse`](../../tu/blamlibxbox/contrails.cpp#L928)
+**Understood** · [`c_contrail::pulse`](../../tu/blamlibxbox/contrails.cpp#L940)
 
 A trail is a ribbon made of cross-sections. While the source moves, new sections are added at a rate from the map's data and spread evenly along the path since the last update. A fast rocket therefore leaves a smooth trail also at a low frame rate. Each section then ages and moves by itself.
 
 ### What a trail can react to
 
-**Understood** · [`c_contrail_states::update_states`](../../tu/blamlibxbox/contrail_states.cpp#L101)
+**Understood** · [`c_contrail_states::update_states`](../../tu/blamlibxbox/contrail_states.cpp#L102)
 
 Collects the values that a trail's settings may depend on, such as its age, its speed and a few random numbers. Only values that are really used are worked out, and only once.
 
 ### Beams of light you can see
 
-**Understood** · [`c_light_volume::frame_advance`](../../tu/blamlibxbox/light_volumes.cpp#L418)
+**Understood** · [`c_beam::frame_advance`](../../tu/blamlibxbox/light_volumes.cpp#L418)
 
 Visible shafts of light, such as those of headlights. Length, density and shape can change over time. If the effect gives a second point, the shaft ends there, unless its own length is shorter. It is only drawn when the ball around it is in view.
 
 ### What a light shaft can react to
 
-**Understood** · [`c_light_volume_states::update_states`](../../tu/blamlibxbox/light_volume_states.cpp#L60)
+**Understood** · [`c_beam_states::update_states`](../../tu/blamlibxbox/light_volume_states.cpp#L60)
 
 The same idea as for trails: age, distance detail, the strength of the effect, random numbers and the time within the current second.
 
@@ -172,19 +172,19 @@ Emitters have shapes: a spray, a disc, a ball, and others that pull inwards or f
 
 ### Making and moving particles
 
-**Understood** · [`particle_emitter_update_particles`](../../tu/blamlibxbox/particle_emitter.cpp#L688)
+**Understood** · [`particle_emitter_frame_advance`](../../tu/blamlibxbox/particle_emitter.cpp#L686)
 
 New particles are spread along the path of the emitter since the last frame, so that fast emitters leave no gaps. An emitter has a highest number of particles. Each particle then ages, speeds up, moves and turns. After that they are passed to the graphics chip to be drawn. Some kinds can be left to the graphics chip altogether once they come to rest.
 
 ### A place where particles come out
 
-**Understood** · [`particle_location_update`](../../tu/blamlibxbox/particle_location.cpp#L112)
+**Understood** · [`particle_location_pulse`](../../tu/blamlibxbox/particle_location.cpp#L112)
 
 One effect can give off particles at several places at once, such as all wheels of a vehicle. This keeps the emitters of one place together. It also keeps a ball around the particles that grows when the source moves, which is used to decide if they are in view.
 
 ### When a particle hits something
 
-**Understood** · [`particle_handle_collision_event`](../../tu/blamlibxbox/particle.cpp#L377)
+**Understood** · [`particle_play_attachments`](../../tu/blamlibxbox/particle.cpp#L368)
 
 A particle can start a new effect or a sound when it hits a surface or when its life ends. The effect is either fixed or, for a hit, chosen by the kind of surface. That is how a burning piece leaves its own mark.
 
@@ -208,7 +208,7 @@ Checks if the ball around the particles is in view and then adds them to the lis
 
 ### Haze, sun and weather
 
-**Understood** · [`c_atmosphere_fog_interface::change_pvs`](../../tu/blamlibxbox/atmosphere.cpp#L373)
+**Understood** · [`c_atmosphere_fog_interface::change_pvs`](../../tu/blamlibxbox/atmosphere.cpp#L379)
 
 Each area of a map can choose an atmosphere setting: haze, sunlight in the haze and a weather effect. When the visible areas change, the weather that is needed is started and the rest is stopped. Weather is only done when exactly one player uses the machine; in split screen it is left out.
 
@@ -232,7 +232,7 @@ Direction and speed of the wind change over time following curves in the map's d
 
 ### A smooth curve through four points
 
-**Understood** · [`wind_interpolate_vector`](../../tu/blamlibxbox/wind.cpp#L19)
+**Understood** · [`uniform_cubic_spline_vector3d`](../../tu/blamlibxbox/wind.cpp#L19)
 
 Draws a smooth curve through four values. The only caller that was found in the source is not wind but the camera behind a player, which moves along such a curve. The two pieces of code were the same, so only one name survived.
 
@@ -240,9 +240,9 @@ Draws a smooth curve through four values. The only caller that was found in the 
 
 ### What the game asks for
 
-**Understood** · [`game_sound_update_background_sounds`](../../tu/blamlibxbox/game_sound.cpp#L2903)
+**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2878)
 
-The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2149) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
+The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2124) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
 
 ### Who gets to be heard
 
@@ -252,7 +252,7 @@ There are only so many channels, so sounds compete. The priority comes from the 
 
 ### Groups of sounds, and turning them down
 
-**Understood** · [`sound_class_update_ducking_gain`](../../tu/blamlibxbox/sound_classes.cpp#L137)
+**Understood** · [`sound_class_update_ui_gain_suppression`](../../tu/blamlibxbox/sound_classes.cpp#L137)
 
 Every sound belongs to one of 54 classes, such as weapon fire, footsteps or speech. A class sets the priority, how many may play at once and how loud they are. When the console's guide is open, most classes drop to 15 percent of their volume. With the start menu open in a game that is not multiplayer they drop to 20 percent.
 
@@ -276,7 +276,7 @@ From the area where the listener stands, this looks through each opening to the 
 
 ### Sounds through walls and doors
 
-**Understood** · [`game_sound_transmission_compute_source`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104)
+**Understood** · [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104)
 
 Decides how much a sound is held back. A line is drawn from the listener to the sound and, if something is in the way, another one back, which gives the thickness of the obstacle. Between areas the way round through openings counts, including how far doors are open. It also notes if the sound is under water.
 
@@ -336,7 +336,7 @@ Works out how loud a sound is at a distance and how it is shared between speaker
 
 ### Recordings in memory
 
-**Understood** · [`sound_cache_allocate_and_read_block`](../../tu/blamlibxbox/xbox_sound_cache.cpp#L327)
+**Understood** · [`sound_cache_start_loading_sound`](../../tu/blamlibxbox/xbox_sound_cache.cpp#L327)
 
 Recordings are cut into pieces that are read from the map file when needed. They share a fixed block of 8 MB in steps of 16 KB. The piece that was not used for the longest time makes room, unless it is playing. On a change of map the game waits at most five seconds in all for pieces that are still in use. On PC it waits longer for a piece that is still being read from disk.
 

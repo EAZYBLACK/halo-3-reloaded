@@ -14,16 +14,16 @@ public:
 
 protected:
     // March 0x827550a8.
-    __forceinline struct object_datum *get_datum_internal() { return m_datum; }
+    __forceinline struct object_datum *get_datum_internal() { return m_object; }
 
     // Reset the iterator state to start a new search.
     __forceinline void object_iterator_begin_internal(unsigned long type_mask, unsigned long header_mask, unsigned long match_flags) {
-        m_datum = 0;
+        m_object = 0;
         m_signature = 0x86868686;
-        m_type_mask = type_mask ? type_mask : 0xffffffffUL;
-        m_header_mask = header_mask;
-        m_match_flags = match_flags;
-        m_absolute_index = 0;
+        m_type_flags = type_mask ? type_mask : 0xffffffffUL;
+        m_header_flags = header_mask;
+        m_iteration_match_flags = match_flags;
+        m_next_absolute_index = 0;
         m_index = -1;
     }
     bool object_iterator_next_internal();
@@ -31,12 +31,12 @@ protected:
 
 public:
     // Public like c_data_iterator's state: impacts_create_orphaned_impacts resumes a saved
-    // absolute index by writing m_absolute_index alongside the other initial field stores.
-    struct object_datum *m_datum;
-    unsigned long m_type_mask;
-    unsigned long m_header_mask;
-    unsigned long m_match_flags;
-    long m_absolute_index;
+    // absolute index by writing m_next_absolute_index alongside the other initial field stores.
+    struct object_datum *m_object;
+    unsigned long m_type_flags;
+    unsigned long m_header_flags;
+    unsigned long m_iteration_match_flags;
+    long m_next_absolute_index;
     long m_index;
     unsigned long m_signature;
 };

@@ -3,16 +3,16 @@
 
 // Functions defined in tu/ailibxbox/ai_atoms.cpp, plus the two atom callbacks compiled into other units.
 
-void cs_approach_reset(long script_index);
+void cs_approach_reset(long cs_index);
 
 struct cs_command;
 struct s_atom_control;
 struct s_atom_definition;
 
-bool cs_movement_perform(long actor_index, cs_command *command, long command_index, bool *failed);
+bool cs_movement_perform(long actor_index, cs_command *current_command, long cs_index, bool *exiting_vehicle);
 
 // Grenade atom start, defined in tu/ailibxbox/behavior.cpp.
-bool grenade_start(long actor_index, long unit_index, cs_command *command, s_atom_control *control, long script_index);
+bool grenade_start(long actor_index, long unit_index, cs_command *command, s_atom_control *simple_control, long cs_index);
 // Equipment atom start, defined in tu/objectslibxbox/units.cpp; it ignores the command arguments.
 extern "C" unsigned char unit_actor_try_use_equipment(long actor_index, long unit_index);
 

@@ -22,7 +22,7 @@ inline s_task *objective_get_task(s_objective *objective, short task_index)
 inline s_task *objective_get_task(short objective_index, short task_index)
 {
     return objective_get_task(
-        (s_objective *)tag_block_get_element_with_size(&global_scenario->objectives, objective_index, sizeof(s_objective)),
+        (s_objective *)tag_block_get_element_with_size(&global_scenario->ai_objectives, objective_index, sizeof(s_objective)),
         task_index);
 }
 

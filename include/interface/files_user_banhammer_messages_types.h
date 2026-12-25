@@ -6,7 +6,7 @@
 struct s_files_user_banhammer_messages
 {
     long message_count;
-    char messages[32][256];
+    char message_text[32][256];
 };
 typedef char files_user_banhammer_messages_size_check[(sizeof(s_files_user_banhammer_messages) == 8196) ? 1 : -1];
 

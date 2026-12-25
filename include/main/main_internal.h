@@ -13,12 +13,13 @@ extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stat
 struct D3DDevice;
 struct simulation_update;
 struct s_simulation_update_metadata;
-extern "C" void simulation_build_game_update(bool, struct simulation_update *, s_simulation_update_metadata *);
+extern "C" void simulation_build_update(bool, struct simulation_update *, s_simulation_update_metadata *);
 #include "rasterizer/xenon/rasterizer_xenon_device.h"
 #include "cache/cache_files_windows.h"
 extern "C" long _InterlockedAnd(long volatile *destination, long value);
 
 // Specializations supplied by main_time.cpp and main.cpp, respectively.
+void __tls_set_g_main_time_globals_allocator(void *object);
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
     &__tls_set_g_main_time_globals_allocator>::reserve_memory(

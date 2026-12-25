@@ -609,7 +609,7 @@ public:
         memset(m_user_xuids, 0, sizeof(m_user_xuids));
         memset(m_queries, 0, sizeof(m_queries));
         memset(m_result_buffer, 0, sizeof(m_result_buffer));
-        m_user_count = user_count;
+        m_xuid_count = user_count;
         memcpy(m_user_xuids, user_xuids, user_count * sizeof(unsigned __int64));
         m_query_count = query_count;
         memcpy(m_queries, queries, query_count * sizeof(XUSER_STATS_SPEC));
@@ -618,7 +618,7 @@ public:
 private:
     char m_result_buffer[1024];
     unsigned long m_result_size;
-    long m_user_count;
+    long m_xuid_count;
     unsigned __int64 m_user_xuids[4];
     long m_query_count;
     XUSER_STATS_SPEC m_queries[4];
@@ -637,7 +637,7 @@ const char *c_statistics_query_overlapped_task::get_context_string() const
 
 unsigned long c_statistics_query_overlapped_task::start(void *overlapped)
 {
-    unsigned long result = XUserReadStats(0, m_user_count, m_user_xuids, m_query_count, m_queries,
+    unsigned long result = XUserReadStats(0, m_xuid_count, m_user_xuids, m_query_count, m_queries,
         &m_result_size, (XUSER_STATS_READ_RESULTS *)m_result_buffer, (XOVERLAPPED *)overlapped);
     return result;
 }
@@ -650,7 +650,7 @@ const char *c_statistics_write_overlapped_task::get_context_string() const
 unsigned long c_statistics_write_overlapped_task::start(void *overlapped)
 {
     unsigned long result = E_FAIL;
-    if (((unsigned char)::online_local_xuid_is_online_enabled()))
+    if (((unsigned char)::online_is_connected_to_live()))
     {
         if (managed_session_is_valid_handle(m_session))
             result = XSessionWriteStats(m_session, m_xuid, m_write_count, m_views, (XOVERLAPPED *)overlapped);
@@ -678,29 +678,29 @@ void c_statistics_write_overlapped_task::initialize(void *session, unsigned __in
 void online_statistics_initialize()
 {
     memset(&g_online_statistics_globals, 0, sizeof(g_online_statistics_globals));
-    g_online_statistics_globals.global_write_task = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
+    g_online_statistics_globals.global_stat_write = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
     for (long query_index = 0; query_index < 4; query_index++)
-        g_online_statistics_globals.query_tasks[query_index] = new (0, 0, _overlapped_allocation_marker) c_statistics_query_overlapped_task(0, 0);
+        g_online_statistics_globals.user_stat_queries[query_index] = new (0, 0, _overlapped_allocation_marker) c_statistics_query_overlapped_task(0, 0);
     for (long write_index = 0; write_index < 16; write_index++)
-        g_online_statistics_globals.write_tasks[write_index] = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
+        g_online_statistics_globals.player_stat_writes[write_index] = new (0, 0, _overlapped_allocation_marker) c_statistics_write_overlapped_task(0, 0);
     g_online_statistics_globals.initialized = true;
 }
 
 // @address 0x41ed28 online_statistics_dispose
 extern "C" void online_statistics_dispose()
 {
-    c_overlapped_task *global_write_task = g_online_statistics_globals.global_write_task;
+    c_overlapped_task *global_write_task = g_online_statistics_globals.global_stat_write;
     global_write_task->~c_overlapped_task();
     overlapped_free(global_write_task);
     for (long query_index = 0; query_index < 4; query_index++)
     {
-        c_overlapped_task *query_task = g_online_statistics_globals.query_tasks[query_index];
+        c_overlapped_task *query_task = g_online_statistics_globals.user_stat_queries[query_index];
         query_task->~c_overlapped_task();
         overlapped_free(query_task);
     }
     for (long write_index = 0; write_index < 16; write_index++)
     {
-        c_overlapped_task *write_task = g_online_statistics_globals.write_tasks[write_index];
+        c_overlapped_task *write_task = g_online_statistics_globals.player_stat_writes[write_index];
         write_task->~c_overlapped_task();
         overlapped_free(write_task);
     }
@@ -712,7 +712,7 @@ static __forceinline unsigned short online_statistics_xenon_column_id_by_view_ge
 {
     unsigned long result = (unsigned long)-1;
     const s_online_statistics_xenon_column_view *current_view = &k_online_statistics_column_views[view];
-    for (long index = 0; index < current_view->count; index++)
+    for (long index = 0; index < current_view->column_map_count; index++)
     {
         if (current_view->columns[index].column == column)
         {
@@ -743,14 +743,14 @@ bool online_stats_query_initiate(long user_index, long user_count, unsigned __in
             current_stat_spec->rgwColumnIds[column_index] = online_statistics_xenon_column_id_by_view_get(
                 current_query->columns[column_index], current_query->leaderboard_id);
     }
-    g_online_statistics_globals.query_tasks[user_index]->initialize(user_count, xuids, query_count, stat_queries);
-    return ::overlapped_task_start_internal(g_online_statistics_globals.query_tasks[user_index],
+    g_online_statistics_globals.user_stat_queries[user_index]->initialize(user_count, xuids, query_count, stat_queries);
+    return ::overlapped_task_start_internal(g_online_statistics_globals.user_stat_queries[user_index],
         (char const *)("..\\networking\\online\\online_statistics_xenon.cpp"), 314);
 }
 
 e_online_stats_query_status online_stats_query_get_status(long user_index)
 {
-    short task_state = g_online_statistics_globals.query_tasks[user_index]->get_task_state();
+    short task_state = g_online_statistics_globals.user_stat_queries[user_index]->get_task_state();
     e_online_stats_query_status result = _online_stats_query_status_none;
     switch (task_state)
     {
@@ -760,7 +760,7 @@ e_online_stats_query_status online_stats_query_get_status(long user_index)
         result = _online_stats_query_status_pending;
         break;
     case 4:
-        result = _online_stats_query_status_success;
+        result = _online_stats_query_complete;
         break;
     case 5:
         result = _online_stats_query_status_failure;
@@ -796,12 +796,12 @@ static __forceinline long online_statistics_xenon_column_by_id_and_view(unsigned
     for (unsigned long view_index = 0; view_index < 99; view_index++)
     {
         const s_online_statistics_xenon_column_view *current_view = &k_online_statistics_column_views[view_index];
-        if ((unsigned long)current_view->view == view)
+        if ((unsigned long)current_view->leaderboard_id == view)
         {
             long column_index = 0;
-            if (current_view->count > 0)
+            if (current_view->column_map_count > 0)
             {
-                for (; column_index < current_view->count; column_index++)
+                for (; column_index < current_view->column_map_count; column_index++)
                 {
                     if (current_view->columns[column_index].id == id)
                     {
@@ -819,13 +819,13 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
 {
     bool result = false;
     memset(result_out, 0, sizeof(*result_out));
-    XUSER_STATS_READ_RESULTS *results = g_online_statistics_globals.query_tasks[user_index]->get_results();
+    XUSER_STATS_READ_RESULTS *results = g_online_statistics_globals.user_stat_queries[user_index]->get_results();
     if (results->dwNumViews > 4)
         goto invalid_results;
     result_out->leaderboard_count = results->dwNumViews;
     for (long leaderboard_index = 0; leaderboard_index < result_out->leaderboard_count; leaderboard_index++)
     {
-        s_online_stat_query_leaderboard *leaderboard_result_out = &result_out->leaderboard_results[leaderboard_index];
+        s_online_stat_query_leaderboard_result *leaderboard_result_out = &result_out->leaderboard_results[leaderboard_index];
         XUSER_STATS_VIEW *view = &results->pViews[leaderboard_index];
         if (view->dwNumRows > 16)
             goto invalid_results;
@@ -834,7 +834,7 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
         for (long player_index = 0; player_index < leaderboard_result_out->player_count; player_index++)
         {
             XUSER_STATS_ROW *row = &view->pRows[player_index];
-            s_online_stat_query_player *player_stat_collection = &leaderboard_result_out->player_stats[player_index];
+            s_online_player_stat_collection *player_stat_collection = &leaderboard_result_out->player_stats[player_index];
             if (row->dwNumColumns > 32)
                 goto invalid_results;
             player_stat_collection->xuid = row->xuid;
@@ -843,8 +843,8 @@ bool online_stats_query_get_results(long user_index, s_online_stat_query_result 
             for (long stat_index = 0; stat_index < player_stat_collection->stat_count; stat_index++)
             {
                 XUSER_STATS_COLUMN *column = &row->pColumns[stat_index];
-                s_online_stat_query_stat *stat = &player_stat_collection->stats[stat_index];
-                stat->column_id = online_statistics_xenon_column_by_id_and_view(column->wColumnId, view->dwViewId);
+                s_online_stat *stat = &player_stat_collection->stats[stat_index];
+                stat->id = online_statistics_xenon_column_by_id_and_view(column->wColumnId, view->dwViewId);
                 stat->data = column->Value;
             }
         }
@@ -858,7 +858,7 @@ static __forceinline unsigned long online_statistics_xenon_leaderboard_id_get(lo
 static __forceinline unsigned long online_statistics_xenon_property_id_get(long property_id) { return k_online_property_id_map[property_id]; }
 
 // @address 0x41f248 ?online_global_stats_write_initiate@@YA_NPAXJPBUs_online_stat_write@@@Z
-bool online_global_stats_write_initiate(void * context, long write_count, struct s_online_stat_write const * writes)
+bool online_global_stats_write_initiate(void * session_handle, long write_count, struct s_online_stat_write const * stat_writes)
 {
     // match: 0x41f248: value range assumption guides branch lowering
     __assume(write_count == 1);
@@ -868,7 +868,7 @@ bool online_global_stats_write_initiate(void * context, long write_count, struct
     for (long write_index = 0; write_index < write_count; write_index++)
     {
         s_internal_leaderboard_write *current_write = &leaderboard_writes[write_index];
-        const s_online_stat_write *write = &writes[write_index];
+        const s_online_stat_write *write = &stat_writes[write_index];
         current_write->leaderboard_id = online_statistics_xenon_leaderboard_id_get(write->leaderboard_id);
         current_write->property_count = write->property_count;
         for (long property_index = 0; property_index < write->property_count; property_index++)
@@ -879,22 +879,22 @@ bool online_global_stats_write_initiate(void * context, long write_count, struct
             current_property->value = property->value;
         }
     }
-    (g_online_statistics_globals.global_write_task)
-        ->initialize((void *)(context), 0, write_count, leaderboard_writes);
-    success = ::overlapped_task_start_internal(g_online_statistics_globals.global_write_task,
+    (g_online_statistics_globals.global_stat_write)
+        ->initialize((void *)(session_handle), 0, write_count, leaderboard_writes);
+    success = ::overlapped_task_start_internal(g_online_statistics_globals.global_stat_write,
         (char const *)("..\\networking\\online\\online_statistics_xenon.cpp"), 492);
     return success;
 }
 
 // @address 0x41f340 ?online_stats_write_initiate@@YA_NJPAX_KJPBUs_online_stat_write@@@Z
-bool online_stats_write_initiate(long player_index, void * handle, unsigned __int64 xuid, long write_count, struct s_online_stat_write const * writes)
+bool online_stats_write_initiate(long player_index, void * session_handle, unsigned __int64 xuid, long write_count, struct s_online_stat_write const * stat_writes)
 {
     s_internal_leaderboard_write leaderboard_writes[4];
     memset(leaderboard_writes, 0, sizeof(leaderboard_writes));
     for (long write_index = 0; write_index < write_count; ++write_index)
     {
         s_internal_leaderboard_write *current_write = &leaderboard_writes[write_index];
-        const s_online_stat_write *source_write = &writes[write_index];
+        const s_online_stat_write *source_write = &stat_writes[write_index];
         current_write->leaderboard_id = online_statistics_xenon_leaderboard_id_get(source_write->leaderboard_id);
         current_write->property_count = source_write->property_count;
         for (long property_index = 0; property_index < source_write->property_count; ++property_index)
@@ -905,8 +905,8 @@ bool online_stats_write_initiate(long player_index, void * handle, unsigned __in
             current_property->value = source_property->value;
         }
     }
-    (g_online_statistics_globals.write_tasks[player_index])
-        ->initialize((void *)(handle), xuid, write_count, leaderboard_writes);
-    return ::overlapped_task_start_internal(g_online_statistics_globals.write_tasks[player_index],
+    (g_online_statistics_globals.player_stat_writes[player_index])
+        ->initialize((void *)(session_handle), xuid, write_count, leaderboard_writes);
+    return ::overlapped_task_start_internal(g_online_statistics_globals.player_stat_writes[player_index],
         (char const *)("..\\networking\\online\\online_statistics_xenon.cpp"), 580);
 }

@@ -4,35 +4,35 @@
 #include "tag_files/tag_types.h"
 #include "cseries/language_types.h"
 
-struct s_game_engine_simulation_sound_permutation {
+struct s_multiplayer_event_sound_response_definition {
     unsigned short flags;
     s_tag_reference sounds[k_language_count];
-    float weight;
+    float probability;
 };
 struct s_multiplayer_event_response_definition {
     unsigned short flags;
-    short pad2;
+    short event_type;
     short event;
     short audience;
-    short pad8;
-    short pad_a;
-    short message_context;
+    short display_priority;
+    short sub_priority;
+    short display_context;
     short pad_e;
-    long message_string_id;
-    long medal_value;
-    short required_field;
-    short excluded_audience;
-    short type;
+    long display_string;
+    long medal_name;
+    short required_input;
+    short excluded_input;
+    short splitscreen_suppression;
     short pad1e;
-    long alternate_string_id;
-    long delay_seconds;
-    unsigned char spare_after_delay_seconds[4];
-    float sound_delay;
+    long primary_string;
+    long primary_string_duration_in_seconds;
+    unsigned char display_string_plural_string[4];
+    float announcer_sound_delay_in_seconds;
     unsigned short sound_flags;
     s_tag_reference sounds[k_language_count];
-    unsigned char spare_after_sounds[4];
+    unsigned char probability[4];
     long sound_permutation_count;
-    TAG_POINTER(s_game_engine_simulation_sound_permutation) sound_permutations;
+    TAG_POINTER(s_multiplayer_event_sound_response_definition) sound_permutations;
     TAG_POINTER(void) sound_permutation_definition;
 };
 

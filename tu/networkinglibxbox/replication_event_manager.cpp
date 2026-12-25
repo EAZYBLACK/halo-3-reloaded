@@ -13,7 +13,7 @@
 #include "simulation/simulation_event_handler_types.h"
 void c_replication_event_manager::delete_outgoing_event(c_replication_outgoing_event *outgoing_event)
 {
-    c_replication_outgoing_event **event_ptr = &m_outgoing_events;
+    c_replication_outgoing_event **event_ptr = &m_outgoing_event_list;
     while (*event_ptr != 0)
     {
         if (*event_ptr == outgoing_event)
@@ -27,13 +27,13 @@ void c_replication_event_manager::delete_outgoing_event(c_replication_outgoing_e
     delete outgoing_event;
 }
 
-void c_replication_event_manager::send_event(unsigned long view_mask, c_replication_outgoing_event *outgoing_event)
+void c_replication_event_manager::send_event(unsigned long outgoing_mask, c_replication_outgoing_event *outgoing_event)
 {
     bool sent = false;
     outgoing_event->make_ready();
     for (long view_index = 0; view_index < 15; view_index++)
     {
-        if ((view_mask & (1 << view_index)) != 0 && m_views[view_index] != 0)
+        if ((outgoing_mask & (1 << view_index)) != 0 && m_views[view_index] != 0)
         {
             m_views[view_index]->send_event(outgoing_event);
             sent = true;
@@ -46,7 +46,7 @@ void c_replication_event_manager::send_event(unsigned long view_mask, c_replicat
     }
 }
 
-void c_replication_event_manager::notify_outgoing_event_retired(long view_index, c_replication_outgoing_event *outgoing_event, bool acknowledged)
+void c_replication_event_manager::notify_outgoing_event_retired(long view_index, c_replication_outgoing_event *outgoing_event, bool delivered)
 {
     outgoing_event->clear_outgoing_bit(view_index);
     if (outgoing_event->get_outgoing_mask() == 0)

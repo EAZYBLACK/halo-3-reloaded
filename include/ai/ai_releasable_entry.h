@@ -1,20 +1,20 @@
 #ifndef AI_AI_RELEASABLE_ENTRY_H
 #define AI_AI_RELEASABLE_ENTRY_H
 
-struct s_ai_releasable_entry
+struct potentially_releasable_squad
 {
-    bool is_actor;
+    bool squadless_actor;
     long index;
-    long release_index;
+    long last_active_time;
 };
 
-struct s_ai_releasable_storage
+struct potentially_releasable_storage
 {
-    short count;
-    short released_count;
-    s_ai_releasable_entry entries[256];
+    short releasable_count;
+    short next_release_index;
+    potentially_releasable_squad releasable[256];
 };
 
-extern "C" int compare_releasable_inactive_squads(const s_ai_releasable_entry *a, const s_ai_releasable_entry *b);
+extern "C" int compare_releasable_inactive_squads(const potentially_releasable_squad *a, const potentially_releasable_squad *b);
 
 #endif // AI_AI_RELEASABLE_ENTRY_H

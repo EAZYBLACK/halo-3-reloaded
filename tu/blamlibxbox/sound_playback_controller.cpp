@@ -38,16 +38,16 @@ c_smart_data_array<c_sound_playback_controller> g_sound_playback_controller_data
 
 
 
-void sound_playback_controller_release_reference(long index)
+void sound_playback_controller_release_reference(long controller_index)
 {
-    if (index == -1) return;
+    if (controller_index == -1) return;
     s_data_array *data = g_sound_playback_controller_data;
-    c_sound_playback_controller *controller = datum_get<c_sound_playback_controller>(data, index);
+    c_sound_playback_controller *controller = datum_get<c_sound_playback_controller>(data, controller_index);
     controller->reference_count--;
     if (controller->reference_count == 0)
         controller->flags &= 0xfd;
     if (controller->reference_count == 0)
-        ::datum_delete(g_sound_playback_controller_data, index);
+        ::datum_delete(g_sound_playback_controller_data, controller_index);
 }
 
 
@@ -58,21 +58,21 @@ long g_bink_allocation_count;
 
 static __forceinline bool sound_playback_controller_sound_is_active()
 {
-    return g_sound_manager_globals->initialized && g_sound_manager_globals->enabled && g_sound_manager_globals->active;
+    return g_sound_manager_globals->fully_initialized && g_sound_manager_globals->active && g_sound_manager_globals->game_active;
 }
 static __forceinline bool sound_playback_controller_manager_is_active(s_sound_manager_globals *manager)
 {
-    return manager->initialized && manager->enabled && manager->active;
+    return manager->fully_initialized && manager->active && manager->game_active;
 }
 static __forceinline unsigned char sound_playback_controller_sound_manager_get_flip_flop()
 {
     return g_sound_manager_globals->flip_flop;
 }
 static __forceinline void sound_playback_controller3_default_controller_initialize(
-    c_sound_playback_controller *controller, long identifier, unsigned long seed, bool flip_flop)
+    c_sound_playback_controller *controller, long controller_identifier, unsigned long starting_seed, bool flip_flop)
 {
-    controller->owner_identifier = identifier;
-    controller->random_seed = seed;
+    controller->m_controller_identifier = controller_identifier;
+    controller->random_seed = starting_seed;
     controller->flag_a = !flip_flop;
     controller->flags = 1;
     memset(controller->sources, 0, sizeof(controller->sources));
@@ -111,7 +111,7 @@ static __forceinline long sound_playback_controller_first_active_user()
     long result = NONE;
     for (long user_index = 0; user_index < 4; user_index++)
     {
-        if (tls_player_mapping_globals()->player_indices[user_index] != NONE)
+        if (tls_player_mapping_globals()->output_user_player_mapping[user_index] != NONE)
         {
             result = user_index;
             break;
@@ -121,48 +121,48 @@ static __forceinline long sound_playback_controller_first_active_user()
 }
 
 // @address 0x139cc8 ?update_controller_source@c_sound_playback_controller@@QAAXPBUs_sound_source@@_N@Z
-void c_sound_playback_controller::update_controller_source(const s_sound_source *source, bool value)
+void c_sound_playback_controller::update_controller_source(const s_sound_source *source, bool flip_flop)
 {
-    if (owner_identifier != NONE && flag_a != value)
+    if (m_controller_identifier != NONE && flag_a != flip_flop)
     {
         if ((source->spatialization & 0xf0) == 0x10)
         {
             for (long user = sound_playback_controller_first_active_user(); user != NONE; user = players_next_active_user(user))
             {
-                doppler_shifts[user] = calculate_doppler_shift_cents(user, (const s_sound_location *)&source->position);
+                m_doppler_shift[user] = calculate_doppler_shift_cents(user, (const s_sound_location *)&source->position);
             }
         }
         else
         {
             memset(sources, 0, sizeof(sources));
         }
-        flag_a = value;
+        flag_a = flip_flop;
     }
 }
 
 // @address 0x14f730 ?sound_playback_controllers_synch_playback@@YAX_N@Z
-void sound_playback_controllers_synch_playback(bool synch)
+void sound_playback_controllers_synch_playback(bool restart_from_pause)
 {
     for (long controller_index = ::data_next_index(g_sound_playback_controller_data, NONE); controller_index != NONE;
         controller_index = datum_absolute_index_to_index(g_sound_playback_controller_data,
             data_next_absolute_index(g_sound_playback_controller_data, (controller_index + 1) & 0xffff)))
     {
         c_sound_playback_controller *controller = sound_playback_controller_get(controller_index);
-        bool can_synch = synch ? controller->can_restart_synchronized_sound() : controller->can_start_synchronized_sounds();
+        bool can_synch = restart_from_pause ? controller->can_restart_synchronized_sound() : controller->can_start_synchronized_sounds();
         if (can_synch)
         {
             sound_playback_controller_platform_sound_synch_playback(controller_index);
-            if (!synch)
+            if (!restart_from_pause)
                 controller->on_synch_playback();
         }
     }
 }
 
 // @address 0x2080b8 ?sound_playback_controller_find_existing@@YAJJ@Z
-long sound_playback_controller_find_existing(long owner_identifier)
+long sound_playback_controller_find_existing(long controller_identifier)
 {
     long index = NONE;
-    if (sound_playback_controller_sound_is_active() && owner_identifier != NONE)
+    if (sound_playback_controller_sound_is_active() && controller_identifier != NONE)
     {
         index = ::data_next_index(g_sound_playback_controller_data, NONE);
         if (index != NONE)
@@ -173,7 +173,7 @@ long sound_playback_controller_find_existing(long owner_identifier)
                 c_sound_playback_controller *controller = default_controller;
                 if (index != NONE)
                     controller = datum_get<c_sound_playback_controller>(g_sound_playback_controller_data.get(), index);
-                if (controller->matches_identifier(owner_identifier))
+                if (controller->matches_identifier(controller_identifier))
                     break;
             }
         }
@@ -182,13 +182,13 @@ long sound_playback_controller_find_existing(long owner_identifier)
 }
 
 // @address 0x139f00 ?sound_playback_controller_find_or_create@@YAJJ@Z
-long sound_playback_controller_find_or_create(long owner_identifier)
+long sound_playback_controller_find_or_create(long controller_identifier)
 {
     long index = NONE;
     s_sound_manager_globals *manager = g_sound_manager_globals;
-    if (sound_playback_controller_manager_is_active(manager) && owner_identifier != NONE)
+    if (sound_playback_controller_manager_is_active(manager) && controller_identifier != NONE)
     {
-        index = sound_playback_controller_find_existing(owner_identifier);
+        index = sound_playback_controller_find_existing(controller_identifier);
         if (index == NONE)
             index = datum_new(g_sound_playback_controller_data);
         if (index != NONE)
@@ -196,19 +196,19 @@ long sound_playback_controller_find_or_create(long owner_identifier)
             c_sound_playback_controller *controller = sound_playback_controller_get(index);
             controller->reference_count++;
             if (controller->reference_count == 1)
-                controller->initialize(owner_identifier, generate_random_seed(), manager->flip_flop);
+                controller->initialize(controller_identifier, generate_random_seed(), manager->flip_flop);
         }
     }
     return index;
 }
 
 // @address 0x208180 ?sound_playback_controller_find_add_reference@@YAJJ@Z
-long sound_playback_controller_find_add_reference(long owner_identifier)
+long sound_playback_controller_find_add_reference(long controller_identifier)
 {
     long index = NONE;
-    if (sound_playback_controller_sound_is_active() && owner_identifier != NONE)
+    if (sound_playback_controller_sound_is_active() && controller_identifier != NONE)
     {
-        index = sound_playback_controller_find_existing(owner_identifier);
+        index = sound_playback_controller_find_existing(controller_identifier);
         if (index != NONE)
         {
             c_sound_playback_controller *controller = sound_playback_controller_get(index);

@@ -15,11 +15,11 @@ enum
 
 struct s_transport_secure_identifier
 {
-    unsigned char key_identifier[k_transport_secure_identifier_length];
+    unsigned char data[k_transport_secure_identifier_length];
 };
 struct s_transport_secure_key
 {
-    unsigned char key_exchange_key[k_transport_secure_key_length];
+    unsigned char data[k_transport_secure_key_length];
 };
 struct s_transport_session_description
 {

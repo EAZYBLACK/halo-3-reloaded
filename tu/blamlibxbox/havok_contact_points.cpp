@@ -30,8 +30,8 @@ void c_havok_contact_point_iterator::next()
     if (object->havok_component_index != -1) {
       c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
       if (rigid_body_index >= 0 && rigid_body_index < component->m_rigid_bodies.m_size) {
-        if (contact_point_index >= 0 && contact_point_index < component->m_rigid_bodies.m_data[rigid_body_index].m_contact_points.m_size) {
-          if (unfiltered)
+        if (contact_point_index >= 0 && contact_point_index < component->m_rigid_bodies.m_data[rigid_body_index].m_havok_contact_points.m_size) {
+          if (include_deleted_points)
             return;
           bool skip = TEST_BIT16(component->get_contact_point(rigid_body_index, contact_point_index)->m_life_cycle_flags, 1);
           if (!skip)
@@ -56,7 +56,7 @@ bool c_havok_contact_point_iterator::valid()
   if (havok_component_index != -1) {
     c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, havok_component_index);
     if (rigid_body_index >= 0 && rigid_body_index < component->m_rigid_bodies.m_size &&
-        contact_point_index >= 0 && contact_point_index < component->m_rigid_bodies.m_data[rigid_body_index].m_contact_points.m_size)
+        contact_point_index >= 0 && contact_point_index < component->m_rigid_bodies.m_data[rigid_body_index].m_havok_contact_points.m_size)
       result = true;
   }
   return result;

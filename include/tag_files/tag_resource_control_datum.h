@@ -18,59 +18,59 @@ class c_tag_resource_cache_controller;
 class c_tag_resource_cache_control_datum_info
 {
 public:
-    c_tag_resource_cache_controller *m_controller;
-    __forceinline void initialize_for_new_map(c_tag_resource_cache_controller *controller) { m_controller = controller; }
-    __forceinline void dispose_from_old_map() { m_controller = 0; }
+    c_tag_resource_cache_controller *m_cache_controller;
+    __forceinline void initialize_for_new_map(c_tag_resource_cache_controller *cache_controller) { m_cache_controller = cache_controller; }
+    __forceinline void dispose_from_old_map() { m_cache_controller = 0; }
 };
 
-enum e_tag_resource_control_datum_state { _tag_resource_control_datum_state_active = 4 };
-struct s_tag_resource_control_datum_data
+enum e_tag_resource_control_datum_state { _tag_resource_control_state_valid = 4 };
+struct s_tag_resource_control_datum
 {
     s_datum_header header;
-    unsigned char flags;
-    unsigned char state;
+    unsigned char m_flags;
+    unsigned char m_state;
     long page_handle;
-    __forceinline bool test_flag(long bit) const { return (flags & (1 << bit)) != 0; }
-    __forceinline void set_flag(long bit, bool value)
+    __forceinline bool test_flag(long bit) const { return (m_flags & (1 << bit)) != 0; }
+    __forceinline void set_flag(long bit, bool state)
     {
         unsigned char mask = 1 << bit;
-        if (value)
-            flags |= mask;
+        if (state)
+            m_flags |= mask;
         else
-            flags &= ~mask;
+            m_flags &= ~mask;
     }
 };
 class c_tag_resource_control_datum {
 public:
-    __forceinline c_tag_resource_control_datum(bool cache, long h, c_tag_resource_cache_control_datum_info *o,
-        s_tag_resource_control_datum_data *d, c_resource_buffer_handler *f)
-        : handle(h), external_handle(c_tag_resource_cache_internal_handle(h).external),
-          enabled(c_tag_resource_cache_internal_handle(h).optional), cache_enabled(cache), owner_info(o), data(d), handler(f) {}
-    int handle;
-    long external_handle;
-    bool enabled;
-    unsigned char cache_enabled;
-    c_tag_resource_cache_control_datum_info *owner_info;
-    s_tag_resource_control_datum_data *data;
-    void set_state(e_tag_resource_control_datum_state state);
+    __forceinline c_tag_resource_control_datum(bool optional_caching_enabled, long resource_handle, c_tag_resource_cache_control_datum_info *datum_info,
+        s_tag_resource_control_datum *resource_datum, c_resource_buffer_handler *resource_datum_handler)
+        : m_internal_resource_handle(resource_handle), m_external_resource_handle(c_tag_resource_cache_internal_handle(resource_handle).m_external_resource_handle),
+          m_is_optional(c_tag_resource_cache_internal_handle(resource_handle).m_is_optional), m_optional_caching_enabled(optional_caching_enabled), m_datum_info(datum_info), m_resource_datum(resource_datum), m_resource_datum_handler(resource_datum_handler) {}
+    int m_internal_resource_handle;
+    long m_external_resource_handle;
+    bool m_is_optional;
+    unsigned char m_optional_caching_enabled;
+    c_tag_resource_cache_control_datum_info *m_datum_info;
+    s_tag_resource_control_datum *m_resource_datum;
+    void set_state(e_tag_resource_control_datum_state new_state);
     bool always_required() const;
-    __forceinline long get_absolute_internal_index() const { return handle & 0xffff; }
-    long get_page_reservation() const;
-    __forceinline long get_external_resource_handle() const { return external_handle; }
-    c_basic_buffer<void> get_cache_data();
+    __forceinline long get_absolute_internal_index() const { return m_internal_resource_handle & 0xffff; }
+    long get_desired_page_reservation() const;
+    __forceinline long get_external_resource_handle() const { return m_external_resource_handle; }
+    c_basic_buffer<void> get_optional_data();
     c_basic_buffer<void> try_to_get_optional_data();
     void *get_root_address();
-    __forceinline bool active() const { return ((data->flags >> 1) & 1) != 0 || (data->flags & 4) != 0; }
-    __forceinline bool not_required() const { return ((data->flags >> 1) & 1) == 0 && (data->flags & 8) != 0; }
-    __forceinline bool unneeded() const { return !enabled && ((data->flags >> 1) & 1) == 0 && (data->flags & 8) != 0; }
-    __forceinline bool test_flag_5() const { return (data->flags & 0x20) != 0; }
-    __forceinline bool test_flag(long bit) const { return data->test_flag(bit); }
+    __forceinline bool active() const { return ((m_resource_datum->m_flags >> 1) & 1) != 0 || (m_resource_datum->m_flags & 4) != 0; }
+    __forceinline bool not_required() const { return ((m_resource_datum->m_flags >> 1) & 1) == 0 && (m_resource_datum->m_flags & 8) != 0; }
+    __forceinline bool pending() const { return !m_is_optional && ((m_resource_datum->m_flags >> 1) & 1) == 0 && (m_resource_datum->m_flags & 8) != 0; }
+    __forceinline bool should_have_page_data() const { return (m_resource_datum->m_flags & 0x20) != 0; }
+    __forceinline bool test_flag(long bit) const { return m_resource_datum->test_flag(bit); }
     bool deferred() const;
-    __forceinline void set_flag(long bit, bool value)
+    __forceinline void set_flag(long bit, bool state)
     {
-        data->set_flag(bit, value);
+        m_resource_datum->set_flag(bit, state);
     }
-    c_resource_buffer_handler *handler;
+    c_resource_buffer_handler *m_resource_datum_handler;
 };
 
 #endif

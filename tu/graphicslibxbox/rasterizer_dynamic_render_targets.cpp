@@ -39,8 +39,8 @@ D3DSurface *g_rasterizer_normal_surface;
 D3DSurface *g_rasterizer_albedo_surface;
 // @address 0x8afecc g_rasterizer_depth_surface
 D3DSurface *g_rasterizer_depth_surface;
-// @address 0x8e68b4 g_dynamic_render_target_alloc_mask
-long g_dynamic_render_target_alloc_mask;
+// @address 0x8e68b4 c_dynamic_render_targets::allocated_flags
+long c_dynamic_render_targets::allocated_flags;
 }
 #if !defined(_XBOX) || defined(__clang__)
 enum {
@@ -149,39 +149,39 @@ static void rasterizer_dynamic_render_targets_allocate_for_size(long width, long
 void c_dynamic_render_targets::initialize() {
     data_make_valid(m_targets);
     m_used_targets.set_all(-1);
-    g_dynamic_render_target_alloc_mask = 0;
+    c_dynamic_render_targets::allocated_flags = 0;
     allocate_global_temporary_buffers();
 }
 
 // @address 0x47ec10 ?allocate_target@c_dynamic_render_targets@@SAJW4e_render_target_type@@JJJJPAD@Z
-long c_dynamic_render_targets::allocate_target(e_render_target_type target_type, long width, long height, long old_index, long reference, char *name)
+long c_dynamic_render_targets::allocate_target(e_render_target_type target_type, long width, long height, long target_handle, long frame_index, char *name)
 {
     (void)name;
     long req_w = width > 0 ? width : 384;
     long req_h = height > 0 ? height : 384;
-    if (old_index != -1) {
+    if (target_handle != -1) {
         if (req_w != g_dynamic_render_target_width || req_h != g_dynamic_render_target_height ||
             !g_rasterizer_accumulation_texture.valid() || !g_rasterizer_albedo_texture.valid() || !g_rasterizer_normal_texture.valid())
             rasterizer_dynamic_render_targets_allocate_for_size(req_w, req_h);
-        s_dynamic_render_target *existing = get_target(old_index);
+        s_dynamic_render_target *existing = get_target(target_handle);
         if (existing)
-            existing->reference = reference;
-        return old_index;
+            existing->frame_allocated = frame_index;
+        return target_handle;
     }
     long target_index = -1;
-    bool available = target_type == _render_target_type_explicit || (g_dynamic_render_target_alloc_mask & (1 << target_type)) == 0;
+    bool available = target_type == _dynamic_render_target_type_code || (c_dynamic_render_targets::allocated_flags & (1 << target_type)) == 0;
     if (available) {
         if (req_w != g_dynamic_render_target_width || req_h != g_dynamic_render_target_height ||
             !g_rasterizer_accumulation_texture.valid() || !g_rasterizer_albedo_texture.valid() || !g_rasterizer_normal_texture.valid())
             rasterizer_dynamic_render_targets_allocate_for_size(req_w, req_h);
-        g_dynamic_render_target_alloc_mask |= 1 << target_type;
+        c_dynamic_render_targets::allocated_flags |= 1 << target_type;
         s_data_array *targets = m_targets;
         target_index = datum_new(targets);
         m_used_targets[target_type] = target_index;
         if (target_index != -1) {
             s_dynamic_render_target *target = &((s_dynamic_render_target *)targets->data)[(unsigned short)target_index];
-            target->type = target_type;
-            target->reference = reference;
+            target->target_type = target_type;
+            target->frame_allocated = frame_index;
             target->accumulation_texture = g_rasterizer_accumulation_texture;
             target->albedo_texture = g_rasterizer_albedo_texture;
             target->normal_texture = g_rasterizer_normal_texture;
@@ -222,16 +222,16 @@ void c_dynamic_render_targets::initialize() {
 long c_dynamic_render_targets::allocate_target(e_render_target_type target_type, long width, long height, long old_index, long reference, char *name)
 {
     long target_index = -1;
-    bool available = target_type == _render_target_type_explicit || (g_dynamic_render_target_alloc_mask & (1 << target_type)) == 0;
+    bool available = target_type == _dynamic_render_target_type_code || (c_dynamic_render_targets::allocated_flags & (1 << target_type)) == 0;
     if (available) {
-        g_dynamic_render_target_alloc_mask |= 1 << target_type;
+        c_dynamic_render_targets::allocated_flags |= 1 << target_type;
         s_data_array *targets = m_targets;
         target_index = datum_new(targets);
         m_used_targets[target_type] = target_index;
         if (target_index != -1) {
             s_dynamic_render_target *target = &((s_dynamic_render_target *)targets->data)[(unsigned short)target_index];
-            target->type = target_type;
-            target->reference = reference;
+            target->target_type = target_type;
+            target->frame_allocated = reference;
             long texture_width, texture_height;
             g_rasterizer_albedo_texture.get_width_height(0, &texture_width, &texture_height);
             g_rasterizer_normal_texture.get_width_height(0, &texture_width, &texture_height);
@@ -283,8 +283,8 @@ void c_dynamic_render_targets::allocate_global_temporary_buffers() {
         384, 384, (D3DFORMAT)0x1a200187, (D3DMULTISAMPLE_TYPE)2, 0, FALSE, &g_rasterizer_normal_surface, &parameters);
 }
 #endif
-// @address 0x49f680 dynamic_render_targets_set_accumulation_texture
-extern "C" void dynamic_render_targets_set_accumulation_texture()
+// @address 0x49f680 set_texture_proc_render_cortana
+extern "C" void set_texture_proc_render_cortana()
 {
     long target_index = c_dynamic_render_targets::m_used_targets[1];
     if (target_index != -1) {

@@ -7,14 +7,14 @@
 struct s_structure_seam_cluster_mapping
 {
     long cluster_index;
-    real_point3d position;
+    real_point3d cluster_center;
 };
 
 struct s_structure_seam
 {
-    char identifier[16];
-    c_typed_tag_block<long> edge_indices;
-    c_typed_tag_block<s_structure_seam_cluster_mapping> clusters;
+    char seam_identifier[16];
+    c_typed_tag_block<long> original_geometry;
+    c_typed_tag_block<s_structure_seam_cluster_mapping> final_geometry;
 };
 
 struct s_structure_seam_edge_mapping

@@ -1,13 +1,13 @@
 #ifndef RASTERIZER_C_RASTERIZER_CONSTANT_TABLE_REF_H
 #define RASTERIZER_C_RASTERIZER_CONSTANT_TABLE_REF_H
 
-struct s_entry_table;
+struct c_rasterizer_constant_table_definition;
 class c_rasterizer_constant_desc;
 
 class c_rasterizer_constant_table_ref
 {
 public:
-    s_entry_table *table;
+    c_rasterizer_constant_table_definition *table;
     void set_constants(const c_rasterizer_constant_desc *constant_desc, const void *constants) const;
 };
 

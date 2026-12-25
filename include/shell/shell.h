@@ -11,7 +11,7 @@ struct shell_name_table {
 };
 
 extern "C" {
-extern shell_name_table g_shell_compatible_builds;
+extern shell_name_table k_compatible_builds;
 }
 
 #include "shell/shell_types.h"

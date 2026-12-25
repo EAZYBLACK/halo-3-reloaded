@@ -32,50 +32,50 @@ static __forceinline creature_datum *creature_flying_motor_program_get(long obje
 }
 
 // @address 0x3a8eb8 ?creature_flying_activate@@YA_NJ@Z
-bool creature_flying_activate(long object_index)
+bool creature_flying_activate(long creature_index)
 {
-	creature_datum *creature = creature_flying_motor_program_get(object_index);
+	creature_datum *creature = creature_flying_motor_program_get(creature_index);
 	creature->creature.physics.set_mode(c_character_physics_component::_mode_flying);
-	motor_task_set_mode_and_state(object_index, _motor_task_default, _action_none, 1, 1, 0.0f, 1, 2, 31, false);
+	motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, 1, 1, 0.0f, 1, 2, 31, false);
 	creature->creature.flags |= 1 << 5;
 	return true;
 }
 
 // @address 0x3a91e8 ?creature_flying_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z
-e_motor_program creature_flying_move(long object_index, c_motor_request *request)
+e_motor_program creature_flying_move(long creature_index, c_motor_request *request_ref)
 {
 	int move_output[6];
 
-	motor_system_creature_move(object_index, (s_character_physics_move_output_datum *)move_output);
+	motor_system_creature_move(creature_index, (s_character_physics_move_output_datum *)move_output);
 	return _motor_program_none;
 }
 
 
 
 // @address 0x3a8f58 ?creature_flying_update@@YA_NJPAUs_animation_control_data@@@Z
-bool creature_flying_update(long object_index, s_animation_control_data *animation_control_data)
+bool creature_flying_update(long creature_index, s_animation_control_data *animation_control_data)
 {
 	s_animation_control_data control;
 	control.set_defaults();
 	bool result = false;
-	creature_datum *creature = creature_flying_motor_program_get(object_index);
-	creature_definition *definition = TAG_GET('crea', creature_definition, creature->object.definition_index);
+	creature_datum *creature = creature_flying_motor_program_get(creature_index);
+	_creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
 	bool dead = (creature->object.damage_flags >> 2) & 1;
 	if (dead && creature->creature.physics.m_mode != c_character_physics_component::_mode_dead)
 		creature->creature.physics.set_mode(c_character_physics_component::_mode_dead);
 	if (creature->object.havok_component_index != NONE)
 	{
-		control.mode = 226;
-		control.state = 226;
-		creature_datum *object = creature_flying_motor_program_get(object_index);
+		control.mode_desired = 226;
+		control.state_desired = 226;
+		creature_datum *object = creature_flying_motor_program_get(creature_index);
 		bool control_valid = false;
 		bool object_dead = (object->object.damage_flags >> 2) & 1;
 		c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object, &object->object.animation);
 		if (!object_dead)
 		{
-			unsigned short flags = object->creature.control.flags;
-			control.mode = object->creature.control.action;
-			control.state = object->creature.control.animation;
+			unsigned short flags = object->creature.control.control_flags;
+			control.mode_desired = object->creature.control.animation_mode;
+			control.state_desired = object->creature.control.animation_state;
 			if (flags & 1)
 			{
 				object->creature.flags |= 2;
@@ -84,19 +84,19 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 			{
 				bool marker_active = (object->creature.flags >> 1) & 1;
 				if (marker_active && (flags & 4) == 0)
-					control.state = animation->m_current_goal.state;
+					control.state_desired = animation->m_goal_settings.state;
 			}
 			control_valid = true;
 		}
 		result = control_valid;
 		if (creature->object.parent_object_index == NONE && !dead)
 		{
-			character_physics_flying_update_turning(object_index, &definition->physics.flying, &creature->creature.control.facing,
-				&creature->creature.control.movement, 0.9f, &creature->creature.turning_amount);
+			character_physics_flying_update_turning(creature_index, &definition->physics.flying, &creature->creature.control.forward,
+				&creature->creature.control.throttle, 0.9f, &creature->creature.bank);
 		}
 		s_character_physics_update_input_datum input;
 		s_character_physics_update_output_datum output;
-		if (motor_system_creature_physics_update(object_index, &input, &output))
+		if (motor_system_creature_physics_update(creature_index, &input, &output))
 		{
 			c_character_physics_component *physics = &creature->creature.physics;
 			creature->object.forward = output.forward;
@@ -113,7 +113,7 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 				physics->get_mode_dead()->snap_facing(&creature->object.forward, &creature->object.up, &input);
 				break;
 			case c_character_physics_component::_mode_sentinel:
-			case c_character_physics_component::_mode_sentinel_b:
+			case c_character_physics_component::_mode_climbing:
 			case c_character_physics_component::_mode_melee:
 				break;
 			default:
@@ -126,11 +126,11 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		s_animation_state_change_settings settings;
 		s_state_changes_requested requested;
 		settings.flags.clear();
-		requested.goals.clear();
-		requested.transition.clear();
-		requested.primary.clear();
-		motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-		result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved)) | result;
+		requested.goal_flags.clear();
+		requested.transition_flags.clear();
+		requested.state_flags.clear();
+		motor_animation_build_state_change_settings_from_control_data(creature_index, &control, &requested, &settings);
+		result = (0 != motor_task_execute_state_change_settings(creature_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
 	}
 	return result;
 }

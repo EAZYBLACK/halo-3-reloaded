@@ -13,13 +13,13 @@ struct s_online_property
     long id;
     long pad4;
     c_enum<e_online_data_type, unsigned char, 0, 255> type;
-    union { long value; float real_value; double real; unsigned __int64 integer64; };
+    union { long value_as_long; float value_as_real; double value_as_double; unsigned __int64 value_as_qword; };
 };
 
 #pragma pack(push, 4)
 struct s_online_session_search_parameters
 {
-    long query_type;
+    long query;
     long controller_index;
     long property_count;
     long padc;
@@ -34,7 +34,7 @@ struct s_online_session_search_parameters
 typedef char online_search_context_size[(sizeof(s_online_context) == 8) ? 1 : -1];
 typedef char online_search_property_size[(sizeof(void *) != 4 || (sizeof(s_online_property) == 24)) ? 1 : -1];
 typedef char online_search_property_type_offset[(offsetof(s_online_property, type) == 8) ? 1 : -1];
-typedef char online_search_property_value_offset[(offsetof(s_online_property, value) == 16) ? 1 : -1];
+typedef char online_search_property_value_as_long_offset[(offsetof(s_online_property, value_as_long) == 16) ? 1 : -1];
 typedef char online_search_parameters_size[(sizeof(s_online_session_search_parameters) == 548) ? 1 : -1];
 typedef char online_search_parameters_properties_offset[(offsetof(s_online_session_search_parameters, properties) == 16) ? 1 : -1];
 typedef char online_search_parameters_contexts_offset[(sizeof(void *) != 4 || (offsetof(s_online_session_search_parameters, contexts) == 500)) ? 1 : -1];

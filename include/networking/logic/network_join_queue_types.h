@@ -19,29 +19,29 @@ enum e_network_join_queue_mode
 
 #pragma pack(push, 4)
 struct s_networking_join_data {
-  bool join_disabled;
-  long join_status;
-  long join_result;
-  unsigned long join_start_time;
-  bool peer_join_started;
-  s_network_session_remote_session_join_data remote_join_data;
+  bool disable_joins;
+  long local_join_state;
+  long local_join_result;
+  unsigned long timeout_start_time;
+  bool client_already_joining;
+  s_network_session_remote_session_join_data queued_squad_join;
   bool request_join_squad_to_group;
   bool request_join_squad_to_target_group;
   bool request_join_group_to_group;
-  s_network_session_remote_session_join_data queued_group_join;
+  s_network_session_remote_session_join_data requested_group_join;
   long group_join_result;
   union {
-    unsigned char join_payload[0x1d0 - 0xf4];
+    unsigned char requested_payload[0x1d0 - 0xf4];
     struct {
       long group_join_state;
       s_matchmaking_search_party_properties search_properties;
     };
   };
-  bool request_group_disband;
-  long group_disband_type;
+  bool request_leave_group;
+  long requested_group_to_leave;
   e_network_join_queue_mode join_queue_mode;
   long join_queue_entry_count;
-  long membership_peer_count;
+  long number_of_peers_expected_in_membership_at_last_desiribility_calculation;
   s_networking_join_queue_entry join_queue[32];
 };
 #pragma pack(pop)
@@ -58,10 +58,10 @@ typedef char network_join_data_size[(sizeof(s_networking_join_data) == 0x115e8) 
 extern s_networking_join_data g_network_join_data;
 
 // Remove an entry by replacing it with the last queued entry.
-static __forceinline void network_join_remove_join_from_queue_internal(s_networking_join_queue_entry *entry)
+static __forceinline void network_join_remove_join_from_queue_internal(s_networking_join_queue_entry *maximum_queue_entry)
 {
   s_networking_join_data *join_data = &g_network_join_data;
-  memcpy(entry, &join_data->join_queue[join_data->join_queue_entry_count - 1], sizeof(s_networking_join_queue_entry));
+  memcpy(maximum_queue_entry, &join_data->join_queue[join_data->join_queue_entry_count - 1], sizeof(s_networking_join_queue_entry));
   join_data->join_queue_entry_count--;
 }
 

@@ -4,7 +4,7 @@
 #include "multithreading/synchronized_value.h"
 #include "multithreading/threads.h"
 #include "multithreading/thread_tls.h"
-// @address 0x96bb08 g_thread_should_exit
+// @address 0x96bb08 g_exit_thread_signal
 #include "sound/sound_manager_types.h"
 #include "math/real_math_types.h"
 #include "math/real_math_constants.h"
@@ -51,7 +51,7 @@ unsigned char g_xaudio_voice_frame_timing_enabled;
 #include "sound/xenon/dsp/remote_voice_ring_buffer_effect.h"
 #include "sound/sound_xaudio_xenon_reverb_manager.h"
 #include "sound/sound_xaudio_xenon_mix_master.h"
-#include "sound/sound_xaudio_reverb_voice_types.h"
+#include "sound/sound_xaudio_effect_radio.h"
 #include "sound/sound_xaudio_effects.h"
 
 struct s_waves_library_version
@@ -126,7 +126,7 @@ typedef void (*t_waves_library_set_memory_procedures)(void *(*allocate)(int size
 
 __forceinline void update_voice_status(s_platform_sound_status *sound_status)
 {
-    sound_status->voice = sound_status->source;
+    sound_status->voice = sound_status->available_sources;
 }
 
 c_xenon_audio_source_manager g_xaudio_source_manager;
@@ -158,9 +158,9 @@ void platform_sound_xaudio_xenon_source_callback(const XAUDIOVOICEPACKETCALLBACK
 }
 
 // @address 0x149540 platform_sound_get_status
-void platform_sound_get_status(s_platform_sound_status *volatile incoming)
+void platform_sound_get_status(s_platform_sound_status *volatile out_platform_status)
 {
-    s_platform_sound_status *volatile *home = &incoming;
+    s_platform_sound_status *volatile *home = &out_platform_status;
     s_platform_sound_status *sound_status = (s_platform_sound_status *)g_sound_manager_globals;
     memset(sound_status, 0, sizeof(s_platform_sound_status));
     g_xaudio_source_manager.update_source_status(sound_status);
@@ -172,7 +172,7 @@ void platform_sound_listener_set_properties(const platform_sound_listener_proper
     s_platform_sound_listener listener;
     s_platform_sound_listener listeners[4];
     listener.position = properties->position;
-    listener.velocity = properties->velocity;
+    listener.velocity = properties->translational_velocity;
     listener.forward = properties->forward;
     listener.up = properties->up;
     for (long i = 0; i < 4; i++)
@@ -190,7 +190,7 @@ void platform_sound_listener_set_properties(const platform_sound_listener_proper
 
 static __forceinline bool sound_xaudio_xenon_current_thread_should_exit()
 {
-    return g_thread_should_exit[get_current_thread_index()] == 1;
+    return g_exit_thread_signal[get_current_thread_index()] == 1;
 }
 
 static __forceinline long sound_xaudio_xenon_source_count()
@@ -208,7 +208,7 @@ bool sound_xaudio_xenon_run_source_update_loop(void)
         if (sound_xaudio_xenon_current_thread_should_exit())
             break;
 #endif
-        g_sound_manager_globals->bink_playing = bink_is_idle_and_drive_empty();
+        g_sound_manager_globals->custom_music_playing = bink_is_idle_and_drive_empty();
         long source_count = sound_xaudio_xenon_source_count();
         for (long source_index = 0; source_index < source_count; source_index++)
             g_xaudio_mix_master.update_source_hardware_output(&g_xaudio_source_manager, &g_xaudio_voice_manager, source_index);
@@ -400,54 +400,52 @@ extern "C" void *sound_xaudio_xenon_load_waves_library(long library_index)
     return module;
 }
 
-// @address 0x30eee8 sound_xaudio_xenon_initialize_parameters
-extern "C" void sound_xaudio_xenon_initialize_parameters(s_parameters *p)
+// @address 0x30eee8 sound_xaudio_effect_radio_params_initialize
+extern "C" void sound_xaudio_effect_radio_params_initialize(s_sound_xaudio_effect_radio_params *p)
 {
     p->bypass = true;
-    p->output_gain = 0.0f;
-    p->normalize_input = false;
-    p->normalize_level = 0.0f;
-    p->shaper_enabled = false;
-    p->shaper[0] = 0.0f;
-    p->shaper[1] = 0.0f;
-    p->shaper[2] = 0.0f;
-    p->shaper[3] = 0.0f;
-    p->shaper[4] = 0.0f;
-    p->low_pass_enabled = false;
-    p->low_pass[0] = 0.0f;
-    p->low_pass[1] = 0.0f;
-    p->band_pass_enabled = false;
-    p->band_pass[0] = 0.0f;
-    p->band_pass[1] = 0.0f;
-    p->band_pass[2] = 0.0f;
+    p->master_gain = 0.0f;
+    p->enable_agc = false;
+    p->agc_target = 0.0f;
+    p->enable_compressor = false;
+    p->threshold = 0.0f;
+    p->ratio = 0.0f;
+    p->knee = 0.0f;
+    p->makeup_gain = 0.0f;
+    p->limit = 0.0f;
+    p->enable_lowpass = false;
+    p->lowpass_frequency = 0.0f;
+    p->lowpass_q = 0.0f;
+    p->enable_bandpass = false;
+    p->bandpass_frequency = 0.0f;
+    p->bandpass_q = 0.0f;
+    p->bandpass_gain = 0.0f;
 }
 
-// @address 0x42c04 ??_7c_xaudio_voice_effect@@6B@
-// @address 0x42bd8 ??_7c_xaudio_reverb_voice_effect@@6B@
+// @address 0x42c04 ??_7c_sound_xaudio_effect_base@@6B@
+// @address 0x42bd8 ??_7c_sound_xaudio_effect_radio@@6B@
 
-inline c_xaudio_voice_effect::c_xaudio_voice_effect()
+inline c_sound_xaudio_effect_base::c_sound_xaudio_effect_base()
 {
     reference_count = 1;
-    sound_xaudio_xenon_initialize_parameters(&params1);
-    sound_xaudio_xenon_initialize_parameters(&params2);
+    sound_xaudio_effect_radio_params_initialize(&params);
+    sound_xaudio_effect_radio_params_initialize(&pending_params);
     parameters_changed = false;
     RtlInitializeCriticalSectionAndSpinCount(&lock, 5);
 }
 
-// @address 0x30efa8 ??0c_xaudio_reverb_voice_effect@@QAA@XZ
-c_xaudio_reverb_voice_effect::c_xaudio_reverb_voice_effect()
+// @address 0x30efa8 ??0c_sound_xaudio_effect_radio@@QAA@XZ
+c_sound_xaudio_effect_radio::c_sound_xaudio_effect_radio()
 {
-    s_voice_biquad *block_a = &filter_a;
-    XMemSet(&block_a->coefficients[5], 0, 3 * sizeof(float));
-    XMemSet(&block_a->coefficients[9], 0, 2 * sizeof(float));
-    s_voice_biquad *block_b = &filter_b;
-    XMemSet(&block_b->coefficients[5], 0, 3 * sizeof(float));
-    XMemSet(&block_b->coefficients[9], 0, 2 * sizeof(float));
-    XMemSet(history_a.samples, 0, sizeof(history_a.samples));
+    XMemSet(m_lowpass.x.data, 0, sizeof(m_lowpass.x.data));
+    XMemSet(m_lowpass.y.data, 0, sizeof(m_lowpass.y.data));
+    XMemSet(m_bandpass.x.data, 0, sizeof(m_bandpass.x.data));
+    XMemSet(m_bandpass.y.data, 0, sizeof(m_bandpass.y.data));
+    XMemSet(m_input_amplitude_window.data, 0, sizeof(m_input_amplitude_window.data));
     float zero = k_real_zero_storage;
-    sum_a = zero;
-    XMemSet(history_b.samples, 0, sizeof(history_b.samples));
-    sum_b = zero;
+    m_input_amplitude_accumulator = zero;
+    XMemSet(m_output_amplitude_window.data, 0, sizeof(m_output_amplitude_window.data));
+    m_output_amplitude_accumulator = zero;
     long i = 0;
     float *entry = table;
     float scale = 0.00390625f;
@@ -464,15 +462,15 @@ extern "C" void sound_xaudio_xenon_noop_callback(void)
 {
 }
 
-// @address 0x310060 ??_Gc_xaudio_voice_effect@@UAAPAXI@Z
-// @address 0x310060 ??_Gc_xaudio_reverb_voice_effect@@UAAPAXI@Z
-// @address 0x5e0170 ?AddRef@c_xaudio_voice_effect@@UAAKXZ
-unsigned long STDMETHODCALLTYPE c_xaudio_voice_effect::AddRef()
+// @address 0x310060 ??_Gc_sound_xaudio_effect_base@@UAAPAXI@Z
+// @address 0x310060 ??_Gc_sound_xaudio_effect_radio@@UAAPAXI@Z
+// @address 0x5e0170 ?AddRef@c_sound_xaudio_effect_base@@UAAKXZ
+unsigned long STDMETHODCALLTYPE c_sound_xaudio_effect_base::AddRef()
 {
     return ++reference_count;
 }
 
-// @address 0x1c3400 ?Initialize@c_xaudio_voice_effect@@UAAJPBUXAUDIOFXINIT@@PAUIXAudioBatchAllocator@@@Z
+// @address 0x1c3400 ?Initialize@c_sound_xaudio_effect_base@@UAAJPBUXAUDIOFXINIT@@PAUIXAudioBatchAllocator@@@Z
 
 static __forceinline s_sound_xaudio_packet_completion_entry *sound_xaudio_xenon_reverse_callback_list(s_sound_xaudio_packet_completion_entry *list)
 {
@@ -503,15 +501,15 @@ static __forceinline s_sound_xaudio_packet_completion_entry *sound_xaudio_xenon_
 // The fade-time cursor walks the five parallel arrays in sound_class_datum.
 // Strides from the time cursor to the sibling gain arrays, in floats.
 static const int k_reverb_target_stride =
-    ((int)offsetof(sound_class_datum, target_gain_db) - (int)offsetof(sound_class_datum, time)) / (int)sizeof(float);
+    ((int)offsetof(sound_class_datum, gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
 static const int k_reverb_gain_stride =
-    ((int)offsetof(sound_class_datum, gain_db) - (int)offsetof(sound_class_datum, time)) / (int)sizeof(float);
-// @address 0x149660 sound_xaudio_xenon_update_reverb_levels
-extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0)
+    ((int)offsetof(sound_class_datum, desired_gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
+// @address 0x149660 sound_classes_update
+extern "C" void sound_classes_update(float seconds_elapsed)
 {
     float tf30;
     tf30 = 0.0f;
-    if (p0 > tf30) {
+    if (seconds_elapsed > tf30) {
         int tr3;
         tr3 = 0;
         short tr30;
@@ -523,19 +521,19 @@ extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0)
         do {
             sound_class_datum *datum;
             datum = &g_sound_class_data[tr30];
-            sound_class_update_ducking_gain((short)tr3);
+            sound_class_update_ui_gain_suppression((short)tr3);
             float *element;
-            element = datum->time;
+            element = datum->seconds;
             int tr10;
             tr10 = 5;
             do {
                 tf0 = element[0];
-                if (tf0 > p0) {
+                if (tf0 > seconds_elapsed) {
                     tr9 = ((int *)element)[k_reverb_target_stride];
-                    element[0] = tf0 - p0;
+                    element[0] = tf0 - seconds_elapsed;
                     l50.bits = tr9;
                     l54.bits = ((int *)element)[k_reverb_gain_stride];
-                    ((real_decibel *)element)[k_reverb_target_stride].value = (l54 - l50).value * (p0 / tf0) + l50.value;
+                    ((real_decibel *)element)[k_reverb_target_stride].value = (l54 - l50).value * (seconds_elapsed / tf0) + l50.value;
                 } else {
                     tr9 = ((int *)element)[k_reverb_gain_stride];
                     element[0] = tf30;
@@ -551,14 +549,14 @@ extern "C" void sound_xaudio_xenon_update_reverb_levels(float p0)
     return;
 }
 
-// @address 0x30fd20 ?copy_parameters@c_xaudio_voice_effect@@UAAXPAXPBX@Z
-void c_xaudio_voice_effect::copy_parameters(void *destination, const void *source)
+// @address 0x30fd20 ?copy_parameters@c_sound_xaudio_effect_base@@UAAXPAXPBX@Z
+void c_sound_xaudio_effect_base::copy_parameters(void *destination, const void *source)
 {
-    XMemCpy(destination, source, sizeof(s_parameters));
+    XMemCpy(destination, source, sizeof(s_sound_xaudio_effect_radio_params));
 }
 
-// @address 0x30fd30 ?Release@c_xaudio_voice_effect@@UAAKXZ
-unsigned long STDMETHODCALLTYPE c_xaudio_voice_effect::Release()
+// @address 0x30fd30 ?Release@c_sound_xaudio_effect_base@@UAAKXZ
+unsigned long STDMETHODCALLTYPE c_sound_xaudio_effect_base::Release()
 {
     if (--reference_count == 0) {
         delete this;
@@ -567,8 +565,8 @@ unsigned long STDMETHODCALLTYPE c_xaudio_voice_effect::Release()
     return reference_count;
 }
 
-// @address 0x30fd88 ?GetInfo@c_xaudio_voice_effect@@UAAJPAUXAUDIOFXINFO@@@Z
-long STDMETHODCALLTYPE c_xaudio_voice_effect::GetInfo(XAUDIOFXINFO *info)
+// @address 0x30fd88 ?GetInfo@c_sound_xaudio_effect_base@@UAAJPAUXAUDIOFXINFO@@@Z
+long STDMETHODCALLTYPE c_sound_xaudio_effect_base::GetInfo(XAUDIOFXINFO *info)
 {
     long result = 0;
     if (info == 0)
@@ -581,8 +579,8 @@ long STDMETHODCALLTYPE c_xaudio_voice_effect::GetInfo(XAUDIOFXINFO *info)
     return result;
 }
 
-// @address 0x30fed0 ?GetContext@c_xaudio_voice_effect@@UAAJPAPAX@Z
-long STDMETHODCALLTYPE c_xaudio_voice_effect::GetContext(void **context)
+// @address 0x30fed0 ?GetContext@c_sound_xaudio_effect_base@@UAAJPAPAX@Z
+long STDMETHODCALLTYPE c_sound_xaudio_effect_base::GetContext(void **context)
 {
     long result;
     if (context != 0)
@@ -596,8 +594,6 @@ long STDMETHODCALLTYPE c_xaudio_voice_effect::GetContext(void **context)
     }
     return result;
 }
-
-// @address 0x30ee68 sound_xaudio_xenon_compute_biquad_coefficients
 
 // @address 0x20b4d0 ?sound_xaudio_xenon_process_events@@YAXXZ
 void sound_xaudio_xenon_process_events(void)
@@ -616,18 +612,17 @@ void sound_xaudio_xenon_process_events(void)
     }
 }
 
-// @address 0x30ee68 sound_xaudio_xenon_compute_biquad_coefficients
-extern "C" void sound_xaudio_xenon_compute_biquad_coefficients(
-    float *coefficients, float a_zero, float a_one, float a_two, float b_zero, float b_one, float b_two)
+// @address 0x30ee68 ?initialize@s_biquad@@QAAXMMMMMM@Z
+void s_biquad::initialize(float a0, float a1, float a2, float b0, float b1, float b2)
 {
-    float scale = 1.0f / a_zero;
-    coefficients[4] = scale * b_zero;
-    *coefficients = scale * a_one;
-    coefficients[1] = scale * a_two;
-    coefficients[2] = scale * b_one;
-    coefficients[3] = scale * b_two;
-    XMemSet(&coefficients[5], 0, 3 * sizeof(float));
-    XMemSet(&coefficients[9], 0, 2 * sizeof(float));
+    float scale = 1.0f / a0;
+    this->ab0 = scale * b0;
+    this->a1 = scale * a1;
+    this->a2 = scale * a2;
+    this->b1 = scale * b1;
+    this->b2 = scale * b2;
+    XMemSet(x.data, 0, sizeof(x.data));
+    XMemSet(y.data, 0, sizeof(y.data));
 }
 
 extern "C" {
@@ -638,8 +633,8 @@ extern "C" {
 s_xaudio_voice_frame_timing_stats g_xaudio_voice_frame_timing_stats;
 }
 
-// @address 0x30fef8 ?Process@c_xaudio_voice_effect@@UAAJPAUIXAudioFrameBuffer@@0@Z
-long STDMETHODCALLTYPE c_xaudio_voice_effect::Process(IXAudioFrameBuffer *input, IXAudioFrameBuffer *output)
+// @address 0x30fef8 ?Process@c_sound_xaudio_effect_base@@UAAJPAUIXAudioFrameBuffer@@0@Z
+long STDMETHODCALLTYPE c_sound_xaudio_effect_base::Process(IXAudioFrameBuffer *input, IXAudioFrameBuffer *output)
 {
     long result;
     __int64 start_time;
@@ -661,14 +656,14 @@ long STDMETHODCALLTYPE c_xaudio_voice_effect::Process(IXAudioFrameBuffer *input,
     if (changed)
     {
         RtlEnterCriticalSection(&lock);
-        params1 = params2;
+        params = pending_params;
         parameters_changed = false;
         RtlLeaveCriticalSection(&lock);
     }
     if (g_xaudio_voice_frame_timing_enabled != 0)
     {
         QueryPerformanceCounter((LARGE_INTEGER *)&start_time);
-        process_samples((float *)data.pSampleBuffer, data.Format.ChannelCount, &params1, changed);
+        do_process((float *)data.pSampleBuffer, data.Format.ChannelCount, &params, changed);
         QueryPerformanceCounter((LARGE_INTEGER *)&end_time);
         elapsed = end_time - start_time;
         __lwsync();
@@ -677,7 +672,7 @@ long STDMETHODCALLTYPE c_xaudio_voice_effect::Process(IXAudioFrameBuffer *input,
         __lwsync();
         return result;
     }
-    process_samples((float *)data.pSampleBuffer, data.Format.ChannelCount, &params1, changed);
+    do_process((float *)data.pSampleBuffer, data.Format.ChannelCount, &params, changed);
     return result;
 }
 
@@ -687,23 +682,23 @@ long STDMETHODCALLTYPE c_xaudio_voice_effect::Process(IXAudioFrameBuffer *input,
 const float k_shaper_curve_unity = 1.0f;
 const float k_shaper_curve_zero = 0.0f;
 
-// @address 0x30f938 ?apply_shaper_curve@c_xaudio_reverb_voice_effect@@QAAXPAM0PAUs_parameters@@@Z
-void c_xaudio_reverb_voice_effect::apply_shaper_curve(float *input, float *output, s_parameters *params)
+// @address 0x30f938 ?waveshaper@c_sound_xaudio_effect_radio@@QAAXPAM0PAUs_sound_xaudio_effect_radio_params@@@Z
+void c_sound_xaudio_effect_radio::waveshaper(float *input, float *output, s_sound_xaudio_effect_radio_params *params)
 {
     float one = k_shaper_curve_unity;
     float zero = k_shaper_curve_zero;
     for (int i = 0; i < 256; i++) {
         float x = (float)fabs(*input);
         float y = x;
-        if (x > params->shaper[0]) {
+        if (x > params->threshold) {
             float x2 = x * x;
-            y = curve_coefficients[0] * (x2 * x2) + curve_coefficients[1] * (x2 * x) + curve_coefficients[2] * x2
-                + curve_coefficients[3] * x;
+            y = m_coefficients.a * (x2 * x2) + m_coefficients.b * (x2 * x) + m_coefficients.c * x2
+                + m_coefficients.d * x;
         }
-        if (params->shaper[4] < y) {
-            y = params->shaper[4];
+        if (params->limit < y) {
+            y = params->limit;
         }
-        float r = (params->shaper[3] + one) * y;
+        float r = (params->makeup_gain + one) * y;
         if (x != zero) {
             r = r / x;
         }
@@ -713,40 +708,40 @@ void c_xaudio_reverb_voice_effect::apply_shaper_curve(float *input, float *outpu
     }
 }
 
-// @address 0x30fb88 ?compute_shaper_curve@c_xaudio_reverb_voice_effect@@QAAXMMM@Z
-void c_xaudio_reverb_voice_effect::compute_shaper_curve(float x, float y, float z)
+// @address 0x30fb88 ?calculate_compressor_coefficients@c_sound_xaudio_effect_radio@@QAAXMMM@Z
+void c_sound_xaudio_effect_radio::calculate_compressor_coefficients(float t, float r, float k)
 {
-    float xz = x * z;
-    float z2 = z * z;
-    float yz = y * z;
-    float xy = x * y;
-    float x2 = x * x;
-    float xz8 = xz * 8.0f;
-    float z2_6 = z2 * 6.0f;
-    float xz2_8 = xz * z * 8.0f;
-    float x2y = 0.0f;
-    float twice_y = y * 2.0f;
-    float x3 = x2 * x;
-    x2y = x2 * y;
-    float denominator = x3 * x - (x3 * 3.0f + xz8)
-        - xz2_8 - x3 * z * 3.0f
-        + ((z * 2.0f + 11.0f) * z + 2.0f) * x * x + z2_6;
+    float tk = t * k;
+    float k2 = k * k;
+    float rk = r * k;
+    float tr = t * r;
+    float t2 = t * t;
+    float tk8 = tk * 8.0f;
+    float k2_6 = k2 * 6.0f;
+    float tk2_8 = tk * k * 8.0f;
+    float t2r = 0.0f;
+    float twice_r = r * 2.0f;
+    float t3 = t2 * t;
+    t2r = t2 * r;
+    float denominator = t3 * t - (t3 * 3.0f + tk8)
+        - tk2_8 - t3 * k * 3.0f
+        + ((k * 2.0f + 11.0f) * k + 2.0f) * t * t + k2_6;
 
-    curve_coefficients[0] = (y * 3.0f + (yz * 3.0f + (x * 4.0f - z * 3.0f - 3.0f)
-        - xy * 4.0f)) / denominator * -0.5f;
-    curve_coefficients[1] = (x2 * 3.0f + (yz * 2.0f + (yz * z * 2.0f - z2 * 2.0f)
-        - z * 2.0f - x2y * 3.0f) + twice_y - 2.0f) / denominator;
-    curve_coefficients[2] = (x * 9.0f + (yz * 8.0f + (xz * 9.0f
-        + ((y * 8.0f - 8.0f) * z * z - xy * z * 9.0f) - z * 8.0f)
-        - xy * 9.0f) - 8.0f + y * 8.0f) / denominator * x * -0.5f;
-    curve_coefficients[3] = ((z * 2.0f + 2.0f) * x * x * y * z
-        + ((twice_y + x2y) * x * x + (x2 * z * 9.0f - xz2_8)
-        - x3 * y * 3.0f) - x3 * y * z * 3.0f
-        - xz8 + z2_6) / denominator;
+    m_coefficients.a = (r * 3.0f + (rk * 3.0f + (t * 4.0f - k * 3.0f - 3.0f)
+        - tr * 4.0f)) / denominator * -0.5f;
+    m_coefficients.b = (t2 * 3.0f + (rk * 2.0f + (rk * k * 2.0f - k2 * 2.0f)
+        - k * 2.0f - t2r * 3.0f) + twice_r - 2.0f) / denominator;
+    m_coefficients.c = (t * 9.0f + (rk * 8.0f + (tk * 9.0f
+        + ((r * 8.0f - 8.0f) * k * k - tr * k * 9.0f) - k * 8.0f)
+        - tr * 9.0f) - 8.0f + r * 8.0f) / denominator * t * -0.5f;
+    m_coefficients.d = ((k * 2.0f + 2.0f) * t * t * r * k
+        + ((twice_r + t2r) * t * t + (t2 * k * 9.0f - tk2_8)
+        - t3 * r * 3.0f) - t3 * r * k * 3.0f
+        - tk8 + k2_6) / denominator;
 }
 
-// @address 0x30fdb8 ?GetParam@c_xaudio_voice_effect@@UAAJEEPATXAUDIOFXPARAM@@@Z
-long STDMETHODCALLTYPE c_xaudio_voice_effect::GetParam(unsigned char parameter_id, unsigned char parameter_type, XAUDIOFXPARAM *parameter)
+// @address 0x30fdb8 ?GetParam@c_sound_xaudio_effect_base@@UAAJEEPATXAUDIOFXPARAM@@@Z
+long STDMETHODCALLTYPE c_sound_xaudio_effect_base::GetParam(unsigned char parameter_id, unsigned char parameter_type, XAUDIOFXPARAM *parameter)
 {
     long result = 0;
     void *buffer;
@@ -754,21 +749,21 @@ long STDMETHODCALLTYPE c_xaudio_voice_effect::GetParam(unsigned char parameter_i
         result = E_INVALIDARG;
     else if (parameter_type != XAUDIOFXPARAMTYPE_DATA)
         result = E_INVALIDARG;
-    else if (parameter->Data.BufferSize != sizeof(s_parameters))
+    else if (parameter->Data.BufferSize != sizeof(s_sound_xaudio_effect_radio_params))
         result = E_INVALIDARG;
     else if ((buffer = parameter->Data.pBuffer) == 0)
         result = E_INVALIDARG;
     else
     {
         RtlEnterCriticalSection(&lock);
-        *(s_parameters *)buffer = params2;
+        *(s_sound_xaudio_effect_radio_params *)buffer = pending_params;
         RtlLeaveCriticalSection(&lock);
     }
     return result;
 }
 
-// @address 0x30fe38 ?SetParam@c_xaudio_voice_effect@@UAAJEEPBTXAUDIOFXPARAM@@@Z
-long STDMETHODCALLTYPE c_xaudio_voice_effect::SetParam(unsigned char parameter_id, unsigned char parameter_type, const XAUDIOFXPARAM *parameter)
+// @address 0x30fe38 ?SetParam@c_sound_xaudio_effect_base@@UAAJEEPBTXAUDIOFXPARAM@@@Z
+long STDMETHODCALLTYPE c_sound_xaudio_effect_base::SetParam(unsigned char parameter_id, unsigned char parameter_type, const XAUDIOFXPARAM *parameter)
 {
     long result = 0;
     const void *buffer;
@@ -776,14 +771,14 @@ long STDMETHODCALLTYPE c_xaudio_voice_effect::SetParam(unsigned char parameter_i
         result = E_INVALIDARG;
     else if (parameter_type != XAUDIOFXPARAMTYPE_DATA)
         result = E_INVALIDARG;
-    else if (parameter->Data.BufferSize != sizeof(s_parameters))
+    else if (parameter->Data.BufferSize != sizeof(s_sound_xaudio_effect_radio_params))
         result = E_INVALIDARG;
     else if ((buffer = parameter->Data.pBuffer) == 0)
         result = E_INVALIDARG;
     else
     {
         RtlEnterCriticalSection(&lock);
-        copy_parameters(&params2, buffer);
+        copy_parameters(&pending_params, buffer);
         parameters_changed = true;
         RtlLeaveCriticalSection(&lock);
     }
@@ -957,8 +952,8 @@ extern "C" void sound_xaudio_xenon_initialize_voice_routing(c_xenon_audio_output
     }
 }
 
-// @address 0x20b368 sound_xaudio_xenon_initialize
-extern "C" bool sound_xaudio_xenon_initialize(const s_sound_preferences *preferences)
+// @address 0x20b368 platform_sound_initialize
+extern "C" bool platform_sound_initialize(const s_sound_preferences *preferences)
 {
     {
         s_system_memory_information memory_before;
@@ -1100,7 +1095,7 @@ extern "C" void sound_xaudio_xenon_initialize_dsp_manager(c_xenon_audio_dsp_mana
         { 0, QuerySizeStateVariableFilterEffect, state_variable_filter_create_surround_effect },
         { 0, QuerySizeStateVariableFilterEffect, state_variable_filter_create_eq1m_effect },
         { 0, QuerySizeStateVariableFilterEffect, state_variable_filter_create_eq1m_effect },
-        { 0, reverb_effect_get_size, reverb_effect_create },
+        { 0, radio_effect_query_size, radio_effect_create },
         { 0, QuerySizeStateVariableFilterEffect, state_variable_filter_create_eq4m_effect }
     };
     XAUDIOFXREGISTER effect_register = { k_xaudio_dsp_effect_count, effect_table };
@@ -1252,25 +1247,25 @@ extern "C" void sound_xaudio_xenon_initialize_dsp_manager(c_xenon_audio_dsp_mana
         voice_init.pEffectChain = &effect_chain;
         voice_init.pVoiceOutput = &voice_output;
         XAudioCreateSubmixVoice(&voice_init, &g_xaudio_dsp_manager.m_environment_voice);
-    s_parameters parameters;
-    sound_xaudio_xenon_initialize_parameters(&parameters);
+    s_sound_xaudio_effect_radio_params parameters;
+    sound_xaudio_effect_radio_params_initialize(&parameters);
     parameters.bypass = false;
-    parameters.output_gain = 0.6f;
-    parameters.normalize_input = true;
-    parameters.normalize_level = k_xaudio_environment_scalar1;
-    parameters.shaper_enabled = true;
-    parameters.shaper[0] = k_xaudio_environment_values2_0;
-    parameters.shaper[1] = 0.54f;
-    parameters.shaper[2] = 0.54f;
-    parameters.shaper[3] = k_xaudio_environment_values2_3;
-    parameters.shaper[4] = k_xaudio_environment_values2_4;
-    parameters.low_pass_enabled = false;
-    parameters.low_pass[0] = 0.3f;
-    parameters.low_pass[1] = 1.4f;
-    parameters.band_pass_enabled = false;
-    parameters.band_pass[0] = 0.15f;
-    parameters.band_pass[1] = 1.75f;
-    parameters.band_pass[2] = 0.36f;
+    parameters.master_gain = 0.6f;
+    parameters.enable_agc = true;
+    parameters.agc_target = k_xaudio_environment_scalar1;
+    parameters.enable_compressor = true;
+    parameters.threshold = k_xaudio_environment_values2_0;
+    parameters.ratio = 0.54f;
+    parameters.knee = 0.54f;
+    parameters.makeup_gain = k_xaudio_environment_values2_3;
+    parameters.limit = k_xaudio_environment_values2_4;
+    parameters.enable_lowpass = false;
+    parameters.lowpass_frequency = 0.3f;
+    parameters.lowpass_q = 1.4f;
+    parameters.enable_bandpass = false;
+    parameters.bandpass_frequency = 0.15f;
+    parameters.bandpass_q = 1.75f;
+    parameters.bandpass_gain = 0.36f;
 
     XAUDIOFXPARAM parameter;
     parameter.Data.pBuffer = &parameters;
@@ -1279,34 +1274,34 @@ extern "C" void sound_xaudio_xenon_initialize_dsp_manager(c_xenon_audio_dsp_mana
     }
 }
 
-// @address 0x30f0e0 ?process_samples@c_xaudio_reverb_voice_effect@@UAAXPAMJPAUs_parameters@@_N@Z
-void c_xaudio_reverb_voice_effect::process_samples(float *samples, long channel_count, s_parameters *params, bool reset)
+// @address 0x30f0e0 ?do_process@c_sound_xaudio_effect_radio@@UAAXPAMJPAUs_sound_xaudio_effect_radio_params@@_N@Z
+void c_sound_xaudio_effect_radio::do_process(float *samples, long channel_count, s_sound_xaudio_effect_radio_params *params, bool parameters_changed)
 {
     float average[256];
     float shaped[256];
     float curve_input[256];
 
-    if (reset)
+    if (parameters_changed)
     {
-        XMemSet(history_a.samples, 0, sizeof(history_a.samples));
-        sum_a = 0.0f;
-        compute_shaper_curve(params->shaper[0], params->shaper[1], params->shaper[2]);
+        XMemSet(m_input_amplitude_window.data, 0, sizeof(m_input_amplitude_window.data));
+        m_input_amplitude_accumulator = 0.0f;
+        calculate_compressor_coefficients(params->threshold, params->ratio, params->knee);
 
-        float angle = params->low_pass[0] * 3.14159f;
-        float resonance = params->low_pass[1];
+        float angle = params->lowpass_frequency * 3.14159f;
+        float resonance = params->lowpass_q;
         float sine = (float)sin(angle);
         float cosine = (float)cos(angle);
         float alpha = sine / (resonance * 2.0f);
-        sound_xaudio_xenon_compute_biquad_coefficients(
-            filter_a.coefficients, 1.0f + alpha, -2.0f * cosine, 1.0f - alpha, (1.0f - cosine) / 2.0f, 1.0f - cosine, (1.0f - cosine) / 2.0f);
+        m_lowpass.initialize(
+            1.0f + alpha, -2.0f * cosine, 1.0f - alpha, (1.0f - cosine) / 2.0f, 1.0f - cosine, (1.0f - cosine) / 2.0f);
 
-        angle = params->band_pass[0] * 3.14159f;
-        resonance = params->band_pass[1];
+        angle = params->bandpass_frequency * 3.14159f;
+        resonance = params->bandpass_q;
         sine = (float)sin(angle);
         cosine = (float)cos(angle);
         alpha = sine / (resonance * 2.0f);
-        sound_xaudio_xenon_compute_biquad_coefficients(
-            filter_b.coefficients, 1.0f + alpha, -2.0f * cosine, 1.0f - alpha, sine / 2.0f, 0.0f, -sine / 2.0f);
+        m_bandpass.initialize(
+            1.0f + alpha, -2.0f * cosine, 1.0f - alpha, sine / 2.0f, 0.0f, -sine / 2.0f);
     }
 
     memset(average, 0, sizeof(average));
@@ -1315,39 +1310,39 @@ void c_xaudio_reverb_voice_effect::process_samples(float *samples, long channel_
         for (long j = 0; j < 8; j++)
         {
             float sample = fabsf(samples[i * 8 + j]);
-            sum_a += sample;
-            sum_a -= history_a.oldest();
-            history_a.push(sample);
-            average[i * 8 + j] = sum_a * 0.00390625f;
+            m_input_amplitude_accumulator += sample;
+            m_input_amplitude_accumulator -= m_input_amplitude_window.oldest();
+            m_input_amplitude_window.push(sample);
+            average[i * 8 + j] = m_input_amplitude_accumulator * 0.00390625f;
         }
     }
 
     if (!params->bypass)
     {
-        if (params->shaper_enabled)
+        if (params->enable_compressor)
         {
             memset(curve_input, 0, sizeof(curve_input));
             for (long i = 0; i < 256; i++)
             {
-                if (params->normalize_input)
-                    curve_input[i] = params->normalize_level / (average[i] + 0.0001f) * samples[i];
+                if (params->enable_agc)
+                    curve_input[i] = params->agc_target / (average[i] + 0.0001f) * samples[i];
                 else
                     curve_input[i] = samples[i];
             }
 
             memset(shaped, 0, sizeof(shaped));
-            apply_shaper_curve(curve_input, shaped, params);
+            waveshaper(curve_input, shaped, params);
 
             for (long i = 0; i < 256; i += 4)
             {
                 for (long j = 0; j < 4; j++)
                 {
                     samples[i + j] = shaped[i + j] * samples[i + j];
-                    sum_b += fabsf(samples[i + j]);
-                    sum_b -= history_b.oldest();
-                    history_b.push(fabsf(samples[i + j]));
+                    m_output_amplitude_accumulator += fabsf(samples[i + j]);
+                    m_output_amplitude_accumulator -= m_output_amplitude_window.oldest();
+                    m_output_amplitude_window.push(fabsf(samples[i + j]));
 
-                    float level = sum_b * 0.00390625f;
+                    float level = m_output_amplitude_accumulator * 0.00390625f;
                     float gain = 0.0f;
                     if (level != 0.0f)
                         gain = (average[i + j] - level) / level;
@@ -1359,7 +1354,7 @@ void c_xaudio_reverb_voice_effect::process_samples(float *samples, long channel_
         for (long i = 0; i < 32; i++)
         {
             for (long j = 0; j < 8; j++)
-                samples[i * 8 + j] = (params->output_gain + 1.0f) * samples[i * 8 + j];
+                samples[i * 8 + j] = (params->master_gain + 1.0f) * samples[i * 8 + j];
         }
     }
 }

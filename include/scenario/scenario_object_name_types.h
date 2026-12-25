@@ -1,13 +1,13 @@
 #ifndef SCENARIO_SCENARIO_OBJECT_NAME_TYPES_H
 #define SCENARIO_SCENARIO_OBJECT_NAME_TYPES_H
 
-struct s_scenario_object_name
+struct scenario_object_name
 {
     char name[32];
-    short object_type;
-    short placement_index;
+    short runtime_object_type;
+    short runtime_scenario_datum_index;
 };
 
-typedef char s_scenario_object_name_size_assert[(sizeof(s_scenario_object_name) == 0x24) ? 1 : -1];
+typedef char s_scenario_object_name_size_assert[(sizeof(scenario_object_name) == 0x24) ? 1 : -1];
 
 #endif // SCENARIO_SCENARIO_OBJECT_NAME_TYPES_H

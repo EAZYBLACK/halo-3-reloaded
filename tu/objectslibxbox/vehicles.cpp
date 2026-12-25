@@ -125,7 +125,7 @@ struct s_s_vehicle_animation_context
 {
     vehicle_datum *object;
     const cache_file_tag_instance *tag_instances;
-    const s_object_definition *definition;
+    const _object_definition *definition;
 };
 
 
@@ -136,21 +136,21 @@ static __forceinline vehicle_datum *vehicles_get(long object_index)
 }
 
 // Returns whether the vehicle is tilted beyond the flip threshold.
-bool vehicle_is_flipped(long object_index)
+bool vehicle_is_flipped(long vehicle_index)
 {
-    float threshold = (float)cos((double)(1.5707964f - ((s_player_control_constants *)global_game_globals->player_control.address)->vehicle_flip_angle));
+    float threshold = (float)cos((double)(1.5707964f - ((s_game_globals_player_control *)global_game_globals->player_control.address)->minimum_vehicle_flipping_angle));
     real_vector3d up;
-    ::object_get_orientation(object_index, 0, &up);
+    ::object_get_orientation(vehicle_index, 0, &up);
     return up.k < threshold;
 }
 
-e_vehicle_type vehicle_get_type(long object_index)
+e_vehicle_type vehicle_get_type(long vehicle_index)
 {
-    vehicle_datum *object = vehicles_get(object_index);
+    vehicle_datum *object = vehicles_get(vehicle_index);
     vehicle_definition *definition = (vehicle_definition *)tag_get(0, object->object.definition_index);
     int result = _vehicle_type_none;
     for (int i = 0; i < k_vehicle_type_count; i++) {
-        if (definition->types[i].count != 0) {
+        if (definition->physics_types[i].count != 0) {
             result = i;
             break;
         }
@@ -158,17 +158,17 @@ e_vehicle_type vehicle_get_type(long object_index)
     return (e_vehicle_type)result;
 }
 
-bool vehicle_is_running_trick(long object_index)
+bool vehicle_is_running_trick(long vehicle_index)
 {
-    if (vehicle_get_type(object_index) != _vehicle_type_alien_fighter)
+    if (vehicle_get_type(vehicle_index) != _vehicle_type_alien_fighter)
         return false;
-    return vehicles_get(object_index)->vehicle.get_alien_fighter()->is_running_trick(object_index);
+    return vehicles_get(vehicle_index)->vehicle.get_alien_fighter()->is_running_trick(vehicle_index);
 }
 
 
-bool vehicle_physics_disabled(long object_index)
+bool vehicle_physics_disabled(long vehicle_index)
 {
-    e_vehicle_type type = vehicle_get_type(object_index);
+    e_vehicle_type type = vehicle_get_type(vehicle_index);
     switch (type)
     {
     case 2:
@@ -178,7 +178,7 @@ bool vehicle_physics_disabled(long object_index)
     case 6:
     case 7:
     case 9:
-        return (vehicles_get(object_index)->object.damage_flags >> 2) & 1;
+        return (vehicles_get(vehicle_index)->object.damage_flags >> 2) & 1;
     case 0:
     case 1:
     case 8:
@@ -222,18 +222,18 @@ void vehicle_impulse_process_animation(
     vehicle_datum *object = vehicles_get(object_index);
     char *attachments = (char *)object + object->object.animation.offset;
     c_animation_manager *manager = (c_animation_manager *)attachments;
-    s_object_definition *definition = (s_object_definition *)tag_get(0, object->object.definition_index);
+    _object_definition *definition = (_object_definition *)tag_get(0, object->object.definition_index);
     s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
     const render_model_definition *effect = (const render_model_definition *)tag_get(0, model->render_model_index);
 
     if (refresh)
-        record->m_animation = manager->find_parallel_impulse_animation_id(226, 226, 124);
-    if (record->m_animation.valid() && manager->setup_animation_channel_by_index(channel, record->m_animation, 0))
-        vehicle_impulse_channel_node_preprocess_callback(object_index, effect, channel, record->m_smoothed_control, 0.0f, 1.0f, user);
+        record->m_turn_animation_id = manager->find_parallel_impulse_animation_id(226, 226, 124);
+    if (record->m_turn_animation_id.valid() && manager->setup_animation_channel_by_index(channel, record->m_turn_animation_id, 0))
+        vehicle_impulse_channel_node_preprocess_callback(object_index, effect, channel, record->m_turn_animation_position, 0.0f, 1.0f, user);
 }
 
 
-void vehicle_handle_deleted_object(unsigned int vehicle_object_index,int deleted_object_index)
+void vehicle_handle_deleted_object(long vehicle_object_index, long deleted_object_index)
 
 {
   int vehicle_kind;
@@ -242,39 +242,39 @@ void vehicle_handle_deleted_object(unsigned int vehicle_object_index,int deleted
   vehicle_object = vehicles_get(vehicle_object_index);
   vehicle_kind = vehicle_get_type((long)vehicle_object_index);
   if (((vehicle_kind == 5) && ((bool)(vehicle_object->vehicle.flags >> 7 & 1))) &&
-     (vehicle_object->vehicle.type_component.get_type_turret()->m_auto_control.target_object_index == deleted_object_index)) {
-    vehicle_object->vehicle.type_component.get_type_turret()->m_auto_control.target_object_index = 0xffffffff;
+     (vehicle_object->vehicle.type_component.get_type_turret()->m_auto_turret.m_target_index == deleted_object_index)) {
+    vehicle_object->vehicle.type_component.get_type_turret()->m_auto_turret.m_target_index = 0xffffffff;
   }
   return;
 }
 
 // Walks the chain of vehicle parents.
-long vehicle_get_ultimate_parent(long object_index)
+long vehicle_get_ultimate_parent(long vehicle_index)
 {
     long parent_index = NONE;
-    while (object_index != NONE)
+    while (vehicle_index != NONE)
     {
-        struct vehicle_datum *object = vehicles_get(object_index);
+        struct vehicle_datum *object = vehicles_get(vehicle_index);
         if (object->object.object_identifier.get_type() != _object_type_vehicle)
             break;
-        parent_index = object_index;
-        object_index = object->object.parent_object_index;
+        parent_index = vehicle_index;
+        vehicle_index = object->object.parent_object_index;
     }
     return parent_index;
 }
 
 
-short vehicle_get_driver_seat(long object_index, long *driver_object_index)
+short vehicle_get_driver_seat(long vehicle_index, long *vehicle_index_ref)
 {
     short driver_seat_index = -1;
     long driver_index = -1;
     short seat_count = 0;
-    object_index = vehicle_get_ultimate_parent(object_index);
+    vehicle_index = vehicle_get_ultimate_parent(vehicle_index);
     unit_seat_source sources[64];
-    unit_get_all_seats_internal(object_index, sources, &seat_count, 64, false);
+    unit_get_all_seats_internal(vehicle_index, sources, &seat_count, 64, false);
     for (short seat_index = 0; seat_index < seat_count; ++seat_index)
     {
-        const unit_seat *seat = sources[seat_index].definition;
+        const unit_seat *seat = sources[seat_index].seat;
         if (seat->test_flag(_unit_seat_driver_bit))
         {
             driver_seat_index = seat_index;
@@ -282,8 +282,8 @@ short vehicle_get_driver_seat(long object_index, long *driver_object_index)
             break;
         }
     }
-    if (driver_object_index)
-        *driver_object_index = driver_index;
+    if (vehicle_index_ref)
+        *vehicle_index_ref = driver_index;
     return driver_seat_index;
 }
 
@@ -297,33 +297,33 @@ static __forceinline const c_model_animation *vehicles_channel_get_animation(con
 static __forceinline bool vehicles_channel_aiming_screen_attached(const c_animation_channel *channel)
 {
     const c_model_animation *animation = vehicles_channel_get_animation(channel);
-    return animation->blend_screen != -1;
+    return animation->blend_screen_index != -1;
 }
 // @address 0x369c90 vehicle_impulse_channel_node_preprocess_callback
 extern "C" void vehicle_impulse_channel_node_preprocess_callback(
-    long object_index, const render_model_definition *model, c_animation_channel *channel,
-    float ratio, float pitch, float weight, void *user_data)
+    long vehicle_index, const render_model_definition *render_model, c_animation_channel *animation_channel,
+    float scalar_x, float scalar_y, float blend_weight, void *user_data)
 {
     s_vehicle_animation_context *data = (s_vehicle_animation_context *)user_data;
-    if (vehicles_channel_aiming_screen_attached(channel))
-        (channel)->apply_weighted_blend_screen_node_orientations(
-            ratio, pitch, weight, data->mask, data->count,
-            data->orientations, 0, object_index);
+    if (vehicles_channel_aiming_screen_attached(animation_channel))
+        (animation_channel)->apply_weighted_blend_screen_node_orientations(
+            scalar_x, scalar_y, blend_weight, data->mask, data->count,
+            data->orientations, 0, vehicle_index);
     else
-        (channel)->apply_weighted_node_orientations_at_playback_ratio(
-            (const render_model_definition *)model, ratio, weight, data->mask,
-            data->count, data->orientations, 0, object_index);
+        (animation_channel)->apply_weighted_node_orientations_at_playback_ratio(
+            (const render_model_definition *)render_model, scalar_x, blend_weight, data->mask,
+            data->count, data->orientations, 0, vehicle_index);
 }
 
 // @address 0x36a138 vehicle_preprocess_node_orientations
 extern "C" void vehicle_preprocess_node_orientations(
-    long context, const c_static_flags<255> *node_mask, long node_count, real_orientation *orientations)
+    long vehicle_index, const c_static_flags<255> *node_mask, long node_orientation_count, real_orientation *node_orientations)
 {
     s_vehicle_animation_context data;
-    data.orientations = orientations;
+    data.orientations = node_orientations;
     data.mask = node_mask;
-    data.count = node_count;
-    vehicle_process_animation_channels(context, (vehicles_animation_callback)vehicle_impulse_channel_node_preprocess_callback, &data);
+    data.count = node_orientation_count;
+    vehicle_process_animation_channels(vehicle_index, (vehicles_animation_callback)vehicle_impulse_channel_node_preprocess_callback, &data);
 }
 
 static __forceinline float vehicles_distance_squared(const real_point3d *a, const real_point3d *b)
@@ -335,7 +335,7 @@ static __forceinline float vehicles_distance_squared(const real_point3d *a, cons
 }
 
 // @address 0x36a540 ?vehicle_about_to_detonate_near_any_player@@YA_NPAJ@Z
-bool vehicle_about_to_detonate_near_any_player(long * vehicle_index)
+bool vehicle_about_to_detonate_near_any_player(long * dangerous_object_index)
 {
     long player_count = 0;
     real_point3d player_positions[16];
@@ -364,7 +364,7 @@ bool vehicle_about_to_detonate_near_any_player(long * vehicle_index)
                     s_damage_object_section_state *sections = (s_damage_object_section_state *)((char *)vehicle + vehicle->damage_sections.offset);
                     for (long j = 0; j < section_count; j++) {
                         if ((sections[j].delayed_response & 0xfff) > 0) {
-                            *vehicle_index = vehicles.get_index();
+                            *dangerous_object_index = vehicles.get_index();
                             return true;
                         }
                     }
@@ -374,46 +374,46 @@ bool vehicle_about_to_detonate_near_any_player(long * vehicle_index)
     }
     return false;
 }
-// @address 0x37d088 ?init_auto_turret@c_vehicle_type_turret@@QAA_NJJMMMJ@Z
-bool c_vehicle_type_turret::init_auto_turret(long object_index, long trigger, float minimum_range, float maximum_range, float angle, long owner_index)
+// @address 0x37d088 ?init@c_vehicle_auto_turret@@QAA_NJJMMMJ@Z
+bool c_vehicle_auto_turret::init(long vehicle_index, long trigger_volume, float min_range, float alt_range, float alt_time, long creator_object_index)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(object_index);
+    vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(vehicle_index);
     const float zero = 0.0f;
-    this->m_auto_control.active = false;
-    this->m_auto_control.damage_owner = *damage_owner_unknown();
-    this->m_min_range = zero;
-    this->m_max_range = zero;
-    this->m_auto_control.target_object_index = -1;
-    this->m_lost_seconds = zero;
-    this->m_auto_control.target_time = -1;
-    this->m_auto_control.minimum_range_start_time = -1;
-    this->m_auto_control.target_lost_time = -1;
-    this->m_volume_index = trigger;
-    if (trigger != -1) {
-        this->m_min_range = minimum_range <= zero ? zero : minimum_range;
-        this->m_max_range = maximum_range;
-        this->m_lost_seconds = angle;
+    m_damage_owner_valid = false;
+    m_damage_owner = *damage_owner_unknown();
+    m_min_range = zero;
+    m_alt_range = zero;
+    m_target_index = -1;
+    m_alt_time = zero;
+    m_target_time = -1;
+    m_range_time = -1;
+    m_lost_time = -1;
+    m_volume_index = trigger_volume;
+    if (trigger_volume != -1) {
+        m_min_range = min_range <= zero ? zero : min_range;
+        m_alt_range = alt_range;
+        m_alt_time = alt_time;
     }
-    if (owner_index != -1) {
-        damage_compute_damage_owner_from_object_index(owner_index, &this->m_auto_control.damage_owner);
-        this->m_auto_control.active = true;
+    if (creator_object_index != -1) {
+        damage_compute_damage_owner_from_object_index(creator_object_index, &m_damage_owner);
+        m_damage_owner_valid = true;
     }
-    vehicle->vehicle.forward = vehicle->object.forward;
+    vehicle->vehicle.auto_aiming_vector = vehicle->object.forward;
     return true;
 }
 // @address 0x36a178 ?vehicle_set_auto_turret@@YAXJJMMMJ@Z
-void vehicle_set_auto_turret(long object_index, long trigger, float minimum_range, float maximum_range, float angle, long owner_index)
+void vehicle_set_auto_turret(long vehicle_index, long trigger_volume, float min_range, float alt_range, float alt_time, long creator_object_index)
 {
-    if (object_index != NONE) {
+    if (vehicle_index != NONE) {
         bool result = false;
-        vehicle_datum *object = vehicles_get(object_index);
-        c_vehicle_type_turret *storage = (c_vehicle_type_turret *)vehicle_get_auto_control(&object->vehicle.type_component, object_index);
-        if (storage != 0)
-            result = storage->init_auto_turret(object_index, trigger, minimum_range, maximum_range, angle, owner_index);
+        vehicle_datum *object = vehicles_get(vehicle_index);
+        c_vehicle_auto_turret *auto_turret = object->vehicle.type_component.get_auto_turret(vehicle_index);
+        if (auto_turret != 0)
+            result = auto_turret->init(vehicle_index, trigger_volume, min_range, alt_range, alt_time, creator_object_index);
         if (result) {
             object->vehicle.flags |= 0x80;
-            unit_set_actively_controlled(object_index, true);
-            object_wake(object_index);
+            unit_set_actively_controlled(vehicle_index, true);
+            object_wake(vehicle_index);
         }
     }
 }
@@ -423,13 +423,13 @@ static __forceinline c_havok_component *vehicles_hover_havok_component_get(long 
     return ((c_havok_component *)((s_data_array *)g_havok_component_data)->data) + (havok_component_index & 0xffff);
 }
 // @address 0x36a210 ?vehicle_hover@@YAXJ_N@Z
-void vehicle_hover(long vehicle_index, bool hover)
+void vehicle_hover(long vehicle_index, bool hover_flag)
 {
     if (vehicle_index != NONE) {
         vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(vehicle_index);
-        bool was_hovering = vehicle->vehicle.m_flags.test(_vehicle_hover_bit);
-        vehicle->vehicle.m_flags.set(_vehicle_hover_bit, hover);
-        if (was_hovering != hover) {
+        bool was_hovering = vehicle->vehicle.m_flags.test(_vehicle_hovering_bit);
+        vehicle->vehicle.m_flags.set(_vehicle_hovering_bit, hover_flag);
+        if (was_hovering != hover_flag) {
             if (vehicle->object.havok_component_index != NONE) {
                 c_havok_component *havok_component = vehicles_hover_havok_component_get(vehicle->object.havok_component_index);
                 bool connected = havok_component->is_connected_to_world();
@@ -446,9 +446,9 @@ void vehicle_hover(long vehicle_index, bool hover)
 
 
 // @address 0xeb680 ?vehicle_new@@YA_NJPAUobject_placement_data@@PA_N@Z
-bool vehicle_new(long object_index, object_placement_data *placement, bool *out_of_memory)
+bool vehicle_new(long vehicle_index, object_placement_data *placement, bool *out_of_memory)
 {
-    vehicle_datum *vehicle = vehicles_get(object_index);
+    vehicle_datum *vehicle = vehicles_get(vehicle_index);
     vehicle_definition *definition = (vehicle_definition *)tag_get(0, vehicle->object.definition_index);
     s_model_definition *referenced = (s_model_definition *)tag_get(0, definition->model.index);
     bool result = referenced->physics_model_index != -1;
@@ -456,15 +456,15 @@ bool vehicle_new(long object_index, object_placement_data *placement, bool *out_
     {
         vehicle->vehicle.squad_index = -1;
         vehicle->vehicle.next_vehicle_index = -1;
-        vehicle->vehicle.friction_update_time = -1;
+        vehicle->vehicle.last_physics_cache_update_time = -1;
         vehicle->vehicle.starting_location_name = 0;
-        vehicle->vehicle.locked_seats[0] = 0;
-        vehicle->vehicle.locked_seats[1] = 0;
-        memset(&vehicle->vehicle.reservations, -1, sizeof(vehicle->vehicle.reservations));
-        vehicle_reset(object_index);
+        vehicle->vehicle.disallowed_seats[0] = 0;
+        vehicle->vehicle.disallowed_seats[1] = 0;
+        memset(&vehicle->vehicle.reserved_seats, -1, sizeof(vehicle->vehicle.reserved_seats));
+        vehicle_reset(vehicle_index);
         c_motor_program_state *state = (c_motor_program_state *)((char *)vehicle + vehicle->unit.motor_offset);
-        state->set_program(object_index, _motor_program_vehicle);
-        result = result && ::object_header_block_allocate(object_index, 0x780, (short)(definition->havok_vehicle_physics.friction_points.count * 44), 4) != 0;
+        state->set_program(vehicle_index, _motor_program_vehicle);
+        result = result && ::object_header_block_allocate(vehicle_index, 0x780, (short)(definition->havok_vehicle_physics.friction_points.count * 44), 4) != 0;
     }
     return result;
 }
@@ -495,41 +495,41 @@ static __forceinline void vehicles_reset_clear_longs(long *values, unsigned long
         values[i] = 0;
 }
 // @address 0x369b00 ?vehicle_reset@@YAXJ@Z
-void vehicle_reset(long object_index)
+void vehicle_reset(long vehicle_index)
 {
-    vehicle_datum *vehicle = vehicles_get(object_index);
+    vehicle_datum *vehicle = vehicles_get(vehicle_index);
     vehicle->vehicle.m_flags.clear();
-    vehicle->vehicle.upside_down_ticks = 0;
+    vehicle->vehicle.upside_down_on_ground_ticks = 0;
     vehicle->vehicle.airborne_ticks = 0;
-    vehicle->vehicle.flip_direction = 0;
-    vehicle->vehicle.flip_time = 0;
-    vehicle->vehicle.braking_ticks = 0;
-    vehicle->unit.vehicle_steering = 0.0f;
-    vehicle->unit.vehicle_throttle = 0.0f;
-    vehicle->vehicle.grounded = 0;
-    vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_weights), sizeof(vehicle->vehicle.suspension_weights) / sizeof(long));
-    vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_samples), sizeof(vehicle->vehicle.suspension_samples) / sizeof(long));
-    vehicle->vehicle.counter = 0;
+    vehicle->vehicle.upending_type = 0;
+    vehicle->vehicle.upending_ticks = 0;
+    vehicle->vehicle.on_ground_ticks = 0;
+    vehicle->unit.boost_time = 0.0f;
+    vehicle->unit.boost_dead_time = 0.0f;
+    vehicle->vehicle.slipping_wheels_bit_vector = 0;
+    vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension), sizeof(vehicle->vehicle.suspension) / sizeof(long));
+    vehicles_reset_clear_longs(reinterpret_cast<long *>(vehicle->vehicle.suspension_last_measurement), sizeof(vehicle->vehicle.suspension_last_measurement) / sizeof(long));
+    vehicle->vehicle.bipeds_killed = 0;
     vehicle->vehicle.m_flags.set((e_vehicle_flags)_vehicle_scenario_placed_bit, true);
-    object_get_center_of_mass(object_index, &vehicle->vehicle.pathfinding_point);
-    vehicle->vehicle.pathfinding_time = NONE;
+    object_get_center_of_mass(vehicle_index, &vehicle->vehicle.pathfinding_point);
+    vehicle->vehicle.last_pathfinding_attempt_time = NONE;
     vehicle->vehicle.pathfinding_structure_index = NONE;
     vehicle->vehicle.pathfinding_surface_index = NONE;
     vehicle->vehicle.pathfinding_object_index = NONE;
     vehicle->vehicle.pathfinding_sector.clear();
     vehicle->vehicle.pathfinding_bsp_reference = NONE;
-    vehicle->vehicle.animation_graph_index = NONE;
+    vehicle->vehicle.last_known_animation_graph_index = NONE;
     vehicle->vehicle.impulse_ids[0].clear();
     vehicle->vehicle.impulse_ids[1].clear();
     vehicle->vehicle.impulse_ids[2].clear();
     vehicle->vehicle.impulse_ids[3].clear();
-    for (long i = 0; i < NUMBEROF(vehicle->vehicle.screen_ids); ++i)
-        vehicle->vehicle.screen_ids[i].clear();
-    vehicle->vehicle.type_component.reset(object_index);
-    vehicle->vehicle.forward = *global_forward3d;
-    vehicle->vehicle.velocity = 0.0f;
-    vehicle->vehicle.angular_velocity = 0.0f;
-    real_point3d *position = &vehicle->vehicle.last_position;
+    for (long i = 0; i < NUMBEROF(vehicle->vehicle.acceleration_animation_id); ++i)
+        vehicle->vehicle.acceleration_animation_id[i].clear();
+    vehicle->vehicle.type_component.reset(vehicle_index);
+    vehicle->vehicle.auto_aiming_vector = *global_forward3d;
+    vehicle->vehicle.driver_force_scale = 0.0f;
+    vehicle->vehicle.driver_force_position = 0.0f;
+    real_point3d *position = &vehicle->vehicle.last_soft_ceiling_update_position;
     position->x = 65536.0f;
     position->y = 65536.0f;
     position->z = 65536.0f;
@@ -540,24 +540,24 @@ extern "C" {
 }
 
 // @address 0xe1f58 ?vehicle_find_pathfinding_location@@YAXJPAFPAJPAVc_sector_ref@@PATreal_point3d@@1PAK@Z
-void vehicle_find_pathfinding_location(long vehicle_index, short *bsp_index, long *surface_index, c_sector_ref *sector_ref,
-    real_point3d *position, long *object_index, unsigned long *bsp_reference)
+void vehicle_find_pathfinding_location(long vehicle_index, short *structure_index_ref, long *surface_index_ref, c_sector_ref *sector_ref,
+    real_point3d *pathfinding_point_ref, long *pathfinding_object_index_ref, unsigned long *pathfinding_bsp_reference_ref)
 {
     bool found = false;
     vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(vehicle_index);
     if (((1 << vehicle_get_type(vehicle_index)) & 148) == 0)
     {
         long time = game_time_globals->time;
-        if (time > vehicle->vehicle.pathfinding_time)
+        if (time > vehicle->vehicle.last_pathfinding_attempt_time)
         {
             collision_result collision;
-            vehicle->vehicle.pathfinding_time = time;
+            vehicle->vehicle.last_pathfinding_attempt_time = time;
             real_point3d point;
             object_get_origin(vehicle_index, &point);
             point_from_line3d(&point, global_up3d, 0.4f, &point);
             real_vector3d vector;
             scale_vector3d(global_down3d, 2.0f, &vector);
-            if (collision_test_vector(k_biped_ground_collision_flags, false, &point, &vector, -1, -1, -1, &collision))
+            if (collision_test_vector(_collision_test_pathfinding_flags, false, &point, &vector, -1, -1, -1, &collision))
             {
                 vehicle->vehicle.pathfinding_point = collision.point;
                 vehicle->vehicle.pathfinding_structure_index = (short)collision.structure_bsp_index;
@@ -566,7 +566,7 @@ void vehicle_find_pathfinding_location(long vehicle_index, short *bsp_index, lon
                 vehicle->vehicle.pathfinding_bsp_reference = collision.bsp_reference;
                 if (collision.surface_index != -1)
                     vehicle->vehicle.pathfinding_sector = collision_surface_get_sector((short)collision.structure_bsp_index, collision.surface_index,
-                        collision.instance_index, collision.object_index, collision.bsp_reference, &collision.point);
+                        collision.instanced_geometry_instance_index, collision.object_index, collision.bsp_reference, &collision.point);
                 else
                     vehicle->vehicle.pathfinding_sector.clear();
                 found = true;
@@ -579,34 +579,34 @@ void vehicle_find_pathfinding_location(long vehicle_index, short *bsp_index, lon
     }
     if (found)
     {
-        if (position)
-            *position = vehicle->vehicle.pathfinding_point;
-        if (surface_index)
-            *surface_index = vehicle->vehicle.pathfinding_surface_index;
-        if (object_index)
-            *object_index = vehicle->vehicle.pathfinding_object_index;
-        if (bsp_reference)
-            *bsp_reference = vehicle->vehicle.pathfinding_bsp_reference;
+        if (pathfinding_point_ref)
+            *pathfinding_point_ref = vehicle->vehicle.pathfinding_point;
+        if (surface_index_ref)
+            *surface_index_ref = vehicle->vehicle.pathfinding_surface_index;
+        if (pathfinding_object_index_ref)
+            *pathfinding_object_index_ref = vehicle->vehicle.pathfinding_object_index;
+        if (pathfinding_bsp_reference_ref)
+            *pathfinding_bsp_reference_ref = vehicle->vehicle.pathfinding_bsp_reference;
         if (sector_ref)
             *sector_ref = vehicle->vehicle.pathfinding_sector;
     }
     else
     {
-        if (position)
-            object_get_origin(vehicle_index, position);
-        if (surface_index)
-            *surface_index = -1;
-        if (object_index)
-            *object_index = -1;
-        if (bsp_reference)
-            *bsp_reference = -1;
+        if (pathfinding_point_ref)
+            object_get_origin(vehicle_index, pathfinding_point_ref);
+        if (surface_index_ref)
+            *surface_index_ref = -1;
+        if (pathfinding_object_index_ref)
+            *pathfinding_object_index_ref = -1;
+        if (pathfinding_bsp_reference_ref)
+            *pathfinding_bsp_reference_ref = -1;
         if (sector_ref)
             sector_ref->clear();
     }
 }
 
 // @address 0x36a2e8 ?vehicle_moving_near_any_player@@YA_NPAJ@Z
-bool vehicle_moving_near_any_player(long *vehicle_index)
+bool vehicle_moving_near_any_player(long *dangerous_object_index)
 {
     long player_count = 0;
     real_point3d player_positions[16];
@@ -646,7 +646,7 @@ bool vehicle_moving_near_any_player(long *vehicle_index)
                         if (unit->object.parent_object_index != vehicles.get_index() &&
                             vehicles_distance_squared(&player_positions[i], &vehicle->object.bounding_center) < max_distance_squared &&
                             velocity_i * velocity_i + (velocity_j * velocity_j + velocity_k * velocity_k) >= min_speed_squared) {
-                            *vehicle_index = vehicles.get_index();
+                            *dangerous_object_index = vehicles.get_index();
                             return true;
                         }
                     }
@@ -683,7 +683,7 @@ static __forceinline bool vehicles_setup_suspension(c_animation_manager *manager
         long graph_index = vehicles_animation_graph_index(manager);
         settings.m_playback_flags.set_unsafe(64);
         settings.m_graph_index = graph_index;
-        settings.m_animation_id = iterator->animation;
+        settings.m_primary_animation_id = iterator->animation_id;
         result = vehicles_setup_suspension_settings(channel, &settings, graph_index);
     }
     return result;
@@ -697,7 +697,7 @@ static __forceinline bool vehicles_setup_acceleration(
         new (storage) c_animation_channel_settings;
         c_animation_channel_settings &settings = *(c_animation_channel_settings *)storage;
         long graph_index = vehicles_animation_graph_index(manager);
-        settings.m_animation_id = id;
+        settings.m_primary_animation_id = id;
         settings.m_playback_flags.set_unsafe(0x8040);
         settings.m_graph_index = graph_index;
         result = manager->internal_setup_animation_channel(channel, &settings);
@@ -715,7 +715,7 @@ static __forceinline s_s_vehicle_animation_context vehicles_get_animation_contex
     s_s_vehicle_animation_context context;
     context.object = vehicles_get(object_index);
     context.tag_instances = global_tag_instances;
-    context.definition = (const s_object_definition *)context.tag_instances[datum_index_to_absolute_index(context.object->object.definition_index)].definition;
+    context.definition = (const _object_definition *)context.tag_instances[datum_index_to_absolute_index(context.object->object.definition_index)].definition;
     return context;
 }
 
@@ -730,7 +730,7 @@ static __forceinline void vehicles_process_suspension_channels(c_animation_manag
         {
             if ((unsigned long)iterator.suspension_index <= 31)
             {
-                unsigned char weight = vehicle->vehicle.suspension_weights[iterator.suspension_index];
+                unsigned char weight = vehicle->vehicle.suspension[iterator.suspension_index];
 #if !defined(_XBOX) || defined(__clang__)
                 PD_EVENT(PD_WHEEL, object_index & 0xffff, iterator.suspension_index, weight, 0);
 #endif
@@ -764,9 +764,9 @@ void vehicle_process_animation_channels(long object_index, vehicles_animation_ca
         (const render_model_definition *)context.tag_instances[datum_index_to_absolute_index(model->render_model_index)].definition;
     c_animation_channel channel;
     long graph_index = vehicles_animation_graph_index(manager);
-    if (graph_index != vehicle->vehicle.animation_graph_index)
+    if (graph_index != vehicle->vehicle.last_known_animation_graph_index)
     {
-        vehicle->vehicle.animation_graph_index = graph_index;
+        vehicle->vehicle.last_known_animation_graph_index = graph_index;
         refresh = true;
         vehicle->vehicle.impulse_ids[0] = manager->find_parallel_impulse_animation_id(226, 226, 124);
         vehicle->vehicle.impulse_ids[1] = manager->find_parallel_impulse_animation_id(226, 226, 125);
@@ -775,9 +775,9 @@ void vehicle_process_animation_channels(long object_index, vehicles_animation_ca
         for (long index = 0; index < 3; ++index)
         {
             short id[2];
-            const c_animation_id *found = (const c_animation_id *)animation_manager_find_acceleration_overlay_id(
+            const c_animation_id *found = (const c_animation_id *)find_acceleration_axis_animation(
                 id, manager, index);
-            vehicle->vehicle.screen_ids[index] = *found;
+            vehicle->vehicle.acceleration_animation_id[index] = *found;
         }
     }
     vehicle_process_type_animation_channels(&vehicle->vehicle.type_component, object_index, callback, data, &channel, refresh);
@@ -786,26 +786,26 @@ void vehicle_process_animation_channels(long object_index, vehicles_animation_ca
     float half = 0.5f;
     for (long index = 0; index < 3; ++index)
     {
-        if (vehicle->vehicle.screen_ids[index].valid())
+        if (vehicle->vehicle.acceleration_animation_id[index].valid())
         {
             float ratio = vehicles_animation_axis_ratio(vehicle->unit.seat_acceleration.n[index], half);
             ratio = PIN(ratio, 0.0f, 1.0f);
-            if (vehicles_setup_acceleration(manager, &channel, vehicle->vehicle.screen_ids[index], (c_animation_channel_settings *)settings_storage))
+            if (vehicles_setup_acceleration(manager, &channel, vehicle->vehicle.acceleration_animation_id[index], (c_animation_channel_settings *)settings_storage))
                 vehicle_impulse_channel_node_preprocess_callback(object_index, render_model, &channel, ratio, 0.0f, 1.0f, data);
         }
     }
     channel.initialize();
 }
 
-static __forceinline float vehicle_function_safe_divide(float numerator, float denominator)
+static __forceinline float vehicle_function_safe_divide(float numerator, float divisor)
 {
     float result = 0.0f;
-    if (!(fabs(denominator) <= 0.001f))
-        result = numerator / denominator;
+    if (!(fabs(divisor) <= 0.001f))
+        result = numerator / divisor;
     return result;
 }
 // @address 0xfe790 ?vehicle_compute_function_value@@YA_NJJJPAMPA_N1@Z
-bool vehicle_compute_function_value(long vehicle_index, long function_name, long function_index, float *value, bool *active, bool *deterministic)
+bool vehicle_compute_function_value(long vehicle_index, long function_name, long function_owner_definition_index, float *value, bool *active, bool *deterministic)
 {
     vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(vehicle_index);
     float result = 0.0f;
@@ -831,7 +831,7 @@ bool vehicle_compute_function_value(long vehicle_index, long function_name, long
             break;
         }
         case _string_id_mean_antigrav:
-            result = vehicle->vehicle.function_value;
+            result = vehicle->vehicle.mean_antigrav_fraction;
             break;
         case _string_id_emitting:
             result = action_executing(vehicle_index, _action_emit_ai) ? 1.0f : 0.0f;

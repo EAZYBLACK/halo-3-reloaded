@@ -7,17 +7,17 @@
 #include "objects/light_intermediate_geometry_types.h"
 
 struct light_geometry {
-    long type;
-    float near_distance;
-    float far_distance;
+    long geometry_type;
+    float frustum_near_width;
+    float frustum_height_scale;
     float field_of_view;
-    float near_width;
-    float far_width;
+    float falloff_distance;
+    float cutoff_distance;
     bool valid;
-    real_vector3d left;
+    real_vector3d basis_right;
     float origin_offset;
     real_point3d origin;
-    s_light_intermediate_geometry intermediate;
+    light_intermediate_geometry intermediate;
 };
 
 #endif // OBJECTS_LIGHT_GEOMETRY_TYPES_H

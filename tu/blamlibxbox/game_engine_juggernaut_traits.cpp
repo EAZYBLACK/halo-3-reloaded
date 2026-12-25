@@ -8,7 +8,6 @@
 #include "cseries/cseries_wrapped.h"
 // @address 0x27c358 ?validate@c_game_engine_vip_variant@@UAAXXZ
 // @address 0x27c3b0 ?set@c_game_engine_vip_variant@@QAAXPBV1@@Z
-// @address 0x27c658 game_engine_territories_variant_set_from_definition
 // @address 0x27cf70 ?validate@c_game_engine_juggernaut_variant@@UAAXXZ
 // @address 0x27cfc8 ?set@c_game_engine_juggernaut_variant@@QAAXPBV1@@Z
 // @address 0x27d478 ?encode@c_game_engine_juggernaut_variant@@UBAXPAVc_bitstream@@@Z
@@ -80,48 +79,47 @@ void c_game_engine_vip_variant::validate()
     return;
 }
 
-void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *source)
+void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *variant)
 {
     c_game_engine_vip_variant *settings = this;
     short value;
     unsigned char enabled;
-    ((c_game_engine_base_variant *)settings)->set((const c_game_engine_base_variant *)source);
+    ((c_game_engine_base_variant *)settings)->set((const c_game_engine_base_variant *)variant);
     settings->m_miscellaneous_options.m_flags.m_storage |= 1;
-    update_flag(&settings->m_variant_flags.m_storage, 1, source->m_variant_flags.m_storage & 1);
-    update_flag(&settings->m_variant_flags.m_storage, 2, _rotl((unsigned short)source->m_variant_flags.m_storage, 31) & 1);
-    update_flag(&settings->m_variant_flags.m_storage, 4, _rotl((unsigned short)source->m_variant_flags.m_storage, 30) & 1);
-    value = (short)source->get_score_to_win_round();
+    update_flag(&settings->m_variant_flags.m_storage, 1, variant->m_variant_flags.m_storage & 1);
+    update_flag(&settings->m_variant_flags.m_storage, 2, _rotl((unsigned short)variant->m_variant_flags.m_storage, 31) & 1);
+    update_flag(&settings->m_variant_flags.m_storage, 4, _rotl((unsigned short)variant->m_variant_flags.m_storage, 30) & 1);
+    value = (short)variant->get_score_to_win_round();
     if (value < 0 || value > 500) {
         value = 15;
     }
     settings->m_score_to_win_round = value;
-    copy_offset(&settings->m_kill_points, &source->m_kill_points);
-    copy_offset(&settings->m_takedown_points, &source->m_takedown_points);
-    copy_offset(&settings->m_kill_as_vip_points, &source->m_kill_as_vip_points);
-    copy_offset(&settings->m_vip_death_points, &source->m_vip_death_points);
-    copy_offset(&settings->m_destination_arrival_points, &source->m_destination_arrival_points);
-    copy_offset(&settings->m_suicide_points, &source->m_suicide_points);
-    copy_offset(&settings->m_vip_suicide_points, &source->m_vip_suicide_points);
-    copy_offset(&settings->m_betrayal_points, &source->m_betrayal_points);
-    if (source->m_vip_selection <= 3) settings->m_vip_selection = source->m_vip_selection; else settings->m_vip_selection = 0;
-    if (source->m_zone_movement <= 10) settings->m_zone_movement = source->m_zone_movement; else settings->m_zone_movement = 0;
-    enabled = source->m_zone_order.m_storage;
+    copy_offset(&settings->m_kill_points, &variant->m_kill_points);
+    copy_offset(&settings->m_takedown_points, &variant->m_takedown_points);
+    copy_offset(&settings->m_kill_as_vip_points, &variant->m_kill_as_vip_points);
+    copy_offset(&settings->m_vip_death_points, &variant->m_vip_death_points);
+    copy_offset(&settings->m_destination_arrival_points, &variant->m_destination_arrival_points);
+    copy_offset(&settings->m_suicide_points, &variant->m_suicide_points);
+    copy_offset(&settings->m_vip_suicide_points, &variant->m_vip_suicide_points);
+    copy_offset(&settings->m_betrayal_points, &variant->m_betrayal_points);
+    if (variant->m_vip_selection <= 3) settings->m_vip_selection = variant->m_vip_selection; else settings->m_vip_selection = 0;
+    if (variant->m_zone_movement <= 10) settings->m_zone_movement = variant->m_zone_movement; else settings->m_zone_movement = 0;
+    enabled = variant->m_zone_order.m_storage;
     if (enabled > 1) {
         enabled = 1;
     }
     settings->m_zone_order.m_storage = enabled;
-    if ((short)source->m_influence_radius >= 0 && (short)source->m_influence_radius <= 50)
-        settings->m_influence_radius = source->m_influence_radius;
+    if ((short)variant->m_influence_radius >= 0 && (short)variant->m_influence_radius <= 50)
+        settings->m_influence_radius = variant->m_influence_radius;
     else
         settings->m_influence_radius = 0;
-    settings->m_vip_team_traits.set(&source->m_vip_team_traits, true);
-    settings->m_vip_influence_traits.set(&source->m_vip_influence_traits, true);
-    settings->m_vip_traits.set(&source->m_vip_traits, true);
+    settings->m_vip_team_traits.set(&variant->m_vip_team_traits, true);
+    settings->m_vip_influence_traits.set(&variant->m_vip_influence_traits, true);
+    settings->m_vip_traits.set(&variant->m_vip_traits, true);
 }
 
-extern "C" {
-void game_engine_territories_variant_set_from_definition(
-    c_game_engine_vip_variant *settings, const s_game_engine_vip_settings_definition *definition)
+// @address 0x27c658 ?set@c_game_engine_vip_variant@@QAAXPBUs_game_engine_vip_variant_definition@@@Z
+void c_game_engine_vip_variant::set(const s_game_engine_vip_variant_definition *definition)
 {
     short signed_score_limit;
     unsigned char primary_points_byte;
@@ -149,101 +147,100 @@ void game_engine_territories_variant_set_from_definition(
     unsigned short order_storage;
     unsigned short score_limit;
     int zone_order;
-    game_engine_base_variant_set(settings, &definition->base, _game_engine_vip);
-    settings->m_miscellaneous_options.m_flags.m_storage = (settings->m_miscellaneous_options.m_flags.m_storage | 1);
-    update_flag(&settings->m_variant_flags.m_storage, 1, (unsigned char)((unsigned int)definition->flags >> 0 & 1));
-    update_flag(&settings->m_variant_flags.m_storage, 2, (unsigned char)((unsigned int)definition->flags >> 1 & 1));
-    update_flag(&settings->m_variant_flags.m_storage, 4, (unsigned char)((unsigned int)definition->flags >> 2 & 1));
-    score_limit = (unsigned short)definition->score_to_win;
+    game_engine_base_variant_set(this, &definition->base, _game_engine_vip);
+    m_miscellaneous_options.m_flags.m_storage = (m_miscellaneous_options.m_flags.m_storage | 1);
+    update_flag(&m_variant_flags.m_storage, 1, (unsigned char)((unsigned int)definition->flags >> 0 & 1));
+    update_flag(&m_variant_flags.m_storage, 2, (unsigned char)((unsigned int)definition->flags >> 1 & 1));
+    update_flag(&m_variant_flags.m_storage, 4, (unsigned char)((unsigned int)definition->flags >> 2 & 1));
+    score_limit = (unsigned short)definition->score_to_win_round;
     signed_score_limit = ((short)score_limit);
     if (signed_score_limit < 0 || signed_score_limit > 500)
         score_limit = 15;
-    settings->m_score_to_win_round = score_limit;
+    m_score_to_win_round = score_limit;
     primary_points_byte = (unsigned char)definition->kill_points;
     primary_points = ((signed char)primary_points_byte);
     if (!(game_engine_juggernaut_traits_points_out_of_range(primary_points))) {
-        settings->m_kill_points = primary_points_byte;
+        m_kill_points = primary_points_byte;
     } else {
-        settings->m_kill_points = 0;
+        m_kill_points = 0;
     }
     secondary_points_byte = (unsigned char)definition->takedown_points;
     secondary_points = ((signed char)secondary_points_byte);
     if (!(game_engine_juggernaut_traits_points_out_of_range(secondary_points))) {
-        settings->m_takedown_points = secondary_points_byte;
+        m_takedown_points = secondary_points_byte;
     } else {
-        settings->m_takedown_points = 0;
+        m_takedown_points = 0;
     }
     tertiary_points_byte = (unsigned char)definition->kill_as_vip_points;
     tertiary_points = ((signed char)tertiary_points_byte);
     if (!(game_engine_juggernaut_traits_points_out_of_range(tertiary_points))) {
-        settings->m_kill_as_vip_points = tertiary_points_byte;
+        m_kill_as_vip_points = tertiary_points_byte;
     } else {
-        settings->m_kill_as_vip_points = 0;
+        m_kill_as_vip_points = 0;
     }
     quaternary_points_byte = (unsigned char)definition->vip_death_points;
     quaternary_points = ((signed char)quaternary_points_byte);
     if (!(game_engine_juggernaut_traits_points_out_of_range(quaternary_points))) {
-        settings->m_vip_death_points = quaternary_points_byte;
+        m_vip_death_points = quaternary_points_byte;
     } else {
-        settings->m_vip_death_points = 0;
+        m_vip_death_points = 0;
     }
     arrival_points_byte = (unsigned char)definition->destination_arrival_points;
     arrival_points = ((signed char)arrival_points_byte);
     if (!(game_engine_juggernaut_traits_points_out_of_range(arrival_points))) {
-        settings->m_destination_arrival_points = arrival_points_byte;
+        m_destination_arrival_points = arrival_points_byte;
     } else {
-        settings->m_destination_arrival_points = 0;
+        m_destination_arrival_points = 0;
     }
     suicide_points_byte = (unsigned char)definition->suicide_points;
     suicide_points = ((signed char)suicide_points_byte);
     if (!(game_engine_juggernaut_traits_points_out_of_range(suicide_points))) {
-        settings->m_suicide_points = suicide_points_byte;
+        m_suicide_points = suicide_points_byte;
     } else {
-        settings->m_suicide_points = 0;
+        m_suicide_points = 0;
     }
     betrayal_points_byte = (unsigned char)definition->vip_suicide_points;
     betrayal_points = ((signed char)betrayal_points_byte);
     if (!(game_engine_juggernaut_traits_points_out_of_range(betrayal_points))) {
-        settings->m_vip_suicide_points = betrayal_points_byte;
+        m_vip_suicide_points = betrayal_points_byte;
     } else {
-        settings->m_vip_suicide_points = 0;
+        m_vip_suicide_points = 0;
     }
     special_suicide_points_byte = (unsigned char)definition->betrayal_points;
     special_suicide_points = ((signed char)special_suicide_points_byte);
     if (!(game_engine_juggernaut_traits_points_out_of_range(special_suicide_points))) {
-        settings->m_betrayal_points = special_suicide_points_byte;
+        m_betrayal_points = special_suicide_points_byte;
     } else {
-        settings->m_betrayal_points = 0;
+        m_betrayal_points = 0;
     }
-    selection_mode = (short)definition->selection;
+    selection_mode = (short)definition->vip_selection;
     if (!(((unsigned int)selection_mode > 3))) {
-        settings->m_vip_selection = selection_mode;
+        m_vip_selection = selection_mode;
     } else {
-        settings->m_vip_selection = 0;
+        m_vip_selection = 0;
     }
-    movement_mode = (short)definition->movement;
+    movement_mode = (short)definition->zone_movement;
     if (!(((unsigned int)movement_mode > 10))) {
-        settings->m_zone_movement = movement_mode;
+        m_zone_movement = movement_mode;
     } else {
-        settings->m_zone_movement = 0;
+        m_zone_movement = 0;
     }
-    zone_order = (short)definition->order;
+    zone_order = (short)definition->zone_order;
     if (!(((unsigned int)zone_order <= 1))) {
         zone_order = 1;
     }
-    settings->m_zone_order.m_storage = zone_order;
+    m_zone_order.m_storage = zone_order;
     influence_radius_wide = (signed char)definition->influence_radius;
     influence_radius = (int)influence_radius_wide;
     if (!(game_engine_juggernaut_traits_influence_radius_out_of_range(influence_radius))) {
-        settings->m_influence_radius = influence_radius_wide;
+        m_influence_radius = influence_radius_wide;
     } else {
-        settings->m_influence_radius = 0;
+        m_influence_radius = 0;
     }
-    settings->m_vip_team_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->team_traits), true);
-    settings->m_vip_influence_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->influence_traits), true);
-    settings->m_vip_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->vip_traits), true);
+    m_vip_team_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->vip_team_traits), true);
+    m_vip_influence_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->vip_influence_traits), true);
+    m_vip_traits.set(game_engine_settings_player_traits_get_by_name((int)definition->vip_traits), true);
     return;
-}
 }
 
 static __forceinline void game_engine_juggernaut_traits_flag_clear(unsigned char *f, int mask) { *f = *f & ~mask; }
@@ -330,29 +327,29 @@ void c_game_engine_juggernaut_variant::decode(c_bitstream *packet)
 
 static __forceinline void game_engine_juggernaut_traits_initialize_player_traits(c_player_traits *traits)
 {
-    traits->m_shield_vitality_traits.m_damage_resistance = _damage_resistance_percentage_setting_unchanged;
-    traits->m_shield_vitality_traits.m_shield_recharge_rate = _shield_recharge_rate_percentage_setting_unchanged;
-    traits->m_shield_vitality_traits.m_vampirism = _vampirism_percentage_setting_unchanged;
-    traits->m_shield_vitality_traits.m_headshot_immunity = _headshot_immunity_setting_unchanged;
-    traits->m_shield_vitality_traits.m_shield_multiplier = _shield_multiplier_setting_unchanged;
-    memset(traits->m_shield_vitality_traits.m_padding, 0, sizeof(traits->m_shield_vitality_traits.m_padding));
-    traits->m_weapon_traits.m_damage_modifier = _damage_modifier_percentage_setting_unchanged;
-    traits->m_weapon_traits.m_initial_primary_weapon = -2;
-    traits->m_weapon_traits.m_initial_secondary_weapon = -2;
-    traits->m_weapon_traits.m_grenade_count = _grenade_count_setting_unchanged;
-    traits->m_weapon_traits.m_recharging_grenades = _recharging_grenades_setting_unchanged;
-    traits->m_weapon_traits.m_infinite_ammo = _infinite_ammo_setting_unchanged;
-    traits->m_weapon_traits.m_weapon_pickup = _weapon_pickup_setting_unchanged;
-    traits->m_movement_traits.m_speed = _player_speed_setting_unchanged;
-    traits->m_movement_traits.m_gravity = _player_gravity_setting_unchanged;
-    traits->m_movement_traits.m_vehicle_usage = _vehicle_usage_setting_unchanged;
-    traits->m_movement_traits.m_padding = 0;
-    traits->m_appearance_traits.m_active_camo = _active_camo_setting_unchanged;
-    traits->m_appearance_traits.m_waypoint = _waypoint_setting_unchanged;
-    traits->m_appearance_traits.m_aura = _aura_setting_unchanged;
-    traits->m_appearance_traits.m_forced_change_color = _forced_change_color_setting_unchanged;
-    traits->m_sensor_traits.m_motion_tracker = _motion_tracker_setting_unchanged;
-    traits->m_sensor_traits.m_motion_tracker_range = _motion_tracker_range_setting_unchanged;
+    traits->m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
+    traits->m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
+    traits->m_shield_vitality.m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
+    traits->m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
+    traits->m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+    memset(traits->m_shield_vitality.m_padding, 0, sizeof(traits->m_shield_vitality.m_padding));
+    traits->m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+    traits->m_weapons.m_initial_primary_weapon_absolute_index = -2;
+    traits->m_weapons.m_initial_secondary_weapon_absolute_index = -2;
+    traits->m_weapons.m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
+    traits->m_weapons.m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
+    traits->m_weapons.m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
+    traits->m_weapons.m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
+    traits->m_movement.m_speed_setting = _player_speed_setting_unchanged;
+    traits->m_movement.m_gravity_setting = _player_gravity_setting_unchanged;
+    traits->m_movement.m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+    traits->m_movement.m_padding = 0;
+    traits->m_appearance.m_active_camo_setting = _active_camo_setting_unchanged;
+    traits->m_appearance.m_waypoint_setting = _waypoint_setting_unchanged;
+    traits->m_appearance.m_aura_setting = _aura_setting_unchanged;
+    traits->m_appearance.m_forced_change_color_setting = _forced_change_color_setting_unchanged;
+    traits->m_sensors.m_motion_tracker_setting = _motion_tracker_setting_unchanged;
+    traits->m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
 }
 
 static __forceinline void game_engine_juggernaut_traits_set_teams_enabled(unsigned char *flags, bool enable)

@@ -8,7 +8,7 @@ One entry per file for 88 files about the map, walls, sight, the player, cameras
 
 ### Which maps and missions exist
 
-**Understood** · [`levels_add_map`](../../tu/blamlibxbox/levels.cpp#L724)
+**Understood** · [`levels_add_level_from_configuration_file`](../../tu/blamlibxbox/levels.cpp#L724)
 
 Reads the small information files next to the maps and builds the lists of campaigns, missions and multiplayer maps: name in the player's language, description, picture, number of players and the starting points of a mission. A downloaded map whose number is already in the multiplayer list is not added twice. The lists also say which mission comes next ([`levels_get_campaign_next_map_id`](../../tu/blamlibxbox/levels.cpp#L499)).
 
@@ -38,7 +38,7 @@ Values that a mission script moves from one number to another over some seconds.
 
 ### Places that kill
 
-**Understood** · [`scenario_kill_trigger_volumes_test_object`](../../tu/blamlibxbox/scenario_kill_trigger_volumes.cpp#L22)
+**Understood** · [`scenario_kill_trigger_volume_test_object`](../../tu/blamlibxbox/scenario_kill_trigger_volumes.cpp#L22)
 
 Boxes in the map that kill characters and small creatures that enter them. Each of these is tested against just one box in a tick and moves to the next box in the next tick, so on a map with many boxes death can come a few ticks late. The second answer says whether the object has left all the areas where it is allowed to be.
 
@@ -50,15 +50,15 @@ Each sky is placed in the world as ordinary scenery, once, when a part of the ma
 
 ### Invisible walls and ceilings
 
-**Understood** · [`scenario_soft_ceilings_push_point_out`](../../tu/blamlibxbox/scenario_soft_ceilings.cpp#L453)
+**Understood** · [`scenario_soft_ceilings_pin_camera_position`](../../tu/blamlibxbox/scenario_soft_ceilings.cpp#L400)
 
 Limits made of triangles that nobody sees. A camera or a Forge object that has gone past one is moved straight back, away from its face or its edge. A free-flying camera also slides along them. Players and vehicles are held back in another way: their speed is changed. A script can switch each named limit on or off.
 
 ### A Forge map
 
-**Understood** · [`map_variant_initialize_for_new_map`](../../tu/blamlibxbox/scenario_map_variant.cpp#L2092)
+**Understood** · [`map_variant_recover_from_promotion_to_simulation_authority`](../../tu/blamlibxbox/scenario_map_variant.cpp#L2086)
 
-A Forge map is a list with room for 640 objects: those of the original map, changed or not, and the added ones, with their place and spawn settings, and a budget for each kind. At the start of a match what was removed is not created ([`map_variant_can_create_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L454)), the rest is put in its place, and added objects are created. The function named above runs later, when another machine takes over as host: it compares the objects in the world with the list and creates the added ones again. The budget is counted again ([`c_map_variant::adjust_active_object_count`](../../tu/blamlibxbox/scenario_map_variant.cpp#L821)), and objects over the limit are taken out.
+A Forge map is a list with room for 640 objects: those of the original map, changed or not, and the added ones, with their place and spawn settings, and a budget for each kind. At the start of a match what was removed is not created ([`map_variant_can_place_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L448)), the rest is put in its place, and added objects are created. The function named above runs later, when another machine takes over as host: it compares the objects in the world with the list and creates the added ones again. The budget is counted again ([`c_map_variant::recalculate_quota`](../../tu/blamlibxbox/scenario_map_variant.cpp#L815)), and objects over the limit are taken out.
 
 ### Start of a recorded movement
 
@@ -88,7 +88,7 @@ Reads the first version of the format, in which every change holds the full valu
 
 ### What does this line hit?
 
-**Understood** · [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936)
+**Understood** · [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1935)
 
 The question behind every bullet, camera and sight test. The line first goes through the active pieces of the world, nearest first. Then the separate building parts and objects in the rooms it passed are tested, also in rooms joined to them. The nearest hit wins, unless the caller only wants to know if there is any. The answer says what was hit, where, which way the surface faces and what it is made of. A second set of functions gives all surfaces near a point: cameras use it to stay out of walls, and teleporters to see if the exit is free. Walking uses the physics library instead.
 
@@ -112,9 +112,9 @@ The same idea in two dimensions: several surfaces can lie in one plane, and this
 
 ### Rounded surfaces near a point
 
-**Understood** · [`collision_features_from_line`](../../tu/blamlibxbox/collision_features.cpp#L159)
+**Understood** · [`collision_features_from_line`](../../tu/blamlibxbox/collision_features.cpp#L169)
 
-For something with a certain height and width, corners, edges and faces near it are turned into balls, cylinders and slabs. It can then be treated as a single point that slides along them. Cameras and the check for a free teleporter exit use this; walking does not. The rounding means that a small edge has no sharp corner to get caught on. Surfaces on the seam between two loaded pieces of the world are left out ([`structure_bsp_surface_is_active`](../../tu/blamlibxbox/collision_features.cpp#L709)).
+For something with a certain height and width, corners, edges and faces near it are turned into balls, cylinders and slabs. It can then be treated as a single point that slides along them. Cameras and the check for a free teleporter exit use this; walking does not. The rounding means that a small edge has no sharp corner to get caught on. Surfaces on the seam between two loaded pieces of the world are left out ([`structure_bsp_surface_is_active`](../../tu/blamlibxbox/collision_features.cpp#L708)).
 
 ### A line against a character or vehicle
 
@@ -130,7 +130,7 @@ Connects the parts of a loaded collision shape with each other. On PC, records f
 
 ### Collision shapes for the physics library
 
-**Understood** · [`collision_bsp_physics_definition_fixup`](../../tu/blamlibxbox/collision_bsp_physics_definitions.cpp#L15)
+**Understood** · [`collision_bsp_physics_fixup`](../../tu/blamlibxbox/collision_bsp_physics_definitions.cpp#L15)
 
 Joins a set of walls with the search tree that lets the physics library use them.
 
@@ -160,7 +160,7 @@ Cuts one flat shape with the edges of another and gives what is left. It is used
 
 ### Glass that breaks
 
-**Understood** · [`breakable_surface_break_surface`](../../tu/blamlibxbox/breakable_surfaces.cpp#L656)
+**Understood** · [`breakable_surface_break`](../../tu/blamlibxbox/breakable_surfaces.cpp#L656)
 
 Each pane has one bit: whole or broken. When it breaks, an event is stored with the place, the direction and what hit it, so that the drawing side can make the pieces. There can be 64 such events. Panes that touch are found by walking along shared edges. Collision asks the same bit, so a shot passes as soon as the pane is gone.
 
@@ -196,7 +196,7 @@ A ready-made table with the distance between any two rooms along the way sound w
 
 ### What light falls on this place?
 
-**Understood** · [`calculate_dominant_light_from_lightprobe`](../../tu/blamlibxbox/geometry_sampling.cpp#L380)
+**Understood** · [`calculate_dominant_light_from_lightprobe`](../../tu/blamlibxbox/geometry_sampling.cpp#L378)
 
 For an object standing in the world it reads the baked light of the floor below, or of points stored in the air. From that it works out the main direction and colour of the light, which is used for shading and for the shadow. It can also name the surface material at a point.
 
@@ -210,7 +210,7 @@ Mission scripts use lists such as "all living enemies of this group". The lists 
 
 ### Collecting what to draw
 
-**Understood** · [`c_visibility_collection::compute`](../../tu/blamlibxbox/visibility_collection.cpp#L288)
+**Understood** · [`c_visibility_collection::compute`](../../tu/blamlibxbox/visibility_collection.cpp#L281)
 
 For one view it makes the list of rooms, building parts, objects and lights that can be seen. It works in one of three ways: through the openings from the camera, from the ready-made list of rooms, or everything within a ball around a light. The main picture, each shadow and each light use their own collection.
 
@@ -228,7 +228,7 @@ When a part of the map is loaded, each door object is matched with the opening i
 
 ### From screen area to space
 
-**Understood** · [`visibility_volume_build`](../../tu/blamlibxbox/visibility_projections_and_volumes.cpp#L114)
+**Understood** · [`visibility_volume_build`](../../tu/blamlibxbox/visibility_projections_and_volumes.cpp#L113)
 
 Turns a rectangle on the screen into the walls of the pyramid behind it, with a box around it, so that things in space can be tested.
 
@@ -258,7 +258,7 @@ A light collects everything it reaches. This goes through that list and removes 
 
 ### How detailed an object is drawn
 
-**Understood** · [`visibility_render_objects_compute_lod`](../../tu/blamlibxbox/visibility_render_objects.cpp#L277)
+**Understood** · [`visibility_render_objects_compute_level_of_detail`](../../tu/blamlibxbox/visibility_render_objects.cpp#L279)
 
 Chooses between a detailed and a simple model by distance. Zoom counts as being nearer, and there is half a unit of slack so that a model does not flicker between the two. Cutscenes always use the detailed one. The player's own arms and weapon are added to the list here.
 
@@ -296,7 +296,7 @@ Physics has a fixed amount of memory. At 74, 78 and 82 percent it reports growin
 
 ### Wall surfaces as physics shapes
 
-**Understood** · [`havok_runtime_pool_cache_try_and_get`](../../tu/blamlibxbox/havok_runtime_pool.cpp#L165)
+**Understood** · [`havok_runtime_pool_cache_try_and_get`](../../tu/blamlibxbox/havok_runtime_pool.cpp#L166)
 
 The physics library asks for one wall surface at a time. This builds the shape on request and keeps recent ones, because the same surfaces are asked for again and again. A pane that broke is reported as switched off. The pool of memory for running physics is in the same file.
 
@@ -314,7 +314,7 @@ Presents the whole level to the physics library as one shape with many parts. A 
 
 ### Questions to the physics world
 
-**Understood** · [`havok_ray_cast_in_world`](../../tu/blamlibxbox/havok_utilities.cpp#L335)
+**Understood** · [`havok_ray_cast`](../../tu/blamlibxbox/havok_utilities.cpp#L335)
 
 Rays, "would this shape fit here?", closest points and the speed of a point on a moving body, asked in the game's own terms. This is where the game's bones and the physics bodies are matched to each other.
 
@@ -362,7 +362,7 @@ Moves a single point with gravity, air drag and up to three bounces in a tick, a
 
 ### Floating and swimming in water
 
-**Understood** · [`water_physics_update`](../../tu/blamlibxbox/water_physics.cpp#L656)
+**Understood** · [`water_physics_update`](../../tu/blamlibxbox/water_physics.cpp#L661)
 
 For each body part of an object it works out how much is under water, and adds lift, drag and the current of a river. Going in makes a splash with a size that fits the object, if it was out of the water for at least half a second. Moving makes ripples. Coming out makes no splash here. After some time in the water the next value in a list of densities is used, so how well something floats can change with time.
 
@@ -406,15 +406,15 @@ Turns a flying character towards its aim and leans it into the curve. Going into
 
 ### From controller to action
 
-**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2058)
+**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2059)
 
-Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1994)).
+Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1995)).
 
 ### Help with aiming
 
-**Understood** · [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L291)
+**Understood** · [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L300)
 
-Looks for up to 64 targets near the line of aim and picks the one with the best score that is not behind a wall. The score falls from one at half of the weapon's help angle to zero at its edge, and in the same way with distance. A target has three scores: two for bending shots, called autoaim, and one for slowing the view, called magnetism. A player who is more than 90 percent invisible is never a target, and neither is a dead one. When a shot is fired, its direction is bent towards the target and ahead of its movement by at most the time set for that projectile ([`player_aim_projectile`](../../tu/blamlibxbox/aim_assist.cpp#L1108)).
+Looks for up to 64 targets near the line of aim and picks the one with the best score that is not behind a wall. The score falls from one at half of the weapon's help angle to zero at its edge, and in the same way with distance. A target has three scores: two for bending shots, called autoaim, and one for slowing the view, called magnetism. A player who is more than 90 percent invisible is never a target, and neither is a dead one. When a shot is fired, its direction is bent towards the target and ahead of its movement by at most the time set for that projectile ([`player_aim_projectile`](../../tu/blamlibxbox/aim_assist.cpp#L1109)).
 
 ### Hints for new players
 
@@ -430,7 +430,7 @@ One hit can start a coloured flash, arrows towards the attacker, a tint, control
 
 ### Controller vibration
 
-**Understood** · [`rumble_calculate`](../../tu/blamlibxbox/player_rumble.cpp#L165)
+**Understood** · [`rumble_calculate`](../../tu/blamlibxbox/player_rumble.cpp#L159)
 
 Adds up to eight running effects for each player, plus one from a mission script and one from a cutscene effect, and sends the sum to the two motors. The motors stop when the game is paused and while a film plays.
 
@@ -442,7 +442,7 @@ Reads the real buttons and turns them into meanings such as "jump" using the pla
 
 ### Controllers of the machine
 
-**Understood** · [`input_update`](../../tu/blamlibxbox/input_xenon.cpp#L31)
+**Understood** · [`input_update`](../../tu/blamlibxbox/input_xenon.cpp#L39)
 
 Reads four controllers once per frame and keeps the last state of each. It also starts and stops their motors.
 
@@ -456,7 +456,7 @@ Turns the raw values of a controller into the game's own form: a dead zone in th
 
 ### Who chooses the camera
 
-**Understood** · [`c_director::update`](../../tu/blamlibxbox/director.cpp#L1111)
+**Understood** · [`c_director::update`](../../tu/blamlibxbox/director.cpp#L1112)
 
 Each player has one director, and the director holds one camera. The director decides which kind of camera is needed; the camera only says where it wants to be. The release uses two of them: one for normal play and one for saved films. Three more exist, for watching others, for testing and for an editor; the one for films is built on the one for watching. When the kind of camera changes, the director gives a blend time, and the weapon in the player's hands is shown again only after the blend is over.
 
@@ -468,9 +468,9 @@ Alive on foot means first person; most vehicles, and weapons that ask for it, me
 
 ### Smooth movement of every camera
 
-**Understood** · [`observer_update`](../../tu/blamlibxbox/observer.cpp#L1743)
+**Understood** · [`observer_update`](../../tu/blamlibxbox/observer.cpp#L1747)
 
-Takes the place where the camera wants to be and moves the real one there. Position, distance, direction and field of view each have their own remaining time and follow a curve that starts with the present speed, so there is no jerk even if the target changes on the way. After that the shake from hits is added, and the camera is pulled in if a wall is in between ([`observer_update_collision`](../../tu/blamlibxbox/observer.cpp#L1692)). Everything that draws or plays sound uses this result.
+Takes the place where the camera wants to be and moves the real one there. Position, distance, direction and field of view each have their own remaining time and follow a curve that starts with the present speed, so there is no jerk even if the target changes on the way. After that the shake from hits is added, and the camera is pulled in if a wall is in between ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1690)). Everything that draws or plays sound uses this result.
 
 ### Watching other players
 
@@ -534,7 +534,7 @@ A film can hold the view of the person who recorded it. While that is on, this c
 
 ### When the camera must ignore the player
 
-**Understood** · [`camera_responding_gate`](../../tu/blamlibxbox/camera.cpp#L13)
+**Understood** · [`camera_input_inhibited`](../../tu/blamlibxbox/camera.cpp#L24)
 
 If a menu has the player's attention, or the game is about to change state, all cameras ignore the controller. Three screens are allowed to be open at the same time.
 

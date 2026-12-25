@@ -41,7 +41,7 @@ class c_gui_list_widget;
 
 #include <string.h>
 #include <new>
-#include "interface/load_object_property_panel_screen_message.h"
+#include "interface/gui_screens/director/gui_screen_observer_camera_list.h"
 #include "camera/camera_mode_types.h"
 #include "objects/object_reference_types.h"
 #include "math/matrix_math.h"
@@ -52,7 +52,7 @@ class c_gui_list_widget;
 enum e_director_perspective;
 enum e_seat_state;
 // @address 0xaa1a0 ?director_game_desired_perspective@@YA?AW4e_director_perspective@@JPAW4e_seat_state@@@Z
-// @address 0x13abb8 director_get_scoreboard_screen
+// @address 0x13abb8 try_and_get_camera_list_screen_for_window
 // @address 0x2122d0 ?player_set_desired_respawn_player@@YAXJJ@Z
 
 
@@ -67,9 +67,9 @@ enum e_seat_state;
 // @address 0x120205c g_director_camera_scripted
 enum { k_scoreboard_multiplayer_animation = 30, k_scoreboard_cooperative_animation = 31 };
 
-__forceinline bool weapon_uses_3rd_person_camera(long i)
+__forceinline bool weapon_uses_3rd_person_camera(long weapon_index)
 {
-    weapon_definition *d = (weapon_definition *)tag_get(0, object_get(i)->definition);
+    weapon_definition *d = (weapon_definition *)tag_get(0, object_get(weapon_index)->definition);
     return (bool)((d->flags >> 21) & 1);
 }
 
@@ -108,7 +108,7 @@ enum e_director_perspective director_game_desired_perspective(long unit_index, e
 }
 
 extern "C" {
-c_gui_screen_widget *director_get_scoreboard_screen(e_window_index window_index)
+c_gui_screen_widget *try_and_get_camera_list_screen_for_window(e_window_index window_index)
 {
     c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(window_index, _string_id_observer_camera_list_screen);
     if (!screen)
@@ -138,11 +138,11 @@ static __forceinline bool game_director_is_predicted()
     return result;
 }
 void player_set_desired_respawn_player(long player_index, long target_index) {
- if(game_director_is_multiplayer() && !game_is_cooperative() && game_director_is_networked()) {
+ if(game_director_is_multiplayer() && !game_is_playback() && game_director_is_networked()) {
   if(game_director_is_predicted()) ::simulation_request_player_respawn_target(player_index, target_index);
   else {
    s_simulation_queue_player_event_data data;
-   data.active = false;
+   data.active_in_game = false;
    memset(&data.respawn_target_absolute_player_index, 0, sizeof(data.respawn_target_absolute_player_index));
    if (target_index != -1)
        data.respawn_target_absolute_player_index = datum_index_to_absolute_index(target_index);
@@ -153,18 +153,18 @@ void player_set_desired_respawn_player(long player_index, long target_index) {
  }
 }
 
-// @address 0x2125a8 director_update_scoreboard_focus
-extern "C" void director_update_scoreboard_focus(c_director *director)
+// @address 0x2125a8 director_player_switch_gui_update
+extern "C" void director_player_switch_gui_update(c_director *director)
 {
     long user_index = director->m_user_index;
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
     if (controller_index == -1)
         return;
-    c_gui_screen_widget *screen = director_get_scoreboard_screen(
-        (e_window_index)controller_globals().controller_windows[controller_index]);
+    c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(
+        (e_window_index)controller_globals().in_use_controller_game_window_indices[controller_index]);
     if (!screen || screen->m_suppress_focus)
         return;
-    c_gui_widget *focused_widget = screen->m_focused_widget;
+    c_gui_widget *focused_widget = screen->m_current_focused_widget;
     if (!focused_widget || focused_widget->get_type() != _gui_list_item_widget)
         return;
     c_gui_data *datasource = 0;
@@ -185,10 +185,10 @@ extern "C" void director_update_scoreboard_focus(c_director *director)
         {
             current_player = -1;
             if (user_index != -1)
-                current_player = tls_player_mapping_globals()->player_indices[user_index];
+                current_player = tls_player_mapping_globals()->output_user_player_mapping[user_index];
         }
         else
-            current_player = director->watched_player_index;
+            current_player = director->m_watched_player_index;
         if (player_query_result[1] == 2 && player_query_result[0] == current_player)
             already_focused = true;
     }
@@ -205,131 +205,131 @@ extern "C" void director_update_scoreboard_focus(c_director *director)
         if (director->get_camera()->get_type() == _camera_mode_authored)
             wanted_player = player_index_from_user_index(user_index);
         else
-            wanted_player = director->watched_player_index;
+            wanted_player = director->m_watched_player_index;
         if (player_query_result[1] == 2 && player_query_result[0] != -1 && player_query_result[0] == wanted_player)
         {
             focused_widget->get_parent_screen()->transfer_focus_to_list(
-                gui_widget_get_parent_list_widget(focused_widget), element_handle, false, false);
+                gui_widget_get_parent_list(focused_widget), element_handle, false, false);
             focus_updated = true;
         }
         element_handle = datasource->get_next_element_handle(element_handle);
     }
 }
 
-// @address 0x2129c8 director_show_scoreboard_screen
-extern "C" void director_show_scoreboard_screen(c_director *director)
+// @address 0x2129c8 director_player_switch_gui_button_pressed
+extern "C" void director_player_switch_gui_button_pressed(c_director *director)
 {
-    long controller_index = user_interface_controller_get_rumble_enabled(director->m_user_index);
+    long controller_index = controller_index_from_user_index(director->m_user_index);
     if (controller_index == -1)
         return;
-    e_window_index window_index = (e_window_index)controller_globals().controller_windows[controller_index];
-    c_gui_screen_widget *screen = director_get_scoreboard_screen(window_index);
-    if (!screen || game_is_cooperative())
+    e_window_index window_index = (e_window_index)controller_globals().in_use_controller_game_window_indices[controller_index];
+    c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(window_index);
+    if (!screen || game_is_playback())
         return;
-    gui_widget_set_alternate_state(screen, true);
+    gui_widget_set_use_alternate_ambient_state(screen, true);
     screen->start_animation_at_time((e_animation_state)k_scoreboard_multiplayer_animation, -1, true);
 }
 
 // 0x2020d8
-// @address 0x212820 director_update_scoreboard_screen
-extern "C" void director_update_scoreboard_screen(c_director *director)
+// @address 0x212820 director_player_switch_gui_create_or_update
+extern "C" void director_player_switch_gui_create_or_update(c_director *director)
 {
-    if (tls_game_globals()->options.game_mode != 2 && tls_game_globals()->game_lost_state != 0) {
-        director_dispose_controller_screen(director);
+    if (tls_game_globals()->options.game_mode != 2 && tls_game_globals()->game_lost != 0) {
+        director->player_switch_gui_destroy();
         return;
     }
     long user_index = director->m_user_index;
-    long controller_index = user_interface_controller_get_rumble_enabled(user_index);
+    long controller_index = controller_index_from_user_index(user_index);
     if (controller_index == -1)
         return;
-    int screen_slot = controller_globals().controller_windows[controller_index];
-    c_gui_screen_widget *screen = director_get_scoreboard_screen((e_window_index)screen_slot);
+    int screen_slot = controller_globals().in_use_controller_game_window_indices[controller_index];
+    c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window((e_window_index)screen_slot);
     if (!screen) {
         long list_name;
         if (players_get_active_user_count() > 1)
             list_name = _string_id_observer_camera_list_splitscreen;
         else
             list_name = _string_id_observer_camera_list_screen;
-        long controller = user_interface_controller_get_rumble_enabled(user_index);
+        long controller = controller_index_from_user_index(user_index);
         if (controller != -1) {
 #ifdef HALO3_64BIT
-            void *memory = ::user_interface_malloc_tracked(sizeof(c_load_object_property_panel_screen_message), (char const *)(0), 0);
+            void *memory = ::user_interface_malloc_tracked(sizeof(c_load_game_camera_list_screen_message), (char const *)(0), 0);
 #else
             void *memory = ::user_interface_malloc_tracked(64, (char const *)(0), 0);
 #endif
             if (memory) {
-                c_load_object_property_panel_screen_message *message = new (memory) c_load_object_property_panel_screen_message(
+                c_load_game_camera_list_screen_message *message = new (memory) c_load_game_camera_list_screen_message(
                     list_name, (e_controller_index)controller,
-                    (e_window_index)controller_globals().controller_windows[controller], _string_id_bottom_most, user_index);
+                    (e_window_index)controller_globals().in_use_controller_game_window_indices[controller], _string_id_bottom_most, user_index);
                 ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
             }
         }
-        director->scoreboard_animation_started = 0;
+        director->m_player_switch_gui_activated = 0;
         return;
     }
-    if (director->scoreboard_animation_started == 0) {
+    if (director->m_player_switch_gui_activated == 0) {
         bool done = false;
-        long controller2 = user_interface_controller_get_rumble_enabled(user_index);
+        long controller2 = controller_index_from_user_index(user_index);
         if (controller2 != -1) {
-            int screen2_slot = controller_globals().controller_windows[controller2];
-            c_gui_screen_widget *screen2 = director_get_scoreboard_screen((e_window_index)screen2_slot);
+            int screen2_slot = controller_globals().in_use_controller_game_window_indices[controller2];
+            c_gui_screen_widget *screen2 = try_and_get_camera_list_screen_for_window((e_window_index)screen2_slot);
             if (screen2) {
                 long animation;
-                if (game_is_cooperative()) {
-                    gui_widget_set_alternate_state(screen2, 0);
+                if (game_is_playback()) {
+                    gui_widget_set_use_alternate_ambient_state(screen2, 0);
                     animation = k_scoreboard_cooperative_animation;
                 } else {
-                    gui_widget_set_alternate_state(screen2, 1);
+                    gui_widget_set_use_alternate_ambient_state(screen2, 1);
                     animation = k_scoreboard_multiplayer_animation;
                 }
                 screen2->start_animation_at_time((e_animation_state)animation, 0, true);
                 done = true;
             }
         }
-        director->scoreboard_animation_started = done;
+        director->m_player_switch_gui_activated = done;
     } else {
-        director_update_scoreboard_focus(director);
+        director_player_switch_gui_update(director);
     }
 }
 
 
-// @address 0x2123a8 director_update_watched_player
-extern "C" unsigned char director_update_watched_player(c_director *director)
+// @address 0x2123a8 director_player_switch_update
+extern "C" unsigned char director_player_switch_update(c_director *director)
 {
     long user_index = director->m_user_index;
-    long controller = user_interface_controller_get_rumble_enabled(user_index);
+    long controller = controller_index_from_user_index(user_index);
     bool result = false;
     if (controller != -1)
     {
-        long selected_player = director->watched_player_index;
+        long selected_player = director->m_watched_player_index;
         long local_player = -1;
-        if (!game_is_cooperative())
+        if (!game_is_playback())
         {
             long player = -1;
             if (user_index != -1)
-                player = tls_player_mapping_globals()->player_user_mapping[user_index];
+                player = tls_player_mapping_globals()->input_user_player_mapping[user_index];
             local_player = player;
         }
-        if (!camera_responding_gate((e_controller_index)controller))
+        if (!camera_input_inhibited((e_controller_index)controller))
         {
             bool same_team = true;
-            s_game_input_state *input_state = &input_abstraction_globals.input_states[controller];
-            if (game_is_cooperative())
+            s_game_input_state *input_state = &input_abstraction_globals.input_state[controller];
+            if (game_is_playback())
                 same_team = false;
-            if (input_state->buttons[2].down_frames() == 1)
+            if (input_state->abstract_gamepad_buttons[2].down_frames() == 1)
             {
                 selected_player = c_director::player_get_next_player_with_a_unit(-1,
                     selected_player, local_player, -1, same_team, false, true, 0);
-                director_show_scoreboard_screen(director);
+                director_player_switch_gui_button_pressed(director);
             }
-            else if (input_state->buttons[3].down_frames() == 1)
+            else if (input_state->abstract_gamepad_buttons[3].down_frames() == 1)
             {
                 selected_player = c_director::player_get_next_player_with_a_unit(-1,
                     selected_player, local_player, 1, same_team, false, true, 0);
-                director_show_scoreboard_screen(director);
+                director_player_switch_gui_button_pressed(director);
             }
         }
-        if (selected_player != -1 && selected_player != director->watched_player_index)
+        if (selected_player != -1 && selected_player != director->m_watched_player_index)
         {
             player_datum *player_entry = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(selected_player)];
             long unit_index = player_entry->unit_index != -1 ? player_entry->unit_index : player_entry->dead_unit_index;
@@ -346,8 +346,8 @@ extern "C" unsigned char director_update_watched_player(c_director *director)
                     parent = object_data[datum_index_to_absolute_index(root)].datum->parent;
                 } while (parent != -1);
                 camera->set_target(root);
-                camera->m_camera_state = 5;
-                camera->m_camera_flags.set(0, true);
+                camera->m_move_instant_ticks = 5;
+                camera->m_base_camera_flags.set(0, true);
             }
             if (local_player != -1 && selected_player != local_player && player_entry->unit_index != -1)
                 player_set_desired_respawn_player(local_player, selected_player);
@@ -367,9 +367,9 @@ bool c_game_director::inhibits_facing() const
     bool result = true;
     long user_index = m_user_index;
     if (user_index != -1) {
-        long player_index = tls_player_mapping_globals()->player_indices[user_index];
+        long player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
         if (player_index != -1)
-            result = ((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)].look_override;
+            result = ((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)].player_locked_for_manipulation;
     }
     return result;
 }
@@ -380,10 +380,10 @@ void c_game_director::update(float dt)
     long user_index = this->m_user_index;
     long player_index = -1;
     if (user_index != -1)
-        player_index = tls_player_mapping_globals()->player_indices[user_index];
+        player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
     long unit_index = -1;
     if (user_index != -1)
-        unit_index = tls_player_mapping_globals()->unit_indices[user_index];
+        unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
 
     if (player_index != -1)
         game_engine_is_player_in_edit_mode(player_index, 0, 0);
@@ -409,8 +409,8 @@ void c_game_director::update(float dt)
                 player_get_next_player_with_a_unit(player_index, -1, -1, 1, 1, 1, 0, &new_target);
                 camera->set_target(new_target);
                 unit_index = new_target;
-                camera->m_camera_state = 5;
-                camera->m_camera_flags.set(0, true);
+                camera->m_move_instant_ticks = 5;
+                camera->m_base_camera_flags.set(0, true);
             }
             if (unit_index != -1 &&
                 ((1 << ((s_object_header *)tls_object_header_data()->data)[
@@ -419,11 +419,11 @@ void c_game_director::update(float dt)
                 e_camera_mode mode;
                 if (
                     ((unit_datum *)((s_object_header *)tls_object_header_data()->data)[
-                        datum_index_to_absolute_index(unit_index)].datum)->unit.last_active_time != -1)
-                    mode = (e_camera_mode)observer_director_get_dead_camera_mode(unit_index, user_index);
+                        datum_index_to_absolute_index(unit_index)].datum)->unit.time_of_death != -1)
+                    mode = (e_camera_mode)game_director_get_dead_desired_camera_mode(unit_index, user_index);
                 else
                     mode = _camera_mode_orbiting;
-                if (set_camera_mode((e_camera_mode)mode, 0.0f, 0))
+                if (set_camera_mode((e_camera_mode)mode, 0.0f))
                 {
                     if (mode != 1)
                     {
@@ -440,10 +440,10 @@ void c_game_director::update(float dt)
             }
             else
             {
-                set_camera_mode(_camera_mode_dead, 0.0f, 0);
+                set_camera_mode(_camera_mode_dead, 0.0f);
             }
-            director_update_watched_player(this);
-            director_update_scoreboard_screen(this);
+            director_player_switch_update(this);
+            director_player_switch_gui_create_or_update(this);
         }
         else
         {
@@ -458,10 +458,10 @@ void c_game_director::update(float dt)
                 changed = true;
             }
             if (perspective == 0)
-                set_camera_mode(_camera_mode_first_person, changed ? 0.0f : g_camera_globals.orbiting_camera_switch_transition_time, 0);
+                set_camera_mode(_camera_mode_first_person, changed ? 0.0f : g_camera_globals.game_director_exit_vehicle_transition_time);
             else
-                set_camera_mode(_camera_mode_following, changed ? 0.0f : g_camera_globals.following_camera_transition_time, 0);
-            director_dispose_controller_screen(this);
+                set_camera_mode(_camera_mode_following, changed ? 0.0f : g_camera_globals.game_director_enter_vehicle_transition_time);
+            player_switch_gui_destroy();
         }
 
     }

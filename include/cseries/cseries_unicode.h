@@ -1,7 +1,7 @@
 #ifndef CSERIES_CSERIES_UNICODE_H
 #define CSERIES_CSERIES_UNICODE_H
 
-int usnzprintf(wchar_t *buffer, long size, const wchar_t *format, ...);
+int usnzprintf(wchar_t *string, long size, const wchar_t *format, ...);
 
 
 // Shared wide format strings.

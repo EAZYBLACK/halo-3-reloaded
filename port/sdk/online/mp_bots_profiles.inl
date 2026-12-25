@@ -46,8 +46,8 @@ static int bot_profile_persona_of(unsigned __int64 xuid)
 // what a player's own game asks the server for (network_leaderboard_submit_query_for_user).
 static unsigned int bot_profile_playlist_view(unsigned short *playlist)
 {
-    *playlist = network_leaderboard_globals.playlist;
-    const long board = (long)network_leaderboard_globals.playlist_skill_leaderboard;
+    *playlist = network_leaderboard_globals.hopper_identifier;
+    const long board = (long)network_leaderboard_globals.hopper_leaderboard_id;
     if (*playlist == 0xFFFF || board < 0)
         return 0;
     return (unsigned int)k_online_leaderboard_id_map[board];
@@ -57,8 +57,8 @@ static unsigned int bot_profile_playlist_view(unsigned short *playlist)
 // (0xFFFF00xx ranked, 0xFFFE00xx social), from which a player's own game reads their mu and sigma.
 static unsigned int bot_profile_rating_view(void)
 {
-    const long board = (long)network_leaderboard_globals.playlist_leaderboard;
-    if (network_leaderboard_globals.playlist == 0xFFFF || board < 0)
+    const long board = (long)network_leaderboard_globals.hopper_skill_leaderboard_id;
+    if (network_leaderboard_globals.hopper_identifier == 0xFFFF || board < 0)
         return 0;
     return (unsigned int)k_online_leaderboard_id_map[board];
 }
@@ -95,23 +95,23 @@ static void bot_profile_fill_statistics(s_player_configuration_from_client *cfg)
     cfg->global_statistics.valid = true;
     cfg->global_statistics.experience_base = bot_profile_pin(s.experience_base, 0, 0x1ffff);
     cfg->global_statistics.experience_penalty = bot_profile_pin(s.experience_penalty, -0x1ffff, 0x1ffff);
-    cfg->global_statistics.highest_skill = bot_profile_pin(s.highest_skill, 1, 50);
+    cfg->global_statistics.highest_skill_attained = bot_profile_pin(s.highest_skill, 1, 50);
 
-    s_player_displayed_statistics &d = cfg->displayed_statistics;
+    s_queried_player_displayed_statistics &d = cfg->displayed_statistics;
     // a bot that has not played: "first played" is when it was first seen here, and stays so
-    const long now = d.valid && d.first_played > 0 ? d.first_played : (long)_time64(0);
+    const long now = d.valid && d.first_game_played_date > 0 ? d.first_game_played_date : (long)_time64(0);
     memset(&d, 0, sizeof(d));
     d.valid = true;
-    d.ranked_played = bot_profile_pin(s.ranked_played, 0, 0x1ffff);
-    d.ranked_completed = bot_profile_pin(s.ranked_completed, 0, 0x1ffff);
-    d.ranked_won = bot_profile_pin(s.ranked_won, 0, 0x1ffff);
-    d.unranked_played = bot_profile_pin(s.unranked_played, 0, 0x1ffff);
-    d.unranked_completed = bot_profile_pin(s.unranked_completed, 0, 0x1ffff);
-    d.unranked_won = bot_profile_pin(s.unranked_won, 0, 0x1ffff);
-    d.custom_completed = bot_profile_pin(s.custom_completed, 0, 0x1ffff);
-    d.custom_won = bot_profile_pin(s.custom_won, 0, 0x1ffff);
-    d.first_played = s.first_played > 0 ? s.first_played : now;
-    d.last_played = s.last_played > 0 ? s.last_played : now;
+    d.matchmade_ranked_games_played = bot_profile_pin(s.ranked_played, 0, 0x1ffff);
+    d.matchmade_ranked_games_completed = bot_profile_pin(s.ranked_completed, 0, 0x1ffff);
+    d.matchmade_ranked_games_won = bot_profile_pin(s.ranked_won, 0, 0x1ffff);
+    d.matchmade_unranked_games_played = bot_profile_pin(s.unranked_played, 0, 0x1ffff);
+    d.matchmade_unranked_games_completed = bot_profile_pin(s.unranked_completed, 0, 0x1ffff);
+    d.hopper_experience_base = bot_profile_pin(s.unranked_won, 0, 0x1ffff);
+    d.custom_games_completed = bot_profile_pin(s.custom_completed, 0, 0x1ffff);
+    d.hopper_experience_penalty = bot_profile_pin(s.custom_won, 0, 0x1ffff);
+    d.first_game_played_date = s.first_played > 0 ? s.first_played : now;
+    d.last_game_played_date = s.last_played > 0 ? s.last_played : now;
 
     s_queried_player_hopper_statistics &h = cfg->hopper_statistics;
     memset(&h, 0, sizeof(h));
@@ -119,7 +119,7 @@ static void bot_profile_fill_statistics(s_player_configuration_from_client *cfg)
         h.valid = true;
         h.hopper_identifier = playlist;
         bot_profile_rating(cfg->xuid, &h.mu, &h.sigma); // as network_leaderboard_build_user_stats: 3 and 1 if none
-        h.old_skill = bot_profile_pin(s.playlist_skill, 1, 50); // port_bot_profiles_get gave 0s if none in it yet
+        h.old_displayed_skill = bot_profile_pin(s.playlist_skill, 1, 50); // port_bot_profiles_get gave 0s if none in it yet
         h.games_played = bot_profile_pin(s.playlist_played, 0, 0x1ffff);
         h.games_completed = bot_profile_pin(s.playlist_completed, 0, 0x1ffff);
         h.games_won = bot_profile_pin(s.playlist_won, 0, 0x1ffff);
@@ -141,16 +141,16 @@ static long bot_profile_times_met(long controller_index, unsigned short hopper_i
 {
     if (controller_index < 0 || controller_index >= 4)
         return 0;
-    const s_network_banhammer_controller_data &controller = g_network_banhammer_globals.controllers[controller_index];
+    const s_network_banhammer_controller_data &controller = g_network_banhammer_globals.controller_data[controller_index];
     if ((controller.flags & 1) == 0)
         return 0;
     const s_network_banhammer_repeated_play_list &history = controller.repeated_play_list;
     long met = 0, examined = 0;
     for (long i = history.entry_count < 384 ? history.entry_count : 384; i-- > 0 && examined < recent; ) {
-        const s_network_banhammer_repeated_play_entry &entry = history.entries[i];
+        const s_files_user_recent_players_entry &entry = history.list[i];
         if (entry.hopper_identifier != hopper_identifier)
             continue;
-        if (memcmp(entry.player_identifier, &xuid, sizeof(xuid)) == 0)
+        if (memcmp(entry.xuid, &xuid, sizeof(xuid)) == 0)
             met++;
         examined++;
     }
@@ -171,7 +171,7 @@ static bool bot_profile_met_too_often(const c_network_session_membership *member
     const long local = membership->local_peer_index();
     for (long p = membership->get_first_player(); p != -1; p = membership->get_next_player(p)) {
         const s_network_session_player *pl = membership->get_player(p);
-        if (!pl || pl->peer_index != local || (pl->configuration.client.xuid & k_bot_xuid_mask) == k_bot_xuid_base)
+        if (!pl || pl->peer_index != local || (pl->player_data.client.xuid & k_bot_xuid_mask) == k_bot_xuid_base)
             continue;
         // met that many times before, this match makes one more: from `start` it counts for less
         if (bot_profile_times_met(pl->controller_index, hopper->get_hopper_identifier(), recent, xuid) >= start)
@@ -192,7 +192,7 @@ static int bot_profile_measure_personas(const c_network_session_membership *memb
         bool used = false;
         for (long p = membership->get_first_player(); p != -1 && !used; p = membership->get_next_player(p)) {
             const s_network_session_player *pl = membership->get_player(p);
-            used = pl && wchar_eq_ci(pl->configuration.client.name, candidate);
+            used = pl && wchar_eq_ci(pl->player_data.client.name, candidate);
         }
         if (!used && skip_met)
             used = bot_profile_met_too_often(membership, bot_profile_xuid(idx));
@@ -210,14 +210,14 @@ static int bot_profile_pick_persona(const c_network_session_membership *membersh
     const unsigned int rating_view = bot_profile_rating_view();
     if (rating_view == 0)
         return pick_unused_persona(membership);
-    const unsigned short playlist = network_leaderboard_globals.playlist;
+    const unsigned short playlist = network_leaderboard_globals.hopper_identifier;
     double target = 0;
     int people = 0;
     for (long p = membership->get_first_player(); p != -1; p = membership->get_next_player(p)) {
         const s_network_session_player *pl = membership->get_player(p);
-        if (!pl || (pl->configuration.client.xuid & k_bot_xuid_mask) == k_bot_xuid_base)
+        if (!pl || (pl->player_data.client.xuid & k_bot_xuid_mask) == k_bot_xuid_base)
             continue; // a bot
-        const s_queried_player_hopper_statistics &h = pl->configuration.client.hopper_statistics;
+        const s_queried_player_hopper_statistics &h = pl->player_data.client.hopper_statistics;
         target += h.valid && h.hopper_identifier == playlist ? h.mu : 3.0; // as the game itself takes a player's
         people++;
     }
@@ -338,21 +338,21 @@ static void bot_profiles_session_update(c_network_session *session)
 
     for (long pl = membership->get_first_player(); pl != -1; pl = membership->get_next_player(pl)) {
         s_network_session_player *player = membership->get_player(pl);
-        if (!player || bot_profile_persona_of(player->configuration.client.xuid) < 0)
+        if (!player || bot_profile_persona_of(player->player_data.client.xuid) < 0)
             continue;
-        s_player_configuration_from_client cfg = player->configuration.client;
+        s_player_configuration_from_client cfg = player->player_data.client;
         bot_profile_fill_statistics(&cfg);
-        if (memcmp(&cfg, &player->configuration.client, sizeof(cfg)) == 0)
+        if (memcmp(&cfg, &player->player_data.client, sizeof(cfg)) == 0)
             continue;
-        membership->set_player_properties(pl, player->desired_configuration_version,
-            (e_controller_index)player->controller_index, &cfg, player->voice_settings);
+        membership->set_player_properties(pl, player->player_update_number,
+            (e_controller_index)player->controller_index, &cfg, player->player_voice_settings);
         if (bot_log_enabled()) {
             char line[160];
             csnzprintf(line, sizeof(line), "mp-bots: profile %s exp=%ld penalty=%ld highest=%ld view=%u skill=%ld played=%ld\n",
                 k_bot_personas[bot_profile_persona_of(cfg.xuid)].name, cfg.global_statistics.experience_base,
-                cfg.global_statistics.experience_penalty, cfg.global_statistics.highest_skill, view,
-                (long)cfg.hopper_statistics.old_skill,
-                cfg.displayed_statistics.ranked_played + cfg.displayed_statistics.unranked_played);
+                cfg.global_statistics.experience_penalty, cfg.global_statistics.highest_skill_attained, view,
+                (long)cfg.hopper_statistics.old_displayed_skill,
+                cfg.displayed_statistics.matchmade_ranked_games_played + cfg.displayed_statistics.matchmade_unranked_games_played);
             bot_log(line);
             csnzprintf(line, sizeof(line), "mp-bots: profile %s rating mu=%ld/1000 sigma=%ld/1000\n",
                 k_bot_personas[bot_profile_persona_of(cfg.xuid)].name, (long)(cfg.hopper_statistics.mu * 1000.0f),

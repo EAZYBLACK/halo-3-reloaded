@@ -30,7 +30,7 @@ struct s_source_status_flags
 
 struct s_platform_sound_status
 {
-    s_source_status_flags source;
+    s_source_status_flags available_sources;
     long count[5];
     long peak[5];
     s_source_status_flags voice;
@@ -176,7 +176,7 @@ public:
         for (long index = 0; index < source_count; index++)
         {
             c_platform_source_datum *source = &sources[index];
-            sound_status->source.set(index, source->state == 0);
+            sound_status->available_sources.set(index, source->state == 0);
         }
         for (long index = 0; index < 5; index++)
         {

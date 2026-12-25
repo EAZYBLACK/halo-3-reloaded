@@ -6,8 +6,8 @@
 // The player error mask and map load progress are separate halfwords.
 struct s_network_session_parameter_game_start_status
 {
-    long status;
-    long error;
+    long game_start_status;
+    long game_start_error;
     unsigned short player_error_mask;
     unsigned short map_load_progress;
 };

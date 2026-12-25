@@ -13,9 +13,9 @@ struct s_player_identifier {
     __forceinline bool is_empty() const { return *reinterpret_cast<const unsigned __int64 *>(data) == 0; }
 };
 
-__forceinline bool player_identifier_compare(const s_player_identifier *a, const s_player_identifier *b)
+__forceinline bool player_identifier_compare(const s_player_identifier *player1, const s_player_identifier *player2)
 {
-    return 0 == memcmp(a, b, sizeof(s_player_identifier));
+    return 0 == memcmp(player1, player2, sizeof(s_player_identifier));
 }
 
 struct s_machine_identifier {

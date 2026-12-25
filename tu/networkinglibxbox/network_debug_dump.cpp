@@ -4,7 +4,7 @@
 #include "multithreading/synchronization_types.h"
 #include "multithreading/synchronized_value.h"
 #include "multithreading/threads.h"
-// @address 0x96bb08 g_thread_should_exit
+// @address 0x96bb08 g_exit_thread_signal
 #include "multithreading/thread_tls.h"
 #include "cseries/crt_xdk.h"
 #include "networking/transport/transport_globals.h"
@@ -84,26 +84,26 @@ void compute_task_file_upload_signatures(s_netdebug_upload_task *task)
 {
     unsigned long file_size = 0;
     bool success = true;
-    if (file_open(&task->file, 1, &file_size))
+    if (file_open(&task->file_to_upload, 1, &file_size))
     {
         file_size = 0;
-        file_get_size(&task->file, &file_size);
+        file_get_size(&task->file_to_upload, &file_size);
         unsigned long bytes_remaining = file_size;
-        task->file_crc = 0xFFFFFFFF;
+        task->checksum = 0xFFFFFFFF;
         char buffer[1024];
         while (success && bytes_remaining != 0)
         {
             unsigned long bytes_to_read = bytes_remaining > sizeof(buffer) ? sizeof(buffer) : bytes_remaining;
-            success = file_read(&task->file, bytes_to_read, true, buffer);
+            success = file_read(&task->file_to_upload, bytes_to_read, true, buffer);
             if (success)
             {
-                task->file_crc = crc_checksum_buffer(task->file_crc, buffer, bytes_to_read);
+                task->checksum = crc_checksum_buffer(task->checksum, buffer, bytes_to_read);
                 bytes_remaining -= bytes_to_read;
             }
         }
         if (!success)
-            task->file_crc = 0;
-        file_close(&task->file);
+            task->checksum = 0;
+        file_close(&task->file_to_upload);
     }
 }
 
@@ -126,8 +126,8 @@ template<> const char *c_static_string<65>::append(const char *source)
     return m_string;
 }
 
-// @address 0x3bed90 network_debug_dump_handle_upload_task
-extern "C" int network_debug_dump_handle_upload_task(c_http_client *client, c_http_stream *stream, long unused, s_netdebug_upload_task *task)
+// @address 0x3bed90 upload_synchronous
+extern "C" int upload_synchronous(c_http_client *client, c_http_stream *stream, long max_file_upload_time_seconds, s_netdebug_upload_task *task)
 {
     int acquire_result;
     unsigned short server_port;
@@ -143,7 +143,7 @@ extern "C" int network_debug_dump_handle_upload_task(c_http_client *client, c_ht
     long ip_address;
     long acquired_token;
     success = 0;
-    available = transport_startup_state.initialized && transport_startup_state.started;
+    available = transport_globals.initialized && transport_globals.started;
     if (available)
     {
         ip_address = success;
@@ -171,10 +171,10 @@ extern "C" int network_debug_dump_handle_upload_task(c_http_client *client, c_ht
                         client->stop();
                         break;
                     }
-                    if (task->progress_callback)
+                    if (task->update_routine)
                     {
                         stream_length = client->get_upload_length();
-                        task->progress_callback(client->get_upload_position(), stream_length);
+                        task->update_routine(client->get_upload_position(), stream_length);
                     }
                     completed = status.completed;
                     if (completed)
@@ -209,50 +209,50 @@ c_synchronized_long g_network_debug_dump_thread_done = 1;
 extern "C" int network_debug_dump_update_upload_queue()
 {
     g_network_debug_dump_thread_done.set(0);
-    while (g_thread_should_exit[get_current_thread_index()] != 1)
+    while (g_exit_thread_signal[get_current_thread_index()] != 1)
     {
-        if (!g_netdebug_globals.active_task.active)
+        if (!g_netdebug_globals.current_task.active)
         {
             internal_critical_section_enter(4);
-            if (!g_netdebug_globals.active_task.active)
+            if (!g_netdebug_globals.current_task.active)
             {
                 for (long task_index = 0; task_index < 10; ++task_index)
                 {
-                    if (g_netdebug_globals.requests[task_index].active)
+                    if (g_netdebug_globals.task_queue[task_index].active)
                     {
-                        s_netdebug_upload_task *task = &g_netdebug_globals.requests[task_index];
-                        g_netdebug_globals.active_task = *task;
-                        g_netdebug_globals.retry_count = 0;
+                        s_netdebug_upload_task *task = &g_netdebug_globals.task_queue[task_index];
+                        g_netdebug_globals.current_task = *task;
+                        g_netdebug_globals.current_task_fail_count = 0;
                         memset(task, 0, sizeof(*task));
                         task->active = false;
                         break;
                     }
                 }
-                if (g_netdebug_globals.active_task.active)
-                    compute_task_file_upload_signatures(&g_netdebug_globals.active_task);
+                if (g_netdebug_globals.current_task.active)
+                    compute_task_file_upload_signatures(&g_netdebug_globals.current_task);
             }
-            s_critical_section_handle *lock = &g_synch_globals.critical_sections[4];
+            c_critical_section_data *lock = &g_synch_globals.critical_sections[4];
             _InterlockedDecrement(&lock->lock_count.value);
             RtlLeaveCriticalSection(&lock->critical_section);
         }
         else
         {
-            if ((unsigned char)netdebug_upload_file(&g_netdebug_globals.active_task))
+            if ((unsigned char)netdebug_process_file_upload(&g_netdebug_globals.current_task))
             {
-                if (g_netdebug_globals.active_task.completion_callback)
-                    g_netdebug_globals.active_task.completion_callback(true, g_netdebug_globals.active_task.callback_data);
+                if (g_netdebug_globals.current_task.completion_routine)
+                    g_netdebug_globals.current_task.completion_routine(true, g_netdebug_globals.current_task.args);
             }
             else
             {
-                if (++g_netdebug_globals.retry_count < 3)
+                if (++g_netdebug_globals.current_task_fail_count < 3)
                 {
                     Sleep(1000);
                     continue;
                 }
-                if (g_netdebug_globals.active_task.completion_callback)
-                    g_netdebug_globals.active_task.completion_callback(false, g_netdebug_globals.active_task.callback_data);
+                if (g_netdebug_globals.current_task.completion_routine)
+                    g_netdebug_globals.current_task.completion_routine(false, g_netdebug_globals.current_task.args);
             }
-            memset(&g_netdebug_globals.active_task, 0, sizeof(g_netdebug_globals.active_task));
+            memset(&g_netdebug_globals.current_task, 0, sizeof(g_netdebug_globals.current_task));
         }
         Sleep(1000);
     }

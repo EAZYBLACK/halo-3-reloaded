@@ -3,7 +3,7 @@
 
 // Functions defined in tu/networkinglibxbox/network_arbitration.cpp that other units call.
 
-bool network_arbitration_initiate(long index,unsigned __int64 nonce);
+bool network_arbitration_initiate(long managed_session_index,unsigned __int64 nonce);
 
 // Data defined in tu/networkinglibxbox/network_arbitration.cpp that other units use.
 

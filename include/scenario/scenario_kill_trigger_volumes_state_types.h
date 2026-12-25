@@ -3,7 +3,7 @@
 
 struct s_kill_trigger_volume_runtime_state
 {
-    unsigned long disabled_volumes[11];
+    unsigned long inactive_volumes_bit_vector[11];
     bool map_initialized;
 };
 

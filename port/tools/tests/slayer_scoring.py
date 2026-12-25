@@ -18,8 +18,8 @@ FUNCTIONS = {
     "blamlibxbox/game_engine.cpp": (
         "game_engine_adjust_team_score", "game_engine_adjust_player_score",
         "game_engine_adjust_team_score_for_composition", "game_engine_get_scores_player_score",
-        "game_engine_get_player_score", "game_engine_player_is_out_of_lives",
-        "game_engine_use_final_scores", "game_engine_get_player_place", "game_engine_find_team_place",
+        "game_engine_get_player_score_for_display", "game_engine_player_is_out_of_lives",
+        "game_engine_use_final_scores", "game_engine_get_player_place", "game_engine_get_team_place",
         "game_engine_team_activity_valid", "game_team_out_of_range", "team_is_ever_active",
         "game_engine_get_team_place_inline", "game_engine_are_players_tied_place",
         "game_engine_are_teams_tied", "game_engine_are_players_tied",
@@ -31,15 +31,15 @@ FUNCTIONS = {
         "game_engine_scoring_team_out_of_range", "game_engine_scoring_is_team_ever_active",
         "game_engine_scoring_compare_teams_by_key", "game_engine_scoring_compare_players_by_key",
         "game_engine_scoring_compare_teams_by_key_set", "game_engine_scoring_compare_players_by_key_set",
-        "game_engine_scoring_sort_players_compare_function", "game_engine_scoring_sort_teams_compare",
-        "game_engine_scoring_compute_player_compound_rank", "game_engine_scoring_compute_team_compound_rank",
+        "game_engine_scoring_sort_players_compare_function", "game_engine_scoring_sort_teams_compare_function",
+        "game_engine_scoring_build_player_compound_rank_from_score_list", "game_engine_scoring_build_team_compound_rank_from_score_list",
         "game_engine_scoring_build_score_list", "game_engine_scoring_get_player_compound_rank",
         "game_engine_scoring_get_team_compound_rank",
     ),
     "interfacelibxbox/gui_screen_scoreboard.cpp": (
         "scoreboard_game_is_finished", "scoreboard_current_game_engine", "scoreboard_statborg_in_range",
         "scoreboard_team_out_of_range", "scoreboard_game_engine_has_teams_inline",
-        "scoreboard_team_is_ever_active", "gui_screen_scoreboard_is_starting_up",
+        "scoreboard_team_is_ever_active", "gui_screen_scoreboard_should_show_score",
         "c_gui_scoreboard_data::scoreboard_sort_proc", "c_gui_scoreboard_data::update_for_scoreboard_mode",
         "c_gui_scoreboard_data::update",
     ),
@@ -88,7 +88,7 @@ def declarations():
     stat = (ROOT / "tu/blamlibxbox/game_statborg.cpp").read_text(encoding="utf-8")
     types = (ROOT / "include/game/game_statborg_globals.h").read_text(encoding="utf-8")
     entity = (ROOT / "tu/networkinglibxbox/simulation_game_statborg.cpp").read_text(encoding="utf-8")
-    state = entity.index("struct s_statborg_entry\n")
+    state = entity.index("struct s_simulation_game_statborg_data\n")
     state_end = entity.index("\n};", entity.index("struct s_simulation_game_statborg_state_data", state)) + 3
     start = slayer.index("    short m_score_to_win;")
     return "\n".join((

@@ -5,8 +5,8 @@
 
 struct c_signed_in_users_watcher
 {
-    long signin_state;
-    s_player_identifier users[4];
+    long watched_state;
+    s_player_identifier player_ids[4];
     bool have_users_changed();
 };
 

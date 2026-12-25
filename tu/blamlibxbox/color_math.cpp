@@ -119,7 +119,7 @@ real_argb_color *pixel32_to_real_argb_color(unsigned long pixel, real_argb_color
     return color;
 }
 
-real_rgb_color *rgb_colors_interpolate(real_rgb_color *result, unsigned long flags, const real_rgb_color *a, const real_rgb_color *b, float t)
+real_rgb_color *rgb_colors_interpolate(real_rgb_color *rgb_result, unsigned long flags, const real_rgb_color *rgb_lower_bound, const real_rgb_color *rgb_upper_bound, float t)
 {
     float inverse = 1.0f - t;
 
@@ -129,8 +129,8 @@ real_rgb_color *rgb_colors_interpolate(real_rgb_color *result, unsigned long fla
         real_hsv_color hsv_b;
         real_hsv_color hsv_result;
 
-        real_rgb_color_to_real_hsv_color(a, &hsv_a);
-        real_rgb_color_to_real_hsv_color(b, &hsv_b);
+        real_rgb_color_to_real_hsv_color(rgb_lower_bound, &hsv_a);
+        real_rgb_color_to_real_hsv_color(rgb_upper_bound, &hsv_b);
 
         if ((fabs(hsv_a.hue - hsv_b.hue) > 0.5f) != ((flags & 2) != 0))
         {
@@ -145,15 +145,15 @@ real_rgb_color *rgb_colors_interpolate(real_rgb_color *result, unsigned long fla
             hsv_result.hue = hsv_result.hue - 1.0f;
         hsv_result.saturation = inverse * hsv_a.saturation + t * hsv_b.saturation;
         hsv_result.value = inverse * hsv_a.value + t * hsv_b.value;
-        real_hsv_color_to_real_rgb_color(&hsv_result, result);
+        real_hsv_color_to_real_rgb_color(&hsv_result, rgb_result);
     }
     else
     {
-        result->red = inverse * a->red + t * b->red;
-        result->green = inverse * a->green + t * b->green;
-        result->blue = inverse * a->blue + t * b->blue;
+        rgb_result->red = inverse * rgb_lower_bound->red + t * rgb_upper_bound->red;
+        rgb_result->green = inverse * rgb_lower_bound->green + t * rgb_upper_bound->green;
+        rgb_result->blue = inverse * rgb_lower_bound->blue + t * rgb_upper_bound->blue;
     }
-    return result;
+    return rgb_result;
 }
 
 unsigned long real_a_rgb_color_to_pixel32(float alpha, const real_rgb_color *color)

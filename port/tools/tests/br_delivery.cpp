@@ -11,15 +11,15 @@ void transmit(const Report (&rounds)[3],int start,bool stream,int remaining,bool
     c_network_channel channel;
     c_network_observer observer;
     auto &peer=observer.peer;
-    peer.voice_active=stream;
-    peer.stream_packet_rate=observer.packet_rate_get_maximum_given_bandwidth_bps(
-        peer.stream_bandwidth_bps,true,false);
+    peer.stream.active=stream;
+    peer.stream.current_packet_rate=observer.packet_rate_get_maximum_given_bandwidth_bps(
+        peer.stream.current_bandwidth_bps,true,false);
     s_simulation_weapon_fire_event_data data[3]{};
     c_replication_outgoing_event events[3]{};
     c_simulation_event_handler handler;
     c_replication_event_manager manager{&handler,nullptr};
     c_replication_event_manager_view view;
-    view.m_manager=&manager;
+    view.m_event_manager=&manager;
     view.m_events_pending=0;
     Other competing(3),control(1);
     if(lower) competing.priority=1;
@@ -37,14 +37,14 @@ void transmit(const Report (&rounds)[3],int start,bool stream,int remaining,bool
             assert(generated==written); // No overlapping pending rounds in this sweep.
             auto &event=events[generated];
             auto &payload=data[generated];
-            payload.impact_target_count=payload.projectile_count=1;
-            payload.impact_targets[0].entity_index=rounds[generated].entity;
-            payload.projectiles[0].impact_valid=true;
-            payload.projectiles[0].object_node_index=rounds[generated].node;
+            payload.predicted_impact_target_count=payload.predicted_projectile_fire_data_count=1;
+            payload.predicted_impact_targets[0].impact_entity_index=rounds[generated].entity;
+            payload.predicted_projectile_fire_data[0].impact_data_valid=true;
+            payload.predicted_projectile_fire_data[0].impact_node_index=rounds[generated].node;
             event.m_payload_data=&payload;
-            event.m_creation_time=long(now);
-            event.m_next=manager.m_outgoing_events;
-            manager.m_outgoing_events=&event;
+            event.m_timestamp=long(now);
+            event.m_next=manager.m_outgoing_event_list;
+            manager.m_outgoing_event_list=&event;
             ++view.m_events_pending;
             ++generated;
         }
@@ -81,10 +81,10 @@ void transmit(const Report (&rounds)[3],int start,bool stream,int remaining,bool
             assert(written==2 && !lower && remaining==138 && handler.attempts==before+1);
             continue;
         }
-        auto *packet_record=view.m_packet_records;
+        auto *packet_record=view.m_packet_list;
         assert(bits==139 && handler.attempts==before+1 && event.m_pending_acknowledgement_mask==1);
-        assert(view.m_events_in_transit==written+1 && packet_record->m_sequence_number==sequence);
-        assert(packet_record->m_events->m_event==&event && !packet_record->m_events->m_next);
+        assert(view.m_events_in_transit==written+1 && packet_record->m_packet_sequence_number==sequence);
+        assert(packet_record->m_event_list->m_event==&event && !packet_record->m_event_list->m_next);
         std::cout<<first-start*tick<<' '<<t-start*tick<<' '<<sequence<<' ';
         first=-1;
         ++written;

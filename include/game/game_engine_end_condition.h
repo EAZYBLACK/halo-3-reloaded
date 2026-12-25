@@ -6,7 +6,7 @@
 enum e_game_engine_end_condition
 {
     game_engine_end_condition_none = 0,
-    hs_function_end_condition_won = 1,
+    _game_engine_game_end_scripting = 1,
     game_engine_end_condition_round_end_team_scoring = 5,
     game_engine_end_condition_round_end_scoring = 6,
     game_engine_end_condition_game_end_rounds = 7,
@@ -22,8 +22,8 @@ enum e_game_engine_end_condition
     // March k_game_engine_end_conditions[20] "round_end_infection" (Sept drops March [19], shifting 19+ down one).
     game_engine_end_condition_infection = 19,
     // Side-switch CTF ends the round when the defending team is eliminated (c_ctf_engine::update).
-    game_engine_ctf_end_condition_20 = 20,
-    game_engine_sandbox_end_condition_22 = 22,
+    _game_engine_round_end_ctf_sides = 20,
+    _game_engine_round_end_editor_change_mode = 22,
     game_engine_end_condition_vip_killed = 23
 };
 

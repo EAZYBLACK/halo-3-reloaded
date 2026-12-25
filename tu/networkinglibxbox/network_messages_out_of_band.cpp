@@ -22,17 +22,17 @@ public:
 void c_network_message_ping::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_ping *message = (const s_network_message_ping *)message_storage;
-    packet->write_integer("id", message->id, 16);
-    packet->write_integer("timestamp", message->timestamp, 32);
-    packet->write_bool("request_qos", message->request_qos);
+    packet->write_integer("id", message->unique_identifier, 16);
+    packet->write_integer("timestamp", message->origin_timestamp, 32);
+    packet->write_bool("request_qos", message->request_permission_to_qos);
 }
 
 bool c_network_message_ping::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_ping *message = (s_network_message_ping *)message_storage;
-    message->id = (unsigned short)packet->read_integer("id", 16);
-    message->timestamp = packet->read_integer("timestamp", 32);
-    message->request_qos = packet->read_bool("request_qos");
+    message->unique_identifier = (unsigned short)packet->read_integer("id", 16);
+    message->origin_timestamp = packet->read_integer("timestamp", 32);
+    message->request_permission_to_qos = packet->read_bool("request_qos");
     bool success = !packet->error_occurred();
     return success;
 }
@@ -40,16 +40,16 @@ bool c_network_message_ping::decode(c_bitstream *packet, long message_storage_si
 void c_network_message_pong::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_pong *message = (const s_network_message_pong *)message_storage;
-    packet->write_integer("id", message->id, 16);
-    packet->write_integer("timestamp", message->timestamp, 32);
+    packet->write_integer("id", message->unique_identifier, 16);
+    packet->write_integer("timestamp", message->origin_timestamp, 32);
     packet->write_integer("qos_response", message->qos_response, 2);
 }
 
 bool c_network_message_pong::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_pong *message = (s_network_message_pong *)message_storage;
-    message->id = (unsigned short)packet->read_integer("id", 16);
-    message->timestamp = packet->read_integer("timestamp", 32);
+    message->unique_identifier = (unsigned short)packet->read_integer("id", 16);
+    message->origin_timestamp = packet->read_integer("timestamp", 32);
     message->qos_response = packet->read_integer("qos_response", 2);
     bool success = !packet->error_occurred();
     success = success && message->qos_response >= 0 && message->qos_response < 3;
@@ -59,14 +59,14 @@ bool c_network_message_pong::decode(c_bitstream *packet, long message_storage_si
 void c_network_message_broadcast_search::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_broadcast_search *message = (const s_network_message_broadcast_search *)message_storage;
-    packet->write_integer("protocol", message->protocol, 16);
+    packet->write_integer("protocol", message->protocol_version, 16);
     packet->write_raw_data("nonce", &message->search_nonce, 64);
 }
 
 bool c_network_message_broadcast_search::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_broadcast_search *message = (s_network_message_broadcast_search *)message_storage;
-    message->protocol = (unsigned short)packet->read_integer("protocol", 16);
+    message->protocol_version = (unsigned short)packet->read_integer("protocol", 16);
     packet->read_raw_data("nonce", &message->search_nonce, 64);
     bool success = !packet->error_occurred();
     return success;
@@ -76,7 +76,7 @@ bool c_network_message_broadcast_search::decode(c_bitstream *packet, long messag
 void c_network_message_broadcast_reply::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_broadcast_reply *message = (const s_network_message_broadcast_reply *)message_storage;
-    packet->write_integer("protocol", message->protocol, 16);
+    packet->write_integer("protocol", message->protocol_version, 16);
     packet->write_raw_data("search-nonce", &message->search_nonce, 64);
     squad_status_encode(packet, (const s_network_squad_status_data *)&message->status);
 }
@@ -85,7 +85,7 @@ bool c_network_message_broadcast_reply::decode(c_bitstream *packet, long message
 {
     s_network_message_broadcast_reply *message = (s_network_message_broadcast_reply *)message_storage;
     bool success = true;
-    message->protocol = (unsigned short)packet->read_integer("protocol", 16);
+    message->protocol_version = (unsigned short)packet->read_integer("protocol", 16);
     packet->read_raw_data("search-nonce", &message->search_nonce, 64);
     success = success && squad_status_decode(packet, (s_network_squad_status_data *)&message->status);
     success = success && !packet->error_occurred();
@@ -94,37 +94,37 @@ bool c_network_message_broadcast_reply::decode(c_bitstream *packet, long message
 
 inline void c_network_message_type_collection::register_message_type(
         e_network_message_type message_type,
-        const char *name,
-        long flags,
-        long minimum_size,
-        long maximum_size,
-        void (*encode)(c_bitstream *, long, const void *),
-        bool (*decode)(c_bitstream *, long, void *),
-        bool (*compare)(long, void *, void *),
-        void (*dispose)(long, void *))
+        const char *message_type_name,
+        long message_type_flags,
+        long message_size,
+        long message_size_maximum,
+        void (*encode_function)(c_bitstream *, long, const void *),
+        bool (*decode_function)(c_bitstream *, long, void *),
+        bool (*compare_function)(long, void *, void *),
+        void (*dispose_function)(long, void *))
     {
-        s_network_message_type_definition *definition = &m_message_types[message_type];
+        s_message_type *definition = &m_message_types[message_type];
         if (message_type == _network_message_type_ping)
-            m_message_types[0].name = name;
+            m_message_types[0].name = message_type_name;
         else
-            definition->name = name;
-        definition->flags = flags;
-        definition->minimum_size = minimum_size;
-        definition->maximum_size = maximum_size;
-        definition->encode = encode;
-        definition->decode = decode;
-        definition->compare = compare;
-        definition->dispose = dispose;
+            definition->name = message_type_name;
+        definition->flags = message_type_flags;
+        definition->message_size = message_size;
+        definition->message_size_maximum = message_size_maximum;
+        definition->encode_function = encode_function;
+        definition->decode_function = decode_function;
+        definition->compare_function = compare_function;
+        definition->dispose_function = dispose_function;
         definition->initialized = true;
     }
 
-// @address 0x8e64ac g_network_message_type_collection
+// @address 0x8e64ac g_network_message_types
 
 // @address 0x407e40 ?network_message_types_register_out_of_band@@YAXPAVc_network_message_type_collection@@@Z
 void network_message_types_register_out_of_band(c_network_message_type_collection *message_collection)
 {
-    message_collection = g_network_message_type_collection;
-    g_network_message_type_collection->register_message_type(_network_message_type_ping, "ping", 0,
+    message_collection = g_network_message_types;
+    g_network_message_types->register_message_type(_network_message_type_ping, "ping", 0,
         sizeof(s_network_message_ping), sizeof(s_network_message_ping),
         c_network_message_ping::encode, c_network_message_ping::decode, 0, 0);
     message_collection->register_message_type(_network_message_type_pong, "pong", 0, sizeof(s_network_message_pong), sizeof(s_network_message_pong),

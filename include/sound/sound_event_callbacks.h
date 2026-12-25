@@ -22,30 +22,13 @@ enum e_sound_event_stop_reason
     _sound_event_stop_reason_not_cached,
     _sound_event_stop_reason_promotion,
     _sound_event_stop_reason_not_valid_for_platform,
-    _sound_event_stop_reason_wrong_format_for_loop,
+    _sound_stopped_mismatched_format_for_loop,
     _sound_event_stop_reason_not_playable_anymore,
-    _sound_event_stop_reason_io_failure,
+    _sound_stopped_failed_to_initiate_read,
     _sound_event_stop_reason_cinematic_skipped,
 };
 struct s_cache_file_sound_permutation;
 struct s_sound_output_parameters;
 struct s_sound_source;
 
-// Eight callback slots; the signatures are the March 2007 sound_effect_manager.obj callbacks that fill them.
-struct s_sound_event_callbacks
-{
-    bool (*tracking_proc)(long object_index, long definition_index, const void *parameters, s_sound_source *source);
-    void (*start_proc)(long object_index, long definition_index, long sound_index, void *parameters);
-    void (*update_proc)(long object_index, const void *event_parameters, long definition_index, long pitch_range_index,
-        const s_cache_file_sound_permutation *permutation, float channel_position);
-    bool (*spatialization_proc)(long object_index, long definition_index, const void *parameters, s_sound_output_parameters *output);
-    void (*stop_proc)(long object_index, long sound_index, e_sound_event_stop_reason stop_reason);
-    void (*impulse_stop_proc)(long object_index, long sound_index);
-    // The looping-sound detail table fills this slot with are_detail_sounds_equivalent (two parameter blocks -> bool).
-    bool (*reserved_proc)(const void *parameters, const void *other_parameters);
-    bool (*compare_proc)(long object_index, const void *parameters, long other_object_index, const void *other_parameters);
-};
-typedef char sound_event_callbacks_size[(sizeof(void *) != 4 || sizeof(s_sound_event_callbacks) == 0x20) ? 1 : -1];
-typedef char sound_event_update_offset[(sizeof(void *) != 4 || offsetof(s_sound_event_callbacks, update_proc) == 8) ? 1 : -1];
-typedef char sound_event_spatialization_offset[(sizeof(void *) != 4 || offsetof(s_sound_event_callbacks, spatialization_proc) == 12) ? 1 : -1];
 #endif

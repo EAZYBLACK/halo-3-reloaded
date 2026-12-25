@@ -21,11 +21,11 @@
 
 struct s_multiplayer_weapon_set;
 
-static __forceinline s_universal *multiplayer_globals_try_and_get_universal_data(const s_game_globals *game_globals)
+static __forceinline s_universal *multiplayer_globals_try_and_get_universal_data(const s_game_globals *multiplayer_globals)
 {
-    if (game_globals) {
+    if (multiplayer_globals) {
         s_multiplayer_globals_definition *data =
-            TAG_GET('mulg', s_multiplayer_globals_definition, game_globals->multiplayer_globals_index);
+            TAG_GET('mulg', s_multiplayer_globals_definition, multiplayer_globals->multiplayer_globals_index);
         if (data && data->universal.count > 0)
             return (s_universal *)data->universal.address;
     }
@@ -47,8 +47,8 @@ long multiplayer_universal_data_get_weapon_selection_definition_index(long key)
       if (table->weapon_selection_count > 0) {
         s_multiplayer_weapon_selection *entry = table->weapon_selections;
         do {
-          if (entry->name == key) {
-            result = entry->weapon.index;
+          if (entry->weapon_name == key) {
+            result = entry->weapon_reference.index;
             break;
           }
           i++;
@@ -68,20 +68,20 @@ long multiplayer_universal_data_get_random_weapon_definition_index(void)
     if (globals) {
         for (int i = 0; i < globals->weapon_selection_count; ++i) {
             s_multiplayer_weapon_selection *weapon = &globals->weapon_selections[i];
-            if (weapon->weight > 0.0f)
-                total += weapon->weight;
+            if (weapon->random_weapon_set_weight > 0.0f)
+                total += weapon->random_weapon_set_weight;
         }
         if (total > 0.0f) {
             float random = real_random_range_from_seed(tls_random_seed(), 0.0f, total);
             total = 0.0f;
             for (int i = 0; i < globals->weapon_selection_count; ++i) {
                 s_multiplayer_weapon_selection *weapon = &globals->weapon_selections[i];
-                if (weapon->weight > 0.0f) {
-                    if (total <= random && random <= total + weapon->weight) {
-                        result = weapon->weapon.index;
+                if (weapon->random_weapon_set_weight > 0.0f) {
+                    if (total <= random && random <= total + weapon->random_weapon_set_weight) {
+                        result = weapon->weapon_reference.index;
                         break;
                     }
-                    total += weapon->weight;
+                    total += weapon->random_weapon_set_weight;
                 }
             }
         }
@@ -97,8 +97,8 @@ int multiplayer_universal_data_get_vehicle_selection_definition_index(int id)
     if (table != 0) {
       for (int i = 0; i < table->vehicle_selection_count; i++) {
         s_multiplayer_vehicle_selection *entry = &table->vehicle_selections[i];
-        if (entry->name == id) {
-          result = entry->vehicle.index;
+        if (entry->vehicle_name == id) {
+          result = entry->vehicle_reference.index;
           break;
         }
       }
@@ -116,7 +116,7 @@ short multiplayer_universal_data_get_weapon_set_absolute_index_from_string_id(in
     s_universal *universal = scenario_multiplayer_globals_try_and_get_universal_data();
     if (universal) {
       for (int i = 0; i < universal->weapon_set_count; i++) {
-        if (universal->weapon_sets[i].string_id == string_id) {
+        if (universal->weapon_sets[i].weapon_set_name == string_id) {
           result = (short)i;
           break;
         }
@@ -126,11 +126,11 @@ short multiplayer_universal_data_get_weapon_set_absolute_index_from_string_id(in
   return result;
 }
 
-struct s_multiplayer_weapon_set const * multiplayer_universal_data_weapon_set_try_and_get(short index)
+struct s_multiplayer_weapon_set const * multiplayer_universal_data_weapon_set_try_and_get(short absolute_index)
 {
     s_universal *definition = multiplayer_globals_try_and_get_universal_data(global_game_globals);
-    if (definition && index >= 0 && index < definition->weapon_set_count)
-        return (s_multiplayer_weapon_set const *)&definition->weapon_sets[index];
+    if (definition && absolute_index >= 0 && absolute_index < definition->weapon_set_count)
+        return (s_multiplayer_weapon_set const *)&definition->weapon_sets[absolute_index];
     return 0;
 }
 
@@ -141,7 +141,7 @@ short multiplayer_universal_data_get_vehicle_set_absolute_index_from_string_id(i
         s_universal *list = scenario_multiplayer_globals_try_and_get_universal_data();
         if (list != 0) {
             for (int i = 0; i < list->vehicle_set_count; i++) {
-                if (list->vehicle_sets[i].name == id) {
+                if (list->vehicle_sets[i].vehicle_set_name == id) {
                     result = (short)i;
                     break;
                 }
@@ -151,10 +151,10 @@ short multiplayer_universal_data_get_vehicle_set_absolute_index_from_string_id(i
     return result;
 }
 
-extern "C" s_element *multiplayer_universal_data_vehicle_set_try_and_get(short index)
+extern "C" s_element *multiplayer_universal_data_vehicle_set_try_and_get(short absolute_index)
 {
     s_universal *definition = multiplayer_globals_try_and_get_universal_data(global_game_globals);
-    if (definition && index >= 0 && index < definition->vehicle_set_count)
-        return (s_element *)&definition->vehicle_sets[index];
+    if (definition && absolute_index >= 0 && absolute_index < definition->vehicle_set_count)
+        return (s_element *)&definition->vehicle_sets[absolute_index];
     return 0;
 }

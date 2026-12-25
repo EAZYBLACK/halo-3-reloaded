@@ -67,7 +67,7 @@ long c_simulation_juggernaut_engine_globals_definition::update_minimum_required_
 
 // @address 0x43fdb0 ?write_update_description_to_string@c_simulation_juggernaut_engine_globals_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
 void c_simulation_juggernaut_engine_globals_definition::write_update_description_to_string(
-    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_length, char *buffer)
 {
   long period;
   float relevance;
@@ -78,7 +78,7 @@ void c_simulation_juggernaut_engine_globals_definition::write_update_description
   global_update_write_description_to_string(update_data, sizeof(name), name);
   simulation_calculate_entity_update_priority(entity,
       update_data, &relevance, &period);
-  csnzprintf(buffer, buffer_size, "juggernaut update: %s relevance=%5.3f: period=%d", name, relevance, period);
+  csnzprintf(buffer, buffer_length, "juggernaut update: %s relevance=%5.3f: period=%d", name, relevance, period);
 }
 
 
@@ -99,25 +99,25 @@ c_simulation_juggernaut_engine_globals_definition g_simulation_juggernaut_engine
 
 // @address 0x43fe38 ?entity_update_encode@c_simulation_juggernaut_engine_globals_definition@@UAA_N_NKPAKJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@J0@Z
 bool c_simulation_juggernaut_engine_globals_definition::entity_update_encode(bool initial_update, unsigned long update_mask,
-    unsigned long *written_update_mask, long state_data_size, const void *state_data,
-    const struct s_simulation_view_telemetry_data *telemetry, c_bitstream *packet, long maximum_bits, bool flag)
+    unsigned long *update_mask_written, long state_data_size, const void *state_data,
+    const struct s_simulation_view_telemetry_data *telemetry_data, c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     s_juggernaut_engine_state_data *state = (s_juggernaut_engine_state_data *)state_data;
     bool result = false;
-    if (global_update_encode(update_mask & 63, written_update_mask,
-            (const s_game_engine_state_data *)state, packet, maximum_bits + 3)) {
+    if (global_update_encode(update_mask & 63, update_mask_written,
+            (const s_game_engine_state_data *)state, packet, must_leave_space_bits + 3)) {
         c_entity_update_encode_helper helper;
-        if (helper.make_room_for_update(packet, maximum_bits, 6, 3, update_mask & 0x1c0)) {
+        if (helper.make_room_for_update(packet, must_leave_space_bits, 6, 3, update_mask & 0x1c0)) {
             if (helper.write_component_header(6, k_juggernaut_player_component_name))
-                packet->write_integer("juggernaut-player", state->juggernaut_player + 1, 5);
+                packet->write_integer("juggernaut-player", state->juggernaut_absolute_player_index + 1, 5);
             helper.finish_component();
             if (helper.write_component_header(7, k_juggernaut_timer_component_name))
-                packet->write_integer("juggernaut-timer", state->juggernaut_timer, 4);
+                packet->write_integer("juggernaut-timer", state->juggernaut_delay_seconds, 4);
             helper.finish_component();
             if (helper.write_component_header(8, k_juggernaut_visited_zone_component_name))
-                packet->write_bool("juggernaut-visited-zone", state->visited_zone);
+                packet->write_bool("juggernaut-visited-zone", state->juggernaut_has_visited_zone);
             helper.finish_component();
-            helper.finish_update(written_update_mask);
+            helper.finish_update(update_mask_written);
             result = true;
         }
     }
@@ -126,7 +126,7 @@ bool c_simulation_juggernaut_engine_globals_definition::entity_update_encode(boo
 
 // @address 0x43ff80 ?entity_update_decode@c_simulation_juggernaut_engine_globals_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_juggernaut_engine_globals_definition::entity_update_decode(
-    bool initial, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool flag)
+    bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
 {
  s_juggernaut_engine_state_data *data=(s_juggernaut_engine_state_data*)state_data;
  unsigned long decoded_mask=0;
@@ -134,17 +134,17 @@ bool c_simulation_juggernaut_engine_globals_definition::entity_update_decode(
  bool base_success=c_simulation_game_engine_globals_definition::global_update_decode(&decoded_mask,(s_game_engine_state_data *)data,packet);
  success=success && base_success;
  if(packet->read_bool("juggernaut-player-exists")) {
-  data->juggernaut_player=(short)(packet->read_integer("juggernaut-player", 5)-1);
-  success=success && data->juggernaut_player>=-1 && data->juggernaut_player<16;
+  data->juggernaut_absolute_player_index=(short)(packet->read_integer("juggernaut-player", 5)-1);
+  success=success && data->juggernaut_absolute_player_index>=-1 && data->juggernaut_absolute_player_index<16;
   decoded_mask |= 64;
  }
  if(packet->read_bool("juggernaut-timer-exists")) {
-  data->juggernaut_timer=(unsigned char)packet->read_integer("juggernaut-timer", 4);
-  success=success && data->juggernaut_timer<=10;
+  data->juggernaut_delay_seconds=(unsigned char)packet->read_integer("juggernaut-timer", 4);
+  success=success && data->juggernaut_delay_seconds<=10;
   decoded_mask |=128;
  }
  if(packet->read_bool("juggernaut-visited-zone-exists")) {
-  data->visited_zone=packet->read_bool("juggernaut-visited-zone");
+  data->juggernaut_has_visited_zone=packet->read_bool("juggernaut-visited-zone");
   decoded_mask |=256;
  }
  success=success && decoded_mask!=0;

@@ -64,17 +64,17 @@ enum e_network_message_type
 };
 
 // One message type's definition: name, size limits and encode/decode/compare/dispose callbacks.
-struct s_network_message_type_definition
+struct s_message_type
 {
     bool initialized;
     const char *name;
     long flags;
-    long minimum_size;
-    long maximum_size;
-    void (*encode)(c_bitstream *, long, const void *);
-    bool (*decode)(c_bitstream *, long, void *);
-    bool (*compare)(long, void *, void *);
-    void (*dispose)(long, void *);
+    long message_size;
+    long message_size_maximum;
+    void (*encode_function)(c_bitstream *, long, const void *);
+    bool (*decode_function)(c_bitstream *, long, void *);
+    bool (*compare_function)(long, void *, void *);
+    void (*dispose_function)(long, void *);
 };
 
 class c_network_message_type_collection
@@ -88,12 +88,12 @@ public:
         void (*)(c_bitstream *, long, const void *), bool (*)(c_bitstream *, long, void *),
         bool (*)(long, void *, void *), void (*)(long, void *));
 
-    s_network_message_type_definition m_message_types[k_network_message_type_count];
+    s_message_type m_message_types[k_network_message_type_count];
 };
 
-typedef char network_message_type_definition_size_check[(sizeof(void *) != 4 || ((sizeof(s_network_message_type_definition) == 36) )) ? 1 : -1];
-typedef char network_message_type_definition_name_offset[(sizeof(void *) != 4 || ((offsetof(s_network_message_type_definition, name) == 4) )) ? 1 : -1];
-typedef char network_message_type_definition_encode_offset[(sizeof(void *) != 4 || ((offsetof(s_network_message_type_definition, encode) == 20) )) ? 1 : -1];
+typedef char network_message_type_definition_size_check[(sizeof(void *) != 4 || ((sizeof(s_message_type) == 36) )) ? 1 : -1];
+typedef char network_message_type_definition_name_offset[(sizeof(void *) != 4 || ((offsetof(s_message_type, name) == 4) )) ? 1 : -1];
+typedef char network_message_type_definition_encode_function_offset[(sizeof(void *) != 4 || ((offsetof(s_message_type, encode_function) == 20) )) ? 1 : -1];
 typedef char network_message_type_collection_size_check[(sizeof(void *) != 4 || ((sizeof(c_network_message_type_collection) == 0x678) )) ? 1 : -1];
 
 #endif // NETWORKING_MESSAGES_NETWORK_MESSAGE_TYPE_COLLECTION_H

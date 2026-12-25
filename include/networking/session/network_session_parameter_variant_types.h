@@ -21,7 +21,7 @@ struct s_network_session_parameter_map_variant
 struct s_network_session_parameter_saved_film_game_options
 {
     long length_in_ticks;
-    long start_ticks;
+    long start_tick;
     game_options options;
 };
 

@@ -9,12 +9,12 @@ public:
     __forceinline c_saved_film_control_pad(long name) : c_gui_screen_widget(name), m_previous_state(0) {}
     virtual ~c_saved_film_control_pad() {}
     virtual void post_initialize();
-    void refresh_button_keys();
+    void update_enabled_menu_items();
     virtual void update(unsigned long current_milliseconds);
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
         c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual bool handle_dialog_result(const c_dialog_result_message *message);
+    virtual bool handle_dialog_result(const c_dialog_result_message *dialog_result_message);
     long m_previous_state;
 };
 typedef char saved_film_control_pad_size[(sizeof(void *) != 4 || ((sizeof(c_saved_film_control_pad) == 0x1a90))) ? 1 : -1];

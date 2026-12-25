@@ -32,19 +32,19 @@ static inline bool cache_file_mod_terminated(const char (&field)[N])
 static inline const char *cache_file_mod_layout_error(const s_cache_file_header &header)
 {
     const long bytes = header.total_tags_size;
-    if (!cache_file_mod_terminated(header.build) || !cache_file_mod_terminated(header.scenario_path) ||
+    if (!cache_file_mod_terminated(header.build) || !cache_file_mod_terminated(header.tag_path) ||
         !cache_file_mod_terminated(header.name))
         return "unterminated build, scenario path or name";
-    if (header.file_size < (long)sizeof(header))
+    if (header.size < (long)sizeof(header))
         return "declared size smaller than the cache header";
     if (bytes < 0 || (bytes & 0xfff) != 0)
         return "tag size must be a nonnegative multiple of 4096";
     if (bytes != 0)
     {
-        // tags_offset is virtual. cached_map_file_read_header adds the section's signed delta.
+        // tags_offset is virtual. cache_file_read_ex adds the section's signed delta.
         const long long offset = (long long)header.map_file_offsets[2] + header.tags_offset;
         if (header.map_file_offsets[2] == -1 || offset < (long long)sizeof(header) ||
-            offset + bytes > header.file_size)
+            offset + bytes > header.size)
             return "tag section outside the declared file";
     }
 
@@ -54,7 +54,7 @@ static inline const char *cache_file_mod_layout_error(const s_cache_file_header 
         const cache_file_allocation_range &range = header.ranges[i];
         if (range.size < 0 || range.size > remaining)
             return "tag allocation range exceeds the section";
-        if (range.size && (unsigned long)range.start != header.tag_memory_base + (bytes - remaining))
+        if (range.size && (unsigned long)range.start != header.expected_base_address + (bytes - remaining))
             return "noncontiguous tag allocation ranges";
         remaining -= range.size;
     }
@@ -64,8 +64,8 @@ static inline const char *cache_file_mod_layout_error(const s_cache_file_header 
 static inline bool cache_file_mod_table_in_range(const s_cache_file_header &header, unsigned int address)
 {
     return header.total_tags_size >= (long)sizeof(s_cache_file_tags_header) &&
-        address >= header.tag_memory_base &&
-        address - header.tag_memory_base <= header.total_tags_size - sizeof(s_cache_file_tags_header);
+        address >= header.expected_base_address &&
+        address - header.expected_base_address <= header.total_tags_size - sizeof(s_cache_file_tags_header);
 }
 #endif
 

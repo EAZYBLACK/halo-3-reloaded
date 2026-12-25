@@ -4839,7 +4839,7 @@ PORT_MS_ABI int port_live_session_modify(const u8 xnkid[8], u32 flags, u32 max_p
 }
 // The QoS listeners of sessions (XNetQosListen): a session this console hosts has the server told whether its host
 // answers QoS probes (the server's search leaves out one that does not). The title calls XNetQosListen from its main
-// loop, enabling a session's listener when its QoS reply changes and disabling it every qos_reply_update_interval
+// loop, enabling a session's listener when its QoS reply changes and disabling it every qos_listener_update_interval
 // (100 ms) while it has none, so per session: the state last asked for, the state the server has been told (or need
 // not be: a session this console does not host), and whether a job to tell it is queued. The job runs on the worker
 // after the session calls made before it (XSessionCreate, XSessionMigrateHost), which add the sessions this console

@@ -9,7 +9,7 @@ public:
     void get_real_vector3d(real_vector3d *vector) const;
 
 private:
-    unsigned long m_compressed;
+    unsigned long m_vector;
 };
 
 #endif // MATH_UNIT_VECTOR_QUANTIZATION_H

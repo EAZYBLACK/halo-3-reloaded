@@ -1,6 +1,6 @@
 // blamlibxbox/havok_shapes.obj: from the records 0x1045f8 0x1048c8 0x1058a0 0x106610 0x1b65a8 0x1c1270 0x25ef50 0x25efa8 0x25f028 0x25f038 0x25f450 0x25f460 0x25f698 0x25f6a0 0x25f6e0 0x25f738 0x25f7f8 0x25f860 0x25f908 0x25fad0 0x25fb08 0x25fce8 0x25fe38 0x25feb0 0x25fec8 0x25ff40 0x25ffd0 0x260138 0x260348 0x4fd610 0x5058f0 0x505910
-// @address 0x270ae0 ?get_first_key@c_collision_geometry_shape@@UBAIXZ
-// @address 0x270b20 ?get_next_key@c_collision_geometry_shape@@UBAII@Z
+// @address 0x270ae0 ?getFirstKey@c_collision_geometry_shape@@UBAIXZ
+// @address 0x270b20 ?getNextKey@c_collision_geometry_shape@@UBAII@Z
 // @address 0x2712f0 ?get_aabb_impl@c_environment_surface_shape@@UBAXABVphys_transform@@MAAVphys_aabb@@@Z
 // @address 0x271308 ?get_child_shape_count@c_environment_surface_shape@@UBAHXZ
 #include "scenario/scenario_tag.h"
@@ -59,7 +59,7 @@ class phys_ref_object;
 struct scenario;
 #include "game/materials.h"
 extern "C" {
-struct s_attachment_state;
+struct ai_reference_frame;
 }
 
 
@@ -91,11 +91,11 @@ typedef void (*field_proc_t)(void *field);
 class c_restricted_memory;
 struct s_table;
 #include "ai/actor_firing_position_hash.h"
-long get_bsp_surface_count(const collision_bsp *list)
+long get_bsp_surface_count(const collision_bsp *bsp)
 {
-  long result = list->surfaces.count;
-  for (long i = list->surfaces.count - 1; i >= 0; i--) {
-    if (!(((const collision_surface *)list->surfaces.address)[i].flags & 0x10))
+  long result = bsp->surfaces.count;
+  for (long i = bsp->surfaces.count - 1; i >= 0; i--) {
+    if (!(((const collision_surface *)bsp->surfaces.address)[i].flags & 0x10))
       break;
     result--;
   }
@@ -105,7 +105,7 @@ long get_bsp_surface_count(const collision_bsp *list)
 // @address 0x2704e8 havok_shape_get_source_count
 extern "C" int havok_shape_get_source_count(const c_collision_surface_shape *shape)
 {
-    return shape->m_vertex_count;
+    return shape->m_point_count;
 }
 
 // @address 0x636d78 ?get_collision_filter_info@phys_shape_container@@UBAII@Z
@@ -116,7 +116,7 @@ int c_collision_geometry_shape::get_child_shape_count() const
     return get_bsp_surface_count(m_bsp);
 }
 
-unsigned int c_collision_geometry_shape::get_first_key() const
+unsigned int c_collision_geometry_shape::getFirstKey() const
 {
     if (get_child_shape_count() > 0) {
         return 0;
@@ -125,7 +125,7 @@ unsigned int c_collision_geometry_shape::get_first_key() const
     }
 }
 
-unsigned int c_collision_geometry_shape::get_next_key(unsigned int old_key) const
+unsigned int c_collision_geometry_shape::getNextKey(unsigned int old_key) const
 {
     if (old_key != (unsigned int)-1 && old_key < (unsigned int)(get_child_shape_count() - 1)) {
         return old_key + 1;
@@ -147,16 +147,16 @@ const phys_sphere *c_collision_surface_shape::get_collision_spheres_impl(phys_sp
 
 static __forceinline scenario_structure_bsp_reference *surface_shape_bsp_get(long index)
 {
-    return &((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[index];
+    return &((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[index];
 }
 
 c_global_material_type c_collision_surface_shape::get_global_material_type(void) const
 {
     c_global_material_type result = k_global_material_type_default;
-    if (m_instance_index != -1) {
-        s_model_definition *model = (s_model_definition *)tag_get('hlmt', m_instance_index);
-        s_damage_model_material *material = &((s_damage_model_material *)model->materials.address)[m_material_index];
-        result = material->material;
+    if (m_model_definition_index != -1) {
+        s_model_definition *model = (s_model_definition *)tag_get('hlmt', m_model_definition_index);
+        s_model_material *material = &((s_model_material *)model->materials.address)[m_material_index];
+        result = material->runtime_material_type;
     } else if (m_material_index != -1) {
         structure_bsp *bsp = (structure_bsp *)tag_get('sbsp', (unsigned short)surface_shape_bsp_get(m_structure_bsp_index)->structure_bsp.index);
         const s_collision_material *material =
@@ -170,9 +170,9 @@ c_global_material_type c_collision_surface_shape::get_global_material_type(void)
 void c_collision_surface_shape::get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const
 {
     phys_vec4 blocks[8];
-    for (int i = 0; i < m_vertex_count; i++)
-        blocks[i].vec_set_transformed_pos(transform, m_vertices[i]);
-    phys_aabb_util::compute_bounds((const float *)blocks, m_vertex_count, 16, out);
+    for (int i = 0; i < m_point_count; i++)
+        blocks[i].vec_set_transformed_pos(transform, m_points[i]);
+    phys_aabb_util::compute_bounds((const float *)blocks, m_point_count, 16, out);
 }
 
 // @address 0x270b78 ?get_child_shape@c_collision_geometry_shape@@UBAPBVphys_shape@@IAAY0CAA@D@Z
@@ -182,10 +182,10 @@ const phys_shape *c_collision_geometry_shape::get_child_shape(unsigned int key, 
     if (m_type == 2 && key < 8192) {
         long surface_key = (key << 16) | 0x60000000;
         surface_key |= m_instance_index;
-        enabled = havok_runtime_pool_is_surface_enabled(m_structure_bsp_index, -1, 0, surface_key);
+        enabled = c_environment_surface_shape::is_key_alive(m_structure_bsp_index, -1, false, surface_key);
     }
     return new (buffer) c_collision_surface_shape(
-        -1, m_structure_bsp_index, m_bsp, m_radius, false, !enabled, m_geometry_index, key, 0, _soft_surface_sink_class_default, 0.0f);
+        -1, m_structure_bsp_index, m_bsp, m_scale, false, !enabled, m_model_definition_index, key, 0, _soft_surface_sink_class_default, 0.0f);
 }
 
 
@@ -201,8 +201,8 @@ static __forceinline structure_instanced_geometry_definition *havok_shapes_colli
 }
 static __forceinline s_structure_bsp_resources *havok_shapes25ffd0_resources_get(s_structure_bsp_resource *resource)
 {
-    if (resource->use_resource_items)
-        return resource->collision_resource_interface.get_resources();
+    if (resource->use_tag_resource)
+        return resource->tag_resources.get_resources();
     return (s_structure_bsp_resources *)resource->raw_resources.address;
 }
 static __forceinline collision_bsp *havok_shapes25ffd0_collision_bsp_get(s_structure_bsp_resource *resource)
@@ -210,15 +210,15 @@ static __forceinline collision_bsp *havok_shapes25ffd0_collision_bsp_get(s_struc
     return havok_shapes25ffd0_resources_get(resource)->collision_bsp;
 }
 }
-// @address 0x271410 ?get_first_key@c_environment_surface_shape@@UBAIXZ
-unsigned int c_environment_surface_shape::get_first_key() const
+// @address 0x271410 ?getFirstKey@c_environment_surface_shape@@UBAIXZ
+unsigned int c_environment_surface_shape::getFirstKey() const
 {
     unsigned int result = (unsigned int)-1;
     long bsp_index = m_structure_bsp_index;
     struct structure_bsp *structure_bsp = global_structure_bsp_get(bsp_index);
-    s_structure_bsp_resource *resource = &structure_bsp->resource;
+    s_structure_bsp_resource *resource = &structure_bsp->resource_interface;
     if (get_bsp_surface_count(havok_shapes25ffd0_collision_bsp_get(resource)) > 0) {
-        collision_bsp *bsp = havok_shapes25ffd0_collision_bsp_get(&structure_bsp->resource);
+        collision_bsp *bsp = havok_shapes25ffd0_collision_bsp_get(&structure_bsp->resource_interface);
         bool sink = surface_has_sink(bsp, 0);
         result = shape_key_from_values(0, sink ? 0 : 5, 1);
     }
@@ -230,7 +230,7 @@ unsigned int c_environment_surface_shape::get_first_key() const
             do {
                 structure_instanced_geometry_instance *instance =
                     &((structure_instanced_geometry_instance *)structure_bsp->instanced_geometry_instances.address)[i];
-                structure_instanced_geometry_definition *definition = &definitions[instance->definition_index];
+                structure_instanced_geometry_definition *definition = &definitions[instance->definition_block_index];
                 if (definition->bsp.surfaces.count > 0)
                     return shape_key_from_values(i, 0, 2);
                 i++;
@@ -254,14 +254,14 @@ void c_environment_mopp_bv_tree_shape::query_sphere(const phys_sphere &sphere, p
             &((structure_instanced_geometry_instance *)global_structure_bsp_get(
                 m_environment_surface_shape->m_structure_bsp_index)->instanced_geometry_instances.address)[index];
         structure_instanced_geometry_definition *definition =
-            &havok_shapes_collision_definitions_get(m_environment_surface_shape->m_structure_bsp_index)[instance->definition_index];
+            &havok_shapes_collision_definitions_get(m_environment_surface_shape->m_structure_bsp_index)[instance->definition_block_index];
         if (definition->bsp.surfaces.count > 8192)
             continue;
-        s_collision_bsp_physics_definition *physics = instance->physics.begin();
+        s_collision_bsp_physics_definition *physics = instance->bsp_physics.begin();
         phys_transform transform;
         phys_vec4 position;
         position.m_simd_quad = sphere.get_contact_position().m_simd_quad;
-        phys_transform_from_matrix4x3(&transform, &instance->transform);
+        phys_transform_from_matrix4x3(&transform, &instance->world_transform);
         position.vec_set_transformed_inverse_pos(transform, position);
         keys.remove_at(i);
         i--;
@@ -297,13 +297,13 @@ void c_environment_mopp_bv_tree_shape::query_obb(const phys_transform &transform
             &((structure_instanced_geometry_instance *)global_structure_bsp_get(
                 m_environment_surface_shape->m_structure_bsp_index)->instanced_geometry_instances.address)[index];
         structure_instanced_geometry_definition *definition =
-            &havok_shapes_collision_definitions_get(m_environment_surface_shape->m_structure_bsp_index)[instance->definition_index];
+            &havok_shapes_collision_definitions_get(m_environment_surface_shape->m_structure_bsp_index)[instance->definition_block_index];
         if (definition->bsp.surfaces.count > 8192)
             continue;
-        s_collision_bsp_physics_definition *physics = instance->physics.begin();
+        s_collision_bsp_physics_definition *physics = instance->bsp_physics.begin();
         phys_transform instance_transform;
         phys_transform relative_transform;
-        phys_transform_from_matrix4x3(&instance_transform, &instance->transform);
+        phys_transform_from_matrix4x3(&instance_transform, &instance->world_transform);
         relative_transform.set_mul_inverse_mul(instance_transform, transform);
         keys.remove_at_and_copy(i);
         i--;
@@ -319,41 +319,41 @@ c_environment_surface_shape::c_environment_surface_shape(long structure_bsp_inde
     phys_compound_shape(PHYS_SHAPE_COMPOUND)
 {
     m_structure_bsp_index = structure_bsp_index;
-    m_runtime_pool_index = -1;
+    m_structure_bsp_tag_index = -1;
     set_user_data(123456789);
     m_edge_weld_disabled = false;
 
     struct structure_bsp *structure_bsp = global_structure_bsp_get(m_structure_bsp_index);
     phys_vec4 lower;
     phys_vec4 upper;
-    lower.set(structure_bsp->structure_physics.mopp_bounds_min.x, structure_bsp->structure_physics.mopp_bounds_min.y,
-        structure_bsp->structure_physics.mopp_bounds_min.z, 0.0f);
-    upper.set(structure_bsp->structure_physics.mopp_bounds_max.x, structure_bsp->structure_physics.mopp_bounds_max.y,
-        structure_bsp->structure_physics.mopp_bounds_max.z, 0.0f);
-    m_aabb_center.set_add4(lower, upper);
-    m_aabb_center.mul4(phys_simd_scalar(0.5f));
-    m_aabb_half_extents.set_sub4(upper, lower);
-    m_aabb_half_extents.mul4(phys_simd_scalar(0.5f));
+    lower.set(structure_bsp->structure_physics.structure_bounds_min.x, structure_bsp->structure_physics.structure_bounds_min.y,
+        structure_bsp->structure_physics.structure_bounds_min.z, 0.0f);
+    upper.set(structure_bsp->structure_physics.structure_bounds_max.x, structure_bsp->structure_physics.structure_bounds_max.y,
+        structure_bsp->structure_physics.structure_bounds_max.z, 0.0f);
+    m_center.set_add4(lower, upper);
+    m_center.mul4(phys_simd_scalar(0.5f));
+    m_half_extent.set_sub4(upper, lower);
+    m_half_extent.mul4(phys_simd_scalar(0.5f));
 }
 
 
 void c_environment_surface_shape::get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const
 {
-    phys_aabb_util::compute_bounds(transform, m_aabb_half_extents, m_aabb_center, tolerance, out);
+    phys_aabb_util::compute_bounds(transform, m_half_extent, m_center, tolerance, out);
 }
 
 #if !defined(_XBOX) || defined(__clang__)
 // GAME-CHANGES F120: Xbox vtable 0x820405e4 slot 6 is 0x25feb0, the body above (see havok_collision_geometry_shape.h).
 void c_collision_geometry_shape::get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const
 {
-    phys_aabb_util::compute_bounds(transform, m_aabb_half_extents, m_aabb_center, tolerance, out);
+    phys_aabb_util::compute_bounds(transform, m_half_extent, m_center, tolerance, out);
 }
 #endif
 
 int c_environment_surface_shape::get_child_shape_count() const
 {
     int count = 0;
-    for (unsigned int key = get_first_key(); key != (unsigned int)-1; key = get_next_key(key)) {
+    for (unsigned int key = getFirstKey(); key != (unsigned int)-1; key = getNextKey(key)) {
         count++;
     }
     return count;
@@ -365,17 +365,17 @@ bool surface_has_sink(collision_bsp *bsp, long surface_index)
 {
     collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[surface_index];
     bool result = false;
-    long first_edge = surface->first_edge;
+    long first_edge = surface->first_edge_index;
     long edge_index = first_edge;
     do {
         collision_edge *edge = &((collision_edge *)bsp->edges.address)[edge_index];
-        bool side = surface_index - edge->surfaces[1] == 0;
-        collision_vertex *vertex = &((collision_vertex *)bsp->vertices.address)[edge->vertices[side]];
+        bool side = surface_index - edge->surface_indices[1] == 0;
+        collision_vertex *vertex = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[side]];
         if (vertex->sink != 0) {
             result = true;
             break;
         } else {
-            edge_index = edge->edges[side];
+            edge_index = edge->edge_indices[side];
         }
     } while (edge_index != first_edge);
     return result;
@@ -387,11 +387,11 @@ c_collision_geometry_shape::c_collision_geometry_shape(long, const collision_bsp
     float radius, long, const phys_vec4 *aabb_center, const phys_vec4 *aabb_half_extents) :
     phys_compound_shape(PHYS_SHAPE_COMPOUND)
 {
-    typedef char aabb_center_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_aabb_center) == 0x20) ? 1 : -1];
-    typedef char geometry_index_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_geometry_index) == 0x40) ? 1 : -1];
-    typedef char radius_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_radius) == 0x4c) ? 1 : -1];
-    m_radius = radius;
-    m_geometry_index = geometry_index;
+    typedef char aabb_center_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_center) == 0x20) ? 1 : -1];
+    typedef char geometry_index_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_model_definition_index) == 0x40) ? 1 : -1];
+    typedef char radius_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_scale) == 0x4c) ? 1 : -1];
+    m_scale = radius;
+    m_model_definition_index = geometry_index;
     m_bsp = bsp;
     m_structure_bsp_index = -1;
     m_type = 1;
@@ -412,11 +412,11 @@ c_collision_geometry_shape::c_collision_geometry_shape(long, const collision_bsp
         half_extents.m_simd_quad.x = (rectangle.x1 - rectangle.x0) * radius * 0.5f;
         half_extents.m_simd_quad.y = (rectangle.y1 - rectangle.y0) * radius * 0.5f;
         half_extents.m_simd_quad.z = (rectangle.z1 - rectangle.z0) * radius * 0.5f;
-        m_aabb_center.m_simd_quad = center.m_simd_quad;
-        m_aabb_half_extents.m_simd_quad = half_extents.m_simd_quad;
+        m_center.m_simd_quad = center.m_simd_quad;
+        m_half_extent.m_simd_quad = half_extents.m_simd_quad;
     } else {
-        m_aabb_center.m_simd_quad = aabb_center->m_simd_quad;
-        m_aabb_half_extents.m_simd_quad = aabb_half_extents->m_simd_quad;
+        m_center.m_simd_quad = aabb_center->m_simd_quad;
+        m_half_extent.m_simd_quad = aabb_half_extents->m_simd_quad;
     }
 }
 
@@ -457,7 +457,7 @@ static __forceinline bool havok_shapes_all_greater_or_equal3(__vector4 a, __vect
 }
 void c_collision_surface_shape::get_first_vertex(phys_vec4 &vertex) const
 {
-    vertex.m_simd_quad = m_vertices[0].m_simd_quad;
+    vertex.m_simd_quad = m_points[0].m_simd_quad;
 }
 // Reached through the vtable; callers pass 3 to 8 vertices.
 void c_collision_surface_shape::get_support_vertex_impl(const phys_vec4 &direction, phys_hull_vertex &vertex) const
@@ -466,79 +466,79 @@ void c_collision_surface_shape::get_support_vertex_impl(const phys_vec4 &directi
     __vector4 best_dot = k_negative_flt_max_vector;
     __vector4 best;
     __vector4 dot;
-    switch (m_vertex_count) {
+    switch (m_point_count) {
     case 8:
-        best = m_vertices[7].m_simd_quad;
+        best = m_points[7].m_simd_quad;
         best_dot = havok_shapes_dot3(best, d);
     case 7:
-        dot = havok_shapes_dot3(m_vertices[6].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[6].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[6].m_simd_quad;
+            best = m_points[6].m_simd_quad;
             best_dot = dot;
         }
     case 6:
-        dot = havok_shapes_dot3(m_vertices[5].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[5].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[5].m_simd_quad;
+            best = m_points[5].m_simd_quad;
             best_dot = dot;
         }
     case 5:
-        dot = havok_shapes_dot3(m_vertices[4].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[4].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[4].m_simd_quad;
+            best = m_points[4].m_simd_quad;
             best_dot = dot;
         }
     case 4:
-        dot = havok_shapes_dot3(m_vertices[3].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[3].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[3].m_simd_quad;
+            best = m_points[3].m_simd_quad;
             best_dot = dot;
         }
     case 3:
-        dot = havok_shapes_dot3(m_vertices[2].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[2].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[2].m_simd_quad;
+            best = m_points[2].m_simd_quad;
             best_dot = dot;
         }
-        dot = havok_shapes_dot3(m_vertices[1].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[1].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[1].m_simd_quad;
+            best = m_points[1].m_simd_quad;
             best_dot = dot;
         }
-        dot = havok_shapes_dot3(m_vertices[0].m_simd_quad, d);
+        dot = havok_shapes_dot3(m_points[0].m_simd_quad, d);
         if (havok_shapes_all_greater_or_equal3(dot, best_dot)) {
-            best = m_vertices[0].m_simd_quad;
+            best = m_points[0].m_simd_quad;
             best_dot = dot;
         }
     }
     vertex.m_simd_quad = best;
 }
 // @address 0x115768 ??0c_collision_surface_shape@@QAA@KJPBUcollision_bsp@@M_N1JJPBUreal_matrix4x3@@W4e_soft_surface_sink_class@@M@Z
-c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, long structure_bsp_index, const collision_bsp *bsp, float scale,
-    bool collidable, bool unpooled, long instance_index, long surface_index, const real_matrix4x3 *matrix,
-    e_soft_surface_sink_class sink_class, float sink_scale) :
+c_collision_surface_shape::c_collision_surface_shape(unsigned long shape_key, long structure_bsp_index, const collision_bsp *bsp, float scale,
+    bool structure_bsp_surface, bool is_dead, long model_definition_index, long surface_index, const real_matrix4x3 *transform,
+    e_soft_surface_sink_class sink_class, float maximum_soft_surface_sink_depth) :
     phys_convex_shape(PHYS_SHAPE_USER0, phys_convex_shape_default_radius * 0.328f)
 {
     m_surface_index = surface_index;
     m_structure_bsp_index = (short)structure_bsp_index;
-    m_vertex_count = 0;
-    m_flags.set_unsafe(collidable | (unpooled << 1));
-    m_instance_index = instance_index;
-    m_scale = matrix ? 0.0f : scale;
+    m_point_count = 0;
+    m_flags.set_unsafe(structure_bsp_surface | (is_dead << 1));
+    m_model_definition_index = model_definition_index;
+    m_scale = transform ? 0.0f : scale;
 
     const collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[surface_index];
-    const s_scenario_soft_surface_sink_depths *sink_depths = &global_scenario->soft_surfaces[0];
-    long first_edge = surface->first_edge;
+    const s_scenario_soft_surface_sink_depths *sink_depths = &global_scenario->soft_surfaces_block[0];
+    long first_edge = surface->first_edge_index;
     m_best_plane_calculation_vertex_index = surface->best_plane_calculation_vertex_index;
     long edge_index = first_edge;
     do {
         const collision_edge *edge = &((collision_edge *)bsp->edges.address)[edge_index];
-        bool side = surface_index - edge->surfaces[1] == 0;
-        const collision_vertex *vertex = &((collision_vertex *)bsp->vertices.address)[edge->vertices[side]];
+        bool side = surface_index - edge->surface_indices[1] == 0;
+        const collision_vertex *vertex = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[side]];
         const real_point3d *point = &vertex->point;
         real_point3d transformed_point;
-        if (matrix) {
-            point = havok_shapes_matrix4x3_transform_point(matrix, point, &transformed_point);
+        if (transform) {
+            point = havok_shapes_matrix4x3_transform_point(transform, point, &transformed_point);
         } else if (m_scale != 0.0f) {
             point = scale_point3d(point, m_scale, &transformed_point);
         }
@@ -546,20 +546,20 @@ c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, lo
         if (sink_depth > sink_depths->maximum_sink_depth[sink_class]) {
             sink_depth = sink_depths->maximum_sink_depth[sink_class];
         }
-        m_vertices[m_vertex_count].set(point->x, point->y, point->z - sink_depth, 0.0f);
-        m_vertices[m_vertex_count].set_int24_w(m_vertex_count);
-        m_vertex_count++;
-        edge_index = edge->edges[side];
+        m_points[m_point_count].set(point->x, point->y, point->z - sink_depth, 0.0f);
+        m_points[m_point_count].set_int24_w(m_point_count);
+        m_point_count++;
+        edge_index = edge->edge_indices[side];
     } while (edge_index != first_edge);
-    m_material_index = surface->material;
-    m_surface_flags = surface->flags;
-    set_user_data(user_data);
+    m_material_index = surface->material_index;
+    m_collision_surface_flags = surface->flags;
+    set_user_data(shape_key);
 }
 
 // @address 0x517450 ?__tls_set_g_ai_reference_frame_data_allocator@@YAXPAX@Z
-void __tls_set_g_ai_reference_frame_data_allocator(void *allocator)
+void __tls_set_g_ai_reference_frame_data_allocator(void *new_address)
 {
-    g_ai_reference_frame_data = (s_attachment_state *)allocator;
+    g_ai_reference_frame_data = (ai_reference_frame *)new_address;
 }
 
 // @address 0x51f730 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_ai_reference_frame_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
@@ -617,15 +617,15 @@ void c_environment_mopp_bv_tree_shape::query_aabb(const phys_aabb &aabb, phys_ar
                 &((structure_instanced_geometry_instance *)global_structure_bsp_get(
                 m_environment_surface_shape->m_structure_bsp_index)->instanced_geometry_instances.address)[index];
             structure_instanced_geometry_definition *definition = &havok_shapes_collision_definitions_get(
-                m_environment_surface_shape->m_structure_bsp_index)[instance->definition_index];
+                m_environment_surface_shape->m_structure_bsp_index)[instance->definition_block_index];
             if (definition->bsp.surfaces.count <= 8192) {
-                s_collision_bsp_physics_definition *physics = instance->physics.begin();
+                s_collision_bsp_physics_definition *physics = instance->bsp_physics.begin();
                 phys_transform instance_transform;
                 phys_transform box_transform;
                 phys_transform relative_transform;
                 phys_vec4 half_extents;
                 phys_vec4 size;
-                phys_transform_from_matrix4x3(&instance_transform, &instance->transform);
+                phys_transform_from_matrix4x3(&instance_transform, &instance->world_transform);
                 size.set_sub4(aabb.m_max_limit, aabb.m_min_limit);
                 half_extents.m_simd_quad = __vmulfp(size.m_simd_quad, phys_simd_scalar(0.5f).m_simd_scalar);
                 havok_shapes_identity(box_transform, zero);
@@ -676,9 +676,9 @@ static __forceinline short havok_shapes_projection(const real_vector3d *normal)
     else
         return 0;
 }
-static __forceinline const phys_vec4 *havok_shapes_get_vertex(const c_collision_surface_shape *shape, long index)
+static __forceinline const phys_vec4 *havok_shapes_get_vertex(const c_collision_surface_shape *shape, long vertex_index)
 {
-    return &shape->m_vertices[index];
+    return &shape->m_points[vertex_index];
 }
 static __forceinline void havok_shapes_cross_product(const real_vector3d *a, const real_vector3d *b, real_vector3d *result)
 {
@@ -692,8 +692,8 @@ static __forceinline const phys_vec4 *havok_shapes_plane_vertex(const c_collisio
 {
     unsigned char first = shape->m_best_plane_calculation_vertex_index;
     if (index != 0)
-        return &shape->m_vertices[(first + index) % shape->m_vertex_count];
-    return &shape->m_vertices[first];
+        return &shape->m_points[(first + index) % shape->m_point_count];
+    return &shape->m_points[first];
 }
 // @address 0x2704f8 ?trace_ray_impl@c_collision_surface_shape@@UBA?AVphys_bool@@ABUphys_ray_input@@AAUphys_ray_output@@@Z
 phys_bool c_collision_surface_shape::trace_ray_impl(const phys_ray_input &input, phys_ray_output &output) const
@@ -725,9 +725,9 @@ phys_bool c_collision_surface_shape::trace_ray_impl(const phys_ray_input &input,
             real_point2d projected;
             havok_shapes_project_point(&point, (short)projection, sign, &projected);
             real_point2d vertices[8];
-            for (long i = 0; i < m_vertex_count; ++i)
+            for (long i = 0; i < m_point_count; ++i)
                 havok_shapes_project_point(havok_shapes_get_vertex(this, i), (short)projection, sign, &vertices[i]);
-            if (convex_hull2d_test_point(m_vertex_count, vertices, &projected, 0.0f)) {
+            if (convex_hull2d_test_point(m_point_count, vertices, &projected, 0.0f)) {
                 output.m_hit_frac = fraction;
                 output.m_normal.set(plane.normal.i, plane.normal.j, plane.normal.k, 0.0f);
                 result = true;
@@ -740,18 +740,18 @@ phys_bool c_collision_surface_shape::trace_ray_impl(const phys_ray_input &input,
 #pragma optimize("c", off)
 
 
-// @address 0x271578 ?get_next_key@c_environment_surface_shape@@UBAII@Z
-unsigned int c_environment_surface_shape::get_next_key(unsigned int old_key) const
+// @address 0x271578 ?getNextKey@c_environment_surface_shape@@UBAII@Z
+unsigned int c_environment_surface_shape::getNextKey(unsigned int old_key) const
 {
     structure_bsp *structure = global_structure_bsp_get(m_structure_bsp_index);
 
     unsigned int result = (unsigned int)-1;
-    long count = get_bsp_surface_count(havok_shapes25ffd0_collision_bsp_get(&structure->resource));
+    long count = get_bsp_surface_count(havok_shapes25ffd0_collision_bsp_get(&structure->resource_interface));
     bool found = false;
     long index, sub_index, type;
     values_from_shape_key(&index, &sub_index, &type, old_key);
     if (type == 1) {
-        collision_bsp *bsp = havok_shapes25ffd0_collision_bsp_get(&structure->resource);
+        collision_bsp *bsp = havok_shapes25ffd0_collision_bsp_get(&structure->resource_interface);
         if (surface_has_sink(bsp, index) && sub_index < 4) {
             found = true;
             result = shape_key_from_values(index, sub_index + 1, 1);
@@ -773,8 +773,8 @@ unsigned int c_environment_surface_shape::get_next_key(unsigned int old_key) con
             for (; index < instance_count - 1; ++index) {
                 const structure_instanced_geometry_instance *instance =
                     &((structure_instanced_geometry_instance *)structure->instanced_geometry_instances.address)[index + 1];
-                const structure_instanced_geometry_definition *definition = &definitions[instance->definition_index];
-                if (definition->bsp.surfaces.count != 0 && definition->collision_mopp_codes.count != 0 && instance->physics.count() != 0 &&
+                const structure_instanced_geometry_definition *definition = &definitions[instance->definition_block_index];
+                if (definition->bsp.surfaces.count != 0 && definition->mopp_codes.count != 0 && instance->bsp_physics.count() != 0 &&
                     !(instance->flags & 2)) {
                     return shape_key_from_values(index + 1, 0, 2);
                 }
@@ -805,9 +805,9 @@ unsigned int c_environment_surface_shape::get_next_key(unsigned int old_key) con
 // folds all six into the shared trap at 0x1b65a8. Xbox callers (native Havok objects) bind the
 // tag-absolute per the NOTE above. The PC link needs bodies from source; they trap, matching
 // the folded bytes.
-void *havok_thread_memory_allocate_stack(int size)
+void *havok_thread_memory_allocate_stack(int nbytes)
 {
-    (void)size;
+    (void)nbytes;
     __builtin_trap();
 }
 void havok_thread_memory_deallocate_stack(void *block)
@@ -820,19 +820,19 @@ void *havok_thread_user_data_get(long thread_index)
     (void)thread_index;
     __builtin_trap();
 }
-void havok_next_thread_paramerters_get(long thread_index, long *out_thread_index, unsigned long *out_stack_size)
+void havok_next_thread_paramerters_get(long havok_thread_index, long *thread_index, unsigned long *stack_size)
 {
+    (void)havok_thread_index;
     (void)thread_index;
-    (void)out_thread_index;
-    (void)out_stack_size;
+    (void)stack_size;
     __builtin_trap();
 }
-void havok_notify_thread_started(void *thread_handle, long thread_index, unsigned long thread_id, void *argument)
+void havok_notify_thread_started(void *thread_handle, long thread_index, unsigned long thread_id, void *havok_user_data)
 {
     (void)thread_handle;
     (void)thread_index;
     (void)thread_id;
-    (void)argument;
+    (void)havok_user_data;
     __builtin_trap();
 }
 void havok_notify_thread_stopped(void *thread_handle)

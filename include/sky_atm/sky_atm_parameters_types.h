@@ -6,33 +6,33 @@
 
 struct c_atmosphere_setting
 {
-    unsigned short flags;
+    unsigned short m_atmosphere_flags;
     unsigned short : 16;
     string_id name;
-    float pitch;
-    float yaw;
-    real_rgb_color color;
-    float intensity;
-    float sea_level;
+    float dominant_light_theta;
+    float dominant_light_phi;
+    real_rgb_color m_dominant_light_color;
+    float m_dominant_light_intensity;
+    float reference_datum_plane;
     float rayleigh_height_scale;
     float mie_height_scale;
     float rayleigh_multiplier;
     float mie_multiplier;
-    float sun_phase_function;
+    float hg;
     float desaturation;
     float distance_bias;
     float max_fog_thickness;
     real_vector3d beta_m;
     real_vector3d beta_p;
-    real_vector3d beta_m_theta_prefix;
-    real_vector3d beta_p_theta_prefix;
-    float sheet_density;
+    real_vector3d beta_m_angular_prefix;
+    real_vector3d beta_p_angular_prefix;
+    float patchy_fog_density;
     float full_intensity_height;
     float half_intensity_height;
     real_vector3d wind_direction;
-    s_tag_reference weather_effect;
+    s_tag_reference effect_tag;
     float weight;
-    float cluster_weight;
+    float effect_weight;
 };
 
 struct s_water_material_parameters
@@ -42,7 +42,7 @@ struct s_water_material_parameters
     real_rgb_color color;
 };
 
-// The scenario sky_parameters reference selects this 'skya' tag in both
+// The scenario global_atmosphere_settings reference selects this 'skya' tag in both
 // atmosphere and water rendering. The unmodeled prefix precedes the two blocks.
 struct s_sky_atm_parameters_definition
 {

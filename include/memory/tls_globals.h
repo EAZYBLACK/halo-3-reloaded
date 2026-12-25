@@ -16,8 +16,8 @@ extern __declspec(thread) struct s_render_texture_camera_globals *g_render_textu
 struct s_game_engine_globals;
 #include "ai/actor_globals.h"
 struct s_cinematic_globals_definition;
-struct s_user_globals;
-struct s_controllers;
+struct s_player_mapping_globals;
+struct s_director_globals;
 struct s_render_texture_camera_globals;
 
 #include "game/game_time_types.h"
@@ -27,7 +27,7 @@ struct s_render_texture_camera_globals;
 #include "game/game_engine_globals.h"
 #include "game/player_mapping_globals.h"
 extern "C" {
-extern __declspec(thread) s_controllers *g_director_globals;          // director globals
+extern __declspec(thread) s_director_globals *g_director_globals;          // director globals
 extern __declspec(thread) unsigned long *g_deterministic_random_seed_ptr;
 }
 
@@ -45,7 +45,7 @@ static __forceinline s_data_array *tls_object_header_data() { return object_head
 static __forceinline s_data_array *tls_joint_state_data() { return g_joint_data; }
 static __forceinline s_cinematic_globals_definition *tls_cinematic_globals() { return cinematic_globals; }
 static __forceinline game_time_globals_definition *tls_game_time_globals() { return game_time_globals; }
-static __forceinline s_user_globals *tls_player_mapping_globals() { return player_mapping_globals; }
+static __forceinline s_player_mapping_globals *tls_player_mapping_globals() { return player_mapping_globals; }
 static __forceinline s_data_array *tls_impact_data() { return g_impact_data; }
 static __forceinline s_data_array *tls_swarm_data() { return g_swarm_data; }
 static __forceinline s_data_array *tls_prop_data() { return tracking_data; }

@@ -19,26 +19,26 @@ struct s_lruv_cache
 {
     char name[32];
     s_lruv_procs procs;
-    void (*move_proc)(void *, long, unsigned long, unsigned long);
+    void (*move_block_proc)(void *, long, unsigned long, unsigned long);
     unsigned long hole_algorithm;
     unsigned long maximum_page_count;
     long page_size_bits;
-    long pages_per_block_ratio;          // (maximum_page_count / block capacity) << 3; -1 without blocks
-    long frame;
+    long fragmentation_threshold;          // (maximum_page_count / block capacity) << 3; -1 without blocks
+    long frame_index;
     long first_block_index;
     long last_block_index;
-    long smallest_failed_page_counts[8]; // per minimum age, the smallest request that found no hole since the last idle
-    s_lruv_block_header header;
-    c_allocation_base *allocator;
-    long critical_section;
-    long : 32;                           // the March 2007 cache ends at critical_section; no code reads these bytes
+    long failed_page_sizes[8]; // per minimum age, the smallest request that found no hole since the last idle
+    s_lruv_block_header blocks;
+    c_allocation_base *allocation;
+    long critical_section_index;
+    unsigned long flags;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char lruv_cache_move_proc_offset[(sizeof(void *) != 4 || (offsetof(s_lruv_cache, move_proc) == 0x30)) ? 1 : -1];
+typedef char lruv_cache_move_block_proc_offset[(sizeof(void *) != 4 || (offsetof(s_lruv_cache, move_block_proc) == 0x30)) ? 1 : -1];
 typedef char lruv_cache_size[(sizeof(void *) != 4 || (sizeof(s_lruv_cache) == 0x84)) ? 1 : -1];
 typedef char lruv_cache_page_size_offset[(sizeof(void *) != 4 || (offsetof(s_lruv_cache, page_size_bits) == 0x3c)) ? 1 : -1];
-typedef char lruv_cache_block_header_offset[(sizeof(void *) != 4 || (offsetof(s_lruv_cache, header) == 0x70)) ? 1 : -1];
+typedef char lruv_cache_block_blocks_offset[(sizeof(void *) != 4 || (offsetof(s_lruv_cache, blocks) == 0x70)) ? 1 : -1];
 #endif
 
 #endif // MEMORY_LRUV_CACHE_TYPES_H

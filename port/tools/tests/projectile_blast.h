@@ -7,18 +7,18 @@ using s_damage_object_datum=s_projectile_object_datum;
 using vehicle_datum=s_projectile_object_datum;
 using player_datum=struct player_data_entry { long unit_index; };
 using e_game_team=long;
-struct s_scenery_object { unsigned long flags; };
-struct unit_definition : s_object_definition {};
+struct _scenery_datum { unsigned long flags; };
+struct unit_definition : _object_definition {};
 struct s_equipment_definition { long flags; };
 struct s_damage_best_choice { long object_index; float weight; };
-struct s_area_of_effect_object { float distance_squared; long object_index; bool low_priority; };
+struct s_area_of_effect_object { float distance_squared; long object_index; bool is_non_critical; };
 struct s_damage_effect_definition {
-    long effect_flags;
+    long flags;
     struct { float lower,upper; } radius;
     float aoe_spike_radius,shake_radius,emp_radius,ai_stun_radius;
     struct {
         unsigned long flags;
-        float dmg_outer_cone_angle,dmg_inner_cone_angle,aoe_core_radius;
+        float area_of_effect_outer_cone_angle,area_of_effect_inner_cone_angle,area_of_effect_core_radius;
         struct { float lower,upper; } damage_upper_bound;
     } damage;
 };
@@ -27,20 +27,20 @@ struct State {
     unit_definition unit;
     long candidates[10],count,lines;
 } state;
-struct { float minimum_radius; } g_havok_constants{.01f};
+struct { float havok_collision_tolerance; } g_havok_constants{.01f};
 unsigned char inactive, *g_breakable_surface_globals=&inactive;
 constexpr float k_damage_cone_epsilon=.0001f;
-constexpr s_collision_test_flags k_collision_test_visibility{3,0},k_collision_test_visibility_first_person{4,0};
+constexpr s_collision_test_flags _collision_test_for_damage_obstruction_flags{3,0},_collision_test_for_damage_flags{4,0};
 void *tag_get(long group,long) {
     if (group=='jpt!') return &state.effect;
     if (group=='unit' || group=='obje') return &state.unit;
     std::abort();
 }
 void object_get_bounding_sphere(long i,real_point3d *q,float *radius) {
-    *q=scene.objects[i].position;
+    *q=scene.objects[i].relative_position;
     *radius=scene.objects[i].bounding_radius;
 }
-void object_get_center_of_mass(long i,real_point3d *q) { *q=scene.objects[i].position; }
+void object_get_center_of_mass(long i,real_point3d *q) { *q=scene.objects[i].relative_position; }
 float distance_squared3d(const real_point3d *a,const real_point3d *b) {
     real_vector3d delta;
     return magnitude_squared3d(vector_from_points3d(a,b,&delta));
@@ -50,7 +50,7 @@ long objects_in_sphere(int,unsigned long,const s_location *,const real_point3d *
     int n=0;
     for (int j=0;j<state.count;++j) {
         long i=state.candidates[j];
-        if (point_in_sphere(q,&scene.objects[i].position,r+scene.objects[i].bounding_radius)) {
+        if (point_in_sphere(q,&scene.objects[i].relative_position,r+scene.objects[i].bounding_radius)) {
             assert(n<capacity);
             out[n++]=i;
         }
@@ -75,10 +75,9 @@ float equipment_active_fraction(long) { return 0; }
 auto object_get_damage_info(long) { return &scene.shield; }
 auto damage_owner_unknown() { return &p.damage_owner; }
 bool area_effect_infection_form_damage(...) { return false; }
-bool vehicle_has_passengers(...) { return false; }
+bool object_is_vehicle_occupied_by_object_or_player(...) { return false; }
 float arccosine(float x) { return std::acos(x); }
 void player_effect_start(...) {}
-bool damage_proximity_find_nearest(...) { std::abort(); }
 bool calculate_closest_point_and_normal_on_havok_component(...) { std::abort(); }
 bool object_test_vector(...) { std::abort(); }
 UNEXPECTED(breakable_surface_damage_area_of_effect)

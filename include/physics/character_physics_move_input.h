@@ -11,26 +11,26 @@ struct s_character_physics_definition;
 struct s_character_physics_move_input_datum
 {
     bool flags_test(long bit) const { return (flags & (1UL << bit)) != 0; }
-    const s_character_physics_definition *definition;
-    long local_physics;
-    long accepted_physics;
+    const s_character_physics_definition *character_physics_definition;
+    long early_mover_object_index;
+    long accepted_early_mover_object_index;
     long mode;
     bool sub_initialized;
     unsigned long flags;
     real_point3d position;
-    real_vector3d velocity;
-    real_vector3d forward;
     real_vector3d up;
-    real_vector3d early_velocity;
+    real_vector3d aiming;
+    real_vector3d throttle;
+    real_vector3d early_mover_localized_velocity;
     long object_index;
     long havok_component_index;
-    long ground_havok_component_index;
-    long ground_rigid_body_index;
-    bool ground_enabled;
+    long last_support_havok_component_index;
+    long last_support_rigid_body_index;
+    bool simple_ground_plane_calculation;
     unsigned char : 8;
     unsigned char : 8;
     unsigned char : 8;
-    bool dead_enabled;
+    bool in_relaxation_state;
     unsigned char : 8;
     unsigned char : 8;
     unsigned char : 8;
@@ -41,10 +41,10 @@ struct s_character_physics_move_input_datum
 typedef char character_physics_move_input_size[(sizeof(s_character_physics_move_input_datum) == 0x78) ? 1 : -1];
 typedef char character_physics_move_input_component_offset[(offsetof(s_character_physics_move_input_datum, havok_component_index) == 0x58) ? 1 : -1];
 typedef char character_physics_move_input_ground_component_offset[(offsetof(s_character_physics_move_input_datum,
-    ground_havok_component_index) == 0x5c) ? 1 : -1];
-typedef char character_physics_move_input_ground_body_offset[(offsetof(s_character_physics_move_input_datum, ground_rigid_body_index) == 0x60) ? 1 : -1];
-typedef char character_physics_move_input_ground_enabled_offset[(offsetof(s_character_physics_move_input_datum, ground_enabled) == 0x64) ? 1 : -1];
-typedef char character_physics_move_input_dead_enabled_offset[(offsetof(s_character_physics_move_input_datum, dead_enabled) == 0x68) ? 1 : -1];
+    last_support_havok_component_index) == 0x5c) ? 1 : -1];
+typedef char character_physics_move_input_ground_body_offset[(offsetof(s_character_physics_move_input_datum, last_support_rigid_body_index) == 0x60) ? 1 : -1];
+typedef char character_physics_move_input_ground_enabled_offset[(offsetof(s_character_physics_move_input_datum, simple_ground_plane_calculation) == 0x64) ? 1 : -1];
+typedef char character_physics_move_input_dead_enabled_offset[(offsetof(s_character_physics_move_input_datum, in_relaxation_state) == 0x68) ? 1 : -1];
 typedef char character_physics_move_input_sentinel_position_offset[(offsetof(s_character_physics_move_input_datum,
     sentinel_physics_position) == 0x6c) ? 1 : -1];
 #endif

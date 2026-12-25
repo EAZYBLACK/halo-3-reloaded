@@ -15,7 +15,7 @@ int main() {
     std::cout<<std::fixed<<std::setprecision(6);
     for(int i=0;i<3;++i) {
         if(i) for(int t=0;t<2;++t) fire::step(0);
-        assert(fire::b.firing_error_fraction==0.f);
+        assert(fire::b.current_error==0.f);
         client.shots[i].event.deliver();
         assert(events::seen.dispatches==1 && events::seen.errors==1);
         assert(fire::launch.updates==i+1 && fire::mag.rounds_loaded==35-i);

@@ -53,9 +53,9 @@ short tank_morph_get_desire(long actor_index, const s_behavior_input *input, con
         if ((unsigned int)form >= 2)
         {
             if ((unsigned int)form == 2)
-                actor_morph_impl(actor_index, _pureform_stalker, actor->morph.force_morph, true);
+                actor_morph_impl(actor_index, _pureform_stalker, actor->morph.pending_form_propagate, true);
         }
-        else if (actor->uncovering)
+        else if (actor->pathfinding_timeslice)
         {
             result = 3;
         }
@@ -63,7 +63,7 @@ short tank_morph_get_desire(long actor_index, const s_behavior_input *input, con
     return result;
 }
 
-short tank_morph_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short tank_morph_next(long actor_index, c_behavior_state *data, c_behavior_state *next_data)
 {
     actor_datum *actor = actor_get(actor_index);
     short result = -2;
@@ -80,7 +80,7 @@ short tank_morph_next(long actor_index, c_behavior_state *state, c_behavior_stat
 }
 
 // @address 0x58d970 ?tank_morph_perform@@YA_NJPAVc_behavior_state@@@Z
-bool tank_morph_perform(long actor_index, c_behavior_state *state)
+bool tank_morph_perform(long actor_index, c_behavior_state *data)
 {
     bool reached = false;
     bool failed = false;
@@ -92,7 +92,7 @@ bool tank_morph_perform(long actor_index, c_behavior_state *state)
     {
         reached = true;
     }
-    else if (actor->uncovering)
+    else if (actor->pathfinding_timeslice)
     {
         if (pureform_pathfind_to_firing_position(actor_index, target_form, &reached, &failed, &distance, true, true)
             && (failed || distance > 5.0f))
@@ -103,7 +103,7 @@ bool tank_morph_perform(long actor_index, c_behavior_state *state)
     }
 
     if (reached)
-        actor_morph_impl(actor_index, target_form, actor->morph.force_morph, true);
+        actor_morph_impl(actor_index, target_form, actor->morph.pending_form_propagate, true);
     return true;
 }
 
@@ -112,7 +112,7 @@ bool tank_morph_perform(long actor_index, c_behavior_state *state)
 
 
 // 0x573ca0
-short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = actor_get(actor_index);
     character_morph_properties *morph = character_definition_morph_properties_get(actor->character_index);
@@ -120,18 +120,18 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
     if (actor_executing_layer(actor_index, 38) == NONE && morph != 0)
     {
         bool path_executing = false;
-        if (actor->path.valid != 0 && actor->path_state == 1)
+        if (actor->path.valid != 0 && actor->path_status == 1)
             path_executing = true;
         if (path_executing && actor->target_prop_index != NONE)
         {
             float far_distance = 5.0f;
             float near_distance = 3.0f;
-            float distance = ai_distance3d(&actor->path.destination, &actor->position.body);
+            float distance = ai_distance3d(&actor->path.endpoint.m_point, &actor->position.body_position);
 
-            if (morph->tank_far_distance > 0.0f)
-                far_distance = morph->tank_far_distance;
-            if (morph->tank_near_distance > 0.0f)
-                near_distance = morph->tank_near_distance;
+            if (morph->throttle_control_distance_outer > 0.0f)
+                far_distance = morph->throttle_control_distance_outer;
+            if (morph->throttle_control_distance_inner > 0.0f)
+                near_distance = morph->throttle_control_distance_inner;
 
             bool close = (actor->flags & FLAG(31)) != 0;
 
@@ -140,7 +140,7 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
             else if (!close && distance < near_distance)
                 close = true;
 
-            actor->throttle_close = close;
+            actor->walk = close;
             if (close)
                 actor->flags |= FLAG(31);
             else
@@ -158,15 +158,15 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
 
     if (morph != 0)
     {
-        float speed = morph->throttle_hold_speed;
+        float speed = morph->tank_protect_damage;
         if (!(speed > 0.0f))
             speed = 0.2f;
-        if (actor->body_damage > speed)
+        if (actor->recent_body_damage > speed)
         {
-            float seconds = morph->throttle_hold_seconds;
+            float seconds = morph->tank_protect_time;
             if (!(seconds > 0.0f))
                 seconds = 3.0f;
-            actor->throttle_ticks = (short)game_seconds_to_ticks_round(seconds);
+            actor->protecting = (short)game_seconds_to_ticks_round(seconds);
         }
     }
     return -1;
@@ -174,7 +174,7 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
 
 // 0x573e68 (pureform_tank_distance_damage_morph_get_impulse)
 // @address 0x58dc30 ?pureform_tank_distance_damage_morph_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = actor_get(actor_index);
     character_morph_properties *morph = character_definition_morph_properties_get(actor->character_index);
@@ -184,50 +184,50 @@ short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavi
 
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
     prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref->prop_index);
-    if (prop->flag == 0)
+    if (prop->player == 0)
         return -1;
 
-    short damage_ticks = actor->morph.distance_damage_ticks;
+    short damage_ticks = actor->morph.ticks_getting_damaged_outside_range;
     float threshold;
     if (damage_ticks > 0)
-        threshold = morph->distance_damage_threshold_sustain;
+        threshold = morph->distance_damage_radius_inner;
     else
-        threshold = morph->distance_damage_threshold;
+        threshold = morph->distance_damage_radius_outer;
     if (actor_executing_layer(actor_index, 27) != NONE)
         threshold *= 2.0f;
 
     if (!(prop_ref->distance >= threshold))
     {
-        actor->morph.distance_damage_reset_ticks = 0;
-        actor->morph.distance_damage_ticks = 0;
+        actor->morph.ticks_since_getting_damaged_outside_range = 0;
+        actor->morph.ticks_getting_damaged_outside_range = 0;
         return -1;
     }
 
     if (prop_ref->stimulus == 3)
     {
-        actor->morph.distance_damage_ticks = damage_ticks + 1;
-        actor->morph.distance_damage_reset_ticks = 0;
+        actor->morph.ticks_getting_damaged_outside_range = damage_ticks + 1;
+        actor->morph.ticks_since_getting_damaged_outside_range = 0;
     }
     else if (damage_ticks > 0)
     {
-        short reset_ticks = (short)(actor->morph.distance_damage_reset_ticks + 1);
-        actor->morph.distance_damage_ticks = damage_ticks + 1;
-        actor->morph.distance_damage_reset_ticks = reset_ticks;
-        if (reset_ticks > game_seconds_to_ticks_round(morph->distance_damage_reset_seconds))
+        short reset_ticks = (short)(actor->morph.ticks_since_getting_damaged_outside_range + 1);
+        actor->morph.ticks_getting_damaged_outside_range = damage_ticks + 1;
+        actor->morph.ticks_since_getting_damaged_outside_range = reset_ticks;
+        if (reset_ticks > game_seconds_to_ticks_round(morph->distance_damage_reset_time))
         {
-            actor->morph.distance_damage_ticks = 0;
-            actor->morph.distance_damage_reset_ticks = 0;
+            actor->morph.ticks_getting_damaged_outside_range = 0;
+            actor->morph.ticks_since_getting_damaged_outside_range = 0;
         }
     }
 
-    if (actor->morph.distance_damage_ticks > game_seconds_to_ticks_round(morph->distance_damage_morph_seconds)
+    if (actor->morph.ticks_getting_damaged_outside_range > game_seconds_to_ticks_round(morph->distance_damage_time)
         && actor_get_current_form(actor_index) != 0
         && ::actor_allowed_to_morph(actor_index, false, _pureform_ranged)
         && !motor_animation_busy(actor->unit_index)
         && actor_morph_impl(actor_index, _pureform_ranged, true, false))
     {
-        actor->morph.distance_damage_ticks = 0;
-        actor->morph.distance_damage_reset_ticks = 0;
+        actor->morph.ticks_getting_damaged_outside_range = 0;
+        actor->morph.ticks_since_getting_damaged_outside_range = 0;
     }
     return -1;
 }

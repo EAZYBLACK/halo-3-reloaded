@@ -78,12 +78,12 @@ struct s_logo_lock_guard {
 bool scan_mainmenu_for_logo_tags()
 {
     const auto *header = cache_files_get_header();
-    if (!header || header->checksum == 0)
+    if (!header || header->content_hash_mask == 0)
         return false;
-    if (header->checksum == g_logo_scanned_checksum)
+    if (header->content_hash_mask == g_logo_scanned_checksum)
         return any_logo_slot_found();
 
-    g_logo_scanned_checksum = header->checksum;
+    g_logo_scanned_checksum = header->content_hash_mask;
     for (int i = 0; i < k_logo_slot_count; ++i)
         g_logo_slots[i].tag_index = -1;
 
@@ -118,11 +118,11 @@ bool scan_mainmenu_for_logo_tags()
         && __builtin_bswap32(disk_header.header_signature) == k_cache_file_header_signature
         && __builtin_bswap32(disk_header.version) == k_cache_file_version;
     if (ok) {
-        count = __builtin_bswap32(disk_header.tag_name_count);
-        size = __builtin_bswap32(disk_header.tag_name_buffer_size);
+        count = __builtin_bswap32(disk_header.debug_tag_name_count);
+        size = __builtin_bswap32(disk_header.debug_tag_name_data_size);
         const unsigned long base = __builtin_bswap32(disk_header.section_address_to_offsets[0]);
-        const unsigned long indices_at = base + __builtin_bswap32(disk_header.tag_name_indices_offset);
-        const unsigned long names_at = base + __builtin_bswap32(disk_header.tag_name_buffer_offset);
+        const unsigned long indices_at = base + __builtin_bswap32(disk_header.debug_tag_name_index_offset);
+        const unsigned long names_at = base + __builtin_bswap32(disk_header.debug_tag_name_data_offset);
         const unsigned long index_bytes = count * sizeof(*offsets);
         const unsigned long file_size = file_get_eof(&file);
         ok = count > 0 && count <= 0x10000 && size > 0
@@ -222,7 +222,7 @@ bool ensure_logo_texture_uploaded(hd_logo_slot &slot, const bitmap_data *orig_bi
         slot.bm_data = *orig_bitmap;
     slot.bm_data.width = (short)info.width;
     slot.bm_data.height = (short)info.height;
-    slot.bm_data.mipmap_count = 1;
+    slot.bm_data.mipmap_count_excluding_highest = 1;
     slot.bm_data.format = 11; // _bitmap_format_a8r8g8b8
     slot.uploaded = true;
     return true;
@@ -240,7 +240,7 @@ bool port_h3_hd_logo_get_texture(long tag_index, long index, const bitmap_data *
     // is not one of the two logo tags is rejected here.
     if (const auto *header = cache_files_get_header()) {
         const unsigned long scanned = __atomic_load_n(&g_logo_scanned_checksum, __ATOMIC_ACQUIRE);
-        if (header->checksum != 0 && header->checksum == scanned) {
+        if (header->content_hash_mask != 0 && header->content_hash_mask == scanned) {
             bool candidate = false;
             for (int s = 0; s < k_logo_slot_count; ++s) {
                 if (__atomic_load_n(&g_logo_slots[s].tag_index, __ATOMIC_RELAXED) == tag_index)

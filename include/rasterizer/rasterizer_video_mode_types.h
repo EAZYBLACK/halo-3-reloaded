@@ -2,7 +2,7 @@
 #define RASTERIZER_RASTERIZER_VIDEO_MODE_TYPES_H
 
 // The 48-byte XDK video-mode record. Keep the struct identity used by the
-// accepted rasterizer_main_get_video_mode signature.
+// accepted rasterizer_get_is_widescreen signature.
 struct XVIDEO_MODE
 {
     unsigned int dwDisplayWidth;

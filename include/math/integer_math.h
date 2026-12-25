@@ -12,14 +12,14 @@ template unsigned long count_bits<unsigned long>(unsigned long);
 #endif
 
 // Bit-scan helpers: index of the highest set bit, and index of the lowest set bit.
-__forceinline long highest_bit_set(unsigned long value)
+__forceinline long highest_bit_set(unsigned long flags)
 {
-    return 31 - _CountLeadingZeros(value);
+    return 31 - _CountLeadingZeros(flags);
 }
 
-__forceinline long lowest_bit_set(unsigned long value)
+__forceinline long lowest_bit_set(unsigned long flags)
 {
-    return highest_bit_set(value & -(long)value);
+    return highest_bit_set(flags & -(long)flags);
 }
 
 long bit_vector_lowest_bit_set(const unsigned long *vector, long bit_count);

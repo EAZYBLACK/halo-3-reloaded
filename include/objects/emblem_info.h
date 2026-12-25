@@ -1,21 +1,20 @@
 #ifndef OBJECTS_EMBLEM_INFO_H
 #define OBJECTS_EMBLEM_INFO_H
 
-// The emblem renderer's byte layout.
-struct emblem_info {
-    unsigned char foreground_emblem, background_emblem, flags;
-    signed char primary_color;
-    signed char secondary_color;
-    signed char background_color;
-    // March interface\c_player_profile.cpp:727 asserts emblem_info->pad == 0, reading this
-    // field with a halfword load, so it is a 2-byte scalar, not a byte array.
-    short pad;
+struct s_emblem_info {
+    unsigned char foreground_emblem_index;
+    unsigned char background_emblem_index;
+    unsigned char emblem_info_flags;
+    signed char primary_color_index;
+    signed char secondary_color_index;
+    signed char background_color_index;
+    unsigned short pad;
 };
 
-typedef char emblem_info_size[(sizeof(emblem_info) == 8) ? 1 : -1];
+typedef char emblem_info_size[(sizeof(s_emblem_info) == 8) ? 1 : -1];
 
-// Preview bytes written by emblem_set_render_constants_for_emblem, defined in
+// Preview bytes written by emblem_set_render_constants_from_user_interface, defined in
 // tu/objectslibxbox/emblems.cpp (March objectslibxbox emblems.obj defines this name).
-extern "C" emblem_info g_emblem_render_info;
+extern "C" s_emblem_info g_user_interface_emblem_info;
 
 #endif // OBJECTS_EMBLEM_INFO_H

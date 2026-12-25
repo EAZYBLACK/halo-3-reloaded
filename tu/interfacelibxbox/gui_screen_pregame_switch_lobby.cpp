@@ -59,13 +59,13 @@ void c_gui_screen_pregame_switch_lobby::post_initialize()
 
 // @address 0x4df790 ?handle_list_item_chosen@c_gui_screen_pregame_switch_lobby@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _pregame_lobby_string_switch_lobby)
     {
         long value = -1;
-        if (data->get_string_id_value(item->get_element_handle(), _pregame_lobby_string_name, &value))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_name, &value))
         {
             long game_mode;
             switch (value)
@@ -91,16 +91,16 @@ bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
             }
             if (game_mode != -1 && game_mode != ((long)::network_life_cycle_squad_session_get_ui_game_mode()))
             {
-                global_preferences_set_last_menu_selection(value);
+                global_preferences_set_last_main_menu_item(value);
                 if (game_mode == 1)
                     user_interface_matchmaking_squad_set_search_preference(0);
-                gui_pregame_setup_manager_initialize_squad_for_mode(game_mode);
+                user_interface_networking_enter_pregame_location(game_mode);
             }
             transition_out_with_transition_type(0, _screen_transition_normal);
             handled = true;
         }
     }
     if (!handled)
-        handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, item, data);
+        handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }

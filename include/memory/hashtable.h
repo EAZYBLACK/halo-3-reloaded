@@ -16,7 +16,7 @@ extern "C" void hash_table_add(s_hash_table *table);
 
 struct s_hash_table_bucket;
 
-struct s_hash_table_bucket * hash_table_find_internal(struct s_hash_table * table, void const * key);
+struct s_hash_table_bucket * hash_table_find_internal(struct s_hash_table * table, void const * key_to_find);
 
 extern "C" bool hash_table_insert(s_hash_table *table, void *key, void *value);
 
@@ -27,21 +27,21 @@ static __forceinline void hash_table_dispose(s_hash_table *table)
 }
 
 // March hash_table_new (82c780f0); release inlines it into every caller.
-static __forceinline s_hash_table *hash_table_new(const char *name, unsigned int entry_size, long count, long entry_count,
-    unsigned long (*hash)(void *), unsigned char (*equal)(void *, void *), c_allocation_base *allocation)
+static __forceinline s_hash_table *hash_table_new(const char *name, unsigned int user_data_size, long number_of_buckets, long maximum_elements,
+    unsigned long (*hash_function)(void *), unsigned char (*compare_function)(void *, void *), c_allocation_base *allocation)
 {
     s_hash_table *table = static_cast<s_hash_table *>(allocation->allocate(
-        offsetof(s_hash_table, buckets) + count * sizeof(s_hash_table_bucket *) + entry_count * (entry_size + sizeof(s_hash_table_bucket)),
+        offsetof(s_hash_table, buckets) + number_of_buckets * sizeof(s_hash_table_bucket *) + maximum_elements * (user_data_size + sizeof(s_hash_table_bucket)),
         name));
     if (table) {
         // match: 0x201a90: March name.set() is csstrnzcpy; the written-out c_static_string::set lets the +0x34 store pass the +0x1f terminator
         csstrnzcpy(table->name.get_buffer(), name, sizeof(table->name));
-        table->count = count;
-        table->entry_count = entry_count;
-        table->hash = hash;
-        table->equal = equal;
+        table->number_of_buckets = number_of_buckets;
+        table->maximum_elements = maximum_elements;
+        table->hash_function = hash_function;
+        table->compare_function = compare_function;
         table->allocation = allocation;
-        table->entry_size = entry_size;
+        table->entry_size = user_data_size;
         hash_table_reset(table);
     }
     return table;

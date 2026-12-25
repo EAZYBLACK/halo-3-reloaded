@@ -5,7 +5,7 @@
 
 struct s_data_array;
 
-void transport_register_transition_functions(void (*startup)(void *), void (*shutdown)(void *), void (*reset)(void *), void *context);
+void transport_register_transition_functions(void (*startup_func)(void *), void (*shutdown_func)(void *), void (*reset_func)(void *), void *context);
 void transport_reset();
 void transport_initialize(void);
 void transport_dispose(void);

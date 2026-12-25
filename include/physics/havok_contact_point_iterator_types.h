@@ -12,7 +12,7 @@ class c_havok_contact_point_iterator
 public:
     // March havok_contact_points.cpp keeps the constructor and get_contact_point out of line (82c27530,
     // The constructor and contact-point accessor are inlined at every call site.
-    __forceinline c_havok_contact_point_iterator(long object_index, bool unfiltered);
+    __forceinline c_havok_contact_point_iterator(long object_index, bool include_deleted_points);
 
     void next();
     bool valid();
@@ -24,7 +24,7 @@ public:
 
     __forceinline c_havok_contact_point *get_contact_point_through_reference();
 
-    bool unfiltered;
+    bool include_deleted_points;
     long object_index;
     short rigid_body_index;
     short contact_point_index;

@@ -147,13 +147,13 @@ static __forceinline long ai_script_actor_index_from_ai(long ai_index)
 static __forceinline void ai_script_squad_group_squad_iterator_new(squad_group_squad_iterator *iterator, long index)
 {
     squad_group_datum *group = datum_get<squad_group_datum>(g_ai_squad_group_data, index);
-    iterator->previous_squad_index = -1;
+    iterator->last_squad_index = -1;
     iterator->squad_index = -1;
-    iterator->squad_group = group;
-    iterator->root_squad_group = group;
-    for (long parent = group->next_sibling_index; parent != -1; parent = iterator->squad_group->next_sibling_index)
-        iterator->squad_group = datum_get<squad_group_datum>(g_ai_squad_group_data, parent);
-    iterator->next_squad_index = iterator->squad_group->first_squad_index;
+    iterator->cur_group = group;
+    iterator->root_group = group;
+    for (long parent = group->first_group_child_index; parent != -1; parent = iterator->cur_group->first_group_child_index)
+        iterator->cur_group = datum_get<squad_group_datum>(g_ai_squad_group_data, parent);
+    iterator->next_squad_index = iterator->cur_group->first_leaf_child_index;
 }
 
 namespace {
@@ -185,15 +185,15 @@ static __forceinline void script_swarm_new(long index, script_swarm_iterator *it
     swarm_datum *swarm = datum_get<swarm_datum>(g_swarm_data, index);
     iterator->swarm_index = index;
     iterator->index = NONE;
-    iterator->next_object_index = swarm->first_object_index;
+    iterator->next_object_index = swarm->first_swarm_creature_index;
 }
 static __forceinline unit_datum *script_swarm_next(script_swarm_iterator *iterator) {
     unit_datum *result = 0;
     if (iterator->next_object_index != NONE) {
         result = script_object_get(iterator->next_object_index);
         iterator->index = iterator->next_object_index;
-        swarm_creature_state *link = ((creature_datum *)result)->creature.link_type == 0
-            ? (swarm_creature_state *)((char *)result + ((creature_datum *)result)->creature.creature_reference.offset)
+        swarm_creature_state *link = ((creature_datum *)result)->creature.ai_state_type == 0
+            ? (swarm_creature_state *)((char *)result + ((creature_datum *)result)->creature.ai_state_storage.offset)
             : 0;
         if (link) iterator->next_object_index = link->next_swarm_creature_index;
         else iterator->next_object_index = NONE;
@@ -202,13 +202,13 @@ static __forceinline unit_datum *script_swarm_next(script_swarm_iterator *iterat
 }
 static __forceinline bool script_squad_verify(long squad_index, bool enable) { bool result = true; return result; }
 static __forceinline void script_squad_set_deaf(long index, bool deaf) {
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         squad_datum *squad = &(*datum_get<squad_datum>(squad_data, index));
         if (deaf) squad->flags |= 2; else squad->flags &= ~2;
     }
 }
 static __forceinline void script_squad_set_blind(long index, bool blind) {
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         squad_datum *squad = &(*datum_get<squad_datum>(squad_data, index));
         if (blind) squad->flags |= 1; else squad->flags &= ~1;
     }
@@ -248,20 +248,20 @@ static __forceinline void script_add_grenades(long index, short type, short coun
 long ai_index_get_actor(long ai_index)
 {
     long actor_index = NONE;
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         if ((unsigned long)ai_index >> 29 == 0) {
             actor_index = NONE;
         } else if ((unsigned long)ai_index >> 29 == 3) {
             actor_index = ai_script_actor_index_from_ai(ai_index);
         } else if ((unsigned long)ai_index >> 29 == 4) {
             short squad_index = (short)((ai_index >> 16) & 0x1fff);
-            if (squad_index >= 0 && squad_index < global_scenario_get()->squads.count) {
+            if (squad_index >= 0 && squad_index < global_scenario_get()->ai_squads.count) {
                 squad_definition *squad = (squad_definition *)tag_block_get_element_with_size(
-                    &global_scenario_get()->squads, (unsigned short)squad_index, sizeof(squad_definition));
+                    &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
                 short fire_team_index = (short)((ai_index >> 8) & 0xff);
-                if (fire_team_index >= 0 && fire_team_index < squad->fire_team_block.count) {
+                if (fire_team_index >= 0 && fire_team_index < squad->fire_teams.count) {
                     fire_team_definition *fire_team = (fire_team_definition *)tag_block_get_element_with_size(
-                        &squad->fire_team_block, fire_team_index, sizeof(fire_team_definition));
+                        &squad->fire_teams, fire_team_index, sizeof(fire_team_definition));
                     short starting_location_index = (short)(ai_index & 0xff);
                     if (starting_location_index >= 0 && starting_location_index < fire_team->starting_locations.count) {
                         actor_starting_location_definition *starting_location = (actor_starting_location_definition *)tag_block_get_element_with_size(
@@ -270,7 +270,7 @@ long ai_index_get_actor(long ai_index)
                         actor_datum *actor;
                         squad_actor_iterator_new(&iterator, squad_index, false);
                         while ((actor = ::squad_actor_iterator_next(&iterator)) != 0) {
-                            if (actor->starting_location_data == starting_location->starting_location_name) {
+                            if (actor->starting_location_name == starting_location->starting_location_name) {
                                 actor_index = iterator.index;
                                 break;
                             }
@@ -287,9 +287,9 @@ long ai_index_get_actor(long ai_index)
 void ai_index_actor_iterator_new(long ai_index, ai_index_actor_iterator *iterator)
 {
     bool found = false;
-    iterator->single = false;
+    iterator->one_time_return = false;
     iterator->done = false;
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         switch ((unsigned long)ai_index >> 29) {
         case 0:
             iterator->done = true;
@@ -297,18 +297,18 @@ void ai_index_actor_iterator_new(long ai_index, ai_index_actor_iterator *iterato
         case 1:
         case 2:
         case 5:
-            ::ai_index_squad_iterator_new(ai_index, &iterator->squad_iterator);
-            iterator->single = false;
+            ::ai_index_squad_iterator_new(ai_index, &iterator->iterator);
+            iterator->one_time_return = false;
             iterator->actor_index = NONE;
-            if (ai_index_squad_iterator_next(&iterator->squad_iterator) != 0) {
-                squad_actor_iterator_new(&iterator->actor_iterator, iterator->squad_iterator.squad_index, false);
+            if (ai_index_squad_iterator_next(&iterator->iterator) != 0) {
+                squad_actor_iterator_new(&iterator->actor_iterator, iterator->iterator.squad_index, false);
                 found = true;
             }
             break;
         case 3:
         case 4:
             iterator->actor_index = ai_index_get_actor(ai_index);
-            iterator->single = true;
+            iterator->one_time_return = true;
             found = true;
             break;
         default:
@@ -324,7 +324,7 @@ actor_datum *ai_index_actor_iterator_next(ai_index_actor_iterator *iterator)
     actor_datum *result = 0;
     if (iterator->done) {
         iterator->actor_index = NONE;
-    } else if (iterator->single) {
+    } else if (iterator->one_time_return) {
         if (iterator->actor_index != NONE)
             result = datum_get<actor_datum>(actor_data, iterator->actor_index);
         else
@@ -335,8 +335,8 @@ actor_datum *ai_index_actor_iterator_next(ai_index_actor_iterator *iterator)
             result = ::squad_actor_iterator_next(&iterator->actor_iterator);
             if (result) {
                 iterator->actor_index = iterator->actor_iterator.index;
-            } else if (ai_index_squad_iterator_next(&iterator->squad_iterator)) {
-                squad_actor_iterator_new(&iterator->actor_iterator, iterator->squad_iterator.squad_index, false);
+            } else if (ai_index_squad_iterator_next(&iterator->iterator)) {
+                squad_actor_iterator_new(&iterator->actor_iterator, iterator->iterator.squad_index, false);
             } else {
                 iterator->done = true;
                 iterator->actor_index = NONE;
@@ -347,19 +347,19 @@ actor_datum *ai_index_actor_iterator_next(ai_index_actor_iterator *iterator)
     return result;
 }
 
-// @address 0x2dda30 ?ai_scripting_flock_delete@@YAXFJ_N@Z
-void ai_scripting_flock_delete(short type, long object_index, bool parameter)
+// @address 0x2dda30 ?ai_scripting_flock_unperch_evaluate@@YAXFJ_N@Z
+void ai_scripting_flock_unperch_evaluate(short function_index, long thread_index, bool initialize)
 {
-    const hs_function_definition *definition = hs_function_table[type];
-    long *result = hs_arguments_evaluate(object_index, definition->formal_parameter_count, definition->formal_parameters, parameter);
+    const hs_function_definition *definition = hs_function_table[function_index];
+    long *result = hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (result) {
         long handle = *result;
         if (handle != -1) {
             long instance = flock_get_by_name(handle);
             if (instance != -1)
-                flock_reset_boid_update_timers(instance);
+                flock_unperch(instance);
         }
-        hs_return(object_index, 0);
+        hs_return(thread_index, 0);
     }
 }
 
@@ -367,7 +367,7 @@ namespace {
 
 }
 
-__forceinline short ai_script_play_line_on_object_for_team(long object, long line, short team)
+__forceinline short ai_play_line_on_object_for_team(long object_index, long line_name, short team_index)
 {
     short result = 0;
     bool found = false;
@@ -376,7 +376,7 @@ __forceinline short ai_script_play_line_on_object_for_team(long object, long lin
     s_machine_identifier machine;
     user_interface_build_local_machine_and_players(&machine, &count, players);
     for (long i = 0; i < count; i++) {
-        if (players[i].configuration.host.team == team) {
+        if (players[i].configuration_data.host.team == team_index) {
             found = true;
             break;
         }
@@ -385,15 +385,15 @@ __forceinline short ai_script_play_line_on_object_for_team(long object, long lin
     return result;
 }
 
-// @address 0x2ddd18 ?ai_play_line_on_object_for_team@@YAXFJ_N@Z
-void ai_play_line_on_object_for_team(short function_index, long thread_index, bool initialize)
+// @address 0x2ddd18 ?ai_play_line_on_object_for_team_evaluate@@YAXFJ_N@Z
+void ai_play_line_on_object_for_team_evaluate(short function_index, long thread_index, bool initialize)
 {
     union { float real; long integer; } result;
     result.integer = 0;
     const hs_function_definition *definition = hs_function_table[function_index];
     hs_value *arguments = (hs_value *)hs_arguments_evaluate(thread_index, definition->formal_parameter_count, definition->formal_parameters, initialize);
     if (arguments) {
-        result.real = (float)ai_script_play_line_on_object_for_team(arguments[0].long_value, arguments[1].long_value, (short)arguments[2].short_value);
+        result.real = (float)ai_play_line_on_object_for_team(arguments[0].long_value, arguments[1].long_value, (short)arguments[2].short_value);
         hs_return(thread_index, result.integer);
     }
 }
@@ -420,25 +420,25 @@ long object_index_from_ai(long ai_index, e_hs_type type) {
     return result;
 }
 
-// @address 0x51fc18 ai_index_test_squad
-extern "C" bool ai_index_test_squad(long a, long b)
+// @address 0x51fc18 squad_member_of_ai_index
+extern "C" bool squad_member_of_ai_index(long squad_index, long ai_index)
 {
     bool result = false;
-    switch ((unsigned long)b >> 29) {
+    switch ((unsigned long)ai_index >> 29) {
     case 1:
-        result = a == (b & 0xffff);
+        result = squad_index == (ai_index & 0xffff);
         break;
     case 2:
-        result = squad_ancestor_of_squad_group(a, b & 0xffff);
+        result = squad_ancestor_of_squad_group(squad_index, ai_index & 0xffff);
         break;
     case 3:
     case 4:
         result = false;
         break;
     case 5: {
-        squad_datum *record = &(*datum_get<squad_datum>(squad_data, a));
-        short id = (b >> 16) & 0x1fff;
-        result = record->objective_index == (short)b && (id == 0x1fff || record->task_index == id);
+        squad_datum *record = &(*datum_get<squad_datum>(squad_data, squad_index));
+        short id = (ai_index >> 16) & 0x1fff;
+        result = record->objective_index == (short)ai_index && (id == 0x1fff || record->task_index == id);
         break;
     }
     }
@@ -448,18 +448,18 @@ extern "C" bool ai_index_test_squad(long a, long b)
 long ai_index_get_vehicle(long ai_index)
 {
     long result=-1;
-    if(ai_globals->enabled && (unsigned long)ai_index>>29==4)
+    if(ai_globals->ai_initialized_for_map && (unsigned long)ai_index>>29==4)
     {
         short squad_index=(short)((ai_index>>16)&0x1fff);
-        if(squad_index>=0 && squad_index<global_scenario_get()->squads.count)
+        if(squad_index>=0 && squad_index<global_scenario_get()->ai_squads.count)
         {
             squad_datum *squad_vehicle_data=datum_get<squad_datum>(squad_data, squad_index);
             squad_definition *definition = (squad_definition *)tag_block_get_element_with_size(
-                &global_scenario_get()->squads, (unsigned short)squad_index, sizeof(squad_definition));
+                &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
             short team_index=(short)((ai_index>>8)&0xff);
-            if(team_index>=0 && team_index<definition->fire_team_block.count)
+            if(team_index>=0 && team_index<definition->fire_teams.count)
             {
-                fire_team_definition *team=(fire_team_definition*)tag_block_get_element_with_size(&definition->fire_team_block,
+                fire_team_definition *team=(fire_team_definition*)tag_block_get_element_with_size(&definition->fire_teams,
                     team_index, sizeof(fire_team_definition));
                 short location_index=(short)(ai_index&0xff);
                 if(location_index>=0 && location_index<team->starting_locations.count)
@@ -480,8 +480,8 @@ long ai_index_get_vehicle(long ai_index)
     return result;
 }
 
-// @address 0x51fe10 ai_vehicle_has_player
-extern "C" bool ai_vehicle_has_player(long vehicle_index)
+// @address 0x51fe10 ai_scripting_player_in_vehicle
+extern "C" bool ai_scripting_player_in_vehicle(long vehicle_index)
 {
     long root_index = script_root_object(vehicle_index);
     bool result = false;
@@ -507,13 +507,13 @@ static __forceinline s_object_marker_globals *ai_script_object_marker_globals_ge
 static __forceinline void ai_script_object_marker_begin()
 {
     s_object_marker_globals *globals = ai_script_object_marker_globals_get();
-    globals->mark++;
-    globals->active = true;
+    globals->marker_magic_number++;
+    globals->object_marker_initialized = true;
 }
 static __forceinline void ai_script_object_marker_end()
 {
     s_object_marker_globals *globals = ai_script_object_marker_globals_get();
-    globals->active = false;
+    globals->object_marker_initialized = false;
 }
 static __forceinline bool ai_script_object_mark(long object_index)
 {
@@ -521,13 +521,13 @@ static __forceinline bool ai_script_object_mark(long object_index)
     long absolute_index = (unsigned short)object_index;
     long *slot = &globals->marks[absolute_index];
     long previous_mark = *slot;
-    long mark = globals->mark;
+    long mark = globals->marker_magic_number;
     *slot = mark;
     return previous_mark != mark;
 }
 
-// @address 0x51ff40 ai_vehicle_count
-extern "C" short ai_vehicle_count(long ai_index)
+// @address 0x51ff40 ai_scripting_vehicle_count
+extern "C" short ai_scripting_vehicle_count(long ai_index)
 {
     short count = 0;
     if (ai_index != NONE) {
@@ -549,22 +549,22 @@ void ai_index_squad_iterator_new(long ai_index, struct ai_index_squad_iterator *
 {
     iterator->objective_index = -1;
     iterator->task_index = -1;
-    iterator->objective_squads_started = false;
+    iterator->unassigned = false;
     iterator->squad_group_index = -1;
     iterator->next_squad_index = -1;
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         switch ((unsigned long)ai_index >> 29) {
         case 2: {
             long squad_group_index = ai_index & 0xffff;
-            if (squad_group_index >= 0 && squad_group_index < global_scenario->squad_groups.count) {
+            if (squad_group_index >= 0 && squad_group_index < global_scenario->ai_squad_groups.count) {
                 iterator->squad_group_index = squad_group_index;
-                ai_script_squad_group_squad_iterator_new(&iterator->squad_group_iterator, iterator->squad_group_index);
+                ai_script_squad_group_squad_iterator_new(&iterator->iterator, iterator->squad_group_index);
             }
             break;
         }
         case 1: {
             short squad_index = (short)ai_index;
-            if (squad_index >= 0 && squad_index < global_scenario->squads.count) {
+            if (squad_index >= 0 && squad_index < global_scenario->ai_squads.count) {
                 iterator->squad_group_index = -1;
                 iterator->next_squad_index = squad_index;
             }
@@ -573,21 +573,21 @@ void ai_index_squad_iterator_new(long ai_index, struct ai_index_squad_iterator *
         case 5: {
             short objective_index = (short)ai_index;
             short task_index = (ai_index >> 16) & 0x1fff;
-            if (objective_index >= 0 && objective_index < global_scenario->objectives.count) {
+            if (objective_index >= 0 && objective_index < global_scenario->ai_objectives.count) {
                 s_objective_record *objective = (s_objective_record *)((char *)g_objectives_data->data +
                     (unsigned short)objective_index * sizeof(s_objective_record));
                 if (task_index == 0x1fff ||
                     (task_index >= 0 &&
                         task_index <
                             ((s_objective *)tag_block_get_element_with_size(
-                                 &global_scenario->objectives, objective_index, sizeof(s_objective)))
+                                 &global_scenario->ai_objectives, objective_index, sizeof(s_objective)))
                                 ->tasks.count))
                 {
                     iterator->squad_group_index = -1;
                     iterator->next_squad_index = objective->first_squad_index;
                     iterator->task_index = task_index == 0x1fff ? -1 : task_index;
                     iterator->objective_index = objective_index;
-                    iterator->objective_squads_started = false;
+                    iterator->unassigned = false;
                 }
             }
             break;
@@ -602,8 +602,8 @@ squad_datum *ai_index_squad_iterator_next(ai_index_squad_iterator *iterator)
     iterator->squad_index = NONE;
     if (iterator->squad_group_index != NONE)
     {
-        current_squad = squad_group_squad_iterator_next(&iterator->squad_group_iterator);
-        iterator->squad_index = iterator->squad_group_iterator.squad_index;
+        current_squad = squad_group_squad_iterator_next(&iterator->iterator);
+        iterator->squad_index = iterator->iterator.squad_index;
     }
     else
     {
@@ -614,12 +614,12 @@ squad_datum *ai_index_squad_iterator_next(ai_index_squad_iterator *iterator)
             current_squad = datum_get<squad_datum>(squad_data, squad_index);
             if (iterator->objective_index != NONE)
             {
-                iterator->next_squad_index = current_squad->next_index;
-                if (iterator->next_squad_index == NONE && !iterator->objective_squads_started)
+                iterator->next_squad_index = current_squad->objective_next_squad_index;
+                if (iterator->next_squad_index == NONE && !iterator->unassigned)
                 {
                     s_objective_record *objective = datum_get<s_objective_record>(g_objectives_data, iterator->objective_index);
                     iterator->next_squad_index = objective->first_unassigned_squad_index;
-                    iterator->objective_squads_started = true;
+                    iterator->unassigned = true;
                 }
             }
             else
@@ -631,9 +631,9 @@ squad_datum *ai_index_squad_iterator_next(ai_index_squad_iterator *iterator)
             {
                 if (iterator->task_index == NONE)
                     break;
-                if ((current_squad->temporary) && current_squad->task2_index == iterator->task_index)
+                if ((current_squad->temporary_task) && current_squad->previous_task_index == iterator->task_index)
                     break;
-                if (!(current_squad->temporary) && (short)current_squad->task == iterator->task_index)
+                if (!(current_squad->temporary_task) && (short)current_squad->task_index == iterator->task_index)
                     break;
             }
             iterator->squad_index = NONE;
@@ -644,12 +644,12 @@ squad_datum *ai_index_squad_iterator_next(ai_index_squad_iterator *iterator)
 }
 
 // @address 0x520358 ?ai_handle_script_verification@@YA_N_N@Z
-bool ai_handle_script_verification(bool enable) {
+bool ai_handle_script_verification(bool suppress_errors) {
     ::scenario *scenario = (::scenario *)global_scenario_get();
     bool result = true;
-    for (short squad_index = 0; squad_index < scenario->squads.count; ++squad_index)
-        result &= script_squad_verify(squad_index, enable);
-    if (ai_globals->enabled) {
+    for (short squad_index = 0; squad_index < scenario->ai_squads.count; ++squad_index)
+        result &= script_squad_verify(squad_index, suppress_errors);
+    if (ai_globals->ai_initialized_for_map) {
         c_data_iterator<command_script_datum> iterator;
         iterator.begin(command_script_data);
         while (iterator.next()) {
@@ -661,13 +661,13 @@ bool ai_handle_script_verification(bool enable) {
 }
 
 // @address 0x520420 ?object_list_from_ai_reference@@YAJJ@Z
-long object_list_from_ai_reference(long reference) {
+long object_list_from_ai_reference(long ai_index) {
     long result = NONE;
-    if (reference != NONE) {
+    if (ai_index != NONE) {
         result = object_list_new();
         if (result != NONE) {
             ai_index_actor_iterator iterator;
-            ai_index_actor_iterator_new(reference, &iterator);
+            ai_index_actor_iterator_new(ai_index, &iterator);
             actor_datum *actor;
             while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
                 actor_datum *state = actor;
@@ -687,21 +687,21 @@ long object_list_from_ai_reference(long reference) {
 void ai_scripting_attach_unit(long unit_index, long ai_index)
 {
     scenario *scenario_definition = global_scenario_get();
-    if (ai_globals->enabled && unit_index != -1 && ai_index != -1)
+    if (ai_globals->ai_initialized_for_map && unit_index != -1 && ai_index != -1)
     {
         long squad_index = (unsigned short)ai_index;
-        if (squad_index >= 0 && squad_index < scenario_definition->squads.count)
+        if (squad_index >= 0 && squad_index < scenario_definition->ai_squads.count)
         {
             squad_definition *squad = (squad_definition *)tag_block_get_element_with_size(
-                &global_scenario_get()->squads, (unsigned short)squad_index, sizeof(squad_definition));
-            if (squad->fire_team_block.count > 0)
+                &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
+            if (squad->fire_teams.count > 0)
             {
                 fire_team_definition *location = (fire_team_definition *)tag_block_get_element_with_size(
-                    &squad->fire_team_block, 0, sizeof(fire_team_definition));
+                    &squad->fire_teams, 0, sizeof(fire_team_definition));
                 if (location->character != -1)
                 {
                     s_tag_reference *character = (s_tag_reference *)tag_block_get_element_with_size(
-                        &scenario_definition->characters, location->character,
+                        &scenario_definition->ai_character_palette, location->character,
                         sizeof(s_tag_reference));
                     if (character->index != -1)
                     {
@@ -725,8 +725,8 @@ static __forceinline void ai_script_object_scripting_cannot_die(long object_inde
 {
     if (object_index != NONE) {
         unit_datum *object = script_object_get(object_index);
-        if (!ai_script_damage_flag_test(&object->object, _object_damage_body_depleted_bit))
-            object->object.m_damage_flags.set(_object_damage_vitality_pinned_bit, cannot_die);
+        if (!ai_script_damage_flag_test(&object->object, _object_dead_bit))
+            object->object.m_damage_flags.set(_object_cannot_die_from_damage_bit, cannot_die);
     }
 }
 void ai_scripting_cannot_die(long ai_index, bool cannot_die) {
@@ -801,7 +801,7 @@ long ai_scripting_get_turret_ai(long ai_index, short turret_index) {
                         if (child_unit->unit.parent_seat_index == -1) {
                             unit_definition *definition =
                                 (unit_definition *)tag_get(NONE, child_unit->object.definition_index);
-                            if (definition->spawned_actor.index != NONE) {
+                            if (definition->automatic_spawn_character.index != NONE) {
                                 if (current_turret == turret_index) {
                                     if (child_unit->unit.actor_index != NONE) result = (child_unit->unit.actor_index & 0x1fffffff) | 0x60000000;
                                     break;
@@ -828,24 +828,24 @@ static __forceinline float dot_product3d_inline(const real_vector3d *a, const re
 }
 
 // @address 0x520fb8 ?ai_scripting_nearest_point@@YAJJJ@Z
-long ai_scripting_nearest_point(long object_index, long point_reference)
+long ai_scripting_nearest_point(long object_index, long point_set_ref)
 {
     long result = NONE;
     if (object_index != NONE) {
         scenario *scenario = global_scenario;
-        if (scenario->script_data.count > 0) {
+        if (scenario->cs_script_data.count > 0) {
             cs_script_data *script_data = cs_scenario_get_script_data(scenario);
-            long point_set_index = (short)(point_reference >> 16);
+            long point_set_index = (short)(point_set_ref >> 16);
             if (point_set_index >= 0 && point_set_index < script_data->point_sets.count) {
                 cs_point_set *point_set = cs_get_point_set(point_set_index);
                 float nearest_distance = 3.402823466e+38f;
                 short nearest_index = NONE;
                 real_point3d origin;
                 object_get_origin(object_index, &origin);
-                long point_count = point_set->points.count;
+                long point_count = point_set->point_data.count;
                 short point_index = 0;
                 if (point_count > 0) {
-                    cs_point *points = (cs_point *)point_set->points.address;
+                    cs_point *points = (cs_point *)point_set->point_data.address;
                     do {
                         float distance = ai_distance_squared3d(&points[point_index].position, &origin);
                         if (distance < nearest_distance) {
@@ -864,13 +864,13 @@ long ai_scripting_nearest_point(long object_index, long point_reference)
 }
 
 // @address 0x520bd0 ?ai_scripting_random_point@@YAJJMMM@Z
-long ai_scripting_random_point(long point_reference, float minimum_distance, float maximum_distance, float angle)
+long ai_scripting_random_point(long point_set_ref, float minimum_distance, float maximum_distance, float angle)
 {
     scenario *scenario = global_scenario;
     long result = NONE;
-    if (scenario->script_data.count > 0) {
+    if (scenario->cs_script_data.count > 0) {
         cs_script_data *script_data = cs_scenario_get_script_data(scenario);
-        long point_set_index = (short)(point_reference >> 16);
+        long point_set_index = (short)(point_set_ref >> 16);
         if (point_set_index >= 0 && point_set_index < script_data->point_sets.count) {
             minimum_distance = minimum_distance > 0.5f ? minimum_distance : 0.5f;
             maximum_distance = maximum_distance > minimum_distance + 1.0f ? maximum_distance : minimum_distance + 1.0f;
@@ -884,12 +884,12 @@ long ai_scripting_random_point(long point_reference, float minimum_distance, flo
             bool valid[32];
             memset(valid, 0, sizeof(valid));
             cs_point_set *point_set = (cs_point_set *)tag_block_get_element_with_size(
-                &((cs_script_data *)tag_block_get_element_with_size(&(global_scenario)->script_data, 0, sizeof(cs_script_data)))
+                &((cs_script_data *)tag_block_get_element_with_size(&(global_scenario)->cs_script_data, 0, sizeof(cs_script_data)))
                     ->point_sets,
                 point_set_index, sizeof(cs_point_set));
             float scores[NUMBEROF(valid)];
             short point_index;
-            for (point_index = 0; point_index < point_set->points.count; point_index++)
+            for (point_index = 0; point_index < point_set->point_data.count; point_index++)
                 scores[point_index] = -3.402823466e+38f;
             c_data_iterator<player_datum> iterator;
             iterator.begin(player_data);
@@ -902,11 +902,11 @@ long ai_scripting_random_point(long point_reference, float minimum_distance, flo
                     object_get_origin(unit_index, &origin);
                     ::object_get_orientation(unit_index, &forward, 0);
                     bool facing = normalize3d(&forward) > 0.0f;
-                    long point_count = point_set->points.count;
+                    long point_count = point_set->point_data.count;
                     short index;
                     if (point_count > 0) {
                     index = 0;
-                    cs_point *points = (cs_point *)point_set->points.address;
+                    cs_point *points = (cs_point *)point_set->point_data.address;
                     do {
                         cs_point *point = &points[index];
                         float distance_score = 0.0f;
@@ -955,14 +955,14 @@ long ai_scripting_random_point(long point_reference, float minimum_distance, flo
             }
             short best_index = NONE;
             float best_score = -3.402823466e+38f;
-            for (point_index = 0; point_index < point_set->points.count; point_index++) {
+            for (point_index = 0; point_index < point_set->point_data.count; point_index++) {
                 if (valid[point_index] && scores[point_index] > best_score) {
                     best_score = scores[point_index];
                     best_index = point_index;
                 }
             }
             if (best_index == NONE) {
-                for (point_index = 0; point_index < point_set->points.count; point_index++) {
+                for (point_index = 0; point_index < point_set->point_data.count; point_index++) {
                     if (scores[point_index] > best_score) {
                         best_score = scores[point_index];
                         best_index = point_index;
@@ -997,7 +997,7 @@ void ai_scripting_erase(long ai_index)
         ai_index_actor_iterator_new(ai_index, &actors);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&actors)) != 0) {
-            if (actors.actor_index == g_updating_actor_index) ((actor_datum *)actor)->deleted = true;
+            if (actors.actor_index == global_updating_actor_index) ((actor_datum *)actor)->erase_next_tick = true;
             else actor_erase(actors.actor_index, false);
         }
         ai_index_squad_iterator squads;
@@ -1022,17 +1022,17 @@ void ai_scripting_erase(long ai_index)
 
 // @rdata 0x820228ac
 static const float k_ai_script_swarm_minimum_delay = 10.0f;
-// @address 0x521210 ai_scripting_set_objective
-extern "C" void ai_scripting_set_objective(int ai_index, int objective_index)
+// @address 0x521210 ai_scripting_flood_disperse
+extern "C" void ai_scripting_flood_disperse(int ai_index, int ai_index_objective)
 {
     float rounding = 0.5f;
     float minimum_delay = k_ai_script_swarm_minimum_delay;
-    short thirty_ticks = (short)(int)((float)game_time_globals->ticks_per_second * 30.0f + rounding);
-    long fifteen_ticks = (long)((float)game_time_globals->ticks_per_second * 15.0f + rounding);
+    short thirty_ticks = (short)(int)((float)game_time_globals->tick_rate * 30.0f + rounding);
+    long fifteen_ticks = (long)((float)game_time_globals->tick_rate * 15.0f + rounding);
     if (fifteen_ticks == NONE)
-        ai_globals->scripted_unknown_time = NONE;
+        ai_globals->infection_allowed_time = NONE;
     else
-        ai_globals->scripted_unknown_time = game_time_globals->time + fifteen_ticks;
+        ai_globals->infection_allowed_time = game_time_globals->time + fifteen_ticks;
     ai_index_actor_iterator iterator;
     ai_index_actor_iterator_new(ai_index, &iterator);
     actor_datum *actor;
@@ -1044,16 +1044,16 @@ extern "C" void ai_scripting_set_objective(int ai_index, int objective_index)
             if (pureform->morph.pending_form_priority <= 1) {
                 pureform->morph.pending_form = 2;
                 pureform->morph.pending_form_priority = 1;
-                pureform->morph.immediate_morph = true;
-                pureform->morph.force_morph = false;
-                pureform->morph.current_form = 2;
+                pureform->morph.pending_form_is_default = true;
+                pureform->morph.pending_form_propagate = false;
+                pureform->morph.default_form = 2;
             }
             actor_morph_impl(iterator.actor_index, _pureform_stalker, false, true);
         } else if (type == 9) {
-            actor_type_flood_handle_eject_parasite(iterator.actor_index);
+            actor_flood_eject_parasite(iterator.actor_index);
             actor_kill(iterator.actor_index, false, true);
         } else if (type == 11) {
-            object_destroy_internal(view->unit_index, -1, -1, 0, 0);
+            object_destroy_with_information(view->unit_index, -1, -1, 0, 0);
         }
     }
     ai_index_actor_iterator_new(ai_index, &iterator);
@@ -1065,22 +1065,22 @@ extern "C" void ai_scripting_set_objective(int ai_index, int objective_index)
             script_swarm_new(view->swarm_index, &creatures);
             unit_datum *creature;
             while ((creature = script_swarm_next(&creatures)) != 0) {
-                ((creature_datum *)creature)->creature.form_lifetime =
-                    (short)(int)(ai_script_swarm_random_delay(TLS_RANDOM_SEED, minimum_delay) * (float)game_time_globals->ticks_per_second +
+                ((creature_datum *)creature)->creature.lifetime_ticks =
+                    (short)(int)(ai_script_swarm_random_delay(TLS_RANDOM_SEED, minimum_delay) * (float)game_time_globals->tick_rate +
                         rounding);
             }
         }
     }
-    if (((objective_index & 0xe0000000) == 0xa0000000) && ai_globals->enabled) {
-        short objective = (short)objective_index;
+    if (((ai_index_objective & 0xe0000000) == 0xa0000000) && ai_globals->ai_initialized_for_map) {
+        short objective = (short)ai_index_objective;
         short task = -1;
-        if (objective < 0 || objective >= global_scenario->objectives.count) {
+        if (objective < 0 || objective >= global_scenario->ai_objectives.count) {
             objective = -1;
         } else {
-            task = (short)((objective_index >> 16) & 0x1fff);
+            task = (short)((ai_index_objective >> 16) & 0x1fff);
             if (task < 0 ||
                 task >= ((s_objective *)tag_block_get_element_with_size(
-                             &global_scenario->objectives, objective, sizeof(s_objective)))
+                             &global_scenario->ai_objectives, objective, sizeof(s_objective)))
                             ->tasks.count)
                 task = -1;
         }
@@ -1129,11 +1129,11 @@ void ai_scripting_set_blind(long ai_index, bool blind) {
 
 static __forceinline long ai_script_see_game_seconds_to_ticks_round(float seconds, float rounding)
 {
-    return (long)(seconds * (float)game_time_globals->ticks_per_second + rounding);
+    return (long)(seconds * (float)game_time_globals->tick_rate + rounding);
 }
 
 // @address 0x5217c8 ?ai_magically_see@@YAXJJ@Z
-void ai_magically_see(long ai_index, long other_ai_index)
+void ai_magically_see(long ai_index, long target_ai_index)
 {
     c_static_flags_no_init<20> clumps_seen;
     clumps_seen.clear();
@@ -1147,7 +1147,7 @@ void ai_magically_see(long ai_index, long other_ai_index)
             if (clump_index != NONE && !clumps_seen.test((unsigned short)clump_index)) {
                 clumps_seen.set((unsigned short)clump_index, true);
                 ai_index_actor_iterator other_iterator;
-                ai_index_actor_iterator_new(other_ai_index, &other_iterator);
+                ai_index_actor_iterator_new(target_ai_index, &other_iterator);
                 actor_datum *other;
                 while ((other = ai_index_actor_iterator_next(&other_iterator)) != 0) {
                     long unit_index = other->unit_index;
@@ -1156,8 +1156,8 @@ void ai_magically_see(long ai_index, long other_ai_index)
                         if (prop_index == NONE) prop_index = clump_aquire_prop(clump_index, unit_index, _clump_importance_critical);
                         if (prop_index != NONE) {
                             prop_datum *prop = &(*datum_get<prop_datum>(prop_data, prop_index));
-                            long ticks = prop->ineffability_ticks;
-                            prop->ineffability_ticks = (short)maximum(
+                            long ticks = prop->magic_sight_ticks;
+                            prop->magic_sight_ticks = (short)maximum(
 #if defined(_XBOX) && !defined(__clang__)
                                 // match: 0x5217c8: the float loads through the constant-pool base register the function already holds
                                 ticks, ai_script_see_game_seconds_to_ticks_round(k_real_constant_pool_half[1321], rounding));
@@ -1190,11 +1190,11 @@ void ai_magically_see_object(long ai_index, long object_index)
                 while (prop_index != NONE) {
                     prop_datum *prop = &(*datum_get<prop_datum>(prop_data, prop_index));
                     if (prop->object_index == object_index) {
-                        long ticks = prop->ineffability_ticks;
-                        prop->ineffability_ticks = (short)maximum(ticks, game_seconds_to_ticks_round(5.0f));
+                        long ticks = prop->magic_sight_ticks;
+                        prop->magic_sight_ticks = (short)maximum(ticks, game_seconds_to_ticks_round(5.0f));
                         break;
                     }
-                    prop_index = prop->next_prop;
+                    prop_index = prop->next_prop_index;
                 }
             }
         }
@@ -1202,7 +1202,7 @@ void ai_magically_see_object(long ai_index, long object_index)
 }
 
 // @address 0x521af8 ?ai_scripting_count_internal@@YAJJFPAJPAM@Z
-long ai_scripting_count_internal(long ai_index, short count_type, long *out_alive_count, float *out_health)
+long ai_scripting_count_internal(long ai_index, short count_type, long *original_count_reference, float *strength_reference)
 {
     long count = 0;
     long alive_count = 0;
@@ -1218,7 +1218,7 @@ long ai_scripting_count_internal(long ai_index, short count_type, long *out_aliv
                 count = 1;
             alive_count = 1;
             health = unit->body_vitality * unit->maximum_body_vitality;
-            weight = actor->weight;
+            weight = actor->original_vitality;
         }
     } else {
         ai_index_squad_iterator iterator;
@@ -1227,13 +1227,13 @@ long ai_scripting_count_internal(long ai_index, short count_type, long *out_aliv
         while ((squad = ai_index_squad_iterator_next(&iterator)) != 0) {
             switch (count_type) {
             case 0:
-                count += squad->count0;
+                count += squad->current_count;
                 break;
             case 1:
-                count += squad->count1;
+                count += squad->current_swarm_count;
                 break;
             case 2:
-                count += squad->count2;
+                count += squad->current_non_swarm_count;
                 break;
             case 3: {
                 squad_actor_iterator actor_iterator;
@@ -1250,37 +1250,37 @@ long ai_scripting_count_internal(long ai_index, short count_type, long *out_aliv
                 __assume(0);
             }
             alive_count = (long)((float)alive_count + squad->original_count);
-            health = health + squad->original_vitality * squad->health;
+            health = health + squad->original_vitality * squad->current_strength_fraction;
             weight = weight + squad->original_vitality;
         }
     }
-    if (out_alive_count)
-        *out_alive_count = alive_count;
-    if (out_health) {
+    if (original_count_reference)
+        *original_count_reference = alive_count;
+    if (strength_reference) {
         if (weight > 0.0f)
-            *out_health = health / weight;
+            *strength_reference = health / weight;
         else
-            *out_health = 0.0f;
+            *strength_reference = 0.0f;
     }
     return count;
 }
 
-// @address 0x521d00 ai_task_get_count
+// @address 0x521d00 ai_scripting_body_count
 
-extern "C" int ai_task_get_count(long reference)
+extern "C" int ai_scripting_body_count(long ai_index)
 {
     int result = 0;
-    if (((unsigned long)reference >> 29) == 5 && ai_globals->enabled) {
-        short squad_index = (short)reference;
+    if (((unsigned long)ai_index >> 29) == 5 && ai_globals->ai_initialized_for_map) {
+        short squad_index = (short)ai_index;
         if (squad_index >= 0) {
             scenario *scenario = global_scenario;
-            if (squad_index < scenario->objectives.count) {
-                short task = (short)((reference >> 16) & 0x1fff);
+            if (squad_index < scenario->ai_objectives.count) {
+                short task = (short)((ai_index >> 16) & 0x1fff);
                 s_objective *objective = (s_objective *)tag_block_get_element_with_size(
-                    &scenario->objectives, squad_index, sizeof(s_objective));
+                    &scenario->ai_objectives, squad_index, sizeof(s_objective));
                 if (task >= 0 && task < objective->tasks.count) {
                     short index = (short)(datum_get<s_objective_record>(g_objectives_data, squad_index)->first_task + task);
-                    result = g_tasks_records[index].deaths;
+                    result = g_tasks_records[index].body_count;
                 }
             }
         }
@@ -1292,7 +1292,7 @@ extern "C" int ai_task_get_count(long reference)
 short ai_fighting_count(long ai_index)
 {
     unsigned short count = 0;
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         switch ((unsigned long)(ai_index & 0xe0000000) >> 29) {
         case 3:
         case 4: {
@@ -1303,14 +1303,14 @@ short ai_fighting_count(long ai_index)
         }
         case 1: {
             long squad_index = (unsigned short)ai_index;
-            if (squad_index >= 0 && squad_index < global_scenario->squads.count)
-                count = datum_get<squad_datum>(squad_data, squad_index)->fighting_count;
+            if (squad_index >= 0 && squad_index < global_scenario->ai_squads.count)
+                count = datum_get<squad_datum>(squad_data, squad_index)->current_in_combat_count;
             break;
         }
         case 2: {
             long squad_group_index = (unsigned short)ai_index;
-            if (squad_group_index >= 0 && squad_group_index < global_scenario->squad_groups.count)
-                count = (*datum_get<squad_group_datum>(g_ai_squad_group_data, squad_group_index)).fighting_count;
+            if (squad_group_index >= 0 && squad_group_index < global_scenario->ai_squad_groups.count)
+                count = (*datum_get<squad_group_datum>(g_ai_squad_group_data, squad_group_index)).current_in_combat_count;
             break;
         }
         default:
@@ -1321,25 +1321,25 @@ short ai_fighting_count(long ai_index)
 }
 
 // @address 0x521ef8 ai_scripting_migrate_infantry
-extern "C" void ai_scripting_migrate_infantry(long ai_index, long squad_index)
+extern "C" void ai_scripting_migrate_infantry(long source_ai_index, long target_squad_index)
 {
     short count = 0;
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         {
             ai_index_actor_iterator actor_iterator;
-            ai_index_actor_iterator_new(ai_index, &actor_iterator);
+            ai_index_actor_iterator_new(source_ai_index, &actor_iterator);
             while (ai_index_actor_iterator_next(&actor_iterator) != 0) {
                 long actor_index = actor_iterator.actor_index;
                 actor_datum *actor_view = datum_get<actor_datum>(actor_data, actor_index);
-                if (actor_view->attached_vehicle_index != NONE && actor_view->vehicle_desire >= 3)
+                if (actor_view->attached_vehicle_index != NONE && actor_view->attachment_status >= 3)
                     continue;
-                actor_change_squad(actor_index, (short)squad_index);
+                actor_change_squad(actor_index, (short)target_squad_index);
                 count++;
             }
         }
         ai_globals_type *globals = ai_globals;
         for (short i = 0; i < 8; i++) {
-            long unit_index = globals->mission_critical[i].unit_index;
+            long unit_index = globals->mission_critical_units[i].object_index;
             if (unit_index == NONE)
                 continue;
             biped_datum *unit = (biped_datum *)object_get_and_verify_type(unit_index, 1);
@@ -1347,53 +1347,53 @@ extern "C" void ai_scripting_migrate_infantry(long ai_index, long squad_index)
             if (!alive)
                 continue;
             ai_index_squad_iterator squad_iterator;
-            ::ai_index_squad_iterator_new(ai_index, &squad_iterator);
+            ::ai_index_squad_iterator_new(source_ai_index, &squad_iterator);
             if (ai_index_squad_iterator_next(&squad_iterator) != 0) {
-                short squad_index_cached = unit->biped.squad_index;
+                short squad_index_cached = unit->biped.death_squad_index;
                 do {
                     if (squad_index_cached == squad_iterator.squad_index) {
-                        unit->biped.squad_index = (short)squad_index;
+                        unit->biped.death_squad_index = (short)target_squad_index;
                         count++;
                         break;
                     }
                 } while (ai_index_squad_iterator_next(&squad_iterator) != 0);
             }
         }
-        if (count > 0 && squad_index != NONE)
-            ai_handle_squad_placement(squad_index);
+        if (count > 0 && target_squad_index != NONE)
+            ai_handle_squad_placement(target_squad_index);
     }
 }
 
 // @address 0x522060 ?ai_scripting_migrate_internal@@YAXJJ_N0@Z
-void ai_scripting_migrate_internal(long ai_index, long squad_index, bool, bool)
+void ai_scripting_migrate_internal(long source_ai_index, long target_squad_index, bool, bool)
 {
     short count = 0;
     {
         ai_index_actor_iterator actor_iterator;
-        ai_index_actor_iterator_new(ai_index, &actor_iterator);
+        ai_index_actor_iterator_new(source_ai_index, &actor_iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&actor_iterator)) != 0) {
-            actor_change_squad(actor_iterator.actor_index, (short)squad_index);
+            actor_change_squad(actor_iterator.actor_index, (short)target_squad_index);
             count++;
         }
     }
     {
         ai_index_squad_iterator squad_iterator;
-        ::ai_index_squad_iterator_new(ai_index, &squad_iterator);
+        ::ai_index_squad_iterator_new(source_ai_index, &squad_iterator);
         squad_datum *squad;
         while ((squad = ai_index_squad_iterator_next(&squad_iterator)) != 0) {
             long unit_index = squad->first_vehicle_index;
             while (unit_index != NONE) {
                 vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(unit_index, 2);
                 long next_unit_index = unit->vehicle.next_vehicle_index;
-                squad_vehicle_change_squad(unit_index, squad_index);
+                squad_vehicle_change_squad(unit_index, target_squad_index);
                 unit_index = next_unit_index;
             }
         }
     }
     ai_globals_type *globals = ai_globals;
     for (short i = 0; i < 8; i++) {
-        long unit_index = globals->mission_critical[i].unit_index;
+        long unit_index = globals->mission_critical_units[i].object_index;
         if (unit_index == NONE)
             continue;
         biped_datum *unit = (biped_datum *)object_get_and_verify_type(unit_index, 1);
@@ -1401,20 +1401,20 @@ void ai_scripting_migrate_internal(long ai_index, long squad_index, bool, bool)
         if (!alive)
             continue;
         ai_index_squad_iterator iterator;
-        ::ai_index_squad_iterator_new(ai_index, &iterator);
+        ::ai_index_squad_iterator_new(source_ai_index, &iterator);
         if (ai_index_squad_iterator_next(&iterator) != 0) {
-            short squad_index_cached = unit->biped.squad_index;
+            short squad_index_cached = unit->biped.death_squad_index;
             do {
                 if (squad_index_cached == iterator.squad_index) {
-                    unit->biped.squad_index = (short)squad_index;
+                    unit->biped.death_squad_index = (short)target_squad_index;
                     count++;
                     break;
                 }
             } while (ai_index_squad_iterator_next(&iterator) != 0);
         }
     }
-    if (count > 0 && squad_index != NONE)
-        ai_handle_squad_placement(squad_index);
+    if (count > 0 && target_squad_index != NONE)
+        ai_handle_squad_placement(target_squad_index);
     squads_update_dirty_status();
 }
 
@@ -1424,17 +1424,17 @@ static __forceinline short tls_game_difficulty_level_get()
     return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
 }
 
-void ai_scripting_allegiance(short team1, short team2)
+void ai_scripting_allegiance(short team1_index, short team2_index)
 {
-    if (team1 != -1 && team2 != -1) {
+    if (team1_index != -1 && team2_index != -1) {
         short other_team = -1;
         short threshold = -1;
         short timer = -1;
         bool enabled = false;
-        if (team1 == 1) {
-            other_team = team2;
-        } else if (team2 == 1) {
-            other_team = team1;
+        if (team1_index == 1) {
+            other_team = team2_index;
+        } else if (team2_index == 1) {
+            other_team = team1_index;
         }
         if (other_team != -1) {
             float traitor_timer[4] = { 2.0f, 5.0f, 10.0f, 20.0f };
@@ -1443,10 +1443,10 @@ void ai_scripting_allegiance(short team1, short team2)
             threshold = 5;
             timer = (short)game_seconds_to_ticks_round(traitor_timer[difficulty]);
         }
-        game_allegiance_create((e_game_team)team1,
-            enabled && team1 == other_team,
-            (e_game_team)team2,
-            enabled && team2 == other_team,
+        game_allegiance_create((e_game_team)team1_index,
+            enabled && team1_index == other_team,
+            (e_game_team)team2_index,
+            enabled && team2_index == other_team,
             threshold,
             timer);
     }
@@ -1513,25 +1513,13 @@ static __forceinline float ai_script_points_distance_squared3d(const real_point3
     float dz = b->z - a->z;
     return dx * dx + (dz * dz + dy * dy);
 }
-static __forceinline void ai_script_action_request_new(action_request *request, long type)
-{
-    ai_script_action_request_clear(request);
-    request->action = type;
-}
-static __forceinline bool action_submit_by_type(long unit_index, long type)
-{
-    action_request request;
-    ai_script_action_request_clear(&request);
-    ai_script_action_request_new(&request, type);
-    return action_submit(unit_index, &request);
-}
 static __forceinline float ai_script_points_distance3d(const real_point3d *a, const real_point3d *b)
 {
     return sqrtf(ai_script_points_distance_squared3d(a, b));
 }
 
 // @address 0x5224a0 ?ai_assign_actors_to_seats@@YAFPBJFPBUunit_seat_source@@F_N@Z
-short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, const unit_seat_source *seats, short num_seats, bool force)
+short ai_assign_actors_to_seats(const long *actor_array, short num_actors, const unit_seat_source *seat_array, short num_seats, bool immediate)
 {
     short scary_actor_count = 0;
     unsigned long invalid_seats[(k_max_squad_seats + 31) >> 5];
@@ -1545,22 +1533,22 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
     memset(valid_seats, 0, sizeof(valid_seats));
 
     if (num_seats > 0 && num_actors > 0) {
-        actor_datum *first_actor = (actor_datum *)(actor_data->data + (unsigned short)actor_indices[0] * sizeof(actor_datum));
-        e_game_team team = (e_game_team)first_actor->team;
+        actor_datum *first_actor = (actor_datum *)(actor_data->data + (unsigned short)actor_array[0] * sizeof(actor_datum));
+        e_game_team team = (e_game_team)first_actor->team_index;
         if (team != _game_team_none) {
             for (short seat_index = 0; seat_index < num_seats; seat_index++) {
-                short unit_seat_index = seats[seat_index].seat_index;
-                long unit_index = seats[seat_index].unit_index;
-                if (!ai_script_seat_flag_test(seats[seat_index].definition->flags, 11)) {
+                short unit_seat_index = seat_array[seat_index].seat_index;
+                long unit_index = seat_array[seat_index].unit_index;
+                if (!ai_script_seat_flag_test(seat_array[seat_index].seat->flags, 11)) {
                     long reserved_actor_index = ai_vehicle_get_reservation(unit_index, unit_seat_index, team);
                     if (reserved_actor_index != NONE) {
                         actor_datum *reserved_actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(reserved_actor_index)];
-                        if (reserved_actor->vehicle_desire == 2) {
+                        if (reserved_actor->attachment_status == 2) {
                             actor_handle_seat_attach(reserved_actor_index,
-                                reserved_actor->destination_unit_index,
-                                    reserved_actor->vehicle_seat_index);
-                            reserved_actor->vehicle_desire = 3;
-                            reserved_actor->reserved_timer = 0;
+                                reserved_actor->attached_seat_unit_index,
+                                    reserved_actor->attached_seat_index);
+                            reserved_actor->attachment_status = 3;
+                            reserved_actor->attachment_locked_ticks = 0;
                         }
                     }
                 }
@@ -1570,10 +1558,10 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                 short assigned_actor_count = 0;
                 short total_actor_count = 0;
                 for (short actor_index = 0; actor_index < num_actors; actor_index++) {
-                    actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_indices[actor_index])];
-                    if (actor->attached_vehicle_index != NONE && actor->vehicle_desire == 3) {
+                    actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_array[actor_index])];
+                    if (actor->attached_vehicle_index != NONE && actor->attachment_status == 3) {
                         for (short seat_index = 0; seat_index < num_seats; seat_index++) {
-                            if (actor->attached_vehicle_index == seats[seat_index].unit_index) {
+                            if (actor->attached_vehicle_index == seat_array[seat_index].unit_index) {
                                 SET_BIT(assigned_actors[actor_index >> 5], actor_index & 31, true);
                                 assigned_actor_count++;
                                 break;
@@ -1581,7 +1569,7 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                         }
                     }
                     if (!TEST_BIT(assigned_actors[actor_index >> 5], actor_index & 31)) {
-                        if (ai_script_actor_has_scary_weapon(actor_indices[actor_index]))
+                        if (ai_script_actor_has_scary_weapon(actor_array[actor_index]))
                             scary_actor_count++;
                     }
                     total_actor_count++;
@@ -1592,18 +1580,18 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
             if (unassigned_actor_count > 0) {
 
                 for (short seat_index = 0; seat_index < num_seats; seat_index++) {
-                    short unit_seat_index = seats[seat_index].seat_index;
-                    long unit_index = seats[seat_index].unit_index;
+                    short unit_seat_index = seat_array[seat_index].seat_index;
+                    long unit_index = seat_array[seat_index].unit_index;
                     if (ai_unit_seat_disallowed(NONE, unit_index, unit_seat_index, team)) {
                         SET_BIT(invalid_seats[seat_index >> 5], seat_index & 31, true);
-                    } else if (!force) {
+                    } else if (!immediate) {
                         float min_distance_sq = k_real_max;
                         real_point3d seat_origin;
                         object_get_origin(unit_index, &seat_origin);
                         for (short actor_index = 0; actor_index < num_actors; actor_index++) {
-                            actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_indices[actor_index])];
+                            actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_array[actor_index])];
                             if (!TEST_BIT(assigned_actors[actor_index >> 5], actor_index & 31)) {
-                                float dist_sq = ai_script_points_distance_squared3d(&actor->position.body, &seat_origin);
+                                float dist_sq = ai_script_points_distance_squared3d(&actor->position.body_position, &seat_origin);
                                 min_distance_sq = dist_sq <= min_distance_sq ? dist_sq : min_distance_sq;
                             }
                         }
@@ -1619,20 +1607,20 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                     short last_new_index = NONE;
                     for (short actor_index = 0; actor_index < num_actors; actor_index++) {
                         if (!TEST_BIT(assigned_actors[actor_index >> 5], actor_index & 31)) {
-                            actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_indices[actor_index])];
+                            actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_array[actor_index])];
                             unit_datum *unit = (unit_datum *)object_get_and_verify_type(actor->unit_index, 0x2003);
                             const c_animation_manager *animation_manager =
                                 (const c_animation_manager *)((const char *)unit + unit->object.animation.offset);
-                            long weapon_class = animation_manager->m_current_goal.weapon_class;
-                            long weapon_type = animation_manager->m_current_goal.weapon_type;
+                            long weapon_class = animation_manager->m_goal_settings.weapon_class;
+                            long weapon_type = animation_manager->m_goal_settings.weapon_type;
                             long graph_index = animation_manager->m_graph_tag_index;
                             if (last_weapon_class != weapon_class || last_weapon_type != weapon_type || last_graph_index != graph_index) {
                                 for (short seat_index = 0; seat_index < num_seats; seat_index++) {
                                     if (!TEST_BIT(invalid_seats[seat_index >> 5], seat_index & 31)) {
-                                        short unit_seat_index = seats[seat_index].seat_index;
-                                        long unit_index = seats[seat_index].unit_index;
+                                        short unit_seat_index = seat_array[seat_index].seat_index;
+                                        long unit_index = seat_array[seat_index].unit_index;
                                         bool valid = false;
-                                        if (force)
+                                        if (immediate)
                                             valid = unit_has_seat_animation(actor->unit_index, unit_index, unit_seat_index);
                                         else
                                             valid = unit_has_seat_entrance_animation(actor->unit_index, unit_index, unit_seat_index);
@@ -1659,14 +1647,14 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                     for (short seat_index = 0; seat_index < num_seats; seat_index++) {
                         if (!TEST_BIT(invalid_seats[seat_index >> 5], seat_index & 31)) {
                             float preference = 0.0f;
-                            if (seats[seat_index].unit_index != last_unit_index) {
-                                last_unit_index = seats[seat_index].unit_index;
+                            if (seat_array[seat_index].unit_index != last_unit_index) {
+                                last_unit_index = seat_array[seat_index].unit_index;
                                 root_unit_index = ai_get_root_vehicle(last_unit_index);
                                 short driver_seat = unit_get_driver_seat(root_unit_index);
                                 driver_disallowed = ai_unit_seat_disallowed(NONE, root_unit_index, driver_seat, team);
                             }
-                            preference = ai_unit_get_seat_preference(seats[seat_index].unit_index,
-                                seats[seat_index].seat_index,
+                            preference = ai_unit_get_seat_preference(seat_array[seat_index].unit_index,
+                                seat_array[seat_index].seat_index,
                                     driver_disallowed,
                                 unassigned_actor_count > 1, scary_actor_count > 0);
                             if (preference > best_preference) {
@@ -1681,28 +1669,28 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                     long best_actor_array_index = NONE;
                     long best_actor_index = NONE;
                     float best_score = 0.0f;
-                    short best_unit_seat_index = seats[best_seat_index].seat_index;
-                    long best_unit_index = seats[best_seat_index].unit_index;
+                    short best_unit_seat_index = seat_array[best_seat_index].seat_index;
+                    long best_unit_index = seat_array[best_seat_index].unit_index;
                     long best_root_unit_index = ai_get_root_vehicle(best_unit_index);
                     real_point3d seat_origin;
                     object_get_origin(best_unit_index, &seat_origin);
                     for (short actor_index = 0; actor_index < num_actors; actor_index++) {
                         if (!TEST_BIT(assigned_actors[actor_index >> 5], actor_index & 31) &&
                             TEST_BIT(valid_seats[actor_index][best_seat_index >> 5], best_seat_index & 31)) {
-                            if (ai_vehicle_desirable(actor_indices[actor_index], best_root_unit_index, false, false)) {
-                                actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_indices[actor_index])];
-                                float distance = ai_script_points_distance3d(&actor->position.body, &seat_origin);
-                                float score = ai_unit_get_seat_score(actor_indices[actor_index],
+                            if (ai_vehicle_desirable(actor_array[actor_index], best_root_unit_index, false, false)) {
+                                actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_array[actor_index])];
+                                float distance = ai_script_points_distance3d(&actor->position.body_position, &seat_origin);
+                                float score = ai_unit_get_seat_score(actor_array[actor_index],
                                     best_unit_index,
                                         best_unit_seat_index,
                                             distance,
-                                                force);
+                                                immediate);
                                 short valid_seat_count = (short)bit_vector_count_bits(valid_seats[actor_index], k_max_squad_seats);
                                 if (valid_seat_count == 1 && score > 0.0f)
                                     score += 100.0f;
                                 if (score > best_score) {
                                     best_score = score;
-                                    best_actor_index = actor_indices[actor_index];
+                                    best_actor_index = actor_array[actor_index];
                                     best_actor_array_index = actor_index;
                                 }
                             }
@@ -1714,21 +1702,21 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                             best_unit_seat_index,
                                 team)) {
                         actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(best_actor_index)];
-                        if (actor->destination_unit_index != NONE &&
-                            actor->destination_unit_index != best_unit_index &&
-                            actor->vehicle_seat_index != best_unit_seat_index) {
-                            action_submit_by_type(actor->unit_index, force ? 20 : 13);
+                        if (actor->attached_seat_unit_index != NONE &&
+                            actor->attached_seat_unit_index != best_unit_index &&
+                            actor->attached_seat_index != best_unit_seat_index) {
+                            action_submit(actor->unit_index, immediate ? _action_vehicle_exit_immediate : _action_vehicle_exit);
                         }
                         actor_attach_to_vehicle(best_actor_index, best_root_unit_index, true);
                         actor_attach_to_seat(best_actor_index, best_unit_index, best_unit_seat_index, 0.0f, true);
-                        if (force) {
+                        if (immediate) {
                             action_request request;
                             ai_script_action_request_clear(&request);
-                            request.action = 17;
-                            request.enter_vehicle.vehicle = best_unit_index;
-                            request.enter_vehicle.seat = best_unit_seat_index;
-                            request.enter_vehicle.immediate = true;
-                            request.enter_vehicle.force = false;
+                            request.type = _action_vehicle_enter;
+                            request.vehicle_enter.vehicle_index = best_unit_index;
+                            request.vehicle_enter.seat_index = best_unit_seat_index;
+                            request.vehicle_enter.immediate = true;
+                            request.vehicle_enter.force_entry = false;
                             action_submit(actor->unit_index, &request);
                         }
                         if (ai_script_actor_has_scary_weapon(best_actor_index))
@@ -1750,7 +1738,7 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
 }
 
 // @address 0x522f20 ?ai_vehicle_enter_internal@@YAXJJJ_N@Z
-void ai_vehicle_enter_internal(long ai_index, long vehicle_index, long seat_set, bool force)
+void ai_vehicle_enter_internal(long ai_index, long vehicle_index, long hs_unit_seat_designator, bool immediate)
 {
     if (ai_index != -1 && object_try_and_get_and_verify_type(vehicle_index, 2) != 0) {
         short actor_count = 0;
@@ -1758,7 +1746,7 @@ void ai_vehicle_enter_internal(long ai_index, long vehicle_index, long seat_set,
         ai_index_actor_iterator iterator;
         long actor_indices[k_max_squad_seats];
         unit_seat_source seats[64];
-        short seat_count = (short)hs_get_unit_seats(parent, seat_set, _vehicle_seat_desire_any, _unit_seat_occupancy_empty, seats, 64);
+        short seat_count = (short)hs_get_unit_seats(parent, hs_unit_seat_designator, _vehicle_seat_desire_any, _unit_seat_occupancy_empty, seats, 64);
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = (actor_datum *)ai_index_actor_iterator_next(&iterator)) != 0) {
@@ -1768,27 +1756,27 @@ void ai_vehicle_enter_internal(long ai_index, long vehicle_index, long seat_set,
                 if (actor_count >= k_max_squad_seats) break;
             }
         }
-        ai_assign_actors_to_seats(actor_indices, actor_count, seats, seat_count, force);
+        ai_assign_actors_to_seats(actor_indices, actor_count, seats, seat_count, immediate);
     }
 }
 
 // @address 0x523010 ?ai_scripting_exit_vehicle@@YAXJJ@Z
-void ai_scripting_exit_vehicle(long ai_index, long seat)
+void ai_scripting_exit_vehicle(long ai_index, long hs_unit_seat_designator)
 {
     ai_index_actor_iterator iterator;
     ai_index_actor_iterator_new(ai_index, &iterator);
     bool match;
     actor_datum *actor;
     while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-        match = seat == NONE;
+        match = hs_unit_seat_designator == NONE;
         if (!match && actor->root_vehicle_index != NONE) {
-            match = ai_script_unit_in_seat(actor->unit_index, seat);
+            match = ai_script_unit_in_seat(actor->unit_index, hs_unit_seat_designator);
         }
         if (match && actor->root_vehicle_index != NONE && actor->unit_index != NONE) {
             action_request request;
             ai_script_action_request_clear(&request);
-            request.action = 13;
-            request.exit_vehicle.exit = true;
+            request.type = _action_vehicle_exit;
+            request.vehicle_exit.detach = true;
             long unit = actor->unit_index;
             ::action_submit(unit, &request);
         }
@@ -1807,7 +1795,7 @@ static __forceinline unit_datum *ai_script_object_try_get_unit_or_vehicle(long o
 }
 
 // @address 0x5234c0 ai_scripting_prefer_target
-extern "C" void ai_scripting_prefer_target(long object_list_index, bool enable)
+extern "C" void ai_scripting_prefer_target(long object_list_index, bool prefer)
 {
     long iterator;
     long reference;
@@ -1817,7 +1805,7 @@ extern "C" void ai_scripting_prefer_target(long object_list_index, bool enable)
         do {
             unit_datum *object = ai_script_object_try_get_unit_or_vehicle(object_index);
             if (object) {
-                if (enable) object->unit.unit_flags |= 0x100;
+                if (prefer) object->unit.unit_flags |= 0x100;
                 else object->unit.unit_flags &= ~0x100UL;
             }
             object_index = object_list_get_next(object_list_index, &reference);
@@ -1825,16 +1813,16 @@ extern "C" void ai_scripting_prefer_target(long object_list_index, bool enable)
     }
 }
 
-// @address 0x523630 ai_scripting_set_actor_value
-extern "C" void ai_scripting_set_actor_value(long ai_index, short value, unsigned char flag)
+// @address 0x523630 ai_scripting_set_targeting_group2
+extern "C" void ai_scripting_set_targeting_group2(long ai_index, short group, unsigned char include_player)
 {
     if (ai_index != NONE) {
         ai_index_actor_iterator iterator;
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            actor->target_ticks = value;
-            actor->unowned_target_salient_raw = flag;
+            actor->target_group = group;
+            actor->target_group_include_player = include_player;
         }
     }
 }
@@ -1858,7 +1846,7 @@ static __forceinline void teleport_swarm_creature_iterator_new(long swarm_index,
 {
     iterator->swarm_index = swarm_index;
     iterator->creature_index = -1;
-    iterator->next_creature_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_object_index;
+    iterator->next_creature_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_swarm_creature_index;
 }
 static __forceinline creature_datum *teleport_swarm_creature_iterator_next(teleport_swarm_creature_iterator *iterator)
 {
@@ -1867,7 +1855,7 @@ static __forceinline creature_datum *teleport_swarm_creature_iterator_next(telep
         iterator->creature_index = iterator->next_creature_index;
         creature = teleport_object_get_datum(iterator->creature_index);
         swarm_creature_state *data;
-        if (creature->creature.link_type == 0 && (data = (swarm_creature_state *)((char *)creature + creature->creature.creature_reference.offset)) != 0)
+        if (creature->creature.ai_state_type == 0 && (data = (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset)) != 0)
             iterator->next_creature_index = data->next_swarm_creature_index;
         else
             iterator->next_creature_index = -1;
@@ -1907,13 +1895,13 @@ extern "C" void ai_scripting_teleport(long ai_index, long point_ref)
     short count = 0;
     if (valid_point_ref(point_ref)) {
         cs_point_set *point_set = cs_get_point_set((unsigned short)(point_ref >> 16));
-        cs_point *point = (cs_point *)tag_block_get_element_with_size(&point_set->points, (unsigned short)point_ref, sizeof(cs_point));
+        cs_point *point = (cs_point *)tag_block_get_element_with_size(&point_set->point_data, (unsigned short)point_ref, sizeof(cs_point));
         ::ai_point_get_position(&point->position, &position);
         ai_index_actor_iterator iterator;
         actor_datum *actor;
         ai_index_actor_iterator_new(ai_index, &iterator);
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            teleport_add_vectors3d(&sum, &actor->position.body, &sum);
+            teleport_add_vectors3d(&sum, &actor->position.body_position, &sum);
             count++;
         }
         if (count > 0) {
@@ -1927,19 +1915,19 @@ extern "C" void ai_scripting_teleport(long ai_index, long point_ref)
             while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
                 if (actor->unit_index != -1) {
                     real_point3d destination;
-                    destination.x = actor->position.body.x + offset.i;
-                    destination.y = actor->position.body.y + offset.j;
-                    destination.z = actor->position.body.z + offset.k;
+                    destination.x = actor->position.body_position.x + offset.i;
+                    destination.y = actor->position.body_position.y + offset.j;
+                    destination.z = actor->position.body_position.z + offset.k;
                     long object_index = teleport_object_get_ultimate_parent(actor->unit_index);
                     object_set_position_direct(object_index, &destination, 0, 0, 0, false);
-                    object_reset_after_teleport(object_index);
+                    object_reset(object_index);
                     actor_datum *path_actor = datum_get<actor_datum>(actor_data, iterator.actor_index);
                     path_actor->path.valid = false;
-                    path_actor->path.obstacle_object_index = -1;
-                    path_actor->path.result_value = 0;
-                    path_actor->path_result_time = 0;
-                    path_actor->path_result_count = 0;
-                    path_actor->path_state = 0;
+                    path_actor->path.ignorable_object_index = -1;
+                    path_actor->path.ignorable_object_flags.clear();
+                    path_actor->path_error_stage = 0;
+                    path_actor->path_error_num_thresholds = 0;
+                    path_actor->path_status = 0;
                     path_actor->destination_orders.clear();
                 } else if (actor->swarm_index != -1) {
                     real_vector3d swarm_offset = offset;
@@ -1953,7 +1941,7 @@ extern "C" void ai_scripting_teleport(long ai_index, long point_ref)
                             object_get_origin(creature_iterator.creature_index, &origin);
                             teleport_point_from_line3d(&origin, &swarm_offset, 1.0f, &origin);
                             object_set_position_direct(creature_iterator.creature_index, &origin, 0, 0, 0, false);
-                            object_reset_after_teleport(creature_iterator.creature_index);
+                            object_reset(creature_iterator.creature_index);
                         }
                     }
                 }
@@ -1974,10 +1962,10 @@ void ai_scripting_renew(long ai_index) {
             unit->object.body_vitality = unit->object.maximum_body_vitality > 0.0f ? 1.0f : 0.0f;
             unit->object.shield_vitality = unit->object.maximum_shield_vitality > 0.0f ? 1.0f : 0.0f;
             if (properties) {
-                short desired_count = random_range(TLS_RANDOM_SEED, properties->minimum_count, (short)(properties->maximum_count + 1));
+                short desired_count = random_range(TLS_RANDOM_SEED, properties->grenades_lower_bound, (short)(properties->grenades_upper_bound + 1));
                 short current_count = script_grenade_count(actor->unit_index, script_grenade_type(actor->unit_index));
                 if (current_count < desired_count) script_add_grenades(actor->unit_index,
-                    properties->identifier,
+                    properties->grenade_type,
             (short)(desired_count - current_count));
             }
         }
@@ -1987,7 +1975,7 @@ void ai_scripting_renew(long ai_index) {
 // @address 0x524028 ai_scripting_force_active
 extern "C" void ai_scripting_force_active(long ai_index, bool force_active)
 {
-    if (ai_globals->enabled && ai_index != NONE) {
+    if (ai_globals->ai_initialized_for_map && ai_index != NONE) {
         switch ((unsigned long)ai_index >> 29) {
         case 3:
         case 4: {
@@ -2028,17 +2016,17 @@ extern "C" void ai_scripting_force_active(long ai_index, bool force_active)
 }
 
 // @address 0x5242a0 ?ai_vehicle_reserve_seat@@YA_NJJ_N@Z
-bool ai_vehicle_reserve_seat(long index,long seats,bool reserve) {
+bool ai_vehicle_reserve_seat(long vehicle_index,long hs_unit_seat_designator,bool reserve) {
  bool result=false;
- if(index!=-1) {
+ if(vehicle_index!=-1) {
   unit_seat_source sources[64];
-  short count=(short)hs_get_unit_seats(index,seats,_vehicle_seat_desire_any,_unit_seat_occupancy_any,sources,64);
+  short count=(short)hs_get_unit_seats(vehicle_index,hs_unit_seat_designator,_vehicle_seat_desire_any,_unit_seat_occupancy_any,sources,64);
   if(count>0) {
    for(short i=0;i<count;i++) {
     unit_seat_source *source=&sources[i];
     vehicle_datum *v=(vehicle_datum *)object_get_and_verify_type(source->unit_index,2);
-    if(reserve) v->vehicle.locked_seats[source->seat_index>>5]|=1<<(source->seat_index&31);
-    else v->vehicle.locked_seats[source->seat_index>>5]&=~(1<<(source->seat_index&31));
+    if(reserve) v->vehicle.disallowed_seats[source->seat_index>>5]|=1<<(source->seat_index&31);
+    else v->vehicle.disallowed_seats[source->seat_index>>5]&=~(1<<(source->seat_index&31));
     result=true;
    }
   }
@@ -2047,20 +2035,20 @@ bool ai_vehicle_reserve_seat(long index,long seats,bool reserve) {
 }
 
 // @address 0x524380 ai_vehicle_reserve
-extern "C" bool ai_vehicle_reserve(long unit_index, bool reserve)
+extern "C" bool ai_vehicle_reserve(long vehicle_index, bool reserve)
 {
  bool result=false;
- if(unit_index!=-1) {
+ if(vehicle_index!=-1) {
   unit_seat_source seats[64];
-  short seat_count=unit_get_all_seats(unit_index,seats,64);
+  short seat_count=unit_get_all_seats(vehicle_index,seats,64);
   long last_unit_index=-1;
   for(short seat_index=0;seat_index<seat_count;seat_index++) {
    unit_seat_source *seat=&seats[seat_index];
    if(last_unit_index!=seat->unit_index) {
     if(object_get_type(seat->unit_index)==1) {
      vehicle_datum *unit=(vehicle_datum *)object_get_and_verify_type(seat->unit_index,2);
-     if(reserve) memset(unit->vehicle.locked_seats,-1,sizeof(unit->vehicle.locked_seats));
-     else memset(unit->vehicle.locked_seats,0,sizeof(unit->vehicle.locked_seats));
+     if(reserve) memset(unit->vehicle.disallowed_seats,-1,sizeof(unit->vehicle.disallowed_seats));
+     else memset(unit->vehicle.disallowed_seats,0,sizeof(unit->vehicle.disallowed_seats));
     }
     last_unit_index=seat->unit_index;
    }
@@ -2072,7 +2060,7 @@ extern "C" bool ai_vehicle_reserve(long unit_index, bool reserve)
 
 static __forceinline void ai_play_line_direction_to_object(c_ai_direction *direction, long object_index)
 {
-    direction->type = 7;
+    direction->direction_type = 7;
     direction->object_index = object_index;
 }
 static __forceinline void ai_play_line_prop_iterator_new(actor_prop_ref_iterator *iterator, long actor_index)
@@ -2086,25 +2074,25 @@ static __forceinline prop_ref_datum *ai_play_line_prop_iterator_next(actor_prop_
     if (iterator->next_index != -1) {
         iterator->index = iterator->next_index;
         result = datum_get<prop_ref_datum>(prop_ref_data, iterator->next_index);
-        iterator->next_index = result->next_prop_ref_index;
+        iterator->next_index = result->actor_next_prop_ref_index;
     }
     return result;
 }
 
 // @address 0x524698 ?ai_play_line_at_player@@YAFJJ@Z
-short ai_play_line_at_player(long p0, long p1)
+short ai_play_line_at_player(long ai_index, long line_name)
 {
     float playing_time = 0.0f;
     float rounding = 0.5f;
-    if (p1 != -1) {
+    if (line_name != -1) {
         ai_index_actor_iterator iterator;
-        ai_index_actor_iterator_new(p0, &iterator);
+        ai_index_actor_iterator_new(ai_index, &iterator);
         if (ai_index_actor_iterator_next(&iterator)) {
             float out_time = playing_time;
             float best_value = playing_time;
             long best_index = -1;
             long actor_index = iterator.actor_index;
-            mission_dialogue_play_line(actor_index, -1, false, p1, &out_time);
+            mission_dialogue_play_line(actor_index, -1, false, line_name, &out_time);
             if (out_time > best_value)
                 playing_time = out_time;
             float one_tenth = 0.1f;
@@ -2115,10 +2103,10 @@ short ai_play_line_at_player(long p0, long p1)
             while ((ref = ai_play_line_prop_iterator_next(&iterator)) != 0) {
                 long prop_datum_index = ref->prop_index;
                 prop_datum *prop = datum_get<prop_datum>(prop_data, prop_datum_index);
-                if (prop->flag == 0)
+                if (prop->player == 0)
                     continue;
                 float value = one_tenth;
-                signed char knowledge = ref->knowledge_state;
+                signed char knowledge = ref->status;
                 if (knowledge >= 1 && knowledge <= 2)
                     value = 15.1f;
                 float distance = ref->distance;
@@ -2132,12 +2120,12 @@ short ai_play_line_at_player(long p0, long p1)
             if (best_index != -1) {
                 prop_ref_datum *best_ref = datum_get<prop_ref_datum>(prop_ref_data, best_index);
                 actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-                if (actor->attention_level <= 2) {
-                    short ticks = game_time_globals->ticks_per_second;
+                if (actor->glance_priority <= 2) {
+                    short ticks = game_time_globals->tick_rate;
                     long ticks_value = (long)((float)ticks * 2.0f + rounding);
-                    actor->attention_ticks = (short)ticks_value;
-                    ai_play_line_direction_to_object(&actor->attention_direction, best_ref->object_index);
-                    actor->attention_level = 2;
+                    actor->glance_timer = (short)ticks_value;
+                    ai_play_line_direction_to_object(&actor->glance_direction, best_ref->object_index);
+                    actor->glance_priority = 2;
 
                 }
             }
@@ -2147,7 +2135,7 @@ short ai_play_line_at_player(long p0, long p1)
 }
 
 // @address 0x5248a0 ai_play_line_on_object
-extern "C" short ai_play_line_on_object(long object_index, long dialogue_id)
+extern "C" short ai_play_line_on_object(long object_index, long line_name)
 {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x5248a0: the float loads through the constant-pool base register the function already holds
@@ -2155,10 +2143,10 @@ extern "C" short ai_play_line_on_object(long object_index, long dialogue_id)
 #else
     float playing_time = 0.0f;
 #endif
-    if (dialogue_id != -1) {
+    if (line_name != -1) {
         long playback_label = 0;
         float out_time = playing_time;
-        s_ai_mission_dialogue_variant *variant = (s_ai_mission_dialogue_variant *)ai_mission_dialogue_try_and_get_variant(dialogue_id,
+        mission_dialogue_variant *variant = (mission_dialogue_variant *)ai_mission_dialogue_try_and_get_variant(line_name,
             0,
             &playback_label);
         if (variant != NULL) {
@@ -2211,28 +2199,28 @@ bool cs_command_script_running(long ai_index, long script_index) {
 }
 
 // @address 0x524de8 ?ai_scripting_place_internal@@YAXJ_N@Z
-void ai_scripting_place_internal(long ai_index, bool force)
+void ai_scripting_place_internal(long ai_index, bool multiplayer_cinematic)
 {
     if (ai_index != -1) {
         unsigned long type = (unsigned long)ai_index >> 29;
         if (type == 1 || type == 2) {
             ai_index_squad_iterator iterator;
             ::ai_index_squad_iterator_new(ai_index, &iterator);
-            while (ai_index_squad_iterator_next(&iterator)) ::squad_create(iterator.squad_index, -1, -1, -1, false, true, force);
-            ai_globals->current_squad = ai_index;
+            while (ai_index_squad_iterator_next(&iterator)) ::squad_create(iterator.squad_index, -1, -1, -1, false, true, multiplayer_cinematic);
+            ai_globals->last_squad_placed = ai_index;
         } else if (type == 4) {
             short squad_index = (short)((ai_index >> 16) & 0x1fff);
-            if (squad_index >= 0 && squad_index < global_scenario_get()->squads.count) {
+            if (squad_index >= 0 && squad_index < global_scenario_get()->ai_squads.count) {
                 squad_definition *definition = (squad_definition *)tag_block_get_element_with_size(
-                    &global_scenario_get()->squads, (unsigned short)squad_index, sizeof(squad_definition));
+                    &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
                 short spawn_index = (short)((ai_index >> 8) & 255);
-                if (spawn_index >= 0 && spawn_index < definition->fire_team_block.count) {
+                if (spawn_index >= 0 && spawn_index < definition->fire_teams.count) {
                     fire_team_definition *spawn_definition = (fire_team_definition *)tag_block_get_element_with_size(
-                        &definition->fire_team_block, spawn_index, sizeof(fire_team_definition));
+                        &definition->fire_teams, spawn_index, sizeof(fire_team_definition));
                     short location = (short)(ai_index & 255);
                     if (location >= 0 && location < spawn_definition->starting_locations.count) {
-                        ::squad_create(squad_index, spawn_index, location, 1, false, true, force);
-                        ai_globals->current_squad = (unsigned short)squad_index | 0x20000000;
+                        ::squad_create(squad_index, spawn_index, location, 1, false, true, multiplayer_cinematic);
+                        ai_globals->last_squad_placed = (unsigned short)squad_index | 0x20000000;
                     }
                 }
             }
@@ -2241,34 +2229,34 @@ void ai_scripting_place_internal(long ai_index, bool force)
 }
 
 // @address 0x524f40 ?ai_scripting_place2_internal@@YAXJF_N@Z
-void ai_scripting_place2_internal(long ai_index, short count, bool force)
+void ai_scripting_place2_internal(long ai_index, short count, bool multiplayer_cinematic)
 {
     if (ai_index != -1) {
         if ((ai_index & 0xe0000000) == 0x20000000 && count > 0)
-            squad_create((short)ai_index, -1, -1, count, false, true, force);
-        ai_globals->current_squad = ai_index;
+            squad_create((short)ai_index, -1, -1, count, false, true, multiplayer_cinematic);
+        ai_globals->last_squad_placed = ai_index;
     }
 }
 
 static __forceinline void squad_actor_iterator_try_new(squad_actor_iterator *iterator, long squad_index, bool active_only)
 {
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         iterator->squad_index = squad_index;
         iterator->index = -1;
         iterator->active_only = active_only;
         if (squad_index == -1)
-            iterator->next_index = ai_globals->first_actor_index;
+            iterator->next_index = ai_globals->first_squadless_actor_index;
         else
             iterator->next_index = datum_get<squad_datum>(squad_data, squad_index)->first_actor_index;
     }
 }
 
 // @address 0x5241a0 ?ai_scripting_set_team@@YAXJF@Z
-void ai_scripting_set_team(long ai_index, short team)
+void ai_scripting_set_team(long ai_index, short team_index)
 {
     if ((unsigned int)(ai_index & 0xE0000000) > 0x40000000) return;
     if (ai_index == -1) return;
-    if (team == -1) return;
+    if (team_index == -1) return;
     ai_index_squad_iterator iterator;
     ::ai_index_squad_iterator_new(ai_index, &iterator);
     squad_datum *squad = ai_index_squad_iterator_next(&iterator);
@@ -2276,14 +2264,14 @@ void ai_scripting_set_team(long ai_index, short team)
         ai_update_team_status();
         return;
     }
-    char team_value = (char)team;
+    char team_value = (char)team_index;
     do {
-        squad->team = (unsigned char)team_value;
+        squad->team_index = (unsigned char)team_value;
         squad_actor_iterator actor_iterator;
         squad_actor_iterator_try_new(&actor_iterator, iterator.squad_index, false);
         actor_datum *actor;
         while ((actor = ::squad_actor_iterator_next(&actor_iterator)) != 0)
-            actor_set_team(actor_iterator.index, team);
+            actor_set_team(actor_iterator.index, team_index);
         squad = ai_index_squad_iterator_next(&iterator);
     } while (squad != 0);
     ai_update_team_status();
@@ -2292,10 +2280,10 @@ void ai_scripting_set_team(long ai_index, short team)
 static __forceinline void ai_script_set_actor_braindead(actor_datum *actor, long actor_index, bool braindead)
 {
     if (braindead) {
-        actor->behavior_mode = 0;
+        actor->state_mode = 0;
         actor_freeze(actor_index);
-    } else if (actor->behavior_mode == 0) {
-        actor->behavior_mode = 3;
+    } else if (actor->state_mode == 0) {
+        actor->state_mode = 3;
     }
 }
 // @address 0x523130 ?ai_scripting_braindead_by_unit@@YAXJ_N@Z
@@ -2336,7 +2324,7 @@ void ai_scripting_kill_internal(long ai_index, bool silent, bool multiplayer_cin
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            bool updating = iterator.actor_index == g_updating_actor_index;
+            bool updating = iterator.actor_index == global_updating_actor_index;
             actor_kill(iterator.actor_index, silent, updating);
         }
     }
@@ -2348,7 +2336,7 @@ static __forceinline const s_game_cluster_bit_vectors *ai_script_game_get_cluste
 }
 static __forceinline void squad_cursor_new(clump_actor_cursor *iterator)
 {
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         iterator->iterator.absolute_index = NONE;
         iterator->iterator.index = NONE;
         iterator->iterator.data = (s_data_array *)squad_data;
@@ -2357,7 +2345,7 @@ static __forceinline void squad_cursor_new(clump_actor_cursor *iterator)
 static __forceinline squad_datum *squad_cursor_next(clump_actor_cursor *iterator)
 {
     squad_datum *result = 0;
-    if (ai_globals->enabled) {
+    if (ai_globals->ai_initialized_for_map) {
         iterator->datum = data_iterator_next(&iterator->iterator);
         if (iterator->datum)
             result = (squad_datum *)iterator->datum;
@@ -2379,7 +2367,7 @@ static __forceinline bool script_actor_path_executing(long actor_index)
 {
     actor_datum *actor = (actor_datum *)(actor_data->data + (unsigned short)actor_index * sizeof(actor_datum));
     bool result = false;
-    if (actor->path.valid && actor->path_state == 1)
+    if (actor->path.valid && actor->path_status == 1)
         result = true;
     return result;
 }
@@ -2393,13 +2381,13 @@ static __forceinline bool ai_script_squad_test_actor_activation(long squad_index
         if (result)
             break;
         actor_datum *actor = (actor_datum *)(actor_data->data + (unsigned short)actor_index * sizeof(actor_datum));
-        actor_index = actor->next_squad_actor_index;
+        actor_index = actor->next_actor_index;
     }
     return result;
 }
 
-// @address 0x565df0 ai_update_activation
-extern "C" void ai_update_activation()
+// @address 0x565df0 squads_test_activation
+extern "C" void squads_test_activation()
 {
     long ticks = game_seconds_to_ticks_round(1.0f);
     const s_game_cluster_bit_vectors *pvs = ai_script_game_get_cluster_pvs();
@@ -2408,60 +2396,60 @@ extern "C" void ai_update_activation()
     squad_datum *squad;
     while ((squad = squad_cursor_next(&iterator)) != 0) {
         bool active = false;
-        if (squad->count0 > 0) {
+        if (squad->current_count > 0) {
             active = (squad->flags & 0x200) != 0;
-            if (!active || squad->last_activation_time == NONE)
+            if (!active || squad->last_active_time == NONE)
                 active |= ai_script_squad_test_actor_activation(iterator.index, pvs);
             if (active)
-                squad->inactive_ticks = 0;
+                squad->ticks_outside_of_pvs = 0;
             else
-                squad->inactive_ticks += (short)ticks;
+                squad->ticks_outside_of_pvs += (short)ticks;
             if (!active) {
-                if (squad->inactive_ticks < 20 * game_time_globals->ticks_per_second && ::squad_valid_task(squad)) {
+                if (squad->ticks_outside_of_pvs < 20 * game_time_globals->tick_rate && ::squad_valid_task(squad)) {
                     squad_area_iterator area_iterator;
                     squad_area_iterator_new(&area_iterator, (short)iterator.index, 7, 3, false, _pureform_none);
                     while (squad_area_iterator_next(&area_iterator) != NONE && !active) {
                         scenario *scenario = (struct scenario *)global_scenario;
-                        zone_definition *zone = &((zone_definition *)scenario->zones.address)[(unsigned short)area_iterator.zone_index];
-                        short structure_bsp_index = zone->structure_bsp_index;
+                        zone_definition *zone = &((zone_definition *)scenario->ai_zones.address)[(unsigned short)area_iterator.zone_index];
+                        short structure_bsp_index = zone->runtime_structure_bsp_reference_index;
                         if (structure_bsp_index != NONE && global_structure_bsp_is_active(structure_bsp_index)) {
                             area_definition *area = &((area_definition *)zone->areas.address)[area_iterator.area_index];
                             const unsigned long *cluster_bits = pvs->bit_vectors[structure_bsp_index].get_bits_direct();
                             structure_bsp *structure_bsp = global_structure_bsp_get(structure_bsp_index);
-                            active |= ai_script_bit_vector_and(structure_bsp->clusters.count, cluster_bits, area->cluster_bits);
+                            active |= ai_script_bit_vector_and(structure_bsp->clusters.count, cluster_bits, area->cluster_occupancy_bitvector);
                         }
                     }
                 }
             }
         }
         if (active) {
-            squad->activation_ticks = (short)game_seconds_to_ticks_round(5.0f);
+            squad->remain_active_timer = (short)game_seconds_to_ticks_round(5.0f);
             if (!(squad->flags & 0x80))
                 squad_activate(iterator.index);
-        } else if ((squad->flags & 0x80) && squad->activation_ticks > ticks) {
-            squad->activation_ticks -= (short)ticks;
+        } else if ((squad->flags & 0x80) && squad->remain_active_timer > ticks) {
+            squad->remain_active_timer -= (short)ticks;
         } else if (squad->flags & 0x80) {
             squad_deactivate(iterator.index);
         }
     }
-    long actor_index = ai_globals->first_actor_index;
+    long actor_index = ai_globals->first_squadless_actor_index;
     long time = game_time_globals->time;
     while (actor_index != NONE) {
         actor_datum *actor = (actor_datum *)(actor_data->data + (unsigned short)actor_index * sizeof(actor_datum));
         bool active = false;
         long current_actor_index = actor_index;
-        actor_index = actor->next_squad_actor_index;
+        actor_index = actor->next_actor_index;
         if (actor_runtime_within_structure_bsp(current_actor_index)) {
             active = actor_test_activation_cluster_bit_vector(current_actor_index, pvs);
             if (active) {
-                actor->attach_time = time;
+                actor->last_in_pvs_time = time;
             }
-            else if (actor->active && time - actor->attach_time < game_seconds_to_ticks_round(15.0f) &&
+            else if (actor->active && time - actor->last_in_pvs_time < game_seconds_to_ticks_round(15.0f) &&
                 script_actor_path_executing(current_actor_index))
             {
                 real_point3d point;
                 s_location location;
-                ai_point_get_position(&actor->path.destination, &point);
+                ai_point_get_position(&actor->path.endpoint.m_point, &point);
                 ai_find_location(&point, &location);
                 if (location.cluster_reference.bsp_index != NONE)
                     active = game_cluster_bit_vector_test(pvs, location.cluster_reference.bsp_index, location.cluster_reference.cluster_index);

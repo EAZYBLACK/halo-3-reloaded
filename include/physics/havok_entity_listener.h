@@ -40,8 +40,8 @@ class c_entity_listener : public phys_entity_activation_listener, public phys_co
 public:
     __forceinline c_entity_listener() : critical_section(0)
     {
-        deactivated_entity_index = -1;
-        queue_deactivated_entities = false;
+        m_deactivated_entity_current_queue_index = -1;
+        m_deactivated_entity_queue_active = false;
         clear_deactivated_entity_queue();
     }
     virtual void on_entity_deactivated(phys_entity *entity);
@@ -50,31 +50,31 @@ public:
     virtual void contact_point_confirmed_callback(phys_contact_confirmed_event &event) {}
     virtual void contact_point_removed_callback(phys_contact_removed_event &event);
     virtual void contact_process_callback(phys_contact_process_event &event);
-    phys_array<phys_entity *> deactivated_entities;
-    int deactivated_entity_index;
+    phys_array<phys_entity *> m_deactivated_entity_array;
+    int m_deactivated_entity_current_queue_index;
     static __forceinline c_entity_listener *get_global_entity_listener();
     bool is_deactivated_entity_queue_empty();
-    bool queue_deactivated_entities;
+    bool m_deactivated_entity_queue_active;
     __declspec(align(8)) phys_critical_section critical_section;
     void clear_deactivated_entity_queue();
     __forceinline phys_entity *dequeue_deactivated_entity() {
-        deactivated_entity_index++;
-        phys_entity *entity = deactivated_entities[deactivated_entity_index];
+        m_deactivated_entity_current_queue_index++;
+        phys_entity *entity = m_deactivated_entity_array[m_deactivated_entity_current_queue_index];
         entity->object_remove_ref();
         return entity;
     }
     __forceinline void queue_deactivated_entity(phys_entity *entity) {
-        if (queue_deactivated_entities) {
+        if (m_deactivated_entity_queue_active) {
             entity->add_object_reference();
-            deactivated_entities.array_push_back(entity);
+            m_deactivated_entity_array.array_push_back(entity);
         }
     }
 private:
-    void add_contact_point_to_havok_component(bool fired_from_b, phys_dynamics_contact_manager *contact_manager, unsigned short contact_point_id,
-        const phys_collision_proxy *body, const phys_collision_proxy *other_body, phys_rigid_body *rigid_body, phys_rigid_body *other_rigid_body,
+    void add_contact_point_to_havok_component(bool reversed, phys_dynamics_contact_manager *dynamics_contact_mgr, unsigned short contact_point_id,
+        const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, phys_rigid_body *rigid_body_a, phys_rigid_body *rigid_body_b,
         const phys_collision_proxy *other_cd_body);
-    void calculate_contact_point_properties(float *friction, float *restitution, c_global_material_type *material_a,
-        c_global_material_type *material_b, const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, long component_a, long component_b,
+    void calculate_contact_point_properties(float *friction, float *restitution, c_global_material_type *global_material_type_a,
+        c_global_material_type *global_material_type_b, const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, long havok_component_index_a, long havok_component_index_b,
         const phys_rigid_body *rigid_body_a, const phys_rigid_body *rigid_body_b, unsigned int key_a, unsigned int key_b,
         const real_point3d *position);
 };

@@ -6,8 +6,8 @@
 
 static __forceinline unsigned long network_time_get()
 {
-    if (g_network_time_globals.enabled)
-        return g_network_time_globals.time;
+    if (network_time_globals.time_locked)
+        return network_time_globals.time_locked_timestamp;
     else
         return GetTickCount();
 }

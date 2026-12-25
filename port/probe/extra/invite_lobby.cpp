@@ -38,7 +38,7 @@ static void remember_players(const c_network_session *session, guide_contact (&o
     for (long p = members->get_first_player(); p != -1; p = members->get_next_player(p)) {
         const s_network_session_player *player = members->get_player(p);
         if (!player || player->peer_index == members->local_peer_index() ||
-            port_is_virtual_bot_player_id(&player->identifier))
+            port_is_virtual_bot_player_id(&player->player_identifier))
             continue;
         const unsigned __int64 xuid = members->get_player_xuid(p);
         if (!xuid || ((xuid >> 54) & 3) || port_is_virtual_bot_xuid(xuid) || count == 32)

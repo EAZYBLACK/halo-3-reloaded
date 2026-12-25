@@ -9,15 +9,15 @@
 struct s_integer_statistic_definition
 {
     const char *name;
-    long pad4;
-    unsigned short minimum;
-    unsigned short maximum;
-    long bit_count;
+    long aggregate_operation;
+    unsigned short minimum_value;
+    unsigned short maximum_value;
+    long encoding_bits;
 };
 
 typedef char integer_statistic_definition_size[(sizeof(void *) != 4 || ((sizeof(s_integer_statistic_definition) == 0x10) )) ? 1 : -1];
-typedef char integer_statistic_definition_minimum_offset[(sizeof(void *) != 4 || ((offsetof(s_integer_statistic_definition, minimum) == 8) )) ? 1 : -1];
-typedef char integer_statistic_definition_maximum_offset[(sizeof(void *) != 4 || ((offsetof(s_integer_statistic_definition, maximum) == 10) )) ? 1 : -1];
-typedef char integer_statistic_definition_bits_offset[(sizeof(void *) != 4 || ((offsetof(s_integer_statistic_definition, bit_count) == 12) )) ? 1 : -1];
+typedef char integer_statistic_definition_minimum_value_offset[(sizeof(void *) != 4 || ((offsetof(s_integer_statistic_definition, minimum_value) == 8) )) ? 1 : -1];
+typedef char integer_statistic_definition_maximum_value_offset[(sizeof(void *) != 4 || ((offsetof(s_integer_statistic_definition, maximum_value) == 10) )) ? 1 : -1];
+typedef char integer_statistic_definition_bits_offset[(sizeof(void *) != 4 || ((offsetof(s_integer_statistic_definition, encoding_bits) == 12) )) ? 1 : -1];
 
 #endif // GAME_GAME_RESULTS_STATISTIC_TYPES_H

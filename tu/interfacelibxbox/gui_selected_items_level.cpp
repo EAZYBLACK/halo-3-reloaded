@@ -84,28 +84,28 @@ static __forceinline long gui_selected_items_level_campaign_count(s_levels_globa
 inline c_gui_level_selected_item::c_gui_level_selected_item(
     const wchar_t *name, const wchar_t *description, long campaign_id, e_map_id map_id, unsigned char locked, long special_type) :
     c_gui_simple_selected_item(
-        _gui_selected_item_campaign, name, description, (c_gui_selected_item::e_special_item_type)2, _gui_selected_item_location_none, 0, 0)
+        _gui_selection_type_level, name, description, (c_gui_selected_item::e_special_item_type)2, _gui_selected_item_location_none, 0, 0)
 {
-    m_sort_key = campaign_id;
+    m_campaign_id = campaign_id;
     m_map_id = map_id;
-    m_flag3 = locked;
-    m_extra = 0;
+    m_level_is_locked = locked;
+    m_insertion_point = 0;
 }
 
 // 0x4f0270
 inline c_gui_level_selected_item &c_gui_level_selected_item::operator=(const c_gui_level_selected_item &other)
 {
-    m_type = other.m_type;
-    m_special_type = other.m_special_type;
+    m_selection_type = other.m_selection_type;
+    m_special_item_type = other.m_special_item_type;
     m_location = other.m_location;
-    m_flag14 = other.m_flag14;
-    m_flag15 = other.m_flag15;
-    m_flag16 = other.m_flag16;
+    m_enabled = other.m_enabled;
+    m_corrupt = other.m_corrupt;
+    m_is_new = other.m_is_new;
     m_metadata = other.m_metadata;
-    m_sort_key = other.m_sort_key;
+    m_campaign_id = other.m_campaign_id;
     m_map_id = other.m_map_id;
-    m_flag3 = other.m_flag3;
-    m_extra = other.m_extra;
+    m_level_is_locked = other.m_level_is_locked;
+    m_insertion_point = other.m_insertion_point;
     return *this;
 }
 
@@ -118,7 +118,7 @@ long c_gui_level_category_datasource::get_current_item_count_internal()
 }
 
 // 0x4f0310
-bool c_gui_level_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_level_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool found = false;
     if (element_handle >= 0 && element_handle < m_item_count)
@@ -126,11 +126,11 @@ bool c_gui_level_category_datasource::get_text_value(long element_handle, long v
         switch (value_name)
         {
         case _string_id_title:
-            value->set(m_items[element_handle].get_title());
+            buffer->set(m_items[element_handle].get_title());
             found = true;
             break;
         case _string_id_description:
-            value->set(m_items[element_handle].get_description());
+            buffer->set(m_items[element_handle].get_description());
             found = true;
             break;
         }
@@ -139,15 +139,15 @@ bool c_gui_level_category_datasource::get_text_value(long element_handle, long v
 }
 
 // 0x4f03a8
-bool c_gui_level_category_datasource::get_integer_value(long item_index, long string_id, long *value)
+bool c_gui_level_category_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
     *value = -1;
-    if (item_index >= 0 && item_index < m_item_count)
+    if (element_handle >= 0 && element_handle < m_item_count)
     {
-        if (string_id == 254)
+        if (value_name == 254)
         {
-            *value = m_items[item_index].m_sort_key;
+            *value = m_items[element_handle].m_campaign_id;
             found = true;
         }
     }
@@ -157,40 +157,40 @@ bool c_gui_level_category_datasource::get_integer_value(long item_index, long st
 // 0x4f03f0
 c_gui_level_subitem_selectable_item_datasource::c_gui_level_subitem_selectable_item_datasource()
 {
-    m_item_count = 0;
+    m_level_count = 0;
 }
 
 long c_gui_level_subitem_selectable_item_datasource::get_current_item_count_internal()
 {
-    return m_item_count;
+    return m_level_count;
 }
 
-bool c_gui_level_subitem_selectable_item_datasource::get_integer_value(long item_index, long string_id, long *value)
+bool c_gui_level_subitem_selectable_item_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
     *value = -1;
-    if (item_index >= 0 && item_index < m_item_count) {
-        if (string_id == _string_id_image_index) {
-            *value = m_entries[item_index].m_item.m_map_id;
+    if (element_handle >= 0 && element_handle < m_level_count) {
+        if (value_name == _string_id_image_index) {
+            *value = m_entries[element_handle].m_item.m_map_id;
             found = true;
         }
     }
     return found;
 }
 
-bool c_gui_level_subitem_selectable_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_level_subitem_selectable_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool found = false;
-    if (element_handle >= 0 && element_handle < m_item_count)
+    if (element_handle >= 0 && element_handle < m_level_count)
     {
         switch (value_name)
         {
         case _string_id_title:
-            value->set(m_entries[element_handle].m_name);
+            buffer->set(m_entries[element_handle].m_name);
             found = true;
             break;
         case _string_id_description:
-            value->set(m_entries[element_handle].m_item.get_description());
+            buffer->set(m_entries[element_handle].m_item.get_description());
             found = true;
             break;
         }
@@ -198,21 +198,21 @@ bool c_gui_level_subitem_selectable_item_datasource::get_text_value(long element
     return found;
 }
 
-bool c_gui_level_subitem_selectable_item_datasource::get_string_id_value(long item_index, long string_id, long *value)
+bool c_gui_level_subitem_selectable_item_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (string_id == _string_id_image_name) {
+    if (value_name == _string_id_image_name) {
         *value = _string_id_level_image;
         found = true;
     }
     return found;
 }
 
-const c_gui_selected_item *c_gui_level_subitem_selectable_item_datasource::get_gui_selected_item(long item_index) const
+const c_gui_selected_item *c_gui_level_subitem_selectable_item_datasource::get_gui_selected_item(long element_handle) const
 {
     const c_gui_selected_item *result = 0;
-    if (item_index >= 0 && item_index < m_item_count)
-        result = (const c_gui_selected_item *)&m_entries[item_index].m_item;
+    if (element_handle >= 0 && element_handle < m_level_count)
+        result = (const c_gui_selected_item *)&m_entries[element_handle].m_item;
     return result;
 }
 
@@ -221,7 +221,7 @@ int __cdecl level_selected_item_sort_proc(const void *element_a, const void *ele
     const c_gui_level_selected_item *a = (const c_gui_level_selected_item *)element_a;
     const c_gui_level_selected_item *b = (const c_gui_level_selected_item *)element_b;
     int result;
-    int x = b->m_special_type; int y = a->m_special_type;
+    int x = b->m_special_item_type; int y = a->m_special_item_type;
     if (y < x) result = -1;
     else if (y > x) result = 1;
     else {
@@ -242,8 +242,8 @@ int __cdecl level_selected_item_sort_proc(const void *element_a, const void *ele
     return result;
 }
 
-// @address 0x50a7f8 gui_selected_items_level_compare_entries
-extern "C" int __cdecl gui_selected_items_level_compare_entries(const void *element_a, const void *element_b)
+// @address 0x50a7f8 level_selected_sub_item_sort_proc
+extern "C" int __cdecl level_selected_sub_item_sort_proc(const void *element_a, const void *element_b)
 {
     const s_gui_level_list_entry *a = (const s_gui_level_list_entry *)element_a;
     const s_gui_level_list_entry *b = (const s_gui_level_list_entry *)element_b;
@@ -279,8 +279,8 @@ bool c_gui_level_category_datasource::initialize(long name)
 
 
 // @address 0x1f5180 levels_get_campaign_map_ids
-// @address 0x1f7700 levels_try_and_get_datum
-// @address 0x1cf8c8 text_group_get_string
+// @address 0x1f7700 levels_try_and_get_by_map_id
+// @address 0x1cf8c8 string_list_get_interface_string
 // @address 0x9d3b8 qsort
 static __forceinline bool gui_selected_items_level_is_campaign_level(unsigned short flags)
 {
@@ -303,71 +303,71 @@ static __forceinline bool gui_selected_items_level_global_string_get(long string
     bool result = false;
     string->string[0] = 0;
     const s_user_interface_shared_globals *globals = user_interface_shared_tag_globals_try_and_get();
-    if (globals && globals->global_strings.index != -1)
-        result = text_group_get_string(globals->global_strings.index, string_id, string);
+    if (globals && globals->ui_string_list.index != -1)
+        result = string_list_get_interface_string(globals->ui_string_list.index, string_id, string);
     return result;
 }
-// @address 0x50a2f0 ?initialize_levels@c_gui_level_subitem_selectable_item_datasource@@UAA_NJJJ@Z
-bool c_gui_level_subitem_selectable_item_datasource::initialize_levels(long controller, long name, long campaign)
+// @address 0x50a2f0 ?initialize@c_gui_level_subitem_selectable_item_datasource@@UAA_NJJJ@Z
+bool c_gui_level_subitem_selectable_item_datasource::initialize(long controller_index, long name, long campaign_id)
 {
     m_name = name;
-    c_player_profile_interface *player = controller_get((e_controller_index)controller)->get_player_profile_interface();
+    c_player_profile_interface *player = controller_get((e_controller_index)controller_index)->get_player_profile_interface();
     if (player) {
         bool unlocked_found = false;
         long maps[64];
         long count = 64;
-        levels_get_campaign_map_ids(campaign, maps, &count);
-        m_item_count = 0;
+        levels_get_campaign_map_ids(campaign_id, maps, &count);
+        m_level_count = 0;
         for (long index = count - 1; index >= 0; --index) {
-            s_datum level;
-            if (levels_try_and_get_datum((s_data_array *)g_level_globals.map_levels, maps[index], &level) &&
+            s_level_datum level;
+            if (levels_try_and_get_by_map_id((s_data_array *)g_level_globals.map_levels, maps[index], &level) &&
                 gui_selected_items_level_is_campaign_level(level.flags))
             {
                 short level_index = (short)index;
                 bool unlocked = false;
                 if (level_index >= 0 && level_index < 32)
-                    unlocked = (player->campaign.campaign_map_unlocked[level_index >> 5] & (1UL << (level_index & 31))) != 0;
+                    unlocked = (player->m_campaign.map_flags[level_index >> 5] & (1UL << (level_index & 31))) != 0;
                 if (unlocked || index == 0) {
-                    s_gui_level_list_entry &entry = m_entries[m_item_count];
-                    gui_selected_items_level_wstring_copy(entry.m_name, level.display_name, 32);
+                    s_gui_level_list_entry &entry = m_entries[m_level_count];
+                    gui_selected_items_level_wstring_copy(entry.m_name, level.name, 32);
                     char item_storage[sizeof(c_gui_level_selected_item)];
                     c_gui_level_selected_item *item = (c_gui_level_selected_item *)item_storage;
-                    s_gui_level_list_entry &selected_entry = m_entries[m_item_count];
+                    s_gui_level_list_entry &selected_entry = m_entries[m_level_count];
                     selected_entry.m_item = *new (item) c_gui_level_selected_item(
-                    level.display_name, level.description, campaign, (e_map_id)level.unique_id, 0, 2);
+                    level.name, level.description, campaign_id, (e_map_id)level.map_id, 0, 2);
                     unlocked_found = true;
-                    ++m_item_count;
+                    ++m_level_count;
                 } else if (unlocked_found) {
                     c_static_wchar_string_1024 description, title;
                     description.string[0] = 0;
                     title.string[0] = 0;
                     if (gui_selected_items_level_global_string_get(_string_id_level_locked, &title)) {
                         if (gui_selected_items_level_global_string_get(_string_id_level_locked_description, &description)) {
-                            s_gui_level_list_entry &entry = m_entries[m_item_count];
+                            s_gui_level_list_entry &entry = m_entries[m_level_count];
                             ustrnzcpy(entry.m_name, title.string, 48);
                             char item_storage[sizeof(c_gui_level_selected_item)];
                             c_gui_level_selected_item *item = (c_gui_level_selected_item *)item_storage;
-                            s_gui_level_list_entry &selected_entry = m_entries[m_item_count];
+                            s_gui_level_list_entry &selected_entry = m_entries[m_level_count];
                             c_gui_level_selected_item *created = new (item)
-                                c_gui_level_selected_item(title.string, description.string, campaign, (e_map_id)level.unique_id, 1, 2);
+                                c_gui_level_selected_item(title.string, description.string, campaign_id, (e_map_id)level.map_id, 1, 2);
                             selected_entry.m_item = *created;
-                            ++m_item_count;
+                            ++m_level_count;
                         }
                     }
                 }
             }
         }
-        qsort(m_entries, m_item_count, sizeof(m_entries[0]), gui_selected_items_level_compare_entries);
+        qsort(m_entries, m_level_count, sizeof(m_entries[0]), level_selected_sub_item_sort_proc);
     }
     return true;
 }
 
 // @address 0x50a118 ?get_column_names@c_gui_level_category_datasource@@UAAXQAJPAJ@Z
-void c_gui_level_category_datasource::get_column_names(long *const column_names, long *count)
+void c_gui_level_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
-    *count = 0;
+    *column_count = 0;
     column_names[0] = 254;
-    column_names[++*count] = _string_id_title;
-    column_names[++*count] = _string_id_description;
-    ++*count;
+    column_names[++*column_count] = _string_id_title;
+    column_names[++*column_count] = _string_id_description;
+    ++*column_count;
 }

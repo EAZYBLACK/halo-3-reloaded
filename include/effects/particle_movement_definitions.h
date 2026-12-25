@@ -12,6 +12,6 @@ extern "C" void animation_fullframe_get_translation(s_fullframe_codec_header *da
     int, int, int, real_orientation *out);
 extern "C" void animation_fullframe_get_scale(s_fullframe_codec_header *data, long channel, int time,
     int, int, int, real_orientation *out);
-void accumulate_avoidance_force(const c_particle *particle, float distance, real_vector3d *force);
+void accumulate_avoidance_force(const c_particle *particle, float avoidance_distance, real_vector3d *acceleration);
 
 #endif // EFFECTS_PARTICLE_MOVEMENT_DEFINITIONS_H

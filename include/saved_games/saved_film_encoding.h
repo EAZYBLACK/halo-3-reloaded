@@ -3,6 +3,6 @@
 
 
 
-extern "C" bool saved_film_encode_game_state(long a, const void *b, long c);
+extern "C" bool saved_film_snippet_finished_revert_for_seek(long update_number, const void *gamestate, long gamestate_size);
 
 #endif // INCLUDE_SAVED_GAMES_SAVED_FILM_ENCODING_H

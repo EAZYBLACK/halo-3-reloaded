@@ -4,6 +4,6 @@
 class c_rasterizer_vertex_buffer;
 struct s_render_geometry;
 
-c_rasterizer_vertex_buffer *render_geometry_get_vertex_buffer(const s_render_geometry *geometry, long vertex_buffer_index);
+c_rasterizer_vertex_buffer *render_geometry_get_vertex_buffer(const s_render_geometry *render_geometry, long vertex_buffer_index);
 
 #endif

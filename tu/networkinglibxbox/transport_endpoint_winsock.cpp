@@ -115,7 +115,7 @@ extern "C" int transport_endpoint_read(transport_endpoint *endpoint, void *buffe
     return result;
 }
 
-short transport_endpoint_read_from(transport_endpoint *endpoint, void *buffer, short length, transport_address *address)
+short transport_endpoint_read_from(transport_endpoint *endpoint, void *buffer, short length, transport_address *source)
 {
     unsigned char socket_address[28];
     int socket_address_length;
@@ -129,7 +129,7 @@ short transport_endpoint_read_from(transport_endpoint *endpoint, void *buffer, s
         if (received == -1) {
             result = (WSAGetLastError() == WSAEWOULDBLOCK) - 3;
         } else {
-            transport_endpoint_get_transport_address(socket_address_length, socket_address, address);
+            transport_endpoint_get_transport_address(socket_address_length, socket_address, source);
             result = received;
         }
     }
@@ -294,7 +294,7 @@ bool transport_endpoint_create_socket(transport_endpoint *endpoint, const transp
     return success;
 }
 
-bool transport_endpoint_get_socket_address(const transport_address *address, long *socket_address_size, unsigned char *const socket_address)
+bool transport_endpoint_get_socket_address(const transport_address *address, long *socket_address_size, unsigned char *const socket_address_buffer)
 {
     bool success = false;
 
@@ -303,7 +303,7 @@ bool transport_endpoint_get_socket_address(const transport_address *address, lon
 
     switch (address_length) {
     case sizeof(address->address.ipv4_address): {
-        sockaddr_in *ipv4_address = (sockaddr_in *)socket_address;
+        sockaddr_in *ipv4_address = (sockaddr_in *)socket_address_buffer;
         ipv4_address->sin_family = AF_INET;
         unsigned long sin_addr = address->address.ipv4_address;
         *socket_address_size = sizeof(sockaddr_in);
@@ -313,7 +313,7 @@ bool transport_endpoint_get_socket_address(const transport_address *address, lon
         break;
     }
     case sizeof(address->address.ipv6_address): {
-        transport_sockaddr_in6 *ipv6_address = (transport_sockaddr_in6 *)socket_address;
+        transport_sockaddr_in6 *ipv6_address = (transport_sockaddr_in6 *)socket_address_buffer;
         ipv6_address->sin6_family = 23;
         unsigned short first_address_word = address->address.ipv6_address[0];
         *socket_address_size = sizeof(transport_sockaddr_in6);
@@ -337,7 +337,7 @@ bool transport_endpoint_get_socket_address(const transport_address *address, lon
 
 // @address 0x459488 transport_endpoint_get_transport_address
 // match: 0x459488: pointer __restrict qualifier prevents alias reload
-bool transport_endpoint_get_transport_address(long socket_address_length, const unsigned char *const socket_address, transport_address *__restrict address)
+bool transport_endpoint_get_transport_address(long socket_address_length, const unsigned char *const socket_address_buffer, transport_address *__restrict address)
 {
     bool success = false;
 
@@ -345,7 +345,7 @@ bool transport_endpoint_get_transport_address(long socket_address_length, const 
     {
     case sizeof(sockaddr_in):
     {
-        const sockaddr_in *ipv4_address = (const sockaddr_in *)socket_address;
+        const sockaddr_in *ipv4_address = (const sockaddr_in *)socket_address_buffer;
         address->address.ipv4_address = ipv4_address->sin_addr.s_addr;
         address->port = ipv4_address->sin_port;
         address->address_length = sizeof(address->address.ipv4_address);
@@ -354,7 +354,7 @@ bool transport_endpoint_get_transport_address(long socket_address_length, const 
     }
     case sizeof(transport_sockaddr_in6):
     {
-        const transport_sockaddr_in6 *ipv6_address = (const transport_sockaddr_in6 *)socket_address;
+        const transport_sockaddr_in6 *ipv6_address = (const transport_sockaddr_in6 *)socket_address_buffer;
         address->address.ipv6_address[0] = ipv6_address->sin6_addr.word[0];
         address->address.ipv6_address[1] = ipv6_address->sin6_addr.word[1];
         address->address.ipv6_address[2] = ipv6_address->sin6_addr.word[2];

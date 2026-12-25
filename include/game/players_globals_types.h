@@ -21,58 +21,44 @@ enum e_player_respawn_failure
     _player_respawn_failure_can_not_find_valid_location,
 };
 
-struct s_players_globals {
-    long count;
-    bool inhibited;
-    bool mostly_inhibited;
-    bool input_flag;
+struct players_global_data {
+    long players_in_game_count;
+    bool input_inhibited;
+    bool input_mostly_inhibited;
+    bool weapon_pickup_inhibited;
     unsigned char : 8;
     unsigned long machine_valid_mask;
-    s_machine_identifier machines[16];
-    bool network_valid;
-    s_machine_identifier machine;
+    s_machine_identifier machine_identifiers[16];
+    bool local_machine_exists;
+    s_machine_identifier local_machine_identifier;
     unsigned char : 8;
     long local_machine_index;
-    bool respawn_unsafe;
+    bool scripted_dont_allow_respawning;
     unsigned char : 8;
-    unsigned short respawn_failure;
-    bool pending;
-    union { real_vector3d camera_position; real_point3d position; };
-    union { real_vector3d camera_forward; real_vector3d forward; };
-    union { signed char camera_user_index; signed char old_zone; };
-    union { signed char camera_controller_index; signed char new_zone; };
-    short switch_count;
-    union { long camera_unit_index; long player_index; };
-    union { long camera_object_index; long unit_index; long zone_set_index; };
-    union { char transient_state[44]; unsigned long disabled[11]; };
-    long camera_target_index;
-    union { unsigned short transient_count; short terminals_read; };
+    unsigned short respawn_failure_reason;
+    bool force_player_positions_initialize;
+    union { real_vector3d switching_player_position_vector; real_point3d switching_player_position; };
+    real_vector3d switching_player_facing_vector;
+    signed char begin_zone_set_switch_trigger_volume_index;
+    signed char commit_zone_set_switch_trigger_volume_index;
+    short zone_set_switch_check_recursive_ticks;
+    long zone_set_switch_player_index;
+    long zone_set_switch_previous_zone_set_index;
+    union { char disabled_zone_set_switch_trigger_volume_bytes[44]; unsigned long disabled_zone_set_switch_trigger_volume_flags[11]; };
+    long pseudo_killed_unit_index;
+    short terminals_read;
     short terminals_accessed;
-    bool suppressed;
+    bool reading_terminal;
     unsigned char : 8;
     unsigned char : 8;
     unsigned char : 8;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
+    unsigned long combined_pvs[8];
+    unsigned long combined_pvs_local[8];
 };
-typedef char players_globals_size[(sizeof(s_players_globals) == 0x11c) ? 1 : -1];
-typedef char players_globals_switch_position_offset[(offsetof(s_players_globals, position) == 0x80) ? 1 : -1];
-typedef char players_globals_suppressed_offset[(offsetof(s_players_globals, suppressed) == 0xd8) ? 1 : -1];
+typedef char players_globals_size[(sizeof(players_global_data) == 0x11c) ? 1 : -1];
+typedef char players_globals_switch_switching_player_position_offset[(offsetof(players_global_data, switching_player_position) == 0x80) ? 1 : -1];
+typedef char players_globals_reading_terminal_offset[(offsetof(players_global_data, reading_terminal) == 0xd8) ? 1 : -1];
 
-typedef char players_globals_terminals_accessed_offset[(offsetof(s_players_globals, terminals_accessed) == 0xd6) ? 1 : -1];
+typedef char players_globals_terminals_accessed_offset[(offsetof(players_global_data, terminals_accessed) == 0xd6) ? 1 : -1];
 
 #endif

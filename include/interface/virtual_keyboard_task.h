@@ -12,21 +12,21 @@ public:
         const wchar_t *default_text, const wchar_t *title_text, const wchar_t *description_text,
         unsigned long maximum_input_characters, unsigned long character_flags);
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
-    virtual void success(unsigned long status);
+    virtual unsigned long start(void *platform_handle);
+    virtual void success(unsigned long return_result);
     static c_virtual_keyboard_task *get_instance(const char *file, long line,
         e_controller_index controller_index, const wchar_t *default_text,
         const wchar_t *title_text, const wchar_t *description_text,
         unsigned long maximum_input_characters, unsigned long character_flags);
     static void dispose_instance();
-    void set_default_text(const wchar_t *text);
-    void set_title_text(const wchar_t *text);
-    void set_description_text(const wchar_t *text);
-    __forceinline void set_controller_index(e_controller_index index) { m_controller_index = index; }
+    void set_default_text(const wchar_t *default_text);
+    void set_title_text(const wchar_t *title_text);
+    void set_description_text(const wchar_t *description_text);
+    __forceinline void set_controller_index(e_controller_index controller_index) { m_controller_index = controller_index; }
     __forceinline e_controller_index get_controller_index() const { return m_controller_index; }
     __forceinline const wchar_t *get_keyboard_results() const { return m_result_text; }
-    __forceinline void set_character_flags(unsigned long flags) { m_character_flags = flags; }
-    __forceinline void set_maximum_input_characters(unsigned long count) { m_maximum_input_characters = count; }
+    __forceinline void set_character_flags(unsigned long character_flags) { m_character_flags = character_flags; }
+    __forceinline void set_maximum_input_characters(unsigned long maximum_input_characters) { m_maximum_input_characters = maximum_input_characters; }
 
     e_controller_index m_controller_index;
     unsigned long m_character_flags;

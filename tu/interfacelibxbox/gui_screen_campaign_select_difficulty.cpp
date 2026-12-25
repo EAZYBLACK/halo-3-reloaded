@@ -24,7 +24,7 @@
 #include "tag_files/string_ids.h"
 #include "interface/c_gui_bitmap_widget.h"
 #include "interface/gui_pregame_setup_manager_types.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "interface/gui_widget.h"
 #include "interface/c_gui_list_widget.h"
 #include "interface/gui_data.h"
@@ -93,10 +93,10 @@ void c_gui_screen_campaign_select_difficulty::update(unsigned long current_milli
     memcpy(&(setup), source, sizeof(setup)); \
 } while (0)
 #define GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller_index) do { \
-    s_user_interface_networking_globals *state = &g_user_interface_networking_globals; \
-    state->start_pending = true; \
-    state->start_controller = controller_index; \
-    state->start_state = 1; \
+    s_user_interface_networking_globals *state = &user_interface_networking_globals; \
+    state->start_game_when_ready = true; \
+    state->start_game_when_ready_controller_index = controller_index; \
+    state->last_game_was_started_from_main_menu_mode = 1; \
 } while (0)
 
 // @address 0x4863f8 gui_screen_campaign_select_difficulty_check_blocked
@@ -104,16 +104,16 @@ extern "C" void gui_screen_campaign_select_difficulty_check_blocked(bool *blocke
 {
     if (blocked)
         *blocked = false;
-    if (!g_user_interface_globals.error_posted && bink_is_idle_and_drive_empty()) {
+    if (!g_user_interface_globals.campaign_custom_music_warning_shown && bink_is_idle_and_drive_empty()) {
         g_gui_error_manager.post_error_with_custom_message(0x20087, 0, 0, k_any_controller, false, true);
-        g_user_interface_globals.error_posted = true;
+        g_user_interface_globals.campaign_custom_music_warning_shown = true;
         if (blocked)
             *blocked = true;
     }
 }
 
 // @address 0x4db4f0 ?difficulty_chosen_immediate@c_gui_screen_campaign_select_difficulty@@AAAXW4e_controller_index@@@Z
-void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_controller_index controller)
+void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_controller_index controller_index)
 {
     c_gui_data *data = find_data(626, 0);
     c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, 626);
@@ -121,34 +121,34 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
         const c_gui_difficulty_selected_item *item = (const c_gui_difficulty_selected_item *)data->get_gui_selected_item(list->get_focused_element_handle());
         if (item) {
             s_gui_game_setup_storage setup;
-            s_gui_game_setup_storage::s_campaign_settings &campaign_settings = setup.campaign_settings;
+            s_gui_game_setup_storage::s_campaign_settings &campaign_settings = setup.campaign;
             long difficulty = item->m_difficulty;
-            c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
+            c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             if (profile && difficulty >= 0)
-                profile->set_look_sensitivity((e_look_sensitivity)difficulty, true);
-            switch (m_mode) {
+                profile->set_campaign_difficulty((e_campaign_difficulty_level)difficulty, true);
+            switch (m_campaign_setup_mode) {
             case 0:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
-                campaign_settings.difficulty_level = difficulty;
-                campaign_settings.campaign_id = (e_campaign_id)(1);
-                campaign_settings.map_id = (e_map_id)(3005);
+                campaign_settings.difficulty = difficulty;
+                campaign_settings.campaign_id = 1;
+                campaign_settings.map_id = 3005;
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
-                if (gui_pregame_setup_manager_initialize_squad_for_mode(0))
-                    GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller);
+                if (user_interface_networking_enter_pregame_location(0))
+                    GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller_index);
                 break;
             case 1:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
-                campaign_settings.difficulty_level = difficulty;
-                campaign_settings.campaign_id = (e_campaign_id)(m_campaign);
-                campaign_settings.map_id = (e_map_id)(m_map);
+                campaign_settings.difficulty = difficulty;
+                campaign_settings.campaign_id = m_campaign;
+                campaign_settings.map_id = m_map;
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
-                if (gui_pregame_setup_manager_initialize_squad_for_mode(0))
-                    GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller);
+                if (user_interface_networking_enter_pregame_location(0))
+                    GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller_index);
                 break;
             case 2:
-                g_pregame_setup_manager.set_selected_item(controller, (c_gui_selected_item const *)item, false, -1);
+                g_gui_pregame_setup_manager.set_selected_item(controller_index, (c_gui_selected_item const *)item, false, -1);
                 transition_out_with_transition_type(0, _screen_transition_normal);
                 break;
             }
@@ -187,12 +187,12 @@ bool c_gui_screen_campaign_select_difficulty::handle_dialog_result(const c_dialo
 
 // @address 0x4db700 ?handle_list_item_chosen@c_gui_screen_campaign_select_difficulty@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_campaign_select_difficulty::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool choice_handled = false;
     if (list_name == _string_id_difficulty)
     {
-        bool show_overwrite_dialog = (long)m_mode == 2
+        bool show_overwrite_dialog = (long)m_campaign_setup_mode == 2
             && user_interface_squad_exists()
             && user_interface_networking_has_matching_saved_game(message->get_controller());
         if (show_overwrite_dialog != 0)
@@ -223,7 +223,7 @@ bool c_gui_screen_campaign_select_difficulty::handle_list_item_chosen(
     return choice_handled;
 }
 
-typedef char campaign_difficulty_join_error_offset[(offsetof(s_user_interface_networking_globals, last_join_error) == 0xc) ? 1 : -1];
+typedef char campaign_difficulty_join_error_offset[(offsetof(s_user_interface_networking_globals, previous_join_alert) == 0xc) ? 1 : -1];
 typedef char campaign_difficulty_networking_size[(sizeof(s_user_interface_networking_globals) == 0x90) ? 1 : -1];
-typedef char campaign_difficulty_start_request_offset[(offsetof(s_user_interface_networking_globals, start_state) == 0x14) ? 1 : -1];
+typedef char campaign_difficulty_start_request_offset[(offsetof(s_user_interface_networking_globals, last_game_was_started_from_main_menu_mode) == 0x14) ? 1 : -1];
 typedef char campaign_difficulty_start_state_size[(sizeof(s_user_interface_networking_globals) == 0x90) ? 1 : -1];

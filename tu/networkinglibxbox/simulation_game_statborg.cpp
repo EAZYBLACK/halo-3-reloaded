@@ -19,16 +19,16 @@ class c_bitstream;
 #include "simulation/game_interface/simulation_game_statborg_entity_definition.h"
 
 #include "memory/bitstream.h"
-struct s_statborg_entry
+struct s_simulation_game_statborg_data
 {
     short stats[11];
-    bool flag;
+    bool total_score_is_final_score;
 };
 struct s_simulation_game_statborg_state_data
 {
-    s_statborg_entry players[16];
-    s_statborg_entry teams[8];
-    bool flag;
+    s_simulation_game_statborg_data player_data[16];
+    s_simulation_game_statborg_data team_data[8];
+    bool finalized;
 };
 
 
@@ -65,7 +65,7 @@ namespace
         ((s_game_engine_globals *)tls_game_engine_globals())->statborg_gamestate_index = gamestate_index;
     }
 
-        static __forceinline void game_engine_globals_build_statborg_baseline(long state_size, void *state_data)
+        static __forceinline void game_engine_globals_build_statborg_baseline(long state_data_size, void *state_data)
     {
         void *baseline = state_data;
         memset(baseline, 0, k_statborg_baseline_size);
@@ -95,9 +95,9 @@ bool c_simulation_game_statborg_entity_definition::gameworld_attachment_valid(lo
 }
 
 // @address 0x442678 ?update_minimum_required_bits@c_simulation_game_statborg_entity_definition@@UAAJPBUs_simulation_entity@@PBUs_entity_update_data@@@Z
-long c_simulation_game_statborg_entity_definition::update_minimum_required_bits(const s_simulation_entity *entity, const s_entity_update_data *update)
+long c_simulation_game_statborg_entity_definition::update_minimum_required_bits(const s_simulation_entity *entity, const s_entity_update_data *update_data)
 {
-    unsigned long update_mask = update->update_mask;
+    unsigned long update_mask = update_data->update_mask;
     long minimum_bits = 25;
     if ((update_mask & 0x00ffffffUL) != 0)
         minimum_bits += 177;
@@ -107,13 +107,13 @@ long c_simulation_game_statborg_entity_definition::update_minimum_required_bits(
 }
 
 // @address 0x442780 ?create_game_entity@c_simulation_game_statborg_entity_definition@@UAA_NJJPBXKJ0@Z
-bool c_simulation_game_statborg_entity_definition::create_game_entity(long gamestate_index, long creation_size, const void *creation_data,
-    unsigned long update_mask, long state_size, const void *state_data)
+bool c_simulation_game_statborg_entity_definition::create_game_entity(long gamestate_index, long creation_data_size, const void *creation_data,
+    unsigned long initial_update_mask, long initial_state_data_size, const void *initial_state_data)
 {
     bool success = true;
     game_engine_globals_set_statborg_gamestate_index(gamestate_index);
-    if (update_mask != 0)
-        update_game_entity(gamestate_index, update_mask, state_size, state_data);
+    if (initial_update_mask != 0)
+        update_game_entity(gamestate_index, initial_update_mask, initial_state_data_size, initial_state_data);
     return success;
 }
 
@@ -130,34 +130,34 @@ bool c_simulation_game_statborg_entity_definition::delete_game_entity(long games
 }
 
 // @address 0x442850 ?build_baseline_state_data@c_simulation_game_statborg_entity_definition@@UAA_NJPBXJPAX@Z
-bool c_simulation_game_statborg_entity_definition::build_baseline_state_data(long creation_size, const void *creation_data, long state_size, void *state_data)
+bool c_simulation_game_statborg_entity_definition::build_baseline_state_data(long creation_data_size, const void *creation_data, long baseline_state_data_size, void *baseline_state_data)
 {
     bool success = true;
-    game_engine_globals_build_statborg_baseline(state_size, state_data);
+    game_engine_globals_build_statborg_baseline(baseline_state_data_size, baseline_state_data);
     return success;
 }
 
 // @address 0x442880 ?build_updated_state_data@c_simulation_game_statborg_entity_definition@@UAA_NPBUs_simulation_entity@@PAKJPAX@Z
 bool c_simulation_game_statborg_entity_definition::build_updated_state_data(
-    const s_simulation_entity *entity, unsigned long *update_mask, long size, void *state)
+    const s_simulation_entity *entity, unsigned long *update_mask, long update_state_data_size, void *update_state_data)
 {
     c_game_statborg *statborg = 0;
     if (statborg_current_game_engine() != 0)
-        statborg = &((s_game_engine_globals *)tls_game_engine_globals())->statborg;
-    statborg->build_statborg_update(update_mask, size, state);
+        statborg = &((s_game_engine_globals *)tls_game_engine_globals())->stats;
+    statborg->build_statborg_update(update_mask, update_state_data_size, update_state_data);
     return true;
 }
 
 // @address 0x442900 ?update_game_entity@c_simulation_game_statborg_entity_definition@@UAA_NJKJPBX@Z
-bool c_simulation_game_statborg_entity_definition::update_game_entity(long gamestate_index, unsigned long update_mask, long state_size, const void *state_data)
+bool c_simulation_game_statborg_entity_definition::update_game_entity(long gamestate_index, unsigned long update_mask, long update_state_data_size, const void *update_state_data)
 {
     bool updated = false;
     if (gameworld_attachment_valid(gamestate_index))
     {
         c_game_statborg *statborg = 0;
         if (statborg_current_game_engine() != 0)
-            statborg = &((s_game_engine_globals *)tls_game_engine_globals())->statborg;
-        if (statborg->apply_statborg_update(update_mask, state_size, state_data))
+            statborg = &((s_game_engine_globals *)tls_game_engine_globals())->stats;
+        if (statborg->apply_statborg_update(update_mask, update_state_data_size, update_state_data))
             updated = true;
     }
     return updated;
@@ -165,13 +165,13 @@ bool c_simulation_game_statborg_entity_definition::update_game_entity(long games
 
 // @address 0x4429b0 ?entity_update_encode@c_simulation_game_statborg_entity_definition@@UAA_N_NKPAKJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@J0@Z
 bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool initial_update, unsigned long update_mask,
-    unsigned long *written_update_mask, long size, const void *state, const s_simulation_view_telemetry_data *telemetry,
-    c_bitstream *packet, long maximum_bits, bool final_update)
+    unsigned long *update_mask_written, long state_data_size, const void *state, const s_simulation_view_telemetry_data *telemetry_data,
+    c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     s_simulation_game_statborg_state_data *state_data = (s_simulation_game_statborg_state_data *)state;
     bool result = false;
     c_entity_update_encode_helper helper;
-    if (helper.make_room_for_update(packet, maximum_bits, 0, 25, update_mask))
+    if (helper.make_room_for_update(packet, must_leave_space_bits, 0, 25, update_mask))
     {
         long index;
         for (index = 0; index < 16; ++index)
@@ -179,8 +179,8 @@ bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool ini
             if (helper.write_component_header(index, "player-update-exists"))
             {
                 for (long stat = 0; stat < 11; ++stat)
-                    packet->write_integer("stat", (unsigned short)state_data->players[index].stats[stat], 16);
-                packet->write_bool("exists", state_data->players[index].flag);
+                    packet->write_integer("stat", (unsigned short)state_data->player_data[index].stats[stat], 16);
+                packet->write_bool("exists", state_data->player_data[index].total_score_is_final_score);
             }
             helper.finish_component();
         }
@@ -189,8 +189,8 @@ bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool ini
             if (helper.write_component_header(index + 16, "team-update-exists"))
             {
                 for (long stat = 0; stat < 11; ++stat)
-                    packet->write_integer("stat", (unsigned short)state_data->teams[index].stats[stat], 16);
-                packet->write_bool("exists", state_data->teams[index].flag);
+                    packet->write_integer("stat", (unsigned short)state_data->team_data[index].stats[stat], 16);
+                packet->write_bool("exists", state_data->team_data[index].total_score_is_final_score);
             }
             helper.finish_component();
         }
@@ -199,54 +199,54 @@ bool c_simulation_game_statborg_entity_definition::entity_update_encode(bool ini
             if ((helper.m_update_overflowed_mask & 0x00ffffffUL) != 0)
                 helper.skip_component();
             else
-                packet->write_bool("exists", state_data->flag);
+                packet->write_bool("exists", state_data->finalized);
         }
         helper.finish_component();
-        helper.finish_update(written_update_mask);
+        helper.finish_update(update_mask_written);
         result = true;
     }
     return result;
 }
 // @address 0x442b40 ?entity_update_decode@c_simulation_game_statborg_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_game_statborg_entity_definition::entity_update_decode(
-    bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *stream, bool unknown)
+    bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_game_statborg_state_data *state = (s_simulation_game_statborg_state_data *)state_data;
     unsigned long mask = 0;
     bool success = true;
     for (long player = 0; player < 16; ++player)
     {
-        if (stream->read_bool("player-update-exists"))
+        if (packet->read_bool("player-update-exists"))
         {
             for (long stat = 0; stat < 11; ++stat)
             {
-                unsigned long value = stream->read_integer("stat", 16);
+                unsigned long value = packet->read_integer("stat", 16);
                 if (value & 0x8000)
                     value |= 0xffff0000UL;
-                state->players[player].stats[stat] = (short)value;
+                state->player_data[player].stats[stat] = (short)value;
             }
-            state->players[player].flag = stream->read_bool("exists");
+            state->player_data[player].total_score_is_final_score = packet->read_bool("exists");
             mask |= 1UL << player;
         }
     }
     for (long team = 0; team < 8; ++team)
     {
-        if (stream->read_bool("team-update-exists"))
+        if (packet->read_bool("team-update-exists"))
         {
             for (long stat = 0; stat < 11; ++stat)
             {
-                unsigned long value = stream->read_integer("stat", 16);
+                unsigned long value = packet->read_integer("stat", 16);
                 if (value & 0x8000)
                     value |= 0xffff0000UL;
-                state->teams[team].stats[stat] = (short)value;
+                state->team_data[team].stats[stat] = (short)value;
             }
-            state->teams[team].flag = stream->read_bool("exists");
+            state->team_data[team].total_score_is_final_score = packet->read_bool("exists");
             mask |= 1UL << (team + 16);
         }
     }
-    if (stream->read_bool("exists"))
+    if (packet->read_bool("exists"))
     {
-        state->flag = stream->read_bool("exists");
+        state->finalized = packet->read_bool("exists");
         mask |= 1UL << 24;
     }
     success = success && mask != 0;
@@ -260,13 +260,13 @@ extern "C" {
 
 // @address 0x442608 ?write_creation_description_to_string@c_simulation_game_statborg_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@JPAD@Z
 void c_simulation_game_statborg_entity_definition::write_creation_description_to_string(
-    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data, long buffer_length, char *buffer)
 {
     float relevance;
 
     relevance = 0.0f;
-    simulation_calculate_entity_creation_priority(entity, telemetry, &relevance);
-    csnzprintf(buffer, buffer_size, "statborg creation: relevance=%5.3f", relevance);
+    simulation_calculate_entity_creation_priority(entity, telemetry_data, &relevance);
+    csnzprintf(buffer, buffer_length, "statborg creation: relevance=%5.3f", relevance);
 }
 
 extern "C" {
@@ -275,7 +275,7 @@ extern "C" {
 
 // @address 0x442700 ?write_update_description_to_string@c_simulation_game_statborg_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
 void c_simulation_game_statborg_entity_definition::write_update_description_to_string(
-    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_length, char *buffer)
 {
     float relevance;
     int period;
@@ -283,7 +283,7 @@ void c_simulation_game_statborg_entity_definition::write_update_description_to_s
     relevance = 0.0f;
     period = 0;
     ::simulation_calculate_entity_update_priority(entity, update_data, &relevance, (long *)&period);
-    csnzprintf(buffer, buffer_size, "statborg update: relevance=%5.3f:period=%d", relevance, period);
+    csnzprintf(buffer, buffer_length, "statborg update: relevance=%5.3f:period=%d", relevance, period);
 }
 
 // @address 0x43dbd0 ?entity_type@c_simulation_game_statborg_entity_definition@@UAA?AW4e_simulation_entity_type@@XZ
@@ -329,44 +329,44 @@ bool c_simulation_game_statborg_entity_definition::entity_type_is_gameworld_obje
 }
 
 // @address 0x55a910 ?entity_can_be_created@c_simulation_game_statborg_entity_definition@@UAA_NPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
-bool c_simulation_game_statborg_entity_definition::entity_can_be_created(const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry)
+bool c_simulation_game_statborg_entity_definition::entity_can_be_created(const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x1c3400 ?creation_minimum_required_bits@c_simulation_game_statborg_entity_definition@@UAAJPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_game_statborg_entity_definition::creation_minimum_required_bits(const s_simulation_entity *entity,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 0;
 }
 
 // @address 0x233de8 ?entity_creation_encode@c_simulation_game_statborg_entity_definition@@UAAXJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@_N@Z
 void c_simulation_game_statborg_entity_definition::entity_creation_encode(long creation_data_size, const void *creation_data,
-    const s_simulation_view_telemetry_data *telemetry, c_bitstream *packet, bool final_update)
+    const s_simulation_view_telemetry_data *telemetry_data, c_bitstream *packet, bool encode_for_network)
 {
 }
 
 // @address 0x55a910 ?entity_creation_decode@c_simulation_game_statborg_entity_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-bool c_simulation_game_statborg_entity_definition::entity_creation_decode(long creation_data_size, void *creation_data, c_bitstream *packet, bool final_update)
+bool c_simulation_game_statborg_entity_definition::entity_creation_decode(long creation_data_size, void *creation_data, c_bitstream *packet, bool decode_for_network)
 {
     return true;
 }
 
 // @address 0x55a910 ?entity_state_lossy_compare@c_simulation_game_statborg_entity_definition@@UAA_NPAX0J@Z
-bool c_simulation_game_statborg_entity_definition::entity_state_lossy_compare(void *first, void *second, long size)
+bool c_simulation_game_statborg_entity_definition::entity_state_lossy_compare(void *state_data_a, void *state_data_b, long state_data_size)
 {
     return true;
 }
 
 // @address 0x55a910 ?entity_creation_lossy_compare@c_simulation_game_statborg_entity_definition@@UAA_NPAX0J@Z
-bool c_simulation_game_statborg_entity_definition::entity_creation_lossy_compare(void *first, void *second, long size)
+bool c_simulation_game_statborg_entity_definition::entity_creation_lossy_compare(void *creation_data_a, void *creation_data_b, long creation_data_size)
 {
     return true;
 }
 
 // @address 0x233de8 ?build_creation_data@c_simulation_game_statborg_entity_definition@@UAAXJJPAX@Z
-void c_simulation_game_statborg_entity_definition::build_creation_data(long gamestate_index, long size, void *creation_data)
+void c_simulation_game_statborg_entity_definition::build_creation_data(long gamestate_index, long creation_data_size, void *creation_data)
 {
 }
 
@@ -376,11 +376,11 @@ void c_simulation_game_statborg_entity_definition::rotate_entity_indices(const s
 }
 
 // @address 0x233de8 ?prepare_creation_data_for_gameworld@c_simulation_game_statborg_entity_definition@@UAAXJPAX@Z
-void c_simulation_game_statborg_entity_definition::prepare_creation_data_for_gameworld(long size, void *creation_data)
+void c_simulation_game_statborg_entity_definition::prepare_creation_data_for_gameworld(long creation_data_size, void *creation_data)
 {
 }
 
 // @address 0x233de8 ?prepare_state_data_for_gameworld@c_simulation_game_statborg_entity_definition@@UAAXKJPAX@Z
-void c_simulation_game_statborg_entity_definition::prepare_state_data_for_gameworld(unsigned long update_mask, long size, void *state)
+void c_simulation_game_statborg_entity_definition::prepare_state_data_for_gameworld(unsigned long update_mask, long state_data_size, void *state_data)
 {
 }

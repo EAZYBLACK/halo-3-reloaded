@@ -10,8 +10,8 @@
 #include "units/motor_program_state.h"
 #include "animations/animation_control_data.h"
 // @address 0x3a9210 ?giant_scarab_activate@@YA_NJ@Z
-// @address 0x3a9270 giant_scarab_begin_buckle_animation
-// @address 0x3a9888 giant_scarab_reset_animation
+// @address 0x3a9270 giant_handle_buckling_desire
+// @address 0x3a9888 giant_exit_buckle
 // @address 0x3132f0 ?snap_to_position@c_mixing_board_slider@@QAAXM@Z
 // @address 0xec0a0 ?set_defaults@s_animation_control_data@@QAAXXZ
 // @address 0x7bd4a0 ?g_mixing_board_definition_list@@3PAVc_mixing_board_definition@@A
@@ -43,13 +43,13 @@ struct s_giant_scarab_motor_state : c_motor_program_state
 
 struct s_giant_locomotion_cycle
 {
-    long state;
-    long direction;
-    long idle_state;
-    float movement_weight;
-    float idle_weight;
-    long mode;
-    long weapon;
+    long state_animation;
+    long primary_blend;
+    long secondary_blend;
+    float primary_blend_weight;
+    float secondary_blend_weight;
+    long animation_flags;
+    long playback_flags;
     long unused;
 };
 struct s_giant_locomotion_tag_instance
@@ -58,11 +58,11 @@ struct s_giant_locomotion_tag_instance
     s_giant_definition *definition;
 };
 
-bool giant_scarab_activate(long object_index)
+bool giant_scarab_activate(long giant_index)
 {
-    unit_datum *giant = (unit_datum *)object_get_and_verify_type(object_index, NONE);
-    s_giant_scarab_motor_state *motor = (s_giant_scarab_motor_state *)((char *)giant + giant->unit.motor_program.offset);
-    giant_setup_foot_tracking_data(object_index);
+    unit_datum *giant = (unit_datum *)object_get_and_verify_type(giant_index, NONE);
+    s_giant_scarab_motor_state *motor = (s_giant_scarab_motor_state *)((char *)giant + giant->unit.motor_state.offset);
+    giant_setup_foot_tracking_data(giant_index);
     motor->active = false;
     return true;
 }
@@ -72,23 +72,23 @@ template float t_short_fixed<13>::export_real() const;
 // @address 0x7bd824 k_mixing_board_slider_targets
 
 // @address 0xec0a0 ?set_defaults@s_animation_control_data@@QAAXXZ
-// match: 0x3a9270: inline lets giant_scarab_begin_buckle_animation inline set_defaults; out of line the r30/r31 saves and 0x70 frame drop to 0x60
+// match: 0x3a9270: inline lets giant_handle_buckling_desire inline set_defaults; out of line the r30/r31 saves and 0x70 frame drop to 0x60
 #if defined(_XBOX) && !defined(__clang__)
 inline void s_animation_control_data::set_defaults()
 #else
 void s_animation_control_data::set_defaults()
 #endif
 {
-    mode = _string_id_current;
-    state = _string_id_idle;
-    moved = false;
-    crouch = false;
-    flags = 0;
+    mode_desired = _string_id_current;
+    state_desired = _string_id_idle;
+    state_is_urgent = false;
+    crouching = false;
+    animation_flags = 0;
     playback_flags = 29;
     for (int i = 0; i < 2; i++)
     {
-        secondary_states[i] = -1;
-        blend_ratios[i] = 0.0f;
+        blend_state[i] = -1;
+        blend_weight[i] = 0.0f;
     }
 }
 
@@ -97,25 +97,25 @@ static __forceinline s_giant_datum *giant_scarab_motor_get(long object_index)
     return (s_giant_datum *)object_get_and_verify_type(object_index, NONE);
 }
 
-extern "C" void giant_scarab_reset_animation(long object_index, s_animation_control_data *control)
+extern "C" void giant_exit_buckle(long giant_index, s_animation_control_data *animation_control)
 {
-    s_giant_datum *giant = (s_giant_datum *)object_get_and_verify_type(object_index, NONE);
+    s_giant_datum *giant = (s_giant_datum *)object_get_and_verify_type(giant_index, NONE);
     c_animation_manager *unit = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
     unit->get_mixing_board_slider(6)->snap_to_position(1.0f);
     giant->motor_flags.clear(1);
     giant->buckling_state = k_giant_buckle_state_none;
-    (control)->set_defaults();
-    control->state = _string_id_idle;
-    control->flags = 784;
-    control->playback_flags = 31;
-    ::object_damage_handle_resurrection(object_index);
+    (animation_control)->set_defaults();
+    animation_control->state_desired = _string_id_idle;
+    animation_control->animation_flags = 784;
+    animation_control->playback_flags = 31;
+    ::object_damage_handle_resurrection(giant_index);
 }
 
-extern "C" bool giant_scarab_begin_buckle_animation(long object_index, s_animation_control_data *control_data)
+extern "C" bool giant_handle_buckling_desire(long giant_index, s_animation_control_data *animation_control)
 {
     bool result = false;
-    s_giant_datum *giant = giant_scarab_motor_get(object_index);
-    s_giant_scarab_anim *anim = (s_giant_scarab_anim *)&giant->variant_index;
+    s_giant_datum *giant = giant_scarab_motor_get(giant_index);
+    s_giant_scarab_anim *anim = (s_giant_scarab_anim *)&giant->buckling_type;
     if (anim->count == 0 && giant->motor_flags.test(0))
     {
         giant->motor_flags.clear(0);
@@ -124,17 +124,17 @@ extern "C" bool giant_scarab_begin_buckle_animation(long object_index, s_animati
             anim->index = 2;
         else if (giant->motor_flags.test(2))
             anim->index = 1;
-        s_giant_datum *giant2 = giant_scarab_motor_get(object_index);
-        TAG_POINTER(s_giant_variant) *const &anims_addr =
+        s_giant_datum *giant2 = giant_scarab_motor_get(giant_index);
+        TAG_POINTER(giant_buckle_parameters) *const &anims_addr =
             &TAG_GET('gint', s_giant_definition, giant2->object.definition_index)->variants;
-        s_giant_variant *entry = &(*anims_addr)[giant2->variant_index];
+        giant_buckle_parameters *entry = &(*anims_addr)[giant2->buckling_type];
         if (entry)
         {
-            (control_data)->set_defaults();
+            (animation_control)->set_defaults();
             result = true;
-            control_data->state = entry->animation;
-            control_data->flags = 784;
-            control_data->playback_flags = 80;
+            animation_control->state_desired = entry->buckle_animation;
+            animation_control->animation_flags = 784;
+            animation_control->playback_flags = 80;
         }
     }
     return result;
@@ -174,7 +174,7 @@ static __forceinline bool giant_locomotion_is_locomotion(long state)
 static __forceinline bool giant_locomotion_use_channel(c_animation_manager *m)
 {
     bool use_channel = true;
-    bool channel_ready = m->m_state_channel.m_enabled && m->m_state_channel.m_graph_index != -1
+    bool channel_ready = m->m_state_channel.m_initialized && m->m_state_channel.m_graph_index != -1
         && (unsigned short)m->m_state_channel.m_animation_id.m_animation_index < 0x8000;
     if (channel_ready)
         use_channel = ((_rotl(m->m_state_channel.m_state_flags.get_unsafe(), 31) & 1) != 0);
@@ -182,7 +182,7 @@ static __forceinline bool giant_locomotion_use_channel(c_animation_manager *m)
 }
 static __forceinline bool giant_locomotion_channel_valid(const c_animation_manager *m)
 {
-    return m->m_state_channel.m_enabled && m->m_state_channel.m_graph_index != -1 && m->m_state_channel.m_animation_id.m_animation_index >= 0;
+    return m->m_state_channel.m_initialized && m->m_state_channel.m_graph_index != -1 && m->m_state_channel.m_animation_id.m_animation_index >= 0;
 }
 static __forceinline float giant_locomotion_authored_duration(const c_animation_manager *m)
 {
@@ -193,34 +193,34 @@ static __forceinline float giant_locomotion_authored_duration(const c_animation_
 }
 
 // @address 0x3a9660 ?giant_update_movement_speed@@YA_NJ@Z
-bool giant_update_movement_speed(long object_index)
+bool giant_update_movement_speed(long giant_index)
 {
-    s_giant_datum *g = giant_scarab_motor_get(object_index);
+    s_giant_datum *g = giant_scarab_motor_get(giant_index);
     s_giant_definition *definition = giant_locomotion_tag_definition(g->object.definition_index);
     c_animation_manager *m = (c_animation_manager *)((char *)g + g->object.animation.offset);
     c_mixing_board_slider *s = m->get_mixing_board_slider(5);
-    long state = m->m_current_goal.state;
+    long state = m->m_goal_settings.state;
     bool result = false;
     if (giant_locomotion_is_locomotion(state) && !((const c_animation_manager *)m)->state_channel_finished())
     {
         result = true;
         s_giant_locomotion_cycle c;
-        if (giant_build_locomotion_cycle(object_index, &c) && c.state == state && !(g->giant_flags & 1))
+        if (giant_build_locomotion_cycle(giant_index, &c) && c.state_animation == state && !(g->giant_flags & 1))
         {
-            if (s->m_target_position != 3)
+            if (s->m_slider_target != 3)
             {
-                float time = MAX(definition->accelerate, 0.0001f);
-                s->move_to_target(_slider_target_position_full, _slider_movement_pattern_none, time);
+                float time = MAX(definition->acceleration_time, 0.0001f);
+                s->move_to_target(_slider_target_on, _movement_pattern_linear, time);
             }
         }
-        else if (s->m_target_position != 1)
+        else if (s->m_slider_target != 1)
         {
             float remaining = giant_locomotion_authored_duration(m) - ((const c_animation_manager *)m)->get_authored_state_time();
-            float time = MAX(definition->decelerate, 0.0001f);
+            float time = MAX(definition->deceleration_time, 0.0001f);
             if (remaining <= time)
             {
                 time = MAX(remaining, 0.001f);
-                s->move_to_target(_slider_target_position_one, _slider_movement_pattern_none, time);
+                s->move_to_target(_slider_target_off, _movement_pattern_linear, time);
             }
         }
     }
@@ -243,9 +243,9 @@ static __forceinline float giant_cycle_normalize(real_vector2d *v)
     return length;
 }
 // @address 0x3a9380 ?giant_build_locomotion_cycle@@YA_NJPAUs_giant_locomotion_cycle@@@Z
-bool giant_build_locomotion_cycle(long object_index, s_giant_locomotion_cycle *cycle)
+bool giant_build_locomotion_cycle(long giant_index, s_giant_locomotion_cycle *locomotion_cycle)
 {
-    unit_datum *giant = (unit_datum *)object_get_and_verify_type(object_index, NONE);
+    unit_datum *giant = (unit_datum *)object_get_and_verify_type(giant_index, NONE);
     bool result = false;
     long state = _string_id_move_front, right = 838, left = 837;
     float movement = 0.0f, turning = 0.0f;
@@ -294,26 +294,26 @@ bool giant_build_locomotion_cycle(long object_index, s_giant_locomotion_cycle *c
         float total = weights.i + weights.j + weights.k;
         if (total > 0.0f)
             scale_vector3d(&weights, 1.0f / total, &weights);
-        cycle->movement_weight = weights.j;
-        cycle->idle_weight = weights.k;
-        cycle->state = primary;
-        cycle->direction = secondary;
-        cycle->mode = 784;
-        cycle->weapon = 31;
-        cycle->idle_state = 834;
+        locomotion_cycle->primary_blend_weight = weights.j;
+        locomotion_cycle->secondary_blend_weight = weights.k;
+        locomotion_cycle->state_animation = primary;
+        locomotion_cycle->primary_blend = secondary;
+        locomotion_cycle->animation_flags = 784;
+        locomotion_cycle->playback_flags = 31;
+        locomotion_cycle->secondary_blend = 834;
         result = true;
     }
     return result;
 }
 
-// @address 0x3a9970 giant_scarab_update_animation_from_slider
-extern "C" void giant_scarab_update_animation_from_slider(
-    long object_index, s_giant_datum *motor, t_short_fixed<13> *weight, c_animation_manager *manager, bool suppress_events)
+// @address 0x3a9970 giant_update_buckle_animation_frame
+extern "C" void giant_update_buckle_animation_frame(
+    long giant_index, s_giant_datum *giant, t_short_fixed<13> *buckle_slider, c_animation_manager *animation_manager, bool snap_to_position)
 {
-    c_animation_channel *channel = &manager->m_state_channel;
-    t_short_fixed<13> weight_value = *weight;
-    float playback_ratio = motor->playback_rate_scale * weight_value.export_real();
-    if (suppress_events)
+    c_animation_channel *channel = &animation_manager->m_state_channel;
+    t_short_fixed<13> weight_value = *buckle_slider;
+    float playback_ratio = giant->buckling_depth * weight_value.export_real();
+    if (snap_to_position)
     {
         if (channel->valid())
         {
@@ -323,73 +323,73 @@ extern "C" void giant_scarab_update_animation_from_slider(
     }
     else if (channel->valid())
     {
-        channel->update_to_playback_ratio(playback_ratio, manager, object_animation_callback, object_index);
+        channel->update_to_playback_ratio(playback_ratio, animation_manager, object_animation_callback, giant_index);
     }
 }
 
 static __forceinline short giant_scarab_game_difficulty_level_get()
 {
-    return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty_level : 1;
+    return tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
 }
 
-static __forceinline s_giant_variant *giant_scarab_get_variant(long object_index)
+static __forceinline giant_buckle_parameters *giant_scarab_get_variant(long object_index)
 {
     s_giant_datum *giant = giant_scarab_motor_get(object_index);
     s_giant_definition *definition = TAG_GET('gint', s_giant_definition, giant->object.definition_index);
-    TAG_POINTER(s_giant_variant) *const &animations = &definition->variants;
-    return &(*animations)[giant->variant_index];
+    TAG_POINTER(giant_buckle_parameters) *const &animations = &definition->variants;
+    return &(*animations)[giant->buckling_type];
 }
 
 // @address 0x3a9a90 ?giant_update_buckling_state@@YA_NJPAUs_animation_control_data@@@Z
-bool giant_update_buckling_state(long object_index, s_animation_control_data *control_data)
+bool giant_update_buckling_state(long giant_index, s_animation_control_data *animation_control)
 {
     bool result = false;
-    s_giant_datum *giant = giant_scarab_motor_get(object_index);
-    if (giant->motor_flags.test(3) && giant->variant_index != 2)
+    s_giant_datum *giant = giant_scarab_motor_get(giant_index);
+    if (giant->motor_flags.test(3) && giant->buckling_type != 2)
     {
         giant->motor_flags.clear(1);
         giant->buckling_state = k_giant_buckle_state_none;
-        if (!giant_scarab_begin_buckle_animation(object_index, control_data))
-            giant_scarab_reset_animation(object_index, control_data);
-        object_start_interpolation(object_index, 0.5f);
+        if (!giant_handle_buckling_desire(giant_index, animation_control))
+            giant_exit_buckle(giant_index, animation_control);
+        object_start_interpolation(giant_index, 0.5f);
         result = true;
     }
 
-    s_giant_variant *variant = giant_scarab_get_variant(object_index);
+    giant_buckle_parameters *variant = giant_scarab_get_variant(giant_index);
     if (variant)
     {
         c_animation_manager *manager = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
         long state_name = manager->get_state_name();
-        bool settled = fabsf(variant->settle_scale) >= 0.0001f;
-        if (state_name == variant->animation)
+        bool settled = fabsf(variant->buckle_gravity_scale) >= 0.0001f;
+        if (state_name == variant->buckle_animation)
         {
             short difficulty = PIN(giant_scarab_game_difficulty_level_get(), 0, 3);
-            float buckle_duration = variant->buckle_duration;
-            float rise_duration = variant->rise_duration;
-            float buckled_duration = variant->buckled_durations[difficulty];
+            float buckle_duration = variant->buckle_lower_time;
+            float rise_duration = variant->buckle_raise_time;
+            float buckled_duration = variant->buckle_pause_time[difficulty];
             c_mixing_board_slider *slider = manager->get_mixing_board_slider(6);
             result = true;
-            control_data->state = _string_id_current;
+            animation_control->state_desired = _string_id_current;
             if (giant->buckling_state == k_giant_buckle_state_none)
             {
                 giant->buckling_state = k_giant_buckle_state_descending;
-                giant_setup_buckling_parameters(object_index);
-                slider->snap_to_target(_slider_target_position_one);
-                if (!(fabsf(giant->buckle_position) < k_real_epsilon))
-                    slider->snap_to_position(giant->buckle_position);
+                giant_setup_buckling_parameters(giant_index);
+                slider->snap_to_target(_slider_target_off);
+                if (!(fabsf(giant->buckling_slider_start) < k_real_epsilon))
+                    slider->snap_to_position(giant->buckling_slider_start);
                 if (!settled)
-                    slider->move_to_target(_slider_target_position_full, (e_slider_movement_pattern)variant->buckle_movement_pattern, buckle_duration);
-                long impulse = variant->impulse;
-                if (impulse != -1 && variant->position != 0.0f)
+                    slider->move_to_target(_slider_target_on, (e_slider_movement_pattern)variant->buckle_lower_curve_type, buckle_duration);
+                long impulse = variant->descending_overlay_animation;
+                if (impulse != -1 && variant->descending_overlay_scale != 0.0f)
                 {
                     c_animation_channel *channel = manager->get_mixing_board_animation_channel(3);
-                    if (!channel->valid() || !channel->playing() || channel->m_definition_index != impulse)
+                    if (!channel->valid() || !channel->playing() || channel->m_impulse_name != impulse)
                         manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_current, _string_id_current, impulse, 0x401f);
                     c_mixing_board_slider *impulse_slider = manager->get_mixing_board_slider(7);
-                    impulse_slider->snap_to_target(_slider_target_position_full);
-                    impulse_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_ease_in, buckle_duration);
-                    manager->get_mixing_board_slider(8)->snap_to_position(variant->position);
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_position, manager, true);
+                    impulse_slider->snap_to_target(_slider_target_on);
+                    impulse_slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_out, buckle_duration);
+                    manager->get_mixing_board_slider(8)->snap_to_position(variant->descending_overlay_scale);
+                    giant_update_buckle_animation_frame(giant_index, (s_giant_datum *)giant, &slider->m_value, manager, true);
                 }
             }
             else if (giant->buckling_state == k_giant_buckle_state_descending)
@@ -403,28 +403,28 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
                     {
                         float tick_length = tls_game_time_globals()->tick_length;
                         float slider_value = slider->get_value().export_real();
-                        float position = slider_value + giant->buckle_velocity * tick_length;
-                        giant->buckle_velocity += giant->buckle_acceleration * tick_length;
+                        float position = slider_value + giant->buckling_slider_velocity * tick_length;
+                        giant->buckling_slider_velocity += giant->buckle_acceleration * tick_length;
                         position = PIN(position, 0.0f, 1.0f);
                         slider->snap_to_position(position);
                     }
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_position, manager, false);
+                    giant_update_buckle_animation_frame(giant_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
                 }
                 else
                 {
                     giant->buckling_state = k_giant_buckle_state_buckled;
-                    giant->buckle_timer = buckled_duration;
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_position, manager, false);
-                    long impulse = variant->buckled_impulse;
-                    if (impulse != -1 && variant->buckled_position != 0.0f)
+                    giant->buckling_timeout = buckled_duration;
+                    giant_update_buckle_animation_frame(giant_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
+                    long impulse = variant->paused_overlay_animation;
+                    if (impulse != -1 && variant->paused_overlay_scale != 0.0f)
                     {
                         c_animation_channel *channel = manager->get_mixing_board_animation_channel(3);
-                        if (!channel->valid() || !channel->playing() || channel->m_definition_index != impulse)
+                        if (!channel->valid() || !channel->playing() || channel->m_impulse_name != impulse)
                             manager->setup_animation_channel_by_parallel_impulse(channel, _string_id_current, _string_id_current, impulse, 0x401f);
                         c_mixing_board_slider *impulse_slider = manager->get_mixing_board_slider(7);
-                        impulse_slider->snap_to_target(_slider_target_position_full);
-                        impulse_slider->move_to_target(_slider_target_position_one, _slider_movement_pattern_ease_in, buckled_duration);
-                        manager->get_mixing_board_slider(8)->snap_to_position(variant->buckled_position);
+                        impulse_slider->snap_to_target(_slider_target_on);
+                        impulse_slider->move_to_target(_slider_target_off, _movement_pattern_light_ease_out, buckled_duration);
+                        manager->get_mixing_board_slider(8)->snap_to_position(variant->paused_overlay_scale);
                     }
                     else
                     {
@@ -435,19 +435,19 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
             else if (giant->buckling_state == k_giant_buckle_state_buckled)
             {
                 if (slider->active())
-                    object_start_interpolation(object_index, 0.5f);
-                if (giant->variant_index == 2)
+                    object_start_interpolation(giant_index, 0.5f);
+                if (giant->buckling_type == 2)
                 {
                     giant->buckling_state = k_giant_buckle_state_finished;
                     manager->get_mixing_board_animation_channel(3)->reset();
                 }
                 else if (!((bool)(_rotl(giant->unit.unit_flags, 10) & 1)))
                 {
-                    giant->buckle_timer -= tls_game_time_globals()->tick_length;
-                    if (giant->buckle_timer < 0.0f)
+                    giant->buckling_timeout -= tls_game_time_globals()->tick_length;
+                    if (giant->buckling_timeout < 0.0f)
                     {
-                        giant->buckle_timer = 0.0f;
-                        slider->move_to_target(_slider_target_position_one, (e_slider_movement_pattern)variant->rise_movement_pattern, rise_duration);
+                        giant->buckling_timeout = 0.0f;
+                        slider->move_to_target(_slider_target_off, (e_slider_movement_pattern)variant->buckle_raise_curve_type, rise_duration);
                         giant->buckling_state = k_giant_buckle_state_ascending;
                         manager->get_mixing_board_animation_channel(3)->reset();
                     }
@@ -456,9 +456,9 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
             else if (giant->buckling_state == k_giant_buckle_state_ascending)
             {
                 if (slider->active())
-                    giant_scarab_update_animation_from_slider(object_index, (s_giant_datum *)giant, &slider->m_position, manager, false);
+                    giant_update_buckle_animation_frame(giant_index, (s_giant_datum *)giant, &slider->m_value, manager, false);
                 else
-                    giant_scarab_reset_animation(object_index, control_data);
+                    giant_exit_buckle(giant_index, animation_control);
             }
             else
             {
@@ -472,120 +472,120 @@ bool giant_update_buckling_state(long object_index, s_animation_control_data *co
 }
 
 // @address 0x3aa8a0 ?giant_scarab_update@@YA_NJPAUs_animation_control_data@@@Z
-bool giant_scarab_update(long object_index, s_animation_control_data *control_data)
+bool giant_scarab_update(long giant_index, s_animation_control_data *animation_control_data)
 {
     s_animation_control_data control;
     control.set_defaults();
-    s_giant_datum *giant = (s_giant_datum *)object_get_and_verify_type(object_index, NONE);
+    s_giant_datum *giant = (s_giant_datum *)object_get_and_verify_type(giant_index, NONE);
     s_giant_definition *definition = TAG_GET('gint', s_giant_definition, giant->object.definition_index);
-    giant_update_animation_desires(object_index, &control);
+    giant_update_animation_desires(giant_index, &control);
     c_animation_manager *unit = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
     c_mixing_board_slider *slider = unit->get_mixing_board_slider(5);
     float position = slider->get_value().export_real();
-    float playback_rate = position * (1.0f - definition->minimum_playback_rate) + definition->minimum_playback_rate;
-    bool channel_valid = unit->m_state_channel.m_enabled != 0 && unit->m_state_channel.m_graph_index != -1
+    float playback_rate = position * (1.0f - definition->minimum_playback_scale) + definition->minimum_playback_scale;
+    bool channel_valid = unit->m_state_channel.m_initialized != 0 && unit->m_state_channel.m_graph_index != -1
         && (unsigned short)unit->m_state_channel.m_animation_id.m_animation_index < 0x8000;
     if (channel_valid)
         unit->m_state_channel.m_playback_speed = MAX(playback_rate, 0.0001f);
-    bool result = giant_handle_motor_update(object_index, true);
-    if (control.mode != _string_id_current || control.state != _string_id_current)
+    bool result = giant_handle_motor_update(giant_index, true);
+    if (control.mode_desired != _string_id_current || control.state_desired != _string_id_current)
     {
         s_animation_state_change_settings settings;
         s_state_changes_requested requested;
-        requested.goals.clear();
-        requested.transition.clear();
-        requested.primary.clear();
-        motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-        result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved)) | result;
+        requested.goal_flags.clear();
+        requested.transition_flags.clear();
+        requested.state_flags.clear();
+        motor_animation_build_state_change_settings_from_control_data(giant_index, &control, &requested, &settings);
+        result = (0 != motor_task_execute_state_change_settings(giant_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
     }
     return result;
 }
 
 // @address 0x3aa408 ?giant_update_animation_desires@@YA_NJPAUs_animation_control_data@@@Z
-bool giant_update_animation_desires(long object_index, s_animation_control_data *control_data)
+bool giant_update_animation_desires(long giant_index, s_animation_control_data *animation_control)
 {
     long locomotion_flags = 784;
     long locomotion_count = 31;
-    control_data->set_defaults();
-    control_data->state = _string_id_current;
-    control_data->flags = locomotion_flags;
-    control_data->playback_flags = locomotion_count;
-    s_giant_datum *giant = giant_scarab_motor_get(object_index);
+    animation_control->set_defaults();
+    animation_control->state_desired = _string_id_current;
+    animation_control->animation_flags = locomotion_flags;
+    animation_control->playback_flags = locomotion_count;
+    s_giant_datum *giant = giant_scarab_motor_get(giant_index);
     s_giant_definition *definition = giant_locomotion_tag_definition(giant->object.definition_index);
     c_animation_manager *manager = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
     c_mixing_board_slider *slider = manager->get_mixing_board_slider(5);
     bool result;
-    if (manager->m_current_goal.state != _string_id_idle
+    if (manager->m_goal_settings.state != _string_id_idle
         && ((!giant_locomotion_use_channel(manager) && !((const c_animation_manager *)manager)->state_channel_finished())
             || (unsigned short)giant->buckling_state != 0))
     {
-        bool moving = giant_update_movement_speed(object_index);
-        result = (bool)(moving | giant_update_buckling_state(object_index, control_data));
+        bool moving = giant_update_movement_speed(giant_index);
+        result = (bool)(moving | giant_update_buckling_state(giant_index, animation_control));
     }
     else
     {
-        control_data->set_defaults();
-        control_data->state = _string_id_idle;
-        control_data->flags = locomotion_flags;
-        control_data->playback_flags = locomotion_count;
+        animation_control->set_defaults();
+        animation_control->state_desired = _string_id_idle;
+        animation_control->animation_flags = locomotion_flags;
+        animation_control->playback_flags = locomotion_count;
         {
             bool filled = false;
-            if (!(giant->active_interpolation_time > 0.0f) && !giant_scarab_begin_buckle_animation(object_index, control_data)
+            if (!(giant->custom_animation_recovery_time > 0.0f) && !giant_handle_buckling_desire(giant_index, animation_control)
                 && (unsigned short)giant->buckling_state == 0)
             {
                 s_giant_locomotion_cycle cycle;
-                if (giant_build_locomotion_cycle(object_index, &cycle))
+                if (giant_build_locomotion_cycle(giant_index, &cycle))
                 {
-                    control_data->blend_ratios[0] = cycle.movement_weight;
-                    control_data->blend_ratios[1] = cycle.idle_weight;
-                    control_data->flags = cycle.mode;
-                    control_data->playback_flags = cycle.weapon;
-                    control_data->state = cycle.state;
-                    control_data->secondary_states[0] = cycle.direction;
-                    control_data->secondary_states[1] = cycle.idle_state;
+                    animation_control->blend_weight[0] = cycle.primary_blend_weight;
+                    animation_control->blend_weight[1] = cycle.secondary_blend_weight;
+                    animation_control->animation_flags = cycle.animation_flags;
+                    animation_control->playback_flags = cycle.playback_flags;
+                    animation_control->state_desired = cycle.state_animation;
+                    animation_control->blend_state[0] = cycle.primary_blend;
+                    animation_control->blend_state[1] = cycle.secondary_blend;
                     filled = true;
                 }
             }
             if (filled)
             {
-                float time = MAX(definition->accelerate, 0.0001f);
-                slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_none, time);
+                float time = MAX(definition->acceleration_time, 0.0001f);
+                slider->move_to_target(_slider_target_on, _movement_pattern_linear, time);
             }
             else
             {
-                slider->snap_to_target(_slider_target_position_full);
+                slider->snap_to_target(_slider_target_on);
             }
         }
         result = true;
     }
-    s_giant_datum *giant2 = giant_scarab_motor_get(object_index);
+    s_giant_datum *giant2 = giant_scarab_motor_get(giant_index);
     if (((giant2->giant_flags & 1) != 0) && (((_rotl(giant->giant_flags, 30) & 1) == 0)))
     {
         c_animation_channel *channel = ((const c_animation_manager *)manager)->get_mixing_board_animation_channel(3);
-        bool channel_ready = channel->m_enabled != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+        bool channel_ready = channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
         if (!channel_ready || !channel->playing())
         {
             s_giant_definition *scarab_definition = TAG_GET('gint', s_giant_definition, giant2->object.definition_index);
-            TAG_POINTER(s_giant_variant) *const &animations = &scarab_definition->variants;
-            s_giant_variant *entry = &(*animations)[giant2->variant_index];
+            TAG_POINTER(giant_buckle_parameters) *const &animations = &scarab_definition->variants;
+            giant_buckle_parameters *entry = &(*animations)[giant2->buckling_type];
             if (entry != 0)
             {
-                long impulse = entry->impulse;
-                if (impulse != -1 && !(entry->position <= 0.0f) &&
+                long impulse = entry->descending_overlay_animation;
+                if (impulse != -1 && !(entry->descending_overlay_scale <= 0.0f) &&
                     ((const c_animation_manager *)manager)->setup_animation_channel_by_parallel_impulse(
                         channel, _string_id_current, _string_id_current, impulse, 0x401f))
                 {
                     float authored = 0.0f;
-                    bool channel_valid = manager->m_state_channel.m_enabled && manager->m_state_channel.m_graph_index != -1
+                    bool channel_valid = manager->m_state_channel.m_initialized && manager->m_state_channel.m_graph_index != -1
                         && (unsigned short)manager->m_state_channel.m_animation_id.m_animation_index < 0x8000;
                     if (channel_valid)
                         authored = ((const c_channel_base *)manager)->get_authored_duration();
                     float state_time = ((const c_animation_manager *)manager)->get_authored_state_time();
                     float remaining = authored - state_time;
                     c_mixing_board_slider *duration_slider = manager->get_mixing_board_slider(7);
-                    duration_slider->snap_to_target(_slider_target_position_one);
-                    duration_slider->move_to_target(_slider_target_position_full, _slider_movement_pattern_ease_in, remaining);
-                    manager->get_mixing_board_slider(8)->snap_to_position(entry->position);
+                    duration_slider->snap_to_target(_slider_target_off);
+                    duration_slider->move_to_target(_slider_target_on, _movement_pattern_light_ease_out, remaining);
+                    manager->get_mixing_board_slider(8)->snap_to_position(entry->descending_overlay_scale);
                 }
             }
         }

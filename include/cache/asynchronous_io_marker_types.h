@@ -17,9 +17,9 @@ public:
     long internal[2];
 #endif
     unsigned long offset;
-    unsigned long offset_high;
-    void *event;
-    unsigned int requested_size;
+    unsigned long overlapped_offset_high;
+    void *overlapped_event;
+    unsigned int unaligned_requested_size;
     volatile long io_status;
 };
 

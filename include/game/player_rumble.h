@@ -3,10 +3,10 @@
 
 // Functions defined in tu/blamlibxbox/player_rumble.cpp.
 
-void rumble_player_impulse(long player_index, long rumble_index, long rumble_type, float intensity);
+void rumble_player_impulse(long user_index, long damage_response_index, long class_index, float scale);
 void rumble_clear_all_now(void);
 void rumble_update(float elapsed_seconds);
-extern "C" void __tls_set_g_rumble_globals_allocator(void *value);
+void __tls_set_g_rumble_globals_allocator(void *new_address);
 extern "C" void rumble_register_procs(void);
 
 class c_rumble_globals_allocator;

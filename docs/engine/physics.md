@@ -17,7 +17,7 @@ A **body** is a thing that physics can move. A **contact** is a spot where two b
 
 | Step | What happens | Where |
 | --- | --- | --- |
-| 1 | The game adds gravity and limits the speed of each body | [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3537) |
+| 1 | The game adds gravity and limits the speed of each body | [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3532) |
 | 2 | Groups that have fallen apart are split | [`split_islands`](../../tu/hkdynamics/hkWorldOperationUtil.cpp#L936) |
 | 3 | Joints and contacts of each group are solved, and the bodies move | [`solve_constraints`](../../tu/hkdynamics/hkConstraintSolverSetup.cpp#L480) |
 | 4 | Boxes around the bodies are compared to find new neighbours | [`update_aabbs`](../../tu/hkinternal/hk3AxisSweep.cpp#L937) |
@@ -36,7 +36,7 @@ A **body** is a thing that physics can move. A **contact** is a spot where two b
 | Highest speed of a body | 100 units a second | Anything faster is slowed to this |
 | Highest spin | 50 radians a second, about 8 turns | The same |
 
-These are set in [`havok_initialize_havok_world`](../../tu/blamlibxbox/havok.cpp#L2165) and [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3537).
+These are set in [`havok_initialize_havok_world`](../../tu/blamlibxbox/havok.cpp#L2165) and [`c_havok_component::pre_simulation_update`](../../tu/blamlibxbox/havok_component.cpp#L3532).
 
 ## From "near" to "touching"
 
@@ -105,9 +105,9 @@ The library was made for many games. No use in Halo's own code was found for the
 | `psi`, `toi` | The end of a full step, and the moment of a hit inside a step |
 | `process_flying_colors` | The library's licence check |
 
-## Open questions
+## Oddities of the original game
 
-These look odd but were not tested. None is a confirmed bug.
+These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
 - In [`phys_simple_constraint_collide`](../../tu/hkconstraintsolver/hkSimpleConstraintUtil.cpp#L136), the second sideways push uses only the speed in the second direction, twice. The first push uses both speeds, so one of the two was probably meant to be the first.
 - In [`phys_rigid_motion_apply_accums`](../../tu/hkdynamics/hkRigidMotionUtil.cpp#L431), the calmer kind of box stores its new spin as seen from the body. The ordinary box turns it to world directions first. Whether any model asks for the calmer kind depends on the map data.

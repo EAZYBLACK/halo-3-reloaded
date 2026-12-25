@@ -118,7 +118,7 @@ enum e_motor_program {
     _motor_program_phase = 12,
     _motor_program_creature_ground = 13,
     _motor_program_creature_flying = 14,
-    _motor_program_effect_scenery = 15
+    _motor_program_giant_scarab = 15
 };
 
 enum e_motor_task {
@@ -144,9 +144,12 @@ enum e_motor_task {
     _motor_task_bunker_close = 18,
     _motor_task_melee = 19,
     _motor_task_resurrect = 20,
+    _motor_task_get_infected = 21,
+    _motor_task_infect = 22,
     _motor_task_open = 23,
     _motor_task_close = 24,
-    _motor_task_enter = 26,
+    _motor_task_flip = 25,
+    _motor_task_unit_enter = 26,
     _motor_task_weapon_animation = 27,
     _motor_task_weapon_stow = 28,
     _motor_task_weapon_draw = 29,
@@ -159,32 +162,27 @@ enum e_motor_task {
     _motor_task_posture = 36,
     _motor_task_transient_posture = 37,
     _motor_task_hoist = 38,
-    _motor_task_custom_animation = 39,
+    _motor_task_play_animation = 39,
     _motor_task_stop_animation = 40,
     _motor_task_leap_anticipation = 41,
+    _motor_task_leap = 42,
     _motor_task_leap_recovery = 43,
     _motor_task_surge = 44,
     _motor_task_phase = 45
 };
 
 enum e_motor_result {
-    _motor_result_none = 0,
-    _motor_result_failed = 0,
-    _motor_result_failure = 0,
-    _motor_result_pending = 1,
-    _motor_result_success = 2
+    _motor_failed = 0,
+    _motor_immediate = 1,
+    _motor_persistent = 2
 };
 
 enum e_motor_resource {
     _motor_resource_none = -1,
-    _motor_resource_0 = 0,
-    _motor_resource_base = 0,
-    _motor_resource_1 = 1,
+    _motor_resource_state = 0,
     _motor_resource_overlay = 1,
-    _motor_resource_2 = 2,
-    _units_primary_weapon_resource = 2,
-    _motor_resource_3 = 3,
-    _units_secondary_weapon_resource = 3
+    _motor_resource_primary_impulse = 2,
+    _motor_resource_secondary_impulse = 3
 };
 
 typedef char motor_enums_size_action[(sizeof(e_action) == 4) ? 1 : -1];
@@ -192,5 +190,14 @@ typedef char motor_enums_size_program[(sizeof(e_motor_program) == 4) ? 1 : -1];
 typedef char motor_enums_size_task[(sizeof(e_motor_task) == 4) ? 1 : -1];
 typedef char motor_enums_size_result[(sizeof(e_motor_result) == 4) ? 1 : -1];
 typedef char motor_enums_size_resource[(sizeof(e_motor_resource) == 4) ? 1 : -1];
+
+// How high to climb when hoisting.
+enum e_action_hoist {
+    _action_hoist_default = 0,
+    _action_hoist_crouch = 1,
+    _action_hoist_stand = 2,
+
+    k_action_hoist_count
+};
 
 #endif // UNITS_MOTOR_ENUMS_H

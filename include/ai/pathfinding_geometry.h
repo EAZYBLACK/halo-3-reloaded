@@ -17,7 +17,6 @@ struct sector_link
     {
         struct { unsigned short forward_link, reverse_link; };
         unsigned short links[2];
-        unsigned short next_links[2];
     };
     union
     {

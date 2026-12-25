@@ -42,14 +42,14 @@
 // @address 0x3a2020 ?biped_climb_default_event@@YA_NJPAVc_motor_task@@W4e_motor_event@@@Z
 // @address 0x3a24f0 ?biped_climb_get_state_animation_from_physics@@YAXJW4e_animation_state@s_character_physics_update_output_datum@@_NPAJPA_N@Z
 
-// The climb program's state in the biped's motor program block (unit.motor_program). biped_climb_update hands
+// The climb program's state in the biped's motor program block (unit.motor_state). biped_climb_update hands
 // facing_direction, movement_vector and snap_facing to biped_update_desired_facing.
 struct biped_climb_motor_state : c_motor_program_state
 {
     short climb_flags;
     short facing_direction;
-    signed char animation_type;                 // 0 standing or turning, 1 moving, 2 anything else
-    signed char ticks;
+    signed char state;                 // 0 standing or turning, 1 moving, 2 anything else
+    signed char airborne_ticks;
     real_vector3d movement_vector;
     bool snap_facing;
 };
@@ -64,60 +64,60 @@ static __forceinline biped_climb_motor_state *biped_climb_motor_state_get(biped_
 }
 
 // @address 0x3a2020 ?biped_climb_default_event@@YA_NJPAVc_motor_task@@W4e_motor_event@@@Z
-bool biped_climb_default_event(long object_index, c_motor_task *motor_task, e_motor_event motor_event)
+bool biped_climb_default_event(long biped_index, c_motor_task *motor_task, e_motor_event event_type)
 {
     bool result = false;
-    biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, NONE);
+    biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, NONE);
     biped_climb_motor_state *motor_state = biped_climb_motor_state_get(biped);
-    if (motor_event == 1 && motor_state->snap_facing != 0) result = true;
+    if (event_type == _motor_event_started_animation && motor_state->snap_facing != 0) result = true;
     return result;
 }
 
 // @address 0x3a24f0 ?biped_climb_get_state_animation_from_physics@@YAXJW4e_animation_state@s_character_physics_update_output_datum@@_NPAJPA_N@Z
-void biped_climb_get_state_animation_from_physics(long object_index,
-    s_character_physics_update_output_datum::e_animation_state animation_state, bool moving, long *definition_index, bool *moved)
+void biped_climb_get_state_animation_from_physics(long biped_index,
+    s_character_physics_update_output_datum::e_animation_state animation_state, bool physics_state_urgent, long *state_desired, bool *state_is_urgent)
 {
-    if (*definition_index == _string_id_idle)
+    if (*state_desired == _string_id_idle)
     {
         switch (animation_state)
         {
-        case 1: *definition_index = _string_id_idle; break;
-        case 2: *definition_index = _string_id_move_right; break;
-        case 3: *definition_index = _string_id_move_left; break;
-        case 4: *definition_index = _string_id_move_front; break;
-        case 5: *definition_index = _string_id_move_back; break;
-        case 6: *definition_index = _string_id_stunned_right; break;
-        case 7: *definition_index = _string_id_stunned_left; break;
-        case 8: *definition_index = _string_id_stunned_front; break;
-        case 9: *definition_index = _string_id_stunned_back; break;
-        case s_character_physics_update_output_datum::_animation_state_climb_up: *definition_index = _string_id_climb_up; break;
-        case s_character_physics_update_output_datum::_animation_state_climb_down: *definition_index = _string_id_climb_down; break;
+        case 1: *state_desired = _string_id_idle; break;
+        case 2: *state_desired = _string_id_move_right; break;
+        case 3: *state_desired = _string_id_move_left; break;
+        case 4: *state_desired = _string_id_move_front; break;
+        case 5: *state_desired = _string_id_move_back; break;
+        case 6: *state_desired = _string_id_stunned_right; break;
+        case 7: *state_desired = _string_id_stunned_left; break;
+        case 8: *state_desired = _string_id_stunned_front; break;
+        case 9: *state_desired = _string_id_stunned_back; break;
+        case s_character_physics_update_output_datum::_animation_state_climb_up: *state_desired = _string_id_climb_up; break;
+        case s_character_physics_update_output_datum::_animation_state_climb_down: *state_desired = _string_id_climb_down; break;
         }
-        if (animation_state != s_character_physics_update_output_datum::_animation_state_none) *moved = moving;
-        if (*definition_index == _string_id_idle && !*moved)
+        if (animation_state != s_character_physics_update_output_datum::_animation_state_none) *state_is_urgent = physics_state_urgent;
+        if (*state_desired == _string_id_idle && !*state_is_urgent)
         {
-            c_animation_channel *channel = motor_animation_resource_get_channel(object_index, _motor_resource_0);
-            if (!channel->reached_last_frame() && channel->m_definition_index >= _string_id_turn_left
-                && channel->m_definition_index <= _string_id_turn_right) *definition_index = channel->m_definition_index;
+            c_animation_channel *channel = motor_animation_resource_get_channel(biped_index, _motor_resource_state);
+            if (!channel->reached_last_frame() && channel->m_impulse_name >= _string_id_turn_left
+                && channel->m_impulse_name <= _string_id_turn_right) *state_desired = channel->m_impulse_name;
         }
     }
 }
 
 // @address 0x3a2068 ?biped_climb_activate@@YA_NJ@Z
-bool biped_climb_activate(long unit_index)
+bool biped_climb_activate(long biped_index)
 {
-    biped_datum *biped = (biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped);
-    biped_climb_motor_state *climb_state = (biped_climb_motor_state *)object_header_block_get(object_get(unit_index), &biped->unit.motor_program);
+    biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
+    biped_climb_motor_state *climb_state = (biped_climb_motor_state *)object_header_block_get(object_get(biped_index), &biped->unit.motor_state);
 
     climb_state->climb_flags = 0;
+    climb_state->generic_flags = 0;
     climb_state->state = 0;
-    climb_state->animation_type = 0;
-    climb_state->ticks = 0;
+    climb_state->airborne_ticks = 0;
     climb_state->facing_direction = 0;
     climb_state->movement_vector = *global_zero_vector3d;
 
     if (biped->biped.physics.get_mode() != c_character_physics_component::_mode_ground)
-        ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped))
+        ((biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped))
             ->biped.physics.set_mode(c_character_physics_component::_mode_ground);
     return true;
 }
@@ -151,11 +151,11 @@ static __forceinline float biped_climb_ground_plane_k(biped_datum *biped)
 }
 
 // @address 0x3a2118 ?biped_climb_update_turning@@YA_NJPAUs_animation_control_data@@@Z
-bool biped_climb_update_turning(long object_index, s_animation_control_data *animation_control_data)
+bool biped_climb_update_turning(long biped_index, s_animation_control_data *animation_control_data)
 {
     int _salloc_pad0 = 0; int _salloc_pad1 = 0; int _salloc_pad2 = 0;
     bool result = false;
-    biped_datum *unit = biped_climb_biped_get(object_index);
+    biped_datum *unit = biped_climb_biped_get(biped_index);
     biped_climb_motor_state *motor_state = biped_climb_motor_state_get(unit);
     c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
     biped_definition *definition = TAG_GET('bipd', biped_definition, unit->object.definition_index);
@@ -182,7 +182,7 @@ bool biped_climb_update_turning(long object_index, s_animation_control_data *ani
                 else if (animation->get_state_name() == _string_id_turn_left)
                     clockwise = false;
             }
-            if ((motor_state->animation_type) == 1 || (definition->flags & 1) != 0)
+            if ((motor_state->state) == 1 || (definition->flags & 1) != 0)
             {
                 real_vector3d rotated = unit->object.forward;
                 float angle = biped_climb_game_tick_length() * definition->moving_turning_speed;
@@ -205,13 +205,13 @@ bool biped_climb_update_turning(long object_index, s_animation_control_data *ani
                 }
                 unit->object.forward = rotated;
             }
-            else if ((motor_state->animation_type) == 0 && ((unsigned char)((unit->unit.unit_flags >> 11) & 1)) == 0)
+            else if ((motor_state->state) == 0 && ((unsigned char)((unit->unit.unit_flags >> 11) & 1)) == 0)
             {
                 float limit = 0.99f;
                 if ((unit->unit.control_flags & 8) == 0)
-                    limit = definition->turning_velocity_maximum + 0.0001f;
+                    limit = definition->runtime_cosine_stationary_turning_threshold + 0.0001f;
                 if (facing_dot <= limit && ((unsigned char)((((const unit_definition *)definition)->flags >> 20) & 1)) == 0)
-                    animation_control_data->state = clockwise ? _string_id_turn_right : _string_id_turn_left;
+                    animation_control_data->state_desired = clockwise ? _string_id_turn_right : _string_id_turn_left;
             }
         }
     }
@@ -221,16 +221,16 @@ bool biped_climb_update_turning(long object_index, s_animation_control_data *ani
 
 static __forceinline long biped_climb_game_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)tls_game_time_globals()->ticks_per_second * seconds + 0.5f);
+    return (long)((float)tls_game_time_globals()->tick_rate * seconds + 0.5f);
 }
 
 // @address 0x3a28b8 ?biped_climb_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z
-e_motor_program biped_climb_move(long object_index, c_motor_request *motor_request)
+e_motor_program biped_climb_move(long biped_index, c_motor_request *new_program_motor_request)
 {
-    biped_datum *unit = biped_climb_biped_get(object_index);
+    biped_datum *unit = biped_climb_biped_get(biped_index);
     e_motor_program result = _motor_program_none;
     s_character_physics_move_output_datum output;
-    motor_system_biped_move(object_index, false, false, false, true, &output);
+    motor_system_biped_move(biped_index, false, false, false, true, &output);
     if (unit->biped.physics.m_mode == 1)
     {
         if (biped_climb_ground_plane_k(unit) > 0.71f)
@@ -240,7 +240,7 @@ e_motor_program biped_climb_move(long object_index, c_motor_request *motor_reque
         else
         {
             biped_climb_motor_state *motor_state = biped_climb_motor_state_get(unit);
-            if (motor_state->ticks > biped_climb_game_seconds_to_ticks_round(0.25f))
+            if (motor_state->airborne_ticks > biped_climb_game_seconds_to_ticks_round(0.25f))
                 result = _motor_program_airborne;
         }
     }
@@ -248,7 +248,7 @@ e_motor_program biped_climb_move(long object_index, c_motor_request *motor_reque
 }
 
 // @address 0x3a2618 ?biped_climb_update@@YA_NJ@Z
-bool biped_climb_update(long object_index)
+bool biped_climb_update(long object_index, s_animation_control_data *)
 {
     s_animation_control_data control;
     control.set_defaults();
@@ -282,14 +282,14 @@ bool biped_climb_update(long object_index)
                 animation_type = 1;
                 break;
             }
-            state->animation_type = animation_type;
+            state->state = animation_type;
             if (unit->biped.physics.m_flags & FLAG(1))
             {
-                if (state->ticks < 127)
-                    state->ticks++;
+                if (state->airborne_ticks < 127)
+                    state->airborne_ticks++;
             }
             else
-                state->ticks = 0;
+                state->airborne_ticks = 0;
             s_character_physics_update_input_datum input;
             s_character_physics_update_output_datum output;
             biped_update_desired_facing(object_index, true, &state->facing_direction, &state->movement_vector, &state->snap_facing);
@@ -297,10 +297,10 @@ bool biped_climb_update(long object_index)
             if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, false, 0.0f, false, true))
             {
                 biped_climb_get_state_animation_from_physics(
-                    object_index, output.animation_state, output.animation_state_valid, &control.state, &control.moved);
+                    object_index, output.animation_state, output.animation_state_urgent, &control.state_desired, &control.state_is_urgent);
                 unit = (biped_datum *)((s_object_header *)tls_object_header_data()->data)[absolute_index].datum;
-                control.mode = (_rotl(unit->unit.unit_flags, 10) & 1) ? _string_id_crouch : _string_id_climb;
-                motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouch);
+                control.mode_desired = (_rotl(unit->unit.unit_flags, 10) & 1) ? _string_id_crouch : _string_id_climb;
+                motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouching);
                 result = true;
             }
         }
@@ -309,7 +309,7 @@ bool biped_climb_update(long object_index)
     s_animation_state_change_settings settings;
     s_state_changes_requested requested;
     motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-    c_motor_task *task = motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.moved);
+    c_motor_task *task = motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent);
     const bool completed = ((long)(ptrdiff_t)task - no_task != 0) | result;
     motor_animation_update_analog_blending(object_index);
     return completed;
@@ -327,32 +327,32 @@ static __forceinline real_vector3d *biped_climb_finish_cross_product3d(const rea
     return result;
 }
 
-// @address 0x3a2998 biped_climb_submit
-extern "C" e_motor_result biped_climb_submit(long object_index, const c_motor_request *request)
+// @address 0x3a2998 climbing_ping_task_submit
+extern "C" e_motor_result climbing_ping_task_submit(long biped_index, const c_motor_request *request)
 {
     real_vector3d original_forward;
     real_point3d position;
     real_vector3d up;
     real_matrix4x3 original_matrix;
     bool saved_orientation = false;
-    biped_datum *unit = biped_climb_biped_get(object_index);
-    if (request->m_ping.type >= 3)
+    biped_datum *unit = biped_climb_biped_get(biped_index);
+    if (request->m_ping.ping_type >= 3)
     {
-        unit->biped.m_flags.set(_biped_dead_relax_without_contact, true);
-        unit->biped.m_flags.set(_biped_dead_reset_airborne_state, true);
-        object_datum *object = &biped_climb_biped_get(object_index)->object;
+        unit->biped.m_flags.set(_biped_request_immediate_ragdoll_bit, true);
+        unit->biped.m_flags.set(_biped_request_immediate_dead_airborne_bit, true);
+        object_datum *object = &biped_climb_biped_get(biped_index)->object;
         const real_matrix4x3 *const root_matrix = (const real_matrix4x3 *)((char *)object + object->node_matrices.offset);
         original_matrix = *root_matrix;
-        object_get_orientation(object_index, &original_forward, &up);
+        object_get_orientation(biped_index, &original_forward, &up);
         saved_orientation = true;
     }
-    e_motor_result result = g_ping_task.submit(object_index, request);
-    if (result == _motor_result_success && request->m_ping.type >= 3 && saved_orientation)
+    e_motor_result result = g_ping_task.submit(biped_index, request);
+    if (result == _motor_persistent && request->m_ping.ping_type >= 3 && saved_orientation)
     {
-        object_datum *object = &biped_climb_biped_get(object_index)->object;
+        object_datum *object = &biped_climb_biped_get(biped_index)->object;
         const biped_definition *definition = TAG_GET('bipd', const biped_definition, object->definition_index);
-        float height = definition->physics.radius;
-        object_get_origin(object_index, &position);
+        float height = definition->physics.collision_radius;
+        object_get_origin(biped_index, &position);
         point_from_line3d(&position, &up, height, &position);
         point_from_line3d(&position, global_down3d, height, &position);
         up = *global_up3d;
@@ -363,7 +363,7 @@ extern "C" e_motor_result biped_climb_submit(long object_index, const c_motor_re
         biped_climb_finish_cross_product3d(&forward, &up, &forward);
         if (!(normalize3d(&forward) <= 0.0f))
         {
-            object_set_position_direct(object_index, &position, &forward, &up, 0, false);
+            object_set_position_direct(biped_index, &position, &forward, &up, 0, false);
             real_matrix4x3 matrix;
             matrix4x3_rotation_from_vectors(&matrix, &forward, &up);
             matrix.position = position;
@@ -375,7 +375,7 @@ extern "C" e_motor_result biped_climb_submit(long object_index, const c_motor_re
             matrix3x3_rotation_to_quaternion(&matrix.rotation, &rotation);
             orientation->translation = matrix.position;
             orientation->rotation = rotation;
-            object_compute_node_matrices(object_index);
+            object_compute_node_matrices(biped_index);
         }
     }
     return result;

@@ -7,12 +7,12 @@ class c_game_results;
 class c_bitstream;
 
 extern "C" bool player_is_on_local_machine(unsigned short player_index);
-extern "C" void game_results_grant_top_player_achievement(c_game_results *game_results);
-extern "C" void network_game_definition_player_decode(c_bitstream *packet, void *player);
+extern "C" void game_results_award_achievements_from_finalized_results(c_game_results *game_results);
+extern "C" void game_results_decode_player_data(c_bitstream *bitstream, void *player_data);
 
 extern "C" {
 extern bool g_game_results_player_left;
-extern const long k_game_results_maximum_statistic;
+extern const long k_maximum_team_score;
 }
 
 #endif // GAME_GAME_RESULTS_EXTERNS_H

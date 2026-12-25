@@ -6,7 +6,7 @@ class c_game_tag_parser;
 struct s_parser_entry
 {
     c_game_tag_parser *parser;
-    long id;
+    long screen_index;
 };
 
 #endif // INTERFACE_PARSER_ENTRY_TYPES_H

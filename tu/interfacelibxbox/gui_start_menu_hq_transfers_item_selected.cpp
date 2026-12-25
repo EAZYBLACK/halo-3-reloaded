@@ -33,18 +33,18 @@ long c_gui_transfers_selected_item_datasource::get_current_item_count_internal()
     return item_count;
 }
 
-bool c_gui_transfers_selected_item_datasource::initialize(long parameter)
+bool c_gui_transfers_selected_item_datasource::initialize(long name)
 {
-    m_name = parameter;
+    m_name = name;
     item_count = 0;
-    item_ids[0] = _transfer_menu_cancel;
+    m_items[0] = _transfer_menu_cancel;
     long count = item_count;
-    unsigned char has_secondary_item = this->has_secondary_item;
+    unsigned char has_secondary_item = this->item_is_first_in_queue;
     count++;
     item_count = count;
     if (has_secondary_item != 0)
         return true;
-    item_ids[count] = _transfer_menu_prioritize;
+    m_items[count] = _transfer_menu_prioritize;
     item_count++;
     return true;
 }
@@ -61,7 +61,7 @@ bool c_gui_transfers_selected_item_datasource::get_string_id_value(long element_
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < item_count && value_name == _transfer_menu_name) {
-        *out_value = item_ids[element_handle];
+        *out_value = m_items[element_handle];
         result = true;
     }
     return result;
@@ -74,7 +74,7 @@ void c_gui_start_menu_hq_transfers_item_selected::initialize_datasource()
     c_gui_transfers_selected_item_datasource *task = (c_gui_transfers_selected_item_datasource *)
         ::user_interface_malloc_tracked(sizeof(c_gui_transfers_selected_item_datasource), 0, 0);
     if (task) {
-        new (task) c_gui_transfers_selected_item_datasource(filename, &status, enabled);
+        new (task) c_gui_transfers_selected_item_datasource(filename, &m_item_status, m_item_is_first_in_queue);
         if (task->initialize(_transfer_menu_actions)) {
             m_datasource[m_datasource_count] = task;
             m_datasource_count++;
@@ -92,20 +92,20 @@ void c_gui_start_menu_hq_transfers_item_selected::update(unsigned long current_m
   gui_screen_widget_update(this, current_milliseconds);
   c_gui_text_widget *child_text_widget = static_cast<c_gui_text_widget *>(get_child_widget(_gui_text_widget, 0x29d));
   if (child_text_widget != 0)
-      child_text_widget->set_text(status.description.metadata.name);
+      child_text_widget->set_text(m_item_status.description.metadata.display_name);
 
 }
 
 bool c_gui_start_menu_hq_transfers_item_selected::handle_list_item_chosen(
-    const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled=false;
-    if(list==_transfer_menu_actions) {
+    if(list_name==_transfer_menu_actions) {
         long chosen;
-        if(data->get_string_id_value(item->get_element_handle(),_transfer_menu_name,&chosen)) {
+        if(datasource->get_string_id_value(list_item_widget->get_element_handle(),_transfer_menu_name,&chosen)) {
             switch(chosen) {
             case _transfer_menu_cancel:
-                online_file_manager_delete_transfer(&g_online_file_manager, filename);
+                online_file_manager_cancel_transfer(&g_online_file_manager, filename);
                 transition_out_with_transition_type(0, _screen_transition_normal);
                 break;
             case _transfer_menu_prioritize:

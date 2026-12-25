@@ -21,7 +21,7 @@
 // @address 0xf2a78 ?object_wake@@YAXJ@Z
 // @address 0xab0e0 ?normalize3d@@YAMPATreal_vector3d@@@Z
 // @address 0x36aab8 unit_handle_message_from_weapon
-// @address 0x5266c8 action_submit_initial_animation
+// @address 0x5266c8 ai_scripting_biped_morph
 #include <string.h>
 #include "motor/action_system.h"
 #include "objects/objects.h"
@@ -135,14 +135,14 @@ static __forceinline c_motor_task *object_get_entry(unit_datum *object, short in
     return (c_motor_task *)((char *)object + object->unit.motor_tasks.offset) + index;
 }
 
-bool action_executing(long object_index, e_action action)
+bool action_executing(long mover_index, e_action action_type)
 {
-    unit_datum *object = (unit_datum *)object_get(object_index);
+    unit_datum *object = (unit_datum *)object_get(mover_index);
     bool result = false;
     for (short action_index = 0; action_index < 4; action_index++)
     {
         c_motor_task *entry = object_get_entry(object, action_index);
-        if (entry && entry->valid() && entry->action == action)
+        if (entry && entry->valid() && entry->action == action_type)
         {
             result = true;
             break;
@@ -157,18 +157,18 @@ static __forceinline c_motor_task *unit_get_motor_task(long object_index, e_moto
     return (c_motor_task *)((char *)object + object->unit.motor_tasks.offset + resource * sizeof(c_motor_task));
 }
 
-bool action_update(long object_index)
+bool action_update(long mover_index)
 {
     bool result = false;
     for (short resource = 0; resource < 4; resource++)
     {
-        c_motor_task *task = unit_get_motor_task(object_index, (e_motor_resource)resource);
+        c_motor_task *task = unit_get_motor_task(mover_index, (e_motor_resource)resource);
         if (task && task->valid() && task->action != _action_none)
         {
             const s_action_definition *definition = action_get_definition(task->action);
             if (definition->update)
             {
-                if (definition->update(object_index, task->action))
+                if (definition->update(mover_index, task->action))
                     result = true;
                 else
                     task->action = _action_none;
@@ -178,18 +178,18 @@ bool action_update(long object_index)
     return result;
 }
 
-bool action_submit(long index, const action_request *request)
+bool action_submit(long mover_index, const action_request *request)
 {
     bool result = true;
     const s_action_definition *handler = action_get_definition((e_action)request->type);
     if (handler && handler->submit) {
-        object_wake(index);
-        result = handler->submit(index, request);
+        object_wake(mover_index);
+        result = handler->submit(mover_index, request);
 #if !defined(_XBOX) || defined(__clang__)
         if (result)
-            simulation_campaign_state_send_action(index, request);
+            simulation_campaign_state_send_action(mover_index, request);
 #endif
-        s_object_header *entry = object_header_get(index);
+        s_object_header *entry = object_header_get(mover_index);
         if (((1 << entry->object_type) & _object_mask_unit) != 0) {
             int owner = ((unit_datum *)entry->object)->unit.player_index;
             if (owner != -1) {
@@ -208,7 +208,7 @@ bool action_submit(long index, const action_request *request)
                     }
                     s_recent_action *slot = &slots[best];
                     slot->time = tls_game_time_globals()->time;
-                    slot->type = (short)type;
+                    slot->action = (short)type;
                     slot->result = (unsigned char)result;
                 }
             }
@@ -217,28 +217,28 @@ bool action_submit(long index, const action_request *request)
     return result;
 }
 
-static __forceinline void event_new(action_request *event, long type)
+static __forceinline void event_new(action_request *event, e_action type)
 {
     memset(event, 0, sizeof(*event));
     event->type = type;
 }
 
-extern "C" bool action_submit_event(long index, long type)
+bool action_submit(long mover_index, e_action action_type)
 {
     action_request event;
     memset(&event, 0, sizeof(event));
-    event_new(&event, type);
-    return action_submit(index, &event);
+    event_new(&event, action_type);
+    return action_submit(mover_index, &event);
 }
 
-void unit_align_facing(long object_index, const real_vector3d *data)
+void unit_align_facing(long unit_index, const real_vector3d *alignment_vector)
 {
-    if (!mover_has_variable_camera_up(object_index)) {
-        unit_align_facing2d(object_index, &data->xy);
+    if (!mover_has_variable_camera_up(unit_index)) {
+        unit_align_facing2d(unit_index, &alignment_vector->xy);
     } else {
-        unit_datum *unit = (unit_datum *)object_get(object_index);
+        unit_datum *unit = (unit_datum *)object_get(unit_index);
         real_vector3d side;
-        cross_product3d(&unit->object.up, data, &side);
+        cross_product3d(&unit->object.up, alignment_vector, &side);
         real_vector3d new_up;
         cross_product3d(&side, &unit->object.up, &new_up);
         if (normalize3d(&new_up) > 0.0f)
@@ -246,13 +246,13 @@ void unit_align_facing(long object_index, const real_vector3d *data)
     }
 }
 
-void unit_align_facing2d(long unit_index, const real_vector2d *facing)
+void unit_align_facing2d(long unit_index, const real_vector2d *alignment_vector)
 {
     unit_datum *unit = (unit_datum *)object_get(unit_index);
     if (unit->object.parent_object_index == -1)
     {
         float (*normalize)(real_vector2d *) = normalize2d;
-        real_vector2d forward = *facing;
+        real_vector2d forward = *alignment_vector;
         if (normalize(&forward) > 0.0f)
         {
             set_real_vector3d(&unit->object.forward, forward.i, forward.j, 0.0f);
@@ -261,30 +261,30 @@ void unit_align_facing2d(long unit_index, const real_vector2d *facing)
     }
 }
 
-extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_index, long message, long parameter)
+extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_index, long unit_message, long weapon_slot)
 {
-    switch (message) {
+    switch (unit_message) {
     case 1: case 2: case 3: case 4: {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (parameter == 0)
-            unit->unit.dual_error_ticks[0] = (unsigned char)game_seconds_to_ticks_round(0.3f);
+        if (weapon_slot == 0)
+            unit->unit.primary_fire_timer = (unsigned char)game_seconds_to_ticks_round(0.3f);
         else
-            unit->unit.dual_error_ticks[1] = (unsigned char)game_seconds_to_ticks_round(0.3f);
+            unit->unit.secondary_fire_timer = (unsigned char)game_seconds_to_ticks_round(0.3f);
         break;
     }
-    case _unit_message_overheat_enter:
-        action_submit_event(unit_index,
-            parameter ? _action_secondary_weapon_overheat_enter : _action_primary_weapon_overheat_enter);
+    case _unit_message_weapon_overheating:
+        action_submit(unit_index,
+            weapon_slot ? _action_secondary_weapon_overheat_enter : _action_primary_weapon_overheat_enter);
         break;
     case _unit_message_overheat_exit:
-        action_submit_event(unit_index,
-            parameter ? _action_secondary_weapon_overheat_exit : _action_primary_weapon_overheat_exit);
+        action_submit(unit_index,
+            weapon_slot ? _action_secondary_weapon_overheat_exit : _action_primary_weapon_overheat_exit);
         break;
     }
-    first_person_weapon_handle_message(unit_index, weapon_index, (e_unit_messages)message, parameter);
+    first_person_weapon_handle_message(unit_index, weapon_index, (e_unit_messages)unit_message, weapon_slot);
 }
 
-extern "C" bool action_submit_initial_animation(long object_index)
+extern "C" bool ai_scripting_biped_morph(long object_index)
 {
     if (object_index != -1) {
         s_object_header *header = object_header_get(object_index);
@@ -293,12 +293,12 @@ extern "C" bool action_submit_initial_animation(long object_index)
             if (definition->reanimation_character.index != -1) {
                 action_request request;
                 event_new(&request, _action_hostile_morph);
-                request.initial_animation.animation = definition->reanimation_character.index;
-                request.initial_animation.animation_index = definition->reanimation_morph_muffins.index;
-                request.initial_animation.flag_a = false;
-                request.initial_animation.flag_b = false;
-                request.initial_animation.animation_mode = -1;
-                request.initial_animation.flag_c = true;
+                request.morph.character_definition_index = definition->reanimation_character.index;
+                request.morph.muffin_definition_index = definition->muffin_reference.index;
+                request.morph.propagate = false;
+                request.morph.morph_to_pending = false;
+                request.morph.target_form = -1;
+                request.morph.hostile = true;
                 action_submit(object_index, &request);
             }
         }

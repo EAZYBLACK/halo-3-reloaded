@@ -84,7 +84,7 @@
 
 // @rdata 0x82027974..0x82027988
 extern "C" {
-const uch k_bl_order[19] = { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 };
+const uch bl_order[19] = { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 };
 }
 // @rdata-end
 
@@ -390,7 +390,7 @@ int build_bl_tree(deflate_state *s)
     scan_tree(s, s->dyn_dtree, s->d_desc.max_code);
     build_tree(s, &s->bl_desc);
     for (max_blindex = BL_CODES - 1; max_blindex >= 3; max_blindex--) {
-        if (s->bl_tree[k_bl_order[max_blindex]].Len != 0) break;
+        if (s->bl_tree[bl_order[max_blindex]].Len != 0) break;
     }
     s->opt_len += 3 * (max_blindex + 1) + 5 + 5 + 4;
     return max_blindex;
@@ -405,7 +405,7 @@ void send_all_trees(deflate_state *s, int lcodes, int dcodes, int blcodes)
     send_bits(s, dcodes - 1, 5);
     send_bits(s, blcodes - 4, 4);
     for (rank = 0; rank < blcodes; rank++) {
-        send_bits(s, s->bl_tree[k_bl_order[rank]].Len, 3);
+        send_bits(s, s->bl_tree[bl_order[rank]].Len, 3);
     }
     send_tree(s, s->dyn_ltree, lcodes - 1);
     send_tree(s, s->dyn_dtree, dcodes - 1);

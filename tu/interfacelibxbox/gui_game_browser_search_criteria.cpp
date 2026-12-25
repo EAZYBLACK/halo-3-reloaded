@@ -1,15 +1,15 @@
 // interfacelibxbox/gui_game_browser_search_criteria.obj: from the records 0x4e8238
 // @flags /TP /O2
-// @address 0x501eb8 ?get_current_model_element@c_gui_model_widget@@QAAPAUs_runtime_model_widget_element@@XZ
+// @address 0x501eb8 ?get_camera_settings_block@c_gui_model_widget@@QAAPAUs_model_widget_camera_settings_block@@XZ
 
 #include "interface/gui_screens/game_browser/gui_game_browser_search_criteria.h"
 #include "interface/gui_model_widget_types.h"
-__forceinline s_runtime_model_widget_element *c_gui_model_widget::find_model_element(long key)
+__forceinline s_model_widget_camera_settings_block *c_gui_model_widget::find_model_element(long key)
 {
-  s_runtime_model_widget_element *result = 0;
+  s_model_widget_camera_settings_block *result = 0;
   for (unsigned long i = 0; i < 2; i++) {
-    if (m_definition.elements[i].identifier == key) {
-      result = &m_definition.elements[i];
+    if (m_definition.camera_settings[i].name == key) {
+      result = &m_definition.camera_settings[i];
       break;
     }
   }
@@ -17,7 +17,7 @@ __forceinline s_runtime_model_widget_element *c_gui_model_widget::find_model_ele
 }
 
 // The slot whose identifier matches the mode's key (197, 198 or the stored one), else the first slot.
-s_runtime_model_widget_element *c_gui_model_widget::get_current_model_element()
+s_model_widget_camera_settings_block *c_gui_model_widget::get_camera_settings_block()
 {
   long key;
   switch (m_player_appearance.player_model_choice) {
@@ -31,8 +31,8 @@ s_runtime_model_widget_element *c_gui_model_widget::get_current_model_element()
     key = m_name;
     break;
   }
-  s_runtime_model_widget_element *result = m_definition.elements;
-  s_runtime_model_widget_element *slot = find_model_element(key);
+  s_model_widget_camera_settings_block *result = m_definition.camera_settings;
+  s_model_widget_camera_settings_block *slot = find_model_element(key);
   if (slot)
     result = slot;
   return result;

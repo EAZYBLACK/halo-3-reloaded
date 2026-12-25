@@ -12,8 +12,8 @@ enum e_queued_work_item_type
 
 struct s_online_file_description
 {
-    unsigned __int64 owner_xuid;
-    bool named;
+    unsigned __int64 task_owner;
+    bool overwrite_if_needed;
     s_saved_game_item_metadata metadata;
 };
 
@@ -22,10 +22,10 @@ struct s_queued_work_item_status
     e_queued_work_item_type type;
     s_online_file_description description;
     long priority;
-    long state;
-    unsigned __int64 owner_xuid;
-    long slot;
-    float progress;
+    long status_state;
+    unsigned __int64 share_identifier;
+    long slot_index;
+    float progress_ratio;
 };
 
 struct s_queued_work_item_status_tracker

@@ -6,6 +6,7 @@
 
 void __tls_set_g_ai_reference_frame_data_allocator(void *);
 
+void __tls_set_g_actor_data_allocator(void *new_address);
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_actor_data_allocator> g_actor_data_allocator;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

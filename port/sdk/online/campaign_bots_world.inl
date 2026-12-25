@@ -35,33 +35,33 @@ static void bot_posts_refresh(void)
         return;
     }
     if (level == g_posts_scenario && g_active_structure_bsp_mask == g_posts_bsp_mask &&
-        level->zones.count == g_posts_zone_count)
+        level->ai_zones.count == g_posts_zone_count)
         return;
     g_posts_scenario = level;
     g_posts_bsp_mask = g_active_structure_bsp_mask;
-    g_posts_zone_count = level->zones.count;
+    g_posts_zone_count = level->ai_zones.count;
     g_post_count = 0;
-    const zone_definition *zones = (const zone_definition *)level->zones.address;
-    for (long z = 0; zones && z < level->zones.count && g_post_count < BOT_POST_MAX; z++) {
+    const zone_definition *zones = (const zone_definition *)level->ai_zones.address;
+    for (long z = 0; zones && z < level->ai_zones.count && g_post_count < BOT_POST_MAX; z++) {
         const zone_definition &zone = zones[z];
-        const firing_position_definition *positions = (const firing_position_definition *)zone.firing_positions.address;
-        for (long i = 0; positions && i < zone.firing_positions.count && g_post_count < BOT_POST_MAX; i++) {
+        const firing_position_definition *positions = (const firing_position_definition *)zone.firing_points.address;
+        for (long i = 0; positions && i < zone.firing_points.count && g_post_count < BOT_POST_MAX; i++) {
             const firing_position_definition &position = positions[i];
             // As the AI takes them (consider_firing_position): on its map (a cluster and a sector to walk to), in a
             // part of the level that is loaded, and not fixed to something that moves.
             if ((short)position.cluster_index == -1)
                 continue;
-            const short bsp = position.sector.structure_bsp_index;
-            if (bsp < 0 || bsp > 15 || position.sector.sector_index == 0xffff)
+            const short bsp = position.sector_ref.m_bsp_index;
+            if (bsp < 0 || bsp > 15 || position.sector_ref.sector_index == 0xffff)
                 continue;
             if ((g_active_structure_bsp_mask & (1ul << bsp)) == 0)
                 continue;
-            if (position.attachment_index != -1)
+            if (position.position.attachment_index != -1)
                 continue;
             s_bot_post &post = g_posts[g_post_count++];
-            ai_point_get_position(&position.point, &post.point);
-            post.place.point = position.point;
-            post.place.sector = position.sector;
+            ai_point_get_position(&position.position, &post.point);
+            post.place.point = position.position;
+            post.place.sector = position.sector_ref;
             post.place.world = post.point;
             post.flags = position.flags;
             post.zone = (short)z;
@@ -102,25 +102,25 @@ static void bot_hazards_update(long now)
         if (v.i * v.i + v.j * v.j + v.k * v.k > 16.0f * 16.0f)
             continue;
         const projectile_definition *definition = (const projectile_definition *)tag_get('proj', object->definition_index);
-        if (!definition || definition->ai_radius < 0.9f || definition->ai_radius > 12.0f)
+        if (!definition || definition->danger_radius < 0.9f || definition->danger_radius > 12.0f)
             continue;
-        real_point3d pos = object->position;
+        real_point3d pos = object->relative_position;
         if (object->parent_object_index != NONE) {
             // Stuck to someone or something: it is wherever that is.
             object_datum *parent = bot_object(object->parent_object_index);
             if (!parent)
                 continue;
-            pos = parent->position;
+            pos = parent->relative_position;
         } else {
             pos.x += v.i * 0.33f;
             pos.y += v.j * 0.33f;
         }
         s_bot_hazard &hazard = g_hazards[g_hazard_count++];
         hazard.pos = pos;
-        hazard.radius = clampf(definition->ai_radius, 1.6f, 4.0f);
+        hazard.radius = clampf(definition->danger_radius, 1.6f, 4.0f);
         hazard.object_index = projectiles.get_index();
         hazard.vehicle = false;
-        hazard.now_pos = object->position;
+        hazard.now_pos = object->relative_position;
         hazard.velocity = v;
     }
     // Enemy vehicles under way (the AI's vehicle danger: moving, and within its size plus a margin).
@@ -128,18 +128,18 @@ static void bot_hazards_update(long now)
     vehicles.begin(_object_mask_vehicle, 0);
     while (vehicles.next() && g_hazard_count < BOT_HAZARD_MAX) {
         unit_datum *vehicle = vehicles.get_datum();
-        if (!bot_unit_alive(vehicle) || vehicle->unit.driver_object_index == NONE)
+        if (!bot_unit_alive(vehicle) || vehicle->unit.motion_control_unit_index == NONE)
             continue;
         const real_vector3d &v = vehicle->object.translational_velocity;
         float speed2 = v.i * v.i + v.j * v.j;
         if (speed2 < 4.0f * 4.0f)
             continue;
-        unit_datum *driver = bot_unit(vehicle->unit.driver_object_index);
+        unit_datum *driver = bot_unit(vehicle->unit.motion_control_unit_index);
         if (!driver || driver->unit.player_index != NONE)
             continue;
         s_bot_hazard &hazard = g_hazards[g_hazard_count++];
         // Where it will be in half a second, with room for its size.
-        hazard.pos = vehicle->object.position;
+        hazard.pos = vehicle->object.relative_position;
         hazard.pos.x += v.i * 0.5f;
         hazard.pos.y += v.j * 0.5f;
         hazard.radius = clampf(vehicle->object.bounding_radius + 1.0f, 2.0f, 6.0f);
@@ -169,7 +169,7 @@ static const s_bot_hazard *bot_hazard_threatening(const real_point3d &my_pos, co
             if (!vehicle)
                 continue;
             const real_vector3d &v = vehicle->object.translational_velocity;
-            float to_me_x = my_pos.x - vehicle->object.position.x, to_me_y = my_pos.y - vehicle->object.position.y;
+            float to_me_x = my_pos.x - vehicle->object.relative_position.x, to_me_y = my_pos.y - vehicle->object.relative_position.y;
             if (v.i * to_me_x + v.j * to_me_y <= 0.0f)
                 continue;
         } else {
@@ -234,7 +234,7 @@ static void bot_items_update(long now)
         memset(&item, 0, sizeof(item));
         item.object_index = items.get_index();
         item.definition_index = object->definition_index;
-        item.pos = object->position;
+        item.pos = object->relative_position;
         item.grenade_type = -1;
         if (object->object_type == _object_type_weapon) {
             const weapon_datum *weapon = (const weapon_datum *)object;

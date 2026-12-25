@@ -18,12 +18,12 @@ struct bsp3d {
 #define BSP3D_CHILD_IS_LEAF(child) ((child) & 0x800000)
 
 // bsp3d_test_point: the leaf containing the point (-1 outside), prefetching both children of each node
-long bsp3d_test_point(const bsp3d *bsp, long unused, const real_point3d *point)
+long bsp3d_test_point(const bsp3d *bsp, long node_index, const real_point3d *point)
 {
     bsp3d_node *nodes = bsp->nodes;
     const real_plane3d *planes = bsp->planes;
     int child = 0;
-    long *unused_address = &unused;
+    long *unused_address = &node_index;
     (void)unused_address;
     do {
         bsp3d_node node = nodes[BSP3D_CHILD_INDEX(child)];

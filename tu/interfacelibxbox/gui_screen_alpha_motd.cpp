@@ -26,14 +26,14 @@
 #include "interface/gui_screens/alpha/gui_screen_alpha_motd.h"
 
 
-// @address 0x4eeb60 ?start_timeout@c_gui_screen_alpha_legal@@QAAXXZ
-void c_gui_screen_alpha_legal::start_timeout()
+// @address 0x4eeb60 ?post_initialize@c_gui_screen_alpha_legal@@QAAXXZ
+void c_gui_screen_alpha_legal::post_initialize()
 {
-    m_timeout_time = GetTickCount() + 2000;
-    m_bink_active = bink_globals.active && bink_globals.enabled;
-    if (m_bink_active) {
+    m_allow_dismissal_milliseconds = GetTickCount() + 2000;
+    m_bink_was_active = bink_globals.initialized && bink_globals.playing;
+    if (m_bink_was_active) {
         g_window_manager.m_fade_in = true;
-        g_window_manager.m_fade = 1.0f;
+        g_window_manager.m_fade_amount = 1.0f;
     }
 }
 
@@ -43,30 +43,30 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
     long now = GetTickCount();
     c_gui_screen_widget::update(current_milliseconds);
     long zero = 0;
-    unsigned long motion_active = bink_globals.active != 0 && bink_globals.enabled != 0;
+    unsigned long motion_active = bink_globals.initialized != 0 && bink_globals.playing != 0;
     if ((unsigned char)motion_active != 0) {
-        m_timeout_time = now + 2000;
-        m_bink_active = 1;
-    } else if (m_bink_active != 0) {
+        m_allow_dismissal_milliseconds = now + 2000;
+        m_bink_was_active = 1;
+    } else if (m_bink_was_active != 0) {
         g_window_manager.m_fade_in = false;
-        m_bink_active = zero;
+        m_bink_was_active = zero;
     }
-    if (now >= m_timeout_time) {
+    if (now >= m_allow_dismissal_milliseconds) {
         c_gui_widget *spinner = get_child_widget(_gui_group_widget, _string_id_in_progress);
         if (spinner != 0)
             spinner->set_visible(false);
-        gui_screen_widget_set_display_group(this, _display_group_type_button_key, _gui_dialog_string_default_button_key);
+        gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _gui_dialog_string_default_button_key);
     } else {
         c_gui_widget *spinner = get_child_widget(_gui_group_widget, _string_id_in_progress);
         if (spinner != 0)
             spinner->set_visible(true);
-        gui_screen_widget_set_display_group(this, _display_group_type_button_key, _start_menu_string_empty);
+        gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _start_menu_string_empty);
     }
-    if (m_dismissed != 0) {
-        unsigned long scale_ready = g_window_manager.m_fade == 1.0f;
+    if (m_exiting != 0) {
+        unsigned long scale_ready = g_window_manager.m_fade_amount == 1.0f;
         if ((unsigned char)scale_ready != 0) {
             transition_out_with_transition_type(0, _screen_transition_normal);
-            m_dismissed = zero;
+            m_exiting = zero;
             g_eula_accepted = 1;
         }
     }
@@ -77,11 +77,11 @@ bool c_gui_screen_alpha_legal::handle_controller_input_message(const c_controlle
 {
     bool handled = false;
     long now = (long)GetTickCount();
-    if (!m_dismissed && message->get_event_type() == 13 &&
-        (unsigned long)message->get_component() < 2 && now >= m_timeout_time) {
+    if (!m_exiting && message->get_event_type() == 13 &&
+        (unsigned long)message->get_component() < 2 && now >= m_allow_dismissal_milliseconds) {
         handled = true;
         g_window_manager.m_fade_in = true;
-        m_dismissed = true;
+        m_exiting = true;
     }
     if (!handled)
         handled = c_gui_screen_widget::handle_controller_input_message(message);
@@ -119,9 +119,9 @@ void c_gui_screen_alpha_motd::post_initialize()
     if (text_widget != 0) {
         wchar_t text[4096];
         text[0] = 0;
-        if (m_text_length >= 0 && (unsigned long)m_text_length < 4096)
-            m_text[m_text_length] = 0;
-        gui_screen_alpha_motd_ascii_to_wchar(m_text, text, 4096);
+        if (m_buffer_length >= 0 && (unsigned long)m_buffer_length < 4096)
+            m_buffer[m_buffer_length] = 0;
+        gui_screen_alpha_motd_ascii_to_wchar(m_buffer, text, 4096);
         text_widget->set_text(text);
     }
 }
@@ -142,7 +142,7 @@ bool c_gui_screen_alpha_motd::handle_controller_input_message(const c_controller
 // @address 0x4eef48 ?post_initialize@c_gui_screen_alpha_locked_down@@UAAXXZ
 void c_gui_screen_alpha_locked_down::post_initialize()
 {
-    m_timeout_time = GetTickCount() + 2000;
+    m_allow_dismissal_milliseconds = GetTickCount() + 2000;
 }
 
 // @address 0x4eef80 ?handle_controller_input_message@c_gui_screen_alpha_locked_down@@UAA_NPBVc_controller_input_message@@@Z
@@ -163,22 +163,22 @@ bool c_gui_screen_alpha_locked_down::handle_controller_input_message(const c_con
 
 
 
-// @address 0x4ef008 ?handle_controller_input_message@c_gui_screen_alpha_motd_editor@@UAA_NPBVc_controller_input_message@@@Z
-bool c_gui_screen_alpha_motd_editor::handle_controller_input_message(const c_controller_input_message *message)
+// @address 0x4ef008 ?handle_controller_input_message@c_gui_screen_forge_legal@@UAA_NPBVc_controller_input_message@@@Z
+bool c_gui_screen_forge_legal::handle_controller_input_message(const c_controller_input_message *message)
 {
     bool handled = false;
     if (message->get_event_type() == 13) {
         switch (message->get_component()) {
         case 0:
-            tls_game_engine_globals()->sandbox.variant_file_exists = true;
+            tls_game_engine_globals()->sandbox.legal_accepted = true;
             if (m_save_as) {
-                c_start_menu_game_editor *editor = m_editor;
-                start_menu_game_editor_request_save_variant_as(editor, message->get_controller());
-                editor->m_save_state = -1;
-                editor->m_dialog_action = 0;
+                c_start_menu_game_editor *editor = m_invoked_from;
+                start_menu_game_editor_begin_save_as_current_edited_variant(editor, message->get_controller());
+                editor->m_confirmation_action = -1;
+                editor->m_confirmation_result = 0;
             }
             else {
-                start_menu_game_editor_request_save_variant(m_editor, message);
+                start_menu_game_editor_post_save_map(m_invoked_from, message);
             }
             transition_out_with_transition_type(0, _screen_transition_normal);
             handled = true;

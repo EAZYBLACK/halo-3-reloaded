@@ -13,11 +13,11 @@ def main():
     functions = [
         unit[start:unit.index("\n}\n\n", start) + 2],
         *definitions("cache_files.cpp", "cache_file_get_max_file_size"),
-        *definitions("game_state_xenon.cpp", "game_state_read_from_file"),
+        *definitions("game_state_xenon.cpp", "cached_map_file_read_header"),
         *definitions("cache_files_windows.cpp", """
-            cache_files_windows_override_enabled
-            cache_files_windows_is_caching_enabled cache_files_windows_scan_cached_maps
-            cache_files_windows_initialize cache_files_windows_set_active_map cache_files_windows_idle
+            cache_files_windows_running_off_dvd
+            cache_files_running_off_dvd cached_map_files_open_all
+            cache_files_initialize cache_file_open cache_files_copy_do_work
         """),
     ]
     tests = Path(__file__).resolve().parent

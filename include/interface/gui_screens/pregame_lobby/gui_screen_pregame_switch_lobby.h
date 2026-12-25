@@ -17,7 +17,7 @@ public:
 
     __forceinline c_gui_screen_pregame_switch_lobby(long name) : c_gui_screen_widget(name) {}
     virtual void post_initialize();
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
 };
 
 typedef char c_gui_screen_pregame_switch_lobby_size[(sizeof(void *) != 4 || ((sizeof(c_gui_screen_pregame_switch_lobby) == 0x1a88))) ? 1 : -1];

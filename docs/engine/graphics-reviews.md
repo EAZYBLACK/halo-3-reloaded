@@ -8,37 +8,37 @@ One entry per file for 50 files about drawing. [How the picture is drawn](graphi
 
 ### Setting up drawing for a map
 
-**Understood** · [`render_initialize`](../../tu/graphicslibxbox/render.cpp#L162)
+**Understood** · [`render_initialize`](../../tu/graphicslibxbox/render.cpp#L168)
 
 Starts the drawing systems and gives them their own block of memory, far larger on PC than on the console. Keeps a fixed number of remembered lighting results for objects: 384 on the console and 2,048 on PC. It also hands shaders the numbers every picture needs, such as the camera, the screen size and the current fade. The loading screen ends once the smoothed progress has passed 90 percent and a short fade has finished, or when no progress has been reported for a few seconds.
 
 ### Choosing where a picture is seen from
 
-**Understood** · [`render_view_initialize_camera`](../../tu/graphicslibxbox/render_view.cpp#L378)
+**Understood** · [`render_camera_build`](../../tu/graphicslibxbox/render_view.cpp#L378)
 
 Builds the camera for each kind of picture: the player's view, a full-screen view, a menu, a shadow or a blank frame. The camera's room decides what can be seen, so when the camera is outside the level the game uses the watching player's room, or the last good one. A shadow is a picture too: it is taken from the light, looking straight at a box round the object.
 
 ### One player's picture, from start to finish
 
-**Understood** · [`player_view_render_frame`](../../tu/graphicslibxbox/render_player_view.cpp#L1810)
+**Understood** · [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1808)
 
 Runs once per player on the screen, up to four times. It works out the lighting, finds what can be seen, hands that list to the drawing code and then draws it in a fixed order. The world is drawn twice: first only its colours and surface directions, then again with the map's light applied. The player's own weapon has a separate camera, and is not drawn while zoomed. Water, see-through things, lens flares, blur and the HUD come later, in that order. On PC the same file also takes the extra pictures used for reflections.
 
 ### The order things are drawn in, and how objects are drawn
 
-**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2342)
+**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2326)
 
 Holds the order of one view: solid things, object shadows, moving lights, the first-person weapon, water, fog, see-through things, screen effects and finally the HUD. For each visible object it collects the parts to draw, their lighting and any special look. Camouflage draws the object using a copy of the picture behind it. A shield hit is drawn as an extra glowing layer over the same model. It also blends the fog settings of nearby rooms, so walking between rooms does not make the fog jump.
 
 ### How the light on a moving object is worked out
 
-**Understood** · [`render_objects_refresh_lighting`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1900)
+**Understood** · [`object_refresh_lighting`](../../tu/graphicslibxbox/render_objects_static_lighting.cpp#L1893)
 
 A moving object takes its light from the level around it, and the result is remembered between frames. The light is measured again only after the object has moved far enough, and less often when the object looks small: every few pictures up close, at most once in sixty pictures far away. Between measurements the light slides towards the new value, faster for fast objects. The file also decides how far away each object, its shadow and its detail fade out. When the memory is full, PC replaces a result that has not been used for a long time.
 
 ### Preparing one visible object
 
-**Understood** · [`render_visibility_update_object`](../../tu/graphicslibxbox/render_visibility_collection.cpp#L292)
+**Understood** · [`visibility_render_objects_get_model_info`](../../tu/graphicslibxbox/render_visibility_collection.cpp#L292)
 
 For each object that can be seen, this picks the level of detail, the model parts and the bone positions to draw. Bone positions are worked out once per frame and shared by every player's view if the detail level is the same. It also passes on how strong the camouflage, shield glow and shield damage are. If the memory for bones runs out, the object is not drawn that frame.
 
@@ -62,7 +62,7 @@ Selects the piece's points, its material and its kind of map light, then asks fo
 
 ### Drawing the level itself, and its grass
 
-**Understood** · [`render_decorators`](../../tu/graphicslibxbox/render_structure.cpp#L2236)
+**Understood** · [`render_decorators`](../../tu/graphicslibxbox/render_structure.cpp#L2234)
 
 Lists the visible rooms and the repeated pieces placed in them, puts pieces of the same shape together and draws everything with the light stored in the map. See-through pieces are passed to a separate sorted list. At most 512 room pieces are taken at once. Grass and small plants are drawn in groups: each group has a fade distance, takes the colour of the sun, and bends with the wind of the camera's part of the level. When the draw-distance setting is raised on PC, grass is kept further out too.
 
@@ -82,19 +82,19 @@ Each object close enough gets its own shadow, cast along the main direction of t
 
 ### Which moving lights are drawn
 
-**Understood** · [`render_lights_iterate_lights`](../../tu/graphicslibxbox/render_lights.cpp#L507)
+**Understood** · [`fade_and_process_highest_priority_visible_lights`](../../tu/graphicslibxbox/render_lights.cpp#L507)
 
 At most 16 lights compete, strongest first, and only a set number are drawn. A light that loses its place fades out over several frames and then waits 60 frames before it may return, so lights do not flicker in and out. Some cutscenes switch this off and draw all of them at full strength. A light that casts shadows first draws the objects and level near it from its own position. Small lights take a cheaper route: they are listed and added to every surface in one go.
 
 ### Lens flares and glare around lights
 
-**Understood** · [`lens_flares_render`](../../tu/graphicslibxbox/render_lens_flares.cpp#L423)
+**Understood** · [`lens_flares_render`](../../tu/graphicslibxbox/render_lens_flares.cpp#L422)
 
 Up to 256 flares are remembered, and one that is not asked for is dropped after a frame. The game counts how many dots of a small shape at the light are visible, and compares that with how many there would be with nothing in the way. The flare is drawn only when more than 5 percent is visible, and its strength follows that share. Distance, angle, time and age can also change its strength, colour, size and turn. At the start of each frame this file also empties the memory used for bones.
 
 ### Keeping rain out from under a roof
 
-**Understood** · [`render_occlusions`](../../tu/graphicslibxbox/render_occlusions.cpp#L126)
+**Understood** · [`render_occlusions`](../../tu/graphicslibxbox/render_occlusions.cpp#L132)
 
 Takes a depth picture looking straight down at the level around the camera. It contains only the distance to the first solid surface, with no colours. Falling weather is later compared with that picture, so it stops at a roof. The file also prepares the empty depth picture that shadows are drawn into.
 
@@ -108,7 +108,7 @@ The graphics hardware can count how many dots of a shape are visible, but the an
 
 ### Water surfaces and ripples
 
-**Understood** · [`water_renderer_handle_interaction_events`](../../tu/graphicslibxbox/render_water.cpp#L1585)
+**Understood** · [`water_renderer_ripple_add`](../../tu/graphicslibxbox/render_water.cpp#L1464)
 
 When something touches water, the game writes down where, how fast and which kind of splash; at most 128 events are kept per frame. The graphics hardware keeps 2,048 ripples in a circle, so a new one replaces the oldest. Each frame it moves them, draws them into a height picture and turns that into slopes. The water surface is then divided more finely near the camera and bent by those slopes. If the camera is under water, the whole picture gets that water's colour and murkiness. Ripples are only for show and do not feed back into the game.
 
@@ -116,7 +116,7 @@ When something touches water, the game writes down where, how fast and which kin
 
 ### Glow, blur and final colours
 
-**Understood** · [`screen_postprocess_render_view`](../../tu/graphicslibxbox/screen_postprocess_xenon.cpp#L952)
+**Understood** · [`screen_postprocess_render_view`](../../tu/graphicslibxbox/screen_postprocess_xenon.cpp#L933)
 
 Turns the finished scene into the picture that is shown. Bright parts are copied out, made smaller, blurred and laid back on top, which gives the glow. If focus blur is on, a blurred copy is mixed in by distance. The last step applies exposure and colour changes. The wobble from distortion effects comes earlier, together with motion blur. The average brightness is measured here too and used in a later frame. Motion blur is skipped after a sharp turn or a jump of more than 5 units, since the previous picture no longer matches.
 
@@ -128,7 +128,7 @@ Each room can choose its own brightness, glow and colour settings. With automati
 
 ### Focus blur in cutscenes
 
-**Understood** · [`s_depth_of_field::update_internal`](../../tu/graphicslibxbox/depth_of_field.cpp#L185)
+**Understood** · [`s_depth_of_field::update_internal`](../../tu/graphicslibxbox/depth_of_field.cpp#L178)
 
 Holds the distance that is in focus and how quickly things blur nearer or further away. Changes are spread smoothly over a set number of game steps. A script or the camera in use can switch it on; otherwise it stays off.
 
@@ -140,7 +140,7 @@ Draws eight flat sheets of fog, evenly spaced in front of the camera. The sheets
 
 ### Changing the colours of the whole picture
 
-**Understood** · [`rasterizer_set_hue_saturation_constants`](../../tu/graphicslibxbox/rasterizer_hue_saturation.cpp#L128)
+**Understood** · [`hue_saturation_control_set_hue_saturaton_and_color_filters`](../../tu/graphicslibxbox/rasterizer_hue_saturation.cpp#L128)
 
 Combines shifts in hue, saturation, brightness and tint into one table of numbers, which is then applied to every dot in the final step. Screen effects such as a colour filter work this way.
 
@@ -154,31 +154,31 @@ Turns the five steps of the player's brightness option into a table that maps ev
 
 ### Drawing letters
 
-**Understood** · [`rasterizer_text_try_and_get_glyph`](../../tu/graphicslibxbox/rasterizer_text.cpp#L472)
+**Understood** · [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L471)
 
 Letters are read from the font files as they are needed and kept in one 512 by 512 picture. Text is collected first and then drawn in one go for each font and colour, with a shadow or an outline behind it if asked. A letter that is not loaded yet is left out and tried again in a later frame. On PC, text in the game's two main typefaces can be drawn from sharp outlines at the real screen size; other characters still use the original pictures.
 
 ### Flat shapes, distortion and big screenshots
 
-**Understood** · [`rasterizer_render_displacement_pass`](../../tu/graphicslibxbox/rasterizer_dx9_dynamic_geometry.cpp#L1185)
+**Understood** · [`draw_full_window_displacement`](../../tu/graphicslibxbox/rasterizer_dx9_dynamic_geometry.cpp#L1184)
 
 Draws the simple shapes that other systems need: full-screen rectangles, triangles, lines and pictures. Distortion, such as heat haze, shifts the finished picture by an amount stored for each dot, and motion blur is added in the same step with 2 to 20 samples. A big screenshot is made by drawing the view again and again in tiles and joining them.
 
 ### Glowing zones in multiplayer
 
-**Understood** · [`implicit_geometry_render_primitive`](../../tu/graphicslibxbox/rasterizer_implicit_geometry.cpp#L153)
+**Understood** · [`rasterizer_implicit_object_render_callback`](../../tu/graphicslibxbox/rasterizer_implicit_geometry.cpp#L153)
 
 Draws simple see-through shapes: cylinders, spheres and boxes. VIP uses them to show the edge of a zone. The pattern on them moves once every three seconds. At most 64 can be drawn in a frame.
 
 ### One flat picture in the world
 
-**Understood** · [`build_sprite`](../../tu/graphicslibxbox/render_sprite.cpp#L190)
+**Understood** · [`build_sprite`](../../tu/graphicslibxbox/render_sprite.cpp#L187)
 
 Places a picture so that it lies along a direction. The code could also face it to the screen, turn it or mirror it, but nothing uses that. The only use found is the antenna, which is drawn as a row of such pictures from base to tip.
 
 ### A picture inside the picture
 
-**Understood** · [`c_texture_camera_view::render`](../../tu/graphicslibxbox/render_texture_camera_view.cpp#L333)
+**Understood** · [`c_texture_camera_view::render`](../../tu/graphicslibxbox/render_texture_camera_view.cpp#L332)
 
 Draws a second view of the world, or of a single object, into a picture that a surface in the level can then show. Level scripts, cutscenes, menus that show a model and crates set up as a camera decide where this camera is and what it looks at. It uses a shorter version of the normal order, and what is included can be switched on and off part by part. PC uses it for reflections too.
 
@@ -192,19 +192,19 @@ Gives the extra views a picture to draw into. The console has one shared set of 
 
 ### Moving particles on the graphics hardware
 
-**Understood** · [`particle_block_frame_advance_emitter`](../../tu/graphicslibxbox/particle_block.cpp#L884)
+**Understood** · [`frame_advance`](../../tu/graphicslibxbox/particle_block.cpp#L876)
 
 Particles live in rows of 16 on the graphics hardware. The game only decides where new ones start; after that the hardware moves all of them each frame. A row is given back once its longest-lived particle has ended. Each kind of effect has its own share of rows, so when that share is used up new particles are left out. Falling weather is tested against a depth picture from above, so it stops at a roof.
 
 ### Trails behind bullets and grenades
 
-**Understood** · [`queue_profile`](../../tu/graphicslibxbox/contrail_gpu.cpp#L1413)
+**Understood** · [`queue_profile`](../../tu/graphicslibxbox/contrail_gpu.cpp#L1395)
 
 A trail is a chain of points. Each new point gets its place, speed, colour, size and lifetime, and the graphics hardware then moves it. The points are joined into a ribbon, or into two or more crossed ribbons for a fuller look. Like particles they are kept in rows of 16 with a fixed budget.
 
 ### Beams of light
 
-**Understood** · [`c_light_volume_gpu::render`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L879)
+**Understood** · [`c_light_volume_gpu::render`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L869)
 
 A beam is a row of up to 128 soft discs placed along a line. They have no life of their own: every frame all of them are placed again from the light's position, length and settings. If there is not enough room for the whole beam, none of it is drawn.
 
@@ -212,7 +212,7 @@ A beam is a row of up to 128 soft discs placed along a line. They have no life o
 
 ### Putting a material on a surface
 
-**Understood** · [`render_method_submit`](../../tu/graphicslibxbox/render_method_submit.cpp#L656)
+**Understood** · [`render_method_submit`](../../tu/graphicslibxbox/render_method_submit.cpp#L664)
 
 Before something is drawn, its material has to be handed over: shaders, pictures and numbers. This is skipped when the last thing drawn used the same material. Moving materials read a value from the game, such as shield strength or time, and turn it into a colour or shift through a curve. If a picture is missing, a plain default one is used. Finished lists of commands are kept and used again, on the console and on PC. The PC also keeps a prepared plan for each material.
 
@@ -250,13 +250,13 @@ Creates the graphics device, begins a frame and swaps the finished picture onto 
 
 ### The surfaces that pictures are drawn on
 
-**Understood** · [`resolve_surface`](../../tu/graphicslibxbox/rasterizer_render_targets.cpp#L211)
+**Understood** · [`resolve_surface`](../../tu/graphicslibxbox/rasterizer_render_targets.cpp#L213)
 
 Keeps every surface used while drawing, such as colour, depth, shadows and small copies for glow. Many of them share the same memory, because the console had little. Several exist in more than one form, and the right one is chosen by the current mode. After drawing, a surface is copied to normal memory so that it can be read as a picture. PC scales them with the chosen resolution, but keeps the glow surfaces at the original height so the glow stays the same size.
 
 ### Switches for drawing
 
-**Understood** · [`set_z_buffer_mode`](../../tu/graphicslibxbox/rasterizer_states.cpp#L410)
+**Understood** · [`set_z_buffer_mode`](../../tu/graphicslibxbox/rasterizer_states.cpp#L409)
 
 Holds the drawing switches: how colours mix, whether nearer things hide further ones, and which parts of the screen are masked. It remembers the current setting and sends only changes. Marks on walls get a small push towards the camera so they do not flicker against the surface.
 

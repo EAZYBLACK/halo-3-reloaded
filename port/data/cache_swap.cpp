@@ -129,7 +129,7 @@ struct s_swap_ctx {
     uint32_t  cur_fourcc;
     s_port_cache_swap_stats *stats;
 
-    /* Active when walking a slice inside zone->fixup_information */
+    /* Active when walking a slice inside zone->naive_control_data */
     int       in_resource_slice;
     uint8_t  *res_base;
     uint32_t  res_size;
@@ -668,7 +668,7 @@ static int lookup_resource_slice_target(const s_swap_ctx *ctx, const uint8_t *fi
             uint32_t fval = ctx->res_fixups[i].value;
             uint32_t ftype = fval >> 29;
             uint32_t foff  = fval & 0x1fffffffu;
-            /* _tag_resource_fixup_type_data (1): offset inside this resource's control_data slice */
+            /* _tag_resource_fixup_control_offset (1): offset inside this resource's control_data slice */
             if (ftype == 1u) {
                 if ((uint64_t)foff + byte_len > (uint64_t)ctx->res_size) {
                     return -1;
@@ -676,7 +676,7 @@ static int lookup_resource_slice_target(const s_swap_ctx *ctx, const uint8_t *fi
                 *out_off = foff;
                 return 1;
             }
-            /* Other fixup types (2 = primary paged data, 3 = optional paged data, 0 = literal) live outside fixup_information */
+            /* Other fixup types (2 = primary paged data, 3 = optional paged data, 0 = literal) live outside naive_control_data */
             return 0;
         }
     }
@@ -686,7 +686,7 @@ static int lookup_resource_slice_target(const s_swap_ctx *ctx, const uint8_t *fi
 /*
  * Swaps a c_function_definition blob (tu/blamlibxbox/function_definitions.cpp):
  *   0x00..0x03: u8 type, u8 flags, u8 constant/color_count, u8 pad (preserved)
- *   0x04..0x1f: 7 x u32 (colors[4] or lower/upper, excluded_lower, excluded_upper, compact_data_size)
+ *   0x04..0x1f: 7 x u32 (colors[4] or lower/upper, exclusion_min, exclusion_max, size_of_compact_data)
  *   0x20..    : compact_data ((flags & 1) ? 2 : 1 compact function blocks)
  */
 static void swap_function_blob(uint8_t *blob, uint32_t size, int from_be) {
@@ -742,7 +742,7 @@ static void swap_function_blob(uint8_t *blob, uint32_t size, int from_be) {
                 cur += 16;
             } else { cur = end; }
             break;
-        case 8: /* c_multi_part_function_compact: long m_part_count + s_function_part[] */
+        case 8: /* c_multi_part_function_compact: long m_function_count + s_function_part[] */
             if ((size_t)(end - cur) >= 4u) {
                 if (from_be) swap32_n(cur, 1);
                 uint32_t part_count = load_u32(cur);
@@ -1108,7 +1108,7 @@ static int find_resource_root_struct(const uint8_t *identifier, uint32_t *out_st
 }
 
 /*
- * Swaps every resource's control data inside s_cache_file_resource_gestalt::fixup_information ('zone',
+ * Swaps every resource's control data inside s_cache_file_resource_gestalt::naive_control_data ('zone',
  * include/cache/cache_file_resource_gestalt.h). Each s_cache_file_tag_resource_data names its type
  * (resource_types index -> persistent identifier -> root structure), its control-data slice
  * [data_offset, data_offset + data_size), the root location and the fixups that turn slice offsets into pointers.
@@ -1120,7 +1120,7 @@ static void swap_zone_fixup_information(s_swap_ctx *ctx, uint8_t *zone_def) {
     uint32_t res_type_va    = load_u32(zone_def + 0x008);
     int32_t  res_count      = (int32_t)load_u32(zone_def + 0x058); /* resources */
     uint32_t res_va         = load_u32(zone_def + 0x05c);
-    int32_t  fix_info_size  = (int32_t)load_u32(zone_def + 0x13c); /* fixup_information */
+    int32_t  fix_info_size  = (int32_t)load_u32(zone_def + 0x13c); /* naive_control_data */
     uint32_t fix_info_va    = load_u32(zone_def + 0x148);
 
     if (res_count <= 0 || res_va == 0 || fix_info_size <= 0 || fix_info_va == 0) return;
@@ -1295,12 +1295,12 @@ extern "C" void PORT_MS_ABI port_cache_swap_header(void *header_0x3000) {
 
     swap32_n(h + 0x000, 7);   /* header_signature .. total_tags_size */
     swap16_n(h + 0x13c, 2);   /* scenario_type, flags */
-    swap64_n(h + 0x144, 1);   /* cached_map_date (FILETIME) */
+    swap64_n(h + 0x144, 1);   /* slot_modification_date (FILETIME) */
     swap32_n(h + 0x14c, 7);   /* low_detail_texture_* + string_id_* */
-    swap64_n(h + 0x16c, 1);   /* timestamp (a FILETIME as long[2]; CompareFileTime against level_timestamps) */
-    swap64_n(h + 0x174, 3);   /* level_timestamps[3] (FILETIMEs) */
+    swap64_n(h + 0x16c, 1);   /* timestamp (a FILETIME as long[2]; CompareFileTime against shared_creation_date) */
+    swap64_n(h + 0x174, 3);   /* shared_creation_date[3] (FILETIMEs) */
     swap32_n(h + 0x1ac, 1);   /* language */
-    swap32_n(h + 0x2b0, 6);   /* minor_version .. cached_map_checksum */
+    swap32_n(h + 0x2b0, 6);   /* minor_version .. realtime_checksum */
     swap32_n(h + 0x2e8, 2);   /* tag_memory_base, xdk_version */
     swap32_n(h + 0x2f0, 13);  /* ranges[6] (12 longs) + checksum (1 long) */
     swap64_n(h + 0x328, 1);   /* timestamp328 */
@@ -1308,15 +1308,15 @@ extern "C" void PORT_MS_ABI port_cache_swap_header(void *header_0x3000) {
     /* 0x36c..0x46b: signature (256B RSA-2048) - preserved */
     swap32_n(h + 0x46c, 16);  /* section_address_to_offsets[4] + sections[4] + trailing_fields[4] */
     /*
-     * The tag resource file header that follows trailing_fields (s_cache_file_tag_resource_file_header,
+     * The tag resource file header that follows trailing_fields (s_cache_file_shared_resource_usage,
      * tu/blamlibxbox/cache_file_tag_resource_runtime.cpp; the page table occupies trailing_fields + 0x28..0x2328): a
-     * map reads it from the header of each shared map it streams from (game_state_xenon_try_and_get_data). Fixed
+     * map reads it from the header of each shared map it streams from (cache_file_try_to_get_shared_resource_usage). Fixed
      * size, so the conversion stays an involution; zone_count is a byte.
      */
     swap16_n(h + 0x4ac, 2);   /* resource_count, page_count */
     swap32_n(h + 0x4b0, 5);   /* offset, key (s_tag_persistent_identifier) */
     for (uint32_t page = 0; page < 320u; ++page) {
-        swap32_n(h + 0x4c4 + page * 28u, 2); /* s_cache_file_tag_resource_file_page: flags, size; 20-byte hash */
+        swap32_n(h + 0x4c4 + page * 28u, 2); /* s_cache_file_local_resource_location: flags, size; 20-byte hash */
     }
     const uint32_t zone_count = h[0x27c4];
     for (uint32_t zone = 0; zone < zone_count && 0x27c8u + (zone + 1u) * 172u <= 0x2ffcu; ++zone) {
@@ -1460,7 +1460,7 @@ extern "C" int PORT_MS_ABI port_cache_swap_tags(
         if (instance_count > 0) mark_range(claimed, instances_off, (uint32_t)instance_count * 8u);
         if (global_count > 0)   mark_range(claimed, globals_off, (uint32_t)global_count * 8u);
         if (fixup_count > 0)    mark_range(claimed, fixups_off, (uint32_t)fixup_count * 8u);
-        /* cache_file_tag_group: 4 x u32 (group_tags[3], string_id name) */
+        /* s_cache_file_tag_group: 4 x u32 (group_tags[3], string_id name) */
         if (group_count > 0)    swap32_n(groups_ptr, (uint32_t)group_count * 4u);
         /* global_tag_index: 2 x u32 (group, index) */
         if (global_count > 0)   swap32_n(ctx.tag_base + globals_off, (uint32_t)global_count * 2u);

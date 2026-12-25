@@ -9,7 +9,7 @@ struct s_semaphore_definition
     const char *name;
     long initial_count;
     long maximum_count;
-    signed char single_thread_reference;
+    signed char universal_reference_count;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

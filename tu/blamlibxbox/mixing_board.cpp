@@ -24,8 +24,8 @@
 // Hosted here: named .rdata lands only from single-@rdata-block TUs and
 // animation_manager.cpp already owns one (0x331f4).
 // @rdata 0x8202b04c..0x8202b070
-// @address 0x2b04c k_facial_emotion_string_ids
-const long k_facial_emotion_string_ids[9] = { 0x3d2, 0x3d3, 0x3d4, 0x3d5, 0x3d6, 0x3d7, 0x3d8, 0x3d9, 0x3da };
+// @address 0x2b04c g_facial_animation_emotion_names
+const long g_facial_animation_emotion_names[9] = { 0x3d2, 0x3d3, 0x3d4, 0x3d5, 0x3d6, 0x3d7, 0x3d8, 0x3d9, 0x3da };
 // @rdata-end
 
 // @address 0xfdbb0 mixing_board_get_blend_screen_bounds
@@ -95,8 +95,8 @@ void reset_mixing_board(c_animation_manager *manager, long starting_address, con
                 channel->initialize();
             }
         }
-        if (definition && definition->setup_channels)
-            definition->setup_channels(manager);
+        if (definition && definition->setup_function)
+            definition->setup_function(manager);
     }
 }
 
@@ -105,16 +105,16 @@ void c_facial_animation_channel::initialize()
 {
     clear();
     memset(m_emotions, 0, sizeof(m_emotions));
-    m_sound_index = -1;
-    m_lipsync_index = -1;
-    m_frame = 0.0f;
-    m_gesture_frame = 0;
-    m_gesture_duration = 0;
-    m_lipsync_frames_remaining = 0;
+    m_sound_definition_index = -1;
+    m_permutation_info_index = -1;
+    m_time_position = 0.0f;
+    m_blink_countdown = 0;
+    m_blink_countdown_limit = 0;
+    m_blink_weight = 0;
     m_state_flags.clear();
     m_settings_flags.clear();
     m_animation_ids[0].clear();
     m_animation_ids[1].clear();
-    m_blend = 0.0f;
-    m_scale = 1.0f;
+    m_speaking_scale = 0.0f;
+    m_cinematic_scale = 1.0f;
 }

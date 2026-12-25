@@ -34,8 +34,8 @@ __forceinline void c_simulation_queue::deallocate(s_simulation_queue_element *el
 {
     if (initialized)
     {
-        allocated_bytes -= element->data_size + sizeof(s_simulation_queue_element);
-        allocated_elements--;
+        m_allocated_size -= element->data_size + sizeof(s_simulation_queue_element);
+        m_allocated_count--;
         queue_network_heap_free_block(0, 405, 17, element);
     }
 }
@@ -45,7 +45,7 @@ void c_simulation_queue::clear()
 {
     if (initialized)
     {
-        while (first)
+        while (head)
         {
             s_simulation_queue_element *element_to_dequeue = 0;
             deque(&element_to_dequeue);
@@ -57,9 +57,9 @@ void c_simulation_queue::clear()
 bool c_simulation_queue::compare(c_simulation_queue *queue) const
 {
     bool equal = true;
-    if (count != queue->queued_count())
+    if (m_queued_count != queue->queued_count())
         equal = false;
-    else if (bytes != queue->queued_size_in_bytes())
+    else if (size != queue->queued_size_in_bytes())
         equal = false;
     else {
         s_simulation_queue_element *element = get_first_element();
@@ -111,8 +111,8 @@ void c_simulation_queue::allocate(long size, s_simulation_queue_element **elemen
                 element->next = 0;
                 *element_out_argument = element;
                 element->data = reinterpret_cast<unsigned char *>(element + 1);
-                allocated_elements++;
-                allocated_bytes += allocation_size;
+                m_allocated_count++;
+                m_allocated_size += allocation_size;
             }
         }
     }

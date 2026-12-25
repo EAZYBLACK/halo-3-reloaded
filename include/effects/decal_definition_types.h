@@ -19,8 +19,8 @@ struct c_decal_definition
     float lifespan_max;
     float clamp_angle;
     float cull_angle;
-    union { long visual_index; long pass; };
-    union { long reserved6c; float multiplier; };
+    union { long m_pass; long pass; };
+    union { long specular_multiplier; float m_specular_multiplier; };
     float bitmap_aspect;
     enum e_pass { _pass_default = 0 };
     __forceinline bool get_has_sprite() const { return ((flags >> 2) & 1) != 0; }

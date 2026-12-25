@@ -7,11 +7,11 @@
 #include "items/hit_evidence.h"
 
 constexpr long NONE=-1;
-struct s_player_shot_info { unsigned short identifier; unsigned char flags; long time; };
+struct s_player_shot_info { short shot_id; unsigned char damage_reporting_info; long game_time; };
 struct player_datum {
     int player_identifier, unit_index, flags;
     struct { struct { int team_index; } host; } configuration;
-    s_player_shot_info shots[8];
+    s_player_shot_info shot_info[8];
 } roster[3];
 struct s_data_array { void *data; int size; } players{roster, sizeof(player_datum)};
 s_data_array *tls_player_data() { return &players; }
@@ -25,18 +25,18 @@ template<class T> struct c_data_iterator {
     T *get_datum() { return roster+i; }
 };
 enum { _game_engine_infection=1, _game_engine_juggernaut };
-struct s_juggernaut_spawn_state { int player_index, state_status; };
+struct s_juggernaut_globals { int juggernaut_player_index, juggernaut_delay_ticks; };
 struct s_game_engine_globals {
-    unsigned short next_shot_identifier;
+    short global_shot_id;
     int game_engine_index;
-    s_juggernaut_spawn_state juggernaut() { return {NONE,0}; }
+    s_juggernaut_globals juggernaut() { return {NONE,0}; }
 };
 struct game_engine_infection_state { int zombies; };
 struct game_engine_infection_engine_globals : s_game_engine_globals {
     game_engine_infection_state infection;
 } engine;
 s_game_engine_globals *game_engine_globals=&engine;
-struct Variant { bool get_allied_against_juggernaut() { return false; } } *g_juggernaut_variant;
+struct Variant { bool get_allied_against_juggernaut() { return false; } } *juggernaut_variant;
 struct Game { struct { int game_playback; } options; } game;
 long tick;
 bool teams, running;
@@ -72,10 +72,10 @@ void reset(bool active=true) {
     g_shots={}; game={}; engine={}; last={};
     tick=100; teams=running=true;
     records=PM_SHOTS=PM_HITS=0;
-    engine.next_shot_identifier=101;
+    engine.global_shot_id=101;
     for (auto &p:roster) {
         p={};
-        for (auto &info:p.shots) info.identifier=0xffff;
+        for (auto &info:p.shot_info) info.shot_id=0xffff;
     }
     roster[1].configuration.host.team_index=1;
     if (active) bot_shots_tick(true);
@@ -112,7 +112,7 @@ void check_matching() {
     reset(); roster[0].player_identifier=1;
     id=fire(); observe(); tick+=7; land(id);
     assert(last.state==7 && last.landed_after==7 && records==1);
-    reset(); engine.next_shot_identifier=65534;
+    reset(); engine.global_shot_id=(short)65534;
     id=fire(); assert(id==-2); land(id);
     assert(fire()==-1); assert(fire()==0); observe();
     assert(PM_SHOTS==2 && PM_HITS==1);
@@ -128,10 +128,10 @@ void check_timing() {
     reset();
     for (int i=0;i<9;++i) fire();
     observe(); observe();
-    assert(PM_SHOTS==8 && roster[0].shots[0].identifier==109);
+    assert(PM_SHOTS==8 && roster[0].shot_info[0].shot_id==109);
     ++tick; fire(); observe(); assert(PM_SHOTS==9);
     reset(); fire(); fire(); tick+=1801; fire();
-    assert(roster[0].shots[0].identifier==103 && roster[0].shots[2].identifier==0xffff);
+    assert(roster[0].shot_info[0].shot_id==103 && roster[0].shot_info[2].shot_id==-1);
     reset(); fire(); observe(); fire(); ++tick; observe();
     assert(PM_SHOTS==1); // later write shares the newest time already scanned
     for (int lag:{2,3}) {

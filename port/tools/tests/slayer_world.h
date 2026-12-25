@@ -30,7 +30,7 @@ namespace game_simulation {
     bool game_is_authoritative() { return !game_is_predicted(); }
 }
 bool game_is_authoritative() { return game_simulation::game_is_authoritative(); }
-void game_engine_handle_player_killed(const c_slayer_engine *e,long k,long object,long v,bool b,KillFlags f,long streak) {
+void game_engine_player_killed_player(const c_slayer_engine *e,long k,long object,long v,bool b,KillFlags f,long streak) {
     ++logbook.base;
     e->c_game_engine::player_killed_player(k,object,v,b,f,streak);
 }
@@ -53,12 +53,12 @@ template<class T> struct c_data_iterator {
 using c_player_in_game_iterator=c_data_iterator<player_datum>;
 void default_player_iterator_begin(c_player_in_game_iterator *it) { it->begin(player_data); }
 void simulation_action_game_statborg_update(unsigned long);
-struct s_simulation_gamestate_entity_datum { long entity_index; } stat_entity;
+struct s_simulation_gamestate_entity { long simulation_entity_index; } stat_entity;
 struct EntityTable { void *data; } entity_table{&stat_entity}, *g_simulation_gamestate_entity_data=&entity_table;
 bool coop;
 int stat_index;
 long game_engine_globals_get_statborg_gamestate_index() { return stat_index; }
-bool game_is_cooperative() { return coop; }
+bool game_is_playback() { return coop; }
 void simulation_entity_update(long entity,long view,unsigned long mask) {
     assert(entity==12 && view==NONE);
     logbook.requested|=mask; ++logbook.changes;
@@ -69,7 +69,7 @@ void game_results_statistic_set(long player,int team,int stat,long value) {
     else { assert(team>=0 && team<8); logbook.teams[team][stat]=value; }
 }
 static_assert(sizeof(s_statborg_update)==sizeof(s_apply_statborg_update));
-static_assert(sizeof(s_statborg_kill_stat)==sizeof(s_player_statborg_statistics));
+static_assert(sizeof(s_game_statborg_team_stats)==sizeof(s_game_statborg_player_stats));
 static_assert(sizeof(s_statborg_team)==24);
 
 constexpr int _game_results_statistic_in_game_total_score=7;

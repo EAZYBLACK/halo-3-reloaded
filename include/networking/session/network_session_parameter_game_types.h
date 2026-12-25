@@ -11,10 +11,10 @@ struct s_network_session_parameter_map
     e_campaign_id campaign_id;
     e_map_id map_id;
     char scenario_path[128];
-    char campaign_players[120];
+    char campaign_armaments[120];
 };
 typedef char network_session_parameter_map_size_check[(sizeof(s_network_session_parameter_map) == 256) ? 1 : -1];
 typedef char network_session_parameter_map_path_offset[(offsetof(s_network_session_parameter_map, scenario_path) == 8) ? 1 : -1];
-typedef char network_session_parameter_map_players_offset[(offsetof(s_network_session_parameter_map, campaign_players) == 136) ? 1 : -1];
+typedef char network_session_parameter_map_players_offset[(offsetof(s_network_session_parameter_map, campaign_armaments) == 136) ? 1 : -1];
 
 #endif

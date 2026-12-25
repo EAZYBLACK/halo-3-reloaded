@@ -5,46 +5,32 @@
 #include "cache/tag_resource_external_access_calls.h"
 #include "cache_slots.inl"
 
-// The retail release view and the allocation view overlay the same storage.
-// Pin absolute Win64 offsets as well as agreement between descriptions.
-using stack_view = s_tag_resource_cache_external_access_block_stack;
-using block_view = s_tag_resource_cache_external_access_block;
-using slots_view = s_cache_file_tag_resource_slots;
-using request_view = s_cache_file_tag_resource_request;
-#define SAME_FIELD(a, x, b, y, offset) \
-    static_assert(offsetof(a, x) == offset && offsetof(b, y) == offset && sizeof(a::x) == sizeof(b::y), #x)
-static_assert(sizeof(stack_view) == 232 && sizeof(slots_view) == 232);
-static_assert(sizeof(block_view) == 32 && sizeof(request_view) == 32);
-SAME_FIELD(stack_view, enabled, slots_view, m_reclaim_expired, 8);
-static_assert(offsetof(stack_view, frame_index) == 16 && offsetof(slots_view, request_data.current_timestamp) == 16);
-static_assert(offsetof(stack_view, blocks) == 24 && offsetof(slots_view, request_data.requests) == 24);
-static_assert(sizeof(stack_view::blocks) == sizeof(s_cache_file_tag_resource_requests::requests));
-SAME_FIELD(stack_view, pending_frees, slots_view, bitmap, 216);
-SAME_FIELD(stack_view, allocator, slots_view, loader, 224);
-SAME_FIELD(block_view, allocation_frame, request_view, timestamp, 0);
-SAME_FIELD(block_view, locked, request_view, external, 4);
-SAME_FIELD(block_view, free_deferred, request_view, valid, 5);
-SAME_FIELD(block_view, address, request_view, resource, 8);
-SAME_FIELD(block_view, size, request_view, token, 16);
-SAME_FIELD(block_view, owner, request_view, owner, 24);
-#undef SAME_FIELD
+// Pin the Win64 layout.
+using slots_view = c_cache_file_resource_optional_cache_backend;
+static_assert(sizeof(slots_view) == 232 && sizeof(s_stolen_memory_user) == 32);
+static_assert(offsetof(slots_view, m_active) == 8 && offsetof(slots_view, m_cache_stoler) == 16);
+static_assert(offsetof(slots_view, m_cache_stoler) + offsetof(c_tag_resource_cache_stoler, m_stolen_blocks) == 24);
+static_assert(offsetof(slots_view, m_pending_free_users) == 216 && offsetof(slots_view, m_memory_stoler) == 224);
+static_assert(offsetof(s_stolen_memory_user, pinned) == 4 && offsetof(s_stolen_memory_user, pending) == 5);
+static_assert(offsetof(s_stolen_memory_user, pointer) == 8 && offsetof(s_stolen_memory_user, size) == 16);
+static_assert(offsetof(s_stolen_memory_user, callback) == 24);
 
 extern "C" int printf(const char *, ...);
 #define CHECK(x) do { if (!(x)) { printf("FAIL slots line %d  %s\n", __LINE__, #x); return false; } } while (0)
 
-struct window : c_cache_file_tag_resource_window_allocator {
+struct window : c_cache_file_resource_stoler {
     char data[256];
     long used = 0;
     int advances = 0;
     bool invalid = false;
-    void *allocate_lruv(unsigned long count) override {
+    void *try_to_steal_memory(unsigned long count) override {
         if (count > sizeof(data) - used) return 0;
         used += count;
         return data + sizeof(data) - used;
     }
-    void *allocate(unsigned long count) override { return allocate_lruv(count); }
-    void advance_window(int unused, long count) override {
-        invalid |= unused != 0 || count <= 0 || count > used;
+    void *steal_memory_shouldnt_fail(unsigned long count) override { return try_to_steal_memory(count); }
+    void return_memory(void *unused, unsigned long count) override {
+        invalid |= unused != 0 || count == 0 || count > (unsigned long)used;
         ++advances;
         used -= count;
     }
@@ -52,16 +38,17 @@ struct window : c_cache_file_tag_resource_window_allocator {
 
 struct pool {
     window storage;
-    s_cache_file_tag_resource_slots slots;
+    c_cache_file_resource_optional_cache_backend slots;
     pool() {
-        slots.request_data = {};
-        slots.bitmap[0] = 0;
-        slots.loader = &storage;
-        slots.m_reclaim_expired = true;
+        slots.m_cache_stoler = {};
+        pending() = 0;
+        slots.m_memory_stoler = &storage;
+        slots.m_active = true;
     }
-    void *take(int id, int bytes) { return slots.game_state_proc_handler_allocate(id, 0, bytes, 0); }
+    unsigned long &pending() { return slots.m_pending_free_users.get_writeable_bits_direct()[0]; }
+    void *take(int id, int bytes) { return slots.try_to_allocate(id, 0, bytes, 0); }
     void release(int id) {
-        slots.game_state_proc_handler_release(id, slots.request_data.requests[id].resource);
+        slots.deallocate(id, slots.m_cache_stoler.m_stolen_blocks[id].pointer);
     }
 };
 
@@ -75,9 +62,9 @@ static bool release_order(int middle)
     CHECK(p.storage.used == 112);
     p.release(5);
     CHECK(p.storage.used == 96); // still held beneath the live middle block
-    CHECK(p.slots.bitmap[0] == 1);
+    CHECK(p.pending() == 1);
     p.release(middle);
-    CHECK(p.storage.used == 0 && p.slots.bitmap[0] == 0);
+    CHECK(p.storage.used == 0 && p.pending() == 0);
     CHECK(!p.storage.invalid && p.storage.advances == 2);
     return true;
 }
@@ -88,15 +75,15 @@ static bool resize(int bytes)
     void *first = p.take(0, 32);
     CHECK(first && p.take(4, 16));
     p.release(0);
-    CHECK(p.storage.used == 48 && p.slots.bitmap[0] == 1);
+    CHECK(p.storage.used == 48 && p.pending() == 1);
     void *again = p.take(0, bytes);
     if (bytes > 32) {
-        CHECK(!again && p.slots.bitmap[0] == 1);
+        CHECK(!again && p.pending() == 1);
         p.release(4);
         CHECK(p.storage.used == 0);
         CHECK(p.take(0, bytes) && p.storage.used == bytes);
     } else {
-        CHECK(again == first && p.slots.bitmap[0] == 0);
+        CHECK(again == first && p.pending() == 0);
         p.release(4);
         CHECK(p.storage.used == 32);
     }
@@ -126,9 +113,9 @@ static bool order(int *ids, int depth, unsigned taken)
         for (unsigned remaining = taken; remaining; remaining >>= 1)
             allocated = (allocated << 1) | 1;
         CHECK(!p.storage.invalid && p.storage.used == (long)(4 * allocated));
-        CHECK(p.slots.bitmap[0] == (allocated & ~taken));
+        CHECK(p.pending() == (allocated & ~taken));
         for (int id = 0; id < 6; ++id)
-            CHECK((p.slots.request_data.requests[id].resource != 0) == ((allocated >> id) & 1));
+            CHECK((p.slots.m_cache_stoler.m_stolen_blocks[id].pointer != 0) == ((allocated >> id) & 1));
     }
     return true;
 }
@@ -159,11 +146,11 @@ static void *runtime_state_malloc(const char *, const char *, long bytes)
 struct c_font_cache_scope_lock {};
 struct s_lruv_cache { long hole_algorithm; };
 static s_lruv_cache lru;
-static struct { bool disabled; } g_font_globals;
+static struct { bool emergency_mode; } g_font_globals;
 static struct { void set(long) {} } g_font_cache_initialized;
-static struct { s_lruv_cache *pixel_lru; char *pixels; } cache;
+static struct { s_lruv_cache *character_cache; char *character_base_address; } cache;
 static auto *g_font_cache_globals = &cache;
-static void character_data_initialize() {}
+static void tracking_data_initialize() {}
 static void lruv_delete(s_lruv_cache *p)
 {
     if (p == &lru)
@@ -176,14 +163,14 @@ static void lruv_delete(s_lruv_cache *p)
 bool test_font_pixels()
 {
     heap_frees = lru_deletes = 0;
-    font_cache_initialize_pixels();
-    if (cache.pixels != arena + 16 || cache.pixel_lru != &lru)
+    font_cache_new();
+    if (cache.character_base_address != arena + 16 || cache.character_cache != &lru)
         return false;
     font_cache_pixels_delete();
-    if (cache.pixels || cache.pixel_lru || lru_deletes != 1)
+    if (cache.character_base_address || cache.character_cache || lru_deletes != 1)
         return false;
     font_cache_pixels_delete();
-    bool ok = !cache.pixels && !cache.pixel_lru && lru_deletes == 1 && !heap_frees;
+    bool ok = !cache.character_base_address && !cache.character_cache && lru_deletes == 1 && !heap_frees;
     printf("font pixels: %d heap frees, %d LRU deletes, repeated cleanup %s\n",
         heap_frees, lru_deletes, ok ? "passed" : "FAILED");
     return ok;
@@ -217,7 +204,7 @@ static bool test_ai_checkpoint()
     ai_initialize_for_saved_game(0x404);
     ai_initialize_for_saved_game(0);
     bool rebound = table.allocation == &g_actor_firing_position_hash_allocator &&
-        table.hash == firing_position_ref_hash_function && table.equal == firing_position_ref_hash_compare;
+        table.hash_function == firing_position_ref_hash_function && table.compare_function == firing_position_ref_hash_compare;
     ai_dispose();
     ai_dispose();
     bool ok = rebound && !g_actor_firing_position_hash && previous.releases == 0 &&
@@ -251,28 +238,28 @@ static bool test_checkpoint_arrays()
     CHECK(!saved.contains((s_data_array *)((size_t)arrays + k_game_state_file_size - sizeof(s_data_array) + 1)));
     for (unsigned i = 0; i < 512; ++i) {
         owners[i].expected = &arrays[i];
-        data_initialize_header(&arrays[i], "slot", 1, 4, 0, &owners[i], (char *)&arrays[i + 1]);
+        data_initialize_disconnected(&arrays[i], "slot", 1, 4, 0, &owners[i], (char *)&arrays[i + 1]);
     }
     CHECK(saved.count == 512);
     for (int pass = 0; pass < 2; ++pass) {
         // Simulate a restore from another build, including a null saved owner.
         for (unsigned i = 0; i < 512; ++i)
-            arrays[i].allocator = (i & 1) ? nullptr : &previous;
+            arrays[i].allocation = (i & 1) ? nullptr : &previous;
         saved.restore();
         for (unsigned i = 0; i < 512; ++i)
-            CHECK(arrays[i].allocator == &owners[i] && arrays[i].signature == 0x64407440);
+            CHECK(arrays[i].allocation == &owners[i] && arrays[i].signature == 0x64407440);
     }
     for (unsigned i = 0; i < 512; ++i) {
         data_dispose(&arrays[i]);
         CHECK(owners[i].releases == 1);
     }
     saved.restore();
-    CHECK(!saved.count && !previous.releases && !arrays[0].allocator);
-    data_initialize_header(arrays, "old", 1, 4, 0, &previous, (char *)(arrays + 1));
-    data_initialize_header(arrays, "new", 1, 4, 0, &owners[0], (char *)(arrays + 1));
-    arrays[0].allocator = &previous;
+    CHECK(!saved.count && !previous.releases && !arrays[0].allocation);
+    data_initialize_disconnected(arrays, "old", 1, 4, 0, &previous, (char *)(arrays + 1));
+    data_initialize_disconnected(arrays, "new", 1, 4, 0, &owners[0], (char *)(arrays + 1));
+    arrays[0].allocation = &previous;
     saved.restore();
-    CHECK(saved.count == 1 && arrays[0].allocator == &owners[0]);
+    CHECK(saved.count == 1 && arrays[0].allocation == &owners[0]);
     saved.reset(nullptr);
     CHECK(!saved.count && !saved.contains(arrays));
     printf("Checkpoint array owners: repeated load, release and slot reuse passed\n");

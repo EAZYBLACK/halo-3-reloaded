@@ -31,12 +31,12 @@ struct s_havok_memory_globals
     __declspec(align(16)) char memory_allocator_buffer[k_memory_allocator_buffer_size];
     /* Padding after memory_allocator_buffer (20 bytes, never referenced). */
     long pad0, pad1, pad2, pad3, pad4;
-    e_memory_allocator_type active_allocator;
+    e_memory_allocator_type active_memory_allocator_type;
     phys_memory *startup_pool;
     phys_memory *runtime_pool;
     phys_memory *overflow_pool;
     phys_memory *second_overflow_pool;
-    char *overflow_pool_memory;
+    char *overflow_allocated_memory;
     long overflow_pool_memory_size;
 #ifdef HALO3_64BIT
     __declspec(align(16)) char overflow_pool_default_memory[k_overflow_pool_default_memory_size];

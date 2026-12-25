@@ -24,11 +24,11 @@ long unit_inventory_try_get_weapon(long i,int slot) {
     return slot<0 ? NONE : unit_get(i)->unit.weapon_object_indices[slot];
 }
 int interrupted;
-void simulation_action_unit_reload_interrupt(long i,bool first,bool second) {
+void simulation_action_unit_interrupt_reload(long i,bool first,bool second) {
     assert(i==owner);
     interrupted=first+2*second;
 }
-enum { _unit_message_put_away_end_primary, _unit_message_put_away_end_secondary };
+enum { _unit_message_unready_primary, _unit_message_unready_secondary };
 void weapon_put_away(long,bool,bool) {}
 bool weapon_can_be_stowed(long,long) { return false; }
 void item_hide_inventory(long) {}
@@ -49,28 +49,28 @@ struct Profile {
         in>>def.magazines.count>>def.magazines.data[0].rounds_loaded_maximum
           >>def.magazines.data[0].rounds_reload>>def.m_flags.bits
           >>def.heat_recovery_threshold>>def.overheated_threshold>>def.heat_detonation_threshold
-          >>def.heat_detonation_fraction>>def.heat_loss_per_second>>def.heat_loss_age_scale>>def.heat_rate_scale
-          >>def.misfire_start>>def.misfire_chance>>def.reload_interrupt_mode>>def.trigger_count;
+          >>def.overheated_explosion_fraction>>def.heat_loss_per_second>>def.age_heat_recovery_penalty>>def.age_rate_of_fire_penalty
+          >>def.misfire_start>>def.misfire_chance>>def.weapon_type>>def.trigger_count;
         for (int i=0;i<def.trigger_count;++i) {
             auto &t=def.triggers[i];
             in>>t.flags>>t.input>>t.behavior>>t.primary_barrel>>t.barrel_index>>t.prediction_type
-              >>t.autofire_time>>t.autofire_threshold>>t.secondary_action>>t.primary_action
+              >>t.autofire_time>>t.autofire_throw>>t.secondary_action>>t.primary_action
               >>t.charging_time>>t.charged_time>>t.overcharged_action>>t.cancelled_trigger_throw
-              >>t.release_time>>t.lock_time>>t.locked_time>>t.tracking_time;
+              >>t.spew_time>>t.lock_time>>t.lock_on_acquire_time>>t.lock_on_grace_period;
         }
         in>>def.barrel_count;
         for (int i=0;i<def.barrel_count;++i) {
             auto &x=def.barrels[i];
             int kind,present;
-            in>>x.flags>>x.rounds_per_second_lower>>x.rounds_per_second_upper>>x.shots_minimum
+            in>>x.flags>>x.initial_rate_of_fire>>x.final_rate_of_fire>>x.shots_minimum
               >>x.shots_maximum>>x.recovery_time>>x.recovery_fraction>>x.magazine_index
-              >>x.minimum_rounds>>x.rounds_per_shot>>x.tracer_frequency>>x.prediction_type
-              >>x.direction_error_lower>>x.direction_error_upper>>x.dual_error_rate>>x.dual_error_decay_rate
-              >>x.dual_error_minimum>>x.dual_error_lower>>x.dual_error_upper>>x.dual_damage_scale
-              >>x.distribution_function>>x.projectile_count>>x.spread_angle>>x.error_minimum
-              >>x.error_lower>>x.error_upper>>kind>>x.heat_recovery_threshold>>x.amount_a>>x.amount_b
-              >>x.error_rate>>x.error_decay_rate>>x.illumination_recovery_rate>>x.ejection_port_recovery_rate
-              >>x.rate_of_fire_acceleration>>x.rate_of_fire_deceleration>>x.error_rate_b>>x.error_decay_rate_b
+              >>x.rounds_per_shot>>x.minimum_rounds_loaded_per_shot>>x.rounds_between_tracers>>x.prediction_type
+              >>x.damage_error_lower_bound>>x.damage_error_upper_bound>>x.dual_error_rate>>x.runtime_dual_error_deceleration_rate
+              >>x.projectile_dual_error_inner_cone_angle>>x.dual_error_lower>>x.dual_error_upper>>x.dual_damage_scale
+              >>x.distribution_function>>x.projectiles_per_shot>>x.projectile_distribution_angle>>x.projectile_error_inner_cone_angle
+              >>x.error_lower>>x.error_upper>>kind>>x.heat_generated_per_round>>x.age_generated_per_round>>x.age_generated_per_round_campaign
+              >>x.runtime_angle_change_acceleration_rate>>x.runtime_angle_change_deceleration_rate>>x.illumination_recovery_rate>>x.ejection_port_recovery_rate
+              >>x.rate_of_fire_acceleration>>x.rate_of_fire_deceleration>>x.runtime_error_acceleration_rate>>x.runtime_error_deceleration_rate
               >>present;
             x.damage_reporting_type=kind;
             if (present) in>>flags[i]>>report[i]>>speed[i];
@@ -86,10 +86,10 @@ struct Profile {
         simulation.options={mode,2};
         g_network_configuration={0,.66f,.1f,1.f};
         world.unit.unit.player_index=1;
-        identifiers.next_shot_identifier=701;
+        identifiers.global_shot_id=701;
         shooters[1]={};
         def=data;
-        mag.predicted_rounds_loaded=mag.rounds_loaded=def.magazines.data[0].rounds_loaded_maximum;
+        mag.rounds_loaded_delayed=mag.rounds_loaded=def.magazines.data[0].rounds_loaded_maximum;
         for(int i=0;i<def.barrel_count;++i) {
             auto &projectile=i ? other_projectile_def : projectile_def;
             projectile={};
@@ -128,9 +128,9 @@ void barrels(const fire::Profile &p) {
             int debit=before-fire::mag.rounds_loaded;
             std::cout<<' '<<debit<<'/'<<l.updates<<'/'<<l.events;
             assert(l.updates==l.spawned);
-            assert(debit==(x.magazine_index<0 ? 0 : x.minimum_rounds));
+            assert(debit==(x.magazine_index<0 ? 0 : x.rounds_per_shot));
             bool local=mode==1 || x.prediction_type==1 || (mode==4 && x.prediction_type==2);
-            assert(l.spawned==(local && x.projectile_index!=fire::NONE ? x.projectile_count : 0));
+            assert(l.spawned==(local && x.projectile_index!=fire::NONE ? x.projectiles_per_shot : 0));
             assert(l.events==(mode!=1 && x.prediction_type!=1));
         }
         std::cout<<'\n';
@@ -146,8 +146,8 @@ struct Request {
     Request(int t):tick(t),primary(fire::launch.secondary),local(fire::launch.queued),count(fire::launch.results) {
         for(int j=0;j<count;++j) {
             auto &x=fire::launch.reported[j];
-            assert(!x.impact_valid); // initial update observer has no contact hints
-            results[j]={x.projectile_id,false,-1,-1,{},x.conical_valid,x.conical_random_seed};
+            assert(!x.impact_data_valid); // initial update observer has no contact hints
+            results[j]={x.projectile_creation_id,false,-1,-1,{},x.conical_data_valid,x.conical_random_seed};
         }
     }
     void enqueue(bool deny=false,bool missing=false,bool lost_target=false) const {
@@ -171,8 +171,8 @@ struct Request {
             tape.set_data(cells,tape.get_space_used_in_bytes());
             assert(receiver.event_payload_decode(sizeof(incoming),&incoming,&tape,true));
             s_replication_allocation_block allocation{sizeof(incoming),&incoming};
-            distributed.event_handler.m_type_collection=&types;
-            distributed.event_handler.process_incoming_event(_simulation_event_type_weapon_fire,
+            distributed.m_event_handler.m_type_collection=&types;
+            distributed.m_event_handler.process_incoming_event(_simulation_event_type_weapon_fire,
                 &seen.reference,1,&allocation);
             assert(!allocation.block_data);
         }
@@ -188,7 +188,7 @@ struct Request {
 void trace(const char *path,int hz,int t,int start) {
     auto &l=fire::launch;
     std::cout<<"round "<<path<<' '<<hz<<' '<<t<<' '<<fire::mag.rounds_loaded<<' '<<l.updates-start
-             <<' '<<fire::b.firing_error_fraction<<' '<<l.cone_max;
+             <<' '<<fire::b.current_error<<' '<<l.cone_max;
     if(l.updates>start) {
         auto &v=l.placements[start];
         assert(v.position.x==0 && v.position.y==0 && v.position.z==0 && v.forward.k==0);
@@ -229,7 +229,7 @@ void burst(const fire::Profile &p,int hz) {
             }
             assert(l.updates==start+1 && fire::mag.rounds_loaded==35-n);
             assert(l.cone_calls==cones+(mode==5 ? 2 : 1));
-            assert(std::fabs(fire::b.firing_error_fraction-(i+1)*5.f/hz)<.00001f);
+            assert(std::fabs(fire::b.current_error-(i+1)*5.f/hz)<.00001f);
             trace(mode==5 ? "host" : "client",hz,i,start);
             ++n;
         }
@@ -251,7 +251,7 @@ void burst(const fire::Profile &p,int hz) {
             assert(seen.checks==1 && seen.dispatches==1 && seen.errors==1);
             assert(fire::launch.updates==start+1 && fire::mag.rounds_loaded==35-start);
             float expected=(delay<0 ? start+1 : 1)*5.f/hz;
-            assert(std::fabs(fire::b.firing_error_fraction-expected)<.00001f);
+            assert(std::fabs(fire::b.current_error-expected)<.00001f);
             trace(delay<0 ? "no_update" : delay ? "delayed" : "remote",hz,tick,start);
         }
         requests[2].deliver();
@@ -276,7 +276,7 @@ void burst(const fire::Profile &p,int hz) {
 void pistol(const fire::Profile &p,int hz) {
     for(int duration:{1,hz/2,hz,hz+1}) for(bool shield:{false,true}) {
         p.start(hz,1);
-        fire::world.unit.unit.targeting={{4},{0},1};
+        fire::world.unit.unit.aim_assist_data={4,{0},1};
         fire::world.parent.object.shield_vitality=shield;
         fire::world.parent.object.maximum_shield_vitality=1;
         fire::world.obj_def.autoaim_flags=2;
@@ -307,7 +307,7 @@ void reload_cases(const fire::Profile &p,int hz) {
         fire::mag.rounds_loaded=0;
         fire::mag.rounds_inventory=36;
         assert(fire::weapon_magazine_start_or_continue_reload(fire::gun,0));
-        fire::mag.fire_id=hz/10+offset;
+        fire::mag.reload_timer=hz/10+offset;
         r.deliver(changed);
         bool transfer=!changed && !offset;
         assert(seen.interrupts==!changed && seen.dispatches==!changed);
@@ -323,19 +323,19 @@ void hands(const Profile &p,int hz) {
     if(!p.data.m_flags.test(_weapon_definition_can_be_dual_wielded)) return;
     p.start(hz,1);
     world.paired=true;
-    world.unit.unit.dual_error_ticks[1]=game_seconds_to_ticks_round(.3f);
+    world.unit.unit.secondary_fire_timer=game_seconds_to_ticks_round(.3f);
     weapon_barrel_fire(gun,0,false);
     weapons_fire_barrels();
     assert(launch.updates==1);
     assert(std::fabs(launch.initial[0].damage_scale-bd.dual_damage_scale)<.00001f);
     std::cout<<"paired "<<p.name<<' '<<hz<<' '<<launch.initial[0].damage_scale<<'\n';
-    if(!def.magazines.count || !bd.minimum_rounds) return;
+    if(!def.magazines.count || !bd.rounds_per_shot) return;
     for(bool melee:{false,true}) {
         p.start(hz,1);
         mag.rounds_loaded=0;
         mag.rounds_inventory=def.magazines.data[0].rounds_loaded_maximum;
         assert(weapon_magazine_start_or_continue_reload(gun,0));
-        mag.fire_id=1;
+        mag.reload_timer=1;
         world.other=w;
         auto &unit=world.unit.unit;
         unit.current_weapon_indices[1]=1;
@@ -363,14 +363,14 @@ void failures(const Profile &p,int hz) {
         Request event(0);
         launch.fail=true;
         event.deliver();
-        assert(launch.attempts==1 && !launch.updates && identifiers.next_shot_identifier==702);
+        assert(launch.attempts==1 && !launch.updates && identifiers.global_shot_id==702);
         assert(mag.rounds_loaded==35 && events::seen.dispatches==1);
         for(bool changed:{false,true}) {
             p.start(hz,5);
             step(0); step(down,1);
             Request dropped(0);
             dropped.deliver(changed,!changed);
-            assert(mag.rounds_loaded==35 && !launch.attempts && identifiers.next_shot_identifier==701);
+            assert(mag.rounds_loaded==35 && !launch.attempts && identifiers.global_shot_id==701);
         }
     }
     if(p.data.misfire_chance<=0) return;

@@ -23,7 +23,7 @@ FUNCTIONS = {
     "blamlibxbox/game_engine_team.cpp": ("game_engine_has_teams", "game_engine_team_is_enemy"),
     "blamlibxbox/game_allegiance.cpp": ("game_team_is_enemy", "game_team_is_ally", "game_team_is_friendly"),
     "blamlibxbox/game_engine_spawn_influencer.cpp": (
-        "game_engine_spawn_influencer_multiplayer_get", "game_engine_spawn_influencers_add_ally_bias",
+        "game_engine_spawn_influencer_multiplayer_get", "game_engine_get_damage_multiplier",
     ),
     "objectslibxbox/damage.cpp": (
         "object_get_damage_info", "find_object_damage_info", "object_initialize_vitality",
@@ -31,11 +31,11 @@ FUNCTIONS = {
         "damage_game_skull_is_active_primary", "armor_modifier_bsearch_proc", "damage_armor_table_lookup",
         "object_damage_vitality_pinned", "object_get_maximum_shield_vitality", "object_get_maximum_body_vitality",
         "game_uses_predicted_simulation", "damage_seconds_to_ticks_round", "damage_tick_rate",
-        "damage_unit_get_player_index", "damage_compute_amount", "damage_data_new",
+        "damage_unit_get_player_index", "compute_total_damage", "damage_data_new",
         "damage_global_get_material", "damage_vehicles_indestructible_variant", "compute_adjusted_body_damage",
-        "damage_section_response_is_valid", "damage_update_section_damage",
+        "damage_section_response_is_valid", "damage_section_respond_to_damage",
         "damage_update_get_owner", "damage_update_get_inherited_owner",
-        "object_deplete_shield_internal", "object_kill", "object_set_shield_depleted",
+        "object_deplete_shield_internal", "object_deplete_body_internal", "object_deplete_shield",
         "damage_object_get_actual_body_vitality",
         "damage_player_is_immune_to_headshot", "apply_body_damage_to_damage_section",
         "object_damage_body", "object_damage_shield", "object_compute_damage_aftermath",
@@ -47,8 +47,8 @@ FUNCTIONS = {
 SCRIPT_FUNCTIONS = {
     "objectslibxbox/unit_scripting.cpp": (
         "object_is_damage_locked", "unit_scripting_set_maximum_vitality",
-        "unit_scripting_set_current_vitality", "unit_scripting_list_set_maximum_vitality",
-        "unit_scripting_list_set_current_vitality",
+        "unit_scripting_set_current_vitality", "units_scripting_set_maximum_vitality",
+        "units_scripting_set_current_vitality",
     ),
     "blamlibxbox/hs_function.cpp": (
         "unit_scripting_set_maximum_vitality_evaluate", "unit_scripting_set_current_vitality_evaluate",
@@ -67,7 +67,7 @@ def declarations():
     # Reuse the actual field aliases and enum values. The stand-ins use native pointers.
     content = block("include/game/player_traits.h", "enum e_damage_resistance", "enum e_recharging_grenades")
     content += block("include/objects/object_types.h", "struct s_damage_owner {", "typedef char obj_types_size_object_id")
-    content += block("include/objects/damage_data.h", "struct damage_proximity_object", "typedef char damage_data_size")
+    content += block("include/objects/damage_data.h", "class c_aoe_damage_batchifier;", "typedef char damage_data_size")
     content += block("include/objects/damage_aftermath_types.h", "struct s_damage_aftermath_result_data", "#endif")
     content += block("include/models/model_damage_info.h", "struct s_damage_object_section_state {",
                      "typedef char instantaneous_damage_response_size")

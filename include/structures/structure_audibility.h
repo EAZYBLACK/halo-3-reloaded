@@ -9,7 +9,7 @@
 #include "scenario/scenario_zone_set_audibility.h"
 
 // Element of structure_bsp::audibility, read up to the cluster distance table. The block order follows
-// scenario_zone_set_audibility (March names its readers structure_get_door_portal_pas,
+// s_game_audibility (March names its readers structure_get_door_portal_pas,
 // structure_get_cluster_ai_deafening and structure_get_cluster_distance).
 struct structure_audibility
 {
@@ -24,7 +24,7 @@ struct structure_audibility
 // Per-zone-set cluster mapping built by actor_perception_initialize_audibility_table.
 struct s_structure_cluster_mapping
 {
-    scenario_zone_set_audibility *audibility;
+    s_game_audibility *audibility;
     long cluster_count;
     struct { short *values; long count; } bsp_clusters[1];
 };
@@ -33,7 +33,7 @@ struct structure_bsp;
 
 extern "C" unsigned char structure_get_cluster_ai_deafening(s_structure_cluster_mapping *table, s_cluster_reference a, s_cluster_reference b);
 
-extern "C" float structure_audibility_get_cluster_distance(const structure_bsp *structure, int a, int b);
+extern "C" float structure_get_cluster_distance(const structure_bsp *structure, int start_cluster_index, int end_cluster_index);
 extern "C" float structure_audibility_get_distance(s_structure_cluster_mapping *mapping, unsigned short first_reference, unsigned short second_reference);
 bool structure_audibility_is_valid(const structure_bsp *structure);
 

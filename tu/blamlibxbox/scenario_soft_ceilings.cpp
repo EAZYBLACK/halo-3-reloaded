@@ -42,59 +42,10 @@
 
 typedef unsigned int uint;
 
-struct s_soft_ceiling_contact_point {
-  long bsp_index;
-  unsigned short plane_index;
-  unsigned short record_index;
-  s_soft_ceiling_triangle *triangle;
-  float depth;
-  float height;
-  real_point3d position;
-};
-
-struct s_soft_ceiling_contacts {
-  long closest_index;
-  float closest_height;
-  real_point3d closest_position;
-#ifdef HALO3_64BIT
-  long count;
-  s_soft_ceiling_contact_point contact_points[256];
-#else
-  c_static_stack<s_soft_ceiling_contact_point, 512> contact_points;
-#endif
-};
-
-struct s_soft_ceiling_query_hit {
-  long bsp_index;
-  unsigned short plane_index;
-  unsigned short record_index;
-  s_soft_ceiling_triangle *plane;
-  float plane_distance;
-  float clearance;
-  real_point3d point;
-};
-
-struct s_soft_ceiling_query_results {
-  long best_index;
-  float best_clearance;
-  real_point3d best_point;
-  long count;
-  s_soft_ceiling_query_hit hits[256];
-};
-
-#ifdef HALO3_64BIT
-typedef char soft_ceiling_contacts_size_check[(sizeof(s_soft_ceiling_contacts) == sizeof(s_soft_ceiling_query_results)) ? 1 : -1];
-typedef char soft_ceiling_contacts_count_offset_check[(offsetof(s_soft_ceiling_contacts, count) == offsetof(s_soft_ceiling_query_results, count)) ? 1 : -1];
-typedef char soft_ceiling_contacts_points_offset_check[(offsetof(s_soft_ceiling_contacts, contact_points) == offsetof(s_soft_ceiling_query_results, hits)) ? 1 : -1];
-typedef char soft_ceiling_contact_point_size_check[(sizeof(s_soft_ceiling_contact_point) == sizeof(s_soft_ceiling_query_hit)) ? 1 : -1];
-typedef char soft_ceiling_contact_point_triangle_offset_check[(offsetof(s_soft_ceiling_contact_point, triangle) == offsetof(s_soft_ceiling_query_hit, plane)) ? 1 : -1];
-typedef char soft_ceiling_contact_point_position_offset_check[(offsetof(s_soft_ceiling_contact_point, position) == offsetof(s_soft_ceiling_query_hit, point)) ? 1 : -1];
-#endif
-
 // 0x2268a8
 void scenario_soft_ceilings_initialize()
 {
-    TLS_SCENARIO_SOFT_CEILING_STATE = (unsigned long *)(&g_scenario_soft_ceilings_allocator)
+    g_scenario_soft_ceilings_globals = (unsigned long *)(&g_scenario_soft_ceilings_allocator)
                        ->reserve_memory("soft surface globals", 0, 16, 0);
 }
 
@@ -107,7 +58,7 @@ void scenario_soft_ceilings_dispose()
 // 0x2268f0
 void scenario_soft_ceilings_initialize_for_new_map()
 {
-    memset(TLS_SCENARIO_SOFT_CEILING_STATE, -1, sizeof(unsigned long) * 4);
+    memset(g_scenario_soft_ceilings_globals, -1, sizeof(unsigned long) * 4);
 }
 
 // @address 0x233de8 ?scenario_soft_ceilings_dispose_from_old_map@@YAXXZ
@@ -116,16 +67,16 @@ void scenario_soft_ceilings_dispose_from_old_map()
 }
 
 // 0x226d10
-// @address 0x2378c0 scenario_soft_ceilings_add_triangle_collision_features
-extern "C" void scenario_soft_ceilings_add_triangle_collision_features(collision_feature_list *list,
-                             long instance_index, s_soft_ceiling_triangle *triangle, const real_point3d *unused_point,
-                             float unused, float height, float radius)
+// @address 0x2378c0 scenario_soft_ceiling_triangle_features_get
+extern "C" void scenario_soft_ceiling_triangle_features_get(collision_feature_list *features,
+                             long structure_bsp_index, s_structure_soft_ceiling_triangle *triangle, const real_point3d *position,
+                             float radius, float height, float width)
 {
   real_point3d *points = triangle->vertices;
   unsigned long point_count = 3;
   real_point3d *point = points;
   do {
-    collision_features_from_point(point, height, radius, -1, -1, instance_index, -1, 0, 0, -1, list);
+    collision_features_from_point(point, height, width, -1, -1, structure_bsp_index, -1, 0, 0, -1, features);
     point_count--;
     point++;
   } while (point_count != 0);
@@ -140,20 +91,20 @@ extern "C" void scenario_soft_ceilings_add_triangle_collision_features(collision
     edge.i = next->x - current->x;
     edge.j = next->y - current->y;
     edge.k = next->z - current->z;
-    collision_features_from_line(current, &edge, height, radius, -1, -1, instance_index, -1, 0, 0, -1, list);
+    collision_features_from_line(current, &edge, height, width, -1, -1, structure_bsp_index, -1, 0, 0, -1, features);
     current++;
   } while (edge_index < 3);
 
-  collision_features_from_polygon(3, points, &triangle->plane, height, radius, -1, -1, instance_index, -1, 0, 0, -1, list);
+  collision_features_from_polygon(3, points, &triangle->plane, height, width, -1, -1, structure_bsp_index, -1, 0, 0, -1, features);
 }
 
-// @address 0x237c80 scenario_soft_ceilings_is_contact_adjacent
-extern "C" bool scenario_soft_ceilings_is_contact_adjacent(const s_soft_ceiling_contacts *contacts, long first_index, long second_index)
+// @address 0x237c80 soft_ceiling_triangles_adjacent
+extern "C" bool soft_ceiling_triangles_adjacent(const s_soft_ceiling_contact *soft_ceiling_contact, long best_point_index, long point_index)
 {
-  const real_point3d *position = &contacts->contact_points[first_index].position;
-  const s_soft_ceiling_triangle *triangle = contacts->contact_points[second_index].triangle;
+  const real_point3d *position = &soft_ceiling_contact->contact_points[best_point_index].position;
+  const s_structure_soft_ceiling_triangle *triangle = soft_ceiling_contact->contact_points[point_index].triangle;
   const float threshold = 0.05f * 0.05f;
-  bool adjacent = first_index == second_index;
+  bool adjacent = best_point_index == point_index;
 
   for (long edge = 0; !adjacent && edge < 3; edge++) {
     const real_point3d *a = &triangle->vertices[edge];
@@ -161,7 +112,7 @@ extern "C" bool scenario_soft_ceilings_is_contact_adjacent(const s_soft_ceiling_
 
     if (distance_squared3d(position, a) < threshold ||
         distance_squared3d(position, b) < threshold ||
-        distance_squared3d(position, &contacts->contact_points[second_index].position) < threshold) {
+        distance_squared3d(position, &soft_ceiling_contact->contact_points[point_index].position) < threshold) {
       adjacent = true;
       break;
     }
@@ -200,36 +151,32 @@ static __forceinline float scenario_soft_ceilings_normalize3d(real_vector3d *vec
 }
 
 // 0x2272a8
-// @address 0x237e58 scenario_soft_ceilings_compute_collision_normal
-extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_ceiling_contacts *contact,
-                             const real_point3d *point, c_static_stack<long, 3> *contact_indices,
+// @address 0x237e58 soft_ceiling_contact_normal_calculate
+extern "C" bool soft_ceiling_contact_normal_calculate(const s_soft_ceiling_contact *soft_ceiling_contact,
+                             const real_point3d *position, c_static_stack<long, 3> *result_point_indices,
                              // match: 0x237e58: pointer __restrict qualifier prevents alias reload
-                             real_vector3d *normal, float *height, float *__restrict magnitude_squared, bool try_invert)
+                             real_vector3d *input_normal, float *height, float *__restrict clipping_velocity_remainder_squared, bool reverse_direction)
 {
   const float height_tolerance = 0.1f;
   bool result = false;
-  long closest_index = contact->closest_index;
-  float closest_height = contact->closest_height;
-#ifdef HALO3_64BIT
-  long count = contact->count;
-#else
-  long count = contact->contact_points.count();
-#endif
+  long closest_index = soft_ceiling_contact->best_point_index;
+  float closest_height = soft_ceiling_contact->best_point_distance;
+  long count = soft_ceiling_contact->contact_point_count;
   if (closest_index != -1) {
     bool found_penetrating = false;
     c_static_stack<long, 3> stack;
     for (long i = 0; i < count; i++) {
-      if (contact->contact_points[i].height < closest_height + height_tolerance &&
-          scenario_soft_ceilings_is_contact_adjacent(contact, closest_index, i) &&
-          contact->contact_points[i].depth < 0.0f) {
+      if (soft_ceiling_contact->contact_points[i].distance < closest_height + height_tolerance &&
+          soft_ceiling_triangles_adjacent(soft_ceiling_contact, closest_index, i) &&
+          soft_ceiling_contact->contact_points[i].plane_distance < 0.0f) {
         found_penetrating = true;
         break;
       }
     }
     if (found_penetrating) {
       real_vector3d offset;
-      vector_from_points3d(&contact->contact_points[closest_index].position, point, &offset);
-      if (try_invert)
+      vector_from_points3d(&soft_ceiling_contact->contact_points[closest_index].position, position, &offset);
+      if (reverse_direction)
         scale_vector3d(&offset, -1.0f, &offset);
       if (normalize3d(&offset) != 0.0f) {
         real_vector3d direction = offset;
@@ -238,10 +185,10 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
           float best_distance = 3.4028234663852886e+38f;
           long best_index = -1;
           for (long i = 0; i < count; i++) {
-            if (contact->contact_points[i].height < closest_height + height_tolerance &&
-                scenario_soft_ceilings_is_contact_adjacent(contact, closest_index, i))
+            if (soft_ceiling_contact->contact_points[i].distance < closest_height + height_tolerance &&
+                soft_ceiling_triangles_adjacent(soft_ceiling_contact, closest_index, i))
             {
-              const real_vector3d *triangle_normal = &contact->contact_points[i].triangle->plane.normal;
+              const real_vector3d *triangle_normal = &soft_ceiling_contact->contact_points[i].triangle->plane.normal;
               float distance = dot_product3d(&direction, triangle_normal);
               if (distance < -0.001f && distance < best_distance) {
                 best_distance = distance;
@@ -254,15 +201,15 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
           stack.push_back(best_index);
           switch (stack.count()) {
           case 1: {
-            const real_vector3d *triangle_normal = &contact->contact_points[stack[0]].triangle->plane.normal;
+            const real_vector3d *triangle_normal = &soft_ceiling_contact->contact_points[stack[0]].triangle->plane.normal;
             real_vector3d projected;
             scale_vector3d(triangle_normal, best_distance, &projected);
             subtract_vectors3d(original, &projected, &direction);
             break;
           }
           case 2: {
-            const real_vector3d *normal_a = &contact->contact_points[stack[0]].triangle->plane.normal;
-            const real_vector3d *normal_b = &contact->contact_points[stack[1]].triangle->plane.normal;
+            const real_vector3d *normal_a = &soft_ceiling_contact->contact_points[stack[0]].triangle->plane.normal;
+            const real_vector3d *normal_b = &soft_ceiling_contact->contact_points[stack[1]].triangle->plane.normal;
             real_vector3d clip_line_vector;
             cross_product3d(normal_a, normal_b, &clip_line_vector);
             scenario_soft_ceilings_normalize3d(&clip_line_vector);
@@ -277,57 +224,57 @@ extern "C" bool scenario_soft_ceilings_compute_collision_normal(const s_soft_cei
         if (stack.count() != 0) {
           long nearest_slot = 0;
           float nearest_distance = 3.4028234663852886e+38f;
-          real_vector3d nearest_normal = contact->contact_points[stack[0]].triangle->plane.normal;
+          real_vector3d nearest_normal = soft_ceiling_contact->contact_points[stack[0]].triangle->plane.normal;
           for (long j = 0; j < stack.count(); j++) {
             long index = stack[j];
-            if (contact->contact_points[index].height < closest_height + height_tolerance &&
-                scenario_soft_ceilings_is_contact_adjacent(contact, closest_index, index))
+            if (soft_ceiling_contact->contact_points[index].distance < closest_height + height_tolerance &&
+                soft_ceiling_triangles_adjacent(soft_ceiling_contact, closest_index, index))
             {
-              float distance = dot_product3d(&offset, &contact->contact_points[index].triangle->plane.normal);
+              float distance = dot_product3d(&offset, &soft_ceiling_contact->contact_points[index].triangle->plane.normal);
               if (distance < nearest_distance) {
-                nearest_normal = contact->contact_points[index].triangle->plane.normal;
+                nearest_normal = soft_ceiling_contact->contact_points[index].triangle->plane.normal;
                 nearest_distance = distance;
                 nearest_slot = j;
               }
             }
           }
-          *height = contact->contact_points[stack[0]].height;
+          *height = soft_ceiling_contact->contact_points[stack[0]].distance;
           if (stack.count() != 1) {
-            const real_vector3d *normal_a = &contact->contact_points[stack[0]].triangle->plane.normal;
-            const real_vector3d *normal_b = &contact->contact_points[stack[1]].triangle->plane.normal;
+            const real_vector3d *normal_a = &soft_ceiling_contact->contact_points[stack[0]].triangle->plane.normal;
+            const real_vector3d *normal_b = &soft_ceiling_contact->contact_points[stack[1]].triangle->plane.normal;
             real_vector3d clip_vector;
             cross_product3d(normal_a, normal_b, &clip_vector);
             scenario_soft_ceilings_normalize3d(&clip_vector);
             if (nearest_slot == 0) {
-              cross_product3d(&clip_vector, &nearest_normal, normal);
-              cross_product3d(normal, &clip_vector, normal);
+              cross_product3d(&clip_vector, &nearest_normal, input_normal);
+              cross_product3d(input_normal, &clip_vector, input_normal);
             } else {
-              cross_product3d(&nearest_normal, &clip_vector, normal);
-              cross_product3d(&clip_vector, normal, normal);
+              cross_product3d(&nearest_normal, &clip_vector, input_normal);
+              cross_product3d(&clip_vector, input_normal, input_normal);
             }
             if (stack.count() == 3) {
-              const real_vector3d *normal_c = &contact->contact_points[stack[2]].triangle->plane.normal;
-              float normal_dot = dot_product3d(&offset, normal);
+              const real_vector3d *normal_c = &soft_ceiling_contact->contact_points[stack[2]].triangle->plane.normal;
+              float normal_dot = dot_product3d(&offset, input_normal);
               float third_dot = dot_product3d(&offset, normal_c);
               bool flip = normal_dot < third_dot;
-              cross_product3d(normal, normal_c, &clip_vector);
+              cross_product3d(input_normal, normal_c, &clip_vector);
               scenario_soft_ceilings_normalize3d(&clip_vector);
               if (flip) {
-                cross_product3d(&clip_vector, normal, normal);
-                cross_product3d(normal, &clip_vector, normal);
+                cross_product3d(&clip_vector, input_normal, input_normal);
+                cross_product3d(input_normal, &clip_vector, input_normal);
               } else {
-                cross_product3d(normal, &clip_vector, normal);
-                cross_product3d(&clip_vector, normal, normal);
+                cross_product3d(input_normal, &clip_vector, input_normal);
+                cross_product3d(&clip_vector, input_normal, input_normal);
               }
             }
           } else {
-            *normal = contact->contact_points[stack[0]].triangle->plane.normal;
+            *input_normal = soft_ceiling_contact->contact_points[stack[0]].triangle->plane.normal;
           }
-          if (scenario_soft_ceilings_normalize3d(normal) == 0.0f)
-            scale_vector3d(&offset, try_invert ? 1.0f : -1.0f, normal);
-          *contact_indices = stack;
-          *magnitude_squared = magnitude_squared3d(&direction);
-          result = dot_product3d(&offset, normal) < -0.001f;
+          if (scenario_soft_ceilings_normalize3d(input_normal) == 0.0f)
+            scale_vector3d(&offset, reverse_direction ? 1.0f : -1.0f, input_normal);
+          *result_point_indices = stack;
+          *clipping_velocity_remainder_squared = magnitude_squared3d(&direction);
+          result = dot_product3d(&offset, input_normal) < -0.001f;
         }
       }
     }
@@ -344,7 +291,7 @@ s_scenario_soft_ceiling *scenario_soft_ceiling_from_name(long name)
   for (long soft_ceiling_index = 0; soft_ceiling_index < current_scenario->soft_ceilings.count; soft_ceiling_index++) {
     s_scenario_soft_ceiling *soft_ceiling = &((s_scenario_soft_ceiling *)current_scenario->soft_ceilings.address)[soft_ceiling_index];
     if (soft_ceiling->name == name) {
-      unsigned long *flags = TLS_SCENARIO_SOFT_CEILING_STATE;
+      unsigned long *flags = g_scenario_soft_ceilings_globals;
       if (bit_vector_test(flags, soft_ceiling_index)) {
         result = soft_ceiling;
       }
@@ -356,7 +303,7 @@ s_scenario_soft_ceiling *scenario_soft_ceiling_from_name(long name)
 }
 
 // @address 0x238b60 scenario_soft_ceilings_is_point_in_triangle
-extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_pointer, const s_soft_ceiling_triangle *shape, const real_point3d *point,
+extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_pointer, const s_structure_soft_ceiling_triangle *shape, const real_point3d *point,
                              // match: 0x238b60: pointer __restrict qualifier prevents alias reload
                              float tolerance, float *__restrict distance)
 {
@@ -371,7 +318,7 @@ extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_po
   real_point3d position = { x, y, z };
   return (count >= 1 || normal_i * normal_i +
              (shape->plane.normal.j * shape->plane.normal.j + shape->plane.normal.k * shape->plane.normal.k) != 0.0f) &&
-         distance3d(&shape->center, &position) - shape->radius < tolerance &&
+         distance3d(&shape->bounding_sphere_center, &position) - shape->bounding_sphere_radius < tolerance &&
          fabs(plane_distance) < tolerance;
 }
 
@@ -382,13 +329,13 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int member_index = restricted_memory_register_member(&g_restricted_regions[3],
-      name, type, size, 0, __tls_set_g_scenes_played_allocator, 0, 0);
+      name, type, size, 0, __tls_set_g_scenario_soft_ceilings_allocator, 0, 0);
   uint offset = restricted_region_get_member_offset(3, member_index);
   void *address = restricted_region_get_base_address(3) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  TLS_SCENARIO_SOFT_CEILING_STATE = (unsigned long *)address;
+  g_scenario_soft_ceilings_globals = (unsigned long *)address;
   return restricted_region_get_base_address(3) + restricted_region_get_member_offset(3, member_index);
 }
 
@@ -405,7 +352,7 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
     &__tls_set_g_scenario_soft_ceilings_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
-    TLS_SCENARIO_SOFT_CEILING_STATE = 0;
+    g_scenario_soft_ceilings_globals = 0;
     restricted_region_free_member(3, value);
 }
 
@@ -426,7 +373,7 @@ static __forceinline long scenario_soft_ceilings_next_active_bsp(long index)
 static __forceinline const s_soft_ceiling_design *scenario_soft_ceilings_structure_design_get(long structure_bsp_index)
 {
   scenario_structure_bsp_reference *bsp =
-      &((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[structure_bsp_index];
+      &((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[structure_bsp_index];
   return bsp->structure_design.index != -1 ?
       (const s_soft_ceiling_design *)global_tag_instances[datum_index_to_absolute_index(bsp->structure_design.index)].definition : 0;
 }
@@ -449,16 +396,16 @@ static __forceinline float scenario_soft_ceilings_absolute(float value)
   return value >= 0.0f ? value : -value;
 }
 
-// @address 0x2374c8 scenario_soft_ceilings_push_point_out
-extern "C" bool scenario_soft_ceilings_push_point_out(real_point3d *point, float height, float radius)
+// @address 0x2374c8 scenario_soft_ceilings_pin_camera_position
+extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *position, float camera_radius, float k_ceiling_search_radius)
 {
   long best_bsp = -1;
   bool result = false;
   float plane_distance;
   phys_vec4 query_center;
-  query_center(0) = point->x;
-  query_center(1) = point->y;
-  query_center(2) = point->z;
+  query_center(0) = position->x;
+  query_center(1) = position->y;
+  query_center(2) = position->z;
   long bsp_index = scenario_soft_ceilings_first_active_bsp();
   float best_distance = FLT_MAX;
   query_center(3) = 0.0f;
@@ -467,33 +414,33 @@ extern "C" bool scenario_soft_ceilings_push_point_out(real_point3d *point, float
   real_vector3d best_normal;
   real_plane3d best_plane;
   for (; bsp_index != -1; bsp_index = scenario_soft_ceilings_next_active_bsp(bsp_index)) {
-    long design_index = ((scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[bsp_index].structure_design.index;
+    long design_index = ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp_index].structure_design.index;
     if (design_index != -1) {
       s_soft_ceiling_design *design = (s_soft_ceiling_design *)global_tag_instances[datum_index_to_absolute_index(design_index)].definition;
       if (design && design->mopp_size != 0) {
         const phys_bvh_bytecode *code = design->code;
         phys_sphere sphere;
         sphere.m_sphere_center = query_center;
-        sphere.m_sphere_center(3) = radius;
+        sphere.m_sphere_center(3) = k_ceiling_search_radius;
         phys_inline_array<phys_bvh_primitive_info, 8192> hits;
         phys_bvh_sphere_vm_query_sphere(code, sphere, &hits);
         for (long hit_index = 0; hit_index < hits.getSize(); ++hit_index) {
           c_soft_ceiling_mopp_key key(hits[hit_index].ID);
           s_soft_ceiling_group *group = &design->groups[key.group_index()];
           if (group->type == 0) {
-            s_soft_ceiling_triangle *triangle = &group->triangles[key.triangle_index()];
+            s_structure_soft_ceiling_triangle *triangle = &group->triangles[key.triangle_index()];
             if (scenario_soft_ceilings_is_point_in_triangle(
-                    &design->plane_count, triangle, point, radius, &plane_distance))
+                    &design->plane_count, triangle, position, k_ceiling_search_radius, &plane_distance))
             {
               s_scenario_soft_ceiling *ceiling = scenario_soft_ceiling_from_name(group->name);
               if (ceiling && (ceiling->flags & 4) == 0) {
                 real_vector3d normal;
                 float distance;
                 if (havok_calculate_sphere_vs_triangle_collision(
-                        point, radius, &triangle->vertices[0], &triangle->vertices[1], &triangle->vertices[2], &normal, &distance) &&
-                    distance - height < 0.0f)
+                        position, k_ceiling_search_radius, &triangle->vertices[0], &triangle->vertices[1], &triangle->vertices[2], &normal, &distance) &&
+                    distance - camera_radius < 0.0f)
                 {
-                  float separation = distance + radius - height;
+                  float separation = distance + k_ceiling_search_radius - camera_radius;
                   if (separation < best_distance) {
                     best_distance = separation;
                     best_bsp = bsp_index;
@@ -518,23 +465,23 @@ extern "C" bool scenario_soft_ceilings_push_point_out(real_point3d *point, float
   }
   if (best_bsp != -1 && best_plane_distance < 0.0f) {
     if (scenario_soft_ceilings_absolute(best_angle) > 1.483529806f)
-      scenario_soft_ceilings_move_point(point, &best_plane.normal, -best_plane_distance);
+      scenario_soft_ceilings_move_point(position, &best_plane.normal, -best_plane_distance);
     else {
-      scenario_soft_ceilings_move_point(point, &best_normal, -best_distance);
+      scenario_soft_ceilings_move_point(position, &best_normal, -best_distance);
     }
     result = true;
   }
   return result;
 }
 
-// @address 0x237a30 scenario_soft_ceilings_add_collision_features
-extern "C" void scenario_soft_ceilings_add_collision_features(
-    collision_feature_list *list, const real_point3d *point, float radius, float height, float feature_radius)
+// @address 0x237a30 scenario_soft_ceilings_get_features
+extern "C" void scenario_soft_ceilings_get_features(
+    collision_feature_list *features, const real_point3d *position, float radius, float height, float width)
 {
   phys_vec4 query_center;
-  query_center(0) = point->x;
-  query_center(1) = point->y;
-  query_center(2) = point->z;
+  query_center(0) = position->x;
+  query_center(1) = position->y;
+  query_center(2) = position->z;
   query_center(3) = 0.0f;
   for (long bsp_index = scenario_soft_ceilings_first_active_bsp(); bsp_index != -1;
        bsp_index = scenario_soft_ceilings_next_active_bsp(bsp_index)) {
@@ -550,12 +497,12 @@ extern "C" void scenario_soft_ceilings_add_collision_features(
           c_soft_ceiling_mopp_key key(hits[hit_index].ID);
           s_soft_ceiling_group *group = &design->groups[key.group_index()];
           if (group->type == 0) {
-            s_soft_ceiling_triangle *triangle = &group->triangles[key.triangle_index()];
+            s_structure_soft_ceiling_triangle *triangle = &group->triangles[key.triangle_index()];
             float distance;
-            if (scenario_soft_ceilings_is_point_in_triangle(&design->plane_count, triangle, point, radius, &distance)) {
+            if (scenario_soft_ceilings_is_point_in_triangle(&design->plane_count, triangle, position, radius, &distance)) {
               s_scenario_soft_ceiling *ceiling = scenario_soft_ceiling_from_name(group->name);
               if (ceiling && (ceiling->flags & 4) == 0)
-                scenario_soft_ceilings_add_triangle_collision_features(list, bsp_index, triangle, point, radius, height, feature_radius);
+                scenario_soft_ceiling_triangle_features_get(features, bsp_index, triangle, position, radius, height, width);
             }
           }
         }
@@ -566,7 +513,7 @@ extern "C" void scenario_soft_ceilings_add_collision_features(
 
 static __forceinline const s_soft_ceiling_design *scenario_soft_ceilings_design_get(long bsp_index)
 {
-  long design_index = ((const scenario_structure_bsp_reference *)global_scenario->structure_bsps.address)[bsp_index].structure_design.index;
+  long design_index = ((const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp_index].structure_design.index;
   return design_index != -1 ?
       (const s_soft_ceiling_design *)global_tag_instances[datum_index_to_absolute_index(design_index)].definition : 0;
 }
@@ -584,7 +531,7 @@ static __forceinline float scenario_soft_ceilings_query_distance_squared(const r
   return scenario_soft_ceilings_surface_dot(&delta, &delta);
 }
 
-static __forceinline float scenario_soft_ceilings_query_plane_distance(const real_point3d *point, const s_soft_ceiling_triangle *plane)
+static __forceinline float scenario_soft_ceilings_query_plane_distance(const real_point3d *point, const s_structure_soft_ceiling_triangle *plane)
 {
   return point->x * plane->plane.normal.i + (point->z * plane->plane.normal.k + point->y * plane->plane.normal.j) - plane->plane.distance;
 }
@@ -599,21 +546,21 @@ static __forceinline long scenario_soft_ceilings_query_next_bsp(long index)
   return 31 - _CountLeadingZeros(-mask & mask);
 }
 
-// @address 0x2385c8 scenario_soft_ceilings_query_triangles_in_sphere
+// @address 0x2385c8 scenario_soft_ceilings_update_object
 // match: 0x2385c8: pointer __restrict qualifier prevents alias reload
-extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_query_results *results, unsigned long *__restrict hit_mask,
-    long flags, bool flag_a, float threshold, const real_point3d *origin, const real_point3d *point, bool flag_b, float max_distance)
+extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *soft_ceiling_contact, unsigned long *__restrict ceiling_penetrated,
+    long ultimate_parent_object_type, bool ultimate_parent_is_huge_vehicle, float ultimate_parent_bounding_sphere_radius, const real_point3d *origin, const real_point3d *center, bool biped_on_ground, float ceiling_search_radius)
 {
   phys_vec4 point_quad;
-  point_quad.m_simd_quad.v[0] = point->x;
-  point_quad.m_simd_quad.v[1] = point->y;
-  point_quad.m_simd_quad.v[2] = point->z;
-  *hit_mask = 0;
-  results->count = 0;
-  results->best_clearance = FLT_MAX;
+  point_quad.m_simd_quad.v[0] = center->x;
+  point_quad.m_simd_quad.v[1] = center->y;
+  point_quad.m_simd_quad.v[2] = center->z;
+  *ceiling_penetrated = 0;
+  soft_ceiling_contact->contact_point_count = 0;
+  soft_ceiling_contact->best_point_distance = FLT_MAX;
   point_quad.m_simd_quad.v[3] = 0.0f;
-  results->best_index = -1;
-  float max_dist = max_distance;
+  soft_ceiling_contact->best_point_index = -1;
+  float max_dist = ceiling_search_radius;
     long bsp = scenario_soft_ceilings_query_first_bsp();
   if (bsp != -1) {
     __vector4 query_quad = point_quad.m_simd_quad;
@@ -624,7 +571,7 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
         phys_inline_array<phys_bvh_primitive_info, 8192> hits;
         phys_sphere sphere;
         sphere.m_sphere_center.m_simd_quad = query_quad;
-        sphere.m_sphere_center(3) = max_distance;
+        sphere.m_sphere_center(3) = ceiling_search_radius;
         long last_key_hi = -1;
         long type = -1;
         s_soft_ceiling_group *group;
@@ -643,10 +590,10 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
               type = (short)group->type;
               switch (type) {
               case 0: {
-                if (flag_a) {
+                if (ultimate_parent_is_huge_vehicle) {
                   if (ceiling->flags & 8)
                     type = -1;
-                } else if ((1 << flags) & 1) {
+                } else if ((1 << ultimate_parent_object_type) & 1) {
                   if (ceiling->flags & 1)
                     type = -1;
                 } else {
@@ -656,13 +603,13 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
                 break;
               }
               case 1:
-                max_d = threshold;
-                if (((1 << flags) & 0x1003) == 0)
+                max_d = ultimate_parent_bounding_sphere_radius;
+                if (((1 << ultimate_parent_object_type) & 0x1003) == 0)
                   type = -1;
                 break;
               case 2:
                 max_d = k_soft_ceiling_trigger_distance;
-                if (!flag_b)
+                if (!biped_on_ground)
                   type = -1;
                 break;
               default:
@@ -674,35 +621,35 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
           }
           if (type == -1)
             continue;
-          s_soft_ceiling_triangle *plane = &group->triangles[key_lo];
+          s_structure_soft_ceiling_triangle *plane = &group->triangles[key_lo];
           if (type == 0) {
             if (mesh->plane_count < 1) {
               if (plane->plane.normal.i * plane->plane.normal.i +
                   (plane->plane.normal.j * plane->plane.normal.j + plane->plane.normal.k * plane->plane.normal.k) <= 0.0f)
                 continue;
             }
-            float plane_distance = scenario_soft_ceilings_query_plane_distance(point, plane);
+            float plane_distance = scenario_soft_ceilings_query_plane_distance(center, plane);
             if (fabs(plane_distance) >= max_dist)
               continue;
-            float rr = plane->radius + max_dist;
-            if (scenario_soft_ceilings_query_distance_squared(&plane->center, point) >= rr * rr)
+            float rr = plane->bounding_sphere_radius + max_dist;
+            if (scenario_soft_ceilings_query_distance_squared(&plane->bounding_sphere_center, center) >= rr * rr)
               continue;
             real_point3d closest;
-            float clearance = real_compute_point_triangle_distance(point, plane->vertices, &closest);
+            float clearance = point_to_triangle_distance3d(center, plane->vertices, &closest);
             if (clearance >= max_dist)
               continue;
             const real_point3d *closest_point = &closest;
-            long slot = results->count;
+            long slot = soft_ceiling_contact->contact_point_count;
             if ((unsigned)slot < 256) {
-              results->count = slot + 1;
+              soft_ceiling_contact->contact_point_count = slot + 1;
             }
             else {
               long worst_slot = -1;
               float worst = -FLT_MAX;
-              for (long i = 0; i < results->count; i++) {
-                if (results->hits[i].clearance > worst) {
+              for (long i = 0; i < soft_ceiling_contact->contact_point_count; i++) {
+                if (soft_ceiling_contact->contact_points[i].distance > worst) {
                   worst_slot = i;
-                  worst = results->hits[i].clearance;
+                  worst = soft_ceiling_contact->contact_points[i].distance;
                 }
               }
               if (clearance >= worst)
@@ -711,29 +658,29 @@ extern "C" void scenario_soft_ceilings_query_triangles_in_sphere(s_soft_ceiling_
             }
             if (slot == -1)
               continue;
-            s_soft_ceiling_query_hit *hit = &results->hits[slot];
+            s_soft_ceiling_contact::s_contact_point *hit = &soft_ceiling_contact->contact_points[slot];
             hit->plane_distance = plane_distance;
-            hit->bsp_index = bsp;
-            hit->clearance = clearance;
-            hit->plane_index = key_lo;
-            hit->record_index = (unsigned short)key_hi;
-            hit->plane = plane;
-            hit->point = *closest_point;
-            if (clearance < results->best_clearance) {
-              results->best_clearance = clearance;
-              results->best_index = slot;
-              results->best_point = *closest_point;
+            hit->structure_bsp_index = bsp;
+            hit->distance = clearance;
+            hit->triangle_index = key_lo;
+            hit->ceiling_index = (unsigned short)key_hi;
+            hit->triangle = plane;
+            hit->position = *closest_point;
+            if (clearance < soft_ceiling_contact->best_point_distance) {
+              soft_ceiling_contact->best_point_distance = clearance;
+              soft_ceiling_contact->best_point_index = slot;
+              soft_ceiling_contact->best_point_position = *closest_point;
               float tightened = clearance + k_soft_ceiling_clearance_margin;
               if (max_dist > tightened)
                 max_dist = tightened;
             }
           }
           else {
-            if ((*hit_mask & (1UL << type)) == 0) {
-              float rr = plane->radius + max_d;
-              if (scenario_soft_ceilings_query_distance_squared(&plane->center, point) < rr * rr &&
-                  real_compute_point_triangle_distance(point, plane->vertices, 0) < max_d)
-                *hit_mask |= 1UL << type;
+            if ((*ceiling_penetrated & (1UL << type)) == 0) {
+              float rr = plane->bounding_sphere_radius + max_d;
+              if (scenario_soft_ceilings_query_distance_squared(&plane->bounding_sphere_center, center) < rr * rr &&
+                  point_to_triangle_distance3d(center, plane->vertices, 0) < max_d)
+                *ceiling_penetrated |= 1UL << type;
             }
           }
         }

@@ -5,7 +5,7 @@ struct s_render_object_info;
 
 // match: This caller-facing declaration uses long previous_lod to preserve the
 // caller's value without narrowing.
-extern "C" bool visibility_render_objects_compute_lod_and_zsort(long object_index, float distance, long view_index,
-    s_render_object_info *info, long previous_lod, signed char *lod);
+extern "C" bool render_object_get_object_render_info(long object_index, float lod_distance, long player_window_index,
+    s_render_object_info *info, long last_lod, signed char *desired_object_lod);
 
 #endif // VISIBILITY_VISIBILITY_RENDER_OBJECTS_LOD_H

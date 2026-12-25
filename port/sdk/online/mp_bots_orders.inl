@@ -100,11 +100,11 @@ static bool order_teammate_bot(int b, int issuer)
 // The local user (0..3) whose player `abs` is, or -1.
 static int order_local_user(int abs)
 {
-    s_user_globals *users = player_mapping_globals;
+    s_player_mapping_globals *users = player_mapping_globals;
     if (!users || abs < 0)
         return -1;
     for (int u = 0; u < 4; u++) {
-        long handle = users->player_indices[u];
+        long handle = users->output_user_player_mapping[u];
         if (handle != NONE && (int)(handle & 0xFFFF) == abs)
             return u;
     }
@@ -114,11 +114,11 @@ static int order_local_user(int abs)
 // The first of this machine's players in the game: who the microphone and the test script speak for.
 static int order_local_speaker(void)
 {
-    s_user_globals *users = player_mapping_globals;
+    s_player_mapping_globals *users = player_mapping_globals;
     if (!users)
         return -1;
     for (int u = 0; u < 4; u++) {
-        long handle = users->player_indices[u];
+        long handle = users->output_user_player_mapping[u];
         int abs = (handle != NONE) ? (int)(handle & 0xFFFF) : -1;
         if (abs >= 0 && abs < 16 && g_obj_players[abs].present)
             return abs;

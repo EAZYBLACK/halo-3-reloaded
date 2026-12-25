@@ -45,12 +45,12 @@
 #include "simulation/simulation_distributed_world_types.h"
 #include "networking/simulation/simulation_accessors.h"
 
-// @address 0x80974c g_game_grief_globals
+// @address 0x80974c game_grief_globals
 // @address 0x4a84c8 ?apply_initial_state@c_load_boot_betrayer_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_boot_betrayer_screen_message::apply_initial_state(c_gui_screen_widget *screen) const {
-    c_gui_screen_boot_betrayer *boot_screen = (c_gui_screen_boot_betrayer *)screen;
-    boot_screen->set_current_player_id(&m_current_player);
-    boot_screen->set_target_player_id(&m_target_player);
+void c_load_boot_betrayer_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const {
+    c_gui_screen_boot_betrayer *boot_screen = (c_gui_screen_boot_betrayer *)screen_widget;
+    boot_screen->set_current_player_id(&m_current_player_id);
+    boot_screen->set_target_player_id(&m_target_player_id);
 }
 
 // @address 0x4f4b0 ??_7c_gui_screen_boot_betrayer@@6B@
@@ -83,9 +83,9 @@ void c_gui_screen_boot_betrayer::initialize()
     gui_screen_widget_initialize(this);
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(k_boot_betrayer_griefer_tag, this, parse_griefer_name));
     e_controller_index controller = get_any_responding_controller();
-    if (!game_is_cooperative()) {
-        g_game_grief_globals.player_betrayed[controller] = true;
-        g_game_grief_globals.reprieve_time = 0;
+    if (!game_is_playback()) {
+        game_grief_globals.player_betrayed[controller] = true;
+        game_grief_globals.reprieve_time = 0;
     }
 }
               // player_data
@@ -93,11 +93,11 @@ void c_gui_screen_boot_betrayer::initialize()
 // @address 0x4a8650 ?dispose@c_gui_screen_boot_betrayer@@UAAXXZ
 void c_gui_screen_boot_betrayer::dispose()
 {
-    if (!m_player_booted && !game_is_cooperative())
-        g_game_grief_globals.reprieve_time = GetTickCount();
+    if (!m_player_booted && !game_is_playback())
+        game_grief_globals.reprieve_time = GetTickCount();
     e_controller_index controller = get_any_responding_controller();
-    if (!game_is_cooperative())
-        g_game_grief_globals.player_betrayed[controller] = false;
+    if (!game_is_playback())
+        game_grief_globals.player_betrayed[controller] = false;
     c_gui_screen_widget::dispose();
 }
 // @address 0x4a8798 ?handle_dialog_result@c_gui_screen_boot_betrayer@@UAA_NPBVc_dialog_result_message@@@Z
@@ -164,7 +164,7 @@ bool c_gui_screen_boot_betrayer::handle_controller_input_message(const c_control
 }
 
 
-// @address 0x233c40 game_grief_can_boot_betrayer
+// @address 0x233c40 game_grief_can_eject
 static __forceinline player_datum *gui_screen_boot_betrayer_try_get_player(long absolute_index)
 {
     player_datum *player;
@@ -188,16 +188,16 @@ static __forceinline long gui_screen_boot_betrayer_player_index(player_datum *pl
 }
 static __forceinline void gui_screen_boot_betrayer_record_ejection()
 {
-    if (!game_is_cooperative()) {
+    if (!game_is_playback()) {
         long count = global_preferences_get_ejection_count();
-        g_game_grief_globals.quit_decay_time = GetTickCount();
-        global_preferences_set_ejection_count(count + 1);
+        game_grief_globals.quit_decay_time = GetTickCount();
+        global_preferences_set_eviction_count(count + 1);
     }
 }
 static __forceinline bool gui_screen_boot_betrayer_is_predicted()
 {
     bool result = false;
-    if (tls_game_globals()->options.simulation_type == 4)
+    if (tls_game_globals()->options.game_simulation == 4)
         result = true;
     return result;
 }
@@ -219,7 +219,7 @@ void c_gui_screen_boot_betrayer::boot_player()
     player_datum *target = gui_screen_boot_betrayer_try_get_player(target_absolute);
     long current_index = gui_screen_boot_betrayer_player_index(current, current_absolute);
     long target_index = gui_screen_boot_betrayer_player_index(target, target_absolute);
-    if (current_index != -1 && target_index != -1 && game_grief_can_boot_betrayer(current_index)) {
+    if (current_index != -1 && target_index != -1 && game_grief_can_eject(current_index)) {
         gui_screen_boot_betrayer_record_ejection();
         if (gui_screen_boot_betrayer_is_predicted()) {
             long request[2] = {0};
@@ -228,9 +228,9 @@ void c_gui_screen_boot_betrayer::boot_player()
             c_simulation_world *world = simulation_get_world();
             if (gui_screen_boot_betrayer_is_distributed(world)) {
                 // match: 0x4a8858: pointer __restrict qualifier prevents alias reload
-                c_simulation_event_handler * __restrict event_handler = &world->m_distributed_world->event_handler;
+                c_simulation_event_handler * __restrict event_handler = &world->m_distributed_world->m_event_handler;
                 event_handler->send_event(_simulation_event_type_game_engine_request_boot_player, 0, 0, ~0ul, sizeof(request), request,
-                    g_network_configuration.event_relevance[_simulation_event_type_game_engine_request_boot_player].delay_msec);
+                    g_network_configuration.simulation_events[_simulation_event_type_game_engine_request_boot_player].cancel_timer_milliseconds);
             }
         } else {
             game_engine_boot_player(target_index);

@@ -5,7 +5,7 @@
 
 struct sound_class_definition;
 
-const sound_class_definition *sound_class_get(short index);
+const sound_class_definition *sound_class_get(short class_index);
 
 #include "game/game_globals.h"
 #include "sound/sound_class_definitions.h"
@@ -20,13 +20,13 @@ static __forceinline const sound_class_definition *inl_sound_class_get(short ind
     sound_globals_reference *reference = global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0;
     return &(TAG_GET('sncl', sound_classes, reference->sound_classes.index))->classes[index];
 }
-extern "C" unsigned char sound_class_is_valid(unsigned int index);
-extern "C" void sound_class_update_ducking_gain(short sound_class_index);
+extern "C" unsigned char sound_class_is_valid(unsigned int class_index);
+extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index);
 
 #include "cache/restricted_memory_regions.h"
 
 // Named allocator objects owned by this unit.
-void __tls_set_g_sound_class_data_allocator(void *allocation);
+void __tls_set_g_sound_class_data_allocator(void *new_address);
 typedef t_restricted_allocation_manager<1,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_sound_class_data_allocator> t_sound_class_data_allocator;
@@ -44,8 +44,8 @@ extern const char *sound_class_names[];
 
 struct real_decibel;
 
-extern "C" void sound_class_set_gain_by_index(long sound_class_index, real_decibel gain_db, float time, long channel_index);
-void sound_class_set_gain_db(const char *name, real_decibel gain_db, float time, long channel_index);
+extern "C" void sound_class_set_gain_by_index(long sound_class_index, real_decibel gain_db, float time, long modifier);
+void sound_class_set_gain_db(const char *substring, real_decibel gain_db, float time, long modifier);
 
 void sound_classes_initialize(void);
 void sound_classes_dispose(void);

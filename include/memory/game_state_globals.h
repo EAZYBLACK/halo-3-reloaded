@@ -18,7 +18,7 @@ struct s_game_state_globals_storage
     bool pending;
     long size;
     long index;
-    s_game_state_header_layout headers[2];
+    game_state_header headers[2];
     unsigned long last_time;
     short count;
     // Address of the game-state header.
@@ -29,7 +29,7 @@ struct s_game_state_globals_storage
 #endif
     long : 32;                       // no March 2007 code reads these bytes
     long : 32;
-    long guard_page_size;            // game_state_allocate_buffer's out_guard_page_size
+    long guard_page_size;            // game_state_shell_gobble_first_physical_allocation's out_guard_page_size
 
     union
     {

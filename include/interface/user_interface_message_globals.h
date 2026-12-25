@@ -20,7 +20,7 @@ public:
         memset(m_queue, 0, sizeof(m_queue));
         m_next_read = 0;
         m_next_write = 0;
-        flag = false;
+        m_xbox_guide_active = false;
         notification_handle = 0;
     }
     ~c_message_globals() {}
@@ -35,14 +35,14 @@ public:
         m_next_write = m_queue;
         m_next_read = m_queue;
     }
-    const c_message *dequeue_node(s_message_queue_node *node, bool unlink);
-    void get_next_message(long screen_name, e_controller_index controller, e_window_index window, const c_message **message_reference);
+    const c_message *dequeue_node(s_message_queue_node *node, bool remove);
+    void get_next_message(long target_screen_name, e_controller_index controller, e_window_index window, const c_message **message_reference);
     __forceinline void dequeue(const c_message *message);
     __forceinline bool can_read() { return m_next_read->m_message != 0; }
-    __forceinline bool message_match(const c_message *message, long screen_name, e_controller_index controller, e_window_index window)
+    __forceinline bool message_match(const c_message *message, long target_screen_name, e_controller_index controller, e_window_index window)
     {
         bool result = false;
-        if ((screen_name == -1 || message->get_screen_name() == screen_name)
+        if ((target_screen_name == -1 || message->get_screen_name() == target_screen_name)
             && (controller == k_any_controller || message->get_controller() == controller)
             && (window == k_any_window || window == _window_none || message->get_window() == window))
             result = true;
@@ -52,7 +52,7 @@ public:
     s_message_queue_node *m_next_read;
     s_message_queue_node *m_next_write;
     void *notification_handle;
-    bool flag;
+    bool m_xbox_guide_active;
 };
 
 typedef char message_globals_next_write_offset[(sizeof(void *) != 4 || ((offsetof(c_message_globals, m_next_write) == 0xc4))) ? 1 : -1];

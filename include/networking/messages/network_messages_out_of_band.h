@@ -10,7 +10,7 @@ class c_bitstream;
 
 struct s_network_message_broadcast_search
 {
-    unsigned short protocol;
+    unsigned short protocol_version;
     unsigned __int64 search_nonce;
 };
 
@@ -26,15 +26,15 @@ typedef char network_message_broadcast_search_size[(sizeof(s_network_message_bro
 
 struct s_network_message_ping
 {
-    unsigned short id;
-    unsigned long timestamp;
-    bool request_qos;
+    unsigned short unique_identifier;
+    unsigned long origin_timestamp;
+    bool request_permission_to_qos;
 };
 
 struct s_network_message_pong
 {
-    unsigned short id;
-    unsigned long timestamp;
+    unsigned short unique_identifier;
+    unsigned long origin_timestamp;
     long qos_response;
 };
 

@@ -16,7 +16,7 @@ struct s_game_engine_miscellaneous_options_definition;
 struct s_game_engine_respawn_options_definition;
 struct s_game_engine_social_options_definition;
 struct s_game_engine_map_override_options_definition;
-enum e_game_engine_team_changing_setting { _game_engine_team_changing_default = 1 };
+enum e_team_changing_type { _game_engine_team_changing_default = 1 };
 
 // Option classes shared by every game-engine base variant.
 // game/game_engine_traits.cpp rather than a header; this leaf isolates the variant classes.
@@ -116,7 +116,7 @@ public:
     };
 
     bool get_observers_enabled() const { return false; }
-    short get_team_changing_setting() const { return m_team_changing; }
+    short get_team_changing_setting() const { return m_team_change_setting; }
     bool get_friendly_fire_enabled() const { return m_flags.test(_game_engine_social_options_friendly_fire_enabled); }
     bool get_betrayal_booting_enabled() const { return m_flags.test(_game_engine_social_options_betrayal_booting_enabled); }
     bool get_enemy_voice_enabled() const { return m_flags.test(_game_engine_social_options_enemy_voice_enabled); }
@@ -125,7 +125,7 @@ public:
 
 public:
     c_flags_no_init<e_game_engine_social_options_flags, short, k_game_engine_social_options_flags> m_flags;
-    c_enum<e_game_engine_team_changing_setting, short, 0, 3> m_team_changing;
+    c_enum<e_team_changing_type, short, 0, 3> m_team_change_setting;
 };
 
 class c_game_engine_map_override_options
@@ -137,8 +137,8 @@ public:
     void set(const s_game_engine_map_override_options_definition *definition, bool force);
     long get_weapon_set() const;
     long get_vehicle_set() const;
-    void set_weapon_set_absolute_index(short index);
-    void set_vehicle_set_absolute_index(short index);
+    void set_weapon_set_absolute_index(short weapon_set_absolute_index);
+    void set_vehicle_set_absolute_index(short vehicle_set_absolute_index);
     enum e_game_engine_map_override_option_flags
     {
         _game_engine_map_override_option_grenades_on_map = 0,
@@ -148,7 +148,7 @@ public:
 
     bool get_grenades_on_map_enabled() const { return m_flags.test(_game_engine_map_override_option_grenades_on_map); }
     bool get_indestructible_vehicles_enabled() const { return m_flags.test(_game_engine_map_override_option_indestructible_vehicles); }
-    const c_player_traits *get_base_player_traits() const { return &m_base_player_traits; }
+    const c_player_traits *get_base_player_traits() const { return &m_player_traits; }
     short get_weapon_set_absolute_index() const { return m_weapon_set_absolute_index; }
     short get_vehicle_set_absolute_index() const { return m_vehicle_set_absolute_index; }
     const c_player_traits *get_red_powerup_traits() const { return &m_red_powerup_traits; }
@@ -160,7 +160,7 @@ public:
 
 public:
     c_flags_no_init<e_game_engine_map_override_option_flags, long, k_game_engine_map_override_option_flags> m_flags;
-    c_player_traits m_base_player_traits;
+    c_player_traits m_player_traits;
     short m_weapon_set_absolute_index;
     short m_vehicle_set_absolute_index;
     c_player_traits m_red_powerup_traits;
@@ -197,9 +197,9 @@ public:
     // Copies another variant's settings into this variant.
     void set(const c_game_engine_base_variant *variant);
     void set(const s_game_engine_base_variant_definition *definition, bool force);
-    void get_game_engine_name(c_static_wchar_string<1024> *name) const;
+    void get_game_engine_name(c_static_wchar_string<1024> *buffer) const;
     void get_game_engine_description(c_static_wchar_string<1024> *description) const;
-    const wchar_t *get_name() const { return m_metadata.name; }
+    const wchar_t *get_name() const { return m_metadata.display_name; }
     // The metadata stores the description as UTF-8 text.
     const wchar_t *get_description() const;
     void set_name(const wchar_t *name);

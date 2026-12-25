@@ -16,7 +16,7 @@ public:
     virtual bool should_draw_hud_saved_film() const { return false; }
     virtual void handle_deleted_object(long object_index);
     long m_unit_focus;
-    bool m_scripted;
+    bool m_is_scripted;
     bool m_use_roll;
 };
 

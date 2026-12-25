@@ -6,8 +6,8 @@
 // @address 0x71ba28 ?shape_query_sphere@phys_bvh_embedded_shape@@UBAXABVphys_sphere@@AAV?$phys_array@I@@@Z
 // @address 0x71ba30 ?query_obb@phys_bvh_embedded_shape@@UBAXABVphys_transform@@ABVphys_vec4@@MAAV?$phys_array@I@@@Z
 // @address 0x71ba38 ?get_child_shape_count@phys_bvh_embedded_shape@@UBAHXZ
-// @address 0x71ba80 ?get_first_key@phys_bvh_embedded_shape@@UBAIXZ
-// @address 0x71bae8 ?get_next_key@phys_bvh_embedded_shape@@UBAII@Z
+// @address 0x71ba80 ?getFirstKey@phys_bvh_embedded_shape@@UBAIXZ
+// @address 0x71bae8 ?getNextKey@phys_bvh_embedded_shape@@UBAII@Z
 // @address 0x71bb68 ?compute_edge_weld_info@phys_bvh_embedded_shape@@QAAXW4edge_weld_kind@phys_edge_weld_util@@@Z
 // @address 0x71bc38 ?get_original_key@phys_bvh_embedded_shape@@QBAII@Z
 // @address 0x71bc88 ?initialize@phys_bvh_embedded_shape@@QAAXABUbytecode_info@phys_bvh_bytecode@@PBEI@Z
@@ -110,7 +110,7 @@ int phys_bvh_embedded_shape::get_child_shape_count() const {
     }
     return list_shape_count;
 }
-unsigned int phys_bvh_embedded_shape::get_first_key() const {
+unsigned int phys_bvh_embedded_shape::getFirstKey() const {
     int chunk_id = 0;
     int terminal = 0;
     const unsigned char *chunk = m_code_data + chunk_id * bvh_chunk_bytes;
@@ -123,7 +123,7 @@ unsigned int phys_bvh_embedded_shape::get_first_key() const {
     }
     return (chunk_id << 8) | terminal;
 }
-unsigned int phys_bvh_embedded_shape::get_next_key(unsigned int old_key) const {
+unsigned int phys_bvh_embedded_shape::getNextKey(unsigned int old_key) const {
     int chunk_id = old_key >> 8;
     int terminal = (old_key & 0xff) + 1;
     const unsigned char *chunk = m_code_data + chunk_id * bvh_chunk_bytes;
@@ -140,7 +140,7 @@ unsigned int phys_bvh_embedded_shape::get_next_key(unsigned int old_key) const {
 void phys_bvh_embedded_shape::compute_edge_weld_info(phys_edge_weld_util::edge_weld_kind edge_weld_type) {
     m_edge_weld_type = (unsigned char)edge_weld_type;
     if (m_edge_weld_type == phys_edge_weld_util::EDGE_WELD_NONE) return;
-    for (unsigned int key = get_first_key(); key != ~0u; key = get_next_key(key)) {
+    for (unsigned int key = getFirstKey(); key != ~0u; key = getNextKey(key)) {
         unsigned short edge_weld_info = phys_mesh_edge_weld_util::compute_triangle_weld_info(key, this);
         int chunk_idx = key >> 8;
         int tri_idx = (unsigned char)key;
@@ -238,7 +238,7 @@ void phys_bvh_embedded_shape::recompute_bounds_extents() {
     phys_aabb aabb;
     aabb.m_min_limit.set_zero4();
     aabb.m_max_limit.set_zero4();
-    unsigned int key = get_first_key();
+    unsigned int key = getFirstKey();
     if (key != ~0u) {
         __declspec(align(16)) char buffer[512];
         const phys_shape *child = get_child_shape(key, buffer);
@@ -249,7 +249,7 @@ void phys_bvh_embedded_shape::recompute_bounds_extents() {
             child->get_aabb_impl(phys_transform::get_identity(), m_child_radius, child_aabb);
             aabb.m_min_limit.set_min4(aabb.m_min_limit, child_aabb.m_min_limit);
             aabb.m_max_limit.set_max4(aabb.m_max_limit, child_aabb.m_max_limit);
-            key = get_next_key(key);
+            key = getNextKey(key);
         } while (key != ~0u);
     }
     m_aabb_half_extents.set_sub4(aabb.m_max_limit, aabb.m_min_limit);

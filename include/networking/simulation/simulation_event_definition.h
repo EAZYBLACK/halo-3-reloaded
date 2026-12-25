@@ -7,7 +7,7 @@ class c_bitstream;
 class c_replication_outgoing_event;
 struct s_simulation_view_telemetry_data;
 
-// Packed transmission requirements returned by c_simulation_event_definition::event_requirements;
+// Packed transmission requirements returned by c_simulation_event_definition::gather_requirements_data;
 // the fields restate number_of_entity_references, reference_delays_entity_deletion,
 // event_can_be_transmitted and minimum_required_bits in one word (first field is the high bits).
 struct s_simulation_event_requirements
@@ -28,7 +28,7 @@ struct s_simulation_event_requirements
 
 // Event definition interface: payload queries, network encode/decode,
 // and gameworld prepare/apply handlers.
-// event_requirements (slot 9) has no March counterpart: the March build reports
+// gather_requirements_data (slot 9) has no March counterpart: the March build reports
 // minimum_required_bits through an output parameter instead.
 // Each registered event definition supplies every interface slot on the PC.
 #if defined(__clang__)
@@ -50,7 +50,7 @@ public:
     virtual float calculate_relevance(const c_replication_outgoing_event *, const s_simulation_view_telemetry_data *, float) SIMULATION_EVENT_INTERFACE_PURE;
     virtual void write_description_to_string(const c_replication_outgoing_event *,
         const s_simulation_view_telemetry_data *, float, long, char *) SIMULATION_EVENT_INTERFACE_PURE;
-    virtual s_simulation_event_requirements event_requirements(const c_replication_outgoing_event *,
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *,
         const s_simulation_view_telemetry_data *) SIMULATION_EVENT_INTERFACE_PURE;
     virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool force) SIMULATION_EVENT_INTERFACE_PURE;
     virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool force) SIMULATION_EVENT_INTERFACE_PURE;

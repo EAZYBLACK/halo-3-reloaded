@@ -4,11 +4,11 @@
 // Functions defined in tu/interfacelibxbox/user_interface_objectives.cpp.
 
 template<long k_maximum_count> class c_static_wchar_string;
-void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *text);
-void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *text);
+void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *objective_text);
+void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *objective_text);
 
-void __tls_set_g_objectives_allocator(void *allocation);
-extern "C" void __tls_set_g_objectives_state_allocator(void *address);
+void __tls_set_g_player_control_globals_deterministic_allocator(void *new_address);
+void __tls_set_g_objectives_allocator(void *new_address);
 long primary_objectives_string_id_from_index(long index);
 long secondary_objectives_string_id_from_index(long index);
 
@@ -18,6 +18,12 @@ class t_restricted_allocation_manager;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_objectives_allocator> g_objectives_allocator;
 
-extern "C" __declspec(thread) signed char *g_objectives_state;
+// How far along each campaign objective is, for the list in the pause menu (0 hidden, 1 unavailable, 2 shown, 3 done).
+struct s_current_objective_state
+{
+    signed char primary_objective_states[10];
+    signed char secondary_objective_states[10];
+};
+extern "C" __declspec(thread) s_current_objective_state *g_objectives;
 extern "C" const wchar_t k_objectives_line_break[];
 #endif // INTERFACE_USER_INTERFACE_OBJECTIVES_H

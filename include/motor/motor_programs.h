@@ -3,21 +3,22 @@
 
 #include <stddef.h>
 
+#include "motor/motor_event_types.h"
 #include "units/motor_enums.h"
 
 class c_motor_request;
 class c_motor_task;
 
 // Shared task table describing each motor task's callbacks.
-// March's named task records have a 0x20-byte stride. The 0x0c slot is not read by these users.
+// No task fills predicted_resource_usage, and nothing reads it.
 struct s_motor_task_definition {
-    e_motor_task task;
+    e_motor_task type;
     const char *name;
     e_motor_result (*submit)(long object_index, const c_motor_request *request);
-    unsigned long : 32;
-    bool (*can_interrupt)(long object_index, c_motor_task *task);
-    void (*animation_event)(long object_index, c_motor_task *task, long event);
-    void (*interrupted)(long object_index, c_motor_task *task);
+    bool (*predicted_resource_usage)(long object_index, const c_motor_request *request);
+    bool (*update)(long object_index, c_motor_task *task);
+    bool (*motor_event)(long object_index, c_motor_task *task, e_motor_event event);
+    bool (*interrupted)(long object_index, c_motor_task *task);
     bool (*finished)(long object_index, c_motor_task *task);
 };
 
@@ -32,6 +33,6 @@ extern c_motor_program_definition *g_program_definition[];
 
 // Functions defined in tu/objectslibxbox/motor_programs.cpp that other units call.
 
-e_motor_program mover_default_program(long object_index);
+e_motor_program mover_default_program(long mover_index);
 
 #endif // MOTOR_MOTOR_PROGRAMS_H

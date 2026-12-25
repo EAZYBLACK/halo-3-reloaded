@@ -10,10 +10,10 @@
 // ordinary colours and valid choices. Never modify the saved loadout.
 static inline signed char *player_color_slot(s_player_appearance &a, int i)
 {
-    if (i < 3) return &a.change_colors[i];
-    if (i == 3) return &a.emblem_primary_color;
-    if (i == 4) return &a.emblem_secondary_color;
-    return &a.emblem_background_color;
+    if (i < 3) return &a.change_color_index[i];
+    if (i == 3) return &a.emblem_info.primary_color_index;
+    if (i == 4) return &a.emblem_info.secondary_color_index;
+    return &a.emblem_info.background_color_index;
 }
 
 static inline void player_colors_to_wire(s_player_appearance &a, bool full)

@@ -81,10 +81,10 @@ static __forceinline void actor_set_active_camo(long actor_index)
     actor_datum *actor = stalker_actor_get(actor_index);
     unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, _object_mask_unit);
     if (*(long *)((char *)unit + unit->unit.motor_offset) == 0)
-        global_behavior_info[70].header->kind = g_action_selection_nonce;
+        global_behavior_info[70].pointer->disallowed = g_action_selection_nonce;
     actor = stalker_actor_get(actor_index);
-    if (actor->isolation_level > 0 && actor->isolation_level < 10)
-        actor->isolation_level += 10;
+    if (actor->isolation_count > 0 && actor->isolation_count < 10)
+        actor->isolation_count += 10;
 }
 }
 namespace {
@@ -105,26 +105,26 @@ namespace {
 static __forceinline void actor_type_flood_stalker_cancel_morph(long actor_index)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
-    if (actor->morph.immediate_morph)
-        actor->morph.morph_locked = true;
+    if (actor->morph.pending_form_is_default)
+        actor->morph.currently_in_default_form = true;
     actor = stalker_actor_get(actor_index);
     actor->morph.pending_form = -1;
     actor->morph.pending_form_priority = -1;
-    actor->morph.immediate_morph = false;
-    actor->morph.force_morph = false;
+    actor->morph.pending_form_is_default = false;
+    actor->morph.pending_form_propagate = false;
 }
 static __forceinline bool actor_type_flood_stalker_path_executing(long actor_index)
 {
     bool result = false;
     actor_datum *actor = stalker_actor_get(actor_index);
-    if (actor->path.valid && actor->path_state == 1)
+    if (actor->path.valid && actor->path_status == 1)
         result = true;
     return result;
 }
 static __forceinline bool actor_type_flood_stalker_path_finished(long actor_index)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
-    return actor->path_state == 2;
+    return actor->path_status == 2;
 }
 static __forceinline long actor_type_flood_stalker_unit_type(long unit_index)
 {
@@ -135,29 +135,29 @@ static __forceinline void actor_type_flood_stalker_path_result_reset(long actor_
 {
     actor_datum *actor = stalker_actor_get(actor_index);
     actor->path.valid = false;
-    actor->path.obstacle_object_index = -1;
-    actor->path.result_value = 0;
+    actor->path.ignorable_object_index = -1;
+    actor->path.ignorable_object_flags.clear();
     if (reset_time)
     {
-        actor->path_result_time = 0;
-        actor->path_result_count = 0;
+        actor->path_error_stage = 0;
+        actor->path_error_num_thresholds = 0;
     }
 }
 static __forceinline void actor_type_flood_stalker_path_clear(long actor_index)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
     actor_type_flood_stalker_path_result_reset(actor_index, true);
-    actor->path_state = 0;
+    actor->path_status = 0;
     actor->destination_orders.clear();
 }
 static __forceinline void actor_type_flood_stalker_actor_path_clear(actor_datum *actor)
 {
     actor->path.valid = false;
-    actor->path.obstacle_object_index = NONE;
-    actor->path.result_value = 0;
-    actor->path_result_time = 0;
-    actor->path_result_count = 0;
-    actor->path_state = 0;
+    actor->path.ignorable_object_index = NONE;
+    actor->path.ignorable_object_flags.clear();
+    actor->path_error_stage = 0;
+    actor->path_error_num_thresholds = 0;
+    actor->path_status = 0;
     actor->destination_orders.clear();
 }
 }
@@ -166,7 +166,7 @@ short stealth_morph_get_desire(long actor_index, s_behavior_input const *input, 
 {
     short desire = 0;
     actor_datum *actor = stalker_actor_get(actor_index);
-    if (actor->morph.pending_form != -1 && actor->uncovering)
+    if (actor->morph.pending_form != -1 && actor->pathfinding_timeslice)
     {
         switch ((unsigned long)actor->morph.pending_form)
         {
@@ -186,7 +186,7 @@ short stealth_morph_get_desire(long actor_index, s_behavior_input const *input, 
 }
 
 // @address 0x58b9c8 ?stealth_morph_next@@YAFJPAVc_behavior_state@@0@Z
-short stealth_morph_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short stealth_morph_next(long actor_index, c_behavior_state *data, c_behavior_state *next_data)
 {
     short next = -2;
     actor_datum *actor = (actor_datum *)stalker_pureform_datum_get(tls_actor_data(), actor_index, sizeof(actor_datum));
@@ -208,19 +208,19 @@ static __forceinline actor_datum *actor_type_flood_stalker_path_actor_get(long i
 }
 static __forceinline bool actor_type_flood_stalker_path_check_finished(long index)
 {
-    return actor_type_flood_stalker_path_actor_get(index)->path_state == 2;
+    return actor_type_flood_stalker_path_actor_get(index)->path_status == 2;
 }
 static __forceinline bool actor_type_flood_stalker_path_check_executing(long index)
 {
     actor_datum *a = actor_type_flood_stalker_path_actor_get(index);
     bool result = false;
-    if (a->path.valid && a->path_state == 1)
+    if (a->path.valid && a->path_status == 1)
         result = true;
     return result;
 }
 static __forceinline pathfinding_sector *pathfinding_sector_get(c_sector_ref ref)
 {
-    pathfinding_data *data = pathfinding_data_get(ref.structure_bsp_index);
+    pathfinding_data *data = pathfinding_data_get(ref.m_bsp_index);
     return &((pathfinding_sector *)data->sectors.address)[(short)ref.sector_index];
 }
 static __forceinline long actor_type_flood_stalker_path_object_type(long index)
@@ -230,54 +230,54 @@ static __forceinline long actor_type_flood_stalker_path_object_type(long index)
 }
 }
 // @address 0x58ba58 ?pathfind_to_tank@@YA_NJPA_N@Z
-bool pathfind_to_tank(long index, bool * finished)
+bool pathfind_to_tank(long actor_index, bool * ready)
 {
-    actor_datum *a = actor_type_flood_stalker_path_actor_get(index);
+    actor_datum *a = actor_type_flood_stalker_path_actor_get(actor_index);
     bool result = true;
-    actor_find_pathfinding_location(index);
-    if (a->uncovering)
+    actor_find_pathfinding_location(actor_index);
+    if (a->pathfinding_timeslice)
     {
         result = false;
         long target = a->target_prop_index;
         if (target != -1)
         {
             c_destination_orders orders;
-            memset(&orders.action.direction, 0, sizeof(orders.action.direction));
-            memset(&orders.action, 0, sizeof(orders.action));
+            memset(&orders.m_destination_action.m_alignment, 0, sizeof(orders.m_destination_action.m_alignment));
+            memset(&orders.m_destination_action, 0, sizeof(orders.m_destination_action));
             memset(&orders, 0, sizeof(orders));
             orders.to_prop(target);
-            result = ::actor_move(index, &orders, (path_state *)0);
+            result = ::actor_move(actor_index, &orders, (path_state *)0);
         }
     }
-    if (actor_type_flood_stalker_path_check_finished(index))
-        *finished = true;
-    else if (actor_type_flood_stalker_path_check_executing(index) && a->pathfinding_sector.valid())
+    if (actor_type_flood_stalker_path_check_finished(actor_index))
+        *ready = true;
+    else if (actor_type_flood_stalker_path_check_executing(actor_index) && a->sector_ref.valid())
     {
-        pathfinding_sector *s = pathfinding_sector_get(a->pathfinding_sector);
+        pathfinding_sector *s = pathfinding_sector_get(a->sector_ref);
         if (s && (s->flags & 16))
         {
             actor_path *p = &a->path;
             bool all = true;
-            short count = p->point_count;
+            short count = p->step_count;
             for (short i = 0; i < count; i++)
             {
-                if (p->points[i].sector.valid())
+                if (p->steps[i].sector_ref.valid())
                 {
-                    pathfinding_sector *sector_data = pathfinding_sector_get(p->points[i].sector);
+                    pathfinding_sector *sector_data = pathfinding_sector_get(p->steps[i].sector_ref);
                     all &= sector_data && (sector_data->flags & 16);
                     if (!all)
                         break;
                 }
             }
-            *finished = all;
+            *ready = all;
         }
     }
     if (a->unit_index != -1 && actor_type_flood_stalker_path_object_type(a->unit_index) == 7)
-        *finished = false;
+        *ready = false;
     return result;
 }
 // @address 0x58bcb0 ?stealth_morph_perform@@YA_NJPAVc_behavior_state@@@Z
-bool stealth_morph_perform(long actor_index, c_behavior_state *state)
+bool stealth_morph_perform(long actor_index, c_behavior_state *data)
 {
     bool should_morph = false;
     actor_datum *actor = stalker_actor_get(actor_index);
@@ -288,25 +288,25 @@ bool stealth_morph_perform(long actor_index, c_behavior_state *state)
         else
             should_morph = true;
     } else {
-        if (actor->uncovering != 0)
+        if (actor->pathfinding_timeslice != 0)
             pureform_pathfind_to_firing_position(actor_index, (e_pureform)pending_form, &should_morph, 0, 0, true, true);
     }
     if (should_morph)
-        actor_morph_impl(actor_index, (e_pureform)pending_form, actor->morph.force_morph, true);
+        actor_morph_impl(actor_index, (e_pureform)pending_form, actor->morph.pending_form_propagate, true);
     return true;
 }
 // @address 0x58bd80 ?pureform_stealth_active_camo_control_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short pureform_stealth_active_camo_control_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_stealth_active_camo_control_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_set_active_camo(actor_index);
     return -1;
 }
 // @address 0x58be18 ?pureform_stealth_damage_morph_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
     character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
-    if (properties && actor->body_damage > properties->stalker_morph_damage)
+    if (properties && actor->recent_body_damage > properties->stealth_damage_morph_damage_threshold)
     {
         bool player_present = false;
         prop_ref_datum *player_pref = 0;
@@ -319,7 +319,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
             if (iterator.next_index != -1)
             {
                 pref = &((prop_ref_datum *)tls_prop_ref_data()->data)[(unsigned short)iterator.next_index];
-                iterator.next_index = pref->next_prop_ref_index;
+                iterator.next_index = pref->actor_next_prop_ref_index;
             }
             else
                 pref = 0;
@@ -338,7 +338,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
         }
         if (player_present)
         {
-            e_pureform form = player_pref->distance > properties->stalker_morph_distance ? _pureform_ranged : _pureform_tank;
+            e_pureform form = player_pref->distance > properties->stealth_damage_morph_distance_threshold ? _pureform_ranged : _pureform_tank;
             if (::actor_allowed_to_morph(actor_index, false, form))
                 actor_set_pending_form_impl(actor_index, form, true, _morph_priority_none, false);
         }
@@ -348,7 +348,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
 
 
 // @address 0x58bf50 ?pureform_search_morph_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
     if (behavior_search_get_desire(actor_index, 0, 0) > 0 && ::actor_allowed_to_morph(actor_index, false, _pureform_stalker) &&
@@ -356,9 +356,9 @@ short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *stat
     {
         prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
         prop_view *view = prop_view_get(ref);
-        if (!actor->morph.morph_locked || view->tracking_index > actor->morph.last_morph_time)
+        if (!actor->morph.currently_in_default_form || view->last_visible_time > actor->morph.last_morph_time)
         {
-            actor->flying = true;
+            actor->search_areas_available = true;
             if (behavior_allowed_to_investigate(actor_index, actor->target_prop_index))
             {
                 actor_morph_impl(actor_index, _pureform_stalker, false, false);
@@ -376,10 +376,10 @@ short stealth_stalk_relevant(long actor_index)
     short result = 0;
     int entry_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->target_prop_index;
     if (entry_index != -1) {
-        int datum_index = datum_get<prop_ref_datum>(tls_prop_ref_data(), entry_index)->view_index;
+        int datum_index = datum_get<prop_ref_datum>(tls_prop_ref_data(), entry_index)->tracking_index;
         if (datum_index != -1) {
             tracking_datum *datum = datum_get<tracking_datum>(tls_prop_data(), datum_index);
-            prop_view *view = datum ? &datum->tracking_view : 0;
+            prop_view *view = datum ? &datum->view : 0;
             if (view)
                 result = 3;
         }
@@ -415,7 +415,7 @@ namespace {
 
 }
 // @address 0x58c1d8 ?behavior_stealth_stalk_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_stealth_stalk_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short behavior_stealth_stalk_next(long actor_index, c_behavior_state *data, c_behavior_state *next_data)
 {
     short result = -1;
     if (stealth_stalk_relevant(actor_index))
@@ -425,17 +425,17 @@ short behavior_stealth_stalk_next(long actor_index, c_behavior_state *state, c_b
             (character_morph_properties *)character_definition_morph_properties_get(actor->character_index);
         prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
         prop_view *view = 0;
-        if (ref->view_index != -1)
+        if (ref->tracking_index != -1)
         {
-            long offset = (ref->view_index << 8) & 0xffff00;
+            long offset = (ref->tracking_index << 8) & 0xffff00;
             tracking_datum *datum = (tracking_datum *)((char *)tls_prop_data()->data + offset);
             if (datum)
-                view = &datum->tracking_view;
+                view = &datum->view;
         }
         bool charge = false;
         result = -2;
-        if (ref->knowledge_state >= 1 && ref->knowledge_state <= 2 && actor->search_active && ref->distance < properties->stalk_max_distance &&
-            view->status >= 6 && view->awareness >= 3 && view->vitality < 0.8f)
+        if (ref->status >= 1 && ref->status <= 2 && actor->arrived && ref->distance < properties->stalk_range_max &&
+            view->prop_class >= 6 && view->quantized_facing >= 3 && view->awareness_of_me < 0.8f)
             charge = true;
         if (charge && ::behavior_melee_charge_get_desire(actor_index, 0, 0) > 0)
             result = -1;
@@ -444,13 +444,13 @@ short behavior_stealth_stalk_next(long actor_index, c_behavior_state *state, c_b
 }
 
 // @address 0x58c738 ?behavior_stealth_stalk_control@@YAXJPAVc_behavior_state@@@Z
-void behavior_stealth_stalk_control(long actor_index, c_behavior_state *state)
+void behavior_stealth_stalk_control(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
     if (actor->target_prop_index != -1)
     {
         prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
-        c_stealth_stalk_data *stalk_state = (c_stealth_stalk_data *)state;
+        c_stealth_stalk_data *stalk_state = (c_stealth_stalk_data *)data;
         float distance = stalk_state->stalk_close ? 6.0f : 4.0f;
         if (prop->distance < distance)
             stalk_state->stalk_close = true;
@@ -458,23 +458,23 @@ void behavior_stealth_stalk_control(long actor_index, c_behavior_state *state)
             stalk_state->stalk_close = false;
         if (actor_type_flood_stalker_unit_type(actor->unit_index) != 7)
         {
-            actor->look_mode = 3;
-            actor->look_direction.to_movement();
+            actor->aim_type = 3;
+            actor->aim_direction.to_movement();
         }
         else if (stalk_state->stalk_close)
         {
-            actor->look_mode = 4;
-            actor->look_direction.to_target();
+            actor->aim_type = 4;
+            actor->aim_direction.to_target();
         }
         else if (actor_type_flood_stalker_path_executing(actor_index))
         {
-            actor->look_mode = 3;
-            actor->look_direction.to_movement();
+            actor->aim_type = 3;
+            actor->aim_direction.to_movement();
         }
         else
         {
-            actor->look_mode = 2;
-            actor->look_direction.to_target();
+            actor->aim_type = 2;
+            actor->aim_direction.to_target();
         }
     }
 }
@@ -492,17 +492,17 @@ short behavior_charge_recover_get_desire(long actor_index, s_behavior_input cons
     return desire;
 }
 // @address 0x58c8c0 ?behavior_charge_recover_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_charge_recover_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short behavior_charge_recover_next(long actor_index, c_behavior_state *data, c_behavior_state *next_data)
 {
     short next = actor_type_flood_stalker_path_finished(actor_index) ? -1 : -2;
     return next;
 }
 // @address 0x58cb90 ?behavior_charge_recover_control@@YAXJPAVc_behavior_state@@@Z
-void behavior_charge_recover_control(long actor_index, c_behavior_state *state)
+void behavior_charge_recover_control(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
-    actor->look_mode = 2;
-    actor->look_direction.to_movement();
+    actor->aim_type = 2;
+    actor->aim_direction.to_movement();
 }
 
 // @address 0x58cbc0 ?behavior_stealth_stalk_group_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
@@ -512,25 +512,25 @@ short behavior_stealth_stalk_group_get_desire(long actor_index, s_behavior_input
     unsigned short desire = 0;
     if (actor->target_prop_index != -1) {
         prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
-        if (prop->awareness >= 1)
+        if (prop->line_of_sight >= 1)
             desire = 3;
     }
     return desire;
 }
 
 // @address 0x55a390 ?behavior_stealth_stalk_group_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_stealth_stalk_group_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short behavior_stealth_stalk_group_next(long actor_index, c_behavior_state *data, c_behavior_state *next_state)
 {
     return -2;
 }
 
 // @address 0x58cc30 ?behavior_stealth_stalk_group_decide@@YAFJFPAVc_behavior_state@@@Z
-short behavior_stealth_stalk_group_decide(long actor_index, short state_index, c_behavior_state *state)
+short behavior_stealth_stalk_group_decide(long actor_index, short layer, c_behavior_state *new_state_data)
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
-    c_stealth_stalk_group_data *group_state = (c_stealth_stalk_group_data *)actor_behavior_state_get(actor, state_index);
-    if (group_state->child_index != -1 &&
-        actor_behavior_state_get(actor, (short)(state_index + 1))->behavior_index == 27 &&
+    c_stealth_stalk_group_data *group_state = (c_stealth_stalk_group_data *)actor_behavior_state_get(actor, layer);
+    if (group_state->selected_child != -1 &&
+        actor_behavior_state_get(actor, (short)(layer + 1))->behavior_index == 27 &&
         actor->target_prop_index != -1)
     {
         prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
@@ -538,19 +538,19 @@ short behavior_stealth_stalk_group_decide(long actor_index, short state_index, c
         {
             prop_view *view = prop_view_get(ref);
             bool fail = false;
-            if (ref->stimulus == 3 || (view && view->awareness <= 0 && view->status >= 11))
+            if (ref->stimulus == 3 || (view && view->quantized_facing <= 0 && view->prop_class >= 11))
                 fail = true;
             if (fail)
             {
-                group_state->child_index = -1;
-                group_state->execution_state = 3;
+                group_state->selected_child = -1;
+                group_state->child_status = 3;
                 actor_datum *path_actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
                 path_actor->path.valid = 0;
-                path_actor->path.obstacle_object_index = -1;
-                path_actor->path.result_value = 0;
-                path_actor->path_result_time = 0;
-                path_actor->path_result_count = 0;
-                path_actor->path_state = 0;
+                path_actor->path.ignorable_object_index = -1;
+                path_actor->path.ignorable_object_flags.clear();
+                path_actor->path_error_stage = 0;
+                path_actor->path_error_num_thresholds = 0;
+                path_actor->path_status = 0;
                 path_actor->destination_orders.clear();
             }
         }
@@ -563,7 +563,7 @@ short behavior_stealth_stalk_group_decide(long actor_index, short state_index, c
     {
         group_state->timer = 0;
     }
-    return behavior_decide_sequential_looping(actor_index, state_index, state);
+    return behavior_decide_sequential_looping(actor_index, layer, new_state_data);
 }
 
 // 0x572b38 stealth stalk group activate: reset path, seed target from prop object
@@ -571,16 +571,16 @@ namespace {
 
 }
 // @address 0x58c8f8 ?behavior_charge_recover_activate@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_charge_recover_activate(long actor_index, c_behavior_state *state)
+bool behavior_charge_recover_activate(long actor_index, c_behavior_state *data)
 {
-    c_charge_recover_data *recover = (c_charge_recover_data *)state;
+    c_charge_recover_data *recover = (c_charge_recover_data *)data;
     actor_datum *actor = stalker_actor_get(actor_index);
     actor->path.valid = false;
-    actor->path.obstacle_object_index = -1;
-    actor->path.result_value = 0;
-    actor->path_result_time = 0;
-    actor->path_result_count = 0;
-    actor->path_state = 0;
+    actor->path.ignorable_object_index = -1;
+    actor->path.ignorable_object_flags.clear();
+    actor->path_error_stage = 0;
+    actor->path_error_num_thresholds = 0;
+    actor->path_status = 0;
     actor->destination_orders.clear();
     prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
     object_header_datum *header = object_header_get(ref->object_index);
@@ -589,7 +589,7 @@ bool behavior_charge_recover_activate(long actor_index, c_behavior_state *state)
     if ((object_type_bit & 0x1003) != 0)
     {
         unit_datum *unit = (unit_datum *)header->datum;
-        recover->target_position = unit->unit.aiming_position;
+        recover->target_position = unit->unit.aiming_vector_as_point;
     }
     else
     {
@@ -602,32 +602,32 @@ bool behavior_charge_recover_activate(long actor_index, c_behavior_state *state)
 struct path_state;
 
 // @address 0x58c9e0 ?behavior_charge_recover_perform@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_charge_recover_perform(long actor_index, c_behavior_state *state)
+bool behavior_charge_recover_perform(long actor_index, c_behavior_state *data)
 {
-    c_charge_recover_data *recover = (c_charge_recover_data *)state;
+    c_charge_recover_data *recover = (c_charge_recover_data *)data;
     actor_datum *actor = stalker_actor_get(actor_index);
-    if ((!actor_type_flood_stalker_path_executing(actor_index) || fp_ref_equals(actor->firing_position_reference, FP_REF_NONE)) &&
-        actor->unit_index != -1 && !actor_type_flood_stalker_path_executing(actor_index) && actor->uncovering) {
+    if ((!actor_type_flood_stalker_path_executing(actor_index) || fp_ref_equals(actor->current_position_index, FP_REF_NONE)) &&
+        actor->unit_index != -1 && !actor_type_flood_stalker_path_executing(actor_index) && actor->pathfinding_timeslice) {
         c_path_state path;
         bool found;
         long index;
         firing_position position;
         firing_position_evaluation_context context;
         memset(&context, 0, sizeof(context));
-        context.allow_either = true;
-        context.has_firing_direction = true;
-        context.hint = true;
-        context.panic_distance = 5.0f;
-        context.danger_minimum_distance = 8.0f;
-        context.danger_maximum_distance = 15.0f;
-        context.radius = 50.0f;
+        context.allow_perch = true;
+        context.find_path_direction_from_target = true;
+        context.target_has_hint_vector = true;
+        context.panic_minimum_distance = 5.0f;
+        context.panic_minimum_target_distance = 8.0f;
+        context.panic_ideal_target_distance = 15.0f;
+        context.maximum_search_range = 50.0f;
         context.target_hint_position = recover->target_position;
-        context.type = 7;
-        context.negative = false;
+        context.evaluation_mode = 7;
+        context.target_vector_avoid = false;
         firing_position_ref ref = actor_active_select_firing_position(actor_index, &context,
-            &position, &index, (path_state *)path.m_data, &found);
+            &position, &index, (path_state *)path.m_path_state, &found);
         if (!fp_ref_equals(ref, FP_REF_NONE)) {
-            path_state *path_arg = (path_state *)path.m_data;
+            path_state *path_arg = (path_state *)path.m_path_state;
             if (!found)
                 path_arg = 0;
             actor_change_firing_position(actor_index, ref, &position, index, path_arg, true);
@@ -645,34 +645,34 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
     character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
     if (actor->unit_index != -1 && !actor_type_flood_stalker_path_executing(actor_index) &&
-        !fp_ref_equals(actor->firing_position_reference, FP_REF_NONE) &&
+        !fp_ref_equals(actor->current_position_index, FP_REF_NONE) &&
         OBJECT_GET(actor->unit_index, unit_datum, _object_mask_unit)->object.current_body_damage > 0.0f) {
-        actor_discard_firing_position(actor_index, actor->firing_position_reference, false);
+        actor_discard_firing_position(actor_index, actor->current_position_index, false);
         actor_change_firing_position(actor_index, FP_REF_NONE, 0, -1, 0, true);
     }
-    if (actor->uncovering) {
+    if (actor->pathfinding_timeslice) {
         firing_position_evaluation_context context;
         memset(&context, 0, sizeof(context));
-        context.type = 0;
-        context.preferred_flags = 6;
-        context.attack_range_minimum = properties ? properties->stalk_min_distance : 3.0f;
-        context.attack_range_maximum = properties ? properties->stalk_max_distance : 10.0f;
-        context.attack_range_distance = properties ? properties->stalk_far_distance : 12.0f;
-        context.allow_either = true;
-        context.radius = 50.0f;
+        context.evaluation_mode = 0;
+        context.flag_prefs = 6;
+        context.manual_combat_range_min = properties ? properties->stalk_range_min : 3.0f;
+        context.manual_combat_range_max = properties ? properties->stalk_range_max : 10.0f;
+        context.manual_firing_range_max = properties ? properties->stalk_range_hard_max : 12.0f;
+        context.allow_perch = true;
+        context.maximum_search_range = 50.0f;
         if (actor_type_flood_stalker_path_finished(actor_index)) {
             prop_state *prop = prop_state_get(prop_ref);
             stalk->target_position = prop->aiming_position;
         }
-        context.has_firing_direction = true;
-        context.hint = true;
-        context.negative = true;
-        context.special = true;
+        context.find_path_direction_from_target = true;
+        context.target_has_hint_vector = true;
+        context.target_vector_avoid = true;
+        context.target_line_of_sight_optional = true;
         context.target_hint_position = stalk->target_position;
-        if (actor_type_flood_stalker_path_executing(actor_index) && actor->destination_orders.type == 3) {
-            firing_position_ref previous = actor->destination_orders.firing_position;
+        if (actor_type_flood_stalker_path_executing(actor_index) && actor->destination_orders.m_destination_type == 3) {
+            firing_position_ref previous = actor->destination_orders.m_firing_position;
             if (!fp_ref_equals(previous, FP_REF_NONE)) {
-                context.former_enabled = true;
+                context.former_position_valid = true;
                 context.former_position_index = previous;
             }
         }
@@ -681,15 +681,15 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
         long previous_owner;
         firing_position position;
         firing_position_ref selected = actor_active_select_firing_position(actor_index, &context,
-            &position, &previous_owner, (path_state *)path.m_data, &found);
+            &position, &previous_owner, (path_state *)path.m_path_state, &found);
         if (!fp_ref_equals(selected, FP_REF_NONE)) {
             selected = actor_change_firing_position(actor_index, selected, &position, previous_owner,
-                found ? (path_state *)path.m_data : 0, true);
+                found ? (path_state *)path.m_path_state : 0, true);
         }
     }
     if (!style_vector_test(166))
         return true;
-    if (!actor_type_flood_stalker_path_executing(actor_index) && actor->pathfinding_sector.valid())
+    if (!actor_type_flood_stalker_path_executing(actor_index) && actor->sector_ref.valid())
         stalk->stalk_timer++;
     else {
         short timer = stalk->stalk_timer;
@@ -700,10 +700,10 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
                 stalk->stalk_timer = 0;
         }
     }
-    if (stalk->stalk_timer > (long)((float)tls_game_time_globals()->ticks_per_second * k_stalk_thwart_seconds + 0.5f) &&
+    if (stalk->stalk_timer > (long)((float)tls_game_time_globals()->tick_rate * k_stalk_thwart_seconds + 0.5f) &&
         properties && !motor_animation_busy(actor->unit_index)) {
         e_pureform form = _pureform_tank;
-        if (prop_ref->distance > properties->stalker_morph_distance)
+        if (prop_ref->distance > properties->stealth_damage_morph_distance_threshold)
             form = _pureform_ranged;
         actor_set_pending_form_impl(actor_index, form, false, _morph_priority_none, false);
     }
@@ -711,16 +711,16 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
 }
 
 // @address 0x54eed0 ?stealth_morph_activate@@YA_NJPAVc_behavior_state@@@Z
-bool stealth_morph_activate(long actor_index, c_behavior_state *state)
+bool stealth_morph_activate(long actor_index, c_behavior_state *data)
 {
     actor_type_flood_stalker_actor_path_clear(stalker_actor_get(actor_index));
     return true;
 }
 
 // @address 0x58cc20 ?behavior_stealth_stalk_group_activate@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_stealth_stalk_group_activate(long actor_index, c_behavior_state *state)
+bool behavior_stealth_stalk_group_activate(long actor_index, c_behavior_state *data)
 {
-    c_stealth_stalk_group_data *group = static_cast<c_stealth_stalk_group_data *>(state);
+    c_stealth_stalk_group_data *group = static_cast<c_stealth_stalk_group_data *>(data);
     group->timer = 0;
     return true;
 }

@@ -52,10 +52,10 @@ typedef bool (*c_storage_device_device_data_query)(unsigned long, e_storage_devi
 const char *c_storage_device_selector_overlapped_task::get_context_string() const {
     return "XShowDeviceSelectorUI";
 }
-unsigned long c_storage_device_selector_overlapped_task::start(void *overlapped) {
+unsigned long c_storage_device_selector_overlapped_task::start(void *platform_handle) {
     unsigned long result = 0;
     m_storage_device->set_device_selection_cancelled(false);
-    result = online_guide_show_device_selector_ui(m_controller_index, m_storage_bytes, m_device_id, m_force_selection, overlapped);
+    result = online_guide_show_device_selector_ui(m_controller_index, m_minimum_required_bytes, m_device_id, m_always_show, platform_handle);
     return result;
 }
 void c_storage_device_selector_overlapped_task::success(unsigned long return_result) {
@@ -64,12 +64,12 @@ void c_storage_device_selector_overlapped_task::success(unsigned long return_res
 static __forceinline long c_storage_device_controller_range_bad(long x) { if (x < 0) return 1; if (x >= 4) return 1; return 0; }
 static __forceinline void c_storage_device_clear_controller_flag(long index)
 {
-    controller_get((e_controller_index)index)->flags.set(_controller_state_storage_device_selected, false);
+    controller_get((e_controller_index)index)->m_state_flags.set(_controller_state_storage_device_selected, false);
 }
 // @address 0x30b900 ?failure@c_storage_device_selector_overlapped_task@@UAAXKKK@Z
 void c_storage_device_selector_overlapped_task::failure(unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error) {
     if (overlapped_error == 0x65b && overlapped_extended_error == 0x4c7) {
-        m_storage_device->cancel_and_release();
+        m_storage_device->storage_device_selection_cancelled();
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
         if (memory == 0) return;
         c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(m_controller_index, _console_window, 0x1000c, 0x103dc, 0x103dc);
@@ -85,16 +85,16 @@ void c_storage_device_selector_overlapped_task::failure(unsigned long calling_re
     storage_device->release();
 }
 
-void c_storage_device::select_device(unsigned long storage_bytes)
+void c_storage_device::select_device(unsigned long required_free_space_bytes)
 {
-    // match: 0x30ba00: task-field store folds storage_bytes to 0xa00000 (lis r7,160); without __assume c2 stores the r4 parameter
-    __assume(storage_bytes == 0xa00000);
+    // match: 0x30ba00: task-field store folds required_free_space_bytes to 0xa00000 (lis r7,160); without __assume c2 stores the r4 parameter
+    __assume(required_free_space_bytes == 0xa00000);
     if (!is_being_selected()) {
         release();
-        m_task.initialize(this, get_controller_index(), storage_bytes, &m_device_id);
+        m_task.initialize(this, get_controller_index(), required_free_space_bytes, &m_device_id);
         if (overlapped_task_start_internal(&m_task, "..\\saved_games\\c_storage_device.cpp", 138)) {
             s_controller *controller = controller_get(get_controller_index());
-            controller->flags.set_unsafe(controller->flags.get_unsafe() | 24);
+            controller->m_state_flags.set_unsafe(controller->m_state_flags.get_unsafe() | 24);
         }
     }
 }
@@ -117,12 +117,12 @@ void c_storage_device::storage_device_selection_succeeded(unsigned long return_r
         char ascii_name[128];
         long written;
         wchar_string_to_ascii_string(name, ascii_name, 128, &written);
-        g_content_catalogue_globals.catalogues[get_controller_index()].begin_enumeration();
+        g_content_catalogue_globals.user_catalogues[get_controller_index()].begin_enumeration();
         // TU2: the new storage device may hold maps that failed before, so forget the failures of maps
         // that live outside the map directory
-        for (long index = 0; index < NUMBEROF(xenon_game_state_globals.failed_maps); index++) {
-            s_failed_map *failed_map = &xenon_game_state_globals.failed_maps[index];
-            if (cache_files_windows_is_external_map_path(failed_map->name.m_string))
+        for (long index = 0; index < NUMBEROF(cache_file_table_of_contents.failed_maps); index++) {
+            s_failed_map *failed_map = &cache_file_table_of_contents.failed_maps[index];
+            if (levels_path_is_dlc(failed_map->map_name.m_string))
                 memset(failed_map, 0, sizeof(*failed_map));
         }
     }

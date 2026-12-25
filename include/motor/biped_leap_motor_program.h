@@ -7,9 +7,9 @@ union real_point3d;
 union real_vector3d;
 struct s_animation_control_data;
 
-bool leap_build_trajectory(long object_index, const real_point3d *point, const real_vector3d *vector,
-    const float *unused_speed, real_vector3d *aim_output, float *speed_output, short *unused_ticks, float *unused_time);
-bool leap_orientation_update(long object_index, s_animation_control_data *);
+bool leap_build_trajectory(long biped_index, const real_point3d *destination, const real_vector3d *destination_normal,
+    const float *forced_speed, real_vector3d *aim_vector_ref, float *velocity_ref, short *ticks_ref, float *total_distance);
+bool biped_leap_update_turning(long object_index, s_animation_control_data *);
 
 struct real_matrix4x3;
 

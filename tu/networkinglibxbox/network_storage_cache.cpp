@@ -17,7 +17,6 @@
 #include "networking/logic/storage/network_storage_cache_key_types.h"
 #include "networking/logic/storage/network_storage_bitmap_load_task_types.h"
 #include "networking/tools/network_blf.h"
-#include "cseries/crt_format.h"
 #include "tag_files/files_windows_types.h"
 #include "networking/logic/storage/network_storage_manifest_internals.h"
 #include "networking/logic/storage/network_storage_cache_types.h"
@@ -30,8 +29,8 @@
 #include <ppcintrinsics.h>
 #include "tag_files/file_reference.h"
 #include "cseries/async_completion.h"
+#include "networking/online/online_url.h"
 #include "networking/logic/network_storage_cache_services.h"
-#include "interface/gui_custom_bitmap_storage_decode.h"
 #include "cseries/byte_swapping.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include <stdlib.h>
@@ -60,16 +59,6 @@ struct c_static_string41 {
     return length;
   }
   const char *append_print(const char *format, ...);
-};
-
-// clear the manifest's expiry and data, re-point its download at the base url
-struct s_network_storage_cache_url
-{
-    c_static_string<256> name;
-    long service_type;
-    long cache_mode;
-    long lifetime_seconds;
-    long queue_type;
 };
 
 // 0x4a64e8: bitmap storage slot lookup + load
@@ -137,7 +126,7 @@ extern "C" {
 static __forceinline bool network_storage_cache_generate_file_name(char *file_name,const s_network_storage_cache_key *key)
 {
  s_network_http_request_hash hash;
- bool result=security_calculate_hash(key->path,strlen(key->path),true,&hash);
+ bool result=security_calculate_hash(key->value,strlen(key->value),true,&hash);
  if(result) {
   c_static_string41 name;
   name.s[0]=0;
@@ -168,47 +157,47 @@ extern "C" void network_storage_cache_update(c_network_storage_cache *cache)
   for(unsigned int i=0;i<128;i++) {
    if(cache->m_storage.entries[i].state==1 || cache->m_storage.entries[i].state==3) {
     (*count)++;
-    memcpy(out,&cache->m_storage.entries[i].key,
-        sizeof(cache->m_storage.entries[i].key) + sizeof(cache->m_storage.entries[i].hash)
-            + sizeof(cache->m_storage.entries[i].buffer_size) + sizeof(cache->m_storage.entries[i].file_name));
+    memcpy(out,&cache->m_storage.entries[i].cache_key,
+        sizeof(cache->m_storage.entries[i].cache_key) + sizeof(cache->m_storage.entries[i].hash)
+            + sizeof(cache->m_storage.entries[i].file_size) + sizeof(cache->m_storage.entries[i].file_name));
     out+=148;
    }
   }
   cache->m_storage.m_write_size=out-cache->m_storage.m_write_buffer;
   cache->m_storage.m_write_handle = async_write_buffer_to_file("cache1:\\webcache\\dir_001", cache->m_storage.m_write_buffer,
-        cache->m_storage.m_write_size, _async_category_cache_files, _async_priority_blocking_below_sound,
+        cache->m_storage.m_write_size, _async_category_cache_files, _async_priority_blocking_generic,
       (void *)5, &cache->m_storage.m_write_overlapped, &cache->m_storage.m_write_ready);
   cache->m_storage.m_dirty=false;
  }
  for(unsigned int i=0;i<128;i++) {
   s_network_storage_cache_entry *entry=&cache->m_storage.entries[i];
-  if(entry->state==2 && network_storage_cache_synchronized_get(&entry->async_done)) {
-   if(network_storage_cache_synchronized_get(&entry->async_success)) {
-    bool ok=text_group_verify_digest(entry->buffer,entry->buffer_size,true,&entry->hash,0);
-    entry->buffer=0;
+  if(entry->state==2 && network_storage_cache_synchronized_get(&entry->io_done)) {
+   if(network_storage_cache_synchronized_get(&entry->io_success)) {
+    bool ok=security_validate_hash(entry->read_buffer,entry->file_size,true,&entry->hash,0);
+    entry->read_buffer=0;
     entry->state=ok!=0;
    } else {
     entry->state=0;
-    entry->buffer=0;
+    entry->read_buffer=0;
    }
-   entry->async_task_id=-1;
-  } else if(entry->state==3 && network_storage_cache_synchronized_get(&entry->async_done)) {
-   entry->async_task_id=-1;
-   entry->state=network_storage_cache_synchronized_get(&entry->async_success)!=0;
-  } else if(entry->state==4 && network_storage_cache_synchronized_get(&entry->async_done)) {
+   entry->task_id=-1;
+  } else if(entry->state==3 && network_storage_cache_synchronized_get(&entry->io_done)) {
+   entry->task_id=-1;
+   entry->state=network_storage_cache_synchronized_get(&entry->io_success)!=0;
+  } else if(entry->state==4 && network_storage_cache_synchronized_get(&entry->io_done)) {
    entry->state=0;
-   entry->async_task_id=-1;
+   entry->task_id=-1;
   }
  }
 }
 // @address 0x41b770 ?add_buffer@c_network_storage_cache@@QAA_NPBUs_network_storage_cache_key@@PBDJPBUs_network_http_request_hash@@PAJ@Z
 bool c_network_storage_cache::add_buffer(
-    const s_network_storage_cache_key *key, const char *buffer, long buffer_size, const s_network_http_request_hash *hash, long *cookie)
+    const s_network_storage_cache_key *cache_key, const char *buffer, long buffer_size, const s_network_http_request_hash *hash, long *task_token)
 {
  c_network_storage_cache_add_buffer_scope_lock lock;
  bool result=false;
- if(m_initialized && strlen(key->path)<80 && resize_cache(buffer_size)) {
-  long index=contains_internal(key,hash);
+ if(m_initialized && strlen(cache_key->value)<80 && resize_cache(buffer_size)) {
+  long index=contains_internal(cache_key,hash);
   if(index!=-1) {
    cancel_io_internal(index);
    result=true;
@@ -220,8 +209,8 @@ bool c_network_storage_cache::add_buffer(
     }
    }
    if(index!=-1) {
-    strcpy_s(m_storage.entries[index].key.path,80,key->path);
-    result=network_storage_cache_generate_file_name(m_storage.entries[index].file_name,key);
+    strcpy_s(m_storage.entries[index].cache_key.value,80,cache_key->value);
+    result=network_storage_cache_generate_file_name(m_storage.entries[index].file_name,cache_key);
    }
   }
   if(result) {
@@ -229,54 +218,54 @@ bool c_network_storage_cache::add_buffer(
    sprintf_s(path,"%s\\%s","cache1:\\webcache",m_storage.entries[index].file_name);
    m_storage.entries[index].hash=*hash;
    result=false;
-   m_storage.entries[index].buffer_size=buffer_size;
+   m_storage.entries[index].file_size=buffer_size;
    GetSystemTimeAsFileTime(&m_storage.entries[index].file_time);
-   m_storage.entries[index].request_cookie=m_next_request_cookie;
-   m_next_request_cookie++;
-   m_storage.entries[index].async_task_id=async_write_buffer_to_file(path, buffer, buffer_size, 1, 9,
-       (void *)5, &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
+   m_storage.entries[index].memory_token=m_next_token;
+   m_next_token++;
+   m_storage.entries[index].task_id=async_write_buffer_to_file(path, buffer, buffer_size, 1, 9,
+       (void *)5, &m_storage.entries[index].io_success, &m_storage.entries[index].io_done);
    m_storage.entries[index].state=3;
-   if(m_storage.entries[index].async_task_id!=-1) {
-    if(cookie) *cookie=m_storage.entries[index].request_cookie;
+   if(m_storage.entries[index].task_id!=-1) {
+    if(task_token) *task_token=m_storage.entries[index].memory_token;
     result=true;
     m_storage.m_dirty=true;
    }
   }
-  if(!result && index!=-1) remove(&m_storage.entries[index].key);
+  if(!result && index!=-1) remove(&m_storage.entries[index].cache_key);
  }
  return result;
 }
 
 // @address 0x41ba18 ?contains@c_network_storage_cache@@QAA_NPBUs_network_storage_cache_key@@PBUs_network_http_request_hash@@@Z
-bool c_network_storage_cache::contains(const s_network_storage_cache_key *key,const s_network_http_request_hash *hash) {
+bool c_network_storage_cache::contains(const s_network_storage_cache_key *cache_key,const s_network_http_request_hash *hash) {
  bool result=false;
  s_network_storage_cache_scope_lock lock;
- if(m_initialized) result=contains_internal(key,hash)!=-1;
+ if(m_initialized) result=contains_internal(cache_key,hash)!=-1;
  return result;
 }
 // @address 0x41ba80 ?begin_get_buffer@c_network_storage_cache@@QAA_NPBUs_network_storage_cache_key@@PBUs_network_http_request_hash@@PADJPAJ3@Z
 bool c_network_storage_cache::begin_get_buffer(const s_network_storage_cache_key *cache_key, const s_network_http_request_hash *hash,
-    char *buffer, long buffer_size, long *file_size_out, long *request_cookie_out)
+    char *buffer, long buffer_length, long *buffer_count, long *task_token)
 {
     s_network_storage_cache_scope_lock lock;
     bool result = false;
     if (m_initialized)
     {
         long index = contains_internal(cache_key, hash);
-        if (index != -1 && buffer_size >= m_storage.entries[index].buffer_size)
+        if (index != -1 && buffer_length >= m_storage.entries[index].file_size)
         {
             char path[260];
             sprintf_s(path, "%s\\%s", "cache1:\\webcache", m_storage.entries[index].file_name);
             cancel_io_internal(index);
-            m_storage.entries[index].request_cookie = m_next_request_cookie;
-            m_next_request_cookie++;
-            if (request_cookie_out)
-                *request_cookie_out = m_storage.entries[index].request_cookie;
-            m_storage.entries[index].async_task_id = async_read_entire_file(path, buffer, buffer_size, (unsigned long *)file_size_out,
-                _async_category_online_files, _async_priority_blocking_generic, &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
-            if (m_storage.entries[index].async_task_id != -1)
+            m_storage.entries[index].memory_token = m_next_token;
+            m_next_token++;
+            if (task_token)
+                *task_token = m_storage.entries[index].memory_token;
+            m_storage.entries[index].task_id = async_read_entire_file(path, buffer, buffer_length, (unsigned long *)buffer_count,
+                _async_category_online_files, _async_priority_important_non_blocking, &m_storage.entries[index].io_success, &m_storage.entries[index].io_done);
+            if (m_storage.entries[index].task_id != -1)
             {
-                m_storage.entries[index].buffer = buffer;
+                m_storage.entries[index].read_buffer = buffer;
                 result = true;
                 m_storage.entries[index].state = 2;
                 GetSystemTimeAsFileTime(&m_storage.entries[index].file_time);
@@ -307,10 +296,10 @@ static __forceinline long network_storage_cache_async_delete_file(
         network_storage_cache_synchronized_set(success, 0);
     s_async_task task;
     memset(&task, 0, sizeof(task));
-    strncpy(task.delete_file.path, file_path, sizeof(task.delete_file.path));
-    task.delete_file.path[sizeof(task.delete_file.path) - 1] = 0;
+    strncpy(task.delete_file.file_name, file_path, sizeof(task.delete_file.file_name));
+    task.delete_file.file_name[sizeof(task.delete_file.file_name) - 1] = 0;
     task.delete_file.is_directory = is_directory;
-    task.delete_file.success_out = success;
+    task.delete_file.success = success;
     return ::async_task_add_ex(static_cast<e_async_priority>(priority), &task, _async_category_online_files,
         delete_file_callback, done, true);
 }
@@ -324,7 +313,7 @@ void c_network_storage_cache::cancel_io_by_cookie(long request_cookie)
         long index = -1;
         for (unsigned int i = 0; i < 128; i++)
         {
-            if (m_storage.entries[i].request_cookie == request_cookie)
+            if (m_storage.entries[i].memory_token == request_cookie)
             {
                 index = i;
                 break;
@@ -336,13 +325,13 @@ void c_network_storage_cache::cancel_io_by_cookie(long request_cookie)
 }
 
 // @address 0x41bb98 ?remove@c_network_storage_cache@@QAA_NPBUs_network_storage_cache_key@@@Z
-bool c_network_storage_cache::remove(const s_network_storage_cache_key *key)
+bool c_network_storage_cache::remove(const s_network_storage_cache_key *cache_key)
 {
     s_network_storage_cache_scope_lock lock;
     bool result = false;
     if (m_initialized)
     {
-        long index = contains_internal(key, 0);
+        long index = contains_internal(cache_key, 0);
         result = index != -1;
         if (result)
         {
@@ -354,9 +343,9 @@ bool c_network_storage_cache::remove(const s_network_storage_cache_key *key)
             *(char *)&file = 0;
             memset((char *)&file + 1, 0, sizeof(file) - 1);
             file_reference_create_from_path(&file, path, false);
-            m_storage.entries[index].async_task_id = network_storage_cache_async_delete_file(path, false, _async_priority_blocking_generic,
-        &m_storage.entries[index].async_success, &m_storage.entries[index].async_done);
-            if (m_storage.entries[index].async_task_id != -1)
+            m_storage.entries[index].task_id = network_storage_cache_async_delete_file(path, false, _async_priority_important_non_blocking,
+        &m_storage.entries[index].io_success, &m_storage.entries[index].io_done);
+            if (m_storage.entries[index].task_id != -1)
                 m_storage.entries[index].state = 4;
             result = true;
             m_storage.m_dirty = result;
@@ -365,11 +354,11 @@ bool c_network_storage_cache::remove(const s_network_storage_cache_key *key)
     return result;
 }
 // @address 0x41bcf0 ?contains_internal@c_network_storage_cache@@AAAJPBUs_network_storage_cache_key@@PBUs_network_http_request_hash@@@Z
-long c_network_storage_cache::contains_internal(const s_network_storage_cache_key *key,const s_network_http_request_hash *hash) {
+long c_network_storage_cache::contains_internal(const s_network_storage_cache_key *cache_key,const s_network_http_request_hash *hash) {
  long result=-1;
- c_static_string<80> key_string(key->path);
+ c_static_string<80> key_string(cache_key->value);
  for(unsigned int i=0;i<128;i++) {
-  if(m_storage.entries[i].state==1 && key_string.is_equal(m_storage.entries[i].key.path)) {
+  if(m_storage.entries[i].state==1 && key_string.is_equal(m_storage.entries[i].cache_key.value)) {
    if(!hash || memcmp(&m_storage.entries[i].hash,hash,sizeof(*hash))==0) result=i;
   }
  }
@@ -378,13 +367,13 @@ long c_network_storage_cache::contains_internal(const s_network_storage_cache_ke
 // @address 0x41bda0 ?cancel_io_internal@c_network_storage_cache@@AAAXJ@Z
 void c_network_storage_cache::cancel_io_internal(long task_index)
 {
-    if (m_storage.entries[task_index].async_task_id != -1)
+    if (m_storage.entries[task_index].task_id != -1)
     {
-        async_block_until_done(&m_storage.entries[task_index].async_done, simple_yield_function, true, false, 0, 0);
-        m_storage.entries[task_index].async_task_id = -1;
+        internal_async_yield_until_done(&m_storage.entries[task_index].io_done, simple_yield_function, true, false, 0, 0);
+        m_storage.entries[task_index].task_id = -1;
         if (m_storage.entries[task_index].state == 2)
         {
-            m_storage.entries[task_index].load_size = 0;
+            m_storage.entries[task_index].read_buffer = NULL;
         }
     }
     m_storage.entries[task_index].state = 0;
@@ -405,19 +394,19 @@ inline const char *c_static_string41::append_print(const char *format, ...)
 
 
 // @address 0x41be38 ?resize_cache@c_network_storage_cache@@AAA_NJ@Z
-bool c_network_storage_cache::resize_cache(long requested_size)
+bool c_network_storage_cache::resize_cache(long new_file_size)
 {
     bool result = true;
     long total_size;
     unsigned __int64 oldest_time;
     do {
-        total_size = requested_size;
+        total_size = new_file_size;
         long i = 0;
         do {
             if (m_storage.entries[i].state)
-                total_size += m_storage.entries[i].buffer_size;
+                total_size += m_storage.entries[i].file_size;
         } while ((unsigned long)++i < 128);
-        if (total_size > m_maximum_size) {
+        if (total_size > m_max_cache_size) {
             long oldest_index = -1;
             long i = 0;
             do {
@@ -451,14 +440,14 @@ bool c_network_storage_cache::resize_cache(long requested_size)
                 break;
             m_storage.entries[oldest_index].state = 0;
         }
-    } while (total_size > m_maximum_size);
+    } while (total_size > m_max_cache_size);
     return result;
 }
 
-static __forceinline bool network_storage_cache_valid_hex_filename_string(const char *filename,long buffer_length) {
+static __forceinline bool network_storage_cache_valid_hex_filename_string(const char *filename,long filename_buffer_length) {
  bool result=true;
- long i=0; if(buffer_length>1) do { result &= (filename[i]>='0' && filename[i]<='9') || (filename[i]>='a' && filename[i]<='f'); } while(++i<buffer_length-1);
- result &= filename[buffer_length-1]==0;
+ long i=0; if(filename_buffer_length>1) do { result &= (filename[i]>='0' && filename[i]<='9') || (filename[i]>='a' && filename[i]<='f'); } while(++i<filename_buffer_length-1);
+ result &= filename[filename_buffer_length-1]==0;
  return result;
 }
 static __forceinline long network_storage_cache_name_length(const char *text) {
@@ -505,12 +494,12 @@ bool c_network_storage_cache::read_cache_entries()
                     for (long i = 0; i < count; i++)
                     {
                         m_storage.entries[i].state = 0;
-                        if (!file_read(&file, 148, true, &m_storage.entries[i].key))
+                        if (!file_read(&file, 148, true, &m_storage.entries[i].cache_key))
                         {
                             result = false;
                             break;
                         }
-                        m_storage.entries[i].key.path[79] = 0;
+                        m_storage.entries[i].cache_key.value[79] = 0;
                         m_storage.entries[i].file_name[40] = 0;
                         if (!network_storage_cache_cache_entries_filename_valid(m_storage.entries[i].file_name))
                         {
@@ -557,36 +546,28 @@ void c_network_storage_cache::clean_cache_directory()
 }
 
 
-// @address 0x3ea9f8 network_storage_cache_reset_manifest
-extern "C" void network_storage_cache_reset_manifest(c_network_storage_manifest *manifest_state)
+// @address 0x3ea9f8 network_storage_manifest_reset
+extern "C" void network_storage_manifest_reset(c_network_storage_manifest *manifest_state)
 {
     c_network_storage_manifest *manifest = manifest_state;
-    s_network_storage_cache_url url;
-    url.name.get_buffer()[0] = 0;
-    url.service_type = 0;
-    url.cache_mode = 0;
-    url.lifetime_seconds = 600;
-    url.queue_type = 0;
-    online_url_set_base_path(&url);
-    url.name.append_print("manifest_%03u.bin", 1);
-    url.cache_mode = 0;
-    url.queue_type = 0;
-    manifest->m_expiration_time = 0;
-    http_buffer_downloader_set_url(manifest->m_downloader.buffer_downloader(), &url);
+    c_url_string url;
+    online_url_make_network_manifest(&url);
+    manifest->m_next_refresh_time_milliseconds = 0;
+    manifest->m_downloader.set_url(&url);
     manifest->m_downloader.reset();
     manifest->m_manifest = 0;
-    manifest->m_failed = false;
+    manifest->m_manifest_download_error = false;
 }
 // @address 0x41b368 ?initialize@c_network_storage_cache@@QAA_NJ@Z
-bool c_network_storage_cache::initialize(long maximum_size)
+bool c_network_storage_cache::initialize(long max_cache_size)
 {
     c_network_storage_cache_add_buffer_scope_lock lock;
     for (long i = 0; i < 128; i++) {
-        m_storage.entries[i].async_task_id = -1;
+        m_storage.entries[i].task_id = -1;
         m_storage.entries[i].state = 0;
     }
     bool result = g_utility_drive_mounted;
-    m_maximum_size = 0x3200000;
+    m_max_cache_size = 0x3200000;
     if (result) {
         s_file_reference file;
         // match: 0x41b368: first-byte stb + 271B memset; one memset emits a 272B call
@@ -608,33 +589,31 @@ bool c_network_storage_cache::initialize(long maximum_size)
 }
 
 
-struct s_nsc_bitmap_item;
-// @address 0x5097d0 gui_custom_bitmap_storage_decode_image
-// @address 0x4bddc8 network_storage_cache_load_bitmap_slot
-extern "C" bool network_storage_cache_load_bitmap_slot(
-    s_gui_custom_bitmap_storage_globals *context, long index, const void *image_data, unsigned long image_size, long aspect_index)
+// @address 0x4bddc8 ?load_bitmap_from_buffer@c_gui_custom_bitmap_storage_manager@@QAA_NJPBXKJ@Z
+bool c_gui_custom_bitmap_storage_manager::load_bitmap_from_buffer(
+    long bitmap_storage_index, const void *buffer, unsigned long buffer_length, long aspect_ratio)
 {
     bool result = false;
     internal_critical_section_enter(20);
-    s_data_array *array = context->data;
-    gui_custom_bitmap_storage_slot *slot = 0;
-    if (index != -1 && (index & 0xffff) < array->first_unallocated)
+    s_data_array *array = m_bitmap_storage_items;
+    s_bitmap_storage_handle_datum *slot = 0;
+    if (bitmap_storage_index != -1 && (bitmap_storage_index & 0xffff) < array->first_unallocated)
     {
-        gui_custom_bitmap_storage_slot *candidate = (gui_custom_bitmap_storage_slot *)(array->data + array->size * (index & 0xffff));
-        if (candidate->identifier != 0 && candidate->identifier == (int)index >> 16)
+        s_bitmap_storage_handle_datum *candidate = (s_bitmap_storage_handle_datum *)(array->data + array->size * (bitmap_storage_index & 0xffff));
+        if (candidate->identifier != 0 && candidate->identifier == (int)bitmap_storage_index >> 16)
         {
             slot = candidate;
-            slot->state = 1;
+            slot->state = _bitmap_storage_state_loading;
         }
     }
     internal_critical_section_leave(20);
     if (slot != 0)
     {
-        long limit = context->buffer_size;
-        void *base = context->buffer;
-        result = gui_custom_bitmap_storage_decode_image((s_nsc_bitmap_item *)&slot->item, 0, image_data, image_size, base, limit, aspect_index);
+        long limit = m_d3dx_scratch_buffer_length;
+        void *base = m_d3dx_scratch_buffer;
+        result = slot->storage_item.load_from_file_or_buffer(0, buffer, buffer_length, base, limit, aspect_ratio);
         internal_critical_section_enter(20);
-        slot->state = result ? 2 : 0;
+        slot->state = result ? _bitmap_storage_state_ready : _bitmap_storage_state_none;
         internal_critical_section_leave(20);
     }
     return result;
@@ -642,17 +621,16 @@ extern "C" bool network_storage_cache_load_bitmap_slot(
 
 struct s_data_array;
 
-// @address 0x4a9e88 network_storage_cache_handle_bitmap_load_task
-extern "C" int network_storage_cache_handle_bitmap_load_task(s_network_storage_bitmap_load_task *task)
+// @address 0x4a9e88 load_image_from_buffer_callback
+extern "C" int load_image_from_buffer_callback(s_network_storage_bitmap_load_task *task)
 {
-    if (network_storage_cache_load_bitmap_slot(
-            &g_gui_custom_bitmap_storage_data, task->bitmap_index, task->image_data, task->image_size,
+    if (g_gui_custom_bitmap_storage_manager.load_bitmap_from_buffer(task->bitmap_index, task->image_data, task->image_size,
         task->aspect_index))
         network_storage_cache_synchronized_set(task->success, 1);
     return 1;
 }
 
-// @address 0x3c3e70 ?network_blf_find_chunk_in_file@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
+// @address 0x3c3e70 ?network_blf_buffer_reader_find_chunk@@YAPAXPBDKJFW4e_blf_file_authentication_type@@PAK@Z
 
 #if !defined(_XBOX) || defined(__clang__)
 static const unsigned long k_custom_bitmap_max_file_size = 16u * 1024u * 1024u;
@@ -682,8 +660,8 @@ static bool network_storage_cache_open_map_image_file(s_file_reference *file, bo
 }
 #endif
 
-// @address 0x4a9c40 network_storage_cache_load_bitmap_file
-extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_load_operation *operation)
+// @address 0x4a9c40 load_image_from_blf_file_callback
+extern "C" e_async_completion load_image_from_blf_file_callback(s_cache_load_operation *operation)
 {
     bool progress = false;
     bool complete = false;
@@ -693,7 +671,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
     if (operation->state == 0) {
         if (!abort) {
             char path[256];
-            operation->mounted = content_catalogue_make_ready_for_path(file_reference_get_name(operation->file, 13, path, 256), true);
+            operation->mounted = content_catalogue_open_dlc(file_reference_get_name(operation->file, 13, path, 256), true);
 #if !defined(_XBOX) || defined(__clang__)
             if (port_config_modded_maps()) {
                 bool is_raw_file = false;
@@ -769,8 +747,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
                 int check = port_custom_map_image_check_raw_image(
                     operation->buffer, operation->file_size, &width, &height);
                 if (check > 0) {
-                    decoded = network_storage_cache_load_bitmap_slot(
-                        &g_gui_custom_bitmap_storage_data, operation->destination,
+                    decoded = g_gui_custom_bitmap_storage_manager.load_bitmap_from_buffer(operation->destination,
                         operation->buffer, operation->file_size, operation->context);
                     if (!decoded) {
                         port_custom_map_image_log_failure(
@@ -785,16 +762,15 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
                 }
             } else {
                 unsigned long chunk_size = 0;
-                s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_find_chunk_in_file(
-                    operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_signature, &chunk_size));
+                s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_buffer_reader_find_chunk(
+                    operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_type_rsa, &chunk_size));
                 // the chunk payload's version and size are big-endian file data, which the Xbox loads natively;
                 // a little-endian host must swap them (0x59c2 would read as 0xc2590000 and reject the image)
                 const long chunk_version = chunk ? (long)byte_swap_long((unsigned long)chunk->version) : 0;
                 const long chunk_data_size = chunk ? (long)byte_swap_long((unsigned long)chunk->size) : 0;
                 if (chunk && (long)chunk_size > 8 && chunk_data_size == (long)chunk_size - 8 &&
                     chunk_version >= 0 && chunk_version < 2) {
-                    decoded = network_storage_cache_load_bitmap_slot(
-                        &g_gui_custom_bitmap_storage_data, operation->destination,
+                    decoded = g_gui_custom_bitmap_storage_manager.load_bitmap_from_buffer(operation->destination,
                         chunk->data, chunk_data_size, operation->context);
                 }
             }
@@ -805,11 +781,11 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
             }
 #else
             unsigned long chunk_size = 0;
-            s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_find_chunk_in_file(
-                operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_signature, &chunk_size));
+            s_cache_load_chunk *chunk = static_cast<s_cache_load_chunk *>(network_blf_buffer_reader_find_chunk(
+                operation->buffer, operation->file_size, 0x6d617069, 1, _blf_file_authentication_type_rsa, &chunk_size));
             if (chunk && (long)chunk_size > 8 && chunk->size == (long)chunk_size - 8 &&
                 chunk->version >= 0 && chunk->version < 2 &&
-                network_storage_cache_load_bitmap_slot(&g_gui_custom_bitmap_storage_data, operation->destination,
+                g_gui_custom_bitmap_storage_manager.load_bitmap_from_buffer(operation->destination,
                     chunk->data, chunk->size, operation->context))
             {
                 progress = true;
@@ -824,7 +800,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
     _InterlockedExchange(completed, complete);
     e_async_completion result;
     if (progress && !complete)
-        result = _async_completion_pending;
+        result = _async_completion_retry;
     else {
         result = _async_completion_done;
 #if !defined(_XBOX) || defined(__clang__)
@@ -835,7 +811,7 @@ extern "C" e_async_completion network_storage_cache_load_bitmap_file(s_cache_loa
         }
 #endif
         if (operation->mounted)
-            content_catalogue_update_active_map_items(true);
+            content_catalogue_close_all_dlc(true);
     }
     return result;
 }

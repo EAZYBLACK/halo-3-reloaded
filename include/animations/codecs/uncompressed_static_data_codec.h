@@ -32,16 +32,16 @@ struct c_uncompressed_static_data_codec
         return header->scale_offset.get(header) + node;
     }
 
-    static __forceinline void decompress_translation(const header_type *header, long node, long frame0, long frame1,
-        real w0, real w1, real_orientation *out)
+    static __forceinline void decompress_translation(const header_type *data_header, long node_index, long frame_index_a, long frame_index_b,
+        real blend_t, real blend_v, real_orientation *output)
     {
-        out->translation = *get_node_translation_list(header, node);
+        output->translation = *get_node_translation_list(data_header, node_index);
     }
 
-    static __forceinline void decompress_scale(const header_type *header, long node, long frame0, long frame1,
-        real w0, real w1, real_orientation *out)
+    static __forceinline void decompress_scale(const header_type *data_header, long node_index, long frame_index_a, long frame_index_b,
+        real blend_t, real blend_v, real_orientation *output)
     {
-        out->scale = *get_node_scale_list(header, node);
+        output->scale = *get_node_scale_list(data_header, node_index);
     }
 };
 

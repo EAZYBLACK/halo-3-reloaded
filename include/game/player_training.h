@@ -9,13 +9,13 @@
 struct player_action;
 
 void player_training_examine_action(long player_index, struct player_action const * action);
-void player_training_notify_kill(long player_index, long object_index, unsigned char damage_reporting_info);
-void player_training_load_profiles(void);
+void player_training_notify_kill(long killing_player_index, long dead_object_index, unsigned char damage_reporting_info);
+void player_training_update_players_from_profiles(void);
 void player_training_update_player(long player_index);
-void player_training_handle_saved_game(long saved_game_index);
-bool unit_in_driving_seat(long unit_index, long seat_index, bool include_any_driver);
-void __tls_set_g_player_training_globals_allocator(void *globals);
-extern "C" void player_training_set_user_bit(int bit);
+void player_training_handle_saved_game(long game_state_proc_flags);
+bool unit_in_driving_seat(long unit_index, long desired_vehicle_type, bool any_valid_vehicle_type);
+void __tls_set_g_player_training_globals_allocator(void *new_address);
+extern "C" void player_training_activate_internal(int training_index);
 bool training_is_completed(long user_index, long training_index);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>

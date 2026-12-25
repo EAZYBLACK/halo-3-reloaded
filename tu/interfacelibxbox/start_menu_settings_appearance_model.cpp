@@ -53,7 +53,7 @@
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
 // @address 0x36ac20 ?get_multiplayer_customized_model_character@@YAPAUs_multiplayer_customized_model_character@@W4e_player_model_choice@@@Z
 // @address 0x4945b0 ?set_player_model_choice@c_player_profile_interface@@QAAXW4e_player_model_choice@@_N@Z
-// @address 0x495028 ?get_hidden_unlockable_unlocked@c_player_profile_interface@@QBA_NJ@Z
+// @address 0x495028 ?get_unlockable_unlocked@c_player_profile_interface@@QBA_NJ@Z
 // @address 0x4a0c18 ?get_any_responding_controller@c_gui_widget@@QBA?AW4e_controller_index@@XZ
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
 // @address 0x4d2890 ?get_string_id_value@c_settings_appearance_model_sidebar_items_datasource@@UAA_NJJPAJ@Z
@@ -72,8 +72,8 @@
 class c_model_customization_selections_datasource : public c_gui_ordered_data
 {
 public:
-    c_model_customization_selections_datasource(c_player_profile_interface *profile, long name)
-        : m_profile(profile), m_name(name)
+    c_model_customization_selections_datasource(c_player_profile_interface *player_profile, long area_name)
+        : m_player_profile(player_profile), m_area_name(area_name)
     {
     }
     virtual void get_column_names(long *const column_names, long *column_count);
@@ -82,8 +82,8 @@ public:
 protected:
     virtual long get_current_item_count_internal();
 public:
-    c_player_profile_interface *m_profile;
-    long m_name;
+    c_player_profile_interface *m_player_profile;
+    long m_area_name;
 };
 
 static __forceinline void add_column_name(long *column_names, long *column_count, long column_name)
@@ -112,7 +112,7 @@ bool c_settings_appearance_model_sidebar_items_datasource::get_string_id_value(
             c_gui_data *data = m_screen->find_data(area_name, 0);
             if (data)
             {
-                long current_selection = get_current_model_customization_value(m_profile, area_name);
+                long current_selection = get_current_model_customization_value(m_player_profile, area_name);
                 if (get_model_customization_selection_name(m_screen, area_name, current_selection,
                     value_name == _string_id_value ? _string_id_name : _string_id_description, value))
                     success = true;
@@ -129,19 +129,19 @@ long c_model_customization_selections_datasource::get_current_item_count_interna
 {
     long result = 0;
     s_multiplayer_customized_model_character *character =
-        get_multiplayer_customized_model_character((e_player_model_choice)m_profile->get_player_model_choice());
+        get_multiplayer_customized_model_character((e_player_model_choice)m_player_profile->get_player_model_choice());
 
     if (character != 0) {
-        long count = character->regions.count();
+        long count = character->customized_areas.count();
         for (long i = 0; i < count; i++) {
-            s_multiplayer_customized_model_region *regions = character->regions.begin();
+            s_multiplayer_customized_model_region *regions = character->customized_areas.begin();
             s_multiplayer_customized_model_region *selection = &regions[i];
-            if (selection->name == m_name) {
+            if (selection->name == m_area_name) {
                 for (long j = 0; j < selection->permutations.count(); j++) {
-                    s_multiplayer_customized_model_permutation *permutations = selection->permutations.begin();
-                    s_multiplayer_customized_model_permutation *item = &permutations[j];
+                    s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
+                    s_multiplayer_customized_model_selection *item = &permutations[j];
                     if ((item->flags & 2) == 0 ||
-                        m_profile->get_hidden_unlockable_unlocked(item->unlockable, m_profile->get_player_model_choice(), i, (char)j))
+                        m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j))
                         result++;
                 }
                 break;
@@ -167,19 +167,19 @@ bool c_model_customization_selections_datasource::get_integer_value(
     bool success = false;
     if (value_name == _string_id_value) {
         s_multiplayer_customized_model_character *character =
-            get_multiplayer_customized_model_character((e_player_model_choice)m_profile->get_player_model_choice());
+            get_multiplayer_customized_model_character((e_player_model_choice)m_player_profile->get_player_model_choice());
 
         if (element_handle != -1 && character != 0) {
-            for (long i = 0; i < character->regions.count(); i++) {
-                s_multiplayer_customized_model_region *regions = character->regions.begin();
+            for (long i = 0; i < character->customized_areas.count(); i++) {
+                s_multiplayer_customized_model_region *regions = character->customized_areas.begin();
                 s_multiplayer_customized_model_region *selection = &regions[i];
-                if (selection->name == m_name && element_handle >= 0 && element_handle < selection->permutations.count()) {
+                if (selection->name == m_area_name && element_handle >= 0 && element_handle < selection->permutations.count()) {
                     long visible_index = 0;
                     for (long j = 0; j < selection->permutations.count(); j++) {
-                        s_multiplayer_customized_model_permutation *permutations = selection->permutations.begin();
-                        s_multiplayer_customized_model_permutation *item = &permutations[j];
+                        s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
+                        s_multiplayer_customized_model_selection *item = &permutations[j];
                         if ((item->flags & 2) == 0 ||
-                            m_profile->get_hidden_unlockable_unlocked(item->unlockable, m_profile->get_player_model_choice(), i, (char)j)) {
+                            m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j)) {
                             if (element_handle == visible_index) {
                                 *value = j;
                                 success = true;
@@ -200,23 +200,23 @@ bool c_model_customization_selections_datasource::get_string_id_value(
 {
     bool success = false;
     s_multiplayer_customized_model_character *character =
-        get_multiplayer_customized_model_character((e_player_model_choice)m_profile->get_player_model_choice());
+        get_multiplayer_customized_model_character((e_player_model_choice)m_player_profile->get_player_model_choice());
 
     if (element_handle != -1 && character != 0) {
-        for (long i = 0; i < character->regions.count(); i++) {
-            s_multiplayer_customized_model_region *regions = character->regions.begin();
+        for (long i = 0; i < character->customized_areas.count(); i++) {
+            s_multiplayer_customized_model_region *regions = character->customized_areas.begin();
             s_multiplayer_customized_model_region *selection = &regions[i];
-            if (selection->name == m_name) {
+            if (selection->name == m_area_name) {
                 long visible_index = 0;
                 for (long j = 0; j < selection->permutations.count(); j++) {
-                    s_multiplayer_customized_model_permutation *permutations = selection->permutations.begin();
-                    s_multiplayer_customized_model_permutation *item = &permutations[j];
+                    s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
+                    s_multiplayer_customized_model_selection *item = &permutations[j];
                     if ((item->flags & 2) != 0 &&
-                        !m_profile->get_hidden_unlockable_unlocked(item->unlockable, m_profile->get_player_model_choice(), i, (char)j))
+                        !m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j))
                         continue;
                     else if (element_handle == visible_index) {
                         if ((item->flags & 1) != 0 &&
-                            !m_profile->get_hidden_unlockable_unlocked(item->unlockable, m_profile->get_player_model_choice(), i, (char)j)) {
+                            !m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j)) {
                             if (value_name != _string_id_name) {
                                 if (value_name != _string_id_description)
                                     break;
@@ -236,13 +236,13 @@ bool c_model_customization_selections_datasource::get_string_id_value(
                             if (value_name != _string_id_description)
                                 break;
                             else {
-                                *value = item->description;
+                                *value = item->selection_description;
                                 success = true;
                                 break;
                             }
                         }
                         else {
-                            *value = item->name;
+                            *value = item->selection_name;
                             success = true;
                             break;
                         }
@@ -287,25 +287,25 @@ void c_start_menu_settings_appearance_model::update(unsigned long current_millis
 void c_start_menu_settings_appearance_model::update_render_state(unsigned long current_milliseconds)
 {
     e_controller_index controller_index = get_any_responding_controller();
-    long color = controller_get(controller_index)->player_profile.customization.primary_change_color;
+    long color = controller_get(controller_index)->m_player_profile.m_appearance.primary_change_color;
     c_gui_widget::update_render_state(current_milliseconds);
     c_gui_widget *child = get_child_widget(_gui_bitmap_widget, _start_menu_string_base_color);
     while (child != 0)
     {
         if (child->m_name == _start_menu_string_base_color)
             tint_widget_to_change_color(child, color, false);
-        child = gui_widget_get_next_sibling_of_type(child, _gui_bitmap_widget);
+        child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget);
     }
 }
 
-void c_start_menu_settings_appearance_model::update_model_widget(bool force)
+void c_start_menu_settings_appearance_model::update_model_widget(bool force_update)
 {
     long value, area, item, kind, first;
     s_player_appearance appearance;
     if (get_current_model_selection_area_and_item_index((c_gui_screen_widget *)this, &area, &item))
     {
-        c_gui_widget *group = gui_widget_find_child_by_name(this, _gui_group_widget);
-        c_gui_widget *model = group ? gui_widget_find_child_by_name(group, _gui_model_widget) : 0;
+        c_gui_widget *group = gui_widget_get_first_child_widget_by_type(this, _gui_group_widget);
+        c_gui_widget *model = group ? gui_widget_get_first_child_widget_by_type(group, _gui_model_widget) : 0;
         c_gui_data *data = find_data(area, 0);
         if (model && data)
         {
@@ -342,13 +342,13 @@ void c_start_menu_settings_appearance_model::update_model_widget(bool force)
     }
 }
 
-void c_start_menu_settings_appearance_model::add_model_customization_selections_datasource(long name, e_controller_index controller)
+void c_start_menu_settings_appearance_model::add_model_customization_selections_datasource(long area_name, e_controller_index controller_index)
 {
-    c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
-    c_model_customization_selections_datasource *data = new(0, 0, _ui_allocation_marker_dummy) c_model_customization_selections_datasource(profile, name);
+    c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
+    c_model_customization_selections_datasource *data = new(0, 0, _ui_allocation_marker_dummy) c_model_customization_selections_datasource(profile, area_name);
     if (data)
     {
-        if (data->initialize(name))
+        if (data->initialize(area_name))
             this->add_datasource(data);
         else
         {
@@ -397,7 +397,7 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
     {
         c_gui_widget *focused = get_focused_widget();
         c_gui_widget *item = focused && focused->get_type() == _gui_list_item_widget ? focused : 0;
-        c_gui_list_widget *list = item ? gui_widget_get_parent_list_widget(item) : 0;
+        c_gui_list_widget *list = item ? gui_widget_get_parent_list(item) : 0;
         c_gui_data *data = list ? list->get_data() : 0;
         if (list && data)
         {
@@ -435,7 +435,7 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
                 }
             }
             else
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
         }
     }
     if (!handled)
@@ -443,41 +443,41 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
     return handled;
 }
 
-long get_current_model_customization_value(c_player_profile_interface *profile, long name)
+long get_current_model_customization_value(c_player_profile_interface *player_profile, long area_name)
 {
     long result = -1;
-    switch (name)
+    switch (area_name)
     {
     case _start_menu_string_model:
-        result = profile->get_player_model_choice();
+        result = player_profile->get_player_model_choice();
         break;
     case _start_menu_string_helmet:
-        result = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 0);
+        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 0);
         break;
     case _start_menu_string_leftshoulder:
-        result = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 1);
+        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 1);
         break;
     case _start_menu_string_rightshoulder:
-        result = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 2);
+        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 2);
         break;
     case _string_id_body:
-        result = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 3);
+        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 3);
         break;
     }
     return result;
 }
 
-bool get_model_customization_selection_name(c_gui_screen_widget *screen, long datasource_name,
-    long selection, long column_name, long *value)
+bool get_model_customization_selection_name(c_gui_screen_widget *screen_widget, long area_name,
+    long item_value, long value_type_to_retrieve, long *selection_name)
 {
     bool success = false;
-    c_gui_data *data = screen->find_data(datasource_name, 0);
+    c_gui_data *data = screen_widget->find_data(area_name, 0);
     if (data) {
         for (long element_handle = data->get_first_element_handle(); element_handle != -1;
             element_handle = data->get_next_element_handle(element_handle)) {
             long selection_index = -1;
-            if (data->get_integer_value(element_handle, _string_id_value, &selection_index) && selection_index == selection) {
-                if (data->get_string_id_value(element_handle, column_name, value))
+            if (data->get_integer_value(element_handle, _string_id_value, &selection_index) && selection_index == item_value) {
+                if (data->get_string_id_value(element_handle, value_type_to_retrieve, selection_name))
                     success = true;
                 break;
             }
@@ -486,32 +486,32 @@ bool get_model_customization_selection_name(c_gui_screen_widget *screen, long da
     return success;
 }
 
-bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen, long *area, long *item)
+bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen_widget, long *area_name, long *current_selection_index)
 {
     bool success = false;
-    c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
-    c_gui_widget *focused = screen->get_focused_widget();
+    c_gui_list_widget *list = (c_gui_list_widget *)screen_widget->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_widget *focused = screen_widget->get_focused_widget();
     if (list && focused)
     {
-        c_gui_list_widget *parent = gui_widget_get_parent_list_widget(focused);
+        c_gui_list_widget *parent = gui_widget_get_parent_list(focused);
         if (list->has_active_submenu() && parent && parent->is_submenu())
         {
-            *area = parent->m_name;
-            *item = parent->m_focused_item_index;
+            *area_name = parent->m_name;
+            *current_selection_index = parent->m_focused_item_index;
             success = true;
         }
         else
         {
             c_gui_data *data = list->get_data();
             long value = -1;
-            if (data && data->get_string_id_value(list->get_focused_element_handle(), _string_id_name, area))
+            if (data && data->get_string_id_value(list->get_focused_element_handle(), _string_id_name, area_name))
             {
-                unsigned int controller = ((c_gui_widget *)screen)->get_any_responding_controller();
+                unsigned int controller = ((c_gui_widget *)screen_widget)->get_any_responding_controller();
                 if (controller <= 3 && controller_get((e_controller_index)controller)->in_use())
                 {
                     c_player_profile_interface *profile = controller_get((e_controller_index)controller)->get_player_profile_interface();
-                    long current = get_current_model_customization_value(profile, *area);
-                    c_gui_data *parts = screen->find_data(*area, 0);
+                    long current = get_current_model_customization_value(profile, *area_name);
+                    c_gui_data *parts = screen_widget->find_data(*area_name, 0);
                     if (parts)
                     {
                         for (long element = parts->get_first_element_handle(); element != -1;
@@ -520,7 +520,7 @@ bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen
                             long part_value = -1;
                             if (parts->get_integer_value(element, _string_id_value, &part_value) && part_value == current)
                             {
-                                *item = element;
+                                *current_selection_index = element;
                                 success = true;
                                 break;
                             }
@@ -580,7 +580,7 @@ bool parse_xml_part_count_current(void *widget, wchar_t *buffer, long buffer_len
     return success;
 }
 
-void c_start_menu_settings_appearance_model::submenu_invoked(c_gui_list_widget *list_widget)
+void c_start_menu_settings_appearance_model::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller_index = this->get_any_responding_controller();
     if ((unsigned int)controller_index > 3)
@@ -589,7 +589,7 @@ void c_start_menu_settings_appearance_model::submenu_invoked(c_gui_list_widget *
         return;
     c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
     long value;
-    switch (list_widget->m_name)
+    switch (submenu_widget->m_name)
     {
     case _start_menu_string_model:
         value = profile->get_player_model_choice();
@@ -610,7 +610,7 @@ void c_start_menu_settings_appearance_model::submenu_invoked(c_gui_list_widget *
         return;
     }
     if (value != -1)
-        list_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
+        submenu_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
 }
 
 bool parse_xml_part_count_total(void *widget, wchar_t *buffer, long buffer_length)

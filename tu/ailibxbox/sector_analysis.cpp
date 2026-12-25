@@ -28,16 +28,16 @@
 #include "ai/pathfinding_data.h"
 #include "memory/data.h"
 
-bool firing_position_get_normal(firing_position_definition *position, real_vector3d *normal)
+bool firing_position_get_normal(firing_position_definition *firing_position, real_vector3d *normal)
 {
     bool result;
     real_vector3d untransformed_normal;
-    if (!((position->flags & 128) == 0)) {
+    if (!((firing_position->flags & 128) == 0)) {
         result = 1;
         *normal = *global_up3d;
     } else {
-        vector3d_from_euler_angles2d(&untransformed_normal, &position->normal);
-        result = ai_reference_frame_transform_vector(position->point.reference_frame(), &untransformed_normal, normal);
+        vector3d_from_euler_angles2d(&untransformed_normal, &firing_position->normal);
+        result = ai_reference_frame_transform_vector(firing_position->position.reference_frame(), &untransformed_normal, normal);
     }
     return result;
 }
@@ -61,11 +61,11 @@ bool runtime_cornering_get_info(pathfinding_data *data, long link_index, const c
     real_point3d *point, real_vector3d *out_normal, char *out_corner)
 {
     bool result = false;
-    if (link_index < data->links.count)
+    if (link_index < data->sector_links.count)
     {
-        sector_link *link = &((sector_link *)data->links.address)[link_index];
-        real_point3d *end_vertex = &data->vertices[link->end_vertex];
-        real_point3d *start_vertex = &data->vertices[link->start_vertex];
+        sector_link *link = &((sector_link *)data->sector_links.address)[link_index];
+        real_point3d *end_vertex = &data->sector_vertices[link->end_vertex];
+        real_point3d *start_vertex = &data->sector_vertices[link->start_vertex];
         real_vector3d facing;
         real_vector3d normal;
         bool valid = false;
@@ -90,9 +90,9 @@ bool runtime_cornering_get_info(pathfinding_data *data, long link_index, const c
             {
                 if (out_normal)
                     *out_normal = normal;
-                link = &((sector_link *)data->links.address)[link_index];
-                start_vertex = &data->vertices[link->start_vertex];
-                end_vertex = &data->vertices[link->end_vertex];
+                link = &((sector_link *)data->sector_links.address)[link_index];
+                start_vertex = &data->sector_vertices[link->start_vertex];
+                end_vertex = &data->sector_vertices[link->end_vertex];
                 float start_x = start_vertex->x;
                 float start_y = start_vertex->y;
                 float start_z = start_vertex->z;
@@ -105,9 +105,9 @@ bool runtime_cornering_get_info(pathfinding_data *data, long link_index, const c
                 if (length > 0.0f)
                 {
                     real_vector3d relative;
-                    relative.i = ai_point->point.x - start_x;
-                    relative.j = ai_point->point.y - start_y;
-                    relative.k = ai_point->point.z - start_z;
+                    relative.i = ai_point->m_point.x - start_x;
+                    relative.j = ai_point->m_point.y - start_y;
+                    relative.k = ai_point->m_point.z - start_z;
                     distance = dot_product3d(&relative, &edge);
                     float pinned_distance;
                     if (distance > 0.0f)
@@ -217,8 +217,8 @@ static __forceinline bool sector_analysis_get_forward(firing_position_definition
         real_matrix4x3 rotation;
         real_matrix4x3 facing;
         matrix4x3_rotation_between_vectors(&rotation, global_up3d, &normal);
-        float cosine = (float)cos(position->facing);
-        float sine = (float)sin(position->facing);
+        float cosine = (float)cos(position->yaw);
+        float sine = (float)sin(position->yaw);
         matrix4x3_rotation_from_axis_and_angle(&facing, global_up3d, sine, cosine);
         matrix4x3_compute_product(&rotation, &facing, &rotation);
         *forward = rotation.forward;
@@ -227,23 +227,23 @@ static __forceinline bool sector_analysis_get_forward(firing_position_definition
     return result;
 }
 // @address 0x584540 ?runtime_manual_cornering_get_info@@YA_NJUfiring_position_ref@@PAVc_ai_point3d@@PATreal_vector3d@@PAD@Z
-bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref reference, c_ai_point3d *point, real_vector3d *direction, char *cornering_type)
+bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref firing_position_index, c_ai_point3d *marker_point_out, real_vector3d *alignment_out, char *corner_out)
 {
     bool result = false;
-    firing_position_definition *position = firing_position_ref_get_definition(reference);
+    firing_position_definition *position = firing_position_ref_get_definition(firing_position_index);
     real_vector3d forward;
-    if (actor_index != -1 && position->cornering_flags != 0 && sector_analysis_get_forward(position, &forward))
+    if (actor_index != -1 && position->posture_flags != 0 && sector_analysis_get_forward(position, &forward))
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         short type = -1;
         forward.k = 0.0f;
         if (actor->unit_index != -1 && normalize3d(&forward) > 0.0f)
         {
-            ai_reference_frame_inverse_transform_vector(position->point.reference_frame(), &forward, &forward);
+            ai_reference_frame_inverse_transform_vector(position->position.reference_frame(), &forward, &forward);
             path_collision_result collision;
-            pathfinding_test_vector(position->point.get_point(), position->sector, g_sector_none, &forward, sector_analysis_ray_length, 0, &collision);
+            pathfinding_test_vector(position->position.point(), position->sector_ref, g_sector_none, &forward, sector_analysis_ray_length, 0, &collision);
             real_point3d corner;
-            if (position->cornering_flags & 4)
+            if (position->posture_flags & 4)
             {
                 corner = collision.point;
                 type = 3;
@@ -252,18 +252,18 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
             else
             {
                 float offset = 0.0f;
-                if (position->cornering_flags & 1)
+                if (position->posture_flags & 1)
                 {
                     type = 1;
                     offset = -0.2f;
                 }
-                else if (position->cornering_flags & 2)
+                else if (position->posture_flags & 2)
                 {
                     type = 2;
                     offset = 0.2f;
                 }
                 real_vector3d up;
-                if (ai_reference_frame_inverse_transform_vector(position->point.reference_frame(), global_up3d, &up))
+                if (ai_reference_frame_inverse_transform_vector(position->position.reference_frame(), global_up3d, &up))
                 {
                     real_vector3d lateral;
                     cross_product3d(&up, &forward, &lateral);
@@ -273,44 +273,44 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
             }
             if (result)
             {
-                if (point)
-                    point->set(&corner, position->point.reference_frame(), position->point.bsp_index());
-                if (direction)
-                    *direction = forward;
-                if (cornering_type)
-                    *cornering_type = (char)type;
+                if (marker_point_out)
+                    marker_point_out->set(&corner, position->position.reference_frame(), position->position.bsp_index());
+                if (alignment_out)
+                    *alignment_out = forward;
+                if (corner_out)
+                    *corner_out = (char)type;
             }
         }
     }
     return result;
 }
 // @address 0x584b70 ?runtime_cornering_get_entry@@YA_NJPBVc_ai_point3d@@Vc_sector_ref@@0PBTreal_vector3d@@F_NPAV1@PAV2@@Z
-bool runtime_cornering_get_entry(long actor_index, const c_ai_point3d *search, c_sector_ref search_sector, const c_ai_point3d *marker,
-    const real_vector3d *direction, short type, bool alternate, c_ai_point3d *out, c_sector_ref *out_sector)
+bool runtime_cornering_get_entry(long actor_index, const c_ai_point3d *search_point, c_sector_ref search_sector_ref, const c_ai_point3d *marker_point,
+    const real_vector3d *alignment, short corner_type, bool open, c_ai_point3d *destination_point_out, c_sector_ref *destination_sector_ref_out)
 {
     long entry = -1;
     bool result = false;
-    if (out_sector)
-        *out_sector = g_sector_none;
-    switch (type)
+    if (destination_sector_ref_out)
+        *destination_sector_ref_out = g_sector_none;
+    switch (corner_type)
     {
-    case 1: entry = 260 + (alternate ? 12 : 0); break;
-    case 2: entry = 261 + (alternate ? 12 : 0); break;
-    case 3: entry = 726 + (alternate ? 1 : 0); break;
+    case 1: entry = 260 + (open ? 12 : 0); break;
+    case 2: entry = 261 + (open ? 12 : 0); break;
+    case 3: entry = 726 + (open ? 1 : 0); break;
     }
     if (entry != -1)
     {
         real_point3d point;
-        if (sector_analysis_root_entry_point(actor_index, entry, marker->get_point(), direction, &point))
+        if (sector_analysis_root_entry_point(actor_index, entry, marker_point->point(), alignment, &point))
         {
-            point.z = marker->get_point()->z;
+            point.z = marker_point->point()->z;
             c_sector_ref found;
-            if (sector_from_point_and_sector(search->get_point(), search_sector, &point, &found))
+            if (sector_from_point_and_sector(search_point->point(), search_sector_ref, &point, &found))
             {
-                if (out)
-                    out->set(&point, search->reference_frame());
-                if (out_sector)
-                    *out_sector = found;
+                if (destination_point_out)
+                    destination_point_out->set(&point, search_point->reference_frame());
+                if (destination_sector_ref_out)
+                    *destination_sector_ref_out = found;
                 result = true;
             }
         }

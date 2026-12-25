@@ -25,23 +25,21 @@ class c_map_variant;
 template<long size> class c_static_wchar_string;
 struct c_static_wchar_string_1024;
 typedef c_map_variant s_game_engine_map_info;
-struct s_player_waypoint_timers;
 typedef c_map_variant s_game_engine_map_variant_quotas;
 
-extern "C" bool string_list_get_normal_string(long string_list_index, long string_index, c_static_wchar_string<256> *string);
-extern "C" void text_group_get_string(long tag_index, long string_id, c_static_wchar_string_1024 *string);
-extern "C" void game_results_grant_top_player_achievement(c_game_results *game_results);
+extern "C" bool string_list_get_normal_string(long tag_index, long string, c_static_wchar_string<256> *buffer);
+extern "C" void string_list_get_interface_string(long tag_index, long string, c_static_wchar_string_1024 *buffer);
+extern "C" void game_results_award_achievements_from_finalized_results(c_game_results *game_results);
 extern "C" void game_engine_set_map_info_name(s_game_engine_map_info *info, const unsigned short *source);
 extern "C" c_game_variant *game_engine_get_current_variant(void);
-extern "C" void game_engine_update_waypoint_timers(s_player_waypoint_timers *waypoints);
-extern "C" unsigned char game_is_scoreboard_blocked(int *out_reason);
-extern "C" void simulation_action_object_latch_update(long object_index, long x);
-extern "C" void game_engine_apply_map_variant_quotas(s_game_engine_map_info *info, const s_game_engine_map_variant_quotas *map_variant);
+extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_show_busy_state);
+extern "C" void simulation_action_object_force_update(long object_index, long x);
+extern "C" void map_variant_copy_quotas_from(s_game_engine_map_info *info, const s_game_engine_map_variant_quotas *map_variant);
 
 struct s_game_engine_globals;
-struct s_user_globals;
+struct s_player_mapping_globals;
 struct s_life_cycle_globals;
-#include "interface/hud_waypoint_globals.h"
+#include "interface/chud/chud_persistent_global_data.h"
 struct s_local_game_engine_globals;
 class c_window_manager;
 

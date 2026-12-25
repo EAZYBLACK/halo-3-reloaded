@@ -1,7 +1,7 @@
 // blamlibxbox/character_physics_mode_melee.obj: from the records 0x2f4910 0x2f4ac8 0x2f4c48 0x2f4d98 0x2f5008 0x2f50e0
 // @flags /TP /O2 /Oc
 #include "cseries/cseries_types.h"
-// @address 0x30a910 character_physics_mode_melee_clamp_velocity
+// @address 0x30a910 character_physics_mode_melee_datum_pin_localized_velocity
 #include <math.h>
 #include "memory/tls_slot_aliases.h"
 #include "render/render_objects_static_lighting.h"
@@ -52,12 +52,12 @@ static __forceinline void character_physics_mode_melee_velocity_offset(const rea
 
 
 
-// @address 0x7bd48c g_melee_maximum_angular_speed
-float g_melee_maximum_angular_speed = 18.849556f;
+// @address 0x7bd48c k_maximum_melee_rotation_angular_velocity
+float k_maximum_melee_rotation_angular_velocity = 18.849556f;
 
 const real character_physics_mode_melee_vertical_tolerance = 0.3f;
 
-extern "C" bool character_physics_mode_melee_clamp_velocity(const s_melee_clamp_data *data, real_vector3d *velocity)
+extern "C" bool character_physics_mode_melee_datum_pin_localized_velocity(const s_melee_clamp_data *data, real_vector3d *velocity)
 {
     bool result = false;
     float speed = magnitude3d(velocity);
@@ -102,17 +102,17 @@ extern "C" bool character_physics_mode_melee_clamp_velocity(const s_melee_clamp_
 void c_character_physics_mode_melee_datum::update(
     s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input)
 {
-    real_vector3d velocity = physics_input->melee.velocity;
-    real_vector3d target_velocity = physics_input->target_velocity;
+    real_vector3d velocity = physics_input->melee.target_velocity;
+    real_vector3d target_velocity = physics_input->velocity;
     if (physics_input->flags & 128)
     {
-        subtract_vectors3d(&target_velocity, &physics_input->reference_velocity, &target_velocity);
-        subtract_vectors3d(&velocity, &physics_input->reference_velocity, &velocity);
+        subtract_vectors3d(&target_velocity, &physics_input->early_mover_localized_velocity, &target_velocity);
+        subtract_vectors3d(&velocity, &physics_input->early_mover_localized_velocity, &velocity);
     }
-    update_internal(physics_output, physics_input->melee.time_step, physics_input->melee.duration, physics_input->melee.enabled, &velocity,
-        &physics_input->melee.position, &physics_input->aiming, &target_velocity, &physics_input->target);
+    update_internal(physics_output, physics_input->melee.physics_radius, physics_input->melee.target_physics_radius, physics_input->melee.has_target, &velocity,
+        &physics_input->melee.target_position, &physics_input->aiming, &target_velocity, &physics_input->position);
     if (physics_input->flags & 128)
-        add_vectors3d(&physics_output->velocity, &physics_input->reference_velocity, &physics_output->velocity);
+        add_vectors3d(&physics_output->new_velocity, &physics_input->early_mover_localized_velocity, &physics_output->new_velocity);
 }
 
 // @address 0x30a758 character_physics_mode_melee_compute_rate
@@ -143,14 +143,14 @@ static __forceinline long character_physics_mode_melee_minimum_long(long a, long
     return a < b ? a : b;
 }
 
-// @address 0x30ae50 character_physics_mode_melee_predict_ticks
-extern "C" float character_physics_mode_melee_predict_ticks(s_rate_input *input, float value)
+// @address 0x30ae50 character_physics_mode_melee_datum_calculate_time_estimate
+extern "C" float character_physics_mode_melee_datum_calculate_time_estimate(s_rate_input *input, float target_distance)
 {
     float limit = input->maximum;
-    if (limit != 0.0f && value > limit)
-        value = limit;
+    if (limit != 0.0f && target_distance > limit)
+        target_distance = limit;
     unsigned long flags = input->flags;
-    float rate = character_physics_mode_melee_compute_rate(value, input->count, flags & 1, (flags >> 1) & 1, 0);
+    float rate = character_physics_mode_melee_compute_rate(target_distance, input->count, flags & 1, (flags >> 1) & 1, 0);
     float offset = rate * 4.0f;
     offset *= 0.5f;
     float three_times = rate * 3.0f;
@@ -159,7 +159,7 @@ extern "C" float character_physics_mode_melee_predict_ticks(s_rate_input *input,
     float result = 6.0f;
     if (rate >= 0.001f)
     {
-        float estimate = (value - (adjustment + offset)) / rate + result;
+        float estimate = (target_distance - (adjustment + offset)) / rate + result;
         result = character_physics_mode_melee_maximum_real(estimate, 0.0001f);
     }
     return result;
@@ -189,31 +189,31 @@ static __forceinline s_melee_velocity_component character_physics_mode_melee_fir
     return component;
 }
 
-// @address 0x30abe0 character_physics_mode_melee_predict_impact
-extern "C" void character_physics_mode_melee_predict_impact(
+// @address 0x30abe0 character_physics_mode_melee_datum_calculate_target
+extern "C" void character_physics_mode_melee_datum_calculate_target(
     s_rate_input *input,
-    const real_point3d *target,
-    const real_vector3d *forward,
-    float time_step,
     const real_point3d *position,
-    const real_vector3d *velocity,
-    float duration,
-    real_point3d * out_position,
+    const real_vector3d *aiming,
+    float physics_radius,
+    const real_point3d *target_biped_position,
+    const real_vector3d *target_biped_velocity,
+    float target_biped_physics_radius,
+    real_point3d * out_target_position,
     // match: 0x30abe0: pointer __restrict qualifier prevents alias reload
-    real_vector3d *__restrict out_direction,
+    real_vector3d *__restrict out_target_vector,
     // match: 0x30abe0: pointer __restrict qualifier prevents alias reload
-    float *__restrict out_speed,
+    float *__restrict out_target_distance,
     // match: 0x30abe0: pointer __restrict qualifier prevents alias reload
-    float *__restrict out_rate,
-    bool * out_clamped)
+    float *__restrict out_time_estimate,
+    bool * out_limited_travel)
 {
-    bool clamped = false;
+    bool limited_travel = false;
     const float zero = k_melee_prediction_zero;
     float scale = zero;
     real_vector3d offset;
-    offset.i = position->x - target->x;
-    offset.j = position->y - target->y;
-    offset.k = position->z - target->z;
+    offset.i = target_biped_position->x - position->x;
+    offset.j = target_biped_position->y - position->y;
+    offset.k = target_biped_position->z - position->z;
 
     float distance = character_physics_mode_melee_magnitude3d_yzx(&offset);
     float length;
@@ -229,7 +229,7 @@ extern "C" void character_physics_mode_melee_predict_impact(
         bool lead_flag = ((input->flags >> 1) & 1) != 0;
         if (lead_flag && !(input->flags & 1))
             lead = tenth;
-        lead = duration - lead;
+        lead = target_biped_physics_radius - lead;
         if (lead < zero)
             lead = zero;
         length = distance - (lead + margin);
@@ -245,14 +245,14 @@ extern "C" void character_physics_mode_melee_predict_impact(
         length = k_melee_prediction_epsilon;
     }
 
-    float rate = character_physics_mode_melee_predict_ticks(input, length);
+    float rate = character_physics_mode_melee_datum_calculate_time_estimate(input, length);
     float capped_rate = rate > k_melee_prediction_maximum_rate ? k_melee_prediction_maximum_rate : rate;
 
     real_vector3d predicted;
-    predicted.i = character_physics_mode_melee_first_velocity_component(velocity).value * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
+    predicted.i = character_physics_mode_melee_first_velocity_component(target_biped_velocity).value * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
     float inverse = zero;
-    predicted.j = velocity->j * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
-    predicted.k = velocity->k * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
+    predicted.j = target_biped_velocity->j * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
+    predicted.k = target_biped_velocity->k * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
     float predicted_squared = predicted.j * predicted.j + predicted.k * predicted.k + predicted.i * predicted.i;
     if (predicted_squared > 0.25f)
     {
@@ -272,37 +272,37 @@ extern "C" void character_physics_mode_melee_predict_impact(
     if (speed <= k_melee_prediction_epsilon)
         speed = k_melee_prediction_epsilon;
 
-    float speed_rate = character_physics_mode_melee_predict_ticks(input, speed);
+    float speed_rate = character_physics_mode_melee_datum_calculate_time_estimate(input, speed);
     if (input->maximum != zero && speed > input->maximum)
     {
         clamp_scale = input->maximum / speed;
         speed = input->maximum;
-        clamped = true;
+        limited_travel = true;
         direction.i *= clamp_scale;
         direction.j *= clamp_scale;
         direction.k *= clamp_scale;
     }
 
     real_point3d impact;
-    impact.x = target->x + direction.i;
-    impact.y = target->y + direction.j;
-    impact.z = target->z + direction.k;
+    impact.x = position->x + direction.i;
+    impact.y = position->y + direction.j;
+    impact.z = position->z + direction.k;
 
     float normalized = normalize3d(&direction);
     real_vector3d result_direction;
     if (normalized == zero)
-        result_direction = *forward;
+        result_direction = *aiming;
     else
     {
         result_direction.words[2] = direction.words[2];
         result_direction.words[1] = direction.words[1];
         result_direction.words[0] = direction.words[0];
     }
-    *out_position = impact;
-    *out_speed = speed;
-    *out_direction = result_direction;
-    *out_rate = speed_rate;
-    *out_clamped = clamped;
+    *out_target_position = impact;
+    *out_target_distance = speed;
+    *out_target_vector = result_direction;
+    *out_time_estimate = speed_rate;
+    *out_limited_travel = limited_travel;
 }
 
 
@@ -345,118 +345,118 @@ static __forceinline float melee_update_stopping_distance(float rate, float zero
 
 
 // @address 0x30af28 ?update_internal@c_character_physics_mode_melee_datum@@AAAXPAUs_character_physics_update_output_datum@@MM_NPBTreal_vector3d@@PBTreal_point3d@@223@Z
-void c_character_physics_mode_melee_datum::update_internal(s_character_physics_update_output_datum *physics_output, float time_step,
-    float duration, bool enabled, const real_vector3d *velocity, const real_point3d *position, const real_vector3d *forward,
-    const real_vector3d *target_velocity, const real_point3d *target)
+void c_character_physics_mode_melee_datum::update_internal(s_character_physics_update_output_datum *physics_output, float physics_radius,
+    float target_physics_radius, bool has_target, const real_vector3d *target_velocity, const real_point3d *target_position, const real_vector3d *aiming,
+    const real_vector3d *velocity, const real_point3d *position)
 {
-    physics_output->velocity = *target_velocity;
+    physics_output->new_velocity = *velocity;
     const float zero = 0.0f;
-    if (enabled)
+    if (has_target)
     {
         real_point3d new_target;
         real_vector3d new_direction;
         float distance;
         float predicted_ticks;
-        bool clamped;
-        character_physics_mode_melee_predict_impact((s_rate_input *)this, target, forward, time_step, position, velocity, duration,
-            &new_target, &new_direction, &distance, &predicted_ticks, &clamped);
-        if (!m_flags.test(_initialized_bit))
+        bool limited_travel;
+        character_physics_mode_melee_datum_calculate_target((s_rate_input *)this, position, aiming, physics_radius, target_position, target_velocity, target_physics_radius,
+            &new_target, &new_direction, &distance, &predicted_ticks, &limited_travel);
+        if (!m_flags.test(_has_target_bit))
         {
-            m_flags.set(_clamped_bit, clamped);
-            m_initial_speed = melee_update_dot(velocity, &new_direction);
-            m_target = new_target;
-            m_direction = new_direction;
-            m_velocity = *velocity;
-            m_distance = distance;
-            m_ticks_remaining = 0;
-            m_elapsed_ticks = 0;
-            bool fast = m_flags.test(_fast_bit);
-            long duration_ticks = character_physics_mode_melee_minimum_long(30, melee_update_round((float)(fast ? 6 : 2) + predicted_ticks));
-            m_duration_ticks = duration_ticks;
-            m_rate = character_physics_mode_melee_compute_rate(distance, m_count, fast, m_flags.test(_lead_bit), 1);
-            physics_output->velocity = *global_zero_vector3d;
-            m_flags.set(_initialized_bit, true);
+            m_flags.set(_limited_travel_bit, limited_travel);
+            m_initial_target_velocity_dot_vector = melee_update_dot(target_velocity, &new_direction);
+            m_target_position = new_target;
+            m_target_vector = new_direction;
+            m_target_velocity = *target_velocity;
+            m_target_distance = distance;
+            m_time_to_target = 0;
+            m_counter = 0;
+            bool uber_dash = m_flags.test(_uber_dash_bit);
+            long duration_ticks = character_physics_mode_melee_minimum_long(30, melee_update_round((float)(uber_dash ? 6 : 2) + predicted_ticks));
+            m_maximum_counter = duration_ticks;
+            m_maximum_speed_per_tick = character_physics_mode_melee_compute_rate(distance, m_melee_ticks_until_attack, uber_dash, m_flags.test(_multiplayer_dash_bit), 1);
+            physics_output->new_velocity = *global_zero_vector3d;
+            m_flags.set(_has_target_bit, true);
         }
         else
         {
-            float cosine = melee_update_dot(&m_direction, &new_direction);
+            float cosine = melee_update_dot(&m_target_vector, &new_direction);
             cosine = PIN(cosine, -1.0f, 1.0f);
             float angular_speed = arccosine(cosine) / TLS_GAME_TIME_GLOBALS->tick_length;
-            if (clamped)
-                m_flags.set(_clamped_bit, true);
-            if (distance < k_melee_update_maximum_distance && angular_speed < g_melee_maximum_angular_speed)
+            if (limited_travel)
+                m_flags.set(_limited_travel_bit, true);
+            if (distance < k_melee_update_maximum_distance && angular_speed < k_maximum_melee_rotation_angular_velocity)
             {
-                float speed = melee_update_dot(&physics_output->velocity, &m_direction);
+                float speed = melee_update_dot(&physics_output->new_velocity, &m_target_vector);
                 speed = MAX(speed, zero);
                 float reverse_speed = -speed;
-                point_from_line3d(&physics_output->velocity, &m_direction, reverse_speed,
-                    &physics_output->velocity);
+                point_from_line3d(&physics_output->new_velocity, &m_target_vector, reverse_speed,
+                    &physics_output->new_velocity);
                 point_from_line3d(
-                    &physics_output->velocity, &new_direction, speed, &physics_output->velocity);
-                m_target = new_target;
-                m_direction = new_direction;
-                m_velocity = *velocity;
-                m_distance = distance;
-                if (!m_flags.test(_decelerating_bit))
+                    &physics_output->new_velocity, &new_direction, speed, &physics_output->new_velocity);
+                m_target_position = new_target;
+                m_target_vector = new_direction;
+                m_target_velocity = *target_velocity;
+                m_target_distance = distance;
+                if (!m_flags.test(_started_decelerating_bit))
                 {
-                    bool fast = m_flags.test(_fast_bit);
-                    long ticks = fast ? 6 : 2;
+                    bool uber_dash = m_flags.test(_uber_dash_bit);
+                    long ticks = uber_dash ? 6 : 2;
                     long duration_ticks = character_physics_mode_melee_minimum_long(30, melee_update_round((float)ticks + distance));
-                    float rate = character_physics_mode_melee_compute_rate(distance, m_count, fast, m_flags.test(_lead_bit), 1);
-                    m_rate = MAX(m_rate, rate);
-                    m_duration_ticks = MAX(m_duration_ticks, duration_ticks);
+                    float rate = character_physics_mode_melee_compute_rate(distance, m_melee_ticks_until_attack, uber_dash, m_flags.test(_multiplayer_dash_bit), 1);
+                    m_maximum_speed_per_tick = MAX(m_maximum_speed_per_tick, rate);
+                    m_maximum_counter = MAX(m_maximum_counter, duration_ticks);
                 }
             }
             else
-                m_flags.set(_initialized_bit, false);
+                m_flags.set(_has_target_bit, false);
         }
     }
     c_flags_no_init<e_flags, unsigned long, 8> phase_flags = m_flags;
-    if (phase_flags.test(_initialized_bit))
+    if (phase_flags.test(_has_target_bit))
     {
-        float rate = m_rate;
+        float rate = m_maximum_speed_per_tick;
         float acceleration = rate * (1.0f / 3.0f);
         float stopping_distance = melee_update_stopping_distance(rate, zero);
         float relative_distance = zero;
         float initial_speed = zero;
         float tick_length = TLS_GAME_TIME_GLOBALS->tick_length;
         real_vector3d displacement;
-        melee_update_scale(&physics_output->velocity, tick_length, &displacement);
+        melee_update_scale(&physics_output->new_velocity, tick_length, &displacement);
         real_vector3d previous_displacement;
-        melee_update_scale(&m_velocity, tick_length, &previous_displacement);
-        float speed = melee_update_dot(&displacement, &m_direction);
-        float relative_speed = -melee_update_dot(&previous_displacement, &m_direction);
+        melee_update_scale(&m_target_velocity, tick_length, &previous_displacement);
+        float speed = melee_update_dot(&displacement, &m_target_vector);
+        float relative_speed = -melee_update_dot(&previous_displacement, &m_target_vector);
         float speed_twice = speed * 2.0f;
         float current_stopping_distance = character_physics_mode_melee_maximum_real((speed_twice + speed * 3.0f) * 0.5f, zero);
         float next_speed = speed + acceleration;
         float next_stopping_distance = character_physics_mode_melee_maximum_real((next_speed * 3.0f + (next_speed + speed)) * 0.5f, zero);
-        if (relative_speed > zero || phase_flags.test(_lead_bit) || phase_flags.test(_fast_bit))
+        if (relative_speed > zero || phase_flags.test(_multiplayer_dash_bit) || phase_flags.test(_uber_dash_bit))
             relative_distance = relative_speed * 1.5f;
         if (rate < 0.001f)
         {
-            m_ticks_remaining = 0;
+            m_time_to_target = 0;
             m_flags.set_unsafe(phase_flags.get_unsafe() | 192);
         }
         else
         {
-            bool decelerating = phase_flags.test(_decelerating_bit);
-            if (!decelerating && m_distance > current_stopping_distance + relative_distance && (float)(m_duration_ticks - m_elapsed_ticks) > 3.0f)
+            bool decelerating = phase_flags.test(_started_decelerating_bit);
+            if (!decelerating && m_target_distance > current_stopping_distance + relative_distance && (float)(m_maximum_counter - m_counter) > 3.0f)
             {
-                float elapsed_ticks = (float)m_elapsed_ticks;
-                if (elapsed_ticks < 3.0f && m_distance > next_stopping_distance + relative_distance)
+                float elapsed_ticks = (float)m_counter;
+                if (elapsed_ticks < 3.0f && m_target_distance > next_stopping_distance + relative_distance)
                 {
                     float increase = rate - speed <= acceleration ? rate - speed : acceleration;
-                    point_from_line3d(&displacement, &m_direction, increase, &displacement);
+                    point_from_line3d(&displacement, &m_target_vector, increase, &displacement);
                     float distance_to_cruise = (3.0f - elapsed_ticks) * ((increase + speed + rate) * 0.5f) + stopping_distance;
-                    long cruise_ticks = melee_update_round((float)floor((m_distance - distance_to_cruise) / rate));
-                    float acceleration_ticks = k_melee_update_acceleration_ticks - (float)m_elapsed_ticks;
+                    long cruise_ticks = melee_update_round((float)floor((m_target_distance - distance_to_cruise) / rate));
+                    float acceleration_ticks = k_melee_update_acceleration_ticks - (float)m_counter;
                     float cruise = (float)cruise_ticks;
-                    m_ticks_remaining = (long)(cruise + acceleration_ticks + 2.0f);
+                    m_time_to_target = (long)(cruise + acceleration_ticks + 2.0f);
                 }
                 else
                 {
-                    long cruise_ticks = melee_update_round((float)floor((m_distance - stopping_distance) / rate));
-                    m_ticks_remaining = (long)((float)cruise_ticks + 2.0f);
+                    long cruise_ticks = melee_update_round((float)floor((m_target_distance - stopping_distance) / rate));
+                    m_time_to_target = (long)((float)cruise_ticks + 2.0f);
                 }
             }
             else
@@ -465,55 +465,55 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
                 float length = normalize3d(&unit_displacement);
                 if (!decelerating)
                 {
-                    initial_speed = PIN(m_initial_speed * 1.5f, zero, k_melee_update_maximum_speed);
+                    initial_speed = PIN(m_initial_target_velocity_dot_vector * 1.5f, zero, k_melee_update_maximum_speed);
                     float minimum_speed = initial_speed * tick_length;
                     float relative_minimum = relative_speed * -1.5f;
                     if (relative_minimum < zero)
                         relative_minimum = zero;
                     m_flags.set_unsafe(phase_flags.get_unsafe() | 64);
-                    m_minimum_speed = minimum_speed <= relative_minimum ? minimum_speed : relative_minimum;
-                    m_deceleration = (length - m_minimum_speed) * (1.0f / 3.0f);
-                    if (m_deceleration <= 0.0001f)
-                        m_flags.set(_finished_bit, true);
+                    m_deceleration_end_speed_per_tick = minimum_speed <= relative_minimum ? minimum_speed : relative_minimum;
+                    m_deceleration_per_tick = (length - m_deceleration_end_speed_per_tick) * (1.0f / 3.0f);
+                    if (m_deceleration_per_tick <= 0.0001f)
+                        m_flags.set(_finished_decelerating_bit, true);
                 }
-                if (m_flags.test(_finished_bit))
-                    m_ticks_remaining = 0;
-                else if (length < m_minimum_speed)
+                if (m_flags.test(_finished_decelerating_bit))
+                    m_time_to_target = 0;
+                else if (length < m_deceleration_end_speed_per_tick)
                 {
-                    m_ticks_remaining = 0;
-                    m_flags.set(_finished_bit, true);
+                    m_time_to_target = 0;
+                    m_flags.set(_finished_decelerating_bit, true);
                 }
-                else if (length - m_deceleration < m_minimum_speed)
+                else if (length - m_deceleration_per_tick < m_deceleration_end_speed_per_tick)
                 {
-                    m_ticks_remaining = 0;
-                    m_flags.set(_finished_bit, true);
-                    point_from_line3d(&displacement, &unit_displacement, -(length - m_minimum_speed),
+                    m_time_to_target = 0;
+                    m_flags.set(_finished_decelerating_bit, true);
+                    point_from_line3d(&displacement, &unit_displacement, -(length - m_deceleration_end_speed_per_tick),
                         &displacement);
                 }
                 else
                 {
-                    point_from_line3d(&displacement, &unit_displacement, -m_deceleration, &displacement);
-                    m_ticks_remaining = melee_update_round((float)floor(length / m_deceleration - 0.5f));
+                    point_from_line3d(&displacement, &unit_displacement, -m_deceleration_per_tick, &displacement);
+                    m_time_to_target = melee_update_round((float)floor(length / m_deceleration_per_tick - 0.5f));
                 }
             }
         }
-        melee_update_scale(&displacement, (float)TLS_GAME_TIME_GLOBALS->ticks_per_second, &physics_output->velocity);
+        melee_update_scale(&displacement, (float)TLS_GAME_TIME_GLOBALS->tick_rate, &physics_output->new_velocity);
     }
-    m_elapsed_ticks++;
-    if (m_count > 0)
+    m_counter++;
+    if (m_melee_ticks_until_attack > 0)
     {
-        m_count--;
-        if (m_count == 0)
-            m_count = -1;
+        m_melee_ticks_until_attack--;
+        if (m_melee_ticks_until_attack == 0)
+            m_melee_ticks_until_attack = -1;
     }
     bool finished = false;
-    if (m_distance > k_melee_update_maximum_distance || !m_flags.test(_initialized_bit) || m_flags.test(_finished_bit) ||
-        m_ticks_remaining <= 0 || m_elapsed_ticks >= m_duration_ticks + 6)
+    if (m_target_distance > k_melee_update_maximum_distance || !m_flags.test(_has_target_bit) || m_flags.test(_finished_decelerating_bit) ||
+        m_time_to_target <= 0 || m_counter >= m_maximum_counter + 6)
         finished = true;
     if (finished)
         physics_output->flags |= 4;
     else
         physics_output->flags &= ~4UL;
     if (finished)
-        character_physics_mode_melee_clamp_velocity((const s_melee_clamp_data *)this, &physics_output->velocity);
+        character_physics_mode_melee_datum_pin_localized_velocity((const s_melee_clamp_data *)this, &physics_output->new_velocity);
 }

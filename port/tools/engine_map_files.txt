@@ -55,7 +55,7 @@ changed include/ai/weapon_datum_types.h
 changed include/camera/observer_globals_types.h
 changed include/effects/effect_datum.h
 changed include/game/game_achievements_types.h
-changed include/interface/chud/chud_dispose_state_types.h
+changed include/interface/chud/cortana_globals_types.h
 changed include/interface/chud/chud_update_user_data_types.h
 changed include/interface/gui_screens/scoreboard/gui_screen_scoreboard_types.h
 changed include/interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share.h
@@ -83,4 +83,3 @@ changed tu/interfacelibxbox/interface.cpp
 changed tu/networkinglibxbox/network_bandwidth.cpp
 changed tu/networkinglibxbox/network_session_parameter_types.cpp
 changed tu/networkinglibxbox/simulation_game_statborg.cpp
-changed tu/objectslibxbox/biped_perch_motor_program.cpp

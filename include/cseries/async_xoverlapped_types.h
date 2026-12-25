@@ -50,14 +50,14 @@ public:
             || m_task_state == _overlapped_task_state_completing;
     }
     __forceinline e_overlapped_task_state get_task_state() const { return m_task_state; }
-    __forceinline void set_task_state_internal(e_overlapped_task_state state) { m_task_state = state; }
+    __forceinline void set_task_state_internal(e_overlapped_task_state task_state) { m_task_state = task_state; }
     __forceinline bool task_was_recycled_during_completion() const
     {
-        return m_flags.test(_overlapped_task_flag_recycled_during_completion_bit);
+        return m_flags.test(_restarted_during_completion_bit);
     }
-    __forceinline void task_recycled_during_completion(bool value)
+    __forceinline void task_recycled_during_completion(bool restarted_successfully)
     {
-        m_flags.set(_overlapped_task_flag_recycled_during_completion_bit, value);
+        m_flags.set(_restarted_during_completion_bit, restarted_successfully);
     }
 
     // March's debug-only metadata accessors read/write fields at 8 and 12. The
@@ -71,7 +71,7 @@ public:
 protected:
     enum e_overlapped_task_flags
     {
-        _overlapped_task_flag_recycled_during_completion_bit = 1
+        _restarted_during_completion_bit = 1
     };
     c_flags<e_overlapped_task_flags, short, 2> m_flags;
     c_enum<e_overlapped_task_state, short, 0, 6> m_task_state;

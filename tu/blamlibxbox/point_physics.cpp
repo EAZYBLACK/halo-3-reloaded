@@ -24,7 +24,7 @@ float antenna_update_time_step = 0.0333f;
 // @sparse_bss 0x82809934..0x828099a8
 // @address 0x809934 g_point_physics_water_mass_scale
 static float g_point_physics_water_mass_scale;
-static float s_point_physics_air_mass_scale;
+static float global_air_mass_over_radius_cubed;
 
 // The March release map folds these empty game-system callbacks into the shared blr at 0x5bec98.
 // @address 0x233de8 ?point_physics_initialize@@YAXXZ
@@ -41,7 +41,7 @@ void point_physics_initialize_for_new_map()
 {
     // match: 0x24d950: keeps water_density in a register across the air_mass_scale store (without it c2 reloads it)
     const s_physics_constants *__restrict constants = global_physics_constants_get();
-    s_point_physics_air_mass_scale = constants->air_density * 118613.34f;
+    global_air_mass_over_radius_cubed = constants->air_density * 118613.34f;
     g_point_physics_water_mass_scale = constants->water_density * 118613.34f;
 }
 
@@ -52,7 +52,7 @@ void point_physics_dispose_from_old_map()
 
 // @address 0x24d988
 unsigned long point_physics_update(long, const point_physics_definition *definition, s_location *location, short, real_point3d *out_point,
-    real_vector3d *in_point, const real_vector3d *, real_vector3d *, c_global_material_type *, float, float scale)
+    real_vector3d *translational_velocity, const real_vector3d *, real_vector3d *, c_global_material_type *, float, float scale)
 {
     unsigned long result = 0;
     float damping;
@@ -76,7 +76,7 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
     BLAM_ASSUME(result == 1);
     mass_factor = definition->air_friction;
     mass_factor *= 0.0004f;
-    mass = s_point_physics_air_mass_scale + mass;
+    mass = global_air_mass_over_radius_cubed + mass;
     damping = density * 2.0f / (global_physics_constants_get()->air_density + density);
     damping = 1.0f - damping;
     if (TEST_BIT(definition->flags, _point_physics_no_gravity_bit))
@@ -90,11 +90,11 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
     }
     else
         factor = mass_factor != 0.0f ? 1.0f : 0.0f;
-    in_point->k += damping * global_gravity_get() * scale;
+    translational_velocity->k += damping * global_gravity_get() * scale;
     const real_vector3d zero_current = {0.0f, 0.0f, 0.0f};
-    in_point->j += factor * (zero_current.j - in_point->j);
-    in_point->i = in_point->i + factor * (zero_current.i - in_point->i);
-    in_point->k += factor * (zero_current.k - in_point->k);
+    translational_velocity->j += factor * (zero_current.j - translational_velocity->j);
+    translational_velocity->i = translational_velocity->i + factor * (zero_current.i - translational_velocity->i);
+    translational_velocity->k += factor * (zero_current.k - translational_velocity->k);
     if (TEST_BIT(definition->flags, _point_physics_collides_with_structures_bit))
     {
         test_flags.collision_flags |= 0x809;
@@ -112,7 +112,7 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
             if (bounce >= 3)
                 break;
             collision_result collision;
-            scale_vector3d(in_point, scale, &scaled_vector);
+            scale_vector3d(translational_velocity, scale, &scaled_vector);
             if (!collision_test_vector(template_copy, false, out_point, &scaled_vector, -1, -1, -1, &collision))
             {
                 if (collision.location.cluster_reference.bsp_index != -1)
@@ -124,10 +124,10 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
                 SET_BIT(result, 3, true);
             else if (collision.type == 1)
                 SET_BIT(result, 2, true);
-            component_vectors_from_normal3d(in_point, &collision.plane.normal, &parallel, &perpendicular);
-            in_point->i = (1.0f - definition->surface_friction) * perpendicular.i - definition->elasticity * parallel.i;
-            in_point->j = (1.0f - definition->surface_friction) * perpendicular.j - definition->elasticity * parallel.j;
-            in_point->k = (1.0f - definition->surface_friction) * perpendicular.k - definition->elasticity * parallel.k;
+            component_vectors_from_normal3d(translational_velocity, &collision.plane.normal, &parallel, &perpendicular);
+            translational_velocity->i = (1.0f - definition->contact_friction) * perpendicular.i - definition->elasticity * parallel.i;
+            translational_velocity->j = (1.0f - definition->contact_friction) * perpendicular.j - definition->elasticity * parallel.j;
+            translational_velocity->k = (1.0f - definition->contact_friction) * perpendicular.k - definition->elasticity * parallel.k;
             if (collision.location.cluster_reference.bsp_index != -1)
                 *location = collision.location;
             scale = scale - collision.fraction * scale;
@@ -139,7 +139,7 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
     }
     else
     {
-        point_from_line3d(out_point, in_point, scale, out_point);
+        point_from_line3d(out_point, translational_velocity, scale, out_point);
         scenario_location_from_point(&new_location, out_point);
         if (((const s_cluster_reference *)&new_location)->bsp_index != -1)
             *location = new_location;

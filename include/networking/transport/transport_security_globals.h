@@ -18,7 +18,7 @@ struct s_transport_security_key
 struct s_transport_security_globals
 {
     bool initialized;
-    bool address_resolved;
+    bool local_address_valid;
     s_transport_secure_address secure_address;
     transport_address address;
     bool local_machine_nonce_valid;

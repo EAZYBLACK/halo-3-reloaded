@@ -11,22 +11,21 @@
 
 // Functions defined in tu/graphicslibxbox/render_transparents.cpp that other units call.
 
-extern "C" long render_transparents_compute_side_votes(unsigned short index_a, unsigned short index_b);
 
 // One element of c_transparency_renderer::transparents (c_static_array<s_transparent_types, 1024> in the March
 // 2007 build).
 struct s_transparent_types
 {
-    bool has_plane;
-    float sort_key;
-    real_point3d position;
+    bool use_plane;
+    float z_sort;
+    real_point3d centroid;
     real_plane3d plane;
     long sort_layer;
-    real_point3d sample_points[9];
-    float radius;
+    real_point3d anchor_points[9];
+    float importance;
     void (*render_callback)(const void *, long);
-    const void *render_data;
-    long user_data;
+    const void *user_data;
+    long user_context;
 };
 
 // The sorted element order (March c_sorter<s_transparent_types, 1024>: get_order_entry, set_count, clear), which
@@ -71,7 +70,7 @@ public:
 // One saved transparent count per push_marker (March k_max_number_of_transparency_markers is 6).
 struct s_transparency_marker
 {
-    unsigned short first_transparent_index;
+    unsigned short starting_transparent_index;
 };
 
 // c_transparency_renderer (render_transparents.obj in the March 2007 build, which also has add_element and sort;
@@ -81,7 +80,7 @@ struct s_transparency_marker
 class c_transparency_renderer
 {
 public:
-    static void render(bool set_z_buffer);
+    static void render(bool depth_test);
 
     static __forceinline void reset()
     {
@@ -92,12 +91,12 @@ public:
     static __forceinline void push_marker()
     {
         ++m_current_marker_index;
-        m_markers[m_current_marker_index].first_transparent_index = (unsigned short)m_total_transparent_count;
+        m_markers[m_current_marker_index].starting_transparent_index = (unsigned short)m_total_transparent_count;
         transparent_sorted_order.set_count((unsigned short)m_total_transparent_count);
     }
     static __forceinline void pop_marker()
     {
-        m_total_transparent_count = m_markers[m_current_marker_index].first_transparent_index;
+        m_total_transparent_count = m_markers[m_current_marker_index].starting_transparent_index;
         --m_current_marker_index;
         transparent_sorted_order.set_count((unsigned short)m_total_transparent_count);
     }
@@ -109,18 +108,18 @@ public:
 #endif
 
 private:
-    friend long render_transparents_compute_side_votes(unsigned short index_a, unsigned short index_b);
-    friend bool render_objects_add_transparent_element(const real_point3d *point, const real_plane3d *plane, float bias,
-        e_transparent_sort_layer sort_layer, void (*callback)(const void *, long), const void *context, long user, float radius);
     friend void render_player_view_find_transparent_boundary(void *buffer, unsigned short first, unsigned short last,
         unsigned short *boundary);
-    friend void render_player_view_sort_transparents_recursive(void *buffer, unsigned short first, unsigned short last,
-        unsigned short boundary, void *scratch, unsigned short original_boundary, unsigned short depth);
     friend void render_player_view_sort_transparents();
-    friend void ::player_view_render_pass(unsigned int p0, unsigned int p1);
+    friend void ::object_renderer_submit_and_render_sky(unsigned int p0, unsigned int p1);
     friend void ::render_objects_render_transparent_pass(c_player_view *view);
     friend void ::texture_camera_view_render_texture_camera(c_texture_camera_view *view, long view_index);
     friend void render_dispose_from_old_map();
+public:
+    static long plane_location_testing(unsigned short test_plane_order_index, unsigned short reference_plane_order_index);
+    static void sort_plane_and_point(void *transparent_order, unsigned short starting_index, unsigned short ending_index, unsigned short plane_marker, void *splitter, unsigned short max_recursive_level, unsigned short current_recursive_level);
+    static __declspec(noalias) bool add_element(const real_point3d *centroid, const real_plane3d *plane, float bias, e_transparent_sort_layer sort_layer, void (*render_callback)(const void *, long), const void *user_data, long user, float radius);
+private:
     friend class c_texture_camera_view;
 
     static long m_current_marker_index;

@@ -1,72 +1,45 @@
 #ifndef EFFECTS_LIGHT_VOLUME_STATES_H
 #define EFFECTS_LIGHT_VOLUME_STATES_H
 
-#include <stddef.h>
-
 class c_light_volume_system;
 class c_light_volume_location;
 class c_light_volume;
 
-extern "C" unsigned long k_light_volume_states_initial_flags;
 
-// Twelve indexed state values.
+// Ten indexed state values, the inputs a light volume's editable properties can name.
 class c_light_volume_states
 {
 public:
-    c_light_volume_states()
+    static unsigned long x_force_used_states;
+    enum e_input
     {
-        m_values[11] = 0.0f;
-        m_system = 0;
-        m_location = 0;
-        m_light_volume = 0;
-        m_dirty = 0x800;
-        m_flags = k_light_volume_states_initial_flags;
-    }
+        _profile_percentile,
+        _game_time,
+        _system_age,
+        _light_volume_random,
+        _light_volume_correlation_1,
+        _light_volume_correlation_2,
+        _system_lod,
+        _effect_a_scale,
+        _effect_b_scale,
+        _invalid,
+        k_input_count
+    };
 
-    // The caller supplies the initial value for the trailing state.
-    __forceinline c_light_volume_states(float zero)
-    {
-        m_values[11] = zero;
-        m_system = 0;
-        m_location = 0;
-        m_light_volume = 0;
-        m_dirty = 0x800;
-        m_flags = k_light_volume_states_initial_flags;
-    }
+    float get_state_value(long state_index) const { return m_state_values[state_index]; }
 
-    float get_state_value(long state) const { return m_values[state]; }
-    void invalidate_states(unsigned long mask) { m_dirty &= ~mask; }
-    void set_light_volume_location(const c_light_volume_location *location)
-    {
-        if (location != m_location)
-        {
-            m_location = location;
-            invalidate_states(0);
-            update_states(0);
-        }
-    }
-    void set_light_volume(const c_light_volume *light_volume)
-    {
-        if (light_volume != m_light_volume)
-        {
-            m_light_volume = light_volume;
-            invalidate_states(96);
-            update_states(96);
-        }
-    }
-    unsigned long get_light_volume_system_used_states();
-    void update_states(unsigned long mask);
-    void set_light_volume_system(const c_light_volume_system *system);
-
-private:
-    const c_light_volume_system *m_system;
-    const c_light_volume_location *m_location;
-    const c_light_volume *m_light_volume;
-    float m_values[12];
-    unsigned long m_dirty;
-    unsigned long m_flags;
+    c_light_volume_system *m_light_volume_system;
+    c_light_volume_location *m_light_volume_location;
+    c_light_volume *m_light_volume;
+    float m_state_values[k_input_count];
+    unsigned long m_valid_states;
+    unsigned long m_used_states;
 };
 
-typedef char light_volume_states_size[(sizeof(void *) != 4 || ((sizeof(c_light_volume_states) == 0x44) )) ? 1 : -1];
+typedef char light_volume_states_size[(sizeof(void *) != 4 || sizeof(c_light_volume_states) == 0x3c) ? 1 : -1];
+
+// Functions defined in tu/blamlibxbox/contrail_states.cpp that other units call.
+extern "C" void light_volume_states_set_system(c_light_volume_states *states, c_light_volume_system *system);
+extern "C" void light_volume_states_update_states(c_light_volume_states *states, unsigned long mask);
 
 #endif // EFFECTS_LIGHT_VOLUME_STATES_H

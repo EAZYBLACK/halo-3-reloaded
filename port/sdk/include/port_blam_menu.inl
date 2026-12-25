@@ -119,7 +119,7 @@ public:
 
     void reload_assets() override
     {
-        m_core_definition.name = _start_menu_string_start_menu_settings_controls;
+        m_definition.widget_identifier = _start_menu_string_start_menu_settings_controls;
         c_gui_screen_widget::reload_assets();
         m_name = id;
     }
@@ -148,7 +148,7 @@ public:
         list->m_datasource_name = rows->get_name();
         add_datasource(rows);
         if (auto *title = (c_gui_text_widget *)get_child_widget(_gui_text_widget, _string_id_title)) {
-            title->definition.string_list = id;
+            title->definition.value_identifier = id;
             title->definition.core.flags |= 0x40; // uppercase, like the localized retail titles
         }
         // Keep the two-column skin, but read live text rather than localized string IDs.
@@ -156,7 +156,7 @@ public:
             for (auto *child = item->get_children(); child; child = child->get_next()) {
                 if (child->get_type() != _gui_text_widget) continue;
                 auto *text = (c_gui_text_widget *)child;
-                if (text->definition.string_list == _string_id_name || text->definition.string_list == k_value)
+                if (text->definition.value_identifier == _string_id_name || text->definition.value_identifier == k_value)
                     text->definition.core.flags = (text->definition.core.flags & ~0x100) | 0x80;
             }
         }
@@ -177,7 +177,7 @@ public:
         wchar_string_to_utf8_string(query, browser.search, sizeof(browser.search), nullptr);
         browser.request(1);
         auto *menu = (c_start_menu_screen_widget *)get_parent_screen();
-        if (menu) menu->load_pane(BLAM_FILES, false, _screen_transition_custom0, -1, -1, m_translation, m_rotation);
+        if (menu) menu->load_pane(BLAM_FILES, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
     }
 
     void keyboard(int start)
@@ -219,10 +219,10 @@ public:
         c_start_menu_pane_screen_widget::update(time);
         auto *group = m_current_display_group_widgets[_display_group_type_group];
         if (rows && group) {
-            auto *help = static_cast<c_gui_text_widget *>(gui_widget_find_child_by_name(group, _gui_text_widget));
+            auto *help = static_cast<c_gui_text_widget *>(gui_widget_get_first_child_widget_by_type(group, _gui_text_widget));
             if (help) {
-                help->definition.string_id = k_items;
-                help->definition.string_list = k_hint;
+                help->definition.value_override_list = k_items;
+                help->definition.value_identifier = k_hint;
                 help->definition.core.flags = (help->definition.core.flags & ~0x100) | 0x80;
             }
         }
@@ -250,7 +250,7 @@ public:
     {
         m_slot_count = m_enumerator->get_quota_slot_count();
         for (long i = 0; i < m_slot_count; ++i) {
-            m_slots[i].type = 2;
+            m_slots[i].state = 2;
             m_slots[i].file = m_enumerator->get_file_share_slot(i)->description;
         }
     }
@@ -260,7 +260,7 @@ public:
         if (index < 0 || index >= m_slot_count) return false;
         if (browser->state <= 0 || (unsigned)index >= browser->page.count) {
             out->set(column == _start_menu_string_filename || column == _start_menu_string_name ?
-                     m_slots[index].file.metadata.name : L"");
+                     m_slots[index].file.metadata.display_name : L"");
             return true;
         }
         // The details panel uses the second metadata line for every file type.
@@ -293,7 +293,7 @@ public:
     void reload_assets() override
     {
         // Favourites has fixed category headings. Blam pages are in API order.
-        m_core_definition.name = _start_menu_string_start_menu_file_share;
+        m_definition.widget_identifier = _start_menu_string_start_menu_file_share;
         c_gui_screen_widget::reload_assets();
         m_name = BLAM_FILES;
     }
@@ -311,10 +311,10 @@ public:
     {
         browser = &browsers[get_any_responding_controller()];
         m_owner_xuid = 0;
-        m_player_xuid = m_enumerator.m_owner_xuid = (unsigned __int64)-256;
+        m_share_xuid = m_enumerator.m_share_xuid = (unsigned __int64)-256;
         m_quota_used = NONE;
-        m_content_available = true;
-        m_content_busy = false;
+        m_meets_file_share_requirements = true;
+        m_enumeration_failed = false;
         populate();
         c_gui_start_menu_hq_service_record_pane::initialize();
     }
@@ -358,7 +358,7 @@ public:
         if (thumb) {
             // A map image that took over has already reset the widget.
             if (thumb->data) {
-                if (!widget->m_loaded_map_image[0]) widget->share_bitmap(widget);
+                if (!widget->m_current_async_file_to_display[0]) widget->acquire_from_custom_bitmap(widget);
                 port_blam_thumb_release(thumb->data);
             }
             *thumb = {};
@@ -367,32 +367,32 @@ public:
         const void *data;
         unsigned size;
         if (!want || !spare || port_blam_thumb_acquire(file, &data, &size) != 1) return;
-        if (!gui_custom_bitmap_widget_load_bitmap_from_buffer(widget, false, (const char *)data, (long)size, 1)) {
+        if (!gui_custom_bitmap_widget_load_from_buffer(widget, false, (const char *)data, (long)size, 1)) {
             port_blam_thumb_release(data);
             data = nullptr;
         }
         // Keep the widget's own map-image loader from resetting the picture.
-        widget->m_map_image[0] = widget->m_loaded_map_image[0] = 0;
+        widget->m_desired_async_file_to_display[0] = widget->m_current_async_file_to_display[0] = 0;
         *spare = {widget, want, data};
     }
 
     void populate()
     {
-        memset(m_enumerator.m_slots, 0, sizeof(m_enumerator.m_slots));
+        memset(m_enumerator.m_online_files, 0, sizeof(m_enumerator.m_online_files));
         unsigned count = browser->state > 0 ? browser->page.count : 0;
         for (unsigned i = 0; i < count; ++i) {
-            auto &slot = m_enumerator.m_slots[i];
+            auto &slot = m_enumerator.m_online_files[i];
             const auto &file = browser->page.files[i];
-            slot.state = 2;
+            slot.file_state = 2;
             auto &md = slot.description.metadata;
             md.unique_id = file.unique;
             md.file_type = file.type <= 13 ? file.type : 0;
             md.size_in_bytes = file.size;
             md.map_id = file.map;
-            md.game_engine_type = file.engine <= 10 ? file.engine : 0;
+            md.game_engine_index = file.engine <= 10 ? file.engine : 0;
             md.length_seconds = file.seconds;
             md.campaign_id = md.campaign_difficulty = NONE;
-            blam_text(file.name[0] ? file.name : "Untitled", md.name, 16);
+            blam_text(file.name[0] ? file.name : "Untitled", md.display_name, 16);
             csnzprintf(md.author, sizeof(md.author), "%s", file.author);
             csnzprintf(md.description, sizeof(md.description), "%s", file.description);
         }
@@ -403,16 +403,16 @@ public:
             if (browser->number > 1) marker(previous = count++, "Previous Page");
             if (browser->number < browser->page.pages) marker(next = count++, "Next Page");
         }
-        m_file_count = m_enumerator.m_visible_slots = m_enumerator.m_quota_slots = count;
+        m_slots_used = m_enumerator.m_visible_slots = m_enumerator.m_quota_slots = count;
     }
 
     void marker(long index, const char *name)
     {
-        auto &slot = m_enumerator.m_slots[index];
-        slot.state = 2;
+        auto &slot = m_enumerator.m_online_files[index];
+        slot.file_state = 2;
         auto &md = slot.description.metadata;
         md.map_id = md.campaign_id = NONE;
-        blam_text(name, md.name, 16);
+        blam_text(name, md.display_name, 16);
         csnzprintf(md.description, sizeof(md.description), "%s", name);
     }
 
@@ -458,7 +458,7 @@ public:
         else if ((unsigned)index < browser->page.count) {
             browser->selected = index;
             auto *menu = (c_start_menu_screen_widget *)get_parent_screen();
-            if (menu) menu->load_pane(BLAM_ACTIONS, false, _screen_transition_custom0, -1, -1, m_translation, m_rotation);
+            if (menu) menu->load_pane(BLAM_ACTIONS, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
         }
         return true;
     }
@@ -471,7 +471,7 @@ public:
         }
         c_start_menu_pane_screen_widget::update(time);
         update_slots();
-        update_empty();
+        update_info_pane();
         const long hidden[] = {_start_menu_string_need_live_account, _start_menu_string_need_hdd,
             _start_menu_string_need_hdd_and_live_account, _start_menu_string_failed, _start_menu_string_in_progress,
             _start_menu_string_owner, _start_menu_string_not_owner};
@@ -483,15 +483,15 @@ public:
         auto *list = get_child_list_widget(k_items);
         // Page controls occupy ordinary selectable slots, but have no file icon.
         if (list) {
-            for (auto *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-                 item = gui_widget_get_next_list_item(item, true)) {
+            for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+                 item = gui_widget_get_next_list_item_widget(item, true)) {
                 long index = item->get_element_handle();
                 if (index < 0 || (browser->state > 0 && (unsigned)index < browser->page.count)) continue;
                 gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_type, false);
                 gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_map, false);
                 gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, false);
                 auto *label = (c_gui_text_widget *)item->get_child_widget(_gui_text_widget, _start_menu_string_display_name);
-                if (label && index < m_file_count) {
+                if (label && index < m_slots_used) {
                     label->set_visible(true);
                     label->set_text(index == next ? L">>" : index == previous ? L"<<" :
                                     browser->state < 0 ? L"!" : L"...");
@@ -505,14 +505,14 @@ public:
         if (info) {
             auto *preview = (c_gui_custom_bitmap_widget *)info->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
             if (preview && file_selected && list->get_data())
-                gui_start_menu_hq_service_record_file_share_set_map_image(preview, list->get_data(),
+                gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(preview, list->get_data(),
                     list->get_focused_element_handle(), 1);
             // The focused screenshot first, so it downloads ahead of the rest of the page.
             show_thumb(preview, file_selected ? &browser->page.files[list->get_focused_element_handle()] : nullptr);
         }
         if (list) {
-            for (auto *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-                 item = gui_widget_get_next_list_item(item, true)) {
+            for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+                 item = gui_widget_get_next_list_item_widget(item, true)) {
                 long index = item->get_element_handle();
                 show_thumb((c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant),
                     index >= 0 && browser->state > 0 && (unsigned)index < browser->page.count ? &browser->page.files[index] : nullptr);

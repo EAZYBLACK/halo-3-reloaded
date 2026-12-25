@@ -5,9 +5,9 @@
 
 struct s_effect_vector
 {
-    real_point3d point;
-    real_vector3d vector;
-    long marker_name;
+    real_point3d position;
+    real_vector3d forward;
+    long name;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

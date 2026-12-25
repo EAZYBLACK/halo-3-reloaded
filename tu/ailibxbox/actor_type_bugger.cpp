@@ -22,14 +22,14 @@ public:
 static __forceinline void *bugger_datum_get(s_data_array *array,long index,long size) { return array->data+(index&0xffff)*size; }
 static __forceinline void bugger_clump_actor_iterator_new(clump_actor_iterator *iterator, clump_datum *clump)
 {
-    iterator->next_actor_index = clump->first_actor_index;
+    iterator->next_index = clump->first_actor_index;
 }
 static __forceinline actor_datum *bugger_clump_actor_iterator_next(clump_actor_iterator *iterator) {
  actor_datum *result=0;
- if(iterator->next_actor_index!=-1) {
-  result=(actor_datum*)bugger_datum_get(tls_actor_data(),iterator->next_actor_index,sizeof(actor_datum));
-  iterator->actor_index=iterator->next_actor_index;
-  iterator->next_actor_index=result->next_clump_actor_index;
+ if(iterator->next_index!=-1) {
+  result=(actor_datum*)bugger_datum_get(tls_actor_data(),iterator->next_index,sizeof(actor_datum));
+  iterator->index=iterator->next_index;
+  iterator->next_index=result->clump_next_actor_index;
  }
  return result;
 }
@@ -47,7 +47,7 @@ short behavior_bugger_group_uncover_get_desire(long actor_index,const s_behavior
   while((other=bugger_clump_actor_iterator_next(&iterator))!=0) {
    if(other->type==actor->type) {
     ++count;
-    if(actor_executing_layer(iterator.actor_index,46)!=-1) ++executing_count;
+    if(actor_executing_layer(iterator.index,46)!=-1) ++executing_count;
    }
   }
   if((float)executing_count/(float)count>0.6f) result=3;
@@ -67,10 +67,10 @@ bool behavior_bugger_group_uncover_activate(long actor_index,c_behavior_state *b
   actor_datum *other;
   while((other=bugger_clump_actor_iterator_next(&iterator))!=0) {
    if(other!=actor) {
-    short layer=actor_executing_layer(iterator.actor_index,140);
-    if(layer>=0&&layer<=other->layer_count) {
+    short layer=actor_executing_layer(iterator.index,140);
+    if(layer>=0&&layer<=other->leaf_layer) {
      c_bugger_group_uncover_data *other_state=0;
-     if(layer<8) other_state=(c_bugger_group_uncover_data*)(other->behavior_state_data+other->state_offsets[layer]);
+     if(layer<8) other_state=(c_bugger_group_uncover_data*)(other->behavior_state_data+other->behavior_state_offsets[layer]);
      short timer=(short)other_state->timer;
      if(timer>(short)state->timer) state->timer=timer;
     }
@@ -81,10 +81,10 @@ bool behavior_bugger_group_uncover_activate(long actor_index,c_behavior_state *b
  return result;
 }
 
-short behavior_bugger_group_uncover_next(long actor_index,c_behavior_state *behavior_state,c_behavior_state *other_state) {
+short behavior_bugger_group_uncover_next(long actor_index,c_behavior_state *behavior_state,c_behavior_state *next_data) {
  c_bugger_group_uncover_data *state=(c_bugger_group_uncover_data*)behavior_state;
  state->timer=(short)(state->timer+1);
- if(state->timer<=(int)(tls_game_time_globals()->ticks_per_second*1.5f+0.5f)) return -2;
+ if(state->timer<=(int)(tls_game_time_globals()->tick_rate*1.5f+0.5f)) return -2;
  return -3;
 }
 

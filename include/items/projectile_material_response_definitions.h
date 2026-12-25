@@ -6,24 +6,24 @@
 #include "game/material_constants.h"
 
 struct s_projectile_material_response_definition {
-    __forceinline s_projectile_material_response_definition() : material(k_global_material_type_default) {}
+    __forceinline s_projectile_material_response_definition() : material_type(k_global_material_type_default) {}
     unsigned short flags;
-    short response;
-    char spare_after_response[4];
-    c_global_material_type material;
+    short default_response;
+    char material_name[4];
+    c_global_material_type material_type;
     char spare_before_potential_response[2];
-    short potential_response;
-    unsigned short potential_flags;
-    float chance;
+    short possible_response;
+    unsigned short possible_response_flags;
+    float possible_response_chance_fraction;
     real_bounds incidence_angle;
     real_bounds velocity;
     short scale_effects_by;
     float angle_noise;
     float velocity_noise;
-    float initial_friction;
-    float spare_before_parallel_friction;
-    float parallel_friction;
-    float perpendicular_friction;
+    float penetration_initial_friction;
+    float penetration_maximum_distance;
+    float reflection_parallel_friction;
+    float reflection_perpendicular_friction;
 };
 
 typedef char projectile_material_response_size[(sizeof(s_projectile_material_response_definition) == 0x40) ? 1 : -1];

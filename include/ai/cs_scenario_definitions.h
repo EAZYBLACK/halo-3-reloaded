@@ -18,7 +18,7 @@ struct cs_point
 {
     char name[32];
     c_ai_point3d position;                        // point, reference frame, structure bsp
-    c_sector_ref sector;                          // ai_atoms.cpp tests it with valid() before moving to the point
+    c_sector_ref sector_ref;                          // ai_atoms.cpp tests it with valid() before moving to the point
     real_euler_angles2d facing;                   // vector3d_from_euler_angles2d(&facing) in cs_start_custom_animation_internal
 };
 
@@ -27,8 +27,8 @@ typedef char cs_point_size[(sizeof(cs_point) == 0x3c) ? 1 : -1];
 struct cs_point_set
 {
     char name[32];
-    s_tag_block points;                           // cs_point
-    short structure_bsp_index;
+    s_tag_block point_data;                           // cs_point
+    short manual_bsp_index;
     short manual_reference_frame;
     long flags;
 };
@@ -48,7 +48,7 @@ typedef char cs_script_data_size[(sizeof(cs_script_data) == 0x84) ? 1 : -1];
 // sit beside the types until cl_engine.cpp, which still has its own copy of cs_get_point_set, adopts this header.
 static __forceinline cs_script_data *cs_scenario_get_script_data(scenario *scenario)
 {
-    return TAG_BLOCK_GET_ELEMENT(&scenario->script_data, 0, cs_script_data);
+    return TAG_BLOCK_GET_ELEMENT(&scenario->cs_script_data, 0, cs_script_data);
 }
 
 static __forceinline cs_point_set *cs_get_point_set(long point_set_index)

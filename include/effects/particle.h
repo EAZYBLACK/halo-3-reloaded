@@ -11,36 +11,36 @@
 struct s_data_array;
 extern "C" { extern __declspec(thread) s_data_array *g_particle_data; }
 
-void __tls_set_g_memory_pool_allocator(void *object);
+void __tls_set_g_light_volume_system_allocator(void *new_address);
 typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_memory_pool_allocator> t_particle_restricted_allocation_manager;
+    &__tls_set_g_light_volume_system_allocator> t_particle_restricted_allocation_manager;
 extern t_particle_restricted_allocation_manager g_memory_pool_allocator;
 
-struct s_particle_instance;
-struct s_particle_spawn_parameters {
+class c_light_volume;
+struct s_light_volume_spawn_parameters {
     real_matrix4x3 matrix;
 };
 
-long particle_new_location_from_spawn(unsigned char type, long system_index, s_particle_spawn_parameters *spawn, long seed);
-extern "C" void particle_initialize_for_new_map(void);
-extern "C" void particle_delete_location_chain(int index);
-extern "C" void particle_submit_gpu_state(s_particle_instance *instance);
+long light_volume_location_create(unsigned char priority, long parent_index, s_light_volume_spawn_parameters *matrix, long random_seed);
+extern "C" void light_volume_system_initialize_for_map(void);
+extern "C" void light_volume_location_destroy(int datum_index);
+extern "C" void light_volume_render(c_light_volume *light_volume);
 
 class c_particle;
 union real_vector3d;
-struct s_effect_contrail_location;
+class c_light_volume_location;
 
-long particle_instance_new(unsigned char type, long location, long definition, unsigned long seed);
-extern "C" void particle_location_set_base_address(void *object);
-extern "C" void particle_location_append(s_effect_contrail_location *node, int value);
-extern "C" void particle_instance_set_base_address(void *object);
-extern "C" void particle_instance_delete(int index);
-struct s_particle_collision_entry;
+long light_volume_create(unsigned char priority, long parent_index, long definition_block_index, unsigned long random_seed);
+void __tls_set_g_light_volume_location_allocator(void *new_address);
+extern "C" void light_volume_location_add_sibling(c_light_volume_location *node, int sibling_index);
+void __tls_set_g_light_volume_allocator(void *new_address);
+extern "C" void light_volume_destroy(int datum_index);
+struct s_particle_attachment;
 class c_particle_collision_event;
 class c_particle_state_list;
 
-extern "C" void particle_handle_collision_event(const c_particle *particle, long type, long definition_index,
-    const c_particle_collision_event *collision_event, const c_particle_state_list *state_list);
+extern "C" void particle_play_attachments(const c_particle *particle, long type, long particle_index,
+    const c_particle_collision_event *event_info, const c_particle_state_list *particle_states);
 
 class c_particle
 {
@@ -54,21 +54,21 @@ public:
 
     short m_identifier;
     unsigned short m_flags;
-    long m_next_index;
-    long m_emitter_index;
-    unsigned long m_gpu_index;
+    long m_next_particle;
+    long m_parent_emitter_index;
+    unsigned long m_gpu_address;
     float m_age;
     float m_inverse_lifespan;
-    float m_correlation_1;
+    float m_emission_time;
     unsigned short m_random_seed[8];
     union {
         real_point3d m_position;
         real_vector3d m_position_vector;
     };
     real_vector3d m_velocity;
-    float m_rotational_velocity;
-    float m_random_offset;
-    real_argb_color m_color;
+    float m_angular_velocity;
+    float m_physical_rotation;
+    real_argb_color m_initial_color;
     real_vector3d m_axis;
     s_property_values m_property_values;
 
@@ -76,11 +76,11 @@ public:
     static __forceinline void dispose_from_map();
     __forceinline bool get_run_physics() const { return !(m_flags & 0x48) && m_age <= 1.0f; }
 
-    __forceinline long get_emitter_index() const { return m_emitter_index; }
+    __forceinline long get_emitter_index() const { return m_parent_emitter_index; }
 
 private:
-    void spawn_sound(const s_particle_collision_entry *entry, const c_particle_collision_event *) const;
-    friend void particle_handle_collision_event(const c_particle *, long, long, const c_particle_collision_event *,
+    void spawn_sound(const s_particle_attachment *attachment, const c_particle_collision_event *) const;
+    friend void particle_play_attachments(const c_particle *, long, long, const c_particle_collision_event *,
         const c_particle_state_list *);
 };
 

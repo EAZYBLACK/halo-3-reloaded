@@ -30,7 +30,7 @@ enum
 // @address 0x4d87f8 ?update@c_gui_alert_screen_widget@@UAAXK@Z
 void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
 {
-    c_gui_queued_error *queued_error = gui_error_manager_find_alert_screen_error(this);
+    c_gui_queued_error *queued_error = gui_alert_screen_widget_get_queued_error(this);
     if (queued_error)
     {
         long delay = get_constants_datasource_integer(0x10069);
@@ -52,38 +52,38 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
         if (title && wcslen(title))
             gui_screen_widget_set_text_widget_text(this, 669, queued_error->get_custom_title());
         else
-            set_text_widget_string_id(669, queued_error->title);
+            set_text_widget_string_id(669, queued_error->m_title_string);
         if (message && wcslen(message))
             gui_screen_widget_set_text_widget_text(this, 0x10005, queued_error->get_custom_message());
         else
-            set_text_widget_string_id(0x10005, queued_error->message);
+            set_text_widget_string_id(0x10005, queued_error->m_message_string);
         if (footer)
         {
             long name = !queued_error->requires_resolution ? get_initial_button_key_name() : 0x10043;
             if (footer->m_name != name)
-                gui_screen_widget_set_display_group(this, 1, name);
+                gui_screen_widget_load_display_group_by_name(this, 1, name);
         }
         if (icon)
         {
-            icon->set_visible(!queued_error->show_buttons);
+            icon->set_visible(!queued_error->uses_spinner);
             bitmap_group *definition =
-                TAG_GET('bitm', bitmap_group, icon->m_definition.bitmap_definition_index);
+                TAG_GET('bitm', bitmap_group, icon->m_definition.bitmap_reference_index);
             short count = 0;
             if (definition)
             {
                 if (definition->sequences.count != 0)
-                    count = (short)((bitmap_sequence *)definition->sequences.address)->sprites.count;
+                    count = (short)((bitmap_group_sequence *)definition->sequences.address)->sprites.count;
                 else
                     count = (short)definition->bitmaps.count;
             }
-            long frame = queued_error->icon;
+            long frame = queued_error->m_error_icon;
             long last = count - 1;
             // match: 0x4d87f8: by-reference select spills frame/last to stack slots 0x54/0x50; a by-value select keeps them in registers
             const long &sprite_frame = frame > last ? last : frame;
             icon->set_sprite_frame(sprite_frame);
         }
         if (buttons)
-            buttons->set_visible(queued_error->show_buttons);
+            buttons->set_visible(queued_error->uses_spinner);
         if (data)
         {
             for (long element = data->get_first_element_handle(); element != -1; element = data->get_next_element_handle(element))
@@ -124,7 +124,7 @@ bool c_gui_alert_screen_widget::handle_controller_input_message(const c_controll
         case k_alert_secondary_action:
         case _controller_component_button_start:
         {
-            c_gui_queued_error *queued_error = gui_error_manager_find_alert_screen_error(this);
+            c_gui_queued_error *queued_error = gui_alert_screen_widget_get_queued_error(this);
             if (queued_error)
             {
                 bool resolved = !queued_error->requires_resolution;

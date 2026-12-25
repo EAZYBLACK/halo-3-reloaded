@@ -19,15 +19,15 @@ struct s_network_base_memory_globals
 
     c_network_link link;
     c_network_message_type_collection message_types;
-    c_network_message_gateway gateway;
-    c_network_message_handler handler;
+    c_network_message_gateway message_gateway;
+    c_network_message_handler message_handler;
     c_network_observer observer;
     c_network_session_manager session_manager;
     c_network_session sessions[3];
     c_network_session_parameter_type_collection session_parameter_types;
-    c_simulation_world world;
-    c_simulation_watcher watcher;
-    c_simulation_type_collection types;
+    c_simulation_world simulation_world;
+    c_simulation_watcher simulation_watcher;
+    c_simulation_type_collection simulation_type_collection;
 };
 
 #endif

@@ -2,6 +2,6 @@
 #define MAIN_LEVELS_RUNTIME_GLOBALS_H
 #include "main/main_flag_state.h"
 extern "C" {
-extern s_main_flag_state g_levels_main_globals;
+extern _main_globals g_levels_main_globals;
 }
 #endif

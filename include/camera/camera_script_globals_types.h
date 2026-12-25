@@ -6,17 +6,17 @@
 #include "camera/camera_pan_navigator.h"
 
 struct s_camera_scripting_pan {
-  real_point3d position;
+  real_point3d target_point;
   real_quaternion orientation;
-  long time;
+  long start_time;
   c_camera_pan_navigator navigator;
 };
 
 enum e_scenario_camera_type {
-  _scenario_camera_type_0,
-  _scenario_camera_type_1,
-  _scenario_camera_type_2,
-  _scenario_camera_type_3,
+  _scenario_camera_type_target_relative,
+  _scenario_camera_type_ignore_target_orientation,
+  _scenario_camera_type_dolly,
+  _scenario_camera_type_ignore_target_updates,
 };
 struct s_scripted_camera_target {
   real_point3d position;
@@ -33,7 +33,7 @@ struct s_scripted_camera_state {
     s_scripted_camera_target target;
   };
 };
-enum e_easing_type { _easing_type_0, _easing_type_1, _easing_type_2 };
+enum e_easing_type { _easing_type_off, _easing_type_in, _easing_type_out };
 
 enum e_camera_script_mode {
   _camera_script_mode_none,
@@ -58,13 +58,13 @@ struct s_camera_script_globals {
   real_vector3d forward;
   real_vector3d up;
   long object_index;
-  struct s_animation_state {
+  struct s_scripted_camera_animation {
     long start_tick;
-    long graph_index;
-    long animation_name;
-    short flag_index;
-    float playback_scale;
-    bool looping;
+    long animation_graph_index;
+    long animation_name_id;
+    short relative_cutscene_flag_index;
+    float animation_playback_speed;
+    bool animation_loops;
   };
   struct s_camera_track {
     union { long tag; long cinematic_tag_index; long animation_start_tick; };
@@ -92,7 +92,7 @@ struct s_camera_script_globals {
     union { real_vector3d velocity; real_point3d cinematic_offset; };
   };
   union {
-    s_animation_state animation;
+    s_scripted_camera_animation animation;
     s_camera_scripting_pan pan;
     s_camera_track camera_track;
     long cinematic_flag_index;
@@ -109,7 +109,7 @@ typedef char camera_script_globals_texture_offset[(offsetof(s_camera_script_glob
 typedef char camera_script_globals_time_offset[(offsetof(s_camera_script_globals, camera_track.cinematic_time) == 0x60) ? 1 : -1];
 typedef char camera_script_globals_cinematic_offset[(offsetof(s_camera_script_globals, camera_track.cinematic_offset) == 0xac) ? 1 : -1];
 
-typedef char camera_animation_playback_scale_offset[(offsetof(s_camera_script_globals::s_animation_state, playback_scale) == 0x10) ? 1 : -1];
+typedef char camera_animation_animation_playback_speed_offset[(offsetof(s_camera_script_globals::s_scripted_camera_animation, animation_playback_speed) == 0x10) ? 1 : -1];
 typedef char camera_track_flag_offset[(offsetof(s_camera_script_globals::s_camera_track, cutscene_flag_index) == 0x10) ? 1 : -1];
 typedef char camera_track_target_offset[(offsetof(s_camera_script_globals::s_camera_track, target_name) == 0x18) ? 1 : -1];
 typedef char camera_track_total_ticks_offset[(offsetof(s_camera_script_globals::s_camera_track, total_ticks) == 0x20) ? 1 : -1];

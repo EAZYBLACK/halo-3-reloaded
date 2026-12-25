@@ -10,7 +10,7 @@
 #include "game/player_types.h"
 #include "camera/observer.h"
 #include "camera/authored_camera.h"
-// @address 0x781494 ?g_observer_default_field_of_view@@3MA
+// @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
 #include "game/director_perspective_types.h"
 
 
@@ -23,7 +23,7 @@
 #include "camera/camera_types.h"
 #include "saved_games/saved_film_timer_globals.h"
 // @address 0x96ce0 ?get_target@c_camera@@UBAJXZ
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x970410 saved_film_manager_globals
 
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
 #if !defined(_XBOX) || defined(__clang__)
@@ -33,13 +33,13 @@ s_camera_globals g_camera_globals;
 // @address 0x2a9288 ?get_perspective@c_authored_camera@@UBA?AW4e_director_perspective@@XZ
 e_director_perspective c_authored_camera::get_perspective() const
 {
-    return m_sub_camera_active ? _director_perspective_first_person : _director_perspective_authored;
+    return m_last_update_first_person ? _director_perspective_first_person : _director_perspective_neutral;
 }
 
 
 static __forceinline float authored_camera_suggested_field_of_view()
 {
-    return g_observer_default_field_of_view;
+    return k_default_horizontal_field_of_view;
 }
 
 static __forceinline player_datum *authored_camera_player_try_and_get_absolute(long absolute_index)
@@ -70,44 +70,44 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
 {
     bool sub_camera_active = false;
     bool sub_camera_following = false;
-    if (TEST_BIT(g_saved_film_timer_globals.replay_flags, 0))
+    if (TEST_BIT(saved_film_manager_globals.valid_camera_mask, 0))
     {
-        s_film_replay_metadata metadata = g_saved_film_timer_globals.replay_metadata;
+        s_simulation_camera_update metadata = saved_film_manager_globals.camera_updates;
         long unit_index = -1;
-        if (g_saved_film_timer_globals.replay_metadata.type != 0)
+        if (saved_film_manager_globals.camera_updates.camera_type != 0)
         {
-            long absolute_player_index = g_saved_film_timer_globals.replay_metadata.player_index;
+            long absolute_player_index = saved_film_manager_globals.camera_updates.target_absolute_player_index;
             player_datum *player = authored_camera_player_try_and_get_absolute(absolute_player_index);
             if (player && !TEST_BIT(player->flags, 1))
             {
-                players_set_local_player(user_index, authored_camera_player_index_from_absolute(absolute_player_index));
+                player_mapping_attach_output_user(user_index, authored_camera_player_index_from_absolute(absolute_player_index));
                 unit_index = player->unit_index;
             }
         }
-        if (metadata.type == 1)
+        if (metadata.camera_type == 1)
         {
-            m_camera.set_target(unit_index);
-            m_camera.update(user_index, elapsed_time, command);
+            m_first_person_camera.set_target(unit_index);
+            m_first_person_camera.update(user_index, elapsed_time, command);
             sub_camera_active = true;
         }
-        else if (metadata.type == 2)
+        else if (metadata.camera_type == 2)
         {
-            m_target = unit_index;
+            m_target_object_index = unit_index;
             m_position = metadata.position;
             m_forward = metadata.forward;
-            command->position = m_position;
+            command->focus_position = m_position;
             command->forward = m_forward;
             generate_up_vector3d(&command->forward, &command->up);
-            bool following = metadata.following;
+            bool following = metadata.zoomed;
             float field_of_view;
             if (following)
-                field_of_view = g_camera_globals.flying_camera_field_of_view * 0.017453292f;
+                field_of_view = g_camera_globals.flying_camera_zoomed_field_of_view * 0.017453292f;
             else
                 field_of_view = authored_camera_suggested_field_of_view();
-            command->field_of_view = field_of_view;
-            if (m_sub_camera_following != following)
+            command->horizontal_field_of_view = field_of_view;
+            if (m_last_zoomed != following)
             {
-                command->parameter_timers[4] = g_camera_globals.flying_camera_parameter_time;
+                command->parameter_timers[4] = g_camera_globals.flying_camera_zoom_transition_time;
                 command->parameter_flags[4] = 1;
             }
             command->timer = (unit_index == -1) ? 0.033333335f : 0.0f;
@@ -115,21 +115,21 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
             command->flags = 0x801;
         }
     }
-    m_sub_camera_active = sub_camera_active;
-    m_sub_camera_following = sub_camera_following;
+    m_last_update_first_person = sub_camera_active;
+    m_last_zoomed = sub_camera_following;
 }
 
 
 
-// @address 0x2a9548 authored_camera_clear_target
-void authored_camera_clear_target(c_authored_camera *camera, long object_index)
+// @address 0x2a9548 authored_camera_handle_deleted_object
+void authored_camera_handle_deleted_object(c_authored_camera *camera, long object_index)
 {
-    if (camera->m_camera.get_target() == object_index)
+    if (camera->m_first_person_camera.get_target() == object_index)
     {
-        camera->m_camera.set_target(-1);
+        camera->m_first_person_camera.set_target(-1);
     }
-    if (camera->m_target == object_index)
+    if (camera->m_target_object_index == object_index)
     {
-        camera->m_target = -1;
+        camera->m_target_object_index = -1;
     }
 }

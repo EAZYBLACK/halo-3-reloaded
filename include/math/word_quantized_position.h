@@ -6,8 +6,8 @@
 class c_word_quantized_position
 {
 public:
-    void get_real_point3d(const real_rectangle3d *bounds, real_point3d *point) const;
-    void set_real_point3d(const real_rectangle3d *bounds, const real_point3d *point);
+    void get_real_point3d(const real_rectangle3d *bounding_box, real_point3d *position) const;
+    void set_real_point3d(const real_rectangle3d *bounding_box, const real_point3d *position);
 
 private:
     unsigned short m_position[3];

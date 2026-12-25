@@ -1,7 +1,7 @@
 // networkinglibxbox/network_recruiting_search.obj: from the records 0x90738
 // @flags /TP /O2 /Oc
 // @address 0xa0608 ?network_recruiting_search_update@@YAXXZ
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 #include "cseries/crt_xdk.h"
 #include <ppcintrinsics.h>
 #include <math.h>
@@ -12,23 +12,23 @@
 
 void network_recruiting_search_update(void)
 {
-    if (g_recruiting_search_globals.enabled) {
+    if (g_recruiting_search_globals.search_active) {
         if (!(g_recruiting_search_globals.seeker.flags.get() & 32)) {
             g_recruiting_search_globals.seeker.update_session_search();
         }
-        for (int i = 0; i < g_recruiting_search_globals.count; i++) {
-            s_available_session *entry = &g_recruiting_search_globals.entries[i];
-            if (entry->active) {
-                int entry_time = entry->last_reply_time;
+        for (int i = 0; i < g_recruiting_search_globals.maximum_session_count; i++) {
+            s_available_session *entry = &g_recruiting_search_globals.session_storage[i];
+            if (entry->session_valid) {
+                int entry_time = entry->last_update_timestamp;
                 int now;
-                if (g_network_time_globals.enabled) {
-                    now = g_network_time_globals.time;
+                if (network_time_globals.time_locked) {
+                    now = network_time_globals.time_locked_timestamp;
                 } else {
                     now = GetTickCount();
                 }
                 if (now - entry_time > 10000) {
                     memset(entry, 0, sizeof(*entry));
-                    g_recruiting_search_globals.dirty = 1;
+                    g_recruiting_search_globals.sessions_updated = 1;
                 }
             }
         }

@@ -4,7 +4,6 @@
 // Functions and data defined in tu/graphicslibxbox/rasterizer_resource_definitions.cpp that other units use.
 
 extern "C" unsigned long rasterizer_pack_vector_dhenn3(const float *vector);
-extern "C" long rasterizer_get_declaration_size(long declaration_type, long declaration_index);
 
 struct _D3DVERTEXELEMENT9;
 struct D3DVertexDeclaration;
@@ -23,6 +22,7 @@ class c_vertex_declaration_table
 public:
     static bool initialize_vertex_declarations();
     static bool set(e_vertex_type vertex_type, e_transfer_vector_vertex_types transfer_type, e_entry_point entry);
+    static long calculate_stride(long vb_type, long vertex_type);
 
     // Elements of each vertex type, lighting and transfer vector: concatenated into one declaration per
     // combination. The GPU effect units append their streams to their vertex types at startup.

@@ -7,13 +7,13 @@ struct seat_entry_info {
     long unit_index;
     short seat_index;
     short pad6;
-    real_point3d entrance;
-    real_vector3d approach;
+    real_point3d entry_point;
+    real_vector3d entry_facing;
     float preference;
     float score;
-    bool aligned;
-    bool can_enter;
-    bool close;
+    bool within_range;
+    bool correct_facing;
+    bool could_fake;
     char pad2b;
 };
 

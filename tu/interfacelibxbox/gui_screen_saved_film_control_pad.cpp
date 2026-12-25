@@ -38,18 +38,18 @@
 #include "interface/gui_screens/saved_film/gui_screen_saved_film_control_pad.h"
 #include "saved_games/saved_film_recording_state.h"
 #include "interface/c_gui_list_item_widget.h"
-// @address 0x4f70f0 ?refresh_button_keys@c_saved_film_control_pad@@QAAXXZ
+// @address 0x4f70f0 ?update_enabled_menu_items@c_saved_film_control_pad@@QAAXXZ
 // @address 0x4f6b08 ?post_initialize@c_saved_film_control_pad@@UAAXXZ
 // @address 0x49c830 ?post_initialize@c_gui_screen_widget@@UAAXXZ
-// @address 0x1f1de0 saved_film_get_save_state
-// @address 0x970410 g_saved_film_timer_globals
+// @address 0x1f1de0 saved_film_manager_get_snippet_state
+// @address 0x970410 saved_film_manager_globals
 // @address 0x49a5e8 ??0c_load_dialog_screen_message@@QAA@W4e_controller_index@@W4e_window_index@@JJJ@Z
 
-// @address 0x8e4a18 g_saved_film_playback
-// @address 0x97040c g_saved_film_playback_tick
+// @address 0x8e4a18 g_screenshots_uploader
+// @address 0x97040c g_universal_saved_film_tick
 
-typedef char saved_film_control_pad_film_offset[(offsetof(s_saved_film_timer_globals, film) == 0x40) ? 1 : -1];
-typedef char saved_film_control_pad_speed_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_timer_globals, playback_speed) == 0x101fc))) ? 1 : -1];
+typedef char saved_film_control_pad_film_offset[(offsetof(s_saved_film_manager_globals, saved_film) == 0x40) ? 1 : -1];
+typedef char saved_film_control_pad_speed_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_film_manager_globals, playback_game_speed) == 0x101fc))) ? 1 : -1];
 
 static __forceinline c_gui_data *saved_film_control_pad_find_data(c_gui_screen_widget *screen, long name)
 {
@@ -69,18 +69,18 @@ static __forceinline c_gui_data *saved_film_control_pad_find_data(c_gui_screen_w
 static __forceinline long saved_film_control_pad_current_tick()
 {
     long tick = 0;
-    tick = g_saved_film_timer_globals.film.get_current_tick();
+    tick = saved_film_manager_globals.saved_film.get_ticks_remaining();
     return tick;
 }
 
 // Disable film controls that are unavailable in the current playback and recording state.
-void c_saved_film_control_pad::refresh_button_keys()
+void c_saved_film_control_pad::update_enabled_menu_items()
 {
     c_gui_data *data = saved_film_control_pad_find_data(this, 0x1055e);
     if (data == 0)
         return;
 
-    long slot_count = saved_film_get_save_state();
+    long slot_count = saved_film_manager_get_snippet_state();
     data->clear_disabled_elements();
     data->set_disabled_element(0x10010, _film_control_save_secondary);
     data->set_disabled_element(0x10010, 0x10564);
@@ -91,7 +91,7 @@ void c_saved_film_control_pad::refresh_button_keys()
     }
     else
     {
-        if (!(g_saved_film_timer_globals.playback_speed <= 0.0f))
+        if (!(saved_film_manager_globals.playback_game_speed <= 0.0f))
             data->set_disabled_element(0x10010, _film_control_play);
         else
             data->set_disabled_element(0x10010, _film_control_pause);
@@ -99,28 +99,28 @@ void c_saved_film_control_pad::refresh_button_keys()
     }
     switch (slot_count)
     {
-    case 3:
-    case 4:
+    case _saved_film_snippet_state_recording:
+    case _saved_film_snippet_state_recorded_and_ready:
         data->set_disabled_element(0x10010, _film_control_start_recording);
         data->set_disabled_element(0x10010, _film_control_set_end);
         break;
-    case 6:
+    case _saved_film_snippet_state_previewing:
         data->set_disabled_element(0x10010, _film_control_start_recording);
         data->set_disabled_element(0x10010, _film_control_set_start);
         break;
-    case 0:
-    case 1:
-    case 2:
-    case 5:
-    case 7:
-    case 8:
-    case 9:
-    case _saved_film_recording_waiting_for_description:
-    case _saved_film_recording_copy:
-    case _saved_film_recording_waiting_for_copy:
-    case _saved_film_recording_update_metadata:
-    case _saved_film_recording_waiting_for_metadata:
-    case _saved_film_recording_waiting_for_playback:
+    case _saved_film_snippet_state_none:
+    case _saved_film_snippet_state_recording_waiting_for_seek:
+    case _saved_film_snippet_state_recording_waiting_for_start:
+    case _saved_film_snippet_state_previewing_waiting_for_seek:
+    case _saved_film_snippet_state_commiting_invoking_title_keyboard:
+    case _saved_film_snippet_state_commiting_waiting_title_keyboard:
+    case _saved_film_snippet_state_commiting_invoking_description_keyboard:
+    case _saved_film_snippet_state_commiting_waiting_description_keyboard:
+    case _saved_film_snippet_state_commiting_initiate_creation:
+    case _saved_film_snippet_state_commiting_wait_for_creation:
+    case _saved_film_snippet_state_commiting_initiate_metadata_update:
+    case _saved_film_snippet_state_commiting_wait_for_metadata_update:
+    case _saved_film_snippet_state_resetting:
         data->set_disabled_element(0x10010, _film_control_set_start);
         data->set_disabled_element(0x10010, _film_control_set_end);
         break;
@@ -131,7 +131,7 @@ void c_saved_film_control_pad::refresh_button_keys()
 
 void c_saved_film_control_pad::post_initialize()
 {
-    refresh_button_keys();
+    update_enabled_menu_items();
     c_gui_screen_widget::post_initialize();
 }
 
@@ -151,7 +151,7 @@ bool c_saved_film_control_pad::handle_controller_input_message(const c_controlle
     {
     case 1:
     case 2:
-        if (saved_film_get_save_state() == 0)
+        if (saved_film_manager_get_snippet_state() == _saved_film_snippet_state_none)
             saved_film_control_pad_close(this);
         handled = true;
         break;
@@ -182,28 +182,28 @@ static __forceinline bool saved_film_control_pad_handle_storage_result(const c_d
 
 static __forceinline c_content_catalogue *saved_film_content_catalogue_get(e_controller_index controller_index)
 {
-    return &content_catalogues().catalogues[controller_index];
+    return &content_catalogues().user_catalogues[controller_index];
 }
 
 // @address 0x4f7478 ?handle_list_item_chosen@c_saved_film_control_pad@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_saved_film_control_pad::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_id, c_gui_list_item_widget *list_item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_id == 0x1055f)
+    if (list_name == 0x1055f)
     {
         long selected[4];
         selected[0] = -1;
-        if (data->get_string_id_value(list_item->get_element_handle(), 0x10010, selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), 0x10010, selected))
         {
             handled = true;
             switch (selected[0])
             {
             case _film_control_skip_back:
-                saved_film_set_pending_seek(1);
+                saved_film_manager_request_revert(1);
                 break;
             case _film_control_skip_forward:
-                saved_film_set_pending_seek(2);
+                saved_film_manager_request_revert(2);
                 break;
             case _film_control_save_primary:
             case _film_control_save_secondary:
@@ -214,7 +214,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                     {
                         if (content_file_share_enabled() && controller->is_signed_in_to_machine())
                         {
-                            if (g_saved_film_playback && g_saved_film_playback->state == 0)
+                            if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task == _screenshots_uploader_task_none)
                             {
                                 void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
                                 if (memory)
@@ -231,10 +231,10 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                             }
                         }
                         else
-                            ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                            ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                     }
                     else
-                        user_interface_show_device_selection_dialog(controller_index, m_name,
+                        user_interface_offer_opportunity_to_select_storage_device(controller_index, m_name,
                             m_screen_index);
                     break;
                 }
@@ -242,40 +242,40 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                 {
                     e_controller_index controller_index = message->m_controller;
                     if (content_file_share_enabled() && controller_get(controller_index)->is_signed_in_to_machine())
-                        saved_film_handle_start_recording();
+                        saved_film_manager_start_recording_snippet();
                     else
-                        ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                        ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                     break;
                 }
             case _film_control_play:
-                saved_film_set_playback_game_speed(1.0f);
+                saved_film_manager_set_playback_game_speed(1.0f);
                 break;
             case _film_control_pause:
-                saved_film_set_playback_game_speed(0.0f);
+                saved_film_manager_set_playback_game_speed(0.0f);
                 break;
             case _film_control_reset_speed:
-                game_saved_film_reset_playback_speed();
+                saved_film_manager_replay_film();
                 break;
             case _film_control_set_start:
-                if (saved_film_get_save_state() != 3 || !saved_film_is_recording() || g_saved_film_recording_globals.state != 3)
+                if (saved_film_manager_get_snippet_state() != _saved_film_snippet_state_recording || !saved_film_manager_snippets_available() || saved_film_snippet_globals.current_state != _saved_film_snippet_state_recording)
                     break;
-                if (!saved_film_set_snippet_start_tick())
+                if (!saved_film_snippet_stop_recording())
                 {
-                    if (!g_saved_film_timer_globals.request_pending)
+                    if (!saved_film_manager_globals.playback_aborted)
                     {
-                        g_saved_film_timer_globals.request_pending = 1;
-                        g_saved_film_timer_globals.requested_state = 5;
+                        saved_film_manager_globals.playback_aborted = 1;
+                        saved_film_manager_globals.playback_abort_reason = _saved_film_playback_abort_snippet_failed_to_stop_recording;
                     }
                 }
                 else
-                    saved_film_set_playback_rate(0.0f, 1);
+                    saved_film_manager_playback_lock_set(0.0f, 1);
                 break;
             case _film_control_set_end:
-                if (saved_film_get_save_state() != 6 || !saved_film_is_recording() || g_saved_film_recording_globals.state != 6 ||
-                    g_saved_film_playback_tick.value <= saved_film_get_target_tick())
+                if (saved_film_manager_get_snippet_state() != _saved_film_snippet_state_previewing || !saved_film_manager_snippets_available() || saved_film_snippet_globals.current_state != _saved_film_snippet_state_previewing ||
+                    g_universal_saved_film_tick.value <= saved_film_manager_get_snippet_start_tick())
                     break;
-                g_saved_film_recording_globals.state = 4;
-                saved_film_set_playback_rate(0.0f, 1);
+                saved_film_snippet_globals.current_state = _saved_film_snippet_state_recorded_and_ready;
+                saved_film_manager_playback_lock_set(0.0f, 1);
                 break;
             case _film_control_exit:
                 {
@@ -302,21 +302,21 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
 }
 
 // @address 0x4f7900 ?handle_dialog_result@c_saved_film_control_pad@@UAA_NPBVc_dialog_result_message@@@Z
-bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_message *message)
+bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool handled = false;
-    switch (message->m_dialog_name)
+    switch (dialog_result_message->m_dialog_name)
     {
     case _film_control_exit_dialog:
-        if (message->m_dialog_result == _gui_dialog_choice_first)
+        if (dialog_result_message->m_dialog_result == _gui_dialog_choice_first)
         {
-            if (g_saved_film_playback && g_saved_film_playback->state != 0)
+            if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task != _screenshots_uploader_task_none)
             {
                 void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
                 if (memory)
                 {
                     long name = m_name;
-                    e_controller_index controller = message->m_controller;
+                    e_controller_index controller = dialog_result_message->m_controller;
                     c_load_dialog_screen_message *dialog = new (memory) c_load_dialog_screen_message(controller,
                         get_render_window(), m_name, _film_control_upload_exit_dialog, name);
                     if (dialog)
@@ -324,51 +324,51 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
                 }
             }
             else
-                game_saved_film_start_timer();
+                saved_film_manager_request_end_film();
         }
         handled = true;
         break;
     case _film_control_upload_exit_dialog:
-        if (message->m_dialog_result == _gui_dialog_choice_first)
+        if (dialog_result_message->m_dialog_result == _gui_dialog_choice_first)
         {
-            saved_film_reset_playback_upload(g_saved_film_playback);
-            game_saved_film_start_timer();
+            screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
+            saved_film_manager_request_end_film();
         }
         handled = true;
         break;
     }
     if (!handled)
-        handled = saved_film_control_pad_handle_storage_result(message);
+        handled = saved_film_control_pad_handle_storage_result(dialog_result_message);
     return handled;
 }
 
-static __forceinline s_saved_film_playback *saved_film_control_pad_playback()
+static __forceinline c_screenshots_uploader *saved_film_control_pad_playback()
 {
-    return g_saved_film_playback;
+    return g_screenshots_uploader;
 }
 
 void c_saved_film_control_pad::update(unsigned long current_milliseconds)
 {
-    long state = saved_film_get_save_state();
+    long state = saved_film_manager_get_snippet_state();
     c_gui_data *data = saved_film_control_pad_find_data(this, 0x1055e);
     c_gui_widget *list = this->get_child_widget(_gui_list_widget, 0x1055f);
     c_gui_screen_widget::update(current_milliseconds);
-    refresh_button_keys();
+    update_enabled_menu_items();
     if (data && list)
     {
         if (state == 0)
             list->set_enabled(true);
         else
             list->set_enabled(false);
-        for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget); item;
-            item = gui_widget_get_next_list_item(item, true))
+        for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
+            item = gui_widget_get_next_list_item_widget(item, true))
         {
             long handle = item->get_element_handle();
             long button_name;
             if (handle == -1 || !data->get_string_id_value(handle, 0x10010, &button_name))
                 continue;
-            for (c_gui_widget *bitmap = gui_widget_find_child_by_name(item, _gui_bitmap_widget); bitmap;
-                bitmap = gui_widget_get_next_sibling_of_type(bitmap, _gui_bitmap_widget))
+            for (c_gui_widget *bitmap = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap_widget); bitmap;
+                bitmap = gui_widget_get_next_widget_of_type(bitmap, _gui_bitmap_widget))
             {
                 if (bitmap->m_name != _film_control_hilite)
                     bitmap->set_visible(false);
@@ -378,51 +378,51 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
                 bitmap->set_visible(true);
             switch (state)
             {
-            case 0:
+            case _saved_film_snippet_state_none:
                 if (button_name == _film_control_save_primary)
                 {
-                    if (saved_film_control_pad_playback() && saved_film_control_pad_playback()->state != 0)
+                    if (saved_film_control_pad_playback() && saved_film_control_pad_playback()->m_screenshots_uploader_task != 0)
                         item->set_enabled(false);
                     else
                         item->set_enabled(true);
                 }
                 break;
-            case 3:
+            case _saved_film_snippet_state_recording:
                 if (button_name == _film_control_set_start)
                     item->set_enabled(true);
                 else
                     item->set_enabled(false);
                 break;
-            case 6:
-                if (button_name == _film_control_set_end && g_saved_film_playback_tick.value > saved_film_get_target_tick())
+            case _saved_film_snippet_state_previewing:
+                if (button_name == _film_control_set_end && g_universal_saved_film_tick.value > saved_film_manager_get_snippet_start_tick())
                 {
                     item->set_enabled(true);
                     break;
                 }
-            case 1:
-            case 2:
-            case 4:
-            case 5:
-            case _saved_film_recording_waiting_for_playback:
+            case _saved_film_snippet_state_recording_waiting_for_seek:
+            case _saved_film_snippet_state_recording_waiting_for_start:
+            case _saved_film_snippet_state_recorded_and_ready:
+            case _saved_film_snippet_state_previewing_waiting_for_seek:
+            case _saved_film_snippet_state_resetting:
                 item->set_enabled(false);
                 break;
             }
-            if (button_name == _film_control_skip_back && !saved_film_can_skip(1))
+            if (button_name == _film_control_skip_back && !saved_film_manager_can_revert(_saved_film_revert_backwards))
                 item->set_enabled(false);
-            if (button_name == _film_control_skip_forward && !saved_film_can_skip(2))
+            if (button_name == _film_control_skip_forward && !saved_film_manager_can_revert(_saved_film_revert_forwards))
                 item->set_enabled(false);
             if (button_name == _film_control_start_recording)
             {
-                bool enabled = simulation_starting_up() && tls_game_globals()->options.game_mode == 2 &&
-                    tls_game_globals()->options.game_playback == 1 && tls_player_mapping_globals()->local_player_count == 1 &&
-                    saved_film_get_target_tick() == -1 && saved_film_get_current_tick() != 0 && controller_get_first_signed_in_non_guest() != -1;
+                bool enabled = game_in_progress() && tls_game_globals()->options.game_mode == 2 &&
+                    tls_game_globals()->options.game_playback == 1 && tls_player_mapping_globals()->active_output_user_count == 1 &&
+                    saved_film_manager_get_snippet_start_tick() == -1 && saved_film_manager_get_ticks_remaining() != 0 && controller_get_first_signed_in_non_guest() != -1;
                 if (!enabled)
                     item->set_enabled(false);
             }
             if (button_name == _film_control_save_primary)
             {
-                bool enabled = simulation_starting_up() && tls_game_globals()->options.game_playback == 1 &&
-                    tls_player_mapping_globals()->local_player_count == 1;
+                bool enabled = game_in_progress() && tls_game_globals()->options.game_playback == 1 &&
+                    tls_player_mapping_globals()->active_output_user_count == 1;
                 if (!enabled)
                     item->set_enabled(false);
             }
@@ -450,7 +450,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             }
         }
     }
-    if (saved_film_try_and_get_timer_elapsed(0))
+    if (saved_film_manager_film_is_ended(0))
         saved_film_control_pad_close(this);
     m_previous_state = state;
 }

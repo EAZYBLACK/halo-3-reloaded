@@ -16,10 +16,10 @@ enum { k_clip_buffer_size = 512, k_clip_maximum_count = 128 };
 
 
 
-inline real_plane2d *plane2d_from_points(real_plane2d *plane, const real_point2d *a, const real_point2d *b)
+inline real_plane2d *plane2d_from_points(real_plane2d *plane, const real_point2d *point0, const real_point2d *point1)
 {
-  plane->n.i = b->y - a->y;
-  plane->n.j = a->x - b->x;
+  plane->n.i = point1->y - point0->y;
+  plane->n.j = point0->x - point1->x;
   float length = sqrtf(plane->n.i * plane->n.i + plane->n.j * plane->n.j);
   if (fabsf(length) < 0.0001f) {
     length = 0.0f;
@@ -29,7 +29,7 @@ inline real_plane2d *plane2d_from_points(real_plane2d *plane, const real_point2d
     plane->n.j = plane->n.j * scale;
   }
   if (length != 0.0f) {
-    plane->d = a->x * plane->n.i + a->y * plane->n.j;
+    plane->d = point0->x * plane->n.i + point0->y * plane->n.j;
     return plane;
   }
   plane->d = 0.0f;
@@ -60,7 +60,7 @@ static __forceinline void convex_hulls_classify_four(__vector4 distance, __vecto
 }
 short convex_polygon2d_clip_to_plane_new(
     // match: 0x165e68: mangled FPIAT1 needs the restrict; without it the name changes and the epilogue gains alias-reload lfs plus r7/r8, fr12/fr13 swaps
-    long count, const real_point2d *points, const real_plane2d *plane, short maximum_count, real_point2d *__restrict result, float epsilon)
+    long count, const real_point2d *points, const real_plane2d *plane, short maximum_count, real_point2d *__restrict outputs, float epsilon)
 {
     long batch_count = count >> 3;
     long half_batch_count = (count >> 2) & 1;
@@ -70,7 +70,7 @@ short convex_polygon2d_clip_to_plane_new(
         real_point2d temporary_points[128];
         long sides[128];
     } scratch;
-    if (points == result) {
+    if (points == outputs) {
         memcpy(scratch.temporary_points, points, count * sizeof(real_point2d));
         points = scratch.temporary_points;
     }
@@ -133,7 +133,7 @@ short convex_polygon2d_clip_to_plane_new(
     long result_count;
     if (back_condition & 0x80) {
         result_count = count;
-        memcpy(result, points, result_count * sizeof(real_point2d));
+        memcpy(outputs, points, result_count * sizeof(real_point2d));
         return (short)result_count;
     } else if (front_condition & 0x80) {
         return 0;
@@ -152,8 +152,8 @@ short convex_polygon2d_clip_to_plane_new(
                     float denominator = plane->n.i * edge_pointer->i + plane->n.j * edge_pointer->j;
                     if (denominator < -0.0001f || denominator > 0.0001f) {
                         float scale = plane2d_distance_to_point(plane, current) / denominator;
-                        result[result_count].x = current->x - edge.i * scale;
-                        result[result_count].y = current->y - edge.j * scale;
+                        outputs[result_count].x = current->x - edge.i * scale;
+                        outputs[result_count].y = current->y - edge.j * scale;
                         ++result_count;
                     }
                 }
@@ -168,13 +168,13 @@ short convex_polygon2d_clip_to_plane_new(
                     float denominator = plane->n.i * edge_pointer->i + plane->n.j * edge_pointer->j;
                     if (denominator < -0.0001f || denominator > 0.0001f) {
                         float scale = plane2d_distance_to_point(plane, previous) / denominator;
-                        result[result_count].x = previous->x - edge.i * scale;
-                        result[result_count].y = previous->y - edge.j * scale;
+                        outputs[result_count].x = previous->x - edge.i * scale;
+                        outputs[result_count].y = previous->y - edge.j * scale;
                         ++result_count;
                     }
                 }
                 if (result_count < 128) {
-                    result[result_count] = *current;
+                    outputs[result_count] = *current;
                     ++result_count;
                 }
             }

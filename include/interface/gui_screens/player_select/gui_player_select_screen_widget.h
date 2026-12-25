@@ -170,75 +170,83 @@ enum e_player_select_string_id
 class c_player_select_medals_datasource : public c_gui_ordered_data
 {
 public:
-    c_player_select_medals_datasource() : m_cell_count(0) {}
+    c_player_select_medals_datasource() : m_medal_count(0) {}
     virtual long get_current_item_count_internal();
-    virtual void get_column_names(long *const names, long *count);
-    virtual bool get_integer_value(long index, long property, long *out_value);
-    virtual bool get_string_id_value(long index, long property, long *out_value);
+    virtual void get_column_names(long *const column_names, long *column_count);
+    virtual bool get_integer_value(long element_handle, long value_name, long *out_value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *out_value);
 
-    struct s_medal_cell
+    struct s_medal_results
     {
-        short value_a;
-        short value_b;
+        short medal_type;
+        short medal_count;
     };
-    s_medal_cell m_cells[58];
-    short m_cell_count;
+    s_medal_results m_medal_results[58];
+    short m_medal_count;
 };
 
-// The skull lists the player-select screen offers; m_skull_states: 0 locked, 1 on, 2 off.
-class c_player_select_primary_skulls_datasource : public c_gui_ordered_data
+// The skull lists the player-select screen offers; m_skull_state: 0 locked, 1 on, 2 off.
+enum e_skull_state
+{
+    _skull_locked = 0,
+    _skull_enabled,
+    _skull_disabled,
+    k_skull_state_count
+};
+
+class c_gui_primary_skulls_data : public c_gui_ordered_data
 {
 public:
-    c_player_select_primary_skulls_datasource() { update(); }
+    c_gui_primary_skulls_data() { update(); }
     virtual void update();
-    virtual void get_column_names(long *const names, long *count);
-    virtual bool get_integer_value(long index, long property, long *out_value);
-    virtual bool get_string_id_value(long index, long property, long *out_value);
+    virtual void get_column_names(long *const column_names, long *column_count);
+    virtual bool get_integer_value(long element_handle, long value_name, long *out_value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *out_value);
 
 protected:
     virtual long get_current_item_count_internal() { return 9; }
 
 public:
-    long m_skull_states[9];
+    e_skull_state m_skull_state[9];
 };
 
-class c_player_select_secondary_skulls_datasource : public c_gui_ordered_data
+class c_gui_secondary_skulls_data : public c_gui_ordered_data
 {
 public:
-    c_player_select_secondary_skulls_datasource() { update(); }
+    c_gui_secondary_skulls_data() { update(); }
     virtual void update();
-    virtual void get_column_names(long *const names, long *count);
-    virtual bool get_integer_value(long index, long property, long *out_value);
-    virtual bool get_string_id_value(long index, long property, long *out_value);
+    virtual void get_column_names(long *const column_names, long *column_count);
+    virtual bool get_integer_value(long element_handle, long value_name, long *out_value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *out_value);
 
 protected:
     virtual long get_current_item_count_internal() { return 4; }
 
 public:
-    long m_skull_states[5];
+    e_skull_state m_skull_state[5];
 };
 
-typedef char player_select_primary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_player_select_primary_skulls_datasource) == 0x130) ? 1 : -1];
-typedef char player_select_secondary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_player_select_secondary_skulls_datasource) == 0x120) ? 1 : -1];
+typedef char player_select_primary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_gui_primary_skulls_data) == 0x130) ? 1 : -1];
+typedef char player_select_secondary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_gui_secondary_skulls_data) == 0x120) ? 1 : -1];
 
-extern "C" void player_select_actions_datasource_rebuild(c_player_select_actions_datasource *datasource);
-extern "C" void player_select_actions_datasource_set_target(c_player_select_actions_datasource *datasource, const s_player_identifier *identifier,
-    const s_player_configuration *configuration);
-extern "C" const long k_medal_description_string_ids[58];
+extern "C" void player_select_actions_datasource_update_actions(c_player_select_actions_datasource *datasource);
+extern "C" void player_select_actions_datasource_set_player(c_player_select_actions_datasource *datasource, const s_player_identifier *target_player_id,
+    const s_player_configuration *target_player_configuration);
+extern "C" const long g_game_results_medal_descriptions[58];
 
-short player_index_from_identifier(class c_game_results const * results, struct s_player_identifier const * identifier);
-bool parse_xml_target_player_implement_count(void *context, wchar_t *out, long size);
-extern "C" bool parse_xml_target_player_first_player_name(void *context, wchar_t *out, long size);
+short player_index_from_identifier(class c_game_results const * game_results, struct s_player_identifier const * identifier);
+bool parse_xml_target_player_implement_count(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_target_player_most_killed_name(void *context, wchar_t *buffer, long buffer_length);
 bool online_user_is_friend(e_controller_index controller_index, unsigned __int64 user_id);
 
 // Skull title and description string ids: [0] titles, [1] descriptions.
 extern "C" const long k_primary_skull_string_ids[2][9];
 extern "C" const long k_secondary_skull_string_ids[2][5];
-extern "C" const long k_medal_name_string_ids[58];
+extern "C" const long g_game_results_medal_names[58];
 
 class c_gui_player_select_screen_widget;
 struct s_emblem_info;
-extern "C" void player_select_update_statistics_display(c_gui_player_select_screen_widget *screen);
+extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select_screen_widget *screen);
 
 class c_gui_player_select_screen_widget : public c_gui_screen_widget
 {
@@ -252,24 +260,24 @@ public:
         c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
-    virtual bool get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *emblem_info);
+    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *bitmap_widget, s_emblem_info *emblem_info);
 
-    friend void ::player_select_update_statistics_display(c_gui_player_select_screen_widget *screen);
+    friend void ::gui_player_select_screen_widget_setup_player(c_gui_player_select_screen_widget *screen);
 
 private:
-    bool update_player_information(short player_index);
+    bool set_medal_focus(short player_index);
     void update_rematch_timer();
 public:
-    s_player_identifier m_target_player_identifier;
-    s_player_identifier m_player_identifier;
-    s_player_configuration m_configuration;
-    bool m_valid;
-    bool m_show_service_record;
-    long m_implement_index;
-    long m_first_player_index;
-    unsigned short m_first_player_count;
-    long m_second_player_index;
-    unsigned short m_second_player_count;
+    s_player_identifier m_current_player_id;
+    s_player_identifier m_target_player_id;
+    s_player_configuration m_target_player_configuration;
+    bool m_target_player_configuration_valid;
+    bool m_full_details;
+    long m_implement_of_destruction;
+    long m_killed_most_player_index;
+    unsigned short m_killed_count;
+    long m_killed_most_by_player_index;
+    unsigned short m_killed_by_count;
 };
 
 typedef char gui_player_select_screen_widget_size[(sizeof(void *) != 4 || sizeof(c_gui_player_select_screen_widget) == 7104) ? 1 : -1];

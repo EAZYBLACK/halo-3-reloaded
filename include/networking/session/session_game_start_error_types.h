@@ -28,7 +28,7 @@ enum e_session_game_start_error
     _session_game_start_error_account_not_online_enabled,
     _session_game_start_error_must_have_online_enabled_profiles_for_match,
     _session_game_start_error_must_connect_to_live_for_match,
-    _session_game_start_error_must_have_live_for_match,
+    _session_game_start_match_error_must_be_in_live_lobby_for_match,
     _session_game_start_error_invalid_hopper,
     _session_game_start_error_squad_too_large,
     _session_game_start_error_squad_too_small,
@@ -58,7 +58,7 @@ enum e_session_game_start_error
     _session_game_start_error_only_one_player_allowed_in_theater_for_alpha,
     _session_game_start_error_film_too_many_players,
     _session_game_start_error_film_harddrive_required,
-    _session_game_start_error_film_party_leader_requirement,
+    _session_game_start_error_theater_leader_must_be_host,
     _session_game_start_error_film_all_players_not_compatible,
     _session_game_start_error_forge_too_many_players,
     _session_game_start_error_user_content_not_permitted,
@@ -66,7 +66,7 @@ enum e_session_game_start_error
     _session_game_start_error_coop_player_hdd_mismatch,
     _session_game_start_error_coop_player_language_mismatch,
     _session_game_start_error_invalid_film_selected_language,
-    _session_game_start_error_signedin_controller_detatched,
+    _session_game_start_error_user_controller_not_attached,
 
     k_session_game_start_error_count
 };

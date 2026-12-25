@@ -8,10 +8,10 @@
 
 enum e_sound_source_bit
 {
-    _sound_source_minimum_distance_valid_bit = 2,
-    _sound_source_maximum_distance_valid_bit = 3,
-    _sound_source_bit8 = 8,
-    _sound_source_bit9 = 9
+    _sound_source_overrides_minimum_distance_bit = 2,
+    _sound_source_overrides_maximum_distance_bit = 3,
+    _sound_source_radioize_hack_bit = 8,
+    _sound_source_invert_rolloff_bit = 9
 };
 
 // Complete sound source layout, also read by the sound manager's source
@@ -26,8 +26,8 @@ struct s_sound_source
     };
     union
     {
-        unsigned char volume_type;
-        c_enum_no_init<long, char, 0, 2> volume_mode;
+        unsigned char volume_type_value;
+        c_enum_no_init<long, char, 0, 2> volume_type;
     };
     union
     {
@@ -46,24 +46,24 @@ struct s_sound_source
 #endif
         };
     };
-    float volume;
+    float scale;
     // The impulse setup writes the integer name slot; attenuation reads the
     // same word as a gain. Preserve both attested interpretations.
     union
     {
-        long name;
+        long gain_db;
         real_decibel gain;
     };
     real_point3d position;
     real_quaternion orientation;
-    real_vector3d velocity;
+    real_vector3d translational_velocity;
     s_location location;
-    float length;
-    float minimum_distance;
-    float maximum_distance;
-    unsigned short inner_cone_angle;
-    unsigned short outer_cone_angle;
-    real_decibel outer_cone_gain;
+    float cylinder_height;
+    float override_minimum_distance;
+    float override_maximum_distance;
+    unsigned short quantized_override_inner_cone_angle;
+    unsigned short quantized_override_outer_cone_angle;
+    real_decibel override_outer_cone_gain_db;
 };
 
 typedef char sound_source_size[(sizeof(s_sound_source) == 0x4c) ? 1 : -1];

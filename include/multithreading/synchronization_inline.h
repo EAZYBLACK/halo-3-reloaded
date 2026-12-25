@@ -8,12 +8,12 @@
 
 namespace {
 
-static __forceinline void internal_critical_section_leave(long index)
+static __forceinline void internal_critical_section_leave(long critical_section_id)
 {
-    if (index != -1)
+    if (critical_section_id != -1)
     {
-        _InterlockedDecrement(&g_synch_globals.critical_sections[index].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[index].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_sections[critical_section_id].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[critical_section_id].critical_section);
     }
 }
 }

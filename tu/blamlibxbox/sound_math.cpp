@@ -27,12 +27,12 @@ const real_vector3d k_positional_speaker_positions[k_number_of_positional_speake
 // @rdata-end
 
 static __forceinline float calculate_individual_positional_speaker_gain(
-    const real_vector3d *localized_and_normalized_sound_position, e_sound_speaker speaker_index, bool squared)
+    const real_vector3d *localized_and_normalized_sound_position, e_sound_speaker speaker_index, bool use_linear_speaker_gain)
 {
     float attenuation = 0.0f;
     if (VALID_INDEX(speaker_index, k_number_of_positional_speakers_plus_center))
     {
-        if (squared)
+        if (use_linear_speaker_gain)
         {
             real_vector3d offset;
             offset.i = (localized_and_normalized_sound_position->i - k_positional_speaker_positions[speaker_index].i) / 2.0f;
@@ -46,7 +46,7 @@ static __forceinline float calculate_individual_positional_speaker_gain(
 }
 
 void calculate_positional_speaker_gain_internal(const real_vector3d *localized_and_normalized_sound_position,
-    c_static_array<float, 5> *out_speaker_gains, bool squared, long speaker_count)
+    c_static_array<float, 5> *out_speaker_gains, bool use_linear_speaker_gain, long speaker_count)
 {
     for (long speaker_index = 0; speaker_index < speaker_count; speaker_index++)
         (*out_speaker_gains)[speaker_index] = calculate_individual_positional_speaker_gain(

@@ -5,11 +5,11 @@
 
 struct s_havok_ray_test
 {
-    real_point3d start;
+    real_point3d start_point;
     real_vector3d vector;
-    float fraction;
-    real_vector3d normal;
-    long flags;
+    float t;
+    real_vector3d collision_normal;
+    long surface_flags;
     long object_index;
 };
 

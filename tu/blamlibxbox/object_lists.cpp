@@ -1,7 +1,7 @@
 // blamlibxbox/object_lists.obj: from the records 0xd5218 0x120380 0x120400 0x120570 0x263c48 0x263c60 0x263c78 0x263d40 0x263e38 0x263ed8 0x263ef8 0x263f98 0x2b3798 0x2b4530 0x509510 0x708360 0x708370
 // @flags /TP /O2
 // @address 0x1201fcc g_object_list_header_data
-// @address 0x120206c g_list_object_reference_data
+// @address 0x120206c object_list_data
 #include "memory/data_types.h"
 #include <ppcintrinsics.h>
 #include <stdlib.h>
@@ -26,7 +26,7 @@
 #include "memory/datum_index_inlines.h"
 
 __declspec(thread) s_data_array *g_object_list_header_data;
-__declspec(thread) s_data_array *g_list_object_reference_data;
+__declspec(thread) s_data_array *object_list_data;
 
 namespace {
 struct s_object_list_header_data_publisher
@@ -46,16 +46,16 @@ struct s_list_object_reference_data_publisher
 };
 }
 
-// @address 0xe5068 object_lists_dispose_empty_lists
-void object_lists_dispose_empty_lists(void)
+// @address 0xe5068 object_list_gc
+void object_list_gc(void)
 {
     long object_list_index = ::data_next_index(tls_object_list_header_data(), -1);
     while (object_list_index != -1)
     {
-        s_object_list_header *object_list = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index);
-        if (object_list->count == 0 && object_list_index != -1)
+        object_list_header_datum *object_list = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index);
+        if (object_list->reference_count == 0 && object_list_index != -1)
         {
-            long reference_index = object_list->first_list_reference;
+            long reference_index = object_list->first_reference_index;
             s_data_array *reference_data = tls_list_object_reference_data();
             while (reference_index != -1)
             {
@@ -66,9 +66,9 @@ void object_lists_dispose_empty_lists(void)
             }
             ::datum_delete(tls_object_list_header_data(), object_list_index);
         }
-        s_data_array *object_list_data = tls_object_list_header_data();
-        object_list_index = datum_absolute_index_to_index(object_list_data,
-            data_next_absolute_index(object_list_data, (object_list_index + 1) & 0xffff));
+        s_data_array *header_data = tls_object_list_header_data();
+        object_list_index = datum_absolute_index_to_index(header_data,
+            data_next_absolute_index(header_data, (object_list_index + 1) & 0xffff));
     }
 }
 
@@ -76,10 +76,10 @@ long object_list_new(void)
 {
   long object_list_index = ::datum_new(tls_object_list_header_data());
   if (object_list_index != -1) {
-    s_object_list_header *list = (s_object_list_header *)(tls_object_list_header_data()->data + 12 * (unsigned short)object_list_index);
-    list->reference_count = 0;
-    list->first_list_reference = -1;
-    tls_hs_runtime_globals()->require_object_list_gc = true;
+    object_list_header_datum *list = (object_list_header_datum *)(tls_object_list_header_data()->data + 12 * (unsigned short)object_list_index);
+    list->count = 0;
+    list->first_reference_index = -1;
+    tls_hs_runtime_globals()->object_lists_need_gc = true;
   }
   return object_list_index;
 }
@@ -100,14 +100,14 @@ long object_list_get_first(long object_list_index, long *reference_index)
   return -1;
 }
 
-void __tls_set_g_object_list_data_allocator(void *object)
+void __tls_set_g_memory_pool_allocator(void *new_address)
 {
-    data_set_new_base_address(tls_particle_data_address(), (s_data_array *)object);
+    data_set_new_base_address(tls_particle_data_address(), (s_data_array *)new_address);
 }
 
-void __tls_set_g_object_list_header_data_allocator(void *object)
+void __tls_set_g_contrail_system_allocator(void *new_address)
 {
-    data_set_new_base_address(tls_contrail_data_address(), (s_data_array *)object);
+    data_set_new_base_address(tls_contrail_system_data_address(), (s_data_array *)new_address);
 }
 
 
@@ -115,9 +115,9 @@ void __tls_set_g_object_list_header_data_allocator(void *object)
 // @address 0x1302d8 object_list_add
 void object_list_add(long object_list_index, long object_index)
 {
-    s_object_list_header *object_list = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index);
-    reference_list_add(tls_list_object_reference_data(), &object_list->first_list_reference, object_index, 0, 0);
-    object_list->reference_count++;
+    object_list_header_datum *object_list = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index);
+    reference_list_add(tls_list_object_reference_data(), &object_list->first_reference_index, object_index, 0, 0);
+    object_list->count++;
 }
 
 
@@ -140,27 +140,27 @@ static __forceinline long object_list_count_next_object(s_data_array *array, lon
     return object_index;
 }
 
-// @address 0x275098 ?object_lists_set_header_data_allocator@@YAXPAX@Z
-void object_lists_set_header_data_allocator(void *object)
+// @address 0x275098 ?__tls_set_g_object_list_header_data_allocator@@YAXPAX@Z
+void __tls_set_g_object_list_header_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&tls_object_list_header_data(), (s_data_array *)object);
+    data_set_new_base_address(&tls_object_list_header_data(), (s_data_array *)new_address);
 }
 
-// @address 0x2750b0 ?object_lists_set_data_allocator@@YAXPAX@Z
-void object_lists_set_data_allocator(void *object)
+// @address 0x2750b0 ?__tls_set_g_object_list_data_allocator@@YAXPAX@Z
+void __tls_set_g_object_list_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&tls_list_object_reference_data(), (s_data_array *)object);
+    data_set_new_base_address(&tls_list_object_reference_data(), (s_data_array *)new_address);
 }
 
-// @address 0x2750c8 object_list_delete_object
-unsigned char object_list_delete_object(unsigned short object_list_index, long object_index)
+// @address 0x2750c8 object_list_remove
+unsigned char object_list_remove(unsigned short object_list_index, long object_index)
 {
     bool result = false;
     bool found = false;
     s_data_array *array = tls_list_object_reference_data();
-    s_object_list_header *object_list = (s_object_list_header *)&tls_object_list_header_data()->data[(unsigned short)object_list_index
-        * sizeof(s_object_list_header)];
-    long *first_reference = &object_list->first_list_reference;
+    object_list_header_datum *object_list = (object_list_header_datum *)&tls_object_list_header_data()->data[(unsigned short)object_list_index
+        * sizeof(object_list_header_datum)];
+    long *first_reference = &object_list->first_reference_index;
     long reference_index = *first_reference;
     while (reference_index != -1)
     {
@@ -176,19 +176,19 @@ unsigned char object_list_delete_object(unsigned short object_list_index, long o
     {
         ::reference_list_remove(array, (long *)(first_reference), object_index);
         result = true;
-        object_list->reference_count--;
+        object_list->count--;
     }
     return result;
 }
 
-// @address 0x275190 object_list_get_count_not_dead
-extern "C" short object_list_get_count_not_dead(long object_list_index)
+// @address 0x275190 object_list_count_not_dead
+extern "C" short object_list_count_not_dead(long object_list_index)
 {
     short count = 0;
     if (object_list_index != -1)
     {
-        s_object_list_header *object_list = datum_get<s_object_list_header>(tls_object_list_header_data(), object_list_index);
-        long reference_index = object_list->first_list_reference;
+        object_list_header_datum *object_list = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index);
+        long reference_index = object_list->first_reference_index;
         long object_index = object_list_get_first(object_list_index, &reference_index);
         if (object_index != -1)
         {
@@ -204,37 +204,37 @@ extern "C" short object_list_get_count_not_dead(long object_list_index)
     return count;
 }
 
-// @address 0x275288 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?object_lists_set_header_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x275288 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_header_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &object_lists_set_header_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_object_list_header_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_member<s_object_list_header_data_publisher>(3, name, "", size, 0,
-        object_lists_set_header_data_allocator);
+        __tls_set_g_object_list_header_data_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
-// @address 0x275328 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?object_lists_set_header_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x275328 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_header_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &object_lists_set_header_data_allocator>::deallocate(void *address)
+    &__tls_set_g_object_list_header_data_allocator>::deallocate(void *address)
 {
     tls_object_list_header_data() = 0;
     restricted_region_free_member(3, m_member_index);
 }
 
-// @address 0x275348 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?object_lists_set_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x275348 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &object_lists_set_data_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_object_list_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_member<s_list_object_reference_data_publisher>(3, name, "", size, 0,
-        object_lists_set_data_allocator);
+        __tls_set_g_object_list_data_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
-// @address 0x2753e8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?object_lists_set_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x2753e8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_list_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &object_lists_set_data_allocator>::deallocate(void *address)
+    &__tls_set_g_object_list_data_allocator>::deallocate(void *address)
 {
     tls_list_object_reference_data() = 0;
     restricted_region_free_member(3, m_member_index);
@@ -257,16 +257,16 @@ static __inline long object_lists_cluster_reference_next(long *iterator)
     return value;
 }
 
-// @address 0x523350 ?object_list_set_ignored@@YAXJE@Z
-void object_list_set_ignored(long cluster_index, unsigned char set)
+// @address 0x523350 ?ai_scripting_ignore@@YAXJE@Z
+void ai_scripting_ignore(long object_list_index, unsigned char ignore)
 {
     long iterator;
     long object_index = -1;
     long reference;
     long current;
-    if (cluster_index != -1) {
-        iterator = datum_get<s_object_list_header>(tls_object_list_header_data(), cluster_index)->first_list_reference;
-        object_index = object_list_get_first(cluster_index, &iterator);
+    if (object_list_index != -1) {
+        iterator = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index)->first_reference_index;
+        object_index = object_list_get_first(object_list_index, &iterator);
     }
     current = object_index;
     if (current != -1) {
@@ -286,7 +286,7 @@ void object_list_set_ignored(long cluster_index, unsigned char set)
             if (header && ((1U << header->object_type) & 0x1003) != 0) {
                 unit_datum *object = (unit_datum *)header->datum;
                 if (object) {
-                    if (set)
+                    if (ignore)
                         object->unit.unit_flags |= 128;
                     else
                         object->unit.unit_flags &= ~128;

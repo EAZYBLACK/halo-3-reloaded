@@ -5,68 +5,62 @@
 #include <string.h>
 
 // Shared runtime request state, preserved from main.obj.
-struct s_main_flag_state
+struct _main_globals
 {
-    s_main_flag_state()
+    _main_globals()
     {
-        startup_masking_pending = 0;
-        memset(&startup_masking_done, 0,
-            offsetof(s_main_flag_state, core_name) - offsetof(s_main_flag_state, startup_masking_done));
-        request7 = 0;
-        memset(&save_requested, 0, sizeof(*this) - offsetof(s_main_flag_state, save_requested));
+        startup_sequence = 0;
+        memset(&startup_sequence_performed, 0,
+            offsetof(_main_globals, core_file_name) - offsetof(_main_globals, startup_sequence_performed));
+        core_file_name[0] = 0;
+        memset(&reset_map, 0, sizeof(*this) - offsetof(_main_globals, reset_map));
     }
-    unsigned char startup_masking_pending;
-    unsigned char startup_masking_done;
-    signed char main_menu_disabled;
-    unsigned char request3;
-    unsigned char loop_exit_requested;
-    union { unsigned char request5; bool save_core_requested; };
-    union { unsigned char request6; bool load_core_requested; };
-    union {
-        unsigned char request7;
-        char core_name[64];
-    };
-    union { unsigned char save_requested; bool reset_map; };
-    bool reset_map_parameter;
-    union { unsigned char revert_requested; bool revert_map; };
-    unsigned char reset_requested;
-    unsigned char shutdown_requested;
-    unsigned char map_change_requested;
-    unsigned char active_flag;
-    unsigned char secondary_flag;
-    unsigned char game_change_requested;
-    unsigned char zone_change_requested;
-    bool campaign_progress_saved;
-    union { unsigned char dirty; bool zone_activation_pending; };
-    unsigned char pending_action;
-    union { unsigned char play_requested; bool gamestate_ready; };
-    unsigned char stop_requested;
-    unsigned char sync_requested;
-    unsigned char flush_requested;
-    unsigned char request58;
-    int active_index;
-    int secondary_index;
-    union { unsigned int deactivate_bits; unsigned long designer_zones_to_deactivate; };
-    union { unsigned int activate_bits; unsigned long designer_zones_to_activate; };
-    union { unsigned int enable_bits; unsigned long cinematic_zones_to_deactivate; };
-    union { unsigned int disable_bits; unsigned long cinematic_zones_to_activate; };
-    unsigned int reserved_74;
-    unsigned int recursion_count;
-    unsigned int last_idle_tick;
+    unsigned char startup_sequence;
+    unsigned char startup_sequence_performed;
+    signed char halted_with_errors;
+    unsigned char run_xdemos;
+    unsigned char exit_game;
+    unsigned char save_core;
+    unsigned char load_core;
+    char core_file_name[64];
+    unsigned char reset_map;
+    bool reset_map_random_seed;
+    unsigned char revert_map;
+    unsigned char save_map;
+    unsigned char save_map_and_exit;
+    unsigned char skip_cinematic;
+    unsigned char prepare_to_switch_zone_set;
+    unsigned char switch_zone_set;
+    unsigned char reverted_by_scripting;
+    unsigned char keep_playing_cinematic_outros_on_revert;
+    bool ui_saving_files;
+    unsigned char modify_zone_activation;
+    unsigned char drop_cheat_tag;
+    unsigned char gamestate_decompression_pending;
+    unsigned char reset_zone_resources;
+    unsigned char reload_active_zone_set;
+    unsigned char activating_cinematic_tag;
+    unsigned char modify_active_cinematic_tag;
+    int prepare_to_switch_to_zone_set_index;
+    int switch_to_zone_set_index;
+    unsigned int deactivating_designer_zone_mask;
+    unsigned int activating_designer_zone_mask;
+    unsigned int deactivating_cinematic_zone_mask;
+    unsigned int activating_cinematic_zone_mask;
+    int cheat_tag_index;
+    unsigned int main_loop_pregame_entered;
+    unsigned int main_loop_pregame_last_time;
 };
 
-typedef char main_flag_menu_offset[(offsetof(s_main_flag_state, main_menu_disabled) == 2) ? 1 : -1];
-typedef char main_flag_campaign_progress_offset[(offsetof(s_main_flag_state, campaign_progress_saved) == 0x51) ? 1 : -1];
-typedef char main_flag_size[(sizeof(s_main_flag_state) == 0x80) ? 1 : -1];
+typedef char main_globals_halted_offset[(offsetof(_main_globals, halted_with_errors) == 2) ? 1 : -1];
+typedef char main_globals_core_file_name_offset[(offsetof(_main_globals, core_file_name) == 7) ? 1 : -1];
+typedef char main_globals_reset_map_random_seed_offset[(offsetof(_main_globals, reset_map_random_seed) == 0x48) ? 1 : -1];
+typedef char main_globals_save_map_offset[(offsetof(_main_globals, save_map) == 0x4a) ? 1 : -1];
+typedef char main_globals_ui_saving_files_offset[(offsetof(_main_globals, ui_saving_files) == 0x51) ? 1 : -1];
+typedef char main_globals_zone_set_index_offset[(offsetof(_main_globals, prepare_to_switch_to_zone_set_index) == 0x5c) ? 1 : -1];
+typedef char main_globals_zone_mask_offset[(offsetof(_main_globals, deactivating_designer_zone_mask) == 0x64) ? 1 : -1];
+typedef char main_globals_size[(sizeof(_main_globals) == 0x80) ? 1 : -1];
 
-typedef char main_flag_reset_offset[(offsetof(s_main_flag_state, reset_requested) == 0x4a) ? 1 : -1];
-
-typedef char main_flag_core_name_offset[(offsetof(s_main_flag_state, core_name) == 7) ? 1 : -1];
-typedef char main_flag_core_request_offset[(offsetof(s_main_flag_state, request7) == 7) ? 1 : -1];
-typedef char main_flag_reset_parameter_offset[(offsetof(s_main_flag_state, reset_map_parameter) == 0x48) ? 1 : -1];
-typedef char main_flag_active_index_offset[(offsetof(s_main_flag_state, active_index) == 0x5c) ? 1 : -1];
-typedef char main_flag_designer_zones_offset[(offsetof(s_main_flag_state, designer_zones_to_deactivate) == 0x64) ? 1 : -1];
-
-extern s_main_flag_state main_globals;
+extern _main_globals main_globals;
 
 #endif

@@ -11,9 +11,9 @@
 void c_life_cycle_state_handler_none::enter(c_life_cycle_state_handler *from_handler, long entry_data_size, void *entry_data)
 {
     c_life_cycle_state_handler::enter(from_handler, 0, 0);
-    c_network_session *target_session = m_manager->m_target_squad_session;
+    c_network_session *target_session = m_manager->m_target_session;
     if (!target_session->disconnected()) {
-        target_session->m_disconnect_reestablish_state = 1;
+        target_session->m_disconnection_policy = 1;
         target_session->disconnect();
     }
     network_group_session_set_disable_host_election(0);

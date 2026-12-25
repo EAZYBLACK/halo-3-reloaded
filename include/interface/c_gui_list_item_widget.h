@@ -11,8 +11,8 @@
 // (0x4bd5f8 loads +0x100), followed by initialize at slot 33.
 struct s_runtime_list_item_widget_definition : s_runtime_core_widget_definition
 {
-    long item_label; // Label identifier copied from the widget definition during initialize.
-    __forceinline s_runtime_list_item_widget_definition() : item_label(0) {}
+    long item_text_identifier; // Label identifier copied from the widget definition during initialize.
+    __forceinline s_runtime_list_item_widget_definition() : item_text_identifier(0) {}
 };
 
 class c_gui_list_item_widget : public c_gui_widget
@@ -22,7 +22,7 @@ public:
     virtual ~c_gui_list_item_widget() {}
     virtual long get_element_handle(); // slot 5
     virtual s_runtime_core_widget_definition *get_core_definition() { return &m_definition; } // slot 9
-    virtual bool should_render(bool *render_with_bounds); // slot 12
+    virtual bool should_render(bool *add_to_render_list); // slot 12
     virtual bool can_receive_focus(); // slot 14
     virtual c_gui_text_widget *create_text_widget(const s_runtime_text_widget_definition *definition);
     virtual c_gui_bitmap_widget *create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition);
@@ -37,9 +37,9 @@ public:
     virtual void initialize(const s_list_item_widget_block *definition); // slot 33
 
     __forceinline bool valid() { return get_element_handle() != -1; }
-    __forceinline long get_animation_collection_reference_index() { return m_definition.animation_definition_index; }
-    __forceinline long get_item_label() { return m_definition.item_label; }
-    __forceinline void set_list_item_index(long index) { m_list_item_index = index; }
+    __forceinline long get_animation_collection_reference_index() { return m_definition.animation_collection_reference_index; }
+    __forceinline long get_item_label() { return m_definition.item_text_identifier; }
+    __forceinline void set_list_item_index(long list_item_index) { m_list_item_index = list_item_index; }
     bool invokes_submenu(long *submenu_name);
     c_gui_list_item_widget *get_sibling_list_item_widget(bool wrap, int offset);
 

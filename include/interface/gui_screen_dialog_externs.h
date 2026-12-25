@@ -13,7 +13,7 @@ struct s_game_engine_globals;
 extern "C" {
 int GetProcessHeap();
 void RtlFreeHeap(int heap, unsigned int flags, void *memory);
-void gui_screen_widget_set_display_group(c_gui_screen_widget *screen, long type, long name);
+void gui_screen_widget_load_display_group_by_name(c_gui_screen_widget *screen, long type, long name);
 }
 
 #endif // INTERFACE_GUI_SCREEN_DIALOG_EXTERNS_H

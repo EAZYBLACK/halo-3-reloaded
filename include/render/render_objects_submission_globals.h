@@ -10,15 +10,15 @@
 #include "objects/light_cinematic_types.h"
 #include "rasterizer/rasterizer_implicit_geometry.h"
 struct s_game_engine_globals;
-struct s_controllers;
-struct s_user_globals;
+struct s_director_globals;
+struct s_player_mapping_globals;
 #include "game/game_globals_storage.h"
 
 struct blend_state_value { int value; };
 void rasterizer_set_packed_blend_state(struct D3DDevice *device, unsigned long index, blend_state_value state);
 
 extern "C" {
-extern __declspec(thread) s_controllers *g_director_globals;
+extern __declspec(thread) s_director_globals *g_director_globals;
 }
 
 #endif

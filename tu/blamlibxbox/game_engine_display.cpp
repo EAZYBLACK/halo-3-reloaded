@@ -67,19 +67,19 @@ static __forceinline c_game_variant *game_engine_display_current_variant()
     game_options *options = &tls_game_globals()->options;
     c_game_variant *result = 0;
     if (options->game_mode == 2)
-        result = &options->game_variant;
+        result = &options->multiplayer_variant;
     return result;
 }
 // match: 0x2abba8: /Ot keeps and+cmpwi-cr6 split plus the wider frame; /O1 fuses and. and shrinks pdata 4f04->4d04 (also covers 0x29a880 mulhw divide).
 #pragma optimize("t", on)
-// @address 0x2abba8 ?game_engine_render_ui@@YAXJ@Z
-void game_engine_render_ui(long user_index)
+// @address 0x2abba8 ?game_engine_render_fade_to_black@@YAXJ@Z
+void game_engine_render_fade_to_black(long user_index)
 {
     if ((unsigned long)user_index <= 3) {
-        if (tls_game_engine_globals()->pending_flags & (1 << user_index)) {
+        if (tls_game_engine_globals()->fade_to_black_cache_latch & (1 << user_index)) {
             ((void (*)(e_game_engine_globals_message_type,
                 signed char,
-                short))post_game_engine_globals_message)(_game_engine_globals_message_set_pending_flag,
+                short))post_game_engine_globals_message)(k_fade_to_black_cache_latch,
                 (signed char)user_index,
                 0);
         } else {
@@ -87,7 +87,7 @@ void game_engine_render_ui(long user_index)
         }
         float fade = 1.0f;
         if (user_index != -1 && ::simulation_in_progress()) {
-            fade = tls_game_engine_globals()->user_fade[user_index];
+            fade = tls_game_engine_globals()->fade_to_black_amount[user_index];
             if (fade <= 0.0f)
                 return;
         }
@@ -97,9 +97,9 @@ void game_engine_render_ui(long user_index)
             real_argb_color color;
         } locals;
         short width, height;
-        if (rasterizer_main_get_video_mode()->fIsWideScreen) {
-            width = (short)c_rasterizer::render_globals.width;
-            height = (short)c_rasterizer::render_globals.height;
+        if (rasterizer_get_is_widescreen()->fIsWideScreen) {
+            width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         } else {
             width = 640;
             height = 480;
@@ -115,15 +115,15 @@ void game_engine_render_ui(long user_index)
     }
 }
 
-// @address 0x2abce8 game_engine_get_time_string
-extern "C" void game_engine_get_time_string(wchar_t *buffer)
+// @address 0x2abce8 game_engine_parse_utf_character
+extern "C" void game_engine_parse_utf_character(wchar_t *buffer)
 {
     int seconds;
     int minutes;
     int remainder;
 
     c_static_wchar_string<256> time_text;
-    seconds = tls_game_engine_globals()->timer_seconds;
+    seconds = tls_game_engine_globals()->round_timer_in_seconds;
     if (seconds <= 0)
         seconds = 0;
     c_static_wchar_string<256> minutes_text;
@@ -202,7 +202,7 @@ template const wchar_t *c_static_wchar_string<256>::print(const wchar_t *format,
 // match: 0x1445a8: /Ot keeps r30 color, split clrlwi/cmplwi-cr6+lhzx/extsh and duplicated epilogues; /O1 recolors r28, fuses, tail-merges.
 #pragma optimize("t", on)
 // @address 0x1445a8 ?game_engine_hud_get_state_message@@YA_NJPA_WJ_N@Z
-bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long buffer_size, bool flag)
+bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long buffer_length, bool for_hud_rendering)
 {
     bool result = false;
     long engine_index = tls_game_engine_globals()->game_engine_index;
@@ -211,7 +211,7 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
             result = true;
             buffer[0] = 0;
         } else {
-            short state = tls_game_engine_globals()->game_engine_state;
+            short state = tls_game_engine_globals()->current_state;
             if (state == 2 && tls_game_globals()->game_finished == 0) {
                 c_static_wchar_string<256> state_message;
                 game_engine_get_universal_string(230, &state_message);
@@ -222,11 +222,11 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                 game_engine_get_universal_string(231, &state_message);
                 usnzprintf(buffer, 256, state_message.m_string);
                 result = true;
-            } else if (state == 1 && (unsigned char)flag == 0) {
+            } else if (state == 1 && (unsigned char)for_hud_rendering == 0) {
                 if (game_engine_display_current_variant() != 0) {
                     {
                         game_options *options = &tls_game_globals()->options;
-                        c_game_variant *variant = &options->game_variant;
+                        c_game_variant *variant = &options->multiplayer_variant;
                         if (options->game_mode != 2)
                             variant = 0;
                         if (variant->round_limit <= 1) {
@@ -240,10 +240,10 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                                 0,
                                 sizeof(s_multiplayer_runtime_globals_definition));
                             c_static_wchar_string<256> round_count_format;
-                            string_list_get_normal_string(runtime->in_game_strings.index, 232, &round_count_format);
+                            string_list_get_normal_string(runtime->multiplayer_text.index, 232, &round_count_format);
                             long player_index = -1;
                             if (user_index != -1)
-                                player_index = tls_player_mapping_globals()->player_indices[user_index];
+                                player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
                             ::build_multiplayer_string(player_index, (wchar_t const *)(round_count_format.m_string),
                                 0, 256, (wchar_t *)(buffer));
                             result = true;
@@ -251,8 +251,8 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                     }
                 }
             } else {
-                if (g_local_game_engine_globals->player_states[user_index].index == -1 ||
-                    g_local_game_engine_globals->player_states[user_index].state_response_index == -1) {
+                if (g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == -1 ||
+                    g_local_game_engine_globals->user_player_state_data[user_index].current_state_response_index == -1) {
                     buffer[0] = 0;
                 } else {
                     bool show_message = true;
@@ -264,24 +264,24 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                         0,
                         sizeof(s_multiplayer_runtime_globals_definition));
                     s_hud_state_entry *entry = (s_hud_state_entry *)tag_block_get_element_with_size(
-                        &runtime->state_responses, g_local_game_engine_globals->player_states[user_index].state_response_index, sizeof(s_hud_state_entry));
+                        &runtime->status_responses, g_local_game_engine_globals->user_player_state_data[user_index].current_state_response_index, sizeof(s_hud_state_entry));
                     if (user_index != -1) {
-                        long player_index = tls_player_mapping_globals()->player_indices[user_index];
+                        long player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
                         long state_index = -1;
                         if (player_index != -1)
                             state_index = game_engine_get_player_state_index(player_index);
-                        if (player_index != -1 && state_index == g_local_game_engine_globals->player_states[user_index].index) {
+                        if (player_index != -1 && state_index == g_local_game_engine_globals->user_player_state_data[user_index].current_state_index) {
                             if (game_engine_has_teams() != 0)
                                 message_string_id = entry->with_teams_value;
                             else
                                 message_string_id = entry->without_teams_value;
-                            if ((unsigned char)flag != 0 &&
-                                (g_local_game_engine_globals->player_states[user_index].index == 26 ||
-                                    g_local_game_engine_globals->player_states[user_index].index == 5 ||
-                                    g_local_game_engine_globals->player_states[user_index].index == 27 ||
-                                        g_local_game_engine_globals->player_states[user_index].index == 6 ||
-                                    g_local_game_engine_globals->player_states[user_index].index == 28 ||
-                                        g_local_game_engine_globals->player_states[user_index].index == 7))
+                            if ((unsigned char)for_hud_rendering != 0 &&
+                                (g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 26 ||
+                                    g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 5 ||
+                                    g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 27 ||
+                                        g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 6 ||
+                                    g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 28 ||
+                                        g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 7))
                                 show_message = false;
                         } else {
                             show_message = false;
@@ -293,11 +293,11 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                         buffer[0] = 0;
                     } else {
                         c_static_wchar_string<256> state_entry_format;
-                        string_list_get_normal_string(runtime->in_game_strings.index, message_string_id,
+                        string_list_get_normal_string(runtime->multiplayer_text.index, message_string_id,
                             &state_entry_format);
                         long player_index = -1;
                         if (user_index != -1)
-                            player_index = tls_player_mapping_globals()->player_indices[user_index];
+                            player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
                         ::build_multiplayer_string(player_index, (wchar_t const *)(state_entry_format.m_string),
                             0, 256, (wchar_t *)(buffer));
                         result = true;

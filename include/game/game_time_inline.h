@@ -12,7 +12,7 @@ static __forceinline bool game_time_initialized()
 
 static __forceinline long game_tick_rate()
 {
-    return game_time_globals->ticks_per_second;
+    return game_time_globals->tick_rate;
 }
 
 static __forceinline float game_tick_length()
@@ -22,17 +22,17 @@ static __forceinline float game_tick_length()
 
 static __forceinline long game_seconds_to_ticks_round(float seconds)
 {
-    return (long)(seconds * (float)game_time_globals->ticks_per_second + 0.5f);
+    return (long)(seconds * (float)game_time_globals->tick_rate + 0.5f);
 }
 
 static __forceinline long game_seconds_to_ticks_integer(long seconds)
 {
-    return seconds * game_time_globals->ticks_per_second;
+    return seconds * game_time_globals->tick_rate;
 }
 
 static __forceinline float game_seconds_to_ticks_real(float seconds)
 {
-    return seconds * (float)game_time_globals->ticks_per_second;
+    return seconds * (float)game_time_globals->tick_rate;
 }
 
 #endif // GAME_GAME_TIME_INLINE_H

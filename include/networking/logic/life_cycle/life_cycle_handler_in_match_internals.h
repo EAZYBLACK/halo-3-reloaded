@@ -34,10 +34,10 @@ public:
 private:
     __forceinline bool group_has_required_session_parameters() const;
     s_life_cycle_handler_in_match_flags m_flags;
-    unsigned long m_time;
-    __int64 m_match_start_time;
-    bool m_simulation_aborted;
-    unsigned long m_index;
+    unsigned long m_match_start_time;
+    __int64 m_match_game_instance;
+    bool m_handled_simulation_abort;
+    unsigned long m_simulation_aborted_timestamp;
 };
 
 struct s_life_cycle_handler_in_match_globals

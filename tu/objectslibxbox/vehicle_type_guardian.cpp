@@ -30,8 +30,8 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     const s_vehicle_guardian_definition *definition = get_type_definition(vehicle_index);
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
     const vehicle_definition *vehicle_def = TAG_GET('vehi', const vehicle_definition, vehicle->object.definition_index);
-    float throttle_scale = vehicle->unit.seat_acceleration_fractions[0];
-    float acceleration_fraction = vehicle->unit.seat_acceleration_fractions[0];
+    float throttle_scale = vehicle->unit.seat_power[0];
+    float acceleration_fraction = vehicle->unit.seat_power[0];
     float tick_length = tls_game_time_globals()->tick_length;
     real_vector3d linear_impulse = *global_zero_vector3d;
     real_vector3d angular_impulse = *global_zero_vector3d;
@@ -80,7 +80,7 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     real_vector3d relative_velocity;
     matrix4x3_inverse_transform_vector(&instance->world_matrix, &linear_velocity, &relative_velocity);
     float boost = 1.0f;
-    if (vehicle->vehicle.m_flags.test(_guardian_vehicle_boost))
+    if (vehicle->vehicle.m_flags.test(_vehicle_control_boost_bit))
         boost = unit_compute_boost_fraction(vehicle_index) * (vehicle_def->boost_peak_power - 1.0f) + 1.0f;
     float angle = (float)atan2(throttle.j, throttle.i);
     float forward_fraction = (1.5707964f - (float)fabs(angle)) / 1.5707964f;
@@ -95,8 +95,8 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
         left = true;
     else
         left = false;
-    float forward_speed = forward ? definition->maximum_forward_speed : definition->maximum_reverse_speed;
-    float lateral_speed = left ? definition->maximum_left_slide : definition->maximum_right_slide;
+    float forward_speed = forward ? definition->speed.maximum_forward_speed : definition->speed.maximum_reverse_speed;
+    float lateral_speed = left ? definition->slide.maximum_forward_speed : definition->slide.maximum_reverse_speed;
     float speed = (forward_speed * forward_weight + lateral_speed * lateral_weight) * boost;
     real_vector3d desired_velocity, acceleration;
     scale_vector3d(&throttle, speed, &desired_velocity);
@@ -109,8 +109,8 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     forward_weight = (float)fabs(forward_fraction);
     lateral_fraction = (1.0f - forward_weight) * (angle > 0.0f ? 1.0f : -1.0f);
     lateral_weight = (float)fabs(lateral_fraction);
-    float forward_acceleration = accelerating ? definition->speed_acceleration : definition->speed_deceleration;
-    float lateral_acceleration = accelerating ? definition->slide_acceleration : definition->slide_deceleration;
+    float forward_acceleration = accelerating ? definition->speed.acceleration : definition->speed.deceleration;
+    float lateral_acceleration = accelerating ? definition->slide.acceleration : definition->slide.deceleration;
     float maximum_acceleration = (forward_acceleration * forward_weight + lateral_acceleration * lateral_weight) * boost;
     float magnitude_squared = magnitude_squared3d(&acceleration);
     if (magnitude_squared > maximum_acceleration * maximum_acceleration)
@@ -121,20 +121,20 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     char *region_permutations;
     object_region_information *regions;
     object_get_region_information(vehicle_index, &region_count, &region_permutations, 0, &regions);
-    for (long index = 0; index < instance->definition->anti_gravity_points.count; ++index)
+    for (long index = 0; index < instance->physics->anti_gravity_points.count; ++index)
     {
-        s_havok_vehicle_anti_gravity_point *wheel = &instance->anti_gravity_points[index];
-        const s_havok_vehicle_anti_gravity_point_definition *wheel_definition =
-            &((const s_havok_vehicle_anti_gravity_point_definition *)instance->definition->anti_gravity_points.address)[index];
-        wheel->strength = throttle_scale;
-        if (TEST_BIT(wheel_definition->flags, 0) && VALID_INDEX(wheel_definition->damage_source_region_index, region_count))
-            wheel->oscillation = wheel_definition->runtime_damage_state_errors[regions[wheel_definition->damage_source_region_index].state];
+        s_anti_gravity_vehicle_physics_point_datum *wheel = &instance->anti_gravity_points[index];
+        const s_anti_gravity_point_definition *wheel_definition =
+            &((const s_anti_gravity_point_definition *)instance->physics->anti_gravity_points.address)[index];
+        wheel->antigrav_fraction = throttle_scale;
+        if (TEST_BIT(wheel_definition->flags, 0) && VALID_INDEX(wheel_definition->runtime_damage_source_region_index, region_count))
+            wheel->antigrav_error = wheel_definition->damage_error[regions[wheel_definition->runtime_damage_source_region_index].region_state];
         else
-            wheel->oscillation = wheel_definition->runtime_damage_state_errors[0];
+            wheel->antigrav_error = wheel_definition->damage_error[0];
     }
     instance->steering = m_steering;
     real_point3d hover_position;
-    point_from_line3d(&instance->center_of_mass, &instance->world_matrix.up, definition->anti_gravity_force_z_offset, &hover_position);
+    point_from_line3d(&instance->world_center_of_mass, &instance->world_matrix.up, definition->anti_gravity_force_center_of_mass_z_offset, &hover_position);
     havok_vehicle_physics_update(vehicle_index, instance, 0.0f, true, &linear_impulse, &angular_impulse, &hover_position);
     vehicle_update_antigravity_hover(instance, &m_hover);
 }

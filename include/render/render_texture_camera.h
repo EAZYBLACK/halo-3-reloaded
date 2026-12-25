@@ -3,7 +3,7 @@
 
 class c_texture_camera_view;
 
-extern "C" void texture_camera_view_render_texture_camera(c_texture_camera_view *view, long view_index);
+extern "C" void texture_camera_view_render_texture_camera(c_texture_camera_view *view, long player_window_index);
 
 void render_texture_camera_initialize(void);
 void render_texture_camera_dispose(void);

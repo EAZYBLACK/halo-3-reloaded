@@ -38,14 +38,14 @@ __forceinline void *c_replication_outgoing_event::operator new(size_t size)
     return network_shared_memory_globals.heap->allocate((long)size);
 }
 
-__forceinline bool c_replication_outgoing_event::set_payload(const void *payload, long payload_size)
+__forceinline bool c_replication_outgoing_event::set_payload(const void *payload, long payload_data_size)
 {
-    void *payload_data = network_shared_memory_globals.heap->allocate(payload_size);
+    void *payload_data = network_shared_memory_globals.heap->allocate(payload_data_size);
     bool result = false;
     if (payload_data) {
-        m_payload_size = payload_size;
+        m_payload_data_size = payload_data_size;
         m_payload_data = payload_data;
-        memcpy(payload_data, payload, payload_size);
+        memcpy(payload_data, payload, payload_data_size);
         result = true;
     }
     return result;
@@ -104,14 +104,14 @@ e_network_read_result c_simulation_event_handler::read_incoming_event(
 }
 
 // @address 0x432e08 ?calculate_requirements@c_simulation_event_handler@@QAAJPAVc_replication_outgoing_event@@PBXPAM@Z
-long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_event *event, const void *telemetry_data, float *priority_out)
+long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_event *event, const void *in_telemetry_data, float *priority_out)
 {
     int result;
     result = -1;
     c_simulation_event_definition *definition = m_type_collection->get_event_definition((e_simulation_event_type)event->m_type);
-    const s_simulation_view_telemetry_data *telemetry = (const s_simulation_view_telemetry_data *)telemetry_data;
+    const s_simulation_view_telemetry_data *telemetry = (const s_simulation_view_telemetry_data *)in_telemetry_data;
     s_simulation_event_requirements requirements;
-    requirements = definition->event_requirements(event, telemetry);
+    requirements = definition->gather_requirements_data(event, telemetry);
     bool has_requirements;
     has_requirements = requirements.can_be_transmitted;
     if (has_requirements != 0) {
@@ -131,9 +131,9 @@ long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_e
                     if (requirements.reference_delays_entity_deletion) {
                         index = entity_reference & 1023;
                         marked = false;
-                        table = &telemetry_provider->m_view->m_distributed_view->entities;
-                        if (index >= 0 && (unsigned int)index < 1024 && table->entries[index].id == entity_reference) {
-                            entry_flags = table->definitions->m_entity_data[index].flags;
+                        table = &telemetry_provider->m_view->m_distributed_view->m_entity_view;
+                        if (index >= 0 && (unsigned int)index < 1024 && table->m_entity_data[index].entity_index == entity_reference) {
+                            entry_flags = table->m_entity_manager->m_entity_data[index].flags;
                             if ((entry_flags & 4) != 0) {
                                 marked = _rotl(entry_flags, 31) & 1;
                             }
@@ -149,7 +149,7 @@ long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_e
     }
     if ((unsigned int)has_requirements != 0) {
         result = requirements.minimum_required_bits;
-        *priority_out = simulation_event_compute_relevance(definition, event, telemetry);
+        *priority_out = simulation_calculate_event_priority(definition, event, telemetry);
     } else {
         *priority_out = 0.0f;
     }
@@ -169,8 +169,8 @@ void c_simulation_event_handler::notify_outgoing_event_retired(const c_replicati
 }
 
 
-void c_simulation_event_handler::send_event(e_simulation_event_type event_type, long reference_count, long *references,
-    unsigned long machine_mask, long payload_size, const void *payload, long cancel_timer) const
+void c_simulation_event_handler::send_event(e_simulation_event_type event_type, long entity_reference_count, long *entity_reference_indices,
+    unsigned long send_machine_mask, long event_payload_size, const void *event_payload, long cancel_timer_milliseconds) const
 {
     s_simulation_world_view_iterator iterator;
     c_simulation_view *view;
@@ -181,7 +181,7 @@ void c_simulation_event_handler::send_event(e_simulation_event_type event_type, 
     while (world->iterator_next(&iterator, &view)) {
         if (view->established()) {
             unsigned long machine_index = view->get_machine_index();
-            if (machine_index <= 15 && ((1 << machine_index) & machine_mask))
+            if (machine_index <= 15 && ((1 << machine_index) & send_machine_mask))
                 view_mask |= 1 << view->get_world_view_index();
         }
     }
@@ -190,19 +190,19 @@ void c_simulation_event_handler::send_event(e_simulation_event_type event_type, 
         if (event) {
             c_simulation_event_definition *event_definition = m_type_collection->get_event_definition(event_type);
             event->set_type(event_type);
-            event->set_cancel_timer(cancel_timer);
-            if (reference_count > 0 && references[0] != -1)
-                event->set_entity_reference(0, references[0]);
-            for (long reference_index = 1; reference_index < reference_count; reference_index++) {
-                if (references[reference_index] != -1)
-                    event->set_entity_reference(reference_index, references[reference_index]);
+            event->set_cancel_timer(cancel_timer_milliseconds);
+            if (entity_reference_count > 0 && entity_reference_indices[0] != -1)
+                event->set_entity_reference(0, entity_reference_indices[0]);
+            for (long reference_index = 1; reference_index < entity_reference_count; reference_index++) {
+                if (entity_reference_indices[reference_index] != -1)
+                    event->set_entity_reference(reference_index, entity_reference_indices[reference_index]);
             }
-            if (payload_size > 0 && !event->set_payload(payload, payload_size))
+            if (event_payload_size > 0 && !event->set_payload(event_payload, event_payload_size))
                 success = false;
             if (success) {
                 if (event_definition->reference_delays_entity_deletion()) {
-                    for (long reference_index = 0; reference_index < reference_count; reference_index++) {
-                        long entity_index = references[reference_index];
+                    for (long reference_index = 0; reference_index < entity_reference_count; reference_index++) {
+                        long entity_index = entity_reference_indices[reference_index];
                         if (entity_index != -1)
                             m_entity_database->event_reference_add(entity_index, event);
                     }
@@ -217,21 +217,21 @@ void c_simulation_event_handler::send_event(e_simulation_event_type event_type, 
 
 static __forceinline const s_simulation_event_relevance_entry *simulation_event_relevance_entry(long type)
 {
-    return &g_network_configuration.event_relevance[type];
+    return &g_network_configuration.simulation_events[type];
 }
 
-// @address 0x45d120 ?simulation_event_compute_relevance@@YAMPAVc_simulation_event_definition@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
-float simulation_event_compute_relevance(c_simulation_event_definition *definition, const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+// @address 0x45d120 ?simulation_calculate_event_priority@@YAMPAVc_simulation_event_definition@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
+float simulation_calculate_event_priority(c_simulation_event_definition *event_definition, const c_replication_outgoing_event *event,
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     const s_simulation_event_relevance_entry *entry = simulation_event_relevance_entry(event->get_type());
-    float relevance = entry->relevance;
+    float relevance = entry->constant_priority;
     if (!(relevance > 0.0f)) {
-        float range = entry->maximum - entry->minimum;
+        float range = entry->maximum_priority - entry->minimum_priority;
         float fraction = 0.0f;
         if (!(range <= 0.0f))
-            fraction = definition->calculate_relevance(event, telemetry, entry->input);
-        relevance = fraction * range + entry->minimum;
+            fraction = event_definition->calculate_relevance(event, telemetry_data, entry->zero_relevance_distance);
+        relevance = fraction * range + entry->minimum_priority;
     }
     if (event->get_type() == 14 && (unsigned int)*(const signed char *)event->get_payload_data() != 0) {
         relevance = relevance - 0.02f;

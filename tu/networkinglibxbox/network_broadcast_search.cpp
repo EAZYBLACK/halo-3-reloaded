@@ -16,7 +16,7 @@
 #include "networking/network_configuration.h"
 #include "networking/network_configuration_types.h"
 #include "networking/network_time_types.h"
-// @address 0x8e64d8 g_network_time_globals
+// @address 0x8e64d8 network_time_globals
 #include "cseries/crt_xdk.h"
 #include "networking/messages/network_message_broadcast_reply.h"
 #include "networking/messages/network_messages_out_of_band.h"
@@ -33,34 +33,34 @@ void network_broadcast_search_dispose()
 
 void network_broadcast_search_end()
 {
-    if (g_broadcast_search_globals.searching)
+    if (g_broadcast_search_globals.search_active)
         // match: 0x419ad0: spelled `= false`, the zero is hoisted into nonvolatile r28 and the frame grows 112->128B
-        g_broadcast_search_globals.searching = (bool)(_rotl(g_broadcast_search_globals.searching & ~1u, 32) & 1);
+        g_broadcast_search_globals.search_active = (bool)(_rotl(g_broadcast_search_globals.search_active & ~1u, 32) & 1);
 }
 
 static __forceinline void network_broadcast_search_session_expire(s_network_broadcast_search_globals *globals, s_available_session *session)
 {
     memset(session, 0, sizeof(*session));
-    globals->changed = true;
+    globals->sessions_updated = true;
 }
 void network_broadcast_search_update()
 {
-    if (g_broadcast_search_globals.searching) {
-        if (network_time_since(g_broadcast_search_globals.last_search_time) > 2000) {
+    if (g_broadcast_search_globals.search_active) {
+        if (network_time_since(g_broadcast_search_globals.last_broadcast_message_sent) > 2000) {
             transport_address address;
             s_network_message_broadcast_search message;
             memset(&message, 0, sizeof(message));
             address.address_length = 4;
-            message.protocol = 7;
+            message.protocol_version = 7;
             address.address.ipv4_address = 0xffffffff;
             message.search_nonce = g_broadcast_search_globals.search_nonce;
             address.port = 1001;
             g_broadcast_search_globals.message_gateway->send_message_directed(&address, _network_message_type_broadcast_search, sizeof(message), &message);
-            g_broadcast_search_globals.last_search_time = network_time_get();
+            g_broadcast_search_globals.last_broadcast_message_sent = network_time_get();
         }
-        for (long session_index = 0; session_index < g_broadcast_search_globals.session_count; ++session_index) {
-            s_available_session *session = &g_broadcast_search_globals.sessions[session_index];
-            if (session->valid && network_time_since(session->last_reply_time) > 4000) {
+        for (long session_index = 0; session_index < g_broadcast_search_globals.maximum_session_count; ++session_index) {
+            s_available_session *session = &g_broadcast_search_globals.session_storage[session_index];
+            if (session->session_valid && network_time_since(session->last_update_timestamp) > 4000) {
                 network_broadcast_search_session_expire(&g_broadcast_search_globals, session);
             }
         }
@@ -68,38 +68,38 @@ void network_broadcast_search_update()
 }
 bool network_banhammer_controller_idle_for_too_long(e_controller_index controller_index)
 {
-    s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controllers[controller_index];
+    s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
     bool idle_for_too_long = false;
     if ((controller->flags & 1) != 0 &&
-        (network_time_since(controller->session_start_time) >= g_network_configuration.controller_idle_timeout_seconds * 1000 ||
-         network_time_since(controller->last_activity_time) >= g_network_configuration.controller_idle_timeout_seconds * 1000))
+        (network_time_since(controller->stick_input_changed_time) >= g_network_configuration.idle_controller_timeout_seconds * 1000 ||
+         network_time_since(controller->button_input_changed_time) >= g_network_configuration.idle_controller_timeout_seconds * 1000))
     {
         idle_for_too_long = true;
     }
     return idle_for_too_long;
 }
 
-void network_broadcast_search_handle_reply(const transport_address *from, const s_network_message_broadcast_reply *message)
+void network_broadcast_search_handle_reply(const transport_address *incoming_address, const s_network_message_broadcast_reply *message)
 {
-    if (g_broadcast_search_globals.searching) {
+    if (g_broadcast_search_globals.search_active) {
         long existing_session_index = -1;
         long unused_session_index = -1;
         long replacement_session_index = -1;
         long session_index;
-        for (session_index = 0; session_index < g_broadcast_search_globals.session_count; ++session_index) {
-            s_available_session *session = &g_broadcast_search_globals.sessions[session_index];
-            if (!session->valid) {
+        for (session_index = 0; session_index < g_broadcast_search_globals.maximum_session_count; ++session_index) {
+            s_available_session *session = &g_broadcast_search_globals.session_storage[session_index];
+            if (!session->session_valid) {
                 if (unused_session_index == -1)
                     unused_session_index = session_index;
             }
             else if (transport_secure_address_compare(
-                         &session->status.details.secure_address, &((const s_network_squad_status_data *)&message->status)->details.secure_address))
+                         &session->status_data.game_details.secure_address, &((const s_network_squad_status_data *)&message->status)->game_details.secure_address))
             {
                 existing_session_index = session_index;
                 break;
-            } else if (((const s_network_squad_status_data *)&message->status)->details.sort_priority != 0 &&
-                       ((const s_network_squad_status_data *)&message->status)->details.join_mode == 0 &&
-                       ((const s_network_squad_status_data *)&message->status)->details.sort_priority < session->status.details.sort_priority) {
+            } else if (((const s_network_squad_status_data *)&message->status)->game_details.life_cycle_state != 0 &&
+                       ((const s_network_squad_status_data *)&message->status)->game_details.session_privacy_mode == 0 &&
+                       ((const s_network_squad_status_data *)&message->status)->game_details.life_cycle_state < session->status_data.game_details.life_cycle_state) {
                 replacement_session_index = session_index;
             }
         }
@@ -112,17 +112,17 @@ void network_broadcast_search_handle_reply(const transport_address *from, const 
         else
             session_index = -1;
         if (session_index != -1) {
-            s_available_session *session = &g_broadcast_search_globals.sessions[session_index];
+            s_available_session *session = &g_broadcast_search_globals.session_storage[session_index];
             if (session_index != existing_session_index)
                 memset(session, 0, sizeof(*session));
-            if (memcmp(&session->status, &message->status, sizeof(session->status)) != 0) {
-                memcpy(&session->status, &message->status, sizeof(session->status));
-                session->changed = true;
-                g_broadcast_search_globals.changed = true;
+            if (memcmp(&session->status_data, &message->status, sizeof(session->status_data)) != 0) {
+                memcpy(&session->status_data, &message->status, sizeof(session->status_data));
+                session->status_data_valid = true;
+                g_broadcast_search_globals.sessions_updated = true;
             }
-            session->valid = true;
-            session->last_reply_time = network_time_get();
-            session->replied = true;
+            session->session_valid = true;
+            session->last_update_timestamp = network_time_get();
+            session->connect_established = true;
         }
     }
 }

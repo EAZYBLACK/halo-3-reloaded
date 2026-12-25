@@ -8,12 +8,12 @@
 // the eight-byte resource reference make up the serialized geometry.
 struct s_render_geometry
 {
-    unsigned long runtime_flags;
+    unsigned long flags;
     s_tag_block meshes;
-    s_tag_block compression_info;
-    s_tag_block part_sorting_position;
+    s_tag_block compression_infos;
+    s_tag_block positioning;
     s_tag_block user_data;
-    s_tag_block per_mesh_temporary;
+    s_tag_block per_mesh_raw_data;
     s_tag_block per_mesh_mopp;
     s_tag_block per_mesh_node_map;
     s_tag_block per_mesh_subpart_visibility;

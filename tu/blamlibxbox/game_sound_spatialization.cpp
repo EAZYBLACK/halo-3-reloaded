@@ -15,9 +15,9 @@
 #include "scenario/scenario_tag.h"
 #include "structures/structure_cluster_portal.h"
 
-bool game_sound_distance_compare(long index_a, long index_b, const void *distances)
+bool game_sound_distance_compare(long inA, long inB, const void *distance_array)
 {
-    return static_cast<const float *>(distances)[index_a] > static_cast<const float *>(distances)[index_b];
+    return static_cast<const float *>(distance_array)[inA] > static_cast<const float *>(distance_array)[inB];
 }
 
 // @rdata 0x8202496c k_game_sound_normalize_epsilon
@@ -65,7 +65,7 @@ void game_sound_find_cluster_attributes(long scenario_index, const s_cluster_ref
     const scenario *game_scenario = static_cast<const scenario *>(tag_get('scnr', scenario_index));
     const scenario_structure_bsp_reference *bsp_reference = static_cast<const scenario_structure_bsp_reference *>(
         tag_block_get_element_with_size(
-            &game_scenario->structure_bsps, cluster_reference.bsp_index, sizeof(scenario_structure_bsp_reference)));
+            &game_scenario->structure_bsp_references, cluster_reference.bsp_index, sizeof(scenario_structure_bsp_reference)));
     const structure_bsp *bsp = static_cast<const structure_bsp *>(
         tag_get('sbsp', bsp_reference->structure_bsp.index));
     long cluster_index = cluster_reference.cluster_index;
@@ -99,7 +99,7 @@ void game_sound_find_cluster_attributes(long scenario_index, const s_cluster_ref
         short other_palette = c_ambience_background_helper::get_palette_index(other);
         if ((portal->flags & (1 << 5)) == 0 && (portal->flags & (1 << 3)) == 0 && other_palette != palette_index)
         {
-            float audibility = structure_audibility_get_cluster_distance(
+            float audibility = structure_get_cluster_distance(
                 bsp,
                 cluster_index, other_cluster);
             float portal_distance = structure_distance_to_portal(bsp, portal, listener);
@@ -226,7 +226,7 @@ void game_sound_find_cluster_attributes<c_reverb_helper, 2>(long scenario_index,
     const scenario *game_scenario = static_cast<const scenario *>(tag_get('scnr', scenario_index));
     const scenario_structure_bsp_reference *bsp_reference = static_cast<const scenario_structure_bsp_reference *>(
         tag_block_get_element_with_size(
-            &game_scenario->structure_bsps, cluster_reference.bsp_index, sizeof(scenario_structure_bsp_reference)));
+            &game_scenario->structure_bsp_references, cluster_reference.bsp_index, sizeof(scenario_structure_bsp_reference)));
     const structure_bsp *bsp = static_cast<const structure_bsp *>(
         tag_get('sbsp', bsp_reference->structure_bsp.index));
     long cluster_index = cluster_reference.cluster_index;
@@ -260,7 +260,7 @@ void game_sound_find_cluster_attributes<c_reverb_helper, 2>(long scenario_index,
         short other_palette = c_reverb_helper::get_palette_index(other);
         if ((portal->flags & (1 << 5)) == 0 && (portal->flags & (1 << 3)) == 0 && other_palette != palette_index)
         {
-            float audibility = structure_audibility_get_cluster_distance(
+            float audibility = structure_get_cluster_distance(
                 bsp,
                 cluster_index, other_cluster);
             float portal_distance = structure_distance_to_portal(bsp, portal, listener);

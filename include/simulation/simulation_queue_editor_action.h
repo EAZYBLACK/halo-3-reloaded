@@ -3,6 +3,6 @@
 
 struct s_simulation_editor_action;
 
-extern "C" void simulation_queue_editor_action_insert(s_simulation_editor_action *action);
+extern "C" void simulation_queue_sandbox_event_insert(s_simulation_editor_action *action);
 
 #endif // SIMULATION_SIMULATION_QUEUE_EDITOR_ACTION_H

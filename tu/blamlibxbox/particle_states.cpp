@@ -13,8 +13,8 @@
 // @address 0x152d48 ?update_states_internal@c_particle_state_list@@AAAXK@Z
 // @address 0x1534a8 ?set_particle_location@c_particle_state_list@@QAAXPBVc_particle_location@@@Z
 // @address 0x2c9078 particle_state_list_set_particle
-// @address 0x8e6408 g_particle_default_used_states
-// @address 0x2c9340 particle_state_list_get_state_values
+// @address 0x8e6408 c_particle_state_list::x_force_used_states
+// @address 0x2c9340 particle_set_scales
 // @address 0x1201f8c g_particle_location_data_array
 
 #include "effects/particle_location_runtime_api.h"
@@ -37,7 +37,7 @@ unsigned long c_particle_state_list::get_particle_system_used_states() const
     const c_particle_definition *definition = definition_index != NONE
       ? (const c_particle_definition *)global_tag_instances[datum_index_to_absolute_index(definition_index)].definition
       : NULL;
-    unsigned long system_used_states = definition->used_states;
+    unsigned long system_used_states = definition->m_used_particle_states;
     for (long entry_index = 0; entry_index < particle_system->get_emitter_count(); entry_index++)
       system_used_states = system_used_states | particle_system->get_emitter(entry_index)->get_used_particle_states();
     used_states = system_used_states;
@@ -51,7 +51,7 @@ void c_particle_state_list::update_states_internal(unsigned long states)
   {
     real scale = 1.0f / 65535.0f;
     m_state_values[_particle_age] = m_particle->m_age;
-    m_state_values[_particle_correlation_1] = m_particle->m_correlation_1;
+    m_state_values[_particle_correlation_1] = m_particle->m_emission_time;
     m_state_values[_particle_random_1] = m_particle->m_random_seed[0] * scale;
     m_state_values[_particle_random_2] = m_particle->m_random_seed[1] * scale;
     m_state_values[_particle_random_3] = m_particle->m_random_seed[2] * scale;
@@ -94,25 +94,25 @@ void c_particle_state_list::set_particle_location(class c_particle_location cons
 {
   if (location != this->m_particle_location)
   {
-    unsigned long flags = this->m_flags & 0xfffef7ff;
+    unsigned long flags = this->m_updated_states & 0xfffef7ff;
     unsigned long states = this->m_used_states;
     this->m_particle_location = location;
     states &= ~flags;
     states &= 0x10800;
-    this->m_flags = flags;
+    this->m_updated_states = flags;
     if (states)
     {
       this->update_states_internal(states);
-      this->m_flags |= states;
+      this->m_updated_states |= states;
     }
   }
 }
 
 static __forceinline const c_particle_system_definition *particle_states_system_definition_get(const c_particle_system *system)
 {
-  const s_effect_definition *effect = TAG_GET('effe', const s_effect_definition, system->m_tag_index);
+  const effect_definition *effect = TAG_GET('effe', const effect_definition, system->m_definition_index);
   const s_particle_location_effect_event *events = (const s_particle_location_effect_event *)effect->events.address;
-  return &events[system->m_def_index].particle_systems[system->m_sub_index];
+  return &events[system->m_event_block_index].particle_systems[system->m_particle_system_definition_index];
 }
 // @address 0x152c08 ?set_particle_system@c_particle_state_list@@QAAXPBVc_particle_system@@@Z
 void c_particle_state_list::set_particle_system(const c_particle_system *particle_system) {
@@ -120,7 +120,7 @@ void c_particle_state_list::set_particle_system(const c_particle_system *particl
       m_used_states &= ~get_particle_system_used_states();
       m_particle_system=particle_system;
       m_particle_system_definition=particle_states_system_definition_get(particle_system);
-      m_flags &= 0xF9FF9CFD;
+      m_updated_states &= 0xF9FF9CFD;
       m_used_states |= get_particle_system_used_states();
       update_states(0x06107302);
     }
@@ -136,23 +136,23 @@ extern "C" void particle_state_list_set_particle(c_particle_state_list *list, co
 
 const unsigned long k_particle_states_available_mask = 0xef803;
 
-// @address 0x2c9340 particle_state_list_get_state_values
-extern "C" void particle_state_list_get_state_values(
-    const c_particle *particle, long unused, unsigned char state_a, unsigned char state_b, real *value_a, real *value_b)
+// @address 0x2c9340 particle_set_scales
+extern "C" void particle_set_scales(
+    const c_particle *particle, long valid_states, unsigned char primary_scale_index, unsigned char secondary_scale_index, real *primary_scale, real *secondary_scale)
 {
-  unsigned long mask_a = 1 << state_a;
-  unsigned long mask_b = 1 << state_b;
+  unsigned long mask_a = 1 << primary_scale_index;
+  unsigned long mask_b = 1 << secondary_scale_index;
   if ((mask_a | mask_b) & k_particle_states_available_mask)
   {
     c_particle_state_list list;
     c_particle_emitter *emitter = datum_get<c_particle_emitter>(g_particle_emitter_data, particle->get_emitter_index());
-    c_particle_location *location = datum_get<c_particle_location>(g_particle_location_data_array, emitter->m_location_index);
-    list.set_particle_system(datum_get<c_particle_system>(g_particle_system_data_array, location->get_system_index()));
+    c_particle_location *location = datum_get<c_particle_location>(g_particle_location_data_array, emitter->m_parent_location_index);
+    list.set_particle_system(datum_get<c_particle_system>(g_particle_system_data_array, location->get_parent_system_index()));
     (&list)->set_particle_location(location);
     particle_state_list_set_particle(&list, particle);
     if (mask_a & k_particle_states_available_mask)
-      *value_a = list.get_state_value(state_a);
+      *primary_scale = list.get_state_value(primary_scale_index);
     if (mask_b & k_particle_states_available_mask)
-      *value_b = list.get_state_value(state_b);
+      *secondary_scale = list.get_state_value(secondary_scale_index);
   }
 }

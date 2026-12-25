@@ -728,7 +728,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
 
     long self_handle = NONE;
     for (int u = 0; u < 4 && self_handle == NONE; u++)
-        self_handle = player_mapping_globals->player_indices[u];
+        self_handle = player_mapping_globals->output_user_player_mapping[u];
     s_data_array *players = tls_player_data();
     long self_abs = self_handle & 0xFFFF;
     if (self_handle == NONE || self_abs >= 16 || !players || !players->data)
@@ -739,7 +739,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
 
     if (!g_bt.active) {
         memset(&g_bt, 0, sizeof(g_bt));
-        const c_map_variant *variant = &game_engine_globals->map_info;
+        const c_map_variant *variant = &game_engine_globals->runtime_map_variant;
         g_bt.active = true;
         g_bt.consent_epoch = port_config_bot_telemetry_epoch();
         g_bt.map_id = variant->map_id;
@@ -808,7 +808,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
     }
 
     g_bt.alive_ticks++;
-    real_point3d pos = my_unit->object.position;
+    real_point3d pos = my_unit->object.relative_position;
     bool in_vehicle = (my_unit->object.parent_object_index != NONE);
     if (in_vehicle)
         object_get_origin(me->unit_index, &pos);
@@ -821,10 +821,10 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
     float move_y = 0.0f;
     if (actions && (valid_mask & (1ul << self_abs)) != 0) {
         const player_action &pa = actions[self_abs];
-        if (pa.primary > 0.1f)
+        if (pa.primary_trigger > 0.1f)
             firing = true;
-        melee_btn = ((pa.flags & (1ul << 5)) != 0);
-        move_y = pa.move.y;
+        melee_btn = ((pa.control_flags & (1ul << 5)) != 0);
+        move_y = pa.throttle.j;
     }
     if (firing && !g_bt.prev_firing)
         g_bt.shots++;
@@ -859,7 +859,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
             unit_datum *eu = (unit_datum *)object_try_and_get_unsafe_and_verify_type(pl->unit_index, _object_mask_unit);
             if (!eu)
                 continue;
-            real_point3d ep = eu->object.position;
+            real_point3d ep = eu->object.relative_position;
             if (eu->object.parent_object_index != NONE)
                 object_get_origin(pl->unit_index, &ep);
             float d2 = vec_dist_sq(pos, ep);

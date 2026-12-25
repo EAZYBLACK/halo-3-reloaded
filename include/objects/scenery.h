@@ -4,22 +4,22 @@
 #include "objects/object_definitions.h"
 #include "objects/object_datum.h"
 
-struct s_scenery_object {
+struct _scenery_datum {
   object_datum object;
   long flags;
   unsigned short pathfinding_policy;
-  long instance_index;
-  long linked_object_index;
+  long lightmap_object_index;
+  long animation_relative_object_index;
 };
 
 typedef char scenery_pathfinding_policy_offset[
-    (offsetof(s_scenery_object, pathfinding_policy) == 0x164) ? 1 : -1];
+    (offsetof(_scenery_datum, pathfinding_policy) == 0x164) ? 1 : -1];
 
-typedef char scenery_object_named_flags_offset[(offsetof(s_scenery_object, flags) == 0x160) ? 1 : -1];
+typedef char scenery_object_named_flags_offset[(offsetof(_scenery_datum, flags) == 0x160) ? 1 : -1];
 
-typedef char scenery_instance_index_offset[(offsetof(s_scenery_object, instance_index) == 0x168) ? 1 : -1];
+typedef char scenery_lightmap_object_index_offset[(offsetof(_scenery_datum, lightmap_object_index) == 0x168) ? 1 : -1];
 
-struct s_scenery_definition : s_object_definition
+struct s_scenery_definition : _object_definition
 {
     short pathfinding_policy;
     unsigned short scenery_flags;
@@ -36,7 +36,7 @@ void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery);
 short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index);
 void scenery_animation_start_idle(long scenery_index);
 bool scenery_animation_start_private(
-    long scenery_index, long graph_index, long animation_name, short frame_index,
-    long linked_object_index, bool repeat, bool interpolate);
+    long scenery_index, long animation_graph_index, long animation_name_id, short frame_index,
+    long relative_object_index, bool custom_animation, bool enable_looping);
 
 #endif // OBJECTS_SCENERY_H

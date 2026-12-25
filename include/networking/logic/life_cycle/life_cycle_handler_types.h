@@ -11,7 +11,7 @@
 #include "networking/logic/life_cycle/life_cycle_state_transition_types.h"
 #include "networking/transport/transport_security_types.h"
 
-extern "C" void network_life_cycle_handle_lost_connection();
+extern "C" void network_life_cycle_notify_lost_connection();
 extern "C" const long life_cycle_manager_skill_bounds[2];
 
 enum e_network_session_type;
@@ -38,7 +38,7 @@ public:
     void update();
     __forceinline void terminate() { set_current_state(_life_cycle_state_none, 0, 0); }
     __forceinline void enter_joining_state() { set_current_state(_life_cycle_state_joining, 0, 0); }
-    friend void network_life_cycle_handle_lost_connection();
+    friend void network_life_cycle_notify_lost_connection();
     bool current_state_ready_for_state_transition_or_query() const;
     bool current_state_ready_for_update() const;
 
@@ -46,16 +46,16 @@ public:
     {
         m_pending_state_change = true;
         m_pending_state = state;
-        m_entry_data_size = entry_data_size;
-        memset(m_entry_data, 0, sizeof(m_entry_data));
-        if (m_entry_data_size > 0)
-            memcpy(m_entry_data, entry_data, m_entry_data_size);
+        m_pending_state_change_entry_data_size = entry_data_size;
+        memset(m_pending_state_change_entry_data, 0, sizeof(m_pending_state_change_entry_data));
+        if (m_pending_state_change_entry_data_size > 0)
+            memcpy(m_pending_state_change_entry_data, entry_data, m_pending_state_change_entry_data_size);
     }
 
     __forceinline c_life_cycle_state_handler *get_current_state_handler() const { return m_handlers[get_current_state()]; }
     __forceinline e_life_cycle_state get_current_state() const { return m_current_state; }
     __forceinline c_network_session *get_active_squad_session() const { return m_active_squad_session; }
-    __forceinline c_network_session *get_target_session() const { return m_target_squad_session; }
+    __forceinline c_network_session *get_target_session() const { return m_target_session; }
     __forceinline c_network_session *get_group_session() const { return m_group_session; }
     __forceinline c_network_observer *get_observer() const { return m_observer; }
 
@@ -69,21 +69,21 @@ public:
     c_static_array<c_life_cycle_state_handler *, k_life_cycle_state_count> m_handlers;
     c_network_session_manager *m_session_manager;
     c_network_session *m_active_squad_session;
-    c_network_session *m_target_squad_session;
+    c_network_session *m_target_session;
     c_network_session *m_group_session;
     c_network_observer *m_observer;
     bool m_pending_state_change;
     e_life_cycle_state m_pending_state;
-    long m_entry_data_size;
-    char m_entry_data[k_maximum_state_change_entry_data_size];
+    long m_pending_state_change_entry_data_size;
+    char m_pending_state_change_entry_data[k_maximum_state_change_entry_data_size];
     __forceinline c_matchmaking_quality *get_matchmaking_quality() { return &m_matchmaking_quality; }
     __declspec(align(8)) c_matchmaking_quality m_matchmaking_quality;
-    bool m_game_exhausted;
-    bool m_game_exhausted_handled;
-    char m_game_exhausted_padding[2];
-    bool m_cached_identifier_valid;
-    s_transport_secure_identifier m_cached_identifier;
-    long m_last_game_end_sequence;
+    bool m_primary_map_load_failure;
+    bool m_secondary_map_load_failure;
+    char m_map_load_failure_padding[2];
+    bool m_matchmaking_messaging_session_identifier_valid;
+    s_transport_secure_identifier m_matchmaking_messaging_session_identifier;
+    long m_matchmaking_messaging_current_cookie;
 };
 
 #pragma pack(push, 4)
@@ -110,28 +110,28 @@ public:
     __forceinline bool test_flag(long flag) const { return (m_handler_flags & (1 << flag)) != 0; }
     __forceinline unsigned __int64 get_required_squad_session_parameter_mask() const { return m_required_squad_session_parameter_mask; }
     __forceinline unsigned __int64 get_required_group_session_parameter_mask() const { return m_required_group_session_parameter_mask; }
-    // Public: life_cycle_manager.cpp's free functions (life_cycle_update_session_qos_address) call it.
+    // Public: life_cycle_manager.cpp's free functions (life_cycle_state_handler_update_group_qos_listener_data) call it.
     __forceinline c_life_cycle_state_manager *get_manager() const { return m_manager; }
 
 protected:
     static void build_player_options(const s_network_session_player *player, unsigned long machine_valid_mask,
-        const s_machine_identifier *machines, const c_game_variant *variant, long unused, long player_index, bool adjust_skill,
-        long quality, game_player_options *options);
+        const s_machine_identifier *machine_identifiers, const c_game_variant *variant, long matchmaking_hopper_identifier, long player_index, bool modify_skill_update_weight,
+        long game_quality, game_player_options *player_options);
     static void update_advertised_session(const s_matchmaking_session_properties *session_properties);
     static bool session_has_minimum_player_count_to_start_game_in_hopper(const c_network_session *session);
     bool setup_initial_participants(c_network_session *session);
-    void update_matchmaking_search_criteria(bool use_group);
+    void update_matchmaking_search_criteria(bool use_group_for_party_size);
     void disband_group_session();
     bool all_squad_peers_established_in_group();
     void get_matchmaking_progress_for_squad_search(s_life_cycle_matchmaking_progress *progress_out);
     void get_matchmaking_progress_for_setting_up_match(s_life_cycle_matchmaking_progress *progress_out);
-    void update_search_progress(const c_matchmaking_seeker *matchmaking_seeker, bool unused, unsigned long time);
+    void update_search_progress(const c_matchmaking_seeker *matchmaking_seeker, bool in_desperation, unsigned long desperation_start_time);
     void squad_session_host_abort_matchmaking();
     void reset_session_state();
     void matchmaking_update_required_files_for_hopper();
 
 private:
-    bool pick_teams_for_group_internal(bool update, unsigned long excluded_parties);
+    bool pick_teams_for_group_internal(bool apply_teams_to_session, unsigned long party_exclude_mask);
 
 protected:
     // Offset 4 is never written by March's constructor or initialize(); the name is a guess (life_cycle_manager.cpp).
@@ -147,14 +147,14 @@ protected:
 #pragma pack(pop)
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char life_cycle_manager_target_session_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_target_squad_session) == 0x54)) ? 1 : -1];
+typedef char life_cycle_manager_target_session_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_target_session) == 0x54)) ? 1 : -1];
 typedef char life_cycle_manager_observer_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_observer) == 0x5c)) ? 1 : -1];
-typedef char life_cycle_manager_entry_data_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_entry_data) == 0x6c)) ? 1 : -1];
+typedef char life_cycle_manager_entry_data_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_pending_state_change_entry_data) == 0x6c)) ? 1 : -1];
 typedef char life_cycle_manager_quality_offset[
     (sizeof(void *) != 4 || offsetof(c_life_cycle_state_manager, m_matchmaking_quality) == 0x80) ? 1 : -1];
-typedef char life_cycle_manager_game_exhausted_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_game_exhausted) == 0x98f4)) ? 1 : -1];
+typedef char life_cycle_manager_game_exhausted_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_primary_map_load_failure) == 0x98f4)) ? 1 : -1];
 typedef char life_cycle_manager_game_exhausted_handled_offset[
-    (sizeof(void *) != 4 || offsetof(c_life_cycle_state_manager, m_game_exhausted_handled) == 0x98f5) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_life_cycle_state_manager, m_secondary_map_load_failure) == 0x98f5) ? 1 : -1];
 typedef char life_cycle_manager_size[(sizeof(void *) != 4 || (sizeof(c_life_cycle_state_manager) == 0x9908)) ? 1 : -1];
 typedef char life_cycle_handler_size[(sizeof(void *) != 4 || (sizeof(c_life_cycle_state_handler) == 0x28)) ? 1 : -1];
 #endif

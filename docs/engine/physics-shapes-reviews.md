@@ -166,7 +166,7 @@ Joins a mesh with the small program that finds its triangles. Each question, for
 
 ### A mesh stored inside its own search tree
 
-**Understood** · [`get_first_key`](../../tu/hkcollide/hkMoppEmbeddedShape.cpp#L113)
+**Understood** · [`getFirstKey`](../../tu/hkcollide/hkMoppEmbeddedShape.cpp#L113)
 
 Keeps tree and triangles together in blocks of 512 bytes, meant for reading from a disc in small pieces. It cannot be searched with a ball or a turned box. Nothing in the game code outside the library mentions it.
 
@@ -552,7 +552,7 @@ The same search for a ball. The game uses it directly for breakable glass, for t
 
 ### Which pieces are on this line
 
-**Understood** · [`query_ray`](../../tu/hkinternal/hkMoppRayVirtualMachine.cpp#L398)
+**Understood** · [`query_ray`](../../tu/hkinternal/hkMoppRayVirtualMachine.cpp#L404)
 
 The same search for a line, writing down every piece near it. The game uses it for water.
 
@@ -582,7 +582,7 @@ Walks the whole tree and writes down all pieces. No use outside the library was 
 
 ### Drawing the tree
 
-**Understood** · [`query_bvh`](../../tu/hkinternal/hkMoppKDopGeometriesVirtualMachine.cpp#L455)
+**Understood** · [`query_bvh`](../../tu/hkinternal/hkMoppKDopGeometriesVirtualMachine.cpp#L467)
 
 Works out the solid that each branch covers, so that a person can look at the tree. No use outside the library was found.
 

@@ -8,8 +8,8 @@
 
 // Functions defined in tu/blamlibxbox/havok_collision_damage.cpp.
 
-extern "C" void havok_collision_damage_update_object(long object_index, long havok_component_index);
-extern "C" bool havok_collision_damage_can_damage_objects(long object_index1, long object_index2);
+extern "C" void havok_collision_damage_update_collision_damage(long object_index_a, long havok_component_index);
+extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_index_a, long object_index_b);
 extern "C" bool havok_collision_damage_test_biped_state(long object_index);
 
 // Datum-based spelling of vehicle_get_type (the index-based one lives in
@@ -19,7 +19,7 @@ static __forceinline e_vehicle_type vehicle_get_type(const object_datum *vehicle
     const vehicle_definition *definition = (const vehicle_definition *)tag_get(0, vehicle->definition_index);
     long result = _vehicle_type_none;
     for (long type = 0; type < k_vehicle_type_count; type++) {
-        if (definition->types[type].count != 0) {
+        if (definition->physics_types[type].count != 0) {
             result = type;
             break;
         }

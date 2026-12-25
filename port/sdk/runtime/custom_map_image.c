@@ -2,7 +2,7 @@
 // images under Modded Maps mode.
 //
 // Retail Halo 3 opens map preview images only as signed BLF files (<base>{,_sm,_variant,_film,_clip}.blf). When
-// Modded Maps is enabled, these helpers let network_storage_cache_load_bitmap_file resolve .png, .jpg and .jpeg files
+// Modded Maps is enabled, these helpers let load_image_from_blf_file_callback resolve .png, .jpg and .jpeg files
 // ahead of .blf (excluding retail terminal images term_1..term_8) and validate image dimensions before decoding.
 #include "port_runtime.h"
 

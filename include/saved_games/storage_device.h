@@ -10,22 +10,22 @@ class c_storage_device;
 class c_storage_device_selector_overlapped_task : public c_overlapped_task {
     c_storage_device *m_storage_device;
     e_controller_index m_controller_index;
-    unsigned long m_storage_bytes;
+    unsigned long m_minimum_required_bytes;
     unsigned long *m_device_id;
-    bool m_force_selection;
+    bool m_always_show;
 public:
     __forceinline c_storage_device_selector_overlapped_task(const char *file, long line) : c_overlapped_task(file, line) {}
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
     virtual void success(unsigned long return_result);
     virtual void failure(unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error);
-    __forceinline void initialize(c_storage_device *device, e_controller_index controller, unsigned long bytes, unsigned long *id) {
-        m_storage_device = device;
-        m_controller_index = controller;
-        m_storage_bytes = bytes;
-        m_device_id = id;
-        short controller_flags = (short)controller_get(controller)->flags;
-        m_force_selection = (bool)(_rotl(controller_flags, 29) & 1) || (bool)(_rotl(controller_flags, 28) & 1);
+    __forceinline void initialize(c_storage_device *storage_device, e_controller_index controller_index, unsigned long minimum_requested_bytes, unsigned long *device_id) {
+        m_storage_device = storage_device;
+        m_controller_index = controller_index;
+        m_minimum_required_bytes = minimum_requested_bytes;
+        m_device_id = device_id;
+        short controller_flags = (short)controller_get(controller_index)->m_state_flags;
+        m_always_show = (bool)(_rotl(controller_flags, 29) & 1) || (bool)(_rotl(controller_flags, 28) & 1);
     }
 };
 struct s_storage_device_data {
@@ -48,7 +48,7 @@ public:
     __forceinline ~c_storage_device() {}
     __forceinline unsigned long device_id() const { return m_device_id; }
     __forceinline unsigned long get_device_id() const { return m_device_id; }
-    void select_device(unsigned long storage_bytes);
+    void select_device(unsigned long required_free_space_bytes);
     void storage_device_selection_succeeded(unsigned long return_result);
     static bool get_device_data(unsigned long device_id, e_storage_device_type *storage_device_type, unsigned __int64 *total_bytes,
         unsigned __int64 *free_bytes, wchar_t *name);
@@ -58,7 +58,7 @@ public:
     }
     __forceinline bool is_being_selected() const { return m_task.busy(); }
     __forceinline void release() { m_flags &= ~1; m_device_id = 0xcacacaca; }
-    __forceinline void cancel_and_release() { unsigned long flags = m_flags; m_device_id = 0xcacacaca; m_flags = (flags & ~3) | 2; }
+    __forceinline void storage_device_selection_cancelled() { unsigned long flags = m_flags; m_device_id = 0xcacacaca; m_flags = (flags & ~3) | 2; }
     __forceinline e_controller_index get_controller_index() const { return m_controller_index; }
     __forceinline void set_controller_index(e_controller_index controller_index) { m_controller_index = controller_index; }
     __forceinline bool is_valid() const { return (m_flags & 1) != 0; }

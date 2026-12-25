@@ -29,11 +29,11 @@ extern "C" { __declspec(thread) unsigned long *g_active_portal_bitvectors; }
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_layout.h"
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
-// @address 0x2114c0 ?__tls_set_g_director_camera_scripted_flag_allocator@@YAXPAX@Z
+// @address 0x2114c0 ?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z
 
 // Machine-only portal state follows the shared device prefix. 0x1be940
 // and 0x1be9d8 access the three shorts at +0x232, +0x234, +0x236.
-struct visibility_portal_machine_datum : device_datum
+struct visibility_portal_machine_datum : _device_datum
 {
     unsigned long machine_flags;
     long door_open_ticks;
@@ -46,9 +46,9 @@ typedef char visibility_portal_machine_index_offset[(sizeof(void *) != 4 || (off
 typedef char visibility_portal_machine_bsp_offset[(sizeof(void *) != 4 || (offsetof(visibility_portal_machine_datum,
     portal_structure_bsp_index) == 0x236)) ? 1 : -1];
 
-void __tls_set_g_director_camera_scripted_flag_allocator(void *allocator)
+void __tls_set_g_director_camera_scripted_allocator(void *new_address)
 {
-    g_director_camera_scripted = (bool *)allocator;
+    g_director_camera_scripted = (bool *)new_address;
 }
 
 // Registers a member of field layout 1 (see c_restricted_memory::add_member) and publishes its
@@ -56,9 +56,9 @@ void __tls_set_g_director_camera_scripted_flag_allocator(void *allocator)
 // only in the layout index, the update callback and the thread-local pointer.
 
 // @address 0x1ce700 ?__tls_set_g_active_portal_bitvectors_allocator@@YAXPAX@Z
-void __tls_set_g_active_portal_bitvectors_allocator(void *value)
+void __tls_set_g_active_portal_bitvectors_allocator(void *new_address)
 {
-    g_active_portal_bitvectors = (unsigned long *)value;
+    g_active_portal_bitvectors = (unsigned long *)new_address;
 }
 
 // @address 0x1cea30 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_active_portal_bitvectors_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
@@ -95,9 +95,9 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
     restricted_region_free_member(3, value);
 }
 
-// @address 0x212e08 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_flag_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x212e08 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_director_camera_scripted_flag_allocator>::deallocate(void *memory)
+    &__tls_set_g_director_camera_scripted_allocator>::deallocate(void *memory)
 {
     (void)memory;
     int value = m_member_index;
@@ -130,9 +130,9 @@ void portal_activation_dispose_from_old_map(void)
 // @address 0x1ce7c8 ?portal_activation_clear_portals@@YAXXZ
 
 // @address 0x1ce7c0 ?portal_activation_dispose_from_old_structure_bsp@@YAXK@Z
-void portal_activation_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
+void portal_activation_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
-    (void)structure_bsp_mask;
+    (void)deactivating_structure_bsp_mask;
     portal_activation_clear_portals();
 }
 
@@ -155,7 +155,7 @@ void portal_activation_door_portal_search_for_doors(void)
     int zone_set_index = global_zone_set_index;
     s_scenario_zone_set_visibility *visibility =
         &((s_scenario_zone_set_visibility *)global_scenario->zone_set_pvs.address)
-        [((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].pvs_index];
+        [((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].zone_set_pvs_index];
     portal_activation_clear_portals();
     int active_bsp_mask = (int)g_active_structure_bsp_mask;
     int bsp_index = 31 - _CountLeadingZeros(-active_bsp_mask & active_bsp_mask);
@@ -181,7 +181,7 @@ void portal_activation_door_portal_search_for_doors(void)
                             if ((unsigned char)door_reference->identifier.is_equal(&machine->object_identifier) != 0)
                             {
                                 machine->portal_index = door_reference->portal_index;
-                                int portal_flags = door_reference->flags;
+                                int portal_flags = door_reference->game_portal_index_count;
                                 game_globals_storage *game_globals = tls_game_globals();
                                 machine->portal_structure_bsp_index = (unsigned short)bsp_index;
                                 machine->portal_flags = (unsigned short)portal_flags;
@@ -206,7 +206,7 @@ void portal_activation_door_portal_search_for_doors(void)
 }
 
 // @address 0x1ce758 portal_activation_initialize_for_new_structure_bsp
-extern "C" void portal_activation_initialize_for_new_structure_bsp(unsigned int structure_bsp_mask)
+extern "C" void portal_activation_initialize_for_new_structure_bsp(unsigned int activating_structure_bsp_mask)
 {
     unsigned int bit_index;
     int byte_offset;
@@ -214,7 +214,7 @@ extern "C" void portal_activation_initialize_for_new_structure_bsp(unsigned int 
     bit_index = 0;
     byte_offset = 0;
     do {
-        if (((1 << bit_index) & structure_bsp_mask) != 0) {
+        if (((1 << bit_index) & activating_structure_bsp_mask) != 0) {
             memset((char *)g_active_portal_bitvectors + byte_offset, -1, 16 * sizeof(unsigned long));
         }
         byte_offset = byte_offset + 0x40;

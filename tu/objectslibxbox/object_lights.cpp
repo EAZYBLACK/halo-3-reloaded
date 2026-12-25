@@ -14,15 +14,15 @@
 #include "geometry/geometry_sampling.h"
 
 // @tu0-rdata 0x820215b8..0x82021624
-static const real_vector3d k_distant_lighting_vectors[9] = {
+static const real_vector3d lightmap_sample_raycast_sideways[9] = {
     { -10.0f, 0.0f, -5.0f }, { 10.0f, 0.0f, -5.0f }, { 0.0f, -10.0f, -5.0f }, { 0.0f, 10.0f, -5.0f }, { 0.0f, 0.0f, -40.0f },
     { -10.0f, 0.0f, 5.0f }, { 10.0f, 0.0f, 5.0f }, { 0.0f, -10.0f, 5.0f }, { 0.0f, 10.0f, 5.0f },
 };
 // @rdata-end
 
 // @address 0x16cf58 ?lights_distant_lighting_at_point_new@@YAJJJJ_NPBTreal_point3d@@PAUs_geometry_sample@@PATreal_vector3d@@0@Z
-long lights_distant_lighting_at_point_new(long flags, long object_index, long ignore_object_index, bool unused,
-    const real_point3d *point, s_geometry_sample *sample, real_vector3d *override_direction, bool vertical_only)
+long lights_distant_lighting_at_point_new(long flags, long object_index, long ignore_object_index, bool need_valid_sample,
+    const real_point3d *position, s_geometry_sample *out_sample, real_vector3d *override_direction, bool is_flying)
 {
     override_direction = NULL;
     long result = _geometry_sample_result_no_geometry;
@@ -35,7 +35,7 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
 
     if (TEST_BIT(flags, 0))
     {
-        vectors = k_distant_lighting_vectors;
+        vectors = lightmap_sample_raycast_sideways;
         vector_count = 9;
         offset_count = 0;
     }
@@ -62,7 +62,7 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
 
         vectors = vector_array;
         offsets = offset_array;
-        if (vertical_only)
+        if (is_flying)
         {
             scale_vector3d(global_down3d, extent * 2.0f, &vector_array[0]);
             offset_array[0].i = 0.0f;
@@ -117,17 +117,17 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
     {
         real_point3d sample_point;
         if (offset_count == 0)
-            point_from_line3d(point, &vectors[vector_index], -0.001f, &sample_point);
+            point_from_line3d(position, &vectors[vector_index], -0.001f, &sample_point);
         else
-            point_from_line3d(point, &offsets[vector_index], 1.0f, &sample_point);
+            point_from_line3d(position, &offsets[vector_index], 1.0f, &sample_point);
 
         s_geometry_sample geometry_sample;
-        e_geometry_sample_result sample_result = geometry_sampling_sample_point_lighting(
+        e_geometry_sample_result sample_result = geometry_sampler_sample(
             sample_point, vectors[vector_index], false, ignore_object_index, true, true, geometry_sample);
         if (sample_result == _geometry_sample_result_sampled)
         {
             result = _geometry_sample_result_sampled;
-            memcpy(sample, &geometry_sample, sizeof(s_geometry_sample));
+            memcpy(out_sample, &geometry_sample, sizeof(s_geometry_sample));
             hit_geometry = true;
         }
         else if (sample_result == _geometry_sample_result_unlit_geometry)

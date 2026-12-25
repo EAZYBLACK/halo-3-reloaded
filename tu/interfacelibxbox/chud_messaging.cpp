@@ -33,7 +33,7 @@
 #include "game/game_globals_storage.h"
 #include "game/player_mapping_types.h"
 #include "cseries/cseries.h"
-class c_font_cache;
+class c_font_cache_base;
 // @address 0x491af8 ?post@c_chud_messaging_manager@@QAAXPB_WW4e_chud_message_context@@@Z
 // @address 0x491c48 ?post_medal@c_chud_messaging_manager@@QAAXJJ@Z
 // @address 0x492750 ?chud_weapon_state_is_depleted@@YA_NPBUweapon_interface_state@@@Z
@@ -52,7 +52,6 @@ class c_font_cache;
 #include "interface/chud/chud_messaging_manager.h"
 #include "interface/chud/chud_user_data_types.h"
 
-#include "text/font_cache_thread_state_types.h"
 
 
 #include "bitmaps/bitmap_group_definitions.h"
@@ -83,38 +82,38 @@ union s_chud_action_scratch
 };
 
 // @address 0x144378 ?chud_get_string@@YAXJJPAV?$c_static_wchar_string@$0BAA@@@@Z
-void chud_get_string(long message_index, long string_index, c_static_wchar_string<256> *string)
+void chud_get_string(long user_index, long string, c_static_wchar_string<256> *buffer)
 {
-    string->clear();
-    if (message_index >= 0 && message_index < 4)
+    buffer->clear();
+    if (user_index >= 0 && user_index < 4)
     {
         s_chud_globals_definition *table = chud_globals;
         if (table != 0)
         {
-        long row_index = chud_get_user_skin_index(message_index);
-        long string_list_index = table->rows[row_index].string_list.index;
-            if (string_list_index != -1 && string_list_get_normal_string(string_list_index, string_index, string))
+        long row_index = chud_get_active_skin_index(user_index);
+        long string_list_index = table->skins[row_index].string_list.index;
+            if (string_list_index != -1 && string_list_get_normal_string(string_list_index, string, buffer))
             {
-                user_interface_parse_string(message_index, string->m_string, 256);
+                user_interface_parse_string(user_index, buffer->m_string, 256);
             }
         }
     }
 }
 
 
-// @address 0x144400 chud_messaging_set_text
-extern "C" void chud_messaging_set_text(c_chud_messaging_manager *block, const wchar_t *text, long value, long unused, long index)
+// @address 0x144400 ?set_state_text_from_buffer@c_chud_messaging_manager@@QAAXPB_WJJJ@Z
+void c_chud_messaging_manager::set_state_text_from_buffer(const wchar_t *text, long value, long unused, long index)
 {
-    s_chud_text_entry *entry = &block->m_state_messages[index];
-    if (entry->active && chud_messaging_is_text_equal(entry->text, text))
+    s_state_message *entry = &m_state_messages[index];
+    if (entry->valid && chud_strings_equal(entry->text, text))
     {
         ustrnzcpy_inline(entry->text, text, k_chud_message_length);
         return;
     }
     ustrnzcpy_inline(entry->text, text, k_chud_message_length);
     entry->precached = 0;
-    entry->duration = value;
-    entry->active = entry->text[0] != 0;
+    entry->active_ticks = value;
+    entry->valid = entry->text[0] != 0;
 }
 
 // The direct CHUD pairing for 0x39d7b8 is spurious. The network_utilities
@@ -123,23 +122,23 @@ extern "C" void chud_messaging_set_text(c_chud_messaging_manager *block, const w
 // @address 0x5a56c8 wcscmp
 
 // @address 0x199248 ??0c_chud_draw_string@@QAA@XZ
-// @address 0x199788 ??0c_font_cache@@QAA@XZ
-// @address 0x199f40 ?predict_character@c_chud_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@@Z
-// @address 0x19a348 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PBUutf32@@@Z
-// @address 0x19acc8 ?precache_character@c_chud_draw_string@@UAA_NPAVc_font_cache@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
-// @address 0x19b228 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PB_W@Z
-// @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache@@UAAJW4e_character_data_index@@@Z
-// @address 0x2a1960 ?draw@c_draw_string@@UAA_NPAVc_font_cache@@PBD@Z
+// @address 0x199788 ??0c_font_cache_base@@QAA@XZ
+// @address 0x199f40 ?predict_character@c_chud_draw_string@@UAA_NPAVc_font_cache_base@@W4e_font_id@@Uutf32@@@Z
+// @address 0x19a348 ?draw@c_draw_string@@UAA_NPAVc_font_cache_base@@PBUutf32@@@Z
+// @address 0x19acc8 ?precache_character@c_chud_draw_string@@UAA_NPAVc_font_cache_base@@W4e_font_id@@Uutf32@@PAPBUs_font_character@@@Z
+// @address 0x19b228 ?draw@c_draw_string@@UAA_NPAVc_font_cache_base@@PB_W@Z
+// @address 0x201828 ?character_data_get_hardware_block_index@c_font_cache_base@@UAAJW4e_character_data_index@@@Z
+// @address 0x2a1960 ?draw@c_draw_string@@UAA_NPAVc_font_cache_base@@PBD@Z
 
 
 static __forceinline long chud_messaging_seconds_to_ticks_round(float seconds)
 {
-    return (long)((float)game_time_globals->ticks_per_second * seconds + 0.5f);
+    return (long)((float)game_time_globals->tick_rate * seconds + 0.5f);
 }
 
 static __forceinline float chud_messaging_seconds_to_ticks_real(float seconds)
 {
-    return (float)game_time_globals->ticks_per_second * seconds;
+    return (float)game_time_globals->tick_rate * seconds;
 }
 
 // @address 0xa8a68 pow
@@ -153,53 +152,53 @@ void c_chud_messaging_manager::update_medals(long)
     long i;
     for (i = 0; i < 4; ++i)
     {
-        if (medals[i].active && !medals[i].shown)
+        if (medals[i].valid && !medals[i].updated)
             next = i;
     }
     if (next != -1)
     {
         for (i = 0; i < 4; ++i)
         {
-            if (medals[i].active && medals[i].shown)
-                medals[i].target = medals[i].target + 1.0f;
+            if (medals[i].valid && medals[i].updated)
+                medals[i].desired_slot_index = medals[i].desired_slot_index + 1.0f;
         }
-        medals[next].shown = 1;
-        medals[next].display_time = game_time_get();
+        medals[next].updated = 1;
+        medals[next].update_time = game_time_get();
     }
     float maximum = (float)(long)(((game_globals->options.game_mode - 1) != 0) + 3);
     float limit = maximum + 1.0f;
-    float step = 1.0f / ((float)game_time_globals->ticks_per_second * 0.25f);
+    float step = 1.0f / ((float)game_time_globals->tick_rate * 0.25f);
     for (i = 0; i < 4; ++i)
     {
         s_chud_medal_message *medal = &medals[i];
-        if (medal->active && medal->shown)
+        if (medal->valid && medal->updated)
         {
-            if (medal->value < medal->target)
+            if (medal->current_slot_index < medal->desired_slot_index)
             {
-                float value = medal->value + step;
-                if (value > medal->target)
-                    value = medal->target;
-                medal->value = value;
+                float value = medal->current_slot_index + step;
+                if (value > medal->desired_slot_index)
+                    value = medal->desired_slot_index;
+                medal->current_slot_index = value;
                 if (value > limit)
                     value = limit;
-                medal->value = value;
+                medal->current_slot_index = value;
             }
-            float current = medal->value;
+            float current = medal->current_slot_index;
             float whole = (float)floor((double)current);
-            float fraction = medal->value - whole;
-            medal->eased = (float)pow((double)fraction, 0.5) + whole;
+            float fraction = medal->current_slot_index - whole;
+            medal->horizontal_offset = (float)pow((double)fraction, 0.5) + whole;
             if (whole == maximum)
                 medal->alpha = 1.0f - fraction;
             else if (whole > maximum)
                 medal->alpha = 0.0f;
             else
                 medal->alpha = 1.0f;
-            long elapsed = (game_time_get() - chud_messaging_seconds_to_ticks_round(3.5f)) - medal->display_time;
+            long elapsed = (game_time_get() - chud_messaging_seconds_to_ticks_round(3.5f)) - medal->update_time;
             float progress = (float)elapsed / chud_messaging_seconds_to_ticks_real(1.5f);
             progress = MIN(MAX(progress, 0.0f), 1.0f);
             medal->alpha = (1.0f - progress) * medal->alpha;
             if (!(medal->alpha >= 0.0001f))
-                medal->active = 0;
+                medal->valid = 0;
         }
     }
 }
@@ -210,15 +209,15 @@ void c_chud_messaging_manager::update_state_messages(long user_index)
 {
     for (long i = 0; i < 4; ++i)
     {
-        s_chud_text_entry *message = &m_state_messages[i];
+        s_state_message *message = &m_state_messages[i];
         if (!message->precached && message->text[0])
         {
             c_chud_draw_string draw;
-            c_font_cache cache;
+            c_font_cache_base cache;
             if (draw.precache_wchar_string_for_font(&cache, message->text, _full_screen_hud_message_font))
             {
                 message->precached = 1;
-                message->start_time = game_time_get();
+                message->precached_time = game_time_get();
             }
         }
         if (message->precached)
@@ -226,21 +225,21 @@ void c_chud_messaging_manager::update_state_messages(long user_index)
             if (i < 2)
             {
                 long fade_ticks = chud_messaging_seconds_to_ticks_round(0.15f);
-                long elapsed_ticks = game_time_get() - message->start_time;
+                long elapsed_ticks = game_time_get() - message->precached_time;
                 float progress = (float)elapsed_ticks / (float)fade_ticks;
                 progress = MIN(progress, 1.0f);
-                message->scale = 1.0f + (1.0f - progress);
-                message->offset = 1.0f - progress;
+                message->character_scale = 1.0f + (1.0f - progress);
+                message->flash = 1.0f - progress;
             }
             else
             {
-                message->scale = 1.0f;
-                message->offset = 0.0f;
+                message->character_scale = 1.0f;
+                message->flash = 0.0f;
             }
-            if (message->duration > 0)
+            if (message->active_ticks > 0)
             {
-                long elapsed_ticks = game_time_get() - message->start_time;
-                float progress = (float)(elapsed_ticks - message->duration) / chud_messaging_seconds_to_ticks_real(2.0f);
+                long elapsed_ticks = game_time_get() - message->precached_time;
+                float progress = (float)(elapsed_ticks - message->active_ticks) / chud_messaging_seconds_to_ticks_real(2.0f);
                 progress = MIN(MAX(progress, 0.0f), 1.0f);
                 message->alpha *= 1.0f - progress;
             }
@@ -253,7 +252,7 @@ void c_chud_messaging_manager::update_state_messages(long user_index)
 }
 
 // 0x39d7b8
-bool network_get_unique_player_name(wchar_t *name, long size, long name_count, const wchar_t **names)
+bool network_get_unique_player_name(wchar_t *name, long name_length, long existing_name_count, const wchar_t **existing_names)
 {
     long attempts = 0;
     bool unique = false;
@@ -263,7 +262,7 @@ bool network_get_unique_player_name(wchar_t *name, long size, long name_count, c
         unique = true;
         for (long index = 0; index < 16; ++index)
         {
-            if (names[index] && wcscmp(names[index], name) == 0)
+            if (existing_names[index] && wcscmp(existing_names[index], name) == 0)
             {
                 unique = false;
                 break;
@@ -299,7 +298,7 @@ static __forceinline long chud_messaging_first_active_user()
     long user_index = -1;
     for (long index = 0; index < 4; ++index)
     {
-        if (player_mapping_globals->player_indices[index] != -1)
+        if (player_mapping_globals->output_user_player_mapping[index] != -1)
         {
             user_index = index;
             break;
@@ -318,11 +317,11 @@ static __forceinline long chud_messaging_user_is_outside(long user_index)
 }
 
 // @address 0x4917d8 ?chud_messaging_special_load@@YAX_N@Z
-void chud_messaging_special_load(bool p0)
+void chud_messaging_special_load(bool begin)
 {
     if (game_globals->options.game_mode == 1)
     {
-        long string_index = (p0 == 0) + _string_id_hud_loading_begin;
+        long string_index = (begin == 0) + _string_id_hud_loading_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
         {
             if (chud_messaging_user_is_outside(user_index))
@@ -336,12 +335,12 @@ void chud_messaging_special_load(bool p0)
     }
 }
 
-// @address 0x4919a8 chud_messaging_special_save
-extern "C" void chud_messaging_special_save(bool p0)
+// @address 0x4919a8 chud_messaging_special_autosave
+extern "C" void chud_messaging_special_autosave(bool begin)
 {
     if (game_globals->options.game_mode == 1)
     {
-        long string_index = (p0 == 0) + _string_id_hud_autosave_begin;
+        long string_index = (begin == 0) + _string_id_hud_autosave_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
         {
             if (chud_messaging_user_is_outside(user_index))
@@ -355,12 +354,12 @@ extern "C" void chud_messaging_special_save(bool p0)
     }
 }
 
-// @address 0x4918c0 chud_messaging_special_progress
-extern "C" void chud_messaging_special_progress(bool p0)
+// @address 0x4918c0 chud_messaging_special_saving
+extern "C" void chud_messaging_special_saving(bool begin)
 {
     if (game_globals->options.game_mode == 1)
     {
-        long string_index = (p0 == 0) + _string_id_hud_saving_begin;
+        long string_index = (begin == 0) + _string_id_hud_saving_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
         {
             if (chud_messaging_user_is_outside(user_index))
@@ -383,14 +382,14 @@ extern "C" long chud_messaging_manager_get_new_medal_index(c_chud_messaging_mana
     for (long medal_index = 0; medal_index < k_chud_message_medal_count; medal_index++)
     {
         s_chud_medal_message *medal = &manager->m_medals[medal_index];
-        if (!medal->active)
+        if (!medal->valid)
         {
             index = medal_index;
             break;
         }
-        else if (medal->time < oldest_time)
+        else if (medal->post_time < oldest_time)
         {
-            oldest_time = medal->time;
+            oldest_time = medal->post_time;
             oldest_index = medal_index;
         }
     }
@@ -402,18 +401,18 @@ extern "C" long chud_messaging_manager_get_new_medal_index(c_chud_messaging_mana
 }
 
 // 0x47ab80
-void c_chud_messaging_manager::post(const wchar_t *text, e_chud_message_context context)
+void c_chud_messaging_manager::post(const wchar_t *buffer, e_chud_message_context context)
 {
-    if (text && text[0])
+    if (buffer && buffer[0])
     {
         long message_index = get_new_message_index();
-        s_chud_message *message = &m_messages[message_index];
-        ustrnzcpy_inline(message->text, text, k_chud_message_length);
-        message->visible = false;
-        message->active = true;
-        message->time = game_time_get();
-        message->target_row = 0.0f;
-        message->current_row = 0.0f;
+        s_normal_message *message = &m_normal_messages[message_index];
+        ustrnzcpy_inline(message->text, buffer, k_chud_message_length);
+        message->precached = false;
+        message->valid = true;
+        message->post_time = game_time_get();
+        message->desired_line_index = 0.0f;
+        message->current_line_index = 0.0f;
         message->context = context;
     }
 }
@@ -436,20 +435,20 @@ static __forceinline bool chud_messaging_medal_sequence_contains(const chud_tabl
 }
 
 // 0x47acd0
-void c_chud_messaging_manager::post_medal(long list_index, long medal_value)
+void c_chud_messaging_manager::post_medal(long skin_index, long medal_value)
 {
     s_chud_globals_definition *table = chud_globals;
-    const chud_table_row *row = &table->rows[list_index];
+    const chud_table_row *row = &table->skins[skin_index];
     if (chud_messaging_medal_sequence_contains(row, medal_value))
     {
         long medal_index = chud_messaging_manager_get_new_medal_index(this);
         s_chud_medal_message *medal = &m_medals[medal_index];
-        medal->active = true;
-        medal->medal_value = medal_value;
-        medal->shown = false;
-        medal->time = game_time_globals->time;
-        medal->target = 0.0f;
-        medal->value = 0.0f;
+        medal->valid = true;
+        medal->medal_index = medal_value;
+        medal->updated = false;
+        medal->post_time = game_time_globals->time;
+        medal->desired_slot_index = 0.0f;
+        medal->current_slot_index = 0.0f;
     }
 }
 
@@ -468,11 +467,11 @@ static __forceinline void chud_messaging_canonicalize_glyph(wchar_t &character)
     }
 }
 
-// @address 0x491d20 chud_messaging_is_text_equal
-extern "C" bool chud_messaging_is_text_equal(const wchar_t *text, const wchar_t *other_text)
+// @address 0x491d20 chud_strings_equal
+extern "C" bool chud_strings_equal(const wchar_t *string_a, const wchar_t *string_b)
 {
     bool result = false;
-    if (text && other_text)
+    if (string_a && string_b)
     {
         result = true;
         long index = 0;
@@ -480,8 +479,8 @@ extern "C" bool chud_messaging_is_text_equal(const wchar_t *text, const wchar_t 
         wchar_t raw_other_character;
         do
         {
-            raw_character = text[index];
-            raw_other_character = other_text[index];
+            raw_character = string_a[index];
+            raw_other_character = string_b[index];
             wchar_t other_character = raw_other_character;
             wchar_t character = raw_character;
             chud_messaging_canonicalize_glyph(character);
@@ -503,21 +502,21 @@ void c_chud_messaging_manager::clear_messages()
 {
     for (long message_index = 0; message_index < k_chud_message_count; message_index++)
     {
-        s_chud_message *message = &m_messages[message_index];
-        message->active = false;
+        s_normal_message *message = &m_normal_messages[message_index];
+        message->valid = false;
     }
-    chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 1);
-    chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 0);
-    chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 2);
-    chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 3);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 1);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 0);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 2);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 3);
 }
 
-// @address 0x491ef8 chud_messaging_set_text_from_string
-extern "C" void chud_messaging_set_text_from_string(long user_index, long string_index, long unused, long index)
+// @address 0x491ef8 chud_set_state_text
+extern "C" void chud_set_state_text(long user_index, long string_index, long unused, long index)
 {
     c_static_wchar_string<256> string;
     chud_get_string(user_index, string_index, &string);
-    chud_messaging_set_text(chud_messaging_user_manager(user_index), string.m_string, -1, -1, index);
+    chud_messaging_user_manager(user_index)->set_state_text_from_buffer(string.m_string, -1, -1, index);
 }
 
 // 0x47b7d8
@@ -529,7 +528,7 @@ bool chud_weapon_state_is_depleted(const weapon_interface_state *weapon_state)
     {
         depleted = true;
     }
-    if (weapon_state->age == 0.0f)
+    if (weapon_state->battery == 0.0f)
     {
         depleted = true;
     }
@@ -542,7 +541,7 @@ extern "C" bool chud_messaging_clamp_index(s_chud_messaging_handle handle, long 
 {
     const s_chud_messaging_handle &handle_reference = handle;
     (void)handle_reference;
-    long tag_index = chud_globals->medal_bitmap.index;
+    long tag_index = chud_globals->metagame_medals.index;
     if (tag_index != -1)
     {
         *result = MIN(MAX(index, 0), TAG_GET('bitm', bitmap_group, tag_index)->sequences.count);
@@ -551,33 +550,33 @@ extern "C" bool chud_messaging_clamp_index(s_chud_messaging_handle handle, long 
 }
 
 
-// @address 0x491708 chud_messaging_post_medal_for_user
-extern "C" void chud_messaging_post_medal_for_user(long user_index, long medal_value)
+// @address 0x491708 chud_messaging_post_metagame_medal
+extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_index)
 {
-    if (user_index < 4 && campaign_metagame_is_enabled() && medal_value != 2)
+    if (user_index < 4 && campaign_metagame_is_enabled() && medal_index != 2)
     {
-        if (medal_value > 2)
-            medal_value--;
+        if (medal_index > 2)
+            medal_index--;
         c_chud_messaging_manager *manager = chud_messaging_user_manager(user_index);
         long result;
         s_chud_messaging_handle handle = { chud_globals };
-        if (chud_messaging_clamp_index(handle, medal_value, &result))
+        if (chud_messaging_clamp_index(handle, medal_index, &result))
         {
             s_chud_medal_message *medal = &manager->m_medals[chud_messaging_manager_get_new_medal_index(manager)];
-            medal->active = true;
-            medal->shown = false;
-            medal->medal_value = medal_value;
-            medal->time = game_time_globals->time;
-            medal->target = 0.0f;
-            medal->value = 0.0f;
+            medal->valid = true;
+            medal->updated = false;
+            medal->medal_index = medal_index;
+            medal->post_time = game_time_globals->time;
+            medal->desired_slot_index = 0.0f;
+            medal->current_slot_index = 0.0f;
         }
     }
 }
 
 
 extern "C" {
-// @address 0x8e6937 g_chud_preserve_state_messages
-unsigned char g_chud_preserve_state_messages;
+// @address 0x8e6937 chud_debug_messages
+unsigned char chud_debug_messages;
 }
 static __forceinline unit_datum *chud_post_object(const long &object_index)
 {
@@ -627,11 +626,11 @@ void chud_post_action_response(long user_index)
 {
     long player_index = -1;
     if (user_index != -1)
-        player_index = player_mapping_globals->player_indices[user_index];
-    s_player_interaction *interaction = &player_control_globals->states[user_index].action.action_context.interaction;
+        player_index = player_mapping_globals->output_user_player_mapping[user_index];
+    s_player_interaction *interaction = &player_control_globals->output_state[user_index].output.action_context.interaction;
     player_datum *player = &((player_datum *)player_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index)];
     bool secondary_posted = false;
-    short state_message = players_globals->respawn_failure;
+    short state_message = players_globals->respawn_failure_reason;
     bool primary_posted = false;
     s_chud_action_scratch scratch;
     wchar_t text_buffer[256];
@@ -657,25 +656,25 @@ void chud_post_action_response(long user_index)
                 {
                     if (internal_object_get_markers_by_string_id(unit->object.parent_object_index, seat->boarding_grenade_marker,
                         scratch.markers, 1, false) == 1)
-                        marker_string = seat->boarding_grenade_string;
+                        marker_string = seat->boarding_grenade_string_id;
                 }
-                seat_string = seat->boarding_melee_string;
+                seat_string = seat->boarding_melee_string_id;
             }
-            enter_string = seat->detach_weapon_string;
+            enter_string = seat->in_seat_string_id;
         }
         if (marker_string != 0)
         {
-            chud_messaging_set_text_from_string(user_index, marker_string, -1, 0);
+            chud_set_state_text(user_index, marker_string, -1, 0);
             primary_posted = true;
         }
         else if (seat_string != 0)
         {
-            chud_messaging_set_text_from_string(user_index, seat_string, -1, 0);
+            chud_set_state_text(user_index, seat_string, -1, 0);
             primary_posted = true;
         }
         else if (enter_string != 0)
         {
-            chud_messaging_set_text_from_string(user_index, enter_string, -1, 0);
+            chud_set_state_text(user_index, enter_string, -1, 0);
             primary_posted = true;
         }
         else if (primary_weapon != -1 && can_respond)
@@ -698,12 +697,12 @@ void chud_post_action_response(long user_index)
                 }
                 if (backpack_weapon != -1)
                 {
-                    chud_messaging_set_text_from_string(user_index, chud_post_definition<s_item_definition>(backpack_weapon)->switch_to_message, -1, 0);
+                    chud_set_state_text(user_index, chud_post_definition<_item_definition>(backpack_weapon)->switch_to_message, -1, 0);
                     primary_posted = true;
                 }
                 else
                 {
-                    chud_messaging_set_text_from_string(user_index, chud_post_definition<s_item_definition>(primary_weapon)->all_weapons_empty_message, -1, 0);
+                    chud_set_state_text(user_index, chud_post_definition<_item_definition>(primary_weapon)->notify_empty_message, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -716,10 +715,10 @@ void chud_post_action_response(long user_index)
         case 2:
             if (player_interaction_exists(player_index, _object_mask_equipment, interaction))
             {
-                long string = chud_post_definition<s_item_definition>(interaction->object_index)->swap_message;
+                long string = chud_post_definition<_item_definition>(interaction->object_index)->swap_message;
                 if (string != 0)
                 {
-                    chud_messaging_set_text_from_string(user_index, string, -1, 0);
+                    chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -728,26 +727,26 @@ void chud_post_action_response(long user_index)
         case 9:
             if (player_interaction_exists(player_index, _object_mask_weapon, interaction))
             {
-                s_item_definition *definition = chud_post_definition<s_item_definition>(interaction->object_index);
+                _item_definition *definition = chud_post_definition<_item_definition>(interaction->object_index);
                 long primary_string = 0;
                 long secondary_string = 0;
-                long flags = interaction->weapon_flags;
+                long flags = interaction->pick_up_flags;
                 if ((flags & 1) != 0)
                     primary_string = definition->pickup_message;
                 else if ((flags & 2) != 0)
                     primary_string = definition->swap_message;
                 if ((flags & 4) != 0)
-                    secondary_string = definition->pickup_or_dual_wield_message;
+                    secondary_string = definition->pickup_secondary_message;
                 else if ((flags & 8) != 0)
-                    secondary_string = definition->swap_or_dual_wield_message;
+                    secondary_string = definition->swap_secondary_message;
                 if (secondary_string != 0)
                 {
-                    chud_messaging_set_text_from_string(user_index, secondary_string, -1, 1);
+                    chud_set_state_text(user_index, secondary_string, -1, 1);
                     secondary_posted = true;
                 }
                 if (primary_string != 0)
                 {
-                    chud_messaging_set_text_from_string(user_index, primary_string, -1, 0);
+                    chud_set_state_text(user_index, primary_string, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -758,7 +757,7 @@ void chud_post_action_response(long user_index)
                 long string = chud_device_get_action_string(interaction->object_index);
                 if (string != 0)
                 {
-                    chud_messaging_set_text_from_string(user_index, string, -1, 0);
+                    chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -772,15 +771,15 @@ void chud_post_action_response(long user_index)
                 long seat_index = interaction->seat_index;
                 long string = 0;
                 if (seat_index >= 0 && seat_index < definition->seats.count())
-                    string = definition->seats[seat_index].enter_seat_string;
-                chud_messaging_set_text_from_string(user_index, string, -1, 0);
+                    string = definition->seats[seat_index].enter_seat_string_id;
+                chud_set_state_text(user_index, string, -1, 0);
                 primary_posted = true;
             }
             break;
         case 10:
             if (player_interaction_exists(player_index, _object_mask_vehicle, interaction))
             {
-                chud_messaging_set_text_from_string(user_index, chud_post_definition<vehicle_definition>(interaction->object_index)->flip_message, -1, 0);
+                chud_set_state_text(user_index, chud_post_definition<vehicle_definition>(interaction->object_index)->flip_message, -1, 0);
                 primary_posted = true;
             }
             break;
@@ -791,9 +790,9 @@ void chud_post_action_response(long user_index)
                 long weapon_index = chud_unit_inventory_get_weapon(interaction->object_index, unit->unit.current_weapon_index);
                 if (weapon_index != -1)
                 {
-                    long string = chud_post_definition<s_item_definition>(weapon_index)->switch_to_from_ai_message;
+                    long string = chud_post_definition<_item_definition>(weapon_index)->switch_to_from_ai_message;
                     if (string != 0 && string != -1)
-                        chud_messaging_set_text_from_string(user_index, string, -1, 0);
+                        chud_set_state_text(user_index, string, -1, 0);
                     primary_posted = true;
                 }
             }
@@ -823,19 +822,19 @@ void chud_post_action_response(long user_index)
         }
         if (state_string != 0)
         {
-            chud_messaging_set_text_from_string(user_index, state_string, -1, 1);
+            chud_set_state_text(user_index, state_string, -1, 1);
             secondary_posted = true;
         }
     }
-    if (g_chud_preserve_state_messages == 0)
+    if (chud_debug_messages == 0)
     {
         if (!secondary_posted)
-            chud_messaging_set_text(chud_messaging_user_manager(user_index), (const wchar_t *)L"", -1, -1, 1);
+            chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 1);
         if (!primary_posted)
-            chud_messaging_set_text(chud_messaging_user_manager(user_index), (const wchar_t *)L"", -1, -1, 0);
+            chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 0);
     }
     if (game_engine_hud_get_state_message(user_index, text_buffer, 256, true))
-        chud_messaging_set_text(chud_messaging_user_manager(user_index), text_buffer, -1, -1, 2);
+        chud_messaging_user_manager(user_index)->set_state_text_from_buffer(text_buffer, -1, -1, 2);
     else
-        chud_messaging_set_text(chud_messaging_user_manager(user_index), (const wchar_t *)L"", -1, -1, 2);
+        chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 2);
 }

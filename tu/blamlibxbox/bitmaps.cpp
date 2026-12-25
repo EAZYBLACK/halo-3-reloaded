@@ -93,8 +93,8 @@ bool bitmap_format_is_default_srgb(short format) {
 }
 
 // @address 0x2bc7a0 bitmap_2d_initialize
-extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short height, short mipmap_count,
-                  short format, unsigned short flags, unsigned char external, unsigned char tiled)
+extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short height, short mipmap_count_excluding_highest,
+                  short format, unsigned short flags, unsigned char preallocated, unsigned char pc_bitmap)
 {
     memset(bitmap, 0, sizeof(*bitmap));
     bitmap->signature = 0x6269746d;
@@ -103,20 +103,20 @@ extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short hei
     bitmap->depth = 1;
     bitmap->type = 0;
     bitmap->format = format;
-    bitmap->flags = 48 | (!external ? 8 : 0);
-    bitmap->mipmap_count = 0;
+    bitmap->flags = 48 | (!preallocated ? 8 : 0);
+    bitmap->mipmap_count_excluding_highest = 0;
     bitmap->curve = 0;
     bitmap->texture_ref = -1;
     if (!(width & (width - 1)) && !(height & (height - 1)))
         bitmap->flags |= 1;
     if (bitmap_format_is_compressed(format))
         bitmap->flags |= 2;
-    bitmap->runtime_flags |= 2;
-    bitmap->runtime_flags |= 4;
+    bitmap->more_flags |= 2;
+    bitmap->more_flags |= 4;
     if (!(bitmap->flags & 16))
-        bitmap->runtime_flags |= 8;
+        bitmap->more_flags |= 8;
     else
-        bitmap->runtime_flags &= ~8;
+        bitmap->more_flags &= ~8;
     bitmap->base_address = 0;
 }
 static __forceinline bool bitmaps_handle_valid(long handle)
@@ -128,17 +128,17 @@ static __forceinline void bitmaps_clear_handle(long *handle)
     if (bitmaps_handle_valid(*handle))
         *handle = -1;
 }
-// @address 0x2bc8a8 bitmaps_dispose_resource
-extern "C" void bitmaps_dispose_resource(bitmap_data *resource)
+// @address 0x2bc8a8 bitmap_delete
+extern "C" void bitmap_delete(bitmap_data *bitmap)
 {
-    if (resource) {
-        if (!(resource->flags & 0x80))
-            bitmaps_clear_handle(&resource->texture_ref);
-        if (resource->flags & 8) {
-            void *buffer = resource->base_address;
+    if (bitmap) {
+        if (!(bitmap->flags & 0x80))
+            bitmaps_clear_handle(&bitmap->texture_ref);
+        if (bitmap->flags & 8) {
+            void *buffer = bitmap->base_address;
             if (buffer)
                 RtlFreeHeap(GetProcessHeap(), 0, buffer);
-            RtlFreeHeap(GetProcessHeap(), 0, resource);
+            RtlFreeHeap(GetProcessHeap(), 0, bitmap);
         }
     }
 }

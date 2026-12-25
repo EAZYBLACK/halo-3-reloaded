@@ -31,7 +31,7 @@ extern "C" s_transport_qos_globals transport_qos_globals;
 struct s_transport_qos_bandwidth_storage
 {
     s_transport_qos_globals qos;
-    s_bandwidth_globals bandwidth;
+    s_network_bandwidth_globals bandwidth;
 };
 
 typedef char transport_qos_bandwidth_offset[(offsetof(s_transport_qos_bandwidth_storage, bandwidth) == 8) ? 1 : -1];

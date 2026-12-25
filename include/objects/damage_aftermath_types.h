@@ -8,12 +8,12 @@
 // Damage aftermath result shared by creatures and units.
 struct s_damage_aftermath_result_data
 {
-    unsigned char reporting_info;
+    unsigned char damage_reporting_info;
     char spare_before_flags[3];
     unsigned long flags;
     long damage_definition_index;
     union {
-        s_damage_owner owner;
+        s_damage_owner damage_owner;
         struct {
             long owner_player_index;
             long damage_owner_object_index;
@@ -30,9 +30,9 @@ struct s_damage_aftermath_result_data
     char spare_before_body_damage[2];
     float body_damage;
     float shield_damage;
-    float distance;
+    float area_of_effect_distance;
     long ping_type;
-    long response_metadata;
+    long special_death_type;
 };
 
 #endif // OBJECTS_DAMAGE_AFTERMATH_TYPES_H

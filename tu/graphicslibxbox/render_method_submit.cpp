@@ -39,7 +39,7 @@
 #include "render/render_structure.h"
 #include "sky_atm/atmosphere.h"
 #include "geometry/geometry_sampling_types.h"
-#include "rasterizer/xenon/rasterizer_xenon_memory_request_types.h"
+#include "rasterizer/xenon/command_buffer_cache_entry_types.h"
 #include "render/shader_reference_types.h"
 #include "rasterizer/rasterizer_tag_instance_types.h"
 #include "scenario/scenario_interpolator_types.h"
@@ -67,8 +67,8 @@
 #include "structures/structure_bsp_tag.h"
 #include "render/shader_extern_info_types.h"
 #include "geometry/render_geometry_parts.h"
-#include "rasterizer/xenon/rasterizer_xenon_memory_types.h"
-#include "rasterizer/xenon/rasterizer_xenon_memory.h"
+#include "rasterizer/xenon/command_buffer_cache_types.h"
+#include "rasterizer/xenon/command_buffer_cache.h"
 #include "rasterizer/rasterizer_compiled_shader_types.h"
 #include "render_methods/render_method_shader_definition_types.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
@@ -98,7 +98,7 @@
 #include "rasterizer/rasterizer_shader_tag_types.h"
 #include "cseries/pointer_utilities.h"
 #include "rasterizer/xenon/d3d_vertex_shader.h"
-struct s_rm_category_dependency { long category; s_tag_block shaders; };
+struct s_rm_category_dependency { long category; s_tag_block category_options; };
 struct s_render_method_submit_declaration
 {
     long position;
@@ -107,7 +107,7 @@ struct s_render_method_submit_declaration
     long reserved1;
     long lighting;
 };
-struct s_destination_info { short constant_index; short register_index; };
+struct s_destination_info { short source_index; short dest_index; };
 
 namespace
 {
@@ -137,7 +137,7 @@ s_submitted_shader_state g_submitted_shader_state;
 static __forceinline unsigned __int64 render_method_submit_plan_generation()
 {
     const long frame = c_render_globals::get_frame_index();
-    const long checksum = cache_files_get_header()->checksum;
+    const long checksum = cache_files_get_header()->content_hash_mask;
     if (g_binding_plan_epoch.tags != global_tag_instances || g_binding_plan_epoch.checksum != checksum ||
         g_binding_plan_epoch.frame != frame)
     {
@@ -265,18 +265,18 @@ static const s_render_method_binding_plan &render_method_submit_get_binding_plan
 }
 
 // @address 0x222ec k_real_constant_pool
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
 // @address 0x1a4e20 D3DDevice_BlockOnFence
 // @flags /TP /O2 /Oc
-// @address 0x74cb03 g_render_hiz_stencil_enabled
+// @address 0x74cb03 use_command_buffers
 // @address 0x5b9f20 D3DResource_IsBusy
-// @address 0x8478fc g_render_method_submit_extern_constant_47
+// @address 0x8478fc g_shader_constant_water_memexport_addr
 #if !defined(_XBOX) || defined(__clang__)
 // PC port only: the 16 bytes at 0x82825d90 are zero in the shipped image (verified); the Xbox build resolves this tag to its linked address.
-real_vector4d g_render_method_submit_extern_constant_47 = { 0.0f, 0.0f, 0.0f, 0.0f };
+real_vector4d g_shader_constant_water_memexport_addr = { 0.0f, 0.0f, 0.0f, 0.0f };
 #endif
 // @address 0x1825e8 D3DDevice_RunCommandBuffer
 // @address 0x5c1a60 D3DVertexShader_Bind
@@ -288,11 +288,11 @@ class c_render_method;
 struct s_mesh;
 struct s_part;
 class c_render_method;
-struct s_rasterizer_entry;
+struct s_cached_command_buffer;
 struct s_mesh;
 // match: 0x181958: other callers retain incompatible C-linkage mesh parameter types.
 // @address 0x180008 ?render_method_submit_set_texture@@YA_NJJJ@Z
-bool render_method_submit_set_texture(long sampler, long bitmap_group_index, long bitmap_index)
+bool render_method_submit_set_texture(long sampler_index, long bitmap_group_index, long bitmap_index)
 {
     bool result = false;
     if (bitmap_group_index != -1 && bitmap_index != -1)
@@ -302,7 +302,7 @@ bool render_method_submit_set_texture(long sampler, long bitmap_group_index, lon
         const bitmap_data *entry;
         if (::bitmap_group_get_xenon_hardware_format(bitmap_group_index, bitmap_index, &texture_ref, &entry, (__int64 *)(0)))
         {
-            c_rasterizer::set_sampler_texture(sampler, texture_ref);
+            c_rasterizer::set_sampler_texture(sampler_index, texture_ref);
             result = true;
         }
     }
@@ -351,12 +351,12 @@ extern "C" {
 long g_render_method_submit_cached_definition_index = -1;
 // @address 0x8e688b g_render_method_submit_cached_state_enabled
 unsigned char g_render_method_submit_cached_state_enabled;
-// @address 0x8e6894 g_render_method_submit_state_dirty
-unsigned char g_render_method_submit_state_dirty;
-// @address 0x750e6c g_render_method_submit_light_direction
-real_vector4d g_render_method_submit_light_direction = { 0.0f, 0.0f, 1.0f, 1.0f };
-// @address 0x750e7c g_render_method_submit_light_intensity
-real_rgb_color g_render_method_submit_light_intensity = { 1.0f, 1.0f, 1.0f };
+// @address 0x8e6894 g_render_state_cache_should_be_invalidated
+unsigned char g_render_state_cache_should_be_invalidated;
+// @address 0x750e6c c_lighting_interface::m_dominant_light_dir
+real_vector4d c_lighting_interface::m_dominant_light_dir = { 0.0f, 0.0f, 1.0f, 1.0f };
+// @address 0x750e7c c_lighting_interface::m_dominant_light_intensity
+real_rgb_color c_lighting_interface::m_dominant_light_intensity = { 1.0f, 1.0f, 1.0f };
 // @address 0x11bcc38 g_render_method_submit_cluster_color
 real_argb_color g_render_method_submit_cluster_color;
 // @address 0x11fd804 g_render_method_submit_loop_phase
@@ -390,7 +390,7 @@ static __forceinline void render_method_submit_set_data(float cubemap_blend_fact
         for (long i = 0; i < 49; i++)
         {
             if (k_global_shader_parameters[i].type == 2)
-                rasterizer_set_global_shader_parameter(i);
+                render_method_submit_single_extern(i);
         }
         g_render_method_submit_cached_definition_index = structure_bsp_index;
     }
@@ -431,21 +431,21 @@ static __forceinline void render_method_submit_set_data_from_extern(float cubema
         for (long i = 0; i < 49; i++)
         {
             if (k_global_shader_parameters[i].type == 2)
-                rasterizer_set_global_shader_parameter(i);
+                render_method_submit_single_extern(i);
         }
         g_render_method_submit_cached_definition_index = structure_bsp_index;
     }
 }
-// @address 0x181248 render_method_submit_set_extern_info
-extern "C" void render_method_submit_set_extern_info(long structure_bsp_index, void *shader_extern_info)
+// @address 0x181248 render_method_submit_data
+extern "C" void render_method_submit_data(long structure_bsp_index, void *shader_extern_info)
 {
     const s_shader_extern_info *extern_info = (const s_shader_extern_info *)shader_extern_info;
     if (extern_info)
     {
-        render_method_submit_set_data_from_extern(extern_info->cubemap_sample.m_blend_factor, structure_bsp_index, invalid_cluster_reference_get(), -1,
-            extern_info->cubemap_sample.m_current.cluster_reference, extern_info->cubemap_sample.m_current.next_cubemap_index,
-            extern_info->cubemap_sample.m_last.cluster_reference, extern_info->cubemap_sample.m_last.next_cubemap_index, 0,
-            &extern_info->change_colors, extern_info->object_index, extern_info->function_value_simple_callback);
+        render_method_submit_set_data_from_extern(extern_info->cubemap_state.m_blend_factor, structure_bsp_index, invalid_cluster_reference_get(), -1,
+            extern_info->cubemap_state.m_current.m_cluster_reference, extern_info->cubemap_state.m_current.m_bitmap_index,
+            extern_info->cubemap_state.m_last.m_cluster_reference, extern_info->cubemap_state.m_last.m_bitmap_index, 0,
+            &extern_info->change_colors, extern_info->context, extern_info->context_interface);
     }
     else
     {
@@ -453,9 +453,9 @@ extern "C" void render_method_submit_set_extern_info(long structure_bsp_index, v
         render_method_submit_valid();
     }
 }
-// @address 0x1152710 g_rasterizer_xenon_memory
-// @address 0x181818 rasterizer_xenon_memory_find_entry
-s_rasterizer_entry **rasterizer_xenon_memory_find_entry(c_rasterizer_xenon_memory *memory, unsigned __int64 key, unsigned int type)
+// @address 0x1152710 g_command_buffer_cache
+// @address 0x181818 ?find_entry@c_command_buffer_cache@@QAAPAPAUs_cached_command_buffer@@_KI@Z
+s_cached_command_buffer **c_command_buffer_cache::find_entry(unsigned __int64 key, unsigned int type)
 {
     unsigned int a = (unsigned int)key;
     unsigned int b = (unsigned int)(key >> 32);
@@ -464,44 +464,44 @@ s_rasterizer_entry **rasterizer_xenon_memory_find_entry(c_rasterizer_xenon_memor
     b = (b - a - c) ^ (a << 8);
     c = (c - b - a) ^ (b >> 13);
     unsigned int bucket = c % 12287;
-    s_rasterizer_entry *entry = g_rasterizer_xenon_memory.hash_table[bucket];
+    s_cached_command_buffer *entry = g_command_buffer_cache.hash_table[bucket];
     if (entry != 0)
     {
         int probe_step = 0;
-        int collisions = g_rasterizer_xenon_memory.collision_count;
+        int collisions = g_command_buffer_cache.collision_count;
         while (((unsigned __int64)entry->key_high << 32) + entry->key_low != key || (entry->flags >> 26) != type)
         {
             collisions = collisions + 1;
             unsigned int next_bucket = probe_step + bucket + 1;
             probe_step = probe_step + 2;
-            g_rasterizer_xenon_memory.collision_count = collisions;
+            g_command_buffer_cache.collision_count = collisions;
             bucket = next_bucket % 12287;
             if (probe_step <= 20)
             {
-                entry = g_rasterizer_xenon_memory.hash_table[bucket];
+                entry = g_command_buffer_cache.hash_table[bucket];
                 if (entry == 0)
                     break;
             }
             else
             {
-                g_rasterizer_xenon_memory.collision_overflow_count = g_rasterizer_xenon_memory.collision_overflow_count + 1;
+                g_command_buffer_cache.collision_overflow_count = g_command_buffer_cache.collision_overflow_count + 1;
                 return 0;
             }
         }
     }
-    return &g_rasterizer_xenon_memory.hash_table[bucket];
+    return &g_command_buffer_cache.hash_table[bucket];
 }
 // @address 0x181958 render_method_submit_test_geometry_keys
 bool render_method_submit_test_geometry_keys(const unsigned __int64 *keys, int count)
 {
     const c_tag_resource_cache_file_access_cache *access_cache =
-        g_geometry_globals.manager->m_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
+        g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_access_cache[get_current_thread_index()];
     bool result = true;
     int index = 0;
     while (index < count)
     {
         unsigned __int64 key = *keys;
-        result = (unsigned __int64)access_cache->m_resource_pages.begin()[(unsigned int)(key >> 15) & 0x7fff] == key;
+        result = (unsigned __int64)access_cache->m_cached_resource_snapshots.begin()[(unsigned int)(key >> 15) & 0x7fff] == key;
         if (!result)
             break;
         ++index;
@@ -515,18 +515,18 @@ __forceinline void render_method_submit_invalidate_cache()
     c_rasterizer::g_current_alpha_blend_mode = (c_rasterizer::e_alpha_blend_mode)13;
     c_rasterizer::g_current_separate_alpha_blend_mode = (c_rasterizer::e_separate_alpha_blend_mode)5;
     c_rasterizer::g_current_z_buffer_mode = (c_rasterizer::e_z_buffer_mode)8;
-    g_rasterizer_stencil_mode = (c_rasterizer::e_stencil_mode)17;
+    c_rasterizer::g_current_stencil_mode = (c_rasterizer::e_stencil_mode)17;
     XMemSet(c_rasterizer::x_last_sampler_textures, 0, sizeof(c_rasterizer::x_last_sampler_textures));
 }
-// @address 0x83d74c g_rasterizer_stencil_mode
+// @address 0x83d74c c_rasterizer::g_current_stencil_mode
 // @address 0x182c00 render_method_submit_reset_cached_state
 extern "C" void render_method_submit_reset_cached_state()
 {
     g_render_method_submit_cached_state_enabled = 0;
-    if (g_render_method_submit_state_dirty)
+    if (g_render_state_cache_should_be_invalidated)
     {
         render_method_submit_invalidate_cache();
-        g_render_method_submit_state_dirty = 0;
+        g_render_state_cache_should_be_invalidated = 0;
         g_render_method_submit_cache = k_default_render_method_submit_cache;
     }
 }
@@ -536,25 +536,25 @@ extern "C" void render_method_submit_draw_mesh_part(unsigned __int64 p0, const s
 {
     bool submitted = false;
     if (!selection)
-        submitted = render_method_submit_try_submit_cached(&g_rasterizer_xenon_memory, p0, geometry, mesh, part, mode, materials);
+        submitted = g_command_buffer_cache.cache_if_needed_and_render(p0, geometry, mesh, part, mode, materials);
     if (!submitted)
     {
-        if (g_render_method_submit_state_dirty)
+        if (g_render_state_cache_should_be_invalidated)
         {
             render_method_submit_invalidate_cache();
-            g_render_method_submit_state_dirty = 0;
+            g_render_state_cache_should_be_invalidated = 0;
             g_render_method_submit_cache = k_default_render_method_submit_cache;
         }
         render_mesh_part(geometry, mesh, part, mode, selection, materials);
     }
 }
-// @address 0x181580 render_method_submit_try_submit_cached
-extern "C" bool render_method_submit_try_submit_cached(c_rasterizer_xenon_memory *memory, unsigned __int64 p0, const s_render_geometry *geometry,
+// @address 0x181580 ?cache_if_needed_and_render@c_command_buffer_cache@@QAA_N_KPBUs_render_geometry@@PBUs_mesh@@PBUs_part@@HPBUgeometry_material@@@Z
+bool c_command_buffer_cache::cache_if_needed_and_render(unsigned __int64 p0, const s_render_geometry *geometry,
     const s_mesh *mesh, const s_part *part, int mode, const geometry_material *materials)
 {
     bool submitted = false;
     bool can_submit = false;
-    if (g_render_hiz_stencil_enabled)
+    if (use_command_buffers)
     {
         if (mode > 0)
         {
@@ -566,16 +566,15 @@ extern "C" bool render_method_submit_try_submit_cached(c_rasterizer_xenon_memory
     }
     if (can_submit)
     {
-        s_rasterizer_xenon_memory_request **request = (s_rasterizer_xenon_memory_request **)rasterizer_xenon_memory_find_entry(
-            &g_rasterizer_xenon_memory, p0, mode);
+        s_command_buffer_cache_entry **request = (s_command_buffer_cache_entry **)g_command_buffer_cache.find_entry(p0, mode);
         if (request)
         {
-            c_render_method *render_method = (c_render_method *)tag_get(0, materials[part->material_index].render_method.index);
-            bool low_pressure = g_rasterizer_xenon_memory.submit_count < 20 && g_rasterizer_xenon_memory.m_request_count < 0xc00;
-            s_rasterizer_entry *cached = (s_rasterizer_entry *)*request;
+            c_render_method *render_method = (c_render_method *)tag_get(0, materials[part->render_method_index].render_method.index);
+            bool low_pressure = g_command_buffer_cache.submit_count < 20 && g_command_buffer_cache.m_entry_count < 0xc00;
+            s_cached_command_buffer *cached = (s_cached_command_buffer *)*request;
             if (cached)
             {
-                __dcbt(cached->key_index * 8, g_rasterizer_xenon_memory.m_entries);
+                __dcbt(cached->key_index * 8, g_command_buffer_cache.m_resource_snapshots);
                 unsigned int flags = cached->flags;
                 if ((flags & 0x3800000) == 0x1000000)
                 {
@@ -587,25 +586,25 @@ extern "C" bool render_method_submit_try_submit_cached(c_rasterizer_xenon_memory
                     unsigned short key_index = cached->key_index;
 #endif
                     if (!render_method_submit_test_geometry_keys(
-                            &g_rasterizer_xenon_memory.m_entries[key_index].key, cached->key_count))
+                            &g_command_buffer_cache.m_resource_snapshots[key_index].key, cached->key_count))
                     {
                         cached->flags = (flags & ~0x3800000) | 0x1800000;
-                        ++g_rasterizer_xenon_memory.command_buffer_invalidation_count;
+                        ++g_command_buffer_cache.command_buffer_invalidation_count;
                     }
                 }
             }
             else if (low_pressure)
-                g_rasterizer_xenon_memory.new_request(request, p0, mode);
+                g_command_buffer_cache.new_entry(request, p0, mode);
 
-            cached = (s_rasterizer_entry *)*request;
+            cached = (s_cached_command_buffer *)*request;
             if (cached)
             {
                 unsigned int state = (cached->flags >> 23) & 7;
                 switch (state)
                 {
                 case 2:
-                    render_method_submit_set_cached_state(&g_rasterizer_xenon_memory, cached,
-                        materials[part->material_index].render_method.index, render_method,
+                    g_command_buffer_cache.set_dynamic_render_state(cached,
+                        materials[part->render_method_index].render_method.index, render_method,
                         mesh, mode);
                     return true;
                 case 3:
@@ -613,11 +612,11 @@ extern "C" bool render_method_submit_try_submit_cached(c_rasterizer_xenon_memory
                         break;
                     // fall through: an idle state-3 entry is rebuilt like a new one
                 case 0:
-                    if (render_method_submit_build_cached_entry(&g_rasterizer_xenon_memory, (s_rasterizer_entry *)*request, render_method,
-                            materials[part->material_index].render_method.index, geometry, mesh, part, mode))
+                    if (g_command_buffer_cache.record((s_cached_command_buffer *)*request, render_method,
+                            materials[part->render_method_index].render_method.index, geometry, mesh, part, mode))
                     {
-                        render_method_submit_set_cached_state(&g_rasterizer_xenon_memory, (s_rasterizer_entry *)*request,
-                            materials[part->material_index].render_method.index, render_method,
+                        g_command_buffer_cache.set_dynamic_render_state((s_cached_command_buffer *)*request,
+                            materials[part->render_method_index].render_method.index, render_method,
                             mesh, mode);
                         submitted = true;
                     }
@@ -642,7 +641,7 @@ extern "C" void render_method_submit_set_device_texture(D3DDevice *device, long 
     }
 }
 // @address 0x1832a0 render_method_submit_set_bitmap_texture
-extern "C" bool render_method_submit_set_bitmap_texture(D3DDevice *device, s_rasterizer_xenon_memory_entry *memory_entry, long sampler,
+extern "C" bool render_method_submit_set_bitmap_texture(D3DDevice *device, s_command_buffer_resource_snapshot *memory_entry, long sampler,
     long tag_index, long bitmap_index)
 {
     bool bound = false;
@@ -662,19 +661,19 @@ extern "C" bool render_method_submit_set_bitmap_texture(D3DDevice *device, s_ras
     return bound;
 }
 // @address 0x1848a8 ?render_method_submit@@YA_NJPBVc_render_method@@W4e_vertex_type@@W4e_transfer_vector_vertex_types@@W4e_entry_point@@_N@Z
-bool render_method_submit(long index, class c_render_method const *render_method, enum e_vertex_type vertex_type,
-    enum e_transfer_vector_vertex_types transfer_type, enum e_entry_point entry_point, bool force)
+bool render_method_submit(long render_method_context_tag_index, class c_render_method const *render_method, enum e_vertex_type vertex_type,
+    enum e_transfer_vector_vertex_types prt_vertex_type, enum e_entry_point entry_point, bool is_implicit_geometry)
 {
     s_render_method_submit_cache *cache = &g_render_method_submit_cache;
-    bool changed = !cache->valid ||
+    bool changed = !cache->enabled ||
                    render_method != cache->render_method ||
                    entry_point != cache->entry_point ||
                    vertex_type != cache->vertex_type ||
-                   transfer_type != g_submitted_shader_state.transfer_type ||
+                   prt_vertex_type != g_submitted_shader_state.transfer_type ||
                    g_submitted_shader_state.generation != render_method_submit_plan_generation();
     if (!changed && render_method)
     {
-        const long template_index = render_method->get_postprocess_definition()->template_reference.index;
+        const long template_index = render_method->get_postprocess_definition()->m_template.index;
         changed = template_index != g_submitted_shader_state.template_index;
         if (!changed && template_index != NONE)
         {
@@ -685,21 +684,21 @@ bool render_method_submit(long index, class c_render_method const *render_method
     }
     do
     {
-        if (changed || force)
+        if (changed || is_implicit_geometry)
         {
-            if (!render_method_submit_set_shader_state(render_method, vertex_type, transfer_type, entry_point, force))
+            if (!render_method_submit_volatile_per_shader(render_method, vertex_type, prt_vertex_type, entry_point, is_implicit_geometry))
             {
                 g_render_method_submit_cache = k_default_render_method_submit_cache;
                 break;
             }
-            if (!force)
+            if (!is_implicit_geometry)
             {
                 cache->render_method = render_method;
                 cache->entry_point = entry_point;
                 cache->vertex_type = vertex_type;
-                const long template_index = render_method->get_postprocess_definition()->template_reference.index;
+                const long template_index = render_method->get_postprocess_definition()->m_template.index;
                 const auto &tag = global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(template_index)];
-                g_submitted_shader_state = { tag.definition, template_index, tag.salt, transfer_type, g_binding_plan_epoch.generation };
+                g_submitted_shader_state = { tag.definition, template_index, tag.salt, prt_vertex_type, g_binding_plan_epoch.generation };
             }
             else if (changed)
             {
@@ -707,7 +706,7 @@ bool render_method_submit(long index, class c_render_method const *render_method
                 *cache = k_default_render_method_submit_cache;
             }
         }
-        if (!render_method_submit_update_animated_state(index, render_method, entry_point, force, 0))
+        if (!render_method_submit_volatile_per_node(render_method_context_tag_index, render_method, entry_point, is_implicit_geometry, 0))
             break;
         return true;
     } while (0);
@@ -729,7 +728,7 @@ const c_rasterizer_compiled_vertex_shader *c_render_method::get_compiled_vertex_
     {
         const s_render_method_postprocess_definition *postprocess = get_postprocess_definition();
         const rasterizer_implicit_geometry_template *shader_template = (const rasterizer_implicit_geometry_template *)tag_get(0,
-            postprocess->template_reference.index);
+            postprocess->m_template.index);
         const c_rasterizer_vertex_shader *shader = (const c_rasterizer_vertex_shader *)tag_get(0, shader_template->vertex_shader.index);
         return shader->get_compiled_shader(vertex_type, entry_point, 0);
     }
@@ -746,7 +745,7 @@ const c_rasterizer_compiled_pixel_shader *c_render_method::get_compiled_pixel_sh
     {
         const s_rm_category_dependency *dependency = (const s_rm_category_dependency
             *)tag_block_get_element_with_size(&global_entry_point->category_dependency, 0, sizeof(s_rm_category_dependency));
-        const long *option = (const long *)tag_block_get_element_with_size(&dependency->shaders,
+        const long *option = (const long *)tag_block_get_element_with_size(&dependency->category_options,
             (short)this->get_selected_option((short)dependency->category), sizeof(long));
         shader_index = *option;
     }
@@ -756,7 +755,7 @@ const c_rasterizer_compiled_pixel_shader *c_render_method::get_compiled_pixel_sh
     {
         const s_render_method_postprocess_definition *postprocess = this->get_postprocess_definition();
         const rasterizer_implicit_geometry_template *shader_template = (const rasterizer_implicit_geometry_template *)tag_get(0,
-            postprocess->template_reference.index);
+            postprocess->m_template.index);
         const c_rasterizer_pixel_shader *shader = (const c_rasterizer_pixel_shader *)tag_get(0, shader_template->pixel_shader.index);
         return shader->get_compiled_shader(entry_point, 0);
     }
@@ -808,7 +807,7 @@ static const s_shader_plan &render_method_submit_get_shader_plan(const c_render_
 {
     const auto generation = render_method_submit_plan_generation();
     const auto *postprocess = render_method->get_postprocess_definition();
-    const long template_index = postprocess ? postprocess->template_reference.index : -1;
+    const long template_index = postprocess ? postprocess->m_template.index : -1;
     const unsigned short salt = template_index != NONE
         ? global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(template_index)].salt : 0;
     const auto matches = [&](const s_shader_plan &plan)
@@ -872,30 +871,30 @@ bool render_method_submit_bind_shaders(const c_render_method *render_method,
 
 // @address 0x1849c8 ?set_pixel_and_vertex_shaders@@YA_NPBVc_render_method@@W4e_vertex_type@@W4e_transfer_vector_vertex_types@@W4e_entry_point@@@Z
 bool set_pixel_and_vertex_shaders(const c_render_method *render_method, e_vertex_type vertex_type,
-    e_transfer_vector_vertex_types transfer_type, e_entry_point entry_point)
+    e_transfer_vector_vertex_types prt_vertex_type, e_entry_point entry_point)
 {
     const auto *postprocess = render_method->get_postprocess_definition();
-    const auto *shader_template = postprocess && postprocess->template_reference.index != -1
-        ? (const rasterizer_implicit_geometry_template *)tag_get(0, postprocess->template_reference.index) : nullptr;
-    return render_method_submit_bind_shaders(render_method, shader_template, vertex_type, transfer_type, entry_point, false);
+    const auto *shader_template = postprocess && postprocess->m_template.index != -1
+        ? (const rasterizer_implicit_geometry_template *)tag_get(0, postprocess->m_template.index) : nullptr;
+    return render_method_submit_bind_shaders(render_method, shader_template, vertex_type, prt_vertex_type, entry_point, false);
 }
 // @tu0-address 0x8368cc g_command_buffer_device
 static __forceinline void render_method_submit_stream(const s_render_geometry *geometry, long buffer_index, long stream, unsigned __int64 frequency)
 {
     const c_rasterizer_vertex_buffer *buffer = (const c_rasterizer_vertex_buffer *)render_geometry_get_vertex_buffer(geometry, buffer_index);
-    D3DDevice_SetStreamSource(g_command_buffer_device, stream, buffer->m_d3d_buffer, 0, buffer->m_vertex_stride, frequency);
+    D3DDevice_SetStreamSource(g_command_buffer_device, stream, buffer->m_d3d_buffer, 0, buffer->m_stride, frequency);
 }
-// @address 0x46e178 render_method_submit_set_mesh_streams
-extern "C" unsigned char render_method_submit_set_mesh_streams(c_rasterizer_xenon_memory *memory, s_rasterizer_xenon_memory_request *request,
+// @address 0x46e178 ?record_streams@c_command_buffer_cache@@QAAEPAUs_command_buffer_cache_entry@@PBUs_render_geometry@@PBUs_mesh@@PAJ@Z
+unsigned char c_command_buffer_cache::record_streams(s_command_buffer_cache_entry *request,
     const s_render_geometry *owner, const s_mesh *part, long *index_type)
 {
     bool result = false;
-    s_rasterizer_xenon_memory_entry *entry = g_rasterizer_xenon_memory.new_entry(request);
+    s_command_buffer_resource_snapshot *entry = g_command_buffer_cache.new_resource_snapshot(request);
     if (entry)
     {
         const c_tag_resource_cache_file_access_cache *cache =
-            g_geometry_globals.manager->m_resource_cache.m_geometry_storage.m_per_thread_access_cache[get_current_thread_index()];
-        entry->key = cache->m_resource_pages.begin()[datum_index_to_absolute_index(owner->api_resource_handle)];
+            g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache.m_per_thread_access_cache[get_current_thread_index()];
+        entry->key = cache->m_cached_resource_snapshots.begin()[datum_index_to_absolute_index(owner->api_resource_handle)];
         const c_rasterizer_index_buffer *indices = render_geometry_get_index_buffer(owner, (unsigned short)part->index_buffer_indices[0]);
         D3DDevice_SetIndices(g_command_buffer_device, indices->get_d3d_buffer());
         unsigned long vertex_buffer = (unsigned short)part->vertex_buffer_indices[0];
@@ -920,20 +919,20 @@ extern "C" unsigned char render_method_submit_set_mesh_streams(c_rasterizer_xeno
 extern "C" void render_method_submit_build_declaration(long position, long secondary, long vertex_type, s_render_method_submit_declaration *declaration)
 {
     declaration->position = 0;
-    declaration->position = rasterizer_get_declaration_size(0, position);
+    declaration->position = c_vertex_declaration_table::calculate_stride(0, position);
     switch (vertex_type)
     {
     case _vertex_type_particle_model:
     case _vertex_type_chud_simple:
-        declaration->lighting = rasterizer_get_declaration_size(1, 2);
+        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, 2);
         declaration->secondary = 0;
         break;
     case _vertex_type_flat_world:
-        declaration->lighting = rasterizer_get_declaration_size(1, 3);
+        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, 3);
         declaration->secondary = 0;
         break;
     case _vertex_type_chud_fancy:
-        declaration->lighting = rasterizer_get_declaration_size(1, 1);
+        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, 1);
         declaration->secondary = 0;
         break;
     case _vertex_type_flat_skinned:
@@ -941,38 +940,38 @@ extern "C" void render_method_submit_build_declaration(long position, long secon
     case _vertex_type_debug:
     case _vertex_type_light_volume:
         declaration->lighting = 0;
-        declaration->secondary = rasterizer_get_declaration_size(2, secondary);
+        declaration->secondary = c_vertex_declaration_table::calculate_stride(2, secondary);
         break;
     }
 }
-// @address 0x4a44c0 gui_widget_animate_rotation_origin
-extern "C" void gui_widget_animate_rotation_origin(s_animation_transform *transform, float time, bool combine,
-    const s_gui_texture_offset_keyframe *start, const s_gui_texture_offset_keyframe *end, const c_function_definition *function)
+// @address 0x4a44c0 apply_texture_coordinate_animation
+extern "C" void apply_texture_coordinate_animation(s_animation_transform *transform, float time, bool combinative,
+    const s_texture_coordinate_keyframe_block *keyframe0, const s_texture_coordinate_keyframe_block *keyframe1, const c_function_definition *transition_function)
 {
-    if (start->transition_type == 1)
-        function = start->custom_function;
+    if (keyframe0->transition_type == 1)
+        transition_function = keyframe0->transition_function;
     const float zero = 0.0f;
     float progress = zero;
-    if (function->m_data.address != 0 && function->m_data.size > 0)
-        progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
-    transform->texture_offset.x =
-        (end->offset.x - start->offset.x) * progress + start->offset.x + (combine ? transform->texture_offset.x : zero);
-    transform->texture_offset.y =
-        (end->offset.y - start->offset.y) * progress + start->offset.y + (combine ? transform->texture_offset.y : zero);
+    if (transition_function->m_data.address != 0 && transition_function->m_data.size > 0)
+        progress = transition_function->map_to_output_range_legacy(transition_function->evaluate_legacy(time, 1.0f));
+    transform->texture_uv.x =
+        (keyframe1->texture_uv.x - keyframe0->texture_uv.x) * progress + keyframe0->texture_uv.x + (combinative ? transform->texture_uv.x : zero);
+    transform->texture_uv.y =
+        (keyframe1->texture_uv.y - keyframe0->texture_uv.y) * progress + keyframe0->texture_uv.y + (combinative ? transform->texture_uv.y : zero);
 }
-// @address 0x4a45a0 gui_widget_animate_bitmap
-extern "C" void gui_widget_animate_bitmap(s_animation_transform *transform, float time, bool combine,
-    const s_gui_bitmap_keyframe *start, const s_gui_bitmap_keyframe *end, const c_function_definition *function)
+// @address 0x4a45a0 apply_sprite_animation
+extern "C" void apply_sprite_animation(s_animation_transform *transform, float time, bool combinative,
+    const s_sprite_keyframe_block *keyframe0, const s_sprite_keyframe_block *keyframe1, const c_function_definition *transition_function)
 {
-    if (start->transition_type == 1)
-        function = start->custom_function;
+    if (keyframe0->transition_type == 1)
+        transition_function = keyframe0->transition_function;
     float progress = 0.0f;
-    if (function->m_data.address != 0 && function->m_data.size > 0)
-        progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
-    transform->bitmap_sequence_index =
-        (short)((long)((float)(end->sequence_index - start->sequence_index) * progress + 0.5f) + start->sequence_index);
-    transform->bitmap_frame_index =
-        (short)((long)((float)(end->frame_index - start->frame_index) * progress + 0.5f) + start->frame_index);
+    if (transition_function->m_data.address != 0 && transition_function->m_data.size > 0)
+        progress = transition_function->map_to_output_range_legacy(transition_function->evaluate_legacy(time, 1.0f));
+    transform->bitmap_sprite_sequence =
+        (short)((long)((float)(keyframe1->sequence - keyframe0->sequence) * progress + 0.5f) + keyframe0->sequence);
+    transform->bitmap_sprite_frame =
+        (short)((long)((float)(keyframe1->frame - keyframe0->frame) * progress + 0.5f) + keyframe0->frame);
 }
 // @address 0x75a1c8 k_d3d_texture_address_modes
 #if !defined(_XBOX) || defined(__clang__)
@@ -1012,26 +1011,26 @@ static void render_method_submit_note_reflection(long bitmap_group_index, long b
     }
 }
 #endif
-// @address 0x18a398 render_method_submit_set_lightmap_texture
-extern "C" void render_method_submit_set_lightmap_texture(long sampler, long bitmap_index, long structure_bsp_index, long bitmap_flags)
+// @address 0x18a398 render_method_submit_dynamic_cubemap
+extern "C" void render_method_submit_dynamic_cubemap(long sampler_index, long cubemap_index, long structure_bsp_index, long cluster_index)
 {
     bool has_texture = false;
-    if (bitmap_index != -1 && structure_bsp_index != -1 && structure_bsp_is_active(structure_bsp_index))
+    if (cubemap_index != -1 && structure_bsp_index != -1 && structure_bsp_is_active(structure_bsp_index))
     {
         const scenario_structure_bsp_reference *reference =
-            &((const scenario_structure_bsp_reference *)((scenario *)global_scenario)->structure_bsps.address)[structure_bsp_index];
+            &((const scenario_structure_bsp_reference *)((scenario *)global_scenario)->structure_bsp_references.address)[structure_bsp_index];
         if (reference->structure_bsp.index != -1)
         {
-            int lightmap_index = reference->decorator_model.index;
-            if (lightmap_index != -1 && bitmap_index >= 0)
+            int lightmap_index = reference->cubemap_bitmap_group_reference.index;
+            if (lightmap_index != -1 && cubemap_index >= 0)
             {
                 const bitmap_group *definition = (const bitmap_group *)tag_get(0, lightmap_index);
-                if (bitmap_index < definition->bitmaps.count &&
-                    render_method_submit_set_texture(sampler, lightmap_index, bitmap_index))
+                if (cubemap_index < definition->bitmaps.count &&
+                    render_method_submit_set_texture(sampler_index, lightmap_index, cubemap_index))
                 {
                     has_texture = true;
 #if !defined(_XBOX) || defined(__clang__)
-                    render_method_submit_note_reflection(lightmap_index, bitmap_index, structure_bsp_index, bitmap_flags);
+                    render_method_submit_note_reflection(lightmap_index, cubemap_index, structure_bsp_index, cluster_index);
 #endif
                 }
             }
@@ -1045,15 +1044,15 @@ extern "C" void render_method_submit_set_lightmap_texture(long sampler, long bit
             definition = (const c_rasterizer_globals *)tag_get(0, rasterizer_index);
         else
             definition = 0;
-        c_rasterizer::set_sampler_texture(sampler, ((const c_rasterizer_globals *)definition)->get_default_texture_rasterizer_texture_ref(2));
+        c_rasterizer::set_sampler_texture(sampler_index, ((const c_rasterizer_globals *)definition)->get_default_texture_rasterizer_texture_ref(2));
     }
-    c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
+    c_rasterizer::set_sampler_address_mode(sampler_index, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp,
         c_rasterizer::_sampler_address_clamp);
-    if (g_rasterizer_sampler_filter_modes[sampler] != 0)
+    if (g_rasterizer_sampler_filter_modes[sampler_index] != 0)
     {
-        if (sampler >= 0 && (unsigned int)sampler < 26)
-            g_rasterizer_sampler_filter_modes[sampler] = 0;
-        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), sampler, 0, 0);
+        if (sampler_index >= 0 && (unsigned int)sampler_index < 26)
+            g_rasterizer_sampler_filter_modes[sampler_index] = 0;
+        rasterizer_device_set_sampler_filter_modes(c_rasterizer::get_device(), sampler_index, 0, 0);
     }
     D3DDevice *device = c_rasterizer::get_device();
     (c_rasterizer::get_device())->m_Pending.m_Mask[1] |= 1ui64 << 60;
@@ -1061,7 +1060,7 @@ extern "C" void render_method_submit_set_lightmap_texture(long sampler, long bit
         device->m_Constants.PixelShaderF[15].z = device->m_Constants.PixelShaderF[15].w = c_render_method_data::m_cubemap_blend_factor;
 }
 // @address 0x18a550 render_method_submit_set_default_texture
-extern "C" void render_method_submit_set_default_texture(D3DDevice *d3d_device, s_rasterizer_xenon_memory_entry *memory_entry,
+extern "C" void render_method_submit_set_default_texture(D3DDevice *d3d_device, s_command_buffer_resource_snapshot *memory_entry,
     int extern_index, int default_sampler)
 {
     if (d3d_device != 0)
@@ -1111,7 +1110,7 @@ extern "C" void render_method_submit_set_default_texture(D3DDevice *d3d_device, 
     render_method_submit_set_texture(default_sampler, default_texture_index, 0);
 }
 // @address 0x183020 ?evaluate_function@@YAMJPBUs_render_method_animated_parameter@@@Z
-float evaluate_function(long p0, const s_render_method_animated_parameter *ap)
+float evaluate_function(long render_method_context_tag_index, const s_render_method_animated_parameter *anim_parameter)
 {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x183020: shared constant-pool base register; one base feeds the 0.0 range and 1.0 period lfs
@@ -1121,22 +1120,22 @@ float evaluate_function(long p0, const s_render_method_animated_parameter *ap)
     float fv2 = 0.0f;
 #endif
     float fv4;
-    int t = ap->input_name;
+    int t = anim_parameter->input_name;
     int is_692 = (t - 692 == 0);
     int is_range = (unsigned char)(t == 693 || t == 694 || t == 695 || t == 696);
-    if (c_render_method_data::m_context_interface && (t != 0 || ap->range_name != 0)
+    if (c_render_method_data::m_context_interface && (t != 0 || anim_parameter->range_name != 0)
         && (unsigned char)is_692 == 0 && (unsigned char)is_range == 0)
     {
-        fv4 = c_render_method_data::m_context_interface(c_render_method_data::m_context, t, p0);
-        fv2 = c_render_method_data::m_context_interface(c_render_method_data::m_context, ap->range_name, p0);
+        fv4 = c_render_method_data::m_context_interface(c_render_method_data::m_context, t, render_method_context_tag_index);
+        fv2 = c_render_method_data::m_context_interface(c_render_method_data::m_context, anim_parameter->range_name, render_method_context_tag_index);
     }
     else
     {
 #if defined(_XBOX) && !defined(__clang__)
         // match: 0x183020: shared constant-pool base register; the 1.0 lfs reuses the pool base
-        float inv = pool_base[0] / ap->time_period;
+        float inv = pool_base[0] / anim_parameter->m_time_period_in_seconds;
 #else
-        float inv = 1.0f / ap->time_period;
+        float inv = 1.0f / anim_parameter->m_time_period_in_seconds;
 #endif
         fv4 = game_time_get_safe_in_seconds() * inv;
         if ((unsigned char)is_692 != 0)
@@ -1171,10 +1170,10 @@ float evaluate_function(long p0, const s_render_method_animated_parameter *ap)
                 fv4 = v;
             }
         }
-        if ((unsigned char)is_range == 0 && *static_cast<const unsigned char *>(ap->function.m_data.address) != 3)
+        if ((unsigned char)is_range == 0 && *static_cast<const unsigned char *>(anim_parameter->function.m_data.address) != 3)
             fv4 = (float)(fv4 - __fcfid(__fctidz(fv4)));
     }
-    return ap->function.evaluate_legacy(fv4, fv2);
+    return anim_parameter->function.evaluate_legacy(fv4, fv2);
 }
 static void render_method_submit_apply_externs(const s_render_method_binding_plan &plan, long type, bool force,
     long *last_sampler_textures)
@@ -1183,9 +1182,9 @@ static void render_method_submit_apply_externs(const s_render_method_binding_pla
     {
         if (type == route.extern_type)
         {
-            if (g_render_method_submit_state_dirty)
+            if (g_render_state_cache_should_be_invalidated)
                 last_sampler_textures[route.destination] = -1;
-            render_method_submit_set_extern_sampler(0, 0, route.source, route.destination);
+            submit_extern_texture(0, 0, route.source, route.destination);
         }
     }
     for (const auto &route : plan.ranges[_binding_pixel_extern])
@@ -1193,7 +1192,7 @@ static void render_method_submit_apply_externs(const s_render_method_binding_pla
         if (force || type == route.extern_type)
         {
             real_vector4d value;
-            render_method_submit_get_extern_constant(route.source, &value);
+            get_extern_constant(route.source, &value);
             c_rasterizer::get_device()->SetPixelShaderConstantF(route.destination, value.n, 1);
         }
     }
@@ -1202,30 +1201,30 @@ static void render_method_submit_apply_externs(const s_render_method_binding_pla
         if (force || type == route.extern_type)
         {
             real_vector4d value;
-            render_method_submit_get_extern_constant(route.source, &value);
+            get_extern_constant(route.source, &value);
             c_rasterizer::get_device()->SetVertexShaderConstantF(route.destination, value.n, 1);
         }
     }
 }
 
-// @address 0x182368 render_method_submit_update_externs
-void render_method_submit_update_externs(const c_render_method *render_method, long entry_point, long type, unsigned char force)
+// @address 0x182368 render_method_submit_externs
+void render_method_submit_externs(const c_render_method *render_method, long entry_point, long volatility_level, unsigned char using_command_buffers)
 {
     const s_render_method_postprocess_definition *postprocess = render_method->get_postprocess_definition();
-    long template_index = postprocess->template_reference.index;
+    long template_index = postprocess->m_template.index;
     const auto *shader_template = (const rasterizer_implicit_geometry_template *)tag_get(0, template_index);
     render_method_submit_apply_externs(render_method_submit_get_binding_plan(shader_template, template_index, entry_point),
-        type, force, c_rasterizer::x_last_sampler_textures);
+        volatility_level, using_command_buffers, c_rasterizer::x_last_sampler_textures);
 }
 
 void render_method_submit_apply_bindings(const s_render_method_postprocess_definition *postprocess,
     const rasterizer_implicit_geometry_template *shader_template, long entry_point, long *last_sampler_textures)
 {
-    const auto &plan = render_method_submit_get_binding_plan(shader_template, postprocess->template_reference.index, entry_point);
-    const auto *textures = (const s_render_method_texture *)postprocess->textures.address;
-    const auto *values = (const real_vector4d *)postprocess->real_constants.address;
-    const long *integer_values = (const long *)postprocess->integer_values.address;
-    unsigned long boolean_values = postprocess->boolean_values;
+    const auto &plan = render_method_submit_get_binding_plan(shader_template, postprocess->m_template.index, entry_point);
+    const auto *textures = (const s_render_method_texture *)postprocess->m_textures.address;
+    const auto *values = (const real_vector4d *)postprocess->m_real_constants.address;
+    const long *integer_values = (const long *)postprocess->m_int_constants.address;
+    unsigned long boolean_values = postprocess->m_bool_constants;
     render_method_submit_apply_externs(plan, 1, false, last_sampler_textures);
     for (const auto &binding : plan.ranges[_binding_texture])
     {
@@ -1236,19 +1235,19 @@ void render_method_submit_apply_bindings(const s_render_method_postprocess_defin
             (c_rasterizer::e_sampler_address_mode)(texture->address_mode >> 4),
             (c_rasterizer::e_sampler_address_mode)address_mode);
         c_rasterizer::set_sampler_filter_mode(sampler, static_cast<c_rasterizer::e_sampler_filter_mode>(texture->filter_mode));
-        if (!render_method_submit_set_dynamic_texture(0, sampler, texture->type))
+        if (!set_extern_texture(0, sampler, texture->extern_texture_mode))
         {
             long bitmap_index = texture->bitmap.index;
             if (bitmap_index != -1)
             {
                 const bitmap_group *bitmap =
                     (const bitmap_group *)tag_get('bitm', bitmap_index);
-                long frame = texture->index > 0 ? texture->index : 0;
+                long frame = texture->bitmap_index > 0 ? texture->bitmap_index : 0;
                 long maximum = bitmap->bitmaps.count - 1;
                 render_method_submit_set_texture(
-                    sampler, bitmap_index, frame < maximum ? (texture->index > 0 ? texture->index : 0) : maximum);
+                    sampler, bitmap_index, frame < maximum ? (texture->bitmap_index > 0 ? texture->bitmap_index : 0) : maximum);
             }
-            else if (texture->type)
+            else if (texture->extern_texture_mode)
             {
                 long globals_index = global_game_globals->rasterizer_globals_ref.index;
                 const c_rasterizer_globals *globals = globals_index != -1
@@ -1287,26 +1286,26 @@ static __forceinline void render_method_submit_add_destination(
 {
     for (long index = 0; index < *count; ++index)
     {
-        if (destinations[index].constant_index == constant_index && destinations[index].register_index == register_index)
+        if (destinations[index].source_index == constant_index && destinations[index].dest_index == register_index)
             return;
     }
     s_destination_info *destination = &destinations[*count];
     ++*count;
-    destination->constant_index = constant_index;
-    destination->register_index = register_index;
+    destination->source_index = constant_index;
+    destination->dest_index = register_index;
 }
 // @address 0x1833c8 update_constants
-extern "C" void update_constants(long context, real_vector4d *constants, s_destination_info *destinations,
-    short *destination_count, const s_tag_block_index &range, const s_tag_block &routes, const s_tag_block &parameters)
+extern "C" void update_constants(long render_method_context_tag_index, real_vector4d *constants, s_destination_info *destination_indices,
+    short *destination_count, const s_tag_block_index &real_constants, const s_tag_block &routing_info_block, const s_tag_block &overlay_block)
 {
-    long packed_range = range.value;
+    long packed_range = real_constants.value;
     *destination_count = 0;
-    for (long index = 0; index < (long)((unsigned long)packed_range >> 10); packed_range = range.value, ++index)
+    for (long index = 0; index < (long)((unsigned long)packed_range >> 10); packed_range = real_constants.value, ++index)
     {
-        const s_rm_constant_route *route = &((const s_rm_constant_route *)routes.address)[(packed_range & 0x3ff) + index];
-        const s_render_method_animated_parameter *animated = &((const s_render_method_animated_parameter *)parameters.address)[route->parameter_index];
-        float value = evaluate_function(context, animated);
-        long type = animated->type;
+        const s_rm_constant_route *route = &((const s_rm_constant_route *)routing_info_block.address)[(packed_range & 0x3ff) + index];
+        const s_render_method_animated_parameter *animated = &((const s_render_method_animated_parameter *)overlay_block.address)[route->parameter_index];
+        float value = evaluate_function(render_method_context_tag_index, animated);
+        long type = animated->m_parameter_type;
         if (type == 1)
         {
             real_rgb_color color;
@@ -1340,23 +1339,23 @@ extern "C" void update_constants(long context, real_vector4d *constants, s_desti
                 break;
             }
         }
-        render_method_submit_add_destination(route->constant_index, route->register_index, destinations, destination_count);
+        render_method_submit_add_destination(route->constant_index, route->register_index, destination_indices, destination_count);
     }
 }
 struct s_weighted_atmosphere_parameters;
 // @address 0x4b6d0 k_mesh_part_type_entry_points
-// @address 0x1819e0 render_method_submit_set_cached_state
-extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory *, s_rasterizer_entry *cached, long context,
+// @address 0x1819e0 ?set_dynamic_render_state@c_command_buffer_cache@@QAAXPAUs_cached_command_buffer@@JPBVc_render_method@@PBUs_mesh@@J@Z
+void c_command_buffer_cache::set_dynamic_render_state(s_cached_command_buffer *cached, long context,
     const c_render_method *render_method, const s_mesh *mesh, long entry_point)
 {
-    c_rasterizer_xenon_memory *memory = &g_rasterizer_xenon_memory;
+    c_command_buffer_cache *memory = &g_command_buffer_cache;
     long shader_entry_point;
     if (entry_point == 8)
     {
         if (mesh->flags & 1)
             shader_entry_point = 14;
         else if (!memory->alternate_entry_point)
-            shader_entry_point = k_mesh_part_type_entry_points[mesh->prt_type];
+            shader_entry_point = k_mesh_part_type_entry_points[mesh->transfer_vector_vertex_type];
         else
             shader_entry_point = 5;
     }
@@ -1367,48 +1366,48 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
     if (shader_entry_point != 1)
     {
         if (method->flags & 2)
-            render_player_view_set_atmosphere_index(method->atmosphere_index);
+            atmosphere_fog_interface_set_atmosphere_constants_by_index(method->m_custom_setting_index);
         else if (method->flags & 1)
             c_atmosphere_fog_interface::disable_atmosphere();
-        else if (atmosphere_constants_index != -2)
+        else if (c_atmosphere_fog_interface::m_last_custom_index != -2)
         {
-            atmosphere_constants_index = -2;
+            c_atmosphere_fog_interface::m_last_custom_index = -2;
             c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
         }
     }
     if (cached->flags & 0x200000)
-        render_method_submit_update_animated_state(context, render_method, shader_entry_point, false, true);
+        render_method_submit_volatile_per_node(context, render_method, shader_entry_point, false, true);
     for (unsigned long index = 0; index < (unsigned char)cached->flags; ++index)
     {
         long constant = ((cached->flags >> 8) & 0x1fff) + index;
-        long register_index = memory->stage_registers[constant];
+        long register_index = memory->constant_registers[constant];
         if (register_index >= 256)
-            c_rasterizer::get_device()->SetPixelShaderConstantF(register_index - 256, memory->stage_constants[constant].n, 1);
+            c_rasterizer::get_device()->SetPixelShaderConstantF(register_index - 256, memory->constants[constant].n, 1);
         else
-            c_rasterizer::get_device()->SetVertexShaderConstantF(register_index, memory->stage_constants[constant].n, 1);
+            c_rasterizer::get_device()->SetVertexShaderConstantF(register_index, memory->constants[constant].n, 1);
     }
-    const long template_index = postprocess->template_reference.index;
+    const long template_index = postprocess->m_template.index;
     const auto *shader_template = (const rasterizer_implicit_geometry_template *)tag_get(0, template_index);
     const auto &plan = render_method_submit_get_binding_plan(shader_template, template_index, entry_point);
     if (cached->flags & 0x400000)
     {
-        const auto *textures = (const s_render_method_texture *)postprocess->textures.address;
+        const auto *textures = (const s_render_method_texture *)postprocess->m_textures.address;
         for (const auto &route : plan.ranges[_binding_texture])
         {
             const s_render_method_texture *texture = &textures[route.source];
-            if (texture->type)
+            if (texture->extern_texture_mode)
             {
                 long sampler = route.destination + route.sampler_offset;
                 c_rasterizer::x_last_sampler_textures[sampler] = -1;
-                if (!render_method_submit_set_dynamic_texture(0, sampler, texture->type))
+                if (!set_extern_texture(0, sampler, texture->extern_texture_mode))
                 {
                     long bitmap_index = texture->bitmap.index;
                     if (bitmap_index != -1)
                     {
                         const bitmap_group *bitmap = (const bitmap_group *)tag_get(0, bitmap_index);
-                        long frame = texture->index > 0 ? texture->index : 0;
+                        long frame = texture->bitmap_index > 0 ? texture->bitmap_index : 0;
                         long maximum = bitmap->bitmaps.count - 1;
-                        render_method_submit_set_texture(sampler, bitmap_index, frame < maximum ? (texture->index > 0 ? texture->index : 0) : maximum);
+                        render_method_submit_set_texture(sampler, bitmap_index, frame < maximum ? (texture->bitmap_index > 0 ? texture->bitmap_index : 0) : maximum);
                     }
                     else
                     {
@@ -1420,8 +1419,8 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
             }
         }
     }
-    unsigned long booleans = postprocess->boolean_values;
-    const long *integers = (const long *)postprocess->integer_values.address;
+    unsigned long booleans = postprocess->m_bool_constants;
+    const long *integers = (const long *)postprocess->m_int_constants.address;
     for (const auto &route : plan.ranges[_binding_boolean_constant])
     {
         int enabled = (booleans & (1 << route.source)) != 0;
@@ -1436,57 +1435,57 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
         value[3] = 0;
         c_rasterizer::get_device()->SetPixelShaderConstantI(route.destination, value, 1);
     }
-    if (postprocess->flags & 2)
+    if (postprocess->m_flags & 2)
         rasterizer_set_alpha_test_enabled(1, 0);
     D3DDevice_RunCommandBuffer(c_rasterizer::get_device(), cached->buffer, 0x3fffffff);
 #ifdef HALO3_64BIT
     // Replay writes sampler state directly. The next draw may set an inherited sampler
-    // before it reaches the usual render-method cache invalidation.
+    // before it reaches the usual render-method this invalidation.
     XMemSet(g_rasterizer_sampler_address_modes, -1, sizeof(g_rasterizer_sampler_address_modes));
     XMemSet(g_rasterizer_sampler_filter_modes, -1, sizeof(g_rasterizer_sampler_filter_modes));
 #endif
     if (g_render_method_submit_cached_state_enabled)
-        g_render_method_submit_state_dirty = 1;
+        g_render_state_cache_should_be_invalidated = 1;
     else
     {
         render_method_submit_invalidate_cache();
         g_render_method_submit_cache = k_default_render_method_submit_cache;
     }
-    if (postprocess->flags & 2)
+    if (postprocess->m_flags & 2)
         rasterizer_set_alpha_test_enabled(0, 0);
 }
-// @address 0x181fa8 render_method_submit_update_animated_state
-bool render_method_submit_update_animated_state(long context, const c_render_method *render_method, long entry_point, bool force, bool set_sampler_state)
+// @address 0x181fa8 render_method_submit_volatile_per_node
+bool render_method_submit_volatile_per_node(long render_method_context_tag_index, const c_render_method *render_method, long entry_point, bool is_implicit_geometry, bool using_command_buffers)
 {
     bool result = false;
-    if ((c_render_method_data::m_valid || force) && render_method)
+    if ((c_render_method_data::m_valid || is_implicit_geometry) && render_method)
     {
         const s_render_method_postprocess_definition *postprocess = render_method->get_postprocess_definition();
         const rasterizer_implicit_geometry_template *shader_template = (const rasterizer_implicit_geometry_template *)tag_get(0,
-            postprocess->template_reference.index);
+            postprocess->m_template.index);
         if (shader_template->entry_point_mask & (1 << entry_point))
         {
             render_method_submit_apply_externs(
-                render_method_submit_get_binding_plan(shader_template, postprocess->template_reference.index, entry_point),
-                0, set_sampler_state, c_rasterizer::x_last_sampler_textures);
-            if (entry_point < postprocess->entry_points.count)
+                render_method_submit_get_binding_plan(shader_template, postprocess->m_template.index, entry_point),
+                0, using_command_buffers, c_rasterizer::x_last_sampler_textures);
+            if (entry_point < postprocess->m_entry_points.count)
             {
-                const unsigned short *entry_points = (const unsigned short *)postprocess->entry_points.address;
-                const s_rm_postprocess_pass *pass = &postprocess->passes[entry_points[entry_point] & 0x3ff];
+                const unsigned short *entry_points = (const unsigned short *)postprocess->m_entry_points.address;
+                const s_rm_postprocess_pass *pass = &postprocess->m_passes[entry_points[entry_point] & 0x3ff];
                 for (long index = 0; index < (long)(pass->textures.value >> 10); index++)
                 {
                     const s_rm_constant_route *route = &(
-                        (const s_rm_constant_route *)postprocess->routing_info.address)[(pass->textures.value & 0x3ff) + index];
-                    const s_render_method_animated_parameter *animated = &postprocess->animations[route->parameter_index];
-                    const s_render_method_texture *texture = &((const s_render_method_texture *)postprocess->textures.address)[route->constant_index];
-                    float value = evaluate_function(context, animated);
+                        (const s_rm_constant_route *)postprocess->m_routing_info.address)[(pass->textures.value & 0x3ff) + index];
+                    const s_render_method_animated_parameter *animated = &postprocess->m_overlays[route->parameter_index];
+                    const s_render_method_texture *texture = &((const s_render_method_texture *)postprocess->m_textures.address)[route->constant_index];
+                    float value = evaluate_function(render_method_context_tag_index, animated);
                     const bitmap_group *group = (const bitmap_group *)tag_get(0, texture->bitmap.index);
                     long bitmap_index =
                         (long)((float)floor((float)fmod(
                                    (double)animated->function.map_to_output_range_legacy(value),
                                    (double)(float)group->bitmaps.count)) +
                             0.5f);
-                    if (set_sampler_state)
+                    if (using_command_buffers)
                     {
                         long address_mode = texture->address_mode & 0xf;
                         c_rasterizer::set_sampler_address_mode(route->register_index, (c_rasterizer::e_sampler_address_mode)address_mode,
@@ -1501,17 +1500,17 @@ bool render_method_submit_update_animated_state(long context, const c_render_met
                     real_vector4d constants[64];
                     s_destination_info destinations[64];
                     short destination_count = 0;
-                    memcpy(constants, postprocess->real_constants.address, postprocess->real_constants.count() * sizeof(real_vector4d));
-                    update_constants(context, constants, destinations, &destination_count, pass->vertex_constants,
-                        postprocess->routing_info, postprocess->animations);
+                    memcpy(constants, postprocess->m_real_constants.address, postprocess->m_real_constants.count() * sizeof(real_vector4d));
+                    update_constants(render_method_context_tag_index, constants, destinations, &destination_count, pass->vertex_constants,
+                        postprocess->m_routing_info, postprocess->m_overlays);
                     for (long destination_index = 0; destination_index < destination_count; destination_index++)
                         c_rasterizer::get_device()->SetVertexShaderConstantF(
-                            destinations[destination_index].register_index, constants[destinations[destination_index].constant_index].n, 1);
-                    update_constants(context, constants, destinations, &destination_count, pass->pixel_constants, postprocess->routing_info,
-                        postprocess->animations);
+                            destinations[destination_index].dest_index, constants[destinations[destination_index].source_index].n, 1);
+                    update_constants(render_method_context_tag_index, constants, destinations, &destination_count, pass->pixel_constants, postprocess->m_routing_info,
+                        postprocess->m_overlays);
                     for (long destination_index = 0; destination_index < destination_count; destination_index++)
                         c_rasterizer::get_device()->SetPixelShaderConstantF(
-                            destinations[destination_index].register_index, constants[destinations[destination_index].constant_index].n, 1);
+                            destinations[destination_index].dest_index, constants[destinations[destination_index].source_index].n, 1);
                 }
             }
             result = true;
@@ -1525,13 +1524,13 @@ static __forceinline void render_method_submit_constant_mask_set(unsigned __int6
     mask[index / 64 + 1] |= (unsigned __int64)1 << (index % 64);
 }
 // @address 0x46e2d0 render_method_submit_compute_constant_masks
-extern "C" void render_method_submit_compute_constant_masks(c_rasterizer_xenon_memory *memory, s_rasterizer_entry *rasterizer_entry,
+extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cache *memory, s_cached_command_buffer *rasterizer_entry,
     const c_render_method *render_method, long entry_point,
     // match: 0x46e2d0: pointer __restrict qualifier prevents alias reload
     unsigned __int64 *__restrict pixel_mask, unsigned __int64 *__restrict vertex_mask, unsigned long *__restrict texture_mask)
 {
     const s_render_method_postprocess_definition *postprocess = render_method->get_postprocess_definition();
-    const long template_index = postprocess->template_reference.index;
+    const long template_index = postprocess->m_template.index;
     const auto *shader_template = (const rasterizer_implicit_geometry_template *)tag_get(0, template_index);
     const auto &plan = render_method_submit_get_binding_plan(shader_template, template_index, entry_point);
     for (const auto &route : plan.ranges[_binding_pixel_extern])
@@ -1555,27 +1554,27 @@ extern "C" void render_method_submit_compute_constant_masks(c_rasterizer_xenon_m
         if (route.extern_type == 0)
             rasterizer_entry->flags |= 0x200000;
     }
-    const auto *textures = (const s_render_method_texture *)postprocess->textures.address;
+    const auto *textures = (const s_render_method_texture *)postprocess->m_textures.address;
     for (const auto &route : plan.ranges[_binding_texture])
     {
         const long sampler = route.destination + route.sampler_offset;
-        if (textures[route.source].type)
+        if (textures[route.source].extern_texture_mode)
         {
             *texture_mask |= 1 << sampler;
             if ((rasterizer_entry->flags & 0x3800000) == 0)
             {
                 rasterizer_entry->flags |= 0x400000;
-                g_rasterizer_xenon_memory.texture_entry_count++;
+                g_command_buffer_cache.texture_entry_count++;
             }
         }
     }
-    if (c_render_method_data::m_valid && entry_point < postprocess->entry_points.count)
+    if (c_render_method_data::m_valid && entry_point < postprocess->m_entry_points.count)
     {
-        const s_rm_postprocess_pass *pass = &postprocess->passes[((const unsigned short *)postprocess->entry_points.address)[entry_point] & 0x3ff];
+        const s_rm_postprocess_pass *pass = &postprocess->m_passes[((const unsigned short *)postprocess->m_entry_points.address)[entry_point] & 0x3ff];
         for (long index = 0; index < (long)(pass->pixel_constants.value >> 10); index++)
         {
             long register_index =
-                postprocess->routing_info[(pass->pixel_constants.value & 0x3ff) + index]
+                postprocess->m_routing_info[(pass->pixel_constants.value & 0x3ff) + index]
                     .register_index;
             rasterizer_entry->flags |= 0x200000;
             render_method_submit_constant_mask_set(pixel_mask, register_index);
@@ -1583,27 +1582,27 @@ extern "C" void render_method_submit_compute_constant_masks(c_rasterizer_xenon_m
         for (long index = 0; index < (long)(pass->vertex_constants.value >> 10); index++)
         {
             long register_index =
-                postprocess->routing_info[(pass->vertex_constants.value & 0x3ff) + index]
+                postprocess->m_routing_info[(pass->vertex_constants.value & 0x3ff) + index]
                     .register_index;
             rasterizer_entry->flags |= 0x200000;
             render_method_submit_constant_mask_set(vertex_mask, register_index);
         }
         for (long index = 0; index < (long)(pass->textures.value >> 10); index++)
         {
-            long register_index = postprocess->routing_info[(pass->textures.value & 0x3ff) + index].register_index;
+            long register_index = postprocess->m_routing_info[(pass->textures.value & 0x3ff) + index].register_index;
             *texture_mask |= 1 << register_index;
             rasterizer_entry->flags |= 0x200000;
         }
     }
     if (entry_point == 1)
     {
-        pixel_mask[0] |= g_rasterizer_xenon_memory.pixel_constant_masks[0].groups;
-        vertex_mask[0] |= g_rasterizer_xenon_memory.vertex_constant_mask.groups;
+        pixel_mask[0] |= g_command_buffer_cache.pixel_constant_masks[0].groups;
+        vertex_mask[0] |= g_command_buffer_cache.vertex_constant_mask.groups;
     }
     else
     {
-        pixel_mask[0] |= g_rasterizer_xenon_memory.pixel_constant_masks[1].groups;
-        vertex_mask[0] |= g_rasterizer_xenon_memory.vertex_constant_mask.groups;
+        pixel_mask[0] |= g_command_buffer_cache.pixel_constant_masks[1].groups;
+        vertex_mask[0] |= g_command_buffer_cache.vertex_constant_mask.groups;
     }
 }
 static __forceinline s_dynamic_render_target *render_method_submit_dynamic_target(long type)
@@ -1615,11 +1614,11 @@ static __forceinline s_dynamic_render_target *render_method_submit_dynamic_targe
     }
     return 0;
 }
-// @address 0x8e6910 g_frame_texture_flags
-// @address 0x8e691c g_uses_scene_texture
+// @address 0x8e6910 c_render_flags::g_this_frame
+// @address 0x8e691c c_render_flags::g_last_window
 // match: 0x184c68: canonical owner takes c_player_view *, while this caller retains long.
-// @address 0x184c68 render_method_submit_set_dynamic_texture
-extern "C" bool render_method_submit_set_dynamic_texture(D3DDevice *device, long sampler, long texture_type)
+// @address 0x184c68 set_extern_texture
+extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture_type)
 {
     bool result = false;
     long target_type = 0;
@@ -1627,11 +1626,11 @@ extern "C" bool render_method_submit_set_dynamic_texture(D3DDevice *device, long
     {
     case 1:
         {
-            s_render_texture_camera camera;
-            if (render_texture_camera_try_and_get(1, &camera, 0))
+            s_frame_texture_camera camera;
+            if (frame_texture_get_source(1, &camera, 0))
             {
                 target_type = 1;
-                g_frame_texture_flags |= 1;
+                c_render_flags::g_this_frame |= FLAG(c_render_flags::_texture_camera_sourced_bit);
             }
         }
         break;
@@ -1642,7 +1641,7 @@ extern "C" bool render_method_submit_set_dynamic_texture(D3DDevice *device, long
         target_type = 3;
         break;
     case 2:
-        if (g_uses_scene_texture & 1)
+        if (TEST_BIT(c_render_flags::g_last_window, c_render_flags::_tron_effect_bit))
         {
             c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_dynamic);
             result = true;
@@ -1665,7 +1664,7 @@ extern "C" bool render_method_submit_set_dynamic_texture(D3DDevice *device, long
 }
 // The former local surface view called +0x44 width and +0x48 height.
 // Access the canonical description members at those same offsets.
-// @address 0x750e68 g_current_light_gel_index
+// @address 0x750e68 c_lights_view::g_gel_bitmap_index
 // @address 0x83f770 g_view_stack
 struct render_structure_globals;
 static __forceinline void render_method_submit_filter(long sampler, long filter)
@@ -1696,20 +1695,20 @@ static __forceinline const render_camera *render_method_submit_current_camera()
     if (c_view::get_current_stack_level() >= 0)
         view = g_view_stack[c_view::get_current_stack_level()];
     if (!view)
-        view = c_player_view::get_current();
+        view = c_player_view::get_global_player_view();
     return view->get_rasterizer_camera();
 }
 static __forceinline void render_method_submit_depth(const render_camera *camera, float *depth)
 {
-    const float &near_distance = camera->near_clip;
-    float far_distance = camera->far_clip;
+    const float &near_distance = camera->z_near;
+    float far_distance = camera->z_far;
     depth[0] = 1.0f / near_distance;
     depth[1] = -((far_distance - near_distance) / (near_distance * far_distance));
     depth[2] = 0.0f;
     depth[3] = 0.0f;
 }
-// @address 0x1835d0 render_method_submit_set_extern_sampler
-extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_rasterizer_xenon_memory_entry *memory_entry, long index,
+// @address 0x1835d0 submit_extern_texture
+extern "C" void submit_extern_texture(D3DDevice *device, s_command_buffer_resource_snapshot *memory_entry, long index,
     long sampler)
 {
     float scene_dimensions[4];
@@ -1720,11 +1719,11 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
             c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
             render_method_submit_filter(sampler, 1);
-            if (g_albedo_buffer_source_texture.valid())
+            if (c_rasterizer::m_albedo_texture.valid())
             {
-                c_rasterizer::set_sampler_texture(sampler, g_albedo_buffer_source_texture);
+                c_rasterizer::set_sampler_texture(sampler, c_rasterizer::m_albedo_texture);
                 long width, height;
-                c_rasterizer_texture_ref texture = g_albedo_buffer_source_texture;
+                c_rasterizer_texture_ref texture = c_rasterizer::m_albedo_texture;
                 texture.get_width_height(0, &width, &height);
                 scene_dimensions[0] = (float)width;
                 scene_dimensions[1] = (float)height;
@@ -1734,8 +1733,8 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
                 c_rasterizer::e_surface surface = (c_rasterizer::e_surface)17;
                 c_rasterizer::set_aliased_surface_as_texture(sampler, surface);
                 c_render_surface *render_surface = g_rasterizer_surface_groups[surface].get_specialized_surface(surface);
-                scene_dimensions[0] = (float)render_surface->description.width;
-                scene_dimensions[1] = (float)g_rasterizer_surface_groups[surface].get_specialized_surface(surface)->description.height;
+                scene_dimensions[0] = (float)render_surface->description.m_texture_width;
+                scene_dimensions[1] = (float)g_rasterizer_surface_groups[surface].get_specialized_surface(surface)->description.m_texture_height;
             }
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, scene_dimensions, 1);
         }
@@ -1745,11 +1744,11 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
             c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
             render_method_submit_filter(sampler, 1);
-            if (g_normal_buffer_source_texture.valid())
+            if (c_rasterizer::m_normal_texture.valid())
             {
-                c_rasterizer::set_sampler_texture(sampler, g_normal_buffer_source_texture);
+                c_rasterizer::set_sampler_texture(sampler, c_rasterizer::m_normal_texture);
                 long width, height;
-                c_rasterizer_texture_ref texture = g_normal_buffer_source_texture;
+                c_rasterizer_texture_ref texture = c_rasterizer::m_normal_texture;
                 texture.get_width_height(0, &width, &height);
                 scene_dimensions[0] = (float)width;
                 scene_dimensions[1] = (float)height;
@@ -1759,8 +1758,8 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
                 c_rasterizer::e_surface surface = (c_rasterizer::e_surface)19;
                 c_rasterizer::set_aliased_surface_as_texture(sampler, surface);
                 c_render_surface *render_surface = g_rasterizer_surface_groups[surface].get_specialized_surface(surface);
-                scene_dimensions[0] = (float)render_surface->description.width;
-                scene_dimensions[1] = (float)g_rasterizer_surface_groups[surface].get_specialized_surface(surface)->description.height;
+                scene_dimensions[0] = (float)render_surface->description.m_texture_width;
+                scene_dimensions[1] = (float)g_rasterizer_surface_groups[surface].get_specialized_surface(surface)->description.m_texture_height;
             }
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, scene_dimensions, 1);
         }
@@ -1781,7 +1780,7 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
         c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         render_method_submit_filter(sampler, 2);
-        if (rasterizer_is_surface_resolved((c_rasterizer::e_surface)2))
+        if (c_rasterizer::surface_valid((c_rasterizer::e_surface)2))
             c_rasterizer::set_aliased_surface_as_texture(sampler, (c_rasterizer::e_surface)2);
         else
             c_rasterizer::set_sampler_texture(sampler, render_method_submit_globals()->get_default_texture_rasterizer_texture_ref(0));
@@ -1794,7 +1793,7 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
     case _render_method_extern_texture_dynamic_light_gel_0:
         {
             bool success = false;
-            if (g_current_light_gel_index != -1 && render_method_submit_set_texture(sampler, g_current_light_gel_index, 0))
+            if (c_lights_view::g_gel_bitmap_index != -1 && render_method_submit_set_texture(sampler, c_lights_view::g_gel_bitmap_index, 0))
             {
                 c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_wrap,
                 c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
@@ -1807,14 +1806,14 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
         break;
     case _render_method_extern_texture_dynamic_environment_map_0:
         {
-            render_method_submit_set_lightmap_texture(sampler, c_render_method_data::m_cubemap_dynamic_0_index,
+            render_method_submit_dynamic_cubemap(sampler, c_render_method_data::m_cubemap_dynamic_0_index,
                 c_render_method_data::m_cubemap_dynamic_0_cluster_reference.bsp_index,
                 c_render_method_data::m_cubemap_dynamic_0_cluster_reference.cluster_index);
         }
         break;
     case _render_method_extern_texture_dynamic_environment_map_1:
         {
-            render_method_submit_set_lightmap_texture(sampler, c_render_method_data::m_cubemap_dynamic_1_index,
+            render_method_submit_dynamic_cubemap(sampler, c_render_method_data::m_cubemap_dynamic_1_index,
                 c_render_method_data::m_cubemap_dynamic_1_cluster_reference.bsp_index,
                 c_render_method_data::m_cubemap_dynamic_1_cluster_reference.cluster_index);
         }
@@ -1823,10 +1822,10 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
         if (c_render_method_data::m_lightmap_bsp_index != -1)
         {
             s_scenario_lightmap_bsp_data *lightmap = g_render_structure_globals.lightmap_bsp_data[c_render_method_data::m_lightmap_bsp_index];
-            if (lightmap && lightmap->coefficients_bitmap.index != -1)
+            if (lightmap && lightmap->lightprobe_textures_bitmap_group_reference.index != -1)
             {
-                const bitmap_group *bitmap = (const bitmap_group *)tag_get(0, lightmap->coefficients_bitmap.index);
-                if (bitmap->bitmaps.count > 0 && render_method_submit_set_texture(sampler, lightmap->coefficients_bitmap.index, 0))
+                const bitmap_group *bitmap = (const bitmap_group *)tag_get(0, lightmap->lightprobe_textures_bitmap_group_reference.index);
+                if (bitmap->bitmaps.count > 0 && render_method_submit_set_texture(sampler, lightmap->lightprobe_textures_bitmap_group_reference.index, 0))
                 {
                     c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
@@ -1837,16 +1836,16 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
                         enabled = 1;
                         float scale[4];
                         render_method_submit_vector(
-                            scale, lightmap->coefficients_map_scale[0].scale, lightmap->coefficients_map_scale[1].scale,
-                                lightmap->coefficients_map_scale[2].scale, 0.0f);
+                            scale, lightmap->compression_vectors[0].scale, lightmap->compression_vectors[1].scale,
+                                lightmap->compression_vectors[2].scale, 0.0f);
                         c_rasterizer::get_device()->SetPixelShaderConstantF(210, scale, 1);
                         render_method_submit_vector(
-                            scale, lightmap->coefficients_map_scale[3].scale, lightmap->coefficients_map_scale[4].scale,
-                                lightmap->coefficients_map_scale[5].scale, 0.0f);
+                            scale, lightmap->compression_vectors[3].scale, lightmap->compression_vectors[4].scale,
+                                lightmap->compression_vectors[5].scale, 0.0f);
                         c_rasterizer::get_device()->SetPixelShaderConstantF(211, scale, 1);
                         render_method_submit_vector(
-                            scale, lightmap->coefficients_map_scale[6].scale, lightmap->coefficients_map_scale[7].scale,
-                                lightmap->coefficients_map_scale[8].scale, 0.0f);
+                            scale, lightmap->compression_vectors[6].scale, lightmap->compression_vectors[7].scale,
+                                lightmap->compression_vectors[8].scale, 0.0f);
                         c_rasterizer::get_device()->SetPixelShaderConstantF(212, scale, 1);
                     }
                     else
@@ -1860,10 +1859,10 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
         if (c_render_method_data::m_lightmap_bsp_index != -1)
         {
             s_scenario_lightmap_bsp_data *lightmap = g_render_structure_globals.lightmap_bsp_data[c_render_method_data::m_lightmap_bsp_index];
-            if (lightmap && lightmap->dominant_light_bitmap.index != -1)
+            if (lightmap && lightmap->dominant_light_intensity_bitmap_group_reference.index != -1)
             {
-                const bitmap_group *bitmap = (const bitmap_group *)tag_get(0, lightmap->dominant_light_bitmap.index);
-                if (bitmap->bitmaps.count > 0 && render_method_submit_set_texture(sampler, lightmap->dominant_light_bitmap.index, 0))
+                const bitmap_group *bitmap = (const bitmap_group *)tag_get(0, lightmap->dominant_light_intensity_bitmap_group_reference.index);
+                if (bitmap->bitmaps.count > 0 && render_method_submit_set_texture(sampler, lightmap->dominant_light_intensity_bitmap_group_reference.index, 0))
                 {
                     c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_wrap,
                 c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
@@ -1878,7 +1877,7 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
         render_method_submit_set_default_texture(device, memory_entry, index, sampler);
         break;
     case _render_method_extern_active_camo_distortion_texture:
-        render_method_submit_set_texture(sampler, render_method_submit_globals()->m_active_camo_distortion_texture.index, 0);
+        render_method_submit_set_texture(sampler, render_method_submit_globals()->m_active_camo_distort_texture.index, 0);
         break;
     case _render_method_extern_scene_ldr_texture:
         {
@@ -1888,8 +1887,8 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
             render_method_submit_filter(sampler, 2);
             float dimensions[4];
             c_render_surface *render_surface = g_rasterizer_surface_groups[13].get_specialized_surface((c_rasterizer::e_surface)13);
-            dimensions[0] = (float)render_surface->description.width;
-            dimensions[1] = (float)g_rasterizer_surface_groups[13].get_specialized_surface((c_rasterizer::e_surface)13)->description.height;
+            dimensions[0] = (float)render_surface->description.m_texture_width;
+            dimensions[1] = (float)g_rasterizer_surface_groups[13].get_specialized_surface((c_rasterizer::e_surface)13)->description.m_texture_height;
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, dimensions, 1);
         }
         break;
@@ -1901,14 +1900,14 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
             render_method_submit_filter(sampler, 2);
             float dimensions[4];
             c_render_surface *render_surface = g_rasterizer_surface_groups[14].get_specialized_surface((c_rasterizer::e_surface)14);
-            dimensions[0] = (float)render_surface->description.width;
-            dimensions[1] = (float)g_rasterizer_surface_groups[14].get_specialized_surface((c_rasterizer::e_surface)14)->description.height;
+            dimensions[0] = (float)render_surface->description.m_texture_width;
+            dimensions[1] = (float)g_rasterizer_surface_groups[14].get_specialized_surface((c_rasterizer::e_surface)14)->description.m_texture_height;
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, dimensions, 1);
         }
         break;
     }
 }
-// @address 0x75a278 g_trilinear_threshold
+// @address 0x75a278 c_rasterizer::g_trilinear_threshold
 static __forceinline void render_method_submit_set_address_mode(D3DDevice *device, long sampler, c_rasterizer::e_sampler_address_mode u,
     c_rasterizer::e_sampler_address_mode v, c_rasterizer::e_sampler_address_mode w)
 {
@@ -1918,18 +1917,18 @@ static __forceinline void render_method_submit_set_address_mode(D3DDevice *devic
 }
 static __forceinline long render_method_submit_allocate_constant()
 {
-    if (g_rasterizer_xenon_memory.m_stage < 4096)
-        return g_rasterizer_xenon_memory.m_stage++;
+    if (g_command_buffer_cache.m_constant_count < 4096)
+        return g_command_buffer_cache.m_constant_count++;
     return -1;
 }
 static __forceinline long render_method_submit_get_frame(const s_render_method_texture *texture)
 {
-    if (texture->index > 0)
-        return texture->index;
+    if (texture->bitmap_index > 0)
+        return texture->bitmap_index;
     return 0;
 }
 // @address 0x46e9b0 render_method_submit_set_staged_constants
-extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_xenon_memory *memory, s_rasterizer_xenon_memory_request *request,
+extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buffer_cache *memory, s_command_buffer_cache_entry *request,
     const c_render_method *render_method,
     const s_render_method_postprocess_definition *postprocess, const rasterizer_implicit_geometry_template *definition,
     // match: 0x46e9b0: pointer __restrict qualifier prevents alias reload
@@ -1937,20 +1936,20 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
     const long *texture_mask, long entry_point)
 {
     bool result = true;
-    const auto &plan = render_method_submit_get_binding_plan(definition, postprocess->template_reference.index, entry_point);
-    const s_render_method_texture *textures = (const s_render_method_texture *)postprocess->textures.address;
-    const real_vector4d *values = (const real_vector4d *)postprocess->real_constants.address;
+    const auto &plan = render_method_submit_get_binding_plan(definition, postprocess->m_template.index, entry_point);
+    const s_render_method_texture *textures = (const s_render_method_texture *)postprocess->m_textures.address;
+    const real_vector4d *values = (const real_vector4d *)postprocess->m_real_constants.address;
     for (const auto &route : plan.ranges[_binding_extern_sampler])
     {
         if (route.extern_type == 1)
         {
-            s_rasterizer_xenon_memory_entry *memory_entry = g_rasterizer_xenon_memory.new_entry(request);
+            s_command_buffer_resource_snapshot *memory_entry = g_command_buffer_cache.new_resource_snapshot(request);
             if (memory_entry != 0)
             {
-                render_method_submit_set_extern_sampler(g_command_buffer_device, memory_entry, route.source, route.destination);
+                submit_extern_texture(g_command_buffer_device, memory_entry, route.source, route.destination);
                 long sampler = route.destination;
-                if (g_trilinear_threshold <= 3)
-                    g_command_buffer_device->m_Constants.TextureFetch[sampler].TriClamp = g_trilinear_threshold;
+                if (c_rasterizer::g_trilinear_threshold <= 3)
+                    g_command_buffer_device->m_Constants.TextureFetch[sampler].TriClamp = c_rasterizer::g_trilinear_threshold;
             }
             else
                 result = false;
@@ -1969,14 +1968,14 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
             unsigned long filter = texture->filter_mode;
             if (filter <= 7)
                 rasterizer_device_set_sampler_filter_modes(g_command_buffer_device, sampler, filter, filter);
-            if (render_method_submit_set_dynamic_texture(g_command_buffer_device, sampler, texture->type) == 0)
+            if (set_extern_texture(g_command_buffer_device, sampler, texture->extern_texture_mode) == 0)
             {
                 if (texture->bitmap.index != -1)
                 {
                     const bitmap_group *bitmap =
                         (const bitmap_group *)global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(texture->bitmap.index)].definition;
                     long frame = MIN(render_method_submit_get_frame(texture), bitmap->bitmaps.count - 1);
-                    s_rasterizer_xenon_memory_entry *memory_entry = g_rasterizer_xenon_memory.new_entry(request);
+                    s_command_buffer_resource_snapshot *memory_entry = g_command_buffer_cache.new_resource_snapshot(request);
                     if (memory_entry != 0)
                         render_method_submit_set_bitmap_texture(g_command_buffer_device, memory_entry, sampler, texture->bitmap.index, frame);
                     else
@@ -1984,7 +1983,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
                 }
                 else
                 {
-                    if (texture->type != 0)
+                    if (texture->extern_texture_mode != 0)
                     {
                         long globals_index = global_game_globals->rasterizer_globals_ref.index;
                         const c_rasterizer_globals *globals;
@@ -1996,7 +1995,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
                         c_rasterizer_texture_ref texture_ref;
                         texture_ref.clear();
                         const bitmap_data *bitmap_entry;
-                        s_rasterizer_xenon_memory_entry *memory_entry = g_rasterizer_xenon_memory.new_entry(request);
+                        s_command_buffer_resource_snapshot *memory_entry = g_command_buffer_cache.new_resource_snapshot(request);
                         if (memory_entry != 0)
                         {
                             ::bitmap_group_get_xenon_hardware_format(default_texture->bitmap.index, 0, &texture_ref,
@@ -2008,15 +2007,15 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
                     }
                 }
             }
-            if (g_trilinear_threshold <= 3)
-                g_command_buffer_device->m_Constants.TextureFetch[sampler].TriClamp = g_trilinear_threshold;
+            if (c_rasterizer::g_trilinear_threshold <= 3)
+                g_command_buffer_device->m_Constants.TextureFetch[sampler].TriClamp = c_rasterizer::g_trilinear_threshold;
         }
     }
 #ifdef HALO3_64BIT
-    typedef char rasterizer_submit_entry_flags_offset_64[(offsetof(s_rasterizer_entry, flags) == 16) ? 1 : -1];
-    if ((((const s_rasterizer_entry *)request)->flags & 0x3800000u) == 0)
+    typedef char rasterizer_submit_entry_flags_offset_64[(offsetof(s_cached_command_buffer, flags) == 16) ? 1 : -1];
+    if ((((const s_cached_command_buffer *)request)->flags & 0x3800000u) == 0)
 #else
-    if (request->shared_type == 0)
+    if (request->state == 0)
 #endif
     {
         for (const auto &route : plan.ranges[_binding_pixel_constant])
@@ -2031,14 +2030,14 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
                     {
 #ifdef HALO3_64BIT
                         {
-                            s_rasterizer_entry *cached_request = (s_rasterizer_entry *)request;
+                            s_cached_command_buffer *cached_request = (s_cached_command_buffer *)request;
                             cached_request->flags = (cached_request->flags & ~0xffu) | ((cached_request->flags + 1u) & 0xffu);
                         }
 #else
-                        request->unknown_bits++;
+                        request->constant_count++;
 #endif
-                        memcpy(g_rasterizer_xenon_memory.stage_data[stage], &values[route.source], sizeof(values[route.source]));
-                        g_rasterizer_xenon_memory.stage_keys[stage] = route.destination + 0x100;
+                        memcpy(g_command_buffer_cache.constant_data[stage], &values[route.source], sizeof(values[route.source]));
+                        g_command_buffer_cache.constant_keys[stage] = route.destination + 0x100;
                     }
                     else
                         result = false;
@@ -2061,14 +2060,14 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_rasterizer_
                     {
 #ifdef HALO3_64BIT
                         {
-                            s_rasterizer_entry *cached_request = (s_rasterizer_entry *)request;
+                            s_cached_command_buffer *cached_request = (s_cached_command_buffer *)request;
                             cached_request->flags = (cached_request->flags & ~0xffu) | ((cached_request->flags + 1u) & 0xffu);
                         }
 #else
-                        request->unknown_bits++;
+                        request->constant_count++;
 #endif
-                        memcpy(g_rasterizer_xenon_memory.stage_data[stage], &values[route.source], sizeof(values[route.source]));
-                        g_rasterizer_xenon_memory.stage_keys[stage] = route.destination;
+                        memcpy(g_command_buffer_cache.constant_data[stage], &values[route.source], sizeof(values[route.source]));
+                        g_command_buffer_cache.constant_keys[stage] = route.destination;
                     }
                     else
                         result = false;
@@ -2122,21 +2121,21 @@ static __forceinline void render_method_submit_constant(float *__restrict value,
 }
 static __forceinline const real_vector4d *render_method_submit_light_direction()
 {
-    return &g_render_method_submit_light_direction;
+    return &c_lighting_interface::m_dominant_light_dir;
 }
 static __forceinline const real_rgb_color *render_method_submit_light_intensity()
 {
-    return &g_render_method_submit_light_intensity;
+    return &c_lighting_interface::m_dominant_light_intensity;
 }
 static __forceinline void render_method_submit_color(real_vector4d *value, real_rgb_color color, float alpha)
 {
     *(real_rgb_color *)value = color;
     value->w = alpha;
 }
-// @address 0x464e20 render_method_submit_get_extern_constant
-extern "C" void render_method_submit_get_extern_constant(long index, real_vector4d *value)
+// @address 0x464e20 get_extern_constant
+extern "C" void get_extern_constant(long extern_index, real_vector4d *constant)
 {
-    switch (index)
+    switch (extern_index)
     {
     case _render_method_extern_object_emblem_color_background:
     case _render_method_extern_object_emblem_color_primary:
@@ -2146,26 +2145,26 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
             float alpha;
             if (tls_game_globals()->options.game_mode == 3)
             {
-                switch (index)
+                switch (extern_index)
                 {
                 case _render_method_extern_object_emblem_color_background:
-                    color_index = g_emblem_render_info.background_color;
-                    alpha = (g_emblem_render_info.flags & 1) ? 0.0f : 1.0f;
+                    color_index = g_user_interface_emblem_info.background_color_index;
+                    alpha = (g_user_interface_emblem_info.emblem_info_flags & 1) ? 0.0f : 1.0f;
                     break;
                 case _render_method_extern_object_emblem_color_primary:
-                    color_index = g_emblem_render_info.primary_color;
-                    alpha = (g_emblem_render_info.flags & 2) ? 1.0f : 0.0f;
+                    color_index = g_user_interface_emblem_info.primary_color_index;
+                    alpha = (g_user_interface_emblem_info.emblem_info_flags & 2) ? 1.0f : 0.0f;
                     break;
                 default:
-                    color_index = g_emblem_render_info.secondary_color;
-                    alpha = (g_emblem_render_info.flags & 4) ? 1.0f : 0.0f;
+                    color_index = g_user_interface_emblem_info.secondary_color_index;
+                    alpha = (g_user_interface_emblem_info.emblem_info_flags & 4) ? 1.0f : 0.0f;
                     break;
                 }
             }
             else
             {
                 long color_function, alpha_function;
-                switch (index)
+                switch (extern_index)
                 {
                 case _render_method_extern_object_emblem_color_background: color_function = 636; alpha_function = 631; break;
                 case _render_method_extern_object_emblem_color_primary: color_function = 634; alpha_function = 632; break;
@@ -2175,7 +2174,7 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
                     c_render_method_data::m_context, color_function, -1);
                 alpha = c_render_method_data::m_context_interface(c_render_method_data::m_context, alpha_function, -1);
             }
-            render_method_submit_color(value, render_method_submit_player_color(color_index), alpha);
+            render_method_submit_color(constant, render_method_submit_player_color(color_index), alpha);
         }
         break;
     case _render_method_extern_object_change_color_primary:
@@ -2183,11 +2182,11 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
     case _render_method_extern_object_change_color_tertiary:
     case _render_method_extern_object_change_color_quaternary:
         {
-            unsigned long color = c_render_method_data::m_change_colors[index - 15];
-            value->w = 1.0f;
-            value->i = (float)((color >> 16) & 255) * 0.003921569f;
-            value->j = (float)((color >> 8) & 255) * 0.003921569f;
-            value->k = (float)(color & 255) * 0.003921569f;
+            unsigned long color = c_render_method_data::m_change_colors[extern_index - 15];
+            constant->w = 1.0f;
+            constant->i = (float)((color >> 16) & 255) * 0.003921569f;
+            constant->j = (float)((color >> 8) & 255) * 0.003921569f;
+            constant->k = (float)(color & 255) * 0.003921569f;
         }
         break;
     case _render_method_extern_light_dir_0:
@@ -2196,7 +2195,7 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
     case _render_method_extern_light_dir_3:
         {
             const real_vector4d *direction = render_method_submit_light_direction();
-            render_method_submit_constant(value->n, direction->i, direction->j, direction->k, direction->w);
+            render_method_submit_constant(constant->n, direction->i, direction->j, direction->k, direction->w);
         }
         break;
     case _render_method_extern_light_color_0:
@@ -2205,54 +2204,54 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
     case _render_method_extern_light_color_3:
         {
             const real_rgb_color *intensity = render_method_submit_light_intensity();
-            render_method_submit_constant(value->n, intensity->red, intensity->green, intensity->blue, 1.0f);
+            render_method_submit_constant(constant->n, intensity->red, intensity->green, intensity->blue, 1.0f);
         }
         break;
     case _render_method_extern_flat_envmap_matrix_x:
         {
-            render_method_submit_constant(value->n, 1.0f, 0.0f, 0.0f, 0.0f);
-            s_render_texture_camera camera;
-            if (render_texture_camera_try_and_get(1, &camera, 0))
+            render_method_submit_constant(constant->n, 1.0f, 0.0f, 0.0f, 0.0f);
+            s_frame_texture_camera camera;
+            if (frame_texture_get_source(1, &camera, 0))
             {
                 real_vector3d right;
                 render_method_submit_cross(&camera.forward, &camera.up, &right);
-                render_method_submit_constant(value->n, right.i, right.j, right.k, 0.0f);
+                render_method_submit_constant(constant->n, right.i, right.j, right.k, 0.0f);
             }
         }
         break;
     case _render_method_extern_flat_envmap_matrix_y:
         {
-            render_method_submit_constant(value->n, 0.0f, 0.0f, 1.0f, 0.0f);
-            s_render_texture_camera camera;
-            if (render_texture_camera_try_and_get(1, &camera, 0))
-                render_method_submit_constant(value->n, -camera.up.n[0], -camera.up.n[1], -camera.up.n[2], 0.0f);
+            render_method_submit_constant(constant->n, 0.0f, 0.0f, 1.0f, 0.0f);
+            s_frame_texture_camera camera;
+            if (frame_texture_get_source(1, &camera, 0))
+                render_method_submit_constant(constant->n, -camera.up.n[0], -camera.up.n[1], -camera.up.n[2], 0.0f);
         }
         break;
     case _render_method_extern_flat_envmap_matrix_z:
         {
-            render_method_submit_constant(value->n, 0.0f, 1.0f, 0.0f, 0.0f);
-            s_render_texture_camera camera;
-            if (render_texture_camera_try_and_get(1, &camera, 0))
-                render_method_submit_constant(value->n, -camera.forward.n[0], -camera.forward.n[1], -camera.forward.n[2], 0.0f);
+            render_method_submit_constant(constant->n, 0.0f, 1.0f, 0.0f, 0.0f);
+            s_frame_texture_camera camera;
+            if (frame_texture_get_source(1, &camera, 0))
+                render_method_submit_constant(constant->n, -camera.forward.n[0], -camera.forward.n[1], -camera.forward.n[2], 0.0f);
         }
         break;
     case _render_method_extern_debug_tint:
-        render_method_submit_constant(value->n, 1.0f, 1.0f, 1.0f, 0.0f);
+        render_method_submit_constant(constant->n, 1.0f, 1.0f, 1.0f, 0.0f);
         if (cluster_reference_valid(&c_render_method_data::m_lightmap_cluster_reference))
-            render_method_submit_constant(value->n, g_render_method_submit_cluster_color.rgb.red, g_render_method_submit_cluster_color.rgb.green,
+            render_method_submit_constant(constant->n, g_render_method_submit_cluster_color.rgb.red, g_render_method_submit_cluster_color.rgb.green,
                 g_render_method_submit_cluster_color.rgb.blue, g_render_method_submit_cluster_color.alpha);
         break;
     case _render_method_extern_screen_constants:
         {
-        value->i = 1.0f / (float)c_rasterizer::render_globals.width;
-        value->j = 1.0f / (float)c_rasterizer::render_globals.height;
-        float field_of_view = c_player_view::get_current()->get_rasterizer_camera()->vertical_field_of_view;
-        value->k = (float)c_rasterizer::render_globals.height / ((float)tan(field_of_view * 0.5f) * 2.0f);
-        value->w = 0.0f;
+        constant->i = 1.0f / (float)c_rasterizer::render_globals.k_render_resolution_x;
+        constant->j = 1.0f / (float)c_rasterizer::render_globals.k_render_resolution_y;
+        float field_of_view = c_player_view::get_global_player_view()->get_rasterizer_camera()->vertical_field_of_view;
+        constant->k = (float)c_rasterizer::render_globals.k_render_resolution_y / ((float)tan(field_of_view * 0.5f) * 2.0f);
+        constant->w = 0.0f;
         }
         break;
     case _render_method_extern_water_memory_export_address:
-        *value = g_render_method_submit_extern_constant_47;
+        *constant = g_shader_constant_water_memexport_addr;
         break;
     case _render_method_extern_tree_animation_timer:
         {
@@ -2262,27 +2261,26 @@ extern "C" void render_method_submit_get_extern_constant(long index, real_vector
                 float phase = tls_game_time_globals()->tick_length * (float)g_render_method_submit_loop_phase_tick * 0.6f;
                 g_render_method_submit_loop_phase = phase - (float)floor(phase);
             }
-            value->i = g_render_method_submit_loop_phase;
+            constant->i = g_render_method_submit_loop_phase;
         }
         break;
     default:
-        value->w = 1.0f;
-        value->k = 1.0f;
-        value->j = 1.0f;
-        value->i = 1.0f;
+        constant->w = 1.0f;
+        constant->k = 1.0f;
+        constant->j = 1.0f;
+        constant->i = 1.0f;
         break;
     }
 }
-// @address 0x46e7d8 render_method_submit_set_shaders_and_cache
-extern "C" unsigned char render_method_submit_set_shaders_and_cache(
-    c_rasterizer_xenon_memory *memory, s_rasterizer_entry *request, const c_render_method *render_method, long vertex_type, long transfer_type,
+// @address 0x46e7d8 ?record_render_method@c_command_buffer_cache@@QAAEPAUs_cached_command_buffer@@PBVc_render_method@@JJJ@Z
+unsigned char c_command_buffer_cache::record_render_method(s_cached_command_buffer *request, const c_render_method *render_method, long vertex_type, long transfer_type,
     long entry_point)
 {
     unsigned long e0[4];
     int d0[8];
     bool result = false;
-    const s_render_method_postprocess_definition *postprocess = (const s_render_method_postprocess_definition *)render_method->postprocess.address;
-    long tag_index = postprocess->template_reference.index;
+    const s_render_method_postprocess_definition *postprocess = (const s_render_method_postprocess_definition *)render_method->m_postprocess_definition.address;
+    long tag_index = postprocess->m_template.index;
     if (tag_index != -1)
     {
         const rasterizer_implicit_geometry_template *definition = (const rasterizer_implicit_geometry_template *)tag_get(0, tag_index);
@@ -2314,15 +2312,15 @@ extern "C" unsigned char render_method_submit_set_shaders_and_cache(
                     D3DDevice_SetVertexDeclaration(g_command_buffer_device, 0);
                     D3DDevice_SetVertexShader(g_command_buffer_device, d3d_vertex_shader);
                     D3DDevice_SetPixelShader(g_command_buffer_device, d3d_pixel_shader);
-                    if (g_rasterizer_xenon_memory.transparent == 1)
-                        rasterizer_set_device_alpha_blend_mode(g_command_buffer_device, postprocess->alpha_blend_mode);
+                    if (g_command_buffer_cache.transparent == 1)
+                        rasterizer_set_alpha_blend_mode(g_command_buffer_device, postprocess->m_blend_mode);
                     unsigned __int64 pixel_mask[5] = {0};
                     unsigned __int64 vertex_mask[5] = {0};
                     e0[0] = 0;
-                    render_method_submit_compute_constant_masks(&g_rasterizer_xenon_memory, request, render_method, entry_point,
+                    render_method_submit_compute_constant_masks(&g_command_buffer_cache, request, render_method, entry_point,
                         pixel_mask, vertex_mask, (unsigned long *)e0);
-                    if (render_method_submit_set_staged_constants(&g_rasterizer_xenon_memory,
-                            (s_rasterizer_xenon_memory_request *)request, render_method,
+                    if (render_method_submit_set_staged_constants(&g_command_buffer_cache,
+                            (s_command_buffer_cache_entry *)request, render_method,
                             (const s_render_method_postprocess_definition *)postprocess, (const rasterizer_implicit_geometry_template *)definition,
                             vertex_mask, pixel_mask, (const long *)e0, entry_point) != 0)
                         result = true;
@@ -2332,8 +2330,8 @@ extern "C" unsigned char render_method_submit_set_shaders_and_cache(
     }
     return result;
 }
-// @address 0x46f248 render_method_submit_build_cached_entry
-extern "C" unsigned char render_method_submit_build_cached_entry(c_rasterizer_xenon_memory *memory, s_rasterizer_entry *cached,
+// @address 0x46f248 ?record@c_command_buffer_cache@@QAAEPAUs_cached_command_buffer@@PBVc_render_method@@JPBUs_render_geometry@@PBUs_mesh@@PBUs_part@@J@Z
+unsigned char c_command_buffer_cache::record(s_cached_command_buffer *cached,
     const c_render_method *render_method, long tag_index, const s_render_geometry *geometry,
     const s_mesh *part, const s_part *range, long mode)
 {
@@ -2347,47 +2345,46 @@ extern "C" unsigned char render_method_submit_build_cached_entry(c_rasterizer_xe
     bool success = false;
     bool transparent = tag_index != -1 &&
         ((const c_render_method *)tag_get(0, tag_index))
-            ->get_postprocess_definition()->alpha_blend_mode != 0;
+            ->get_postprocess_definition()->m_blend_mode != 0;
     D3DTAGCOLLECTION *state;
     if (transparent)
     {
-        g_rasterizer_xenon_memory.transparent = 1;
-        state = &g_rasterizer_xenon_memory.transparent_state;
+        g_command_buffer_cache.transparent = 1;
+        state = &g_command_buffer_cache.transparent_state;
     }
     else
     {
-        g_rasterizer_xenon_memory.transparent = 0;
-        state = &g_rasterizer_xenon_memory.opaque_state;
+        g_command_buffer_cache.transparent = 0;
+        state = &g_command_buffer_cache.opaque_state;
     }
-    D3DDevice_BeginCommandBuffer(g_command_buffer_device, (D3DCommandBuffer *)g_rasterizer_xenon_memory.m_command_buffer,
-        g_rasterizer_xenon_memory.m_command_buffer_flags, state,
-        &g_rasterizer_xenon_memory.state_a, g_rasterizer_xenon_memory.m_tile_rects, g_rasterizer_xenon_memory.m_tile_count);
-    g_rasterizer_xenon_memory.submit_count++;
-    g_rasterizer_xenon_memory.command_buffer_build_count++;
-    g_rasterizer_xenon_memory.m_shared_entry_count = 0;
-    if (render_method_submit_set_mesh_streams(
-            &g_rasterizer_xenon_memory, (s_rasterizer_xenon_memory_request *)cached, geometry, part, &sizes.index_type))
+    D3DDevice_BeginCommandBuffer(g_command_buffer_device, (D3DCommandBuffer *)g_command_buffer_cache.m_command_buffer,
+        g_command_buffer_cache.m_command_buffer_flags, state,
+        &g_command_buffer_cache.state_a, g_command_buffer_cache.m_tile_rects, g_command_buffer_cache.m_tile_count);
+    g_command_buffer_cache.submit_count++;
+    g_command_buffer_cache.command_buffer_build_count++;
+    g_command_buffer_cache.m_recorded_snapshot_count = 0;
+    if (g_command_buffer_cache.record_streams((s_command_buffer_cache_entry *)cached, geometry, part, &sizes.index_type))
     {
-        long kind = part->prt_type;
+        long kind = part->transfer_vector_vertex_type;
         long entry_point;
         if (mode == 8)
         {
             if (part->flags & 1)
                 entry_point = 14;
-            else if (!g_rasterizer_xenon_memory.alternate_entry_point)
+            else if (!g_command_buffer_cache.alternate_entry_point)
                 entry_point = k_mesh_part_type_entry_points[kind];
             else
                 entry_point = 5;
         }
         else
             entry_point = mode;
-        if (render_method_submit_set_shaders_and_cache(&g_rasterizer_xenon_memory, cached, render_method, part->vertex_type, kind, entry_point))
+        if (g_command_buffer_cache.record_render_method(cached, render_method, part->vertex_type, kind, entry_point))
         {
             long index_type = sizes.index_type;
             g_command_buffer_device->m_Pending.m_Mask[2] &= ~(1ui64 << 17);
-            long count = index_type == 5 ? (long)range->count - 2 : (long)range->count / 3;
+            long count = index_type == 5 ? (long)range->index_count - 2 : (long)range->index_count / 3;
             D3DPRIMITIVETYPE primitive = g_primitive_types[index_type];
-            D3DDevice_DrawIndexedVertices(g_command_buffer_device, primitive, 0, range->start,
+            D3DDevice_DrawIndexedVertices(g_command_buffer_device, primitive, 0, range->index_start,
                 D3DVERTEXCOUNT(primitive, count));
             drawn = true;
         }
@@ -2395,20 +2392,20 @@ extern "C" unsigned char render_method_submit_build_cached_entry(c_rasterizer_xe
     D3DDevice_EndCommandBuffer(g_command_buffer_device);
     if (drawn)
     {
-        D3DCommandBuffer_GetClone((D3DCommandBuffer *)g_rasterizer_xenon_memory.m_command_buffer, 0, 0, (DWORD *)&sizes.runtime, 0, (DWORD *)&sizes.physical);
+        D3DCommandBuffer_GetClone((D3DCommandBuffer *)g_command_buffer_cache.m_command_buffer, 0, 0, (DWORD *)&sizes.runtime, 0, (DWORD *)&sizes.physical);
         bool allocated = true;
         DWORD physical_buffer_address;
         if ((cached->flags & 0x3800000) == 0)
         {
             allocated = false;
-            if (g_rasterizer_xenon_memory.runtime_offset + sizes.runtime <= 0xc0000 &&
-                g_rasterizer_xenon_memory.physical_offset + sizes.physical <= 0x1c0000)
+            if (g_command_buffer_cache.runtime_offset + sizes.runtime <= 0xc0000 &&
+                g_command_buffer_cache.physical_offset + sizes.physical <= 0x1c0000)
             {
-                cached->buffer = (D3DCommandBuffer *)((char *)g_rasterizer_xenon_memory.m_runtime_buffer + g_rasterizer_xenon_memory.runtime_offset);
+                cached->buffer = (D3DCommandBuffer *)((char *)g_command_buffer_cache.m_runtime_buffer + g_command_buffer_cache.runtime_offset);
                 physical_buffer_address = address_from_pointer(
-                    static_cast<char *>(g_rasterizer_xenon_memory.m_physical_buffer) + g_rasterizer_xenon_memory.physical_offset);
-                g_rasterizer_xenon_memory.runtime_offset = ((sizes.runtime + 15) & ~15) + g_rasterizer_xenon_memory.runtime_offset;
-                g_rasterizer_xenon_memory.physical_offset = ((sizes.physical + 31) & ~31) + g_rasterizer_xenon_memory.physical_offset;
+                    static_cast<char *>(g_command_buffer_cache.m_physical_buffer) + g_command_buffer_cache.physical_offset);
+                g_command_buffer_cache.runtime_offset = ((sizes.runtime + 15) & ~15) + g_command_buffer_cache.runtime_offset;
+                g_command_buffer_cache.physical_offset = ((sizes.physical + 31) & ~31) + g_command_buffer_cache.physical_offset;
                 allocated = true;
             }
             else
@@ -2418,7 +2415,7 @@ extern "C" unsigned char render_method_submit_build_cached_entry(c_rasterizer_xe
             physical_buffer_address = cached->buffer->Identifier;
         if (allocated)
         {
-            D3DCommandBuffer_GetClone((D3DCommandBuffer *)g_rasterizer_xenon_memory.m_command_buffer, 0, cached->buffer, (DWORD *)&sizes.runtime,
+            D3DCommandBuffer_GetClone((D3DCommandBuffer *)g_command_buffer_cache.m_command_buffer, 0, cached->buffer, (DWORD *)&sizes.runtime,
                 pointer_from_address(physical_buffer_address), (DWORD *)&sizes.physical);
             success = true;
             cached->flags = (cached->flags & 0xfc7fffff) | 0x01000000;
@@ -2428,7 +2425,7 @@ extern "C" unsigned char render_method_submit_build_cached_entry(c_rasterizer_xe
     if (!success)
     {
         cached->flags = (cached->flags & 0xfc7fffff) | 0x00800000;
-        g_rasterizer_xenon_memory.command_buffer_clone_failure_count++;
+        g_command_buffer_cache.command_buffer_clone_failure_count++;
     }
     return success;
 }

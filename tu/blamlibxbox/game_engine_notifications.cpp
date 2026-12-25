@@ -58,7 +58,7 @@
 #include "memory/datum_index.h"
 #include "objects/damage_reporting_types.h"
 
-// @address 0x33bfc k_game_engine_invalid_dead_point
+// @address 0x33bfc global_invalid_dead_point
 
 // @address 0x286c98 ?game_engine_player_nearby_item@@YAXJJ@Z
 // @address 0x2888e8 ?game_engine_player_changed_indices@@YAXJJ@Z
@@ -77,7 +77,7 @@ struct s_data_array;
 
 // @address 0xb0318 ?action_executing@@YA_NJW4e_action@@@Z
 // @address 0xbc5a0 ?datum_try_and_get@@YAPAXPBUs_data_array@@J@Z
-// @address 0x907a0 ?game_is_cooperative@@YA_NXZ
+// @address 0x907a0 ?game_is_playback@@YA_NXZ
 
 
 static __forceinline bool notifications_game_is_predicted(void)
@@ -113,34 +113,34 @@ static __forceinline bool notifications_area_set_contains(c_area_set<c_teleporte
 }
 
 
-// @address 0x286bd0 game_engine_record_vehicle_exit
-extern "C" void game_engine_record_vehicle_exit(long object_index, long weapon_index)
+// @address 0x286bd0 game_engine_unit_exited_vehicle
+extern "C" void game_engine_unit_exited_vehicle(long unit_index, long vehicle_index)
 {
-    unit_datum *unit = (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), object_index)->datum;
+    unit_datum *unit = (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), unit_index)->datum;
     if (tls_game_globals()->options.game_mode == 2 && !notifications_game_is_predicted()) {
         long player_index = unit->unit.player_index;
-        if (player_index != -1 && action_executing(object_index, _action_vehicle_ejection)) {
+        if (player_index != -1 && action_executing(unit_index, _action_vehicle_ejection)) {
             player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), player_index);
             if (player) {
-                player->last_vehicle_exit_index = weapon_index;
-                player->last_vehicle_exit_time = game_time_get();
+                player->last_evicted_vehicle_index = vehicle_index;
+                player->last_evicted_vehicle_game_time = game_time_get();
             }
         }
     }
 }
 
-void game_engine_player_nearby_item(long player_index, long object_index)
+void game_engine_player_nearby_item(long player_index, long item_index)
 {
     if (game_engine_get()) {
-        item_datum *item = (item_datum *)datum_get<s_object_header>(tls_object_header_data(), object_index)->datum;
+        item_datum *item = (item_datum *)datum_get<s_object_header>(tls_object_header_data(), item_index)->datum;
         if ((1 << item->object.object_type) & 4) {
             weapon_definition *definition = (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(item->object.definition_index)].definition;
             if (definition->multiplayer_weapon_type != 0) {
                 c_game_engine *engine = (c_game_engine *)current_game_engine();
-                engine->player_nearby_multiplayer_weapon(player_index, object_index);
+                engine->player_nearby_multiplayer_weapon(player_index, item_index);
                 return;
             }
-            item->relevance_time = game_time_get();
+            item->last_relevant_time = game_time_get();
         }
     }
 }
@@ -151,12 +151,12 @@ static __forceinline player_datum *notifications_player_get(long player_index)
 }
 static __forceinline unsigned short notifications_next_shot_identifier(void)
 {
-    unsigned short identifier = ((s_game_engine_globals *)game_engine_globals)->next_shot_identifier;
-    ++((s_game_engine_globals *)game_engine_globals)->next_shot_identifier;
+    unsigned short identifier = ((s_game_engine_globals *)game_engine_globals)->global_shot_id;
+    ++((s_game_engine_globals *)game_engine_globals)->global_shot_id;
     return identifier;
 }
 // @address 0x287fd0 ?game_engine_notify_shot_fired@@YAFJE@Z
-short game_engine_notify_shot_fired(long player_index, unsigned char flags)
+short game_engine_notify_shot_fired(long player_index, unsigned char damage_reporting_info)
 {
     short result = -1;
     if (game_engine_get() && player_index != -1)
@@ -168,8 +168,8 @@ short game_engine_notify_shot_fired(long player_index, unsigned char flags)
         long time = game_time_get();
         for (long shot_index = 0; shot_index < 8; ++shot_index)
         {
-            long age = time - player->shots[shot_index].time;
-            if (player->shots[shot_index].identifier == 0xffff)
+            long age = time - player->shot_info[shot_index].game_time;
+            if ((unsigned short)player->shot_info[shot_index].shot_id == 0xffff)
             {
                 selected_shot = shot_index;
                 break;
@@ -186,9 +186,9 @@ short game_engine_notify_shot_fired(long player_index, unsigned char flags)
             }
         }
         result = notifications_next_shot_identifier();
-        player->shots[selected_shot].identifier = result;
-        player->shots[selected_shot].flags = flags;
-        player->shots[selected_shot].time = time;
+        player->shot_info[selected_shot].shot_id = result;
+        player->shot_info[selected_shot].damage_reporting_info = damage_reporting_info;
+        player->shot_info[selected_shot].game_time = time;
     }
     return result;
 }
@@ -205,13 +205,13 @@ extern "C" void game_engine_notify_player_activated(long object_index)
 // @address 0x105f10 ?game_engine_get_statborg@@YAPAVc_game_statborg@@XZ
 // @address 0x3bfe70 ?simulation_action_game_statborg_update@@YAXK@Z
 
-__forceinline void c_game_statborg::player_indices_swapped(long player_index1, long player_index2)
+__forceinline void c_game_statborg::player_indices_swapped(long player_absolute_index_a, long player_absolute_index_b)
 {
     if (!notifications_game_is_predicted())
     {
-        long absolute_player_index1 = player_index1;
-        long absolute_player_index2 = player_index2;
-        s_player_statborg_statistics temporary_stats = player_stats[absolute_player_index1];
+        long absolute_player_index1 = player_absolute_index_a;
+        long absolute_player_index2 = player_absolute_index_b;
+        s_game_statborg_player_stats temporary_stats = player_stats[absolute_player_index1];
         player_stats[absolute_player_index1] = player_stats[absolute_player_index2];
         player_stats[absolute_player_index2] = temporary_stats;
         simulation_action_game_statborg_update(1 << absolute_player_index1);
@@ -224,11 +224,11 @@ static __forceinline void notifications_events_notify_player_deleted(long player
 {
     for (long event_index = 0; event_index < 64; ++event_index)
     {
-        s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->queued_events[event_index];
+        s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->game_engine_event_queue[event_index];
         if (queued_event->flags.test(0) && !queued_event->flags.test(1) &&
-            (queued_event->event.flags == player_index ||
-             queued_event->event.cause_player_index == player_index ||
-             queued_event->event.effect_player_index == player_index))
+            (queued_event->event_data.audience_player_index == player_index ||
+             queued_event->event_data.cause_player_index == player_index ||
+             queued_event->event_data.effect_player_index == player_index))
         {
             queued_event->flags.set(0, false);
         }
@@ -248,10 +248,10 @@ void game_engine_player_deleted(long player_index)
 }
 
 // 0x2773e0
-void game_engine_player_indices_swapped(long player_index1, long player_index2)
+void game_engine_player_indices_swapped(long player_absolute_index_a, long player_absolute_index_b)
 {
     if (game_engine_get())
-        game_engine_get_statborg()->player_indices_swapped(player_index1, player_index2);
+        game_engine_get_statborg()->player_indices_swapped(player_absolute_index_a, player_absolute_index_b);
 }
 
 
@@ -259,30 +259,30 @@ static __forceinline void notifications_events_player_changed_indices(long old_p
 {
     for (long event_index = 0; event_index < 64; ++event_index)
     {
-        s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->queued_events[event_index];
+        s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->game_engine_event_queue[event_index];
         if ((queued_event->flags.get_unsafe() & 1) != 0 && (queued_event->flags.get_unsafe() & 2) == 0)
         {
-            if (queued_event->event.flags == old_player_index)
-                queued_event->event.flags = new_player_index;
-            if (queued_event->event.cause_player_index == old_player_index)
-                queued_event->event.cause_player_index = new_player_index;
-            if (queued_event->event.effect_player_index == old_player_index)
-                queued_event->event.effect_player_index = new_player_index;
+            if (queued_event->event_data.audience_player_index == old_player_index)
+                queued_event->event_data.audience_player_index = new_player_index;
+            if (queued_event->event_data.cause_player_index == old_player_index)
+                queued_event->event_data.cause_player_index = new_player_index;
+            if (queued_event->event_data.effect_player_index == old_player_index)
+                queued_event->event_data.effect_player_index = new_player_index;
         }
     }
 }
-void game_engine_player_changed_indices(long old_player_index, long new_player_index)
+void game_engine_player_changed_indices(long player_old_index, long player_new_index)
 {
     if (game_engine_get())
     {
-        long old_absolute_player_index = (unsigned short)old_player_index;
-        long new_absolute_player_index = (unsigned short)new_player_index;
+        long old_absolute_player_index = (unsigned short)player_old_index;
+        long new_absolute_player_index = (unsigned short)player_new_index;
         const c_game_engine *engine = game_engine_get();
-        engine->player_changed_indices(old_player_index, new_player_index);
+        engine->player_changed_indices(player_old_index, player_new_index);
         ::simulation_action_game_engine_player_update((short)old_absolute_player_index, 0x1ffff);
         ::simulation_action_game_engine_player_update((short)new_absolute_player_index, 0x1ffff);
         game_results_notify_player_indices_changed();
-        notifications_events_player_changed_indices(old_player_index, new_player_index);
+        notifications_events_player_changed_indices(player_old_index, player_new_index);
     }
 }
 
@@ -293,16 +293,16 @@ static __forceinline player_datum *notification_prepare_player_get(long index)
     return datum_get<player_datum>(tls_player_data(), index);
 }
 
-extern "C" void game_engine_player_prepare_to_change_team(long player_index, long new_team)
+extern "C" void game_engine_player_prepare_to_change_team(long player_index, long team_index)
 {
     if (game_engine_get() && game_engine_has_teams() && !notifications_game_is_predicted())
     {
         player_datum *player = notification_prepare_player_get(player_index);
         long respawn_ticks = player->respawn_timer > 2 * game_tick_rate()
             ? player->respawn_timer : 2 * game_tick_rate();
-        if (new_team != player->configuration.host.team && player->unit_index != -1)
+        if (team_index != player->configuration.host.team && player->unit_index != -1)
         {
-            object_cause_default_damage(player->unit_index, 0, 1, 1, 0, 0);
+            object_kill_instantly(player->unit_index, 0, 1, 1, 0, 0);
             if (player->unit_index != -1)
                 player->respawn_timer = respawn_ticks;
         }
@@ -318,7 +318,7 @@ struct s_player_datum;
 static __forceinline const c_game_variant *notifications_current_game_variant(void)
 {
     const game_options *options = &tls_game_globals()->options;
-    return options->game_mode == 2 ? &options->game_variant : 0;
+    return options->game_mode == 2 ? &options->multiplayer_variant : 0;
 }
 
 static __forceinline long notifications_inherit_respawn_ticks(long player_index, long ticks, long earliest_ticks)
@@ -329,7 +329,7 @@ static __forceinline long notifications_inherit_respawn_ticks(long player_index,
     iterator.begin();
     while (iterator.next())
     {
-        player_datum *other = (player_datum *)iterator.m_iterator.m_datum;
+        player_datum *other = (player_datum *)iterator.m_player_iterator.m_datum;
         if (other->respawn_timer > 0 &&
             !current_game_engine()->team_is_enemy((e_game_team)other->configuration.host.team,
             (e_game_team)player->configuration.host.team))
@@ -345,41 +345,41 @@ static __forceinline long notifications_inherit_respawn_ticks(long player_index,
 void game_engine_setup_player_for_respawn(long player_index)
 {
     player_datum *player = notification_prepare_player_get(player_index);
-    s_game_engine_player_waypoint *waypoint = &((s_game_engine_globals *)game_engine_globals)->player_waypoints[(short)player_index];
+    s_player_navpoint_data *waypoint = &((s_game_engine_globals *)game_engine_globals)->player_navpoint_data[(short)player_index];
     long respawn_ticks = game_seconds_to_ticks_round((float)notifications_current_game_variant()->respawn_time_seconds);
     long minimum_ticks = game_seconds_to_ticks_round(1.0f);
-    long earliest_ticks = player->respawn_penalty_ticks > minimum_ticks ? player->respawn_penalty_ticks : minimum_ticks;
-    long ticks = player->respawn_penalty_ticks + respawn_ticks > minimum_ticks ? player->respawn_penalty_ticks + respawn_ticks : minimum_ticks;
+    long earliest_ticks = player->respawn_penalty > minimum_ticks ? player->respawn_penalty : minimum_ticks;
+    long ticks = player->respawn_penalty + respawn_ticks > minimum_ticks ? player->respawn_penalty + respawn_ticks : minimum_ticks;
     if (game_engine_has_teams() && (notifications_current_game_variant()->respawn_option_flags & 1) != 0)
         ticks = notifications_inherit_respawn_ticks(player_index, ticks, earliest_ticks);
     if (notifications_current_game_variant()->respawn_growth_seconds == 0)
-        player->respawn_penalty_ticks = 0;
+        player->respawn_penalty = 0;
     if (player->unit_index != -1)
     {
-        waypoint->active = true;
-        unit_get_head_position(player->unit_index, &waypoint->position);
+        waypoint->last_living_location_valid = true;
+        unit_get_head_position(player->unit_index, &waypoint->last_living_location);
     }
     else
     {
-        waypoint->active = false;
-        waypoint->position = k_game_engine_invalid_dead_point;
+        waypoint->last_living_location_valid = false;
+        waypoint->last_living_location = global_invalid_dead_point;
     }
     ::simulation_action_game_engine_player_update((short)player_index, 1);
     if (!notifications_game_is_predicted())
     {
         long time = game_time_get();
-        long *last_time = &((s_game_engine_globals *)game_engine_globals)->last_respawn_time;
-        long *count = &((s_game_engine_globals *)game_engine_globals)->respawn_count;
+        long *last_time = &((s_game_engine_globals *)game_engine_globals)->game_time_at_last_respawn;
+        long *count = &((s_game_engine_globals *)game_engine_globals)->respawn_count_current_tick;
         if (time == *last_time)
             ticks += 2 * *count;
         else
             *count = 0;
         *last_time = time;
         (*count)++;
-        game_engine_player_set_respawn_timer(player_index, ticks);
+        game_engine_player_set_spawn_timer(player_index, ticks);
     }
-    waypoint->ticks = (unsigned short)ticks;
-    waypoint->initial_ticks = (unsigned short)ticks;
+    waypoint->total_time_to_respawn_in_ticks = (unsigned short)ticks;
+    waypoint->current_time_to_respawn_in_ticks = (unsigned short)ticks;
 }
 
 // @address 0x289958 ?game_engine_recompute_active_teams@@YAXXZ
@@ -387,7 +387,7 @@ void game_engine_setup_player_for_respawn(long player_index)
 // @address 0x261080 ?game_engine_send_event@@YAXPAUs_game_engine_event_data@@@Z
 
 
-void game_engine_player_changed_teams(long player_index, e_game_team team, e_game_team team2)
+void game_engine_player_changed_teams(long player_index, e_game_team old_team_index, e_game_team new_team_index)
 {
     if (game_engine_get() && game_engine_has_teams())
     {
@@ -402,25 +402,25 @@ void game_engine_player_changed_teams(long player_index, e_game_team team, e_gam
         if (!notifications_game_is_predicted())
         {
             game_engine_recompute_active_teams();
-            game_engine_adjust_team_score_for_composition(team);
-            game_engine_adjust_team_score_for_composition(team2);
+            game_engine_adjust_team_score_for_composition(old_team_index);
+            game_engine_adjust_team_score_for_composition(new_team_index);
         }
         if (!notifications_game_is_predicted() && game_time_get() > 1)
         {
             s_game_engine_event_data event;
-            event.type = 0;
+            event.event_type = 0;
             event.event = 24;
-            event.identifier = -1;
-            event.flags = -1;
+            event.event_identifier = -1;
+            event.audience_player_index = -1;
             event.cause_player_index = -1;
             event.cause_team_index = -1;
             event.effect_player_index = -1;
             event.effect_team_index = -1;
-            event.data = 0;
-            event.data_word = -1;
+            event.event_quantity = 0;
+            event.territory_index = -1;
             event.cause_player_index = player_index;
             event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
-            event.effect_team_index = team2;
+            event.effect_team_index = new_team_index;
             game_engine_send_event((s_game_engine_event_data *)&event);
         }
     }
@@ -446,16 +446,16 @@ void game_engine_player_rejoined(long player_index)
         if (!notifications_game_is_predicted())
         {
             s_game_engine_event_data event;
-            event.type = 0;
+            event.event_type = 0;
             event.event = 25;
-            event.identifier = -1;
-            event.flags = -1;
+            event.event_identifier = -1;
+            event.audience_player_index = -1;
             event.cause_player_index = -1;
             event.cause_team_index = -1;
             event.effect_player_index = -1;
             event.effect_team_index = -1;
-            event.data = 0;
-            event.data_word = -1;
+            event.event_quantity = 0;
+            event.territory_index = -1;
             event.cause_player_index = player_index;
             event.cause_team_index = notification_prepare_player_get(player_index)->configuration.host.team;
             game_engine_send_event((s_game_engine_event_data *)&event);
@@ -465,14 +465,14 @@ void game_engine_player_rejoined(long player_index)
     }
 }
 
-// @address 0x288cb8 game_engine_mark_user_unit_changed
-extern "C" void game_engine_mark_user_unit_changed(long player_index, long object_index)
+// @address 0x288cb8 game_engine_user_has_new_unit_index
+extern "C" void game_engine_user_has_new_unit_index(long user_index, long unit_index)
 {
-    if (!game_is_cooperative() &&
-        ((1u << ((s_controllers *)g_director_globals)->slots[player_index].perspective) & 3) &&
-        object_index != -1) {
-        ((s_game_engine_globals *)game_engine_globals)->user_fade[player_index] = 1.0f;
-        ((s_game_engine_globals *)game_engine_globals)->pending_flags |= 1 << player_index;
+    if (!game_is_playback() &&
+        ((1u << ((s_director_globals *)g_director_globals)->director_info[user_index].perspective) & 3) &&
+        unit_index != -1) {
+        ((s_game_engine_globals *)game_engine_globals)->fade_to_black_amount[user_index] = 1.0f;
+        ((s_game_engine_globals *)game_engine_globals)->fade_to_black_cache_latch |= 1 << user_index;
     }
 }
 
@@ -508,9 +508,9 @@ void game_engine_handle_deleted_object(long object_index)
         }
     }
 
-    if (main_game_globals.game_change_in_progress == 0)
+    if (main_game_globals.map_change_pending == 0)
     {
-        table = (c_area_set<c_teleporter_area, 32> *)&((s_game_engine_globals *)game_engine_globals)->teleporter_slot_table;
+        table = (c_area_set<c_teleporter_area, 32> *)&((s_game_engine_globals *)game_engine_globals)->teleporter_globals;
         if (notifications_area_set_contains(table, object_index) != 0)
         {
             table->update();
@@ -536,13 +536,13 @@ void game_engine_multiplayer_weapon_register(long weapon_index, short multiplaye
             weapon->multiplayer_weapon_identifier = multiplayer_weapon_identifier;
             ::simulation_action_object_update(weapon_index, 0x80000);
             tracker->weapon_index = weapon_index;
-            tracker->id = multiplayer_weapon_identifier;
-            tracker->carrier_unit_index = -1;
-            tracker->carrier_player_index = -1;
+            tracker->multiplayer_weapon_identifier = multiplayer_weapon_identifier;
+            tracker->owner_unit_index = -1;
+            tracker->owner_player_index = -1;
             const c_game_engine *engine = current_game_engine();
             engine->multiplayer_weapon_register(weapon_index);
-            if (weapon->item.unit_object_index != -1)
-                game_engine_multiplayer_weapon_picked_up(weapon_index, weapon->item.unit_object_index);
+            if (weapon->item.inventory_unit_index != -1)
+                game_engine_multiplayer_weapon_picked_up(weapon_index, weapon->item.inventory_unit_index);
         }
     }
 }
@@ -555,8 +555,8 @@ void game_engine_multiplayer_weapon_deregister(long weapon_index)
     {
         weapon_datum *weapon = inventory_object_get(weapon_index);
         s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
-        if (tracker->carrier_unit_index != -1)
-            game_engine_multiplayer_weapon_drop_internal(weapon_index, weapon->item.unit_object_index);
+        if (tracker->owner_unit_index != -1)
+            game_engine_multiplayer_weapon_drop_internal(weapon_index, weapon->item.inventory_unit_index);
         const c_game_engine *engine = game_engine_get();
         engine->multiplayer_weapon_deregister(weapon_index);
         weapon->weapon_flags.set(6, false);
@@ -579,47 +579,47 @@ void game_engine_multiplayer_weapon_picked_up(long weapon_index, long unit_index
         weapon_datum *weapon = inventory_object_get(weapon_index);
         unit_datum *unit = (unit_datum *)inventory_object_get(unit_index);
         s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
-        tracker->carrier_unit_index = unit_index;
-        tracker->carrier_player_index = unit->unit.player_index;
+        tracker->owner_unit_index = unit_index;
+        tracker->owner_player_index = unit->unit.player_index;
         weapon->weapon_flags.set(7, true);
         game_engine_get()->multiplayer_weapon_picked_up(weapon_index, unit_index);
     }
 }
 
 // @address 0x372b58 ?item_update_player_inventory@@YAXJ@Z
-void item_update_player_inventory(long weapon_index)
+void item_update_player_inventory(long item_index)
 {
-    weapon_datum *weapon = inventory_object_get(weapon_index);
+    weapon_datum *weapon = inventory_object_get(item_index);
     bool owned_by_player = false;
-    if (weapon->item.owner_relation != 0)
-        owned_by_player = ((unit_datum *)inventory_object_get(weapon->item.unit_object_index))->unit.player_index != -1;
+    if (weapon->item.inventory_state != 0)
+        owned_by_player = ((unit_datum *)inventory_object_get(weapon->item.inventory_unit_index))->unit.player_index != -1;
     if (owned_by_player)
         weapon->item.inventory_flags |= 2;
     else
         weapon->item.inventory_flags &= ~2;
-    if ((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(weapon_index)].object_type) & 4) {
+    if ((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(item_index)].object_type) & 4) {
         if ((unsigned char)((weapon->weapon_flags.get_unsafe() >> 6) & 1) && game_engine_get()) {
-            s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
-            if (tracker->carrier_unit_index != -1)
-                tracker->carrier_player_index = ((unit_datum *)inventory_object_get(tracker->carrier_unit_index))->unit.player_index;
+            s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(item_index);
+            if (tracker->owner_unit_index != -1)
+                tracker->owner_player_index = ((unit_datum *)inventory_object_get(tracker->owner_unit_index))->unit.player_index;
         }
     }
 }
 
-// @address 0x2bbdf8 game_results_try_and_grant_achievement
+// @address 0x2bbdf8 game_grant_achievement_to_player
 
 static __forceinline void notifications_event_initialize(long type, long event, s_game_engine_event_data *data)
 {
-    data->type = type;
+    data->event_type = type;
     data->event = event;
-    data->identifier = -1;
-    data->flags = -1;
+    data->event_identifier = -1;
+    data->audience_player_index = -1;
     data->cause_player_index = -1;
     data->cause_team_index = -1;
     data->effect_player_index = -1;
     data->effect_team_index = -1;
-    data->data = 0;
-    data->data_word = -1;
+    data->event_quantity = 0;
+    data->territory_index = -1;
 }
 
 static __forceinline void notifications_event_set_cause(long player_index, s_game_engine_event_data *data)
@@ -667,10 +667,10 @@ void game_engine_unit_entered_vehicle(long unit_index, long vehicle_index)
                 game_engine_send_event(&event);
                 long player_index = unit->unit.player_index;
                 player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), player_index);
-                if (player != 0 && player->last_vehicle_exit_index == vehicle_index) {
-                    float elapsed = (float)(double)(int)(game_time_get() - player->last_vehicle_exit_time) * game_tick_length();
+                if (player != 0 && player->last_evicted_vehicle_index == vehicle_index) {
+                    float elapsed = (float)(double)(int)(game_time_get() - player->last_evicted_vehicle_game_time) * game_tick_length();
                     if (!(elapsed > 1e+01f))
-                        game_results_try_and_grant_achievement(player_index, 43);
+                        game_grant_achievement_to_player(player_index, 43);
                 }
             }
         }
@@ -687,7 +687,7 @@ __forceinline void c_game_statborg::player_added(long player_index)
     if (!notifications_game_is_predicted())
     {
         long absolute_player_index = datum_index_to_absolute_index(player_index);
-        memset(&player_stats[absolute_player_index], 0, sizeof(s_player_statborg_statistics));
+        memset(&player_stats[absolute_player_index], 0, sizeof(s_game_statborg_player_stats));
         simulation_action_game_statborg_update(1 << absolute_player_index);
     }
 }
@@ -717,18 +717,18 @@ void game_engine_player_added(long player_index)
         if (!notifications_game_is_predicted())
         {
             player_datum *player = notification_prepare_player_get(player_index);
-            player->lives = notifications_current_game_variant()->lives_per_round;
+            player->remaining_lives = notifications_current_game_variant()->lives_per_round;
             ::simulation_action_game_engine_player_update((short)absolute_player_index, 0x200);
         }
         long user_index = -1;
         do
         {
             if (player_index != -1)
-                user_index = ((long)::director_get_perspective(player_index, user_index));
+                user_index = player_mapping_get_next_output_user(player_index, user_index);
             if (user_index != -1)
             {
-                ((s_game_engine_globals *)game_engine_globals)->user_fade[user_index] = 1.0f;
-                ((s_game_engine_globals *)game_engine_globals)->pending_flags |= 1 << user_index;
+                ((s_game_engine_globals *)game_engine_globals)->fade_to_black_amount[user_index] = 1.0f;
+                ((s_game_engine_globals *)game_engine_globals)->fade_to_black_cache_latch |= 1 << user_index;
             }
         } while (user_index != -1);
         game_results_notify_player_indices_changed();
@@ -763,7 +763,7 @@ static __forceinline bool notifications_kill_unit_is_action(s_object_header *hea
     unit_datum *unit = (unit_datum *)header->datum;
     return unit &&
         ((biped_datum *)unit)->biped.physics.get_mode() == c_character_physics_component::_mode_melee &&
-        ((biped_datum *)unit)->biped.physics.get_mode_melee()->is_fast();
+        ((biped_datum *)unit)->biped.physics.get_mode_melee()->is_uber_dash();
 }
 static __forceinline long notifications_kill_shared_lives(e_game_team team)
 {
@@ -794,7 +794,7 @@ static const float k_kill_notification_airborne_time = 0.95f;
 // definition, while the Xbox build takes the bytes from the image splice (address tag above).
 // The words below are the shipped .rdata bytes for the link only.
 extern "C" {
-const real_point3d k_game_engine_invalid_dead_point = { 0.0f, 0.0f, 500.0f };
+const real_point3d global_invalid_dead_point = { 0.0f, 0.0f, 500.0f };
 }
 #endif
 static __forceinline long notifications_kill_seconds_to_ticks_round(float seconds)
@@ -823,66 +823,66 @@ static __forceinline void notifications_kill_apply_penalties(long killer, long v
         if (killer == victim)
         {
             const c_game_variant *variant = (const c_game_variant *)notifications_current_game_variant();
-            victim_player->respawn_penalty_ticks += notifications_kill_seconds_to_ticks_round((float)variant->suicide_penalty_seconds);
+            victim_player->respawn_penalty += notifications_kill_seconds_to_ticks_round((float)variant->suicide_penalty_seconds);
         }
         else if (!enemy && !victim_player->respawn_timer)
         {
             player_datum *killer_player = notifications_kill_player_get(killer);
             const c_game_variant *variant = (const c_game_variant *)notifications_current_game_variant();
-            killer_player->respawn_penalty_ticks += notifications_kill_seconds_to_ticks_round((float)variant->betrayal_penalty_seconds);
+            killer_player->respawn_penalty += notifications_kill_seconds_to_ticks_round((float)variant->betrayal_penalty_seconds);
         }
     }
 }
 
-// @address 0x286ec0 game_engine_notify_player_killed
-extern "C" void game_engine_notify_player_killed(long killer,
-    long dead_unit,
-    long victim,
-    bool betrayal,
-    unsigned char damage,
-    bool airborne)
+// @address 0x286ec0 game_engine_player_killed
+extern "C" void game_engine_player_killed(long killing_player_index,
+    long killing_object_index,
+    long dead_player_index,
+    bool friendly_fire,
+    unsigned char damage_reporting_info,
+    bool killer_did_death_blow)
 {
     if (!game_engine_get())
         return;
-    short victim_absolute_index = (short)victim;
-    player_datum *victim_player = notifications_kill_player_get(victim);
+    short victim_absolute_index = (short)dead_player_index;
+    player_datum *victim_player = notifications_kill_player_get(dead_player_index);
     long killer_streak = 0;
-    long damage_type = damage >> 2;
-    long damage_flags = damage & 3;
+    long damage_type = damage_reporting_info >> 2;
+    long damage_flags = damage_reporting_info & 3;
     long damage_class = 0;
     if ((unsigned long)damage_type <= 60)
         damage_class = ((const long *)g_game_results_damage_type_descriptions)[damage_type];
     long message = -1;
     c_flags<e_game_engine_kill_flags, long, 24> kill_flags;
     kill_flags.clear();
-    victim_player->last_death_round_ticks = notifications_kill_elapsed();
-    notifications_kill_apply_penalties(killer, victim, victim_player);
+    victim_player->time_of_death = notifications_kill_elapsed();
+    notifications_kill_apply_penalties(killing_player_index, dead_player_index, victim_player);
     if (tls_game_globals()->options.game_mode == 2 &&
         !notifications_game_is_predicted() &&
         game_engine_in_round() &&
-        victim_player->lives != -1)
+        victim_player->remaining_lives != -1)
     {
-        victim_player->lives = (short)MAX(victim_player->lives - 1, 0);
-        if (victim_player->lives == 0 && game_engine_has_teams())
+        victim_player->remaining_lives = (short)MAX(victim_player->remaining_lives - 1, 0);
+        if (victim_player->remaining_lives == 0 && game_engine_has_teams())
         {
             if (notifications_kill_use_shared_life((e_game_team)victim_player->configuration.host.team))
-                ++victim_player->lives;
+                ++victim_player->remaining_lives;
         }
         simulation_action_game_engine_player_update(victim_absolute_index, 0x200);
     }
-    game_engine_setup_player_for_respawn(victim);
+    game_engine_setup_player_for_respawn(dead_player_index);
     if (damage_type != 58)
     {
         if (victim_player->flags & 2)
             message = 11;
-        else if (killer == -1)
+        else if (killing_player_index == -1)
         {
             if (damage_type == 1) message = 35;
             else if (damage_type != 33) message = 13;
         }
-        else if (killer == victim)
+        else if (killing_player_index == dead_player_index)
             message = damage_type == 1 ? 35 : 1;
-        else if (betrayal)
+        else if (friendly_fire)
             message = 2;
         else
         {
@@ -916,7 +916,7 @@ extern "C" void game_engine_notify_player_killed(long killer,
             else
                 message = 0;
             kill_flags.set(_game_engine_kill_flag_headshot, damage_flags == 1);
-            if (!game_engine_are_players_tied() && game_engine_get_player_place(victim) == 0)
+            if (!game_engine_are_players_tied() && game_engine_get_player_place(dead_player_index) == 0)
                 kill_flags.set(_game_engine_kill_flag_leader, true);
             if (game_engine_has_teams())
             {
@@ -937,15 +937,15 @@ extern "C" void game_engine_notify_player_killed(long killer,
             }
         }
     }
-    long override_message = game_engine_get()->player_killed_player_get_kill_message(killer, victim, betrayal);
+    long override_message = game_engine_get()->player_killed_player_get_kill_message(killing_player_index, dead_player_index, friendly_fire);
     if (override_message != -1)
         message = override_message;
-    if (killer != -1 && killer != victim && !betrayal)
+    if (killing_player_index != -1 && killing_player_index != dead_player_index && !friendly_fire)
     {
-        long absolute_killer = datum_index_to_absolute_index(killer);
+        long absolute_killer = datum_index_to_absolute_index(killing_player_index);
         c_game_statborg *statborg = game_engine_get_statborg();
-        const s_player_statborg_statistics *killer_stats = &statborg->player_stats[absolute_killer];
-        const s_player_statborg_statistics *victim_stats = &statborg->player_stats[datum_index_to_absolute_index(victim)];
+        const s_game_statborg_player_stats *killer_stats = &statborg->player_stats[absolute_killer];
+        const s_game_statborg_player_stats *victim_stats = &statborg->player_stats[datum_index_to_absolute_index(dead_player_index)];
         long multiple = killer_stats->values[12];
         long streak = killer_stats->values[11];
         long team_streak = (short)*(long *)&killer_stats->values[16];
@@ -956,48 +956,48 @@ extern "C" void game_engine_notify_player_killed(long killer,
         bool ended_streak = victim_stats->values[11] >= 5 || victim_stats->values[18] >= 5 ||
             victim_stats->values[19] >= 5 || victim_stats->values[20] >= 5 || victim_stats->values[21] >= 5;
         killer_streak = streak;
-        if (multiple == 10) ::game_engine_handle_time_messages(10, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 9) ::game_engine_handle_time_messages(9, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 8) ::game_engine_handle_time_messages(8, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 7) ::game_engine_handle_time_messages(7, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 6) ::game_engine_handle_time_messages(6, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 5) ::game_engine_handle_time_messages(5, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 4) ::game_engine_handle_time_messages(4, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 3) ::game_engine_handle_time_messages(3, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (multiple == 2) ::game_engine_handle_time_messages(2, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (streak == 5) ::game_engine_handle_time_messages(11, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 10) ::game_engine_handle_time_messages(12, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 15) ::game_engine_handle_time_messages(13, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 20) ::game_engine_handle_time_messages(14, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 25) ::game_engine_handle_time_messages(15, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (streak == 30) ::game_engine_handle_time_messages(16, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (sniper == 5) ::game_engine_handle_time_messages(17, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (sniper == 10) ::game_engine_handle_time_messages(18, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (shotgun == 5) ::game_engine_handle_time_messages(19, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (shotgun == 10) ::game_engine_handle_time_messages(20, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (sword == 5) ::game_engine_handle_time_messages(23, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (sword == 10) ::game_engine_handle_time_messages(24, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        if (vehicle == 5) ::game_engine_handle_time_messages(21, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        else if (vehicle == 10) ::game_engine_handle_time_messages(22, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+        if (multiple == 10) ::game_engine_award_medal(10, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 9) ::game_engine_award_medal(9, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 8) ::game_engine_award_medal(8, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 7) ::game_engine_award_medal(7, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 6) ::game_engine_award_medal(6, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 5) ::game_engine_award_medal(5, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 4) ::game_engine_award_medal(4, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 3) ::game_engine_award_medal(3, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (multiple == 2) ::game_engine_award_medal(2, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (streak == 5) ::game_engine_award_medal(11, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 10) ::game_engine_award_medal(12, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 15) ::game_engine_award_medal(13, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 20) ::game_engine_award_medal(14, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 25) ::game_engine_award_medal(15, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (streak == 30) ::game_engine_award_medal(16, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (sniper == 5) ::game_engine_award_medal(17, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (sniper == 10) ::game_engine_award_medal(18, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (shotgun == 5) ::game_engine_award_medal(19, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (shotgun == 10) ::game_engine_award_medal(20, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (sword == 5) ::game_engine_award_medal(23, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (sword == 10) ::game_engine_award_medal(24, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        if (vehicle == 5) ::game_engine_award_medal(21, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        else if (vehicle == 10) ::game_engine_award_medal(22, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         if (team_streak >= 4 && game_engine_has_teams())
         {
             e_game_team team = (e_game_team)victim_player->configuration.host.team;
             if (::game_engine_is_team_active(team) && game_engine_teams_get_number_of_players_alive(team) <= 1)
-                ::game_engine_handle_time_messages(0, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(0, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         }
         if (damage_flags == 0 || damage_flags == 1)
         {
             switch (damage_type)
             {
             case _damage_reporting_type_sniper_rifle: case _damage_reporting_type_beam_rifle:
-                if (damage_flags == 1) ::game_engine_handle_time_messages(41, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                if (damage_flags == 1) ::game_engine_award_medal(41, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
                 break;
             case _damage_reporting_type_flame_thrower:
             case _damage_reporting_type_firebomb_grenade:
-                ::game_engine_handle_time_messages(44, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(44, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
                 break;
             case _damage_reporting_type_spartan_laser:
-                ::game_engine_handle_time_messages(39, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(39, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
                 break;
             }
         }
@@ -1018,25 +1018,25 @@ extern "C" void game_engine_notify_player_killed(long killer,
                             (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(weapon_header->datum->definition_index)]
                                 .definition;
                         bool action = notifications_kill_unit_is_action(unit_header);
-                        if (definition->animation_weapon_class == 0x306 && action && damage_type != 25)
-                        { ::game_engine_handle_time_messages(33,
+                        if (definition->weapon_class_name == 0x306 && action && damage_type != 25)
+                        { ::game_engine_award_medal(33,
                             absolute_killer,
-                            killer,
-                            victim,
+                            killing_player_index,
+                            dead_player_index,
                             (int *)((int *)&kill_flags)); message = 50; }
                     }
                 }
             }
         }
         if (damage_type == 2 || damage_flags == 3)
-            ::game_engine_handle_time_messages(34, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+            ::game_engine_award_medal(34, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         if (damage_class == 4 && damage_flags == 2)
-            ::game_engine_handle_time_messages(40, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
-        player_datum *killer_player = notifications_kill_player_get(killer);
+            ::game_engine_award_medal(40, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
+        player_datum *killer_player = notifications_kill_player_get(killing_player_index);
         if (killer_player->unit_index == -1)
         {
-            if ((float)killer_player->airborne_ticks * game_tick_length() > k_kill_notification_airborne_time && airborne)
-            { ::game_engine_handle_time_messages(37, absolute_killer, killer, victim, (int *)((int *)&kill_flags)); message = 51; }
+            if ((float)killer_player->dead_timer * game_tick_length() > k_kill_notification_airborne_time && killer_did_death_blow)
+            { ::game_engine_award_medal(37, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags)); message = 51; }
         }
         else if (game_engine_has_teams())
         {
@@ -1063,18 +1063,18 @@ extern "C" void game_engine_notify_player_killed(long killer,
                                 !game_engine_team_is_enemy((e_game_team)killer_player->configuration.host.team,
                                     (e_game_team)notifications_kill_player_get(datum_index_to_absolute_index(player_index))->configuration.host.team))
                             {
-                                ::game_engine_handle_time_messages(45,
+                                ::game_engine_award_medal(45,
                                     datum_index_to_absolute_index(player_index),
                                     driver->unit.player_index,
-                                    killer,
+                                    killing_player_index,
                                     (int *)((int *)&kill_flags));
                                 if (!notifications_game_is_predicted())
                                 {
                                     s_game_engine_event_data event;
                                     notifications_event_initialize(0, 56, &event);
                                     notifications_event_set_cause(driver->unit.player_index, &event);
-                                    event.effect_player_index = killer;
-                                    event.effect_team_index = (e_game_team)notifications_kill_player_get(killer)->configuration.host.team;
+                                    event.effect_player_index = killing_player_index;
+                                    event.effect_team_index = (e_game_team)notifications_kill_player_get(killing_player_index)->configuration.host.team;
                                     game_engine_send_event(&event);
                                 }
                             }
@@ -1084,26 +1084,26 @@ extern "C" void game_engine_notify_player_killed(long killer,
             }
         }
         if (ended_streak)
-            ::game_engine_handle_time_messages(38, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+            ::game_engine_award_medal(38, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         if (damage_class == 3)
         {
             if (kill_flags.test(_game_engine_kill_flag_assassination))
-                ::game_engine_handle_time_messages(42, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(42, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
             else
-                ::game_engine_handle_time_messages(43, absolute_killer, killer, victim, (int *)((int *)&kill_flags));
+                ::game_engine_award_medal(43, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         }
     }
     if (!notifications_game_is_predicted() && message != -1)
     {
         s_game_engine_event_data event;
         notifications_event_initialize(0, message, &event);
-        if (killer != -1)
-            notifications_event_set_cause(killer, &event);
-        notifications_kill_event_effect(victim, &event);
+        if (killing_player_index != -1)
+            notifications_event_set_cause(killing_player_index, &event);
+        notifications_kill_event_effect(dead_player_index, &event);
         game_engine_send_event(&event);
     }
     game_engine_get()->player_killed_player(
-        killer, dead_unit, victim, betrayal, c_flags<e_game_engine_kill_flags, long, 24>(kill_flags.get_unsafe()), killer_streak);
+        killing_player_index, killing_object_index, dead_player_index, friendly_fire, c_flags<e_game_engine_kill_flags, long, 24>(kill_flags.get_unsafe()), killer_streak);
 }
 
 
@@ -1123,17 +1123,17 @@ static __forceinline void *notifications_datum_try_and_get(const s_data_array *d
 }
 
 // @address 0x286d90 ?game_engine_player_damaged_player@@YAXJJJ_N@Z
-void game_engine_player_damaged_player(long player_index, long damage_index, long damaged_player_index, bool dead)
+void game_engine_player_damaged_player(long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire)
 {
-    if (notifications_datum_try_and_get(tls_player_data(), player_index) == 0)
-        player_index = -1;
-    if (notifications_datum_try_and_get(tls_player_data(), damaged_player_index) == 0)
-        damaged_player_index = -1;
+    if (notifications_datum_try_and_get(tls_player_data(), killing_player_index) == 0)
+        killing_player_index = -1;
+    if (notifications_datum_try_and_get(tls_player_data(), dead_player_index) == 0)
+        dead_player_index = -1;
     else
-        game_engine_player_set_fade_state(damaged_player_index, 3);
-    if (game_engine_get() != 0 && damaged_player_index != -1)
+        game_engine_set_player_waypoint_action(dead_player_index, 3);
+    if (game_engine_get() != 0 && dead_player_index != -1)
     {
         const c_game_engine *engine = current_game_engine();
-        engine->player_damaged_player(player_index, damage_index, damaged_player_index, dead);
+        engine->player_damaged_player(killing_player_index, killing_object_index, dead_player_index, friendly_fire);
     }
 }

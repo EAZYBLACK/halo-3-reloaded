@@ -48,24 +48,24 @@ public:
     unsigned char down_frames() const;
     unsigned short down_msec();
 
-    void unlock() { m_alternate_button_index = -1; }
+    void unlock() { m_button_locked_index = -1; }
     __forceinline void latch() { m_flags |= 1; }
     __forceinline bool latched() const { return (m_flags & 1) != 0; }
-    __forceinline void set_latch_bit(bool latched)
+    __forceinline void set_latch_bit(bool latch)
     {
-        if (latched)
+        if (latch)
             m_flags |= 1;
         else
             m_flags &= ~1;
     }
-    __forceinline bool access_valid() const { return m_alternate_button_index == -1 || m_alternate_button_index == m_button_index; }
-    signed char access_context() const { return m_alternate_button_index; }
-    void set_access_context(signed char context) { m_alternate_button_index = context; }
-    __forceinline void update(unsigned short milliseconds, unsigned short frames, unsigned char amount)
+    __forceinline bool access_valid() const { return m_button_locked_index == -1 || m_button_locked_index == m_button_accessor_index; }
+    signed char access_context() const { return m_button_locked_index; }
+    void set_access_context(signed char context) { m_button_locked_index = context; }
+    __forceinline void update(unsigned short down_msec, unsigned short down_frames, unsigned char down_amount)
     {
-        m_down_milliseconds = milliseconds;
-        m_down_frames = (unsigned char)frames;
-        m_down_amount = (float)amount / 255.0f;
+        m_down_msec = down_msec;
+        m_down_frames = (unsigned char)down_frames;
+        m_down_amount = (float)down_amount / 255.0f;
         if (!m_down_frames && latched())
             set_latch_bit(false);
     }
@@ -89,49 +89,49 @@ public:
     {
         unsigned short result = 0;
         if (!latched() && access_valid())
-            result = m_down_milliseconds;
+            result = m_down_msec;
         return result;
     }
-    void set_access(long action) { m_button_index = (signed char)action; }
+    void set_accessor(long button_index) { m_button_accessor_index = (signed char)button_index; }
     void lock()
     {
-        if (access_valid() && m_alternate_button_index != -1)
+        if (access_valid() && m_button_locked_index != -1)
         {
-            m_alternate_button_index = -1;
+            m_button_locked_index = -1;
             m_flags |= 1;
         }
     }
     void unlock_to_access()
     {
         if (access_valid())
-            m_alternate_button_index = m_button_index;
+            m_button_locked_index = m_button_accessor_index;
     }
     void set_locked()
     {
-        if (m_alternate_button_index != -1)
+        if (m_button_locked_index != -1)
         {
-            m_alternate_button_index = -1;
+            m_button_locked_index = -1;
             m_flags |= 1;
         }
     }
-    void set_unlocked() { m_alternate_button_index = m_button_index; }
+    void set_unlocked() { m_button_locked_index = m_button_accessor_index; }
 
-    unsigned short m_down_milliseconds;
+    unsigned short m_down_msec;
     unsigned char m_down_frames;
     unsigned char m_flags;
     float m_down_amount;
-    signed char m_button_index;
-    signed char m_alternate_button_index;
+    signed char m_button_accessor_index;
+    signed char m_button_locked_index;
 };
 
 struct s_gamepad_input_preferences
 {
-    float horizontal_look_sensitivity;
-    float vertical_look_sensitivity;
+    float yaw_rate;
+    float pitch_rate;
     unsigned char buttons[k_input_action_count];
     short joystick_preset;
-    bool look_inverted;
-    bool flight_stick;
+    bool invert_look;
+    bool invert_aircraft_control;
 };
 
 // A controller's preferences and the theater camera settings stored beside them (flying_camera.cpp reads the
@@ -139,36 +139,36 @@ struct s_gamepad_input_preferences
 struct s_controller_look_settings
 {
     s_gamepad_input_preferences preferences;
-    short camera_control_scheme;
-    float camera_speed;
-    float camera_boost_scale;
+    short panning;
+    float flying_camera_speed;
+    float flying_camera_thrust;
 };
 
 struct s_game_input_state
 {
-    c_abstract_button buttons[16];
-    unsigned char abstract_buttons[k_input_action_count];
-    point2d thumbsticks[2];
+    c_abstract_button abstract_gamepad_buttons[16];
+    unsigned char button_remap[k_input_action_count];
+    point2d abstract_sticks[2];
     real_vector2d throttle;
     real_vector2d look;
     float aircraft_pitch;
-    float vehicle_pitch;
-    bool raw_look;
+    float lookstick_pitch;
+    bool aim_instantaneously;
 
-    c_abstract_button &get_button(long action)
+    c_abstract_button &get_button(long button_index)
     {
-        buttons[abstract_buttons[action]].set_access(action);
-        return buttons[abstract_buttons[action]];
+        abstract_gamepad_buttons[button_remap[button_index]].set_accessor(button_index);
+        return abstract_gamepad_buttons[button_remap[button_index]];
     }
 };
 
 struct s_input_abstraction_globals
 {
     __forceinline s_input_abstraction_globals() {}
-    s_controller_look_settings look_settings[k_number_of_controllers];
-    s_game_input_state input_states[k_number_of_controllers];
-    long last_update_milliseconds;
-    bool controller_active[k_number_of_controllers];
+    s_controller_look_settings player_controller_settings[k_number_of_controllers];
+    s_game_input_state input_state[k_number_of_controllers];
+    long device_enumeration_startup_timer;
+    bool controller_available[k_number_of_controllers];
     bool initialized;
 };
 

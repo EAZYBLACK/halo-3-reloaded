@@ -5,17 +5,15 @@
 #include "math/real_math_types.h"
 #include "render/render_lighting_types.h"
 
-struct s_light_sh_data {
+struct s_sh_light_state {
     long object_index;
-    render_lighting lighting;
-    float scale;
-    float sh0[9];
-    float sh1[9];
-    float sh2[9];
-    long definition_index;
-    real_matrix4x3 matrix;
+    render_lighting final_render_lighting;
+    float sampled_lighting_scale;
+    struct { float r[9], g[9], b[9]; } sh;
+    long cinematic_lighting_tag_index;
+    real_matrix4x3 camera_matrix;
 };
 
-typedef char light_sh_data_scale_offset[(offsetof(s_light_sh_data, scale) == 0x21c) ? 1 : -1];
+typedef char light_sh_data_sampled_lighting_scale_offset[(offsetof(s_sh_light_state, sampled_lighting_scale) == 0x21c) ? 1 : -1];
 
 #endif // OBJECTS_LIGHT_SH_DATA_TYPES_H

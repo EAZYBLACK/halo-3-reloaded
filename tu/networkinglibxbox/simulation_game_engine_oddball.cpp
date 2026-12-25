@@ -76,7 +76,7 @@ long c_simulation_oddball_engine_globals_definition::update_minimum_required_bit
 
 // @address 0x43ef60 ?write_update_description_to_string@c_simulation_oddball_engine_globals_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
 void c_simulation_oddball_engine_globals_definition::write_update_description_to_string(
-    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_length, char *buffer)
 {
   int period;
   float relevance;
@@ -87,7 +87,7 @@ void c_simulation_oddball_engine_globals_definition::write_update_description_to
   global_update_write_description_to_string(update_data, sizeof(name), name);
   simulation_calculate_entity_update_priority(entity,
       update_data, &relevance, (long *)&period);
-  csnzprintf(buffer, buffer_size, "oddball update: %s relevance=%5.3f: period=%d", name, relevance, period);
+  csnzprintf(buffer, buffer_length, "oddball update: %s relevance=%5.3f: period=%d", name, relevance, period);
 }
 
 
@@ -98,50 +98,50 @@ void c_simulation_oddball_engine_globals_definition::write_update_description_to
 
 // @address 0x43efe8 ?entity_update_encode@c_simulation_oddball_engine_globals_definition@@UAA_N_NKPAKJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@J0@Z
 bool c_simulation_oddball_engine_globals_definition::entity_update_encode(bool initial_update, unsigned long update_mask,
-    unsigned long *written_update_mask, long state_data_size, const void *state_data,
-    const s_simulation_view_telemetry_data *telemetry, c_bitstream *packet, long maximum_bits, bool flag)
+    unsigned long *update_mask_written, long state_data_size, const void *state_data,
+    const s_simulation_view_telemetry_data *telemetry_data, c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     const s_oddball_engine_state_data *state = (const s_oddball_engine_state_data *)state_data;
     bool result = false;
-    if (global_update_encode(update_mask & 63, written_update_mask,
-            (const s_game_engine_state_data *)state, packet, maximum_bits + 4)) {
+    if (global_update_encode(update_mask & 63, update_mask_written,
+            (const s_game_engine_state_data *)state, packet, must_leave_space_bits + 4)) {
         c_entity_update_encode_helper helper;
-        if (helper.make_room_for_update(packet, maximum_bits, 6, 4, update_mask & 0x3c0)) {
+        if (helper.make_room_for_update(packet, must_leave_space_bits, 6, 4, update_mask & 0x3c0)) {
             if (helper.write_component_header(6, "spawn-timers-exist")) {
                 for (long i = 0; i < 5; ++i) {
-                    packet->write_bool("spawn-timer-exists", state->spawn_timers[i] != 0);
-                    if (state->spawn_timers[i] != 0)
-                        packet->write_integer("spawn-timer", state->spawn_timers[i], 12);
+                    packet->write_bool("spawn-timer-exists", state->ball_spawn_timer[i] != 0);
+                    if (state->ball_spawn_timer[i] != 0)
+                        packet->write_integer("spawn-timer", state->ball_spawn_timer[i], 12);
                 }
             }
             helper.finish_component();
             if (helper.write_component_header(7, "spawn-positions-exist")) {
                 for (long i = 0; i < 5; ++i) {
-                    bool exists = fabs(state->spawn_positions[i].x) < 0.0001f &&
-                        fabs(state->spawn_positions[i].y) < 0.0001f &&
-                        fabs(state->spawn_positions[i].z) < 0.0001f;
+                    bool exists = fabs(state->ball_spawn_position[i].x) < 0.0001f &&
+                        fabs(state->ball_spawn_position[i].y) < 0.0001f &&
+                        fabs(state->ball_spawn_position[i].z) < 0.0001f;
                     packet->write_bool("spawn-position-exists", exists);
                     if (exists)
-                        simulation_write_quantized_position(packet, &state->spawn_positions[i], 16, false, 0);
+                        simulation_write_quantized_position(packet, &state->ball_spawn_position[i], 16, false, 0);
                 }
             }
             helper.finish_component();
             if (helper.write_component_header(8, "reset-timers-exist")) {
                 for (long i = 0; i < 5; ++i) {
-                    packet->write_bool("reset-timer-exists", state->reset_timers[i] != 0);
-                    if (state->reset_timers[i] != 0)
-                        packet->write_integer("reset-timer", state->reset_timers[i], 12);
+                    packet->write_bool("reset-timer-exists", state->ball_reset_timer[i] != 0);
+                    if (state->ball_reset_timer[i] != 0)
+                        packet->write_integer("reset-timer", state->ball_reset_timer[i], 12);
                 }
             }
             helper.finish_component();
             if (helper.write_component_header(9, "ownership-exists")) {
                 for (long i = 0; i < 5; ++i) {
-                    packet->write_integer("owner-player-absolute-index", state->owner_player_indices[i] + 1, 5);
-                    packet->write_integer("ball-seconds", state->ball_seconds[i], 7);
+                    packet->write_integer("owner-player-absolute-index", state->ball_owner_player_absolute_index[i] + 1, 5);
+                    packet->write_integer("ball-seconds", state->ball_second_count[i], 7);
                 }
             }
             helper.finish_component();
-            helper.finish_update(written_update_mask);
+            helper.finish_update(update_mask_written);
             result = true;
         }
     }
@@ -150,52 +150,52 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_encode(bool i
 
 
 // @address 0x43f280 ?entity_update_decode@c_simulation_oddball_engine_globals_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
-bool c_simulation_oddball_engine_globals_definition::entity_update_decode(bool, unsigned long *out_flags, long, void *state_data, c_bitstream *stream, bool)
+bool c_simulation_oddball_engine_globals_definition::entity_update_decode(bool, unsigned long *update_mask, long, void *state_data, c_bitstream *packet, bool)
 {
     s_oddball_engine_state_data *state = static_cast<s_oddball_engine_state_data *>(state_data);
     unsigned long local = 0;
     unsigned long flags;
-    bool valid = !(!((unsigned char)c_simulation_game_engine_globals_definition::global_update_decode(&local, (s_game_engine_state_data *)state, stream))) && 1;
-    if (stream->read_bool("spawn-timers-exist")) {
+    bool valid = !(!((unsigned char)c_simulation_game_engine_globals_definition::global_update_decode(&local, (s_game_engine_state_data *)state, packet))) && 1;
+    if (packet->read_bool("spawn-timers-exist")) {
         for (long i = 0; i < 5; ++i) {
-            if (stream->read_bool("spawn-timer-exists"))
-                state->spawn_timers[i] = stream->read_integer("spawn-timer", 12);
+            if (packet->read_bool("spawn-timer-exists"))
+                state->ball_spawn_timer[i] = packet->read_integer("spawn-timer", 12);
             else
-                state->spawn_timers[i] = 0;
+                state->ball_spawn_timer[i] = 0;
         }
         flags = local | 64;
     } else {
         flags = local;
     }
-    if (stream->read_bool("spawn-positions-exist")) {
+    if (packet->read_bool("spawn-positions-exist")) {
         for (long i = 0; i < 5; ++i) {
-            if (stream->read_bool("spawn-position-exists"))
+            if (packet->read_bool("spawn-position-exists"))
                 ::simulation_read_quantized_position(
-                    stream, &state->spawn_positions[i], 16, 0);
+                    packet, &state->ball_spawn_position[i], 16, 0);
             else
-                state->spawn_positions[i] = *global_origin3d;
+                state->ball_spawn_position[i] = *global_origin3d;
         }
         flags |= 128;
     }
-    if (stream->read_bool("reset-timers-exist")) {
+    if (packet->read_bool("reset-timers-exist")) {
         for (long i = 0; i < 5; ++i) {
-            if (stream->read_bool("reset-timer-exists"))
-                state->reset_timers[i] = (short)stream->read_integer("reset-timer", 12);
+            if (packet->read_bool("reset-timer-exists"))
+                state->ball_reset_timer[i] = (short)packet->read_integer("reset-timer", 12);
             else
-                state->reset_timers[i] = 0;
+                state->ball_reset_timer[i] = 0;
         }
         flags |= 256;
     }
-    if (stream->read_bool("ownership-exists")) {
+    if (packet->read_bool("ownership-exists")) {
         for (long i = 0; i < 5; ++i) {
-            state->owner_player_indices[i] = (short)(stream->read_integer("owner-player-absolute-index", 5) - 1);
-            state->ball_seconds[i] = (char)stream->read_integer("ball-seconds", 7);
+            state->ball_owner_player_absolute_index[i] = (short)(packet->read_integer("owner-player-absolute-index", 5) - 1);
+            state->ball_second_count[i] = (char)packet->read_integer("ball-seconds", 7);
         }
         flags |= 512;
     }
     {
         bool result = valid && flags != 0;
-        *out_flags = flags;
+        *update_mask = flags;
         return result;
     }
 }
@@ -225,10 +225,10 @@ unsigned long c_simulation_oddball_engine_globals_definition::initial_update_mas
 }
 
 // @address 0x43f490 ?entity_state_lossy_compare@c_simulation_oddball_engine_globals_definition@@UAA_NPAX0J@Z
-bool c_simulation_oddball_engine_globals_definition::entity_state_lossy_compare(void *first_data, void *second_data, long size)
+bool c_simulation_oddball_engine_globals_definition::entity_state_lossy_compare(void *state_data_a, void *state_data_b, long state_data_size)
 {
-    s_oddball_compare_state *first = (s_oddball_compare_state *)first_data;
-    s_oddball_compare_state *second = (s_oddball_compare_state *)second_data;
+    s_oddball_compare_state *first = (s_oddball_compare_state *)state_data_a;
+    s_oddball_compare_state *second = (s_oddball_compare_state *)state_data_b;
     bool equal = true;
     for (long ball = 0; ball < 5; ++ball) {
         equal = equal && simulation_compare_quantized_positions(&first->ball_positions[ball], &second->ball_positions[ball], 16, 0);

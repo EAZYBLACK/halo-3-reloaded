@@ -13,7 +13,7 @@ public:
     c_static_camera() {}
     c_static_camera(long user_index);
     virtual e_camera_mode get_type() const { return _camera_mode_static; }
-    virtual e_director_perspective get_perspective() const { return _director_perspective_authored; }
+    virtual e_director_perspective get_perspective() const { return _director_perspective_neutral; }
     virtual void update(long user_index, float elapsed_time, s_observer_command *command);
     virtual void set_position(const real_point3d *position);
     virtual void set_forward(const real_vector3d *forward);

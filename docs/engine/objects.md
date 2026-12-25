@@ -26,14 +26,14 @@ An **object** is anything in the world that can move, be used or be destroyed: a
 | Projectile | Object | Never listed |
 | Sound and effect scenery | Object | 256 and 512 |
 
-The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cpp#L494).
+The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cpp#L422).
 
 ## The life of an object
 
-1. **Placed.** [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1114) creates what the map lists. In multiplayer the [settings of the object](objects-reviews.md#multiplayer-settings-on-one-object) decide whether it belongs to this game type.
-2. **Moved.** Each step the game asks every object that is awake what it wants, runs the physics, moves the objects and then fires the weapons ([`objects_update`](../../tu/objectslibxbox/objects.cpp#L6443), [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6414)). A shot therefore leaves from where the weapon is after the movement.
+1. **Placed.** [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1354) creates what the map lists. In multiplayer the [settings of the object](objects-reviews.md#multiplayer-settings-on-one-object) decide whether it belongs to this game type.
+2. **Moved.** Each step the game asks every object that is awake what it wants, runs the physics, moves the objects and then fires the weapons ([`objects_update`](../../tu/objectslibxbox/objects.cpp#L6435), [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6406)). A shot therefore leaves from where the weapon is after the movement.
 3. **Carried along.** Things that others stand on go first ([`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808)).
-4. **Set aside.** When another part of the map becomes active, objects that no longer fit are put away and come back later ([`object_placement_prepare_for_new_zone_set`](../../tu/objectslibxbox/object_placement.cpp#L616)).
+4. **Set aside.** When another part of the map becomes active, objects that no longer fit are put away and come back later ([`object_placement_prepare_for_new_zone_set`](../../tu/objectslibxbox/object_placement.cpp#L856)).
 5. **Cleaned up.** Bodies, dropped weapons and debris go when the game needs room.
 
 | Cleaning | Starts when | Stops when |
@@ -47,7 +47,7 @@ First only things go that no player sees and whose time is up. If that is not en
 ## Doors, switches and lifts
 
 1. A switch writes a number between 0 and 1 ([`control_toggle`](../../tu/objectslibxbox/device_controls.cpp#L29)).
-2. The door that uses the same number starts to move there ([`machine_update`](../../tu/objectslibxbox/device_machines.cpp#L127)). A second number is its power.
+2. The door that uses the same number starts to move there ([`device_update`](../../tu/objectslibxbox/device_machines.cpp#L127)). A second number is its power.
 3. While it is closed, it also closes the view to the room behind ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L964)).
 
 A door that opens by itself looks for bodies every fourth step. Only the host does this; the other machines are told the result.
@@ -66,26 +66,26 @@ One piece can have several of these effects. The names follow from what the code
 | Much harder to hurt | For a set time the body counts as another material, which decides what can hurt it. The shield fills up |
 | Restart shields | The waiting time before shields recharge is removed for every body near, friend or enemy |
 
-Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L241).
+Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L264).
 
 ## Lights and looks
 
 - An object that moves takes its brightness from the surface under it. Most scenery and doors have their own light stored in the map ([`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L24)).
-- Lights that move are updated each step and ignored when they are too weak ([`light_update_state`](../../tu/objectslibxbox/lights.cpp#L931)).
+- Lights that move are updated each step and ignored when they are too weak ([`light_update_state`](../../tu/objectslibxbox/lights.cpp#L916)).
 - Cloth far away moves in fewer steps ([`cloth_update`](../../tu/objectslibxbox/cloth.cpp#L807)).
 
 ## Where to look
 
 | Question | Start at |
 | --- | --- |
-| Why did this object not appear? | [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1114) |
+| Why did this object not appear? | [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1354) |
 | Why did my dropped weapon vanish? | [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L858) |
 | Why does something slide on a lift? | [`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808) |
 | Why does this door not open? | [`machine_door_test_object`](../../tu/objectslibxbox/device_machines.cpp#L391) |
 | Why can I not use this switch? | [`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L904) |
-| Why did the mine not go off? | [`equipment_update`](../../tu/objectslibxbox/equipment.cpp#L364) |
+| Why did the mine not go off? | [`equipment_update`](../../tu/objectslibxbox/equipment.cpp#L387) |
 | Why is this object too dark? | [`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L24) |
-| Why does the terminal not react? | [`terminal_can_activate`](../../tu/objectslibxbox/device_terminals.cpp#L390) |
+| Why does the terminal not react? | [`device_terminal_allow_interaction`](../../tu/objectslibxbox/device_terminals.cpp#L390) |
 | Why does the armour look wrong? | [`get_multiplayer_customized_model_character`](../../tu/objectslibxbox/model_customization.cpp#L18) |
 
 ## Names that mislead
@@ -97,14 +97,12 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L241).
 | `control` | A switch |
 | `garbage` | Anything that may be cleaned up, also a loaded weapon |
 | `muffin` | A small model piece that wobbles on an object |
-| `equipment orbit` | The effect that disturbs the motion sensor |
-| `terminal_activate_camera` | Belongs to terminals but sits in the equipment file |
 
-## Open questions
+## Oddities of the original game
 
-These look odd but were not tested. None is a confirmed bug.
+These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
-- Something has to rest on a mover for five steps before it is attached, whatever the step rate is. The game takes 30 steps per second on PC as on the console, so this changes nothing in normal play.
+- Something has to rest on a mover for five checks before it is attached, whatever the step rate is. The game takes 30 steps per second on PC as on the console, so this changes nothing in normal play.
 - Antennas move in fixed steps of 0.0333 seconds, whatever the step rate is.
 
 ## Evidence limits

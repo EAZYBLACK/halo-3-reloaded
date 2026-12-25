@@ -1,31 +1,31 @@
 #include "game/campaign_bots_hooks.h"
 // blamlibxbox/main.obj: from the records 0x80278 0x84820 0x84af0 0xa3ea0 0x126b38 0x13f858 0x13f958 0x141ea0 0x142720 0x192420 0x1a8388 0x1a8398 0x1a83e8 0x1a8480 0x1a8838 0x1a8a08 0x1a8ed8 0x1a9678 0x1a9790 0x1a9940 0x1a9a68 0x1a9c08 0x1a9c70 0x1a9cd0 0x1a9da8 0x1a9e28 0x1a9f50 0x1a9fd8 0x1aa040 0x1aa0f0 0x1aa1d0 0x1aa240 0x1aa2e8 0x1aa350 0x1aa498 0x1aab08 0x1aac60 0x1aad00 0x1aade0 0x1aae88 0x1aaec0 0x1aaf60 0x1aaf78 0x1acce8 0x1acf10 0x1ad0f0 0x1ad158 0x1ad2d8 0x1ad470 0x1b2f48 0x1ba700 0x1ba720 0x1ba740 0x1e4828 0x1e4900 0x1e4a28 0x1e4a40 0x1e4c00 0x1e4ca8 0x1e4e30 0x1e7420 0x1f0630 0x211690 0x211810 0x211ab8 0x2197d0 0x2261a8 0x2263b8 0x2a7050 0x2a7188 0x2a74f0 0x2a7678 0x2a83c8 0x2a84e8 0x2a8798 0x2a8a60 0x2a8cc0 0x2a8da0 0x2a8e70 0x2a8f10 0x2a9058 0x2a9198 0x2a9308 0x2a9458 0x2a95a0 0x2a9708 0x2a9798 0x2a9898 0x2a9938 0x2a9b70 0x2a9e58 0x2a9f28 0x2aa040 0x2ff870 0x2ff8d8 0x44a9d8 0x46b000
-// @address 0x91ac8 cache_files_windows_idle
-// @address 0x91dc8 cache_files_windows_process_loading_requests
+// @address 0x91ac8 cache_files_copy_do_work
+// @address 0x91dc8 main_loading_idle
 // @address 0x119cb88 g_controller_globals
 // @address 0x8295e0 g_simulation_globals
 // @address 0x8c3f2c g_active_designer_zone_mask
 // @address 0x8c3f30 g_active_cinematic_zone_mask
-// @address 0x970410 g_saved_film_timer_globals
-// @address 0x9907c0 g_game_state_procs
+// @address 0x970410 saved_film_manager_globals
+// @address 0x9907c0 g_optional_cache_globals
 // @address 0x1201e80 game_globals
 // @address 0x1201edc x_persistent_user_data
-// @address 0x1201f5c g_chud_scripting_globals
+// @address 0x1201f5c x_persistent_global_data
 // @address 0x1202078 g_object_message_queue
 #include "simulation/simulation_watcher_types.h"
-// @address 0x75e330 g_widget_types
+// @address 0x75e330 widget_type_definitions
 #include "networking/simulation_netstats.h"
 #include "networking/simulation_campaign_state.h"
 #include "networking/network_trace.h"
-// @address 0x8e4a18 g_saved_film_playback
+// @address 0x8e4a18 g_screenshots_uploader
 // @address 0x119f700 g_window_manager
 #include "render/water_interaction_tls.h"
 #include "memory/game_state_globals.h"
 #include "memory/tls_globals.h"
 #include "multithreading/thread_tls.h"
 // @flags /TP /O2 /Oz
-#include "render/camera_fx_globals_types.h"
-#include "objects/objects_tracked_object_types.h"
+#include "render/scripted_exposure.h"
+#include "objects/damage_acceleration_types.h"
 #include "main/main_debug_upload.h"
 // @split_bss
 // @sparse_bss 0x828e4a18..0x828e6984
@@ -44,21 +44,20 @@
 #include "shell/shell.h"
 #include "game/game_types.h"
 #include "game/game_globals_storage.h"
-// @address 0x1f4b78 main_crash_set_user_input
+// @address 0x1f4b78 crash_user_input_upload_now
 // @address 0x90278 ?publish_waiting_gamestate@@YAXXZ
 // @address 0x1a2178 ?unlock_resources_and_resume_render_thread@@YAXK@Z
 // @address 0x1b8348 ?main_thread_combine_timing_data@@YAXPAX@Z
 // @address 0x236d58 ?__tls_set_g_physics_constants_allocator@@YAXPAX@Z
-// @address 0x4617f0 ?__tls_set_g_main_render_timing_data_allocator@@YAXPAX@Z
+// @address 0x4617f0 ?__tls_set_g_water_interaction_event_allocator@@YAXPAX@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
-// @address 0x1bd2b8 ??0c_main_crash_report_path@@QAA@XZ
+// @address 0x1bd2b8 ??0c_crash_report_output_path@@QAA@XZ
 // @address 0x1b9f30 ?main_switch_zone_set@@YAXJ@Z
 // @address 0x4917d8 ?chud_messaging_special_load@@YAX_N@Z
 // @address 0x1bace0 ?main_startup_sequence@@YA_NXZ
 // @address 0x152790 ?_internal_halt_render_thread_and_lock_resources@@YAKPBDJ@Z
-// @address 0x94820 main_update_startup_menu_launch
-// @address 0x94af0 main_has_pending_state_changes
-// @address 0x1f78e8 main_reset_saved_film_state
+// @address 0x94820 main_game_launch_default
+// @address 0x94af0 main_events_pending
 #include <stdarg.h>
 #include <stddef.h>
 #include <float.h>
@@ -88,6 +87,7 @@
 #include "interface/chud/chud.h"
 #include "interface/chud/chud_manager.h"
 #include "interface/chud/chud_messaging.h"
+#include "interface/chud/chud_persistent_global_data.h"
 #include "interface/first_person_weapons.h"
 #include "main/main.h"
 #include "main/main_game.h"
@@ -148,6 +148,7 @@
 enum e_controller_index;
 enum e_window_index;
 #include "interface/user_interface_messages.h"
+#include "interface/gui_screens/gui_screen_in_progress.h"
 #include "tag_files/string_ids.h"
 #include "interface/gui_screens/campaign/campaign_select_difficulty_message.h"
 #include <new>
@@ -157,10 +158,10 @@ class c_restricted_memory;
 class c_tag_resources_game_lock
 {
 public:
-    c_tag_resources_game_lock() { m_lock = tag_resources_lock_game(); }
-    ~c_tag_resources_game_lock() { tag_resources_unlock_game(m_lock); }
+    c_tag_resources_game_lock() { m_resource_key = tag_resources_lock_game(); }
+    ~c_tag_resources_game_lock() { tag_resources_unlock_game(m_resource_key); }
 private:
-    long m_lock;
+    long m_resource_key;
 };
 class c_message;
 struct s_file_reference;
@@ -281,12 +282,13 @@ extern "C" {
 
 #include "main/main_crash_support.h"
 
+// c_aligned_buffered_file_writer (saved_games/buffered_file_writer_types.h) together with its buffer.
 struct s_main_crash_report_writer
 {
-    s_file_reference *file;
-    char *buffer;
-    long buffer_size;
-    long buffer_position;
+    s_file_reference *m_file;
+    char *m_write_buffer;
+    long m_write_buffer_size;
+    long m_write_buffer_count;
     char m_buffer[4096];
 };
 
@@ -311,6 +313,7 @@ struct s_main_writer_context
     unsigned long thread_id;
 };
 
+// The original calls this c_minidump_writer.
 struct s_main_block_writer
 {
     c_minidump_file_output_interface *device;
@@ -325,7 +328,7 @@ struct s_main_block_writer
     long context_rva;
     unsigned long section_count;
 
-    unsigned char write_section_memory64_descriptors();
+    unsigned char write_inclusive_memory_descriptors64_internal();
 };
 
 struct s_main_stream_block
@@ -348,7 +351,7 @@ union u_main_word_pair
     } words;
 };
 
-#include "interface/controller_signin_cache.h"
+#include "interface/spartan_program_handler.h"
 #include "game/player_configuration.h"
 #include "game/date_and_time_types.h"
 #include "game/multiplayer_game_hopper.h"
@@ -497,7 +500,7 @@ static __forceinline bool main_restricted_region_publish_to_mirror(long index)
 void publish_waiting_gamestate()
 {
     if (main_render_thread_enabled() && !g_main_gamestate_timing_data->publishing_flags_empty()) {
-        main_time_update_sync_milliseconds();
+        main_time_mark_publishing_start_time();
         if (main_restricted_region_publish_to_mirror(3)) {
             rasterizer_main_wake_render_thread();
             g_main_gamestate_timing_data->reset();
@@ -508,17 +511,17 @@ void publish_waiting_gamestate()
 }
 
 
-extern "C" void main_update_startup_menu_launch(void)
+extern "C" void main_game_launch_default(void)
 {
-    if (main_game_globals.status != 2 && main_game_globals.status != 6)
+    if (main_game_globals.game_loaded_status != 2 && main_game_globals.game_loaded_status != 6)
     {
         game_options options;
-        if (main_game_globals.game_change_in_progress == 0)
+        if (main_game_globals.map_change_pending == 0)
         {
             main_menu_launch();
             return;
         }
-        main_globals.startup_masking_pending = 0;
+        main_globals.startup_sequence = 0;
     }
 }
 
@@ -526,32 +529,32 @@ extern "C" {
 
 }
 
-extern "C" unsigned char main_has_pending_state_changes(void)
+extern "C" unsigned char main_events_pending(void)
 {
     bool startup = false;
-    if (main_game_globals.game_change_in_progress != 0)
+    if (main_game_globals.map_change_pending != 0)
         startup = true;
     do {
-        if (main_globals.map_change_requested != 0) break;
-        if (main_globals.save_requested != 0) break;
-        if (main_globals.revert_requested != 0) break;
-        if (main_globals.request58 != 0) break;
-        if ((unsigned char)saved_film_is_update_pending() != 0) break;
-        if (main_globals.play_requested != 0) break;
-        if (game_state_globals.compressed.acquire_requested != 0) break;
-        if (main_globals.stop_requested != 0) break;
-        if (main_globals.active_flag != 0) break;
-        if (main_globals.secondary_flag != 0) break;
-        if (main_globals.reset_requested != 0) break;
-        if (main_globals.shutdown_requested != 0) break;
-        if (main_globals.request5 != 0) break;
-        if (main_globals.request6 != 0) break;
-        if (main_globals.campaign_progress_saved) break;
-        if (main_globals.sync_requested != 0) break;
-        if (main_globals.dirty != 0) break;
+        if (main_globals.skip_cinematic != 0) break;
+        if (main_globals.reset_map != 0) break;
+        if (main_globals.revert_map != 0) break;
+        if (main_globals.modify_active_cinematic_tag != 0) break;
+        if ((unsigned char)saved_film_manager_has_pending_global_state_change() != 0) break;
+        if (main_globals.gamestate_decompression_pending != 0) break;
+        if (game_state_globals.compressed.lock_pending != 0) break;
+        if (main_globals.reset_zone_resources != 0) break;
+        if (main_globals.prepare_to_switch_zone_set != 0) break;
+        if (main_globals.switch_zone_set != 0) break;
+        if (main_globals.save_map != 0) break;
+        if (main_globals.save_map_and_exit != 0) break;
+        if (main_globals.save_core != 0) break;
+        if (main_globals.load_core != 0) break;
+        if (main_globals.ui_saving_files) break;
+        if (main_globals.reload_active_zone_set != 0) break;
+        if (main_globals.modify_zone_activation != 0) break;
         bool busy = false;
-        c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
-        if (manager != 0 && manager->m_active_zone_changed != 0)
+        c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
+        if (manager != 0 && manager->m_dirty_prefetch_map_state != 0)
             busy = true;
         if (busy)
             break;
@@ -575,8 +578,6 @@ static __forceinline int main_status_vsnprintf(char *buffer, unsigned int size, 
     return result;
 }
 
-struct s_tag_resource_paging_controller;
-class c_tag_resource_page_table_control_interface;
 struct s_main_resource_paging_cache;
 extern "C" {
 
@@ -585,42 +586,42 @@ extern "C" {
 // @address 0x1170 ??_7c_tag_resource_cache_controller_demand_collector@@6B@
 
 
-// @address 0x14f9c8 main_update_resource_demands
-extern "C" void main_update_resource_demands(c_tag_resource_cache_new *globals, s_tag_resource_cache_external_access_tables *tables,
-    c_tag_resource_demand_callback *demand_interface)
+// @address 0x14f9c8 ?demand_optional_resources_internal@c_tag_resource_cache_new@@QAAXPAUc_fixed_or_dynamic_resource_predictor@@PAVc_tag_resource_demand_callback@@@Z
+void c_tag_resource_cache_new::demand_optional_resources_internal(c_fixed_or_dynamic_resource_predictor *resource_predictor,
+    c_tag_resource_demand_callback *demand_callback)
 {
-    if (!tag_resource_cache_is_loaded(&globals->m_page_table))
+    if (!tag_resource_page_table_all_pending_pages_processed(&m_cache_page_table))
         return;
-    c_tag_resource_page_table_control_interface *control_interface = (c_tag_resource_page_table_control_interface *)&globals->m_resource_address_cache;
-    c_tag_resource_cache_controller *controller = &globals->m_controller;
-    tag_resource_paging_controller_reset(controller, control_interface);
+    c_tag_resource_address_cache_control_interface *address_cache_control = &m_cache_address_cache.m_controller_interface;
+    c_tag_resource_cache_controller *controller = &m_cache_controller;
+    tag_resource_cache_controller_stagnate_deferred_resources(controller, address_cache_control);
     bool active = true;
-    long first_count = demand_interface->get_maximum_priority_count();
-    long second_count = demand_interface->get_inactive_priority_count();
+    long first_count = demand_callback->get_maximum_priority_count();
+    long second_count = demand_callback->get_cutoff_priority_count();
     long index = 0;
     while (true) {
         if (active ? index >= first_count : index >= second_count)
             break;
-        c_tag_resource_cache_controller_demand_collector collector(globals->m_use_demand_policy ? tables : 0);
-        demand_interface->demand_callback(index, &collector);
-        if (globals->m_incremental_publishing) {
+        c_tag_resource_cache_controller_demand_collector collector(m_use_fast_prediction ? resource_predictor : 0);
+        demand_callback->demand_callback(index, &collector);
+        if (m_enable_incremental_publish) {
             c_wrapped_flags flags;
             flags.set_bits(collector.m_demanded_resources, 0xffff);
-            main_render_process_demanded_resources((s_tag_resource_paging_controller *)controller, &flags, control_interface,
-                &globals->m_page_io_listener_owner, &active);
+            tag_resource_cache_controller_demand_resource_list(controller, &flags, address_cache_control,
+                &m_page_table_io_listener, &active);
         }
         index++;
     }
-    if (controller->m_can_predict_optional) {
-        globals->m_flag303 = true;
-        controller->m_busy = false;
+    if (controller->m_optional_caching_enabled) {
+        m_local_resource_state_changed = true;
+        controller->m_prediction_can_occur = false;
     } else {
-        controller->m_busy = false;
+        controller->m_prediction_can_occur = false;
     }
 }
 
-// @address 0xb3c80 main_set_status_value
-extern "C" void main_set_status_value(const char *status_type, const char *format, ...)
+// @address 0xb3c80 main_status
+extern "C" void main_status(const char *status_type, const char *format, ...)
 {
     long index = -1;
     char buffer[512];
@@ -652,10 +653,10 @@ extern "C" void main_set_status_value(const char *status_type, const char *forma
     if (index != -1) {
         s_main_status_value *status_value = &g_status_values[index];
         if (format) {
-            main_status_strncpy(status_value->status_value, buffer, sizeof(status_value->status_value));
+            main_status_strncpy(status_value->status_data, buffer, sizeof(status_value->status_data));
         } else {
             main_status_strncpy(status_value->status_type, "", sizeof(status_value->status_type));
-            main_status_strncpy(status_value->status_value, "", sizeof(status_value->status_value));
+            main_status_strncpy(status_value->status_data, "", sizeof(status_value->status_data));
         }
     }
     va_end(list);
@@ -673,28 +674,28 @@ static __forceinline void main_setup_targets_simple()
     c_rasterizer::set_render_target(3, c_rasterizer::_surface_none);
 }
 
-void unlock_resources_and_resume_render_thread(unsigned long flags)
+void unlock_resources_and_resume_render_thread(unsigned long token)
 {
-    if ((flags & 1) != 0) {
+    if ((token & 1) != 0) {
         c_rasterizer::rasterizer_device_release_thread();
         restricted_region_unlock_primary(4);
         restricted_region_unlock_primary(2);
     }
-    if ((flags & 2) != 0)
+    if ((token & 2) != 0)
         g_render_thread_enabled.set_if_equal(1, 0);
-    if ((flags & 3) != 0)
+    if ((token & 3) != 0)
         rasterizer_main_wake_render_thread();
 }
 
-// @address 0x1b8338 main_set_render_timing_data
-void main_set_render_timing_data(void *address)
+// @address 0x1b8338 __tls_set_g_main_render_timing_data_allocator
+void __tls_set_g_main_render_timing_data_allocator(void *new_address)
 {
-    g_main_render_timing_data = (s_game_tick_time_samples *)address;
+    g_main_render_timing_data = (s_game_tick_time_samples *)new_address;
 }
 
-void main_thread_combine_timing_data(void *address)
+void main_thread_combine_timing_data(void *old_address)
 {
-    s_game_tick_time_samples *samples = (s_game_tick_time_samples *)address;
+    s_game_tick_time_samples *samples = (s_game_tick_time_samples *)old_address;
     g_main_gamestate_timing_data->accum(samples);
 }
 
@@ -715,10 +716,10 @@ extern "C" void port_bot_sim_director_tick(void);
 #endif
 
 // @address 0x1b8430 ?process_published_game_state@@YAX_N@Z
-void process_published_game_state(bool value)
+void process_published_game_state(bool render)
 {
     g_main_render_timing_data->accum(g_main_gamestate_timing_data);
-    if (value && main_rasterizer_thread_owns_device()) {
+    if (render && main_rasterizer_thread_owns_device()) {
 #if !defined(_XBOX) || defined(__clang__)
         render_interpolation_apply();
 #endif
@@ -730,7 +731,7 @@ void process_published_game_state(bool value)
 
 
 extern "C" {
-// @address 0xa06ca0 g_game_sound_message_queue
+// @address 0xa06ca0 g_render_sound_messages
 }
 
 static __forceinline game_sound_render_message *main_reverse_pending_list(game_sound_render_message *list)
@@ -755,7 +756,7 @@ static __forceinline game_sound_render_message *main_reverse_pending_list(game_s
 void main_thread_process_pending_messages(void)
 {
     process_game_engine_globals_messages();
-    game_sound_render_message *list = (game_sound_render_message *)InterlockedFlushSList((slist_header_ptr)&g_game_sound_message_queue.pending_list);
+    game_sound_render_message *list = (game_sound_render_message *)InterlockedFlushSList((slist_header_ptr)&g_render_sound_messages.pending_list);
     __lwsync();
     game_sound_render_message *entry = main_reverse_pending_list(list);
     while (entry)
@@ -763,7 +764,7 @@ void main_thread_process_pending_messages(void)
         ::unattached_impulse_sound_new(entry->handle, (s_sound_location const *)&entry->location, entry->value);
         game_sound_render_message *next = entry->next;
         __lwsync();
-        InterlockedPushEntrySList((slist_header_ptr)&g_game_sound_message_queue.free_list, (slist_entry_ptr)entry);
+        InterlockedPushEntrySList((slist_header_ptr)&g_render_sound_messages.free_list, (slist_entry_ptr)entry);
         entry = next;
     }
 }
@@ -787,7 +788,7 @@ extern "C" bool port_campaign_can_service_network()
 {
     if (g_thread_system_initialized.peek() == 0 || get_current_thread_index() != 1 ||
         !g_main_can_receive_during_render_wait || !g_restricted_address[1] ||
-        main_globals.recursion_count != 0 || network_globals.entered)
+        main_globals.main_loop_pregame_entered != 0 || network_globals.entered)
         return false;
 
     const game_globals_storage *game = tls_game_globals();
@@ -811,16 +812,16 @@ extern "C" void port_campaign_service_network()
     if (!port_campaign_can_service_network())
         return;
     const unsigned long now = GetTickCount();
-    if (now - main_globals.last_idle_tick < k_render_wait_network_interval_ms)
+    if (now - main_globals.main_loop_pregame_last_time < k_render_wait_network_interval_ms)
         return;
-    main_globals.last_idle_tick = now;
+    main_globals.main_loop_pregame_last_time = now;
 
     // Keep the connection and reliable queue moving. The normal main-loop
     // update still applies simulation ticks after the renderer is ready.
-    ++main_globals.recursion_count;
+    ++main_globals.main_loop_pregame_entered;
     network_receive();
     network_send();
-    --main_globals.recursion_count;
+    --main_globals.main_loop_pregame_entered;
 }
 #endif
 
@@ -847,15 +848,15 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
             ::restricted_region_lock_primary(4);
             ::c_rasterizer::rasterizer_device_acquire_thread();
             result |= 1;
-            if (g_thread_crashed[2].peek() != 1)
+            if (g_crashed_thread_signal[2].peek() != 1)
             {
                 restricted_region_unlock_primary(3);
                 c_restricted_memory *queue = &g_restricted_regions[3];
-                if (queue->m_critical_section != -1)
-                    internal_critical_section_enter(queue->m_critical_section);
+                if (queue->m_internal_lock != -1)
+                    internal_critical_section_enter(queue->m_internal_lock);
                 long count = queue->m_mirror_count;
-                if (queue->m_critical_section != -1)
-                    main_m1_critical_section_leave(queue->m_critical_section);
+                if (queue->m_internal_lock != -1)
+                    main_m1_critical_section_leave(queue->m_internal_lock);
                 for (long i = count; i != 0; i--)
                 {
                     g_restricted_address[3] = (char *)queue->lock_mirror();
@@ -886,10 +887,10 @@ extern "C" void main_set_idle_recursion(unsigned char enter)
     bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 1;
     if (!main_thread) return;
     if (enter) {
-        main_globals.recursion_count++;
+        main_globals.main_loop_pregame_entered++;
         return;
     }
-    main_globals.recursion_count--;
+    main_globals.main_loop_pregame_entered--;
 }
 
 extern "C" {
@@ -897,196 +898,196 @@ extern "C" {
 
 }
 
-// @address 0x1b9c50 main_render_blank_frame
-extern "C" void main_render_blank_frame(const wchar_t *message)
+// @address 0x1b9c50 main_loop_status_message
+extern "C" void main_loop_status_message(const wchar_t *message)
 {
     unsigned long lock = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1448));
     c_rasterizer::begin_frame();
-    rasterizer_set_default_render_targets();
-    main_render_draw_message_screen(L"");
+    rasterizer_setup_targets_simple();
+    main_render_status_message(L"");
     main_time_throttle(0);
     c_rasterizer::end_frame();
     unlock_resources_and_resume_render_thread(lock);
 }
 
-// @address 0x1b9cb0 main_set_designer_zone_active
-extern "C" void main_set_designer_zone_active(int bit_index)
+// @address 0x1b9cb0 main_activate_designer_zone
+extern "C" void main_activate_designer_zone(int designer_zone_index)
 {
     unsigned int forbidden_bits;
     unsigned int required_bits;
     if (global_zone_set_index != -1) {
         const s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index];
-        forbidden_bits = zone_set->designer_zone_forbidden_mask;
-        required_bits = zone_set->designer_zone_required_mask;
+        forbidden_bits = zone_set->forbidden_designer_zone_flags;
+        required_bits = zone_set->required_designer_zone_flags;
     } else {
         forbidden_bits = 0;
         required_bits = 0;
     }
-    unsigned int mask = 1U << bit_index;
+    unsigned int mask = 1U << designer_zone_index;
     if ((mask & forbidden_bits) == 0 && (mask & required_bits) != 0 &&
-        !main_request_bit_is_set(g_active_designer_zone_mask, bit_index)) {
-        main_request_set_bit(main_globals.activate_bits, bit_index);
-        main_globals.deactivate_bits &= ~mask;
-        bool idle = main_globals.deactivate_bits == 0 && main_globals.activate_bits == 0 &&
-                    main_globals.enable_bits == 0 && main_globals.disable_bits == 0;
-        main_globals.dirty = !idle;
+        !main_request_bit_is_set(g_active_designer_zone_mask, designer_zone_index)) {
+        main_request_set_bit(main_globals.activating_designer_zone_mask, designer_zone_index);
+        main_globals.deactivating_designer_zone_mask &= ~mask;
+        bool idle = main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
+                    main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
+        main_globals.modify_zone_activation = !idle;
     }
 }
 
-// @address 0x1b9d88 ?main_set_cinematic_zone_inactive@@YAXH@Z
-void main_set_cinematic_zone_inactive(int bit_index)
+// @address 0x1b9d88 ?main_deactivate_cinematic_zone@@YAXH@Z
+void main_deactivate_cinematic_zone(int cinematic_zone_index)
 {
-    if (((1 << bit_index) & g_active_cinematic_zone_mask) == 0) return;
-    main_globals.enable_bits = main_globals.enable_bits | (1 << bit_index);
-    main_globals.disable_bits = main_globals.disable_bits & ~(1 << bit_index);
-    bool idle = main_globals.deactivate_bits == 0 && main_globals.activate_bits == 0 &&
-                main_globals.enable_bits == 0 && main_globals.disable_bits == 0;
-    main_globals.dirty = !idle;
+    if (((1 << cinematic_zone_index) & g_active_cinematic_zone_mask) == 0) return;
+    main_globals.deactivating_cinematic_zone_mask = main_globals.deactivating_cinematic_zone_mask | (1 << cinematic_zone_index);
+    main_globals.activating_cinematic_zone_mask = main_globals.activating_cinematic_zone_mask & ~(1 << cinematic_zone_index);
+    bool idle = main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
+                main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
+    main_globals.modify_zone_activation = !idle;
 }
 
 
-// @address 0x1b9e08 main_set_cinematic_zone_active
-extern "C" void main_set_cinematic_zone_active(int bit_index)
+// @address 0x1b9e08 main_activate_cinematic_zone_for_debugging
+extern "C" void main_activate_cinematic_zone_for_debugging(int cinematic_zone_index)
 {
     unsigned int cinematic_zone_mask;
     if (global_zone_set_index != -1) {
         const s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index];
-        cinematic_zone_mask = zone_set->cinematic_zones;
+        cinematic_zone_mask = zone_set->cinematic_zone_flags;
     } else {
         cinematic_zone_mask = 0;
     }
-    if (((1U << bit_index) & cinematic_zone_mask) == 0) {
+    if (((1U << cinematic_zone_index) & cinematic_zone_mask) == 0) {
         for (int i = 0; i < global_scenario->zone_sets.count; i++) {
             const s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[i];
-            if ((zone_set->cinematic_zones & (1U << bit_index)) != 0) {
+            if ((zone_set->cinematic_zone_flags & (1U << cinematic_zone_index)) != 0) {
                 main_switch_zone_set(i);
                 break;
             }
         }
     }
-    if (((1U << bit_index) & g_active_cinematic_zone_mask) == 0) {
-        main_globals.disable_bits = (1U << bit_index) | main_globals.disable_bits;
-        main_globals.enable_bits = main_globals.enable_bits & ~(1U << bit_index);
-        bool idle = main_globals.deactivate_bits == 0 && main_globals.activate_bits == 0 &&
-                    main_globals.enable_bits == 0 && main_globals.disable_bits == 0;
-        main_globals.dirty = !idle;
+    if (((1U << cinematic_zone_index) & g_active_cinematic_zone_mask) == 0) {
+        main_globals.activating_cinematic_zone_mask = (1U << cinematic_zone_index) | main_globals.activating_cinematic_zone_mask;
+        main_globals.deactivating_cinematic_zone_mask = main_globals.deactivating_cinematic_zone_mask & ~(1U << cinematic_zone_index);
+        bool idle = main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
+                    main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
+        main_globals.modify_zone_activation = !idle;
     }
 }
 
 
-void main_switch_zone_set(long zone_set_index)
+void main_switch_zone_set(long new_zone_set_index)
 {
     if (global_scenario == 0) return;
-    if (zone_set_index < 0) return;
-    if (zone_set_index >= global_scenario->zone_sets.count) return;
+    if (new_zone_set_index < 0) return;
+    if (new_zone_set_index >= global_scenario->zone_sets.count) return;
 #if !defined(_XBOX) || defined(__clang__)
-    simulation_campaign_state_record_zone_set(zone_set_index, false);
+    simulation_campaign_state_record_zone_set(new_zone_set_index, false);
 #endif
     bool load;
-    if (scenario_zone_set_is_active(zone_set_index)) {
-        if (main_globals.secondary_flag == 0) return;
-        main_globals.secondary_flag = 0;
-        main_globals.secondary_index = zone_set_index;
+    if (scenario_zone_set_is_fully_active(new_zone_set_index)) {
+        if (main_globals.switch_zone_set == 0) return;
+        main_globals.switch_zone_set = 0;
+        main_globals.switch_to_zone_set_index = new_zone_set_index;
         load = false;
     } else {
-        main_globals.secondary_flag = 1;
-        main_globals.secondary_index = zone_set_index;
+        main_globals.switch_zone_set = 1;
+        main_globals.switch_to_zone_set_index = new_zone_set_index;
         load = true;
     }
     chud_messaging_special_load(load);
 }
 
-// @address 0x1b9fb8 ?main_set_active_zone_set@@YAXH@Z
-void main_set_active_zone_set(int actor_index)
+// @address 0x1b9fb8 ?main_prepare_for_switch_zone_set@@YAXH@Z
+void main_prepare_for_switch_zone_set(int new_zone_set_index)
 {
     if (global_scenario == 0) return;
-    if (actor_index < 0) return;
-    if (actor_index >= global_scenario->zone_sets.count) return;
+    if (new_zone_set_index < 0) return;
+    if (new_zone_set_index >= global_scenario->zone_sets.count) return;
 #if !defined(_XBOX) || defined(__clang__)
-    simulation_campaign_state_record_zone_set(actor_index, true);
+    simulation_campaign_state_record_zone_set(new_zone_set_index, true);
 #endif
-    if (actor_index == global_zone_set_index) {
-        if (main_globals.active_flag == 0) return;
-        main_globals.active_flag = 0;
-        main_globals.active_index = actor_index;
+    if (new_zone_set_index == global_zone_set_index) {
+        if (main_globals.prepare_to_switch_zone_set == 0) return;
+        main_globals.prepare_to_switch_zone_set = 0;
+        main_globals.prepare_to_switch_to_zone_set_index = new_zone_set_index;
         return;
     }
-    main_globals.active_flag = 1;
-    main_globals.active_index = actor_index;
+    main_globals.prepare_to_switch_zone_set = 1;
+    main_globals.prepare_to_switch_to_zone_set_index = new_zone_set_index;
 }
 
 
 // @address 0x1ba1b0 ?main_switch_zone_set_private@@YAXXZ
 void main_switch_zone_set_private()
 {
-    bool success = scenario_switch_zone_set(main_globals.secondary_index, true);
+    bool success = scenario_switch_zone_set_internal(main_globals.switch_to_zone_set_index, true);
     chud_messaging_special_load(false);
     if (!success)
         main_game_load_panic();
-    main_globals.secondary_flag = 0;
-    main_globals.secondary_index = -1;
+    main_globals.switch_zone_set = 0;
+    main_globals.switch_to_zone_set_index = -1;
 }
 
-// @address 0x1ba2c8 ?main_reset_zone_requests@@YAXJ@Z
-void main_reset_zone_requests(long zone_set_index)
+// @address 0x1ba2c8 ?main_clear_global_pending_zone_activation@@YAXJ@Z
+void main_clear_global_pending_zone_activation(long IGNORE_game_state_proc_flags)
 {
-    if (main_globals.active_flag != 0) {
-        main_globals.active_flag = 0;
-        main_globals.active_index = -1;
+    if (main_globals.prepare_to_switch_zone_set != 0) {
+        main_globals.prepare_to_switch_zone_set = 0;
+        main_globals.prepare_to_switch_to_zone_set_index = -1;
     }
-    if (main_globals.secondary_flag != 0) {
-        main_globals.secondary_flag = 0;
-        main_globals.secondary_index = -1;
+    if (main_globals.switch_zone_set != 0) {
+        main_globals.switch_zone_set = 0;
+        main_globals.switch_to_zone_set_index = -1;
     }
-    if (main_globals.dirty == 0) return;
-    main_globals.dirty = 0;
-    main_globals.deactivate_bits = 0;
-    main_globals.activate_bits = 0;
-    main_globals.enable_bits = 0;
-    main_globals.disable_bits = 0;
+    if (main_globals.modify_zone_activation == 0) return;
+    main_globals.modify_zone_activation = 0;
+    main_globals.deactivating_designer_zone_mask = 0;
+    main_globals.activating_designer_zone_mask = 0;
+    main_globals.deactivating_cinematic_zone_mask = 0;
+    main_globals.activating_cinematic_zone_mask = 0;
 }
 
 // @address 0x1ba330 main_reset_global_requests
 extern "C" void main_reset_global_requests(void)
 {
-    if (main_globals.map_change_requested) main_globals.map_change_requested = 0;
-    if (main_globals.save_requested) main_globals.save_requested = 0;
-    if (main_globals.revert_requested) main_globals.revert_requested = 0;
-    if (main_globals.flush_requested) main_globals.flush_requested = 0;
-    if (main_globals.play_requested) main_globals.play_requested = 0;
-    if (main_globals.stop_requested) main_globals.stop_requested = 0;
-    if (main_globals.active_flag) main_globals.active_flag = 0;
-    if (main_globals.secondary_flag) main_globals.secondary_flag = 0;
-    if (main_globals.reset_requested) main_globals.reset_requested = 0;
-    if (main_globals.shutdown_requested) main_globals.shutdown_requested = 0;
-    if (main_globals.game_change_requested) main_globals.game_change_requested = 0;
-    if (main_globals.zone_change_requested) main_globals.zone_change_requested = 0;
-    if (main_globals.sync_requested) main_globals.sync_requested = 0;
-    if (main_globals.dirty) main_globals.dirty = 0;
-    main_globals.deactivate_bits = 0;
-    main_globals.activate_bits = 0;
-    main_globals.enable_bits = 0;
-    main_globals.disable_bits = 0;
-    if (main_globals.pending_action) main_globals.pending_action = 0;
+    if (main_globals.skip_cinematic) main_globals.skip_cinematic = 0;
+    if (main_globals.reset_map) main_globals.reset_map = 0;
+    if (main_globals.revert_map) main_globals.revert_map = 0;
+    if (main_globals.activating_cinematic_tag) main_globals.activating_cinematic_tag = 0;
+    if (main_globals.gamestate_decompression_pending) main_globals.gamestate_decompression_pending = 0;
+    if (main_globals.reset_zone_resources) main_globals.reset_zone_resources = 0;
+    if (main_globals.prepare_to_switch_zone_set) main_globals.prepare_to_switch_zone_set = 0;
+    if (main_globals.switch_zone_set) main_globals.switch_zone_set = 0;
+    if (main_globals.save_map) main_globals.save_map = 0;
+    if (main_globals.save_map_and_exit) main_globals.save_map_and_exit = 0;
+    if (main_globals.reverted_by_scripting) main_globals.reverted_by_scripting = 0;
+    if (main_globals.keep_playing_cinematic_outros_on_revert) main_globals.keep_playing_cinematic_outros_on_revert = 0;
+    if (main_globals.reload_active_zone_set) main_globals.reload_active_zone_set = 0;
+    if (main_globals.modify_zone_activation) main_globals.modify_zone_activation = 0;
+    main_globals.deactivating_designer_zone_mask = 0;
+    main_globals.activating_designer_zone_mask = 0;
+    main_globals.deactivating_cinematic_zone_mask = 0;
+    main_globals.activating_cinematic_zone_mask = 0;
+    if (main_globals.drop_cheat_tag) main_globals.drop_cheat_tag = 0;
 }
 
-// @address 0x1baae8 main_encode_status_file
-extern "C" void main_encode_status_file(s_file_reference *output)
+// @address 0x1baae8 main_status_dump
+extern "C" void main_status_dump(s_file_reference *crash_status_file)
 {
     char buffer[256];
-    if (output != 0) {
+    if (crash_status_file != 0) {
         const char *header = "fatal error detected, current status was:";
-        file_write(output, strlen(header), header);
-        file_write(output, 2, "\r\n");
+        file_write(crash_status_file, strlen(header), header);
+        file_write(crash_status_file, 2, "\r\n");
     }
     for (unsigned long i = 0; i < 32; i++) {
         s_main_status_value *status_value = &g_status_values[i];
         if (main_status_strnlen(status_value->status_type, 256) != 0) {
             buffer[0] = 0;
-            ((c_static_string<256> *)buffer)->print("    %s: %s", status_value->status_type, status_value->status_value);
-            if (output != 0) {
-                file_write(output, ((const c_static_string<256> *)buffer)->length(), buffer);
-                file_write(output, 2, "\r\n");
+            ((c_static_string<256> *)buffer)->print("    %s: %s", status_value->status_type, status_value->status_data);
+            if (crash_status_file != 0) {
+                file_write(crash_status_file, ((const c_static_string<256> *)buffer)->length(), buffer);
+                file_write(crash_status_file, 2, "\r\n");
             }
         }
     }
@@ -1116,8 +1117,8 @@ extern "C" {
 
 }
 
-// @address 0x1bccc8 main_get_exception_name
-const char *main_get_exception_name(unsigned long status)
+// @address 0x1bccc8 exception_code_get_string
+const char *exception_code_get_string(unsigned long status)
 {
     const char *name = 0;
     switch (status) {
@@ -1151,7 +1152,7 @@ extern "C" char *getenv(const char *name); // the host C library's
 #endif
 
 // @address 0x1bac40 ?main_kick_startup_masking_sequence@@YAEE@Z
-unsigned char main_kick_startup_masking_sequence(unsigned char use_alpha_texture)
+unsigned char main_kick_startup_masking_sequence(unsigned char starting_for_blocking_map_load)
 {
     bool result = false;
     int movie_path[66];
@@ -1159,17 +1160,17 @@ unsigned char main_kick_startup_masking_sequence(unsigned char use_alpha_texture
     // PC: HALO3_SKIP_INTRO=1 (development launches) skips the opening movie, as when no masking movie is pending
     const char *skip_intro = getenv("HALO3_SKIP_INTRO");
     if (skip_intro && skip_intro[0] == '1')
-        main_globals.startup_masking_pending = 0;
+        main_globals.startup_sequence = 0;
 #endif
-    if (main_globals.startup_masking_pending != 0)
+    if (main_globals.startup_sequence != 0)
     {
         *(unsigned char *)movie_path = 0;
         ((c_static_string<256> *)movie_path)->print("d:\\bink\\%s_%d.bik", "intro", 60);
-        bink_playback_play_movie((char *)movie_path, -1, ((((unsigned char)use_alpha_texture != 0) ? -1 : 0) & 0x100) | (0xde & -0x101));
+        bink_playback_start((char *)movie_path, -1, ((((unsigned char)starting_for_blocking_map_load != 0) ? -1 : 0) & 0x100) | (0xde & -0x101));
         result = true;
-        main_globals.startup_masking_pending = 0;
+        main_globals.startup_sequence = 0;
     }
-    main_globals.startup_masking_done = 1;
+    main_globals.startup_sequence_performed = 1;
     return result;
 }
 
@@ -1184,22 +1185,22 @@ struct s_input_abstraction_globals;
 bool main_startup_sequence(void)
 {
     bool result = false;
-    if (main_globals.startup_masking_pending != 0)
+    if (main_globals.startup_sequence != 0)
     {
         if (::csstricmp(g_main_startup_movie_path, "xdemo") != 0)
         {
-            bool bink_ready = bink_globals.active != 0 && bink_globals.enabled != 0;
+            bool bink_ready = bink_globals.initialized != 0 && bink_globals.playing != 0;
             if (!bink_ready)
             {
                 ::main_kick_startup_masking_sequence(0);
-                input_abstraction_globals.last_update_milliseconds = GetTickCount();
+                input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
                 input_update();
-                bink_globals.ready = 1;
+                bink_globals.map_load_complete = 1;
             }
-            result = bink_globals.active != 0 && bink_globals.enabled != 0;
+            result = bink_globals.initialized != 0 && bink_globals.playing != 0;
         }
-        input_abstraction_globals.last_update_milliseconds = GetTickCount();
-        main_globals.startup_masking_pending = 0;
+        input_abstraction_globals.device_enumeration_startup_timer = GetTickCount();
+        main_globals.startup_sequence = 0;
     }
     return result;
 }
@@ -1209,7 +1210,7 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     int member_index = g_restricted_regions[k_region_index].add_member(name, type, size, 0,
-        k_region_index == 3 ? __tls_set_g_main_gamestate_timing_data_allocator : main_set_render_timing_data, k_adopt_function, k_post_copy_function);
+        k_region_index == 3 ? __tls_set_g_main_gamestate_timing_data_allocator : __tls_set_g_main_render_timing_data_allocator, k_adopt_function, k_post_copy_function);
     unsigned int offset = ((s_field_layout *)g_restricted_regions)[k_region_index].fields[member_index].offset;
     void *address = g_restricted_address[k_region_index] + offset;
     int owner = get_current_thread_index();
@@ -1269,7 +1270,7 @@ extern "C" {
 }
 
 // @address 0x1bcef0 main_crash_handle_exception
-extern "C" void main_crash_handle_exception(long exception_code, s_thread_exception_record *exception_record)
+extern "C" void main_crash_handle_exception(long exception_code, s_exception_information *exception_record)
 {
     if (g_main_crash_recursion_lock)
         return;
@@ -1280,25 +1281,25 @@ extern "C" void main_crash_handle_exception(long exception_code, s_thread_except
     file_bytes[0] = 0;
     memset(file_bytes + 1, 0, sizeof(file) - 1);
     char text[0x6000] = "";
-    bool enabled = g_network_configuration.crash_reporting_enabled || g_main_crash_reporting_enabled;
-    c_main_crash_report_path crash_report_path;
+    bool enabled = g_network_configuration.display_crash_handling_ui || g_minidump_always_force_regular_minidumps_with_ui;
+    c_crash_report_output_path crash_report_path;
 
     g_main_crash_recursion_lock = true;
     if (enabled)
     {
         text[0] = 0;
         csstrnzcat(text, "\r\nbuilding crash report, please wait...", sizeof(text));
-        main_crash_render_message(text);
+        crash_uploading_render_pregame_safe(text);
     }
-    input_clear_gamepads_rumble();
-    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
+    input_clear_all_rumblers();
+    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_crash_folder_name.m_string,
         "minidump.sdmp");
     if (file_reference_create_from_path(&file, crash_report_path.m_path.m_string, false) && file_exists(&file))
         file_delete(&file);
     if (!g_fake_minidump_creation)
     {
-        long mode = g_network_configuration.crash_minidump_mode;
-        if (mode != 0 || g_main_crash_reporting_enabled)
+        long mode = g_network_configuration.minidump_generation;
+        if (mode != 0 || g_minidump_always_force_regular_minidumps_with_ui)
         {
             unsigned long flags = 0;
             if (mode == 2)
@@ -1314,7 +1315,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_thread_except
             else
                 flags &= ~4;
             crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
-                crash_report_path.m_folder.m_string, "minidump.sdmp");
+                crash_report_path.m_crash_folder_name.m_string, "minidump.sdmp");
             main_write_crash_minidump(flags, crash_report_path.m_path.m_string, exception_code, exception_record);
         }
     }
@@ -1322,12 +1323,12 @@ extern "C" void main_crash_handle_exception(long exception_code, s_thread_except
     {
         text[0] = 0;
         csstrnzcat(text, "\r\nCompressing crash report, please wait...", sizeof(text));
-        main_crash_render_message(text);
+        crash_uploading_render_pregame_safe(text);
     }
 }
 
-// @address 0x1bd0d0 main_crash_render_message
-extern "C" void main_crash_render_message(const char *text)
+// @address 0x1bd0d0 crash_uploading_render_pregame_safe
+extern "C" void crash_uploading_render_pregame_safe(const char *text)
 {
     if (text)
     {
@@ -1338,13 +1339,13 @@ extern "C" void main_crash_render_message(const char *text)
     }
 }
 
-// @address 0x1bd138 main_crash_initialize_report_directory
-extern "C" void main_crash_initialize_report_directory(void)
+// @address 0x1bd138 crash_report_folder_create_if_not_present
+extern "C" void crash_report_folder_create_if_not_present(void)
 {
     s_file_reference file;
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
     c_static_string<260> path;
-    path.print("%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string);
+    path.print("%s%s", crash_report_path.m_root.m_string, crash_report_path.m_crash_folder_name.m_string);
     if (file_reference_create_from_path(&file, path, true) != 0 && !file_exists(&file))
     {
         file_create_parent_directories_if_not_present(&file);
@@ -1352,11 +1353,11 @@ extern "C" void main_crash_initialize_report_directory(void)
     }
 }
 
-c_main_crash_report_path::c_main_crash_report_path()
+c_crash_report_output_path::c_crash_report_output_path()
 {
     clear();
     main_status_strncpy(m_root.m_string, "cache1:\\", 32);
-    main_status_strncpy(m_folder.m_string, "crash_report\\", 32);
+    main_status_strncpy(m_crash_folder_name.m_string, "crash_report\\", 32);
 }
 
 // @address 0x1bd450 ?print@?$c_static_string@$0EIE@@@QAAPBDPBDZZ
@@ -1374,10 +1375,10 @@ extern template const char *c_static_string<256>::print(const char *format, ...)
 extern template const char *c_static_string<260>::print(const char *format, ...);
 
 
-// @address 0x200af8 main_loop_handle_loading_transition
-extern "C" void main_loop_handle_loading_transition(void)
+// @address 0x200af8 main_loading_progress_new
+extern "C" void main_loading_progress_new(void)
 {
-    main_update_idle_tasks();
+    main_loop_pregame();
 }
 
 
@@ -1396,8 +1397,8 @@ extern "C" void main_crash_update_upload_progress(long current, long total)
 
 
 
-// @address 0x1f4878 main_crash_get_upload_status
-extern "C" bool main_crash_get_upload_status(char *buffer, long buffer_size)
+// @address 0x1f4878 upload_debug_get_output
+extern "C" bool upload_debug_get_output(char *buffer, long buffer_length)
 {
     if (buffer != NULL)
     {
@@ -1439,10 +1440,10 @@ extern "C" bool main_crash_get_upload_status(char *buffer, long buffer_size)
 
 
 
-// @address 0x1f49a0 main_crash_set_user_input_finished
-extern "C" void main_crash_set_user_input_finished(bool, void *)
+// @address 0x1f49a0 crash_text_buffer_upload_callback
+extern "C" void crash_text_buffer_upload_callback(bool, void *)
 {
-    g_main_crash_report_globals.finished = true;
+    g_crash_text.upload_completed = true;
 }
 
 
@@ -1453,10 +1454,10 @@ extern "C" void main_crash_set_user_input_finished(bool, void *)
 
 
 
-// @address 0x1f4c20 main_crash_initialize_upload
-extern "C" void main_crash_initialize_upload(void)
+// @address 0x1f4c20 upload_debug_start
+extern "C" void upload_debug_start(void)
 {
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
 
     g_main_crash_upload_progress.active.set(1);
     g_main_crash_upload_progress.current.set(0);
@@ -1468,48 +1469,48 @@ extern "C" void main_crash_initialize_upload(void)
     s_progress_globals *globals = &progress_globals;
     if (globals->currently_valid)
     {
-        globals->last_percentage = 0;
-        globals->last_update_time = tick;
+        globals->last_progress = 0;
+        globals->last_milliseconds = tick;
         if (!globals->disable_callbacks)
         {
-            if (globals->custom_callbacks.progress_update_proc != NULL)
+            if (globals->custom_callbacks.update_proc != NULL)
             {
-                globals->custom_callbacks.progress_update_proc(globals->description, 0, 0, globals->custom_callbacks.progress_data);
+                globals->custom_callbacks.update_proc(globals->description, 0, 0, globals->custom_callbacks.user_data);
             }
-            else if (globals->default_callbacks.progress_update_proc != NULL)
+            else if (globals->default_callbacks.update_proc != NULL)
             {
-                globals->default_callbacks.progress_update_proc(globals->description, 0, 0, globals->default_callbacks.progress_data);
+                globals->default_callbacks.update_proc(globals->description, 0, 0, globals->default_callbacks.user_data);
             }
         }
     }
 
-    if (g_network_configuration.crash_minidump_mode == 0)
+    if (g_network_configuration.minidump_generation == 0)
     {
         crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
-            crash_report_path.m_folder.m_string, "crash_screenshot.dds");
-        bink_playback_queue_file_request(NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, progress_finish_crash_report, NULL);
+            crash_report_path.m_crash_folder_name.m_string, "crash_screenshot.dds");
+        netdebug_upload_file(NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, progress_finish_crash_report, NULL);
     }
     else
     {
         crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
-            crash_report_path.m_folder.m_string, "minidump.sdmp");
-        bink_playback_queue_file_request(
-            NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, main_crash_handle_minidump_upload, NULL);
+            crash_report_path.m_crash_folder_name.m_string, "minidump.sdmp");
+        netdebug_upload_file(
+            NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, upload_debug_minidump_sequential_completion_callback, NULL);
     }
 }
 
-// @address 0x1f4da8 main_crash_handle_minidump_upload
-extern "C" void main_crash_handle_minidump_upload(bool minidump_success, void *)
+// @address 0x1f4da8 upload_debug_minidump_sequential_completion_callback
+extern "C" void upload_debug_minidump_sequential_completion_callback(bool minidump_success, void *)
 {
     if (minidump_success != 0)
     {
-        c_main_crash_report_path crash_report_path;
+        c_crash_report_output_path crash_report_path;
 
         g_main_crash_upload_progress.current.set(0);
         g_main_crash_upload_progress.total.set(100);
         crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
-            crash_report_path.m_folder.m_string, "crash_screenshot.dds");
-        bink_playback_queue_file_request(NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, progress_finish_crash_report, NULL);
+            crash_report_path.m_crash_folder_name.m_string, "crash_screenshot.dds");
+        netdebug_upload_file(NULL, crash_report_path.m_path.m_string, main_crash_update_upload_progress, progress_finish_crash_report, NULL);
         return;
     }
 
@@ -1522,50 +1523,50 @@ extern "C" void main_crash_handle_minidump_upload(bool minidump_success, void *)
 
 
 
-// @address 0x1f49b8 main_crash_update_user_input_file
-extern "C" int main_crash_update_user_input_file()
+// @address 0x1f49b8 write_crash_text_buffer_to_disk
+extern "C" int write_crash_text_buffer_to_disk()
 {
     bool success = false;
     unsigned long error = 0;
     s_file_reference reference;
     s_main_crash_report_writer writer;
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
 
-    writer.buffer = 0;
-    writer.buffer_size = 0;
-    writer.buffer_position = 0;
-    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
+    writer.m_write_buffer = 0;
+    writer.m_write_buffer_size = 0;
+    writer.m_write_buffer_count = 0;
+    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_crash_folder_name.m_string,
         "crash_user_input.txt");
     file_reference_create_from_path(&reference, crash_report_path.m_path.m_string, false);
     bool opened = ::file_create(&reference) && file_open(&reference, 2, &error);
 
-    writer.file = &reference;
-    writer.buffer = writer.m_buffer;
-    writer.buffer_size = sizeof(writer.m_buffer);
-    writer.buffer_position = 0;
-    g_main_crash_report_globals.user_input[1023] = 0;
-    bool written = opened && buffered_file_write(&writer, g_main_crash_report_globals.user_input, strlen(g_main_crash_report_globals.user_input));
-    success = written && buffered_file_writer_flush(&writer);
+    writer.m_file = &reference;
+    writer.m_write_buffer = writer.m_buffer;
+    writer.m_write_buffer_size = sizeof(writer.m_buffer);
+    writer.m_write_buffer_count = 0;
+    g_crash_text.buffer[1023] = 0;
+    bool written = opened && aligned_buffered_file_writer_write(&writer, g_crash_text.buffer, strlen(g_crash_text.buffer));
+    success = written && aligned_buffered_file_writer_flush(&writer);
     file_close(&reference);
     return success;
 }
 
-extern "C" void main_crash_set_user_input(const char *source, long size)
+extern "C" void crash_user_input_upload_now(const char *source, long size)
 {
-    char *destination = g_main_crash_report_globals.user_input;
+    char *destination = g_crash_text.buffer;
     strncpy(destination, source, size);
-    g_main_crash_report_globals.user_input[size - 1] = 0;
-    main_crash_update_user_input_file();
-    c_main_crash_report_path crash_report_path;
-    g_main_crash_report_globals.user_input_available = true;
-    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
+    g_crash_text.buffer[size - 1] = 0;
+    write_crash_text_buffer_to_disk();
+    c_crash_report_output_path crash_report_path;
+    g_crash_text.upload_in_progress = true;
+    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_crash_folder_name.m_string,
         "crash_user_input.txt");
-    bink_playback_queue_file_request(NULL, crash_report_path.m_path.m_string, NULL, main_crash_set_user_input_finished, NULL);
+    netdebug_upload_file(NULL, crash_report_path.m_path.m_string, NULL, crash_text_buffer_upload_callback, NULL);
 }
 
-void __tls_set_g_physics_constants_allocator(void *allocator)
+void __tls_set_g_physics_constants_allocator(void *new_address)
 {
-    g_physics_constants = (s_physics_constants *)allocator;
+    g_physics_constants = (s_physics_constants *)new_address;
 }
 
 
@@ -1593,8 +1594,8 @@ typedef char main_writer_section_count_offset[(sizeof(void *) != 4 || ((offsetof
 
 
 
-// @address 0x2bce30 main_write_minidump_header
-extern "C" bool main_write_minidump_header(s_main_block_writer *writer)
+// @address 0x2bce30 minidump_writer_write_header
+extern "C" bool minidump_writer_write_header(s_main_block_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid())
@@ -1656,8 +1657,8 @@ static __forceinline void main_swap_last(unsigned int *p)
     }
 }
 
-// @address 0x2bcfb8 main_write_minidump_directory
-extern "C" bool main_write_minidump_directory(s_main_block_writer *writer)
+// @address 0x2bcfb8 minidump_writer_write_stream_directories
+extern "C" bool minidump_writer_write_stream_directories(s_main_block_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid() && writer->source != NULL)
@@ -1676,8 +1677,8 @@ extern "C" bool main_write_minidump_directory(s_main_block_writer *writer)
     return result;
 }
 
-// @address 0x2be600 main_write_section_memory_descriptors
-extern "C" unsigned char main_write_section_memory_descriptors(s_main_block_writer *writer, long offset)
+// @address 0x2be600 minidump_writer_write_inclusive_memory_descriptors_internal
+extern "C" unsigned char minidump_writer_write_inclusive_memory_descriptors_internal(s_main_block_writer *writer, long offset)
 {
     bool result = false;
     s_main_stream_block block;
@@ -1714,8 +1715,8 @@ extern "C" unsigned char main_write_section_memory_descriptors(s_main_block_writ
 }
 
 
-// @address 0x2be6e0 ?write_section_memory64_descriptors@s_main_block_writer@@QAAEXZ
-unsigned char s_main_block_writer::write_section_memory64_descriptors()
+// @address 0x2be6e0 ?write_inclusive_memory_descriptors64_internal@s_main_block_writer@@QAAEXZ
+unsigned char s_main_block_writer::write_inclusive_memory_descriptors64_internal()
 {
     unsigned int i = 0;
     bool result = false;
@@ -1743,8 +1744,8 @@ unsigned char s_main_block_writer::write_section_memory64_descriptors()
     return result;
 }
 
-// @address 0x2be7b0 main_write_section_data
-extern "C" bool main_write_section_data(s_main_block_writer *writer)
+// @address 0x2be7b0 minidump_writer_write_inclusive_memory_raw_internal
+extern "C" bool minidump_writer_write_inclusive_memory_raw_internal(s_main_block_writer *writer)
 {
     bool success = false;
     if (writer->device->is_valid() && writer->source) {
@@ -1760,33 +1761,33 @@ struct s_minidump_writer;
 
 
 
-// @address 0x2bdd08 main_write_memory_list_stream
-extern "C" int main_write_memory_list_stream(s_main_block_writer *writer)
+// @address 0x2bdd08 minidump_writer_write_memory_inclusive_internal_no_committed
+extern "C" int minidump_writer_write_memory_inclusive_internal_no_committed(s_main_block_writer *writer)
 {
     int result = 0;
     if (writer->device->is_valid() && writer->source != NULL)
     {
         long data_size = (writer->section_count << 4) + 4;
 #if !defined(_XBOX) || defined(__clang__)
-        minidump_writer_add_directory_entry(
+        minidump_writer_update_stream_directory(
             (s_minidump_writer *)writer, writer->device->tell(), data_size, 5);
-        unsigned char ok = main_write_uint32_value(writer, writer->section_count);
+        unsigned char ok = minidump_writer_write_unsigned_long(writer, writer->section_count);
 #else
         // The Xbox directory-entry leaf leaves the writer in r3 for the next call.
-        s_main_block_writer *w2 = minidump_writer_add_directory_entry(
+        s_main_block_writer *w2 = minidump_writer_update_stream_directory(
             (s_minidump_writer *)writer, writer->device->tell(), data_size, 5);
-        unsigned char ok = main_write_uint32_value(w2, writer->section_count);
+        unsigned char ok = minidump_writer_write_unsigned_long(w2, writer->section_count);
 #endif
         long offset = writer->device->tell() + (writer->section_count << 4);
-        unsigned char descriptors_written = (ok != 0) && (main_write_section_memory_descriptors(writer, offset) != 0);
-        unsigned char section_data_written = (descriptors_written != 0) && (main_write_section_data(writer) != 0);
+        unsigned char descriptors_written = (ok != 0) && (minidump_writer_write_inclusive_memory_descriptors_internal(writer, offset) != 0);
+        unsigned char section_data_written = (descriptors_written != 0) && (minidump_writer_write_inclusive_memory_raw_internal(writer) != 0);
         result = section_data_written;
     }
     return result;
 }
 
-// @address 0x2be850 main_write_entry_memory_descriptors
-extern "C" bool main_write_entry_memory_descriptors(s_main_block_writer *writer, long offset)
+// @address 0x2be850 minidump_writer_write_virtual_memory_descriptors_internal
+extern "C" bool minidump_writer_write_virtual_memory_descriptors_internal(s_main_block_writer *writer, long offset)
 {
     bool result = false;
     unsigned long start = 0;
@@ -1800,7 +1801,7 @@ extern "C" bool main_write_entry_memory_descriptors(s_main_block_writer *writer,
                 if (writer->source->get_next_committed_region_info(&start, &length)) {
                     long size = length;
                     unsigned long position = start;
-                    if (!main_test_range_excluded(writer, position, size)) {
+                    if (!minidump_writer_should_ignore_memory_region(writer, position, size)) {
                         long native_order = writer->byte_swap;
                         entry.second = size;
                         entry.third = offset;
@@ -1822,8 +1823,8 @@ extern "C" bool main_write_entry_memory_descriptors(s_main_block_writer *writer,
 }
 
 
-// @address 0x2be998 main_write_entry_memory64_descriptors
-extern "C" bool main_write_entry_memory64_descriptors(s_main_block_writer *writer)
+// @address 0x2be998 minidump_writer_write_virtual_memory_descriptors64_internal
+extern "C" bool minidump_writer_write_virtual_memory_descriptors64_internal(s_main_block_writer *writer)
 {
     unsigned long start = 0;
     unsigned long length = 0;
@@ -1835,7 +1836,7 @@ extern "C" bool main_write_entry_memory64_descriptors(s_main_block_writer *write
             bool ok = true;
             do {
                 if (!writer->source->get_next_committed_region_info(&start, &length)) break;
-                if (!main_test_range_excluded(writer, start, length)) {
+                if (!minidump_writer_should_ignore_memory_region(writer, start, length)) {
                     entry[0] = start;
                     entry[1] = length;
                     if (writer->byte_swap == 0) main_encode_pair_entry(entry);
@@ -1849,8 +1850,8 @@ extern "C" bool main_write_entry_memory64_descriptors(s_main_block_writer *write
     return result;
 }
 
-// @address 0x2bec48 main_write_item_memory_descriptors
-extern "C" bool main_write_item_memory_descriptors(s_main_block_writer *writer, long offset, unsigned long count)
+// @address 0x2bec48 minidump_writer_write_module_memory_descriptors_internal
+extern "C" bool minidump_writer_write_module_memory_descriptors_internal(s_main_block_writer *writer, long offset, unsigned long count)
 {
     bool ok = false;
     s_main_stream_block block;
@@ -1881,8 +1882,8 @@ extern "C" bool main_write_item_memory_descriptors(s_main_block_writer *writer, 
     return ok;
 }
 
-// @address 0x2bed98 main_write_item_memory64_descriptors
-extern "C" unsigned char main_write_item_memory64_descriptors(s_main_block_writer *writer, unsigned long count)
+// @address 0x2bed98 minidump_writer_write_module_memory_descriptors64_internal
+extern "C" unsigned char minidump_writer_write_module_memory_descriptors64_internal(s_main_block_writer *writer, unsigned long count)
 {
     bool result = false;
     unsigned __int64 entry[2] = {0};
@@ -1913,8 +1914,8 @@ extern "C" unsigned char main_write_item_memory64_descriptors(s_main_block_write
     return result;
 }
 
-// @address 0x2bf048 main_compute_section_data_size
-extern "C" long main_compute_section_data_size(s_main_block_writer *writer)
+// @address 0x2bf048 minidump_writer_compute_inclusive_raw_memory
+extern "C" long minidump_writer_compute_inclusive_raw_memory(s_main_block_writer *writer)
 {
     long total = 0;
     if (writer->device->is_valid() && writer->source != NULL)
@@ -1927,8 +1928,8 @@ extern "C" long main_compute_section_data_size(s_main_block_writer *writer)
     return total;
 }
 
-// @address 0x2bf0d8 main_compute_item_data_size
-extern "C" unsigned long main_compute_item_data_size(s_main_block_writer *writer, unsigned long count)
+// @address 0x2bf0d8 minidump_writer_compute_module_sections_raw_memory
+extern "C" unsigned long minidump_writer_compute_module_sections_raw_memory(s_main_block_writer *writer, unsigned long count)
 {
     unsigned long total = 0;
     unsigned long key = 0;
@@ -1948,8 +1949,8 @@ extern "C" unsigned long main_compute_item_data_size(s_main_block_writer *writer
     return total;
 }
 
-// @address 0x2bf1d8 main_write_uint32_value
-extern "C" bool main_write_uint32_value(s_main_block_writer *writer, unsigned long value)
+// @address 0x2bf1d8 minidump_writer_write_unsigned_long
+extern "C" bool minidump_writer_write_unsigned_long(s_main_block_writer *writer, unsigned long value)
 {
     bool result = false;
     if (writer->device->is_valid())
@@ -1963,8 +1964,8 @@ extern "C" bool main_write_uint32_value(s_main_block_writer *writer, unsigned lo
     return result;
 }
 
-// @address 0x2bf278 main_write_uint64
-extern "C" bool main_write_uint64(s_main_block_writer *writer, unsigned __int64 value)
+// @address 0x2bf278 minidump_writer_write_unsigned_int64
+extern "C" bool minidump_writer_write_unsigned_int64(s_main_block_writer *writer, unsigned __int64 value)
 {
     bool result = false;
     if (writer->device->is_valid())
@@ -1988,8 +1989,8 @@ static __forceinline bool main_in_range(unsigned long value, unsigned long low, 
     return result;
 }
 
-// @address 0x2bf798 main_test_range_excluded
-extern "C" bool main_test_range_excluded(s_main_block_writer *writer, unsigned long start, long length)
+// @address 0x2bf798 minidump_writer_should_ignore_memory_region
+extern "C" bool minidump_writer_should_ignore_memory_region(s_main_block_writer *writer, unsigned long start, long length)
 {
     bool result = true;
     unsigned long end = start + length;
@@ -2015,8 +2016,8 @@ extern "C" bool main_test_range_excluded(s_main_block_writer *writer, unsigned l
     return result;
 }
 
-// @address 0x2bf868 main_compute_entry_count
-extern "C" unsigned __int64 main_compute_entry_count(s_main_block_writer *writer)
+// @address 0x2bf868 minidump_writer_get_valid_committed_region_count
+extern "C" unsigned __int64 minidump_writer_get_valid_committed_region_count(s_main_block_writer *writer)
 {
     unsigned __int64 count = 0;
     unsigned long start = 0;
@@ -2028,7 +2029,7 @@ extern "C" unsigned __int64 main_compute_entry_count(s_main_block_writer *writer
         {
             while (writer->source->get_next_committed_region_info(&start, &length))
             {
-                if (!main_test_range_excluded(writer, start, length))
+                if (!minidump_writer_should_ignore_memory_region(writer, start, length))
                     count++;
             }
             writer->source->end_committed_region_query();
@@ -2069,33 +2070,32 @@ extern "C" void main_encode_pair_entry(unsigned __int64 *data)
     }
 }
 
-void __tls_set_g_main_render_timing_data_allocator(void *allocator)
+void __tls_set_g_water_interaction_event_allocator(void *new_address)
 {
-    g_water_interaction_events = (s_water_interaction_event *)allocator;
+    g_water_new_interaction_events = (s_new_interaction_event *)new_address;
 }
 
 // 0x211810: one pass over the four controllers. Each signed-in controller's cached profile summary is compared with the
 // live one; when the live element handle is better, a load screen message is posted and the profile gets the handle.
-// @address 0x4ecd0 ??_7c_load_campaign_select_difficulty_screen_message@@6B@
-
-
-// @address 0xa09ec0 g_controller_signin_cache
+// @address 0x4ecd0 ??_7c_load_spartan_rank_screen_message@@6B@
 
 
 
 
 
-// TU2 (12070), guessed name: fills one controller's sign-in cache entry from the playlist the player is in (their
+
+
+// TU2 (12070): fills one controller's state from the playlist the player is in (their
 // hopper statistics, the playlist's rank and the leaderboard's highest skill) and works out the player's spartan
 // milestone in it, as TU0's network_configuration_get_player_class did from the global rank. False when the player
 // has no playlist statistics yet.
-// @address 0x221d38 main_update_signin_cache_entry
-extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *signin_cache, long controller_index)
+// @address 0x221d38 ?update_player_state@c_spartan_program_handler@@AAA_NW4e_controller_index@@@Z
+bool c_spartan_program_handler::update_player_state(e_controller_index controller_index)
 {
-    s_controller_signin_cache_entry *entry = &signin_cache[controller_index];
+    s_player_state *entry = &m_player_state[controller_index];
     if (controller_index == -1)
         return false;
-    long player_index = user_interface_session_get_player_at_local_controller((e_controller_index)controller_index);
+    long player_index = user_interface_session_get_player_at_local_controller(controller_index);
     if (player_index == -1)
         return false;
     const s_player_configuration *player = user_interface_session_get_player_data(player_index);
@@ -2105,20 +2105,19 @@ extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *
     if (hopper == 0)
         return false;
     bool skill_valid = false;
-    long user_index = g_controller_globals.controllers[controller_index].user_index;
+    long user_index = g_controller_globals.controllers[controller_index].m_user_index;
     if ((unsigned long)user_index <= 3) {
-        const s_leaderboard_user *user = &network_leaderboard_globals.users[user_index];
-        if (user->valid && (user->highest_skill_valid == 1 || user->highest_skill_valid == 2)) {
-            // statistics[10] is the leaderboard's highest skill (_leaderboard_statistic_highest_skill).
-            long highest_skill = user->statistics[10].data.value.integer;
+        const s_network_leaderboard_query_user_statistics *user = &network_leaderboard_globals.query_user_stats[user_index];
+        if (user->valid && (user->highest_skill_update_state == _network_leaderboard_user_highest_skill_update_ready || user->highest_skill_update_state == _network_leaderboard_user_highest_skill_update_uploading)) {
+            long highest_skill = user->queried_stats.stats[_leaderboard_statistic_highest_skill].stat_data.value.integer;
             if (highest_skill <= 1)
                 highest_skill = 1;
             else if (highest_skill >= 50)
                 highest_skill = 50;
-            entry->highest_skill = highest_skill;
+            entry->player_stats.highest_skill = highest_skill;
             if (highest_skill <= user->highest_skill)
                 highest_skill = user->highest_skill;
-            entry->highest_skill = highest_skill;
+            entry->player_stats.highest_skill = highest_skill;
             skill_valid = true;
         }
     }
@@ -2127,31 +2126,31 @@ extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *
     long global_experience = 0;
     long global_rank = 0;
     long global_grade = 0;
-    entry->hopper_identifier = hopper->get_hopper_identifier();
-    entry->hopper_rank_index = hopper->get_hopper_configuration()->image_index;
-    multiplayer_game_hopper_get_player_experience_ranks(player, &global_experience, &global_rank, &global_grade,
-        &entry->hopper_experience, &entry->hopper_rank, &entry->hopper_grade);
-    entry->games_completed = player->client.hopper_statistics.games_completed;
-    long player_class = 0;
-    if (entry->highest_skill != -1 && !g_network_configuration_state.download_failed && g_network_configuration_state.downloaded_data_valid) {
-        if (entry->hopper_rank >= 7 && entry->highest_skill >= g_network_configuration.rank_experience_thresholds_v2[7])
-            player_class = 4;
-        else if (entry->hopper_rank >= 5)
-            player_class = 3;
-        else if (entry->hopper_experience >= g_network_configuration.basic_training_completion_minimum_experience
-            || entry->games_completed >= g_network_configuration.basic_training_completion_minimum_games_completed)
-            player_class = 2;
-        else if (entry->hopper_rank >= 1 || entry->games_completed > 0)
-            player_class = 1;
+    entry->hopper_id = hopper->get_hopper_identifier();
+    entry->xlast_index = hopper->get_hopper_configuration()->xlast_index;
+    multiplayer_game_hopper_compute_player_experience_rank_and_grade(player, &global_experience, &global_rank, &global_grade,
+        &entry->player_stats.experience, &entry->player_stats.rank, &entry->player_stats.grade);
+    entry->player_stats.games_completed = player->client.hopper_statistics.games_completed;
+    e_experience_milestone milestone = _experience_milestone_none;
+    if (entry->player_stats.highest_skill != -1 && !g_network_configuration_globals.last_download_failed && g_network_configuration_globals.has_downloaded_network_configuration) {
+        if (entry->player_stats.rank >= 7 && entry->player_stats.highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
+            milestone = _experience_milestone_officer;
+        else if (entry->player_stats.rank >= 5)
+            milestone = _experience_milestone_spartan;
+        else if (entry->player_stats.experience >= g_network_configuration.basic_training_completion_minimum_experience
+            || entry->player_stats.games_completed >= g_network_configuration.basic_training_completion_minimum_games_completed)
+            milestone = _experience_milestone_training;
+        else if (entry->player_stats.rank >= 1 || entry->player_stats.games_completed > 0)
+            milestone = _experience_milestone_recruit;
     }
-    entry->player_class = player_class;
+    entry->milestone = milestone;
     return true;
 }
 
-// TU2 (12070), guessed name; replaces TU0's controller_update_signin_cache (0x8ea58). Every controller signed in to the
+// TU2 (12070); replaces TU0's controller_update_signin_cache (0x8ea58). Every controller signed in to the
 // machine as a real (not guest, not unsigned-in) user gets its entry refilled; the rest are marked not valid.
-// @address 0x221f88 main_update_signin_cache
-extern "C" void main_update_signin_cache(s_controller_signin_cache_entry *signin_cache)
+// @address 0x221f88 ?update_player_states@c_spartan_program_handler@@AAAXXZ
+void c_spartan_program_handler::update_player_states()
 {
     long controller_index = 0;
     long next_controller_index;
@@ -2160,8 +2159,8 @@ extern "C" void main_update_signin_cache(s_controller_signin_cache_entry *signin
         bool valid = false;
         if (controller != 0 && controller->is_signed_in_to_machine() && !controller->is_guest() &&
             !controller->is_unsigned_in_user())
-            valid = main_update_signin_cache_entry(signin_cache, controller_index);
-        signin_cache[controller_index].valid = valid;
+            valid = update_player_state((e_controller_index)controller_index);
+        m_player_state[controller_index].valid = valid;
         next_controller_index = -1;
         if ((unsigned long)controller_index <= 2)
             next_controller_index = controller_index + 1;
@@ -2169,37 +2168,37 @@ extern "C" void main_update_signin_cache(s_controller_signin_cache_entry *signin
     } while (next_controller_index != -1);
 }
 
-// TU2 (12070): ranks are kept per playlist. Each valid cache entry names a playlist and its profile slot
-// (c_player_profile_interface::last_played.hopper_ranks); a slot that held another playlist is reset to 0, and when the
+// TU2 (12070): ranks are kept per playlist. Each valid state names a playlist and its profile slot
+// (c_player_profile_interface::last_played.spartan_program_best_rank); a slot that held another playlist is reset to 0, and when the
 // cached rank_grade passes the one saved in the slot the rank dialog is posted and the slot is saved with it.
 // TU0 compared the global rank against the cache and saved nothing.
-// @address 0x2221b8 main_update_profile_rank_grade
-extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *signin_cache)
+// @address 0x2221b8 ?update_ranks@c_spartan_program_handler@@AAAXXZ
+void c_spartan_program_handler::update_ranks()
 {
     long controller_index = 0;
     long next_controller_index;
     do {
-        s_controller_signin_cache_entry *entry = &signin_cache[controller_index];
+        s_player_state *entry = &m_player_state[controller_index];
         if (entry->valid) {
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
-            long rank_grade = (entry->hopper_rank << 2) | entry->hopper_grade;
-            const s_player_profile_hopper_rank *saved = &player_profile->last_played.hopper_ranks[entry->hopper_rank_index];
-            long saved_rank_grade = saved->rank_grade;
-            if ((unsigned short)saved->hopper_identifier != entry->hopper_identifier) {
-                player_profile->set_hopper_rank(entry->hopper_rank_index, entry->hopper_identifier, 0, true);
+            long rank_grade = (entry->player_stats.rank << 2) | entry->player_stats.grade;
+            const s_hopper_best_rank *saved = &player_profile->m_multiplayer.spartan_program_best_rank[entry->xlast_index];
+            long saved_rank_grade = saved->best_rank_index;
+            if ((unsigned short)saved->hopper_id != entry->hopper_id) {
+                player_profile->set_spartan_program_best_rank(entry->xlast_index, entry->hopper_id, 0, true);
                 saved_rank_grade = 0;
             }
             if (rank_grade > saved_rank_grade &&
-                ((unsigned char)window_manager_is_profile_screen_present(signin_cache)) == 0) {
-                void *message_storage = user_interface_malloc_tracked(sizeof(c_load_campaign_select_difficulty_screen_message), 0, 0);
+                !is_rank_or_milestone_dialog_showing()) {
+                void *message_storage = user_interface_malloc_tracked(sizeof(c_load_spartan_rank_screen_message), 0, 0);
                 if (message_storage != 0) {
-                    c_load_campaign_select_difficulty_screen_message *message =
-                        new (message_storage) c_load_campaign_select_difficulty_screen_message(_string_id_spartan_rank_dialog,
-                            (e_controller_index)controller_index, _console_window, _string_id_top_most,
-                            saved_rank_grade >> 2, saved_rank_grade & 3, entry->hopper_rank, entry->hopper_grade);
+                    c_load_spartan_rank_screen_message *message =
+                        new (message_storage) c_load_spartan_rank_screen_message((e_controller_index)controller_index, _console_window,
+                            (e_experience_rank)(saved_rank_grade >> 2), (e_experience_grade)(saved_rank_grade & 3),
+                            (e_experience_rank)entry->player_stats.rank, (e_experience_grade)entry->player_stats.grade);
                     ::user_interface_messaging_post(message);
                 }
-                player_profile->set_hopper_rank(entry->hopper_rank_index, entry->hopper_identifier, rank_grade, true);
+                player_profile->set_spartan_program_best_rank(entry->xlast_index, entry->hopper_id, rank_grade, true);
             }
         }
         next_controller_index = -1;
@@ -2209,41 +2208,40 @@ extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *
     } while (next_controller_index != -1);
 }
 
-// TU2 (12070): the spartan milestone now comes from the sign-in cache (the player's class in their playlist). When it
-// passes the one saved in the profile (last_played.campaign_difficulty), the milestone dialog is posted, the matching
+// TU2 (12070): the spartan milestone now comes from the player's state in their playlist. When it
+// passes the one saved in the profile (last_played.spartan_program_best_milestone), the milestone dialog is posted, the matching
 // achievement is granted and the profile saves it. TU0 compared the global player class against the cache and
 // updated the cache too.
-// @address 0x222088 main_update_campaign_achievements
-extern "C" void main_update_campaign_achievements(s_controller_signin_cache_entry *signin_cache)
+// @address 0x222088 ?update_milestones@c_spartan_program_handler@@AAAXXZ
+void c_spartan_program_handler::update_milestones()
 {
     long controller_index = 0;
     long next_controller_index;
     do {
-        s_controller_signin_cache_entry *entry = &signin_cache[controller_index];
+        s_player_state *entry = &m_player_state[controller_index];
         if (entry->valid) {
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
-            if (entry->player_class > player_profile->last_played.campaign_difficulty &&
-                ((unsigned char)window_manager_is_profile_screen_present(signin_cache)) == 0) {
-                void *message_storage = user_interface_malloc_tracked(sizeof(c_load_object_creation_screen_message), 0, 0);
+            if (entry->milestone > player_profile->m_multiplayer.spartan_program_best_milestone &&
+                !is_rank_or_milestone_dialog_showing()) {
+                void *message_storage = user_interface_malloc_tracked(sizeof(c_load_spartan_milestone_screen_message), 0, 0);
                 if (message_storage != 0) {
-                    c_load_object_creation_screen_message *message = new (message_storage) c_load_object_creation_screen_message(
-                        _string_id_spartan_milestone_dialog, (e_controller_index)controller_index,
-                        _console_window, _string_id_top_most, entry->player_class);
+                    c_load_spartan_milestone_screen_message *message = new (message_storage) c_load_spartan_milestone_screen_message(
+                        (e_controller_index)controller_index, _console_window, (e_experience_milestone)entry->milestone);
                     ::user_interface_messaging_post(message);
                 }
-                switch (entry->player_class) {
-                case 2:
+                switch (entry->milestone) {
+                case _experience_milestone_training:
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_graduate, true);
                     break;
-                case 3:
+                case _experience_milestone_spartan:
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_unsc_spartan, true);
                     break;
-                case 4:
+                case _experience_milestone_officer:
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_spartan_officer, true);
                     break;
                 }
-                if (entry->player_class >= 0)
-                    player_profile->set_campaign_difficulty((e_campaign_difficulty_level)entry->player_class, true);
+                if (entry->milestone >= 0)
+                    player_profile->set_spartan_program_best_milestone(entry->milestone, true);
             }
         }
         next_controller_index = -1;
@@ -2253,7 +2251,7 @@ extern "C" void main_update_campaign_achievements(s_controller_signin_cache_entr
     } while (next_controller_index != -1);
 }
 
-// 0x211ab8: refresh the controller sign-in cache, then post campaign-difficulty
+// 0x211ab8: refresh every controller's Spartan program state, then post campaign-difficulty
 // and profile-summary load-screen messages unless the topmost screen or the
 // current game mode hides them.
 extern "C" {
@@ -2262,26 +2260,26 @@ extern "C" {
 }
 
 // 0x126b38 natural source
-// @address 0x136a20 main_update_effects_and_sound
-struct s_global_modifier;
+// @address 0x136a20 game_frame
+struct s_scripted_exposure;
 
 
-extern "C" void main_update_effects_and_sound(float delta_time)
+extern "C" void game_frame(float delta_time)
 {
     if (delta_time > 0.0f)
     {
         for (short i = 0; i < 4; i++)
         {
-            s_widget_type *type = &g_widget_types[i];
+            widget_type_definition *type = &widget_type_definitions[i];
             if (type->update != 0)
                 type->update(delta_time);
         }
         ::game_sound_update(delta_time);
         scenario_interpolators_frame_update(delta_time);
-        animate_global_exposure_modifier(camera_fx_globals, delta_time);
+        scripted_exposure_game_globals->update_scripted_exposure(delta_time);
     }
     c_render_globals::set_frame_time(c_render_globals::get_frame_time() + delta_time);
-    g_player_effect_globals->enabled = delta_time;
+    g_player_effect_globals->render_time_available = delta_time;
     tls_game_globals()->game_had_an_update_tick_this_frame = false;
 }
 
@@ -2290,36 +2288,51 @@ extern "C" void main_update_effects_and_sound(float delta_time)
 // @address 0x1ba020 ?main_reset_map_private@@YAXXZ
 void main_reset_map_private()
 {
-    if (game_in_progress() && !game_time_is_paused())
+    if (game_in_progress_inline() && !game_time_get_paused())
     {
-        main_reset_zone_requests(-1);
+        main_clear_global_pending_zone_activation(-1);
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_host_reload_begin();
 #endif
-        main_game_reset_map(main_globals.reset_map_parameter);
-        main_globals.save_requested = 0;
-        main_globals.reset_map_parameter = false;
+        main_game_reset_map(main_globals.reset_map_random_seed);
+        main_globals.reset_map = 0;
+        main_globals.reset_map_random_seed = false;
     }
 }
 
-// @address 0x1ba220 main_update_scenario_bits
-extern "C" void main_update_scenario_bits(void)
+// @address 0x1ba220 main_modify_zone_activation_private
+extern "C" void main_modify_zone_activation_private(void)
 {
-    main_globals.dirty = 0;
-    if (game_in_progress())
-        scenario_update_designer_zones((const s_scenario_bits_change *)&main_globals.deactivate_bits);
-    main_globals.deactivate_bits = 0;
-    main_globals.activate_bits = 0;
-    main_globals.enable_bits = 0;
-    main_globals.disable_bits = 0;
+    main_globals.modify_zone_activation = 0;
+    if (game_in_progress_inline())
+        scenario_modify_active_zones((const s_scenario_zone_activation *)&main_globals.deactivating_designer_zone_mask);
+    main_globals.deactivating_designer_zone_mask = 0;
+    main_globals.activating_designer_zone_mask = 0;
+    main_globals.deactivating_cinematic_zone_mask = 0;
+    main_globals.activating_cinematic_zone_mask = 0;
 }
 
 
-// TU2 (12070): one flag gates both updates (TU0 kept two that were always equal), the sign-in cache is refilled by
-// main_update_signin_cache, and after the rank update two Vidmaster achievements are granted: Lightswitch for rank 7
+// @address 0x222310 ?is_rank_or_milestone_dialog_showing@c_spartan_program_handler@@AAA_NXZ
+bool c_spartan_program_handler::is_rank_or_milestone_dialog_showing()
+{
+    c_gui_screen_widget *rank_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_rank_dialog);
+    c_gui_screen_widget *milestone_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_milestone_dialog);
+    bool result;
+    if ((rank_dialog == 0 || rank_dialog->transitioning_out()) && (milestone_dialog == 0 || milestone_dialog->transitioning_out()) &&
+        c_window_manager::is_screen_queued_to_be_loaded(_string_id_spartan_rank_dialog, _console_window) == 0 &&
+        c_window_manager::is_screen_queued_to_be_loaded(_string_id_spartan_milestone_dialog, _console_window) == 0)
+        result = false;
+    else
+        result = true;
+    return result;
+}
+
+// TU2 (12070): one flag gates both updates (TU0 kept two that were always equal), the states are refilled by
+// update_player_states, and after the rank update two Vidmaster achievements are granted: Lightswitch for rank 7
 // in the playlist, 7 on 7 for 7 playlist experience on the 7th day of a month.
-// @address 0x222408 main_update_profile_messages
-extern "C" void main_update_profile_messages(void *signin_cache)
+// @address 0x222408 ?update@c_spartan_program_handler@@QAAXXZ
+void c_spartan_program_handler::update()
 {
     bool show = true;
     c_gui_screen_widget *node = g_window_manager.get_topmost_screen(_console_window);
@@ -2341,20 +2354,20 @@ extern "C" void main_update_profile_messages(void *signin_cache)
             break;
         }
     }
-    main_update_signin_cache(g_controller_signin_cache);
+    update_player_states();
     if (show) {
-        main_update_campaign_achievements(g_controller_signin_cache);
-        main_update_profile_rank_grade(g_controller_signin_cache);
+        update_milestones();
+        update_ranks();
         long controller_index = 0;
         long next_controller_index;
         do {
-            s_controller_signin_cache_entry *entry = &g_controller_signin_cache[controller_index];
+            s_player_state *entry = &m_player_state[controller_index];
             if (entry->valid) {
-                if (entry->hopper_rank == 7)
+                if (entry->player_stats.rank == 7)
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_vidmaster_lightswitch, true);
                 s_date_and_time date_and_time;
                 game_time_get_date_and_time(&date_and_time);
-                if (date_and_time.day == 7 && entry->hopper_experience == 7)
+                if (date_and_time.day == 7 && entry->player_stats.experience == 7)
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_vidmaster_7_on_7, true);
             }
             next_controller_index = -1;
@@ -2365,24 +2378,8 @@ extern "C" void main_update_profile_messages(void *signin_cache)
     }
 }
 
-extern "C" {
-
-}
-
-extern "C" void main_reset_saved_film_state(void)
-{
-    if (tls_game_globals()->options.game_mode != 3 && main_game_globals.reset_in_progress == 0)
-    {
-        saved_film_dispose();
-        saved_film_reset_work_globals();
-        XEnableScreenSaver(1);
-        g_saved_film_timer_globals.screen_saver_enabled = true;
-    }
-}
-
-
-// @address 0x2bf4b0 main_encode_block_range
-extern "C" bool main_encode_block_range(s_main_block_writer *writer, const char *memory, long length)
+// @address 0x2bf4b0 minidump_writer_write_memory_region
+extern "C" bool minidump_writer_write_memory_region(s_main_block_writer *writer, const char *memory, long length)
 {
     bool result = false;
     if (writer->source != NULL)
@@ -2433,8 +2430,8 @@ extern "C" bool main_encode_block_range(s_main_block_writer *writer, const char 
     return result;
 }
 
-// @address 0x2bead8 main_encode_stream_entries
-extern "C" bool main_encode_stream_entries(s_main_block_writer *writer, unsigned long count)
+// @address 0x2bead8 minidump_writer_write_virtual_memory_raw_internal
+extern "C" bool minidump_writer_write_virtual_memory_raw_internal(s_main_block_writer *writer, unsigned long count)
 {
     bool result = false;
     unsigned long index = 0;
@@ -2450,8 +2447,8 @@ extern "C" bool main_encode_stream_entries(s_main_block_writer *writer, unsigned
                 if (!writer->source->get_next_committed_region_info(&start, &length)) break;
                 long size = length;
                 unsigned long position = start;
-                if (!main_test_range_excluded(writer, position, size))
-                    success = main_encode_block_range(writer, static_cast<const char *>(pointer_from_address(position)), size);
+                if (!minidump_writer_should_ignore_memory_region(writer, position, size))
+                    success = minidump_writer_write_memory_region(writer, static_cast<const char *>(pointer_from_address(position)), size);
                 ++index;
                 if (writer->progress)
                     writer->progress((float)index * 50.0f / (float)count + 50.0f);
@@ -2479,7 +2476,7 @@ static __forceinline bool main21_write_blocks(s_main_block_writer *writer, unsig
             if (writer->source->start_module_section_memory_query(index))
             {
                 while (success && writer->source->get_next_module_section_memory_info(&start, &length))
-                    success = main_encode_block_range(writer, static_cast<const char *>(pointer_from_address(start)), length);
+                    success = minidump_writer_write_memory_region(writer, static_cast<const char *>(pointer_from_address(start)), length);
                 writer->source->end_module_section_memory_query();
             }
             if (writer->progress)
@@ -2490,14 +2487,14 @@ static __forceinline bool main21_write_blocks(s_main_block_writer *writer, unsig
     }
     return result;
 }
-// @address 0x2beee0 main_encode_indexed_blocks
-extern "C" bool main_encode_indexed_blocks(s_main_block_writer *writer, unsigned long count)
+// @address 0x2beee0 minidump_writer_write_module_memory_raw_internal
+extern "C" bool minidump_writer_write_module_memory_raw_internal(s_main_block_writer *writer, unsigned long count)
 {
     return main21_write_blocks(writer, count);
 }
 
-// @address 0x2bde28 main_write_minidump_memory_list
-extern "C" int main_write_minidump_memory_list(s_main_block_writer *writer)
+// @address 0x2bde28 minidump_writer_write_memory_inclusive_internal_committed
+extern "C" int minidump_writer_write_memory_inclusive_internal_committed(s_main_block_writer *writer)
 {
     int result = 0;
     long total = 0;
@@ -2519,23 +2516,23 @@ extern "C" int main_write_minidump_memory_list(s_main_block_writer *writer)
             writer->headers[writer->entry_count].stream_type = 5;
             writer->entry_count++;
         }
-        unsigned char ok = main_write_uint32_value((s_main_block_writer *)writer, total);
+        unsigned char ok = minidump_writer_write_unsigned_long((s_main_block_writer *)writer, total);
         long offset = writer->device->tell() + total * 16;
-        ok = ok && main_write_section_memory_descriptors((s_main_block_writer *)writer, offset);
-        offset = main_compute_section_data_size((s_main_block_writer *)writer) + offset;
-        ok = ok && main_write_item_memory_descriptors((s_main_block_writer *)writer, offset, count);
-        offset = main_compute_item_data_size((s_main_block_writer *)writer, count) + offset;
-        ok = ok && main_write_entry_memory_descriptors((s_main_block_writer *)writer, offset);
-        ok = ok && main_write_section_data((s_main_block_writer *)writer);
-        ok = ok && main_encode_indexed_blocks((s_main_block_writer *)writer, count);
-        ok = ok && main_encode_stream_entries((s_main_block_writer *)writer, size);
+        ok = ok && minidump_writer_write_inclusive_memory_descriptors_internal((s_main_block_writer *)writer, offset);
+        offset = minidump_writer_compute_inclusive_raw_memory((s_main_block_writer *)writer) + offset;
+        ok = ok && minidump_writer_write_module_memory_descriptors_internal((s_main_block_writer *)writer, offset, count);
+        offset = minidump_writer_compute_module_sections_raw_memory((s_main_block_writer *)writer, count) + offset;
+        ok = ok && minidump_writer_write_virtual_memory_descriptors_internal((s_main_block_writer *)writer, offset);
+        ok = ok && minidump_writer_write_inclusive_memory_raw_internal((s_main_block_writer *)writer);
+        ok = ok && minidump_writer_write_module_memory_raw_internal((s_main_block_writer *)writer, count);
+        ok = ok && minidump_writer_write_virtual_memory_raw_internal((s_main_block_writer *)writer, size);
         result = ok;
     }
     return result;
 }
 
-// @address 0x2be0d8 main_write_minidump_memory64_list
-extern "C" int main_write_minidump_memory64_list(s_main_block_writer *writer)
+// @address 0x2be0d8 minidump_writer_write_memory_fulldump_internal_committed
+extern "C" int minidump_writer_write_memory_fulldump_internal_committed(s_main_block_writer *writer)
 {
     int result = 0;
     unsigned __int64 total = 0;
@@ -2557,23 +2554,23 @@ extern "C" int main_write_minidump_memory64_list(s_main_block_writer *writer)
             writer->headers[writer->entry_count].stream_type = 9;
             writer->entry_count++;
         }
-        unsigned char ok = main_write_uint64((s_main_block_writer *)writer, total);
+        unsigned char ok = minidump_writer_write_unsigned_int64((s_main_block_writer *)writer, total);
         unsigned __int64 offset = (unsigned long)(writer->device->tell() + total * 16 + 8);
-        ok = ok && main_write_uint64((s_main_block_writer *)writer, offset);
-        ok = ok && writer->write_section_memory64_descriptors();
-        main_compute_section_data_size((s_main_block_writer *)writer);
-        ok = ok && main_write_item_memory64_descriptors((s_main_block_writer *)writer, count);
-        ok = ok && main_write_entry_memory64_descriptors((s_main_block_writer *)writer);
-        ok = ok && main_write_section_data((s_main_block_writer *)writer);
-        ok = ok && main_encode_indexed_blocks((s_main_block_writer *)writer, count);
-        ok = ok && main_encode_stream_entries((s_main_block_writer *)writer, size);
+        ok = ok && minidump_writer_write_unsigned_int64((s_main_block_writer *)writer, offset);
+        ok = ok && writer->write_inclusive_memory_descriptors64_internal();
+        minidump_writer_compute_inclusive_raw_memory((s_main_block_writer *)writer);
+        ok = ok && minidump_writer_write_module_memory_descriptors64_internal((s_main_block_writer *)writer, count);
+        ok = ok && minidump_writer_write_virtual_memory_descriptors64_internal((s_main_block_writer *)writer);
+        ok = ok && minidump_writer_write_inclusive_memory_raw_internal((s_main_block_writer *)writer);
+        ok = ok && minidump_writer_write_module_memory_raw_internal((s_main_block_writer *)writer, count);
+        ok = ok && minidump_writer_write_virtual_memory_raw_internal((s_main_block_writer *)writer, size);
         result = ok;
     }
     return result;
 }
 
-// @address 0x2be3a0 main_write_minidump_memory_list_excluding_sections
-extern "C" int main_write_minidump_memory_list_excluding_sections(s_main_block_writer *writer)
+// @address 0x2be3a0 minidump_writer_write_memory_exclusive_internal_committed
+extern "C" int minidump_writer_write_memory_exclusive_internal_committed(s_main_block_writer *writer)
 {
     int result = 0;
     unsigned long size = 0;
@@ -2581,7 +2578,7 @@ extern "C" int main_write_minidump_memory_list_excluding_sections(s_main_block_w
     unsigned long item_size = 0;
     if (writer->device->is_valid() && writer->source) {
         writer->source->get_committed_region_count(&size);
-        unsigned __int64 extra = ((unsigned __int64 (*)(s_main_block_writer *, unsigned long))main_compute_entry_count)((s_main_block_writer *)writer, size);
+        unsigned __int64 extra = ((unsigned __int64 (*)(s_main_block_writer *, unsigned long))minidump_writer_get_valid_committed_region_count)((s_main_block_writer *)writer, size);
         writer->source->get_loaded_module_count(&count);
         unsigned __int64 total = extra;
         for (unsigned long i = 0; i < count; i++) {
@@ -2595,25 +2592,25 @@ extern "C" int main_write_minidump_memory_list_excluding_sections(s_main_block_w
             writer->headers[writer->entry_count].stream_type = 5;
             writer->entry_count++;
         }
-        unsigned char ok = ((unsigned char (*)(s_main_block_writer *, unsigned __int64))main_write_uint32_value)((s_main_block_writer *)writer, total);
+        unsigned char ok = ((unsigned char (*)(s_main_block_writer *, unsigned __int64))minidump_writer_write_unsigned_long)((s_main_block_writer *)writer, total);
         unsigned long offset = writer->device->tell() + total * 16;
-        ok = ok && main_write_item_memory_descriptors((s_main_block_writer *)writer, offset, count);
-        unsigned long next = main_compute_item_data_size((s_main_block_writer *)writer, count) + offset;
-        ok = ok && main_write_entry_memory_descriptors((s_main_block_writer *)writer, next);
-        ok = ok && main_encode_indexed_blocks((s_main_block_writer *)writer, count);
-        ok = ok && ((unsigned char (*)(s_main_block_writer *, unsigned __int64))main_encode_stream_entries)((s_main_block_writer *)writer, extra);
+        ok = ok && minidump_writer_write_module_memory_descriptors_internal((s_main_block_writer *)writer, offset, count);
+        unsigned long next = minidump_writer_compute_module_sections_raw_memory((s_main_block_writer *)writer, count) + offset;
+        ok = ok && minidump_writer_write_virtual_memory_descriptors_internal((s_main_block_writer *)writer, next);
+        ok = ok && minidump_writer_write_module_memory_raw_internal((s_main_block_writer *)writer, count);
+        ok = ok && ((unsigned char (*)(s_main_block_writer *, unsigned __int64))minidump_writer_write_virtual_memory_raw_internal)((s_main_block_writer *)writer, extra);
         result = ok;
     }
     return result;
 }
 
 
-// @address 0x200b00 main_loading_update_progress
-extern "C" void main_loading_update_progress(void *context, void *user_data, long percent_complete)
+// @address 0x200b00 main_loading_progress_update
+extern "C" void main_loading_progress_update(void *context, void *user_data, long percent_complete)
 {
-    if (g_loading_progress.visible && (unsigned long)g_loading_progress.stage <= 2)
-        loading_update_progress((unsigned int)((1.0f - (float)percent_complete * 0.01f) * g_loading_progress.maximum[g_loading_progress.stage]));
-    main_update_idle_tasks();
+    if (loading_globals.visible && (unsigned long)loading_globals.stage <= 2)
+        loading_basic_progress_update_size((unsigned int)((1.0f - (float)percent_complete * 0.01f) * loading_globals.maximum[loading_globals.stage]));
+    main_loop_pregame();
 }
 
 struct game_options;
@@ -2629,16 +2626,16 @@ extern "C" {
 static __forceinline void main_render_purge_pending_messages_inline()
 {
     ((t_message_queue<s_object_render_thread_message, 2048> *)g_object_message_queue)->clear();
-    main_render_purge_effect_messages(false);
+    reset_effect_render_message_queue(false);
     g_decal_message_queue->clear();
 }
 
 static __forceinline void main_physical_memory_resize_region_dispose()
 {
-    physical_memory_pop_stage(3);
-    if (g_physical_memory_globals.listener)
-        g_physical_memory_globals.listener->dispose_resize_buffer(physical_memory_current_stage_buffer());
-    physical_memory_pop_stage(2);
+    physical_memory_stage_pop(3);
+    if (physical_memory_globals.listener)
+        physical_memory_globals.listener->dispose_resize_buffer(physical_memory_current_stage_buffer());
+    physical_memory_stage_pop(2);
 }
 
 static __forceinline void main_game_dispose()
@@ -2648,7 +2645,7 @@ static __forceinline void main_game_dispose()
         g_game_systems[system_index].dispose_proc();
 }
 
-static __forceinline void main_progress_set_default_callbacks(const progress_callbacks *callbacks)
+static __forceinline void progress_set_default_callbacks(const progress_callbacks *callbacks)
 {
     if (callbacks)
         progress_globals.default_callbacks = *callbacks;
@@ -2658,21 +2655,21 @@ static __forceinline void main_progress_set_default_callbacks(const progress_cal
 
 static __forceinline void main_loading_dispose()
 {
-    g_loading_progress.active = false;
-    main_progress_set_default_callbacks(NULL);
+    loading_globals.active = false;
+    progress_set_default_callbacks(NULL);
 }
 
 void main_loop_exit()
 {
     main_render_purge_pending_messages_inline();
-    g_thread_should_exit[2].set(1);
+    g_exit_thread_signal[2].set(1);
     rasterizer_main_wake_render_thread();
     wait_for_thread_to_exit(2, 0xffffffff);
 #if !defined(_XBOX) || defined(__clang__)
     cache_files_windows_stop_copying();
     // The title's voice-update thread is separate from the host mixer.
     // Stop it while the current map and voice managers are still valid.
-    g_thread_should_exit[5].set(1);
+    g_exit_thread_signal[5].set(1);
     SetEvent(g_synch_globals.events[5].handle);
     wait_for_thread_to_exit(5, 0xffffffff);
 #endif
@@ -2689,11 +2686,11 @@ void main_loop_exit()
 static __forceinline void main_loop_loading_initialize()
 {
     progress_callbacks callbacks = {};
-    callbacks.progress_new_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
-    callbacks.progress_update_proc = (void (*)(const char *, const char *, long, void *))main_loading_update_progress;
-    callbacks.progress_done_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
-    main_globals.startup_masking_done = false;
-    g_loading_progress.active = false;
+    callbacks.new_proc = (void (*)(const char *, void *))main_loading_progress_new;
+    callbacks.update_proc = (void (*)(const char *, const char *, long, void *))main_loading_progress_update;
+    callbacks.done_proc = (void (*)(const char *, void *))main_loading_progress_new;
+    main_globals.startup_sequence_performed = false;
+    loading_globals.active = false;
     progress_globals.default_callbacks = callbacks;
 }
 static __forceinline void main_loop_time_initialize()
@@ -2702,8 +2699,8 @@ static __forceinline void main_loop_time_initialize()
         "globals", 64, 0);
     unsigned long now = GetTickCount();
     s_main_time_globals *globals = g_main_time_globals;
-    globals->milliseconds = now;
-    __int64 *timing = &globals->vblank_index;
+    globals->last_milliseconds = now;
+    __int64 *timing = &globals->last_vblank_index;
     timing[0] = 0;
     timing[1] = 0;
     timing[2] = 0;
@@ -2712,9 +2709,9 @@ static __forceinline void main_loop_time_initialize()
 // @address 0x1b87e8 ?main_loop_enter@@YAXXZ
 void main_loop_enter()
 {
-    main_globals.startup_masking_pending = true;
+    main_globals.startup_sequence = true;
     main_loop_loading_initialize();
-    main_game_globals.game_won = false;
+    main_game_globals.map_advance_pending = false;
     main_loop_time_initialize();
     rasterizer_globals_initialize();
     game_initialize();
@@ -2726,14 +2723,14 @@ void main_loop_enter()
     g_main_gamestate_timing_data->initialize();
     g_main_render_timing_data->initialize();
     main_render_purge_pending_messages_inline();
-    main_time_update_sync_milliseconds();
+    main_time_mark_publishing_start_time();
     main_render_update_last_milliseconds();
     rasterizer_main_initialize_render_thread_wake();
     // TU2 (12070): draws one frame of the user interface over black before the render threads start.
     unsigned long lock = _internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1192);
     c_rasterizer::begin_frame();
-    rasterizer_set_default_render_targets();
-    main_render_user_interface_blank_frame();
+    rasterizer_setup_targets_simple();
+    main_render_first_frame();
     main_time_throttle(0);
     c_rasterizer::end_frame();
     unlock_resources_and_resume_render_thread(lock);
@@ -2748,20 +2745,20 @@ struct s_network_globals;
 static __forceinline bool main_bink_playback_enabled()
 {
     bool result = false;
-    if (bink_globals.active)
-        result = bink_globals.enabled != 0;
+    if (bink_globals.initialized)
+        result = bink_globals.playing != 0;
     return result;
 }
-// @address 0x1b9920 main_update_idle_tasks
-extern "C" void main_update_idle_tasks()
+// @address 0x1b9920 main_loop_pregame
+extern "C" void main_loop_pregame()
 {
     unsigned long now = GetTickCount();
     bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 1;
-    if (main_thread && (int)main_globals.recursion_count == 0) {
-        unsigned long last = main_globals.last_idle_tick;
+    if (main_thread && (int)main_globals.main_loop_pregame_entered == 0) {
+        unsigned long last = main_globals.main_loop_pregame_last_time;
         if (last != 0 && now - last >= 32) {
-            main_globals.recursion_count = 1;
-            main_globals.last_idle_tick = now;
+            main_globals.main_loop_pregame_entered = 1;
+            main_globals.main_loop_pregame_last_time = now;
             main_thread_process_pending_messages();
             overlapped_update();
             if (network_globals.entered == 0) {
@@ -2770,14 +2767,14 @@ extern "C" void main_update_idle_tasks()
                 network_send();
             }
             if (g_render_thread_enabled.peek() == 0) {
-                main_render_loading_frame();
+                main_loop_pregame_show_progress_screen();
             }
             sound_idle();
-            if (bink_globals.active && main_bink_playback_enabled() &&
-                bink_globals.runtime.frame_index != 0) {
-                bink_playback_stop_and_cleanup();
+            if (bink_globals.initialized && main_bink_playback_enabled() &&
+                bink_globals.runtime.bink_signal_movie_finished != 0) {
+                bink_playback_stop();
             }
-            main_globals.recursion_count = main_globals.recursion_count - 1;
+            main_globals.main_loop_pregame_entered = main_globals.main_loop_pregame_entered - 1;
         }
     }
 }
@@ -2793,13 +2790,13 @@ static __forceinline bool main_save_map_should_write_state()
 {
     if (tls_game_globals()->options.game_mode != 1
         || tls_game_globals()->options.game_playback
-        || game_is_cooperative()
+        || game_is_playback()
         || game_is_predicted()
-        || network_squad_session_get_peer_count() > 1)
+        || user_interface_squad_get_machine_count() > 1)
     {
         return false;
     }
-    if (tls_game_globals()->lost && !game_campaign_is_multiplayer() && (tls_game_globals()->options.primary_skulls & 1u) != 0)
+    if (tls_game_globals()->game_lost && !game_is_cooperative() && (tls_game_globals()->options.campaign_active_primary_skulls & 1u) != 0)
         return false;
     long players = 0;
     for (long i = 0; i < 16; ++i) {
@@ -2811,22 +2808,22 @@ static __forceinline bool main_save_map_should_write_state()
 // @address 0x1ba0d0 ?main_save_map_and_exit_private@@YAXXZ
 void main_save_map_and_exit_private()
 {
-    if (!game_is_cooperative()) {
-        saved_film_dispose();
+    if (!game_is_playback()) {
+        saved_film_manager_close();
         if (g_main_save_map_enabled != 0 && main_save_map_should_write_state()) {
 #if !defined(_XBOX) || defined(__clang__)
             game_state_save_for_exit();
 #else
             game_state_revert(0);
-            game_state_lock_and_halt_render_thread(0);
+            game_state_call_before_save_procs(0);
             ::saved_game_files_write_saved_game_state((game_state_header const *)game_state_globals.game_state_buffer,
                 0xf998, (void const *)(game_state_globals.game_state_buffer), 0x7e0000);
-            game_state_unlock_and_resume_render_thread(0);
+            game_state_call_after_save_procs(0);
 #endif
         }
         game_finish();
     }
-    main_globals.shutdown_requested = 0;
+    main_globals.save_map_and_exit = 0;
 }
 
 enum e_async_priority;
@@ -2835,17 +2832,17 @@ enum e_async_completion;
 
 static __forceinline float game_time_get_speed()
 {
-    return game_time_globals->rate_scale;
+    return game_time_globals->speed;
 }
 // @rdata 0x8202496c
 static const float main_loop_rate_scale_epsilon = 0.0001f;
 struct s_chud_globals_definition;
 struct main_loop_waypoints;
 struct main_loop_signin_cache;
-struct s_saved_film_playback;
+struct c_screenshots_uploader;
 extern "C" {
 
-static s_saved_film_playback *g_saved_film_playback;
+static c_screenshots_uploader *g_screenshots_uploader;
 // @address 0x8e6938 g_closed_caption_globals
 #if defined(_XBOX) && !defined(__clang__)
 static s_closed_caption_globals g_closed_caption_globals;
@@ -2869,7 +2866,7 @@ static __forceinline long main_loop_first_active_user()
 {
     long result = -1;
     for (long i = 0; i < 4; ++i)
-        if (tls_player_mapping_globals()->player_indices[i] != -1)
+        if (tls_player_mapping_globals()->output_user_player_mapping[i] != -1)
         {
             result = i;
             break;
@@ -2890,17 +2887,17 @@ static __forceinline bool main_time_halted()
 
 static __forceinline unsigned long user_interface_milliseconds()
 {
-    return g_user_interface_globals.milliseconds.peek();
+    return g_user_interface_globals.m_current_milliseconds.peek();
 }
 static __forceinline void closed_caption_update()
 {
     unsigned long current_time = user_interface_milliseconds();
     for (unsigned long index = 0; index < 5; index++)
     {
-        s_closed_caption_entry *caption = &g_closed_caption_globals.captions[index];
+        s_caption_entry *caption = &g_closed_caption_globals.entries[index];
         if (caption->flags & 1)
         {
-            unsigned long elapsed = current_time - caption->creation_time;
+            unsigned long elapsed = current_time - caption->entry_time_milliseconds;
             if (elapsed >= 5000)
                 memset(caption, 0, sizeof(*caption));
         }
@@ -2925,8 +2922,8 @@ void main_loop_body()
     {
         s_async_task task;
         memset(&task, 0, sizeof(task));
-        g_global_preferences_close_state.task = async_task_add_ex(_async_priority_blocking_generic, &task,
-            _async_category_none, close_file_callback,
+        g_global_preferences_close_state.task = async_task_add_ex(_async_priority_important_non_blocking, &task,
+            _async_category_none, shell_flush_utility_drive_callback,
             &g_global_preferences_close_state.done, true);
         if (g_global_preferences_close_state.task != -1)
             g_global_preferences_close_state.requested = false;
@@ -2934,17 +2931,17 @@ void main_loop_body()
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_resources);
 #endif
-    cache_files_windows_idle();
-    cache_files_windows_process_loading_requests();
+    cache_files_copy_do_work();
+    main_loading_idle();
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_other);
 #endif
     long listener_index = 0;
     // match: 0x1b8eb8: signed address comparison keeps cmpw at the listener loop back edge.
-    for (s_game_state_proc_entry *entry = g_game_state_procs.entries;
-        (intptr_t)entry < (intptr_t)(g_game_state_procs.entries + NUMBEROF(g_game_state_procs.entries)); ++entry, ++listener_index)
-        if ((1 << (listener_index & 31)) & g_game_state_procs.active[listener_index >> 5])
-            entry->handler->update(entry->buffer);
+    for (s_optional_cache_user *entry = g_optional_cache_globals.cache_users;
+        (intptr_t)entry < (intptr_t)(g_optional_cache_globals.cache_users + NUMBEROF(g_optional_cache_globals.cache_users)); ++entry, ++listener_index)
+        if ((1 << (listener_index & 31)) & g_optional_cache_globals.active_cache_users[listener_index >> 5])
+            entry->callback->idle(entry->allocated_memory);
 #if defined(PORT_MACOS)
     g_main_can_receive_during_render_wait = true;
 #endif
@@ -2952,7 +2949,7 @@ void main_loop_body()
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_resources);
 #endif
-    tag_resource_update(g_geometry_globals.manager);
+    cache_file_tag_resource_runtime_manager_idle(g_resource_runtime_manager.m_live_object);
 #if !defined(_XBOX) || defined(__clang__)
     simulation_netstats_phase(_net_other);
 #endif
@@ -2972,8 +2969,8 @@ void main_loop_body()
         // the four late TLS address temps aligned so the minimum/maximum/total/tail adds keep the shipped order
         bool halted = main_time_halted();
         world_seconds_elapsed = halted ? 0.0f : seconds_elapsed;
-        g_main_gamestate_timing_data->minimum += seconds_elapsed;
-        g_main_gamestate_timing_data->maximum += world_seconds_elapsed;
+        g_main_gamestate_timing_data->shell_dt += seconds_elapsed;
+        g_main_gamestate_timing_data->world_dt += world_seconds_elapsed;
         g_main_gamestate_timing_data->flags.set(6, halted);
         user_interface_update(seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
@@ -2982,10 +2979,10 @@ void main_loop_body()
 #endif
         closed_caption_update();
         bink_playback_update();
-        if (g_saved_film_playback)
-            saved_film_update_playback_download(g_saved_film_playback);
-        main_update_profile_messages(g_controller_signin_cache);
-        saved_film_update();
+        if (g_screenshots_uploader)
+            screenshots_uploader_update(g_screenshots_uploader);
+        g_spartan_program_handler.update();
+        saved_film_manager_update();
 #if !defined(_XBOX) || defined(__clang__)
         simulation_netstats_phase(_net_receive);
 #endif
@@ -3004,15 +3001,15 @@ void main_loop_body()
             if (time_advanced && port_d3d_frames_between_ticks())
                 g_main_gamestate_timing_data->flags.set(4, true);
 #endif
-            g_main_gamestate_timing_data->total += game_seconds_elapsed;
-            g_main_gamestate_timing_data->last_sample += game_ticks_elapsed;
+            g_main_gamestate_timing_data->game_dt += game_seconds_elapsed;
+            g_main_gamestate_timing_data->elapsed_game_ticks += game_ticks_elapsed;
             g_main_gamestate_timing_data->flags.set(0,
-                g_main_gamestate_timing_data->last_sample != 0);
+                g_main_gamestate_timing_data->elapsed_game_ticks != 0);
             player_control_update(world_seconds_elapsed, game_seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_ticks);
 #endif
-            game_update_ticks(game_ticks_elapsed, &game_seconds_elapsed);
+            game_update(game_ticks_elapsed, &game_seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_send);
 #endif
@@ -3020,13 +3017,13 @@ void main_loop_body()
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_other);
 #endif
-            main_update_effects_and_sound(game_seconds_elapsed);
+            game_frame(game_seconds_elapsed);
             director_update(world_seconds_elapsed);
             observer_update(world_seconds_elapsed);
-            game_engine_update_scoreboard(world_seconds_elapsed);
+            game_engine_interface_update(world_seconds_elapsed);
             if (chud_globals)
             {
-                game_engine_update_waypoint_timers(g_chud_scripting_globals);
+                c_chud_manager::x_persistent_global_data->update();
                 long user = main_loop_first_active_user();
                 while (user != -1)
                 {
@@ -3042,16 +3039,16 @@ void main_loop_body()
         }
         else
         {
-            if (g_simulation_globals.initialized && simulation_starting_up() && g_simulation_globals.watcher->need_to_generate_updates())
+            if (g_simulation_globals.initialized && game_in_progress() && g_simulation_globals.watcher->need_to_generate_updates())
             {
                 struct simulation_update update;
                 update.flags = 0;
                 s_simulation_update_metadata metadata;
-                simulation_build_game_update(0, &update, &metadata);
-                saved_film_update_recording(&update);
-                g_tracked_object_globals->active = true;
+                simulation_build_update(0, &update, &metadata);
+                saved_film_manager_write_simulation_update(&update);
+                damage_globals->damage_acceleration_queue_active = true;
                 simulation_apply_before_game(&update);
-                objects_flush_tracked_accelerations();
+                damage_acceleration_queue_end();
                 c_simulation_world::distribute_update(&update, &metadata);
                 simulation_destroy_update(&update);
             }
@@ -3070,28 +3067,28 @@ void main_loop_body()
     }
     else
         g_main_gamestate_timing_data->flags.set(1, true);
-    if (game_time_is_paused())
+    if (game_time_get_paused())
         g_main_gamestate_timing_data->flags.set(3, true);
     if (game_time_initialized() && fabs(game_time_get_speed() - 1.0f) >= main_loop_rate_scale_epsilon)
         g_main_gamestate_timing_data->flags.set(7, true);
-    if (game_in_progress() && game_is_cooperative() && !game_is_film_playback_active())
+    if (game_in_progress_inline() && game_is_playback() && !game_is_film_playback_active())
         g_main_gamestate_timing_data->flags.set(10, true);
     s_game_tick_time_samples *timing = g_main_gamestate_timing_data;
-    float elapsed = timing->maximum;
+    float elapsed = timing->world_dt;
     if (!(elapsed < 0.06666667f))
         timing->flags.set(11, true);
 #if !defined(_XBOX) || defined(__clang__)
     // Above 30 frames a second a film's frames are published like any other game's (flags 2 and 4), paused or not.
-    else if (!port_d3d_frames_between_ticks() && simulation_starting_up() && game_is_cooperative() && elapsed > 0.0f &&
+    else if (!port_d3d_frames_between_ticks() && game_in_progress() && game_is_playback() && elapsed > 0.0f &&
         elapsed < 0.025f && !timing->flags.test(8) &&
 #else
-    else if (simulation_starting_up() && game_is_cooperative() && elapsed > 0.0f && elapsed < 0.025f && !timing->flags.test(8) &&
+    else if (game_in_progress() && game_is_playback() && elapsed > 0.0f && elapsed < 0.025f && !timing->flags.test(8) &&
 #endif
         !timing->flags.test(9) && !timing->flags.test(0))
         timing->flags.clear();
     timing->flags.set(8, !main_time_is_throttled());
-    main_demand_update();
-    main_exception_handle_crash();
+    main_render_predict_tag_resources();
+    exceptions_update();
 }
 
 extern "C" {
@@ -3126,7 +3123,7 @@ void main_loop()
     port_game_loop_ready();
 #endif
     __int64 last_frame = main_loop_rasterizer_frame();
-    if (main_globals.loop_exit_requested == 0) {
+    if (main_globals.exit_game == 0) {
     do {
         __int64 frame = main_loop_rasterizer_frame();
 #if !defined(_XBOX) || defined(__clang__)
@@ -3156,13 +3153,13 @@ void main_loop()
         simulation_netstats_phase(_net_other);
 #endif
         last_frame = main_loop_rasterizer_frame();
-        main_globals.last_idle_tick = GetTickCount();
+        main_globals.main_loop_pregame_last_time = GetTickCount();
         bool single_threaded = false;
         g_single_thread_request_flags.bitwise_and(~1);
         if (g_render_thread_enabled.peek() != 1 && g_render_thread_enabled.peek() != 2) {
             single_threaded = true;
             main_thread_process_pending_messages();
-            c_rasterizer::dispose();
+            main_loop_body_single_threaded();
         } else {
             main_thread_process_pending_messages();
 #if !defined(_XBOX) || defined(__clang__)
@@ -3197,11 +3194,11 @@ void main_loop()
         }
 #if !defined(_XBOX) || defined(__clang__)
         // Unload only at a stable frame boundary accepted by the map manager.
-        long status = main_game_globals.status;
+        long status = main_game_globals.game_loaded_status;
         if ((status == 0 || status == 2 || status == 5 || status == 6) && port_begin_game_exit())
-            main_globals.loop_exit_requested = 1;
+            main_globals.exit_game = 1;
 #endif
-    } while (main_globals.loop_exit_requested == 0);
+    } while (main_globals.exit_game == 0);
     }
     if (g_render_thread_enabled.set_if_equal(0, 1) == 1)
         rasterizer_main_wake_render_thread();
@@ -3211,7 +3208,7 @@ void main_loop()
 }
 
 
-// @address 0x76b8d0 g_geometry_globals
+// @address 0x76b8d0 g_resource_runtime_manager
 // @address 0x8e66f0 g_rasterizer_device
 // @address 0x5be268 D3DDevice_Suspend
 // @address 0x481e80 ?main_halt_and_display_errors@@YAXXZ
@@ -3231,7 +3228,7 @@ void main_halt_and_display_errors()
     {
         ((int)::_internal_halt_render_thread_and_lock_resources("..\\rasterizer\\xenon\\rasterizer_xenon_main.cpp", 951));
         if (!g_rasterizer_frame_has_ended)
-            main_render_blank_frame(L"");
+            main_loop_status_message(L"");
         D3DDevice_Suspend(g_rasterizer_device);
     }
     e_controller_index controller = controller_get_first_signed_in_controller();
@@ -3240,8 +3237,8 @@ void main_halt_and_display_errors()
     XShowDirtyDiscErrorUI(controller);
 }
 
-// @address 0x1ca660 ?report_page_failure@c_tag_resource_error_receiver@@UAAXXZ
-void c_tag_resource_error_receiver::report_page_failure()
+// @address 0x1ca660 ?set_fail_boat@c_io_result@@UAAXXZ
+void c_io_result::set_fail_boat()
 {
     if (g_main_halt_on_state_change)
     {
@@ -3251,8 +3248,8 @@ void c_tag_resource_error_receiver::report_page_failure()
     m_page_failed = true;
 }
 
-// @address 0x1ca680 ?report_read_failure@c_tag_resource_error_receiver@@UAAXXZ
-void c_tag_resource_error_receiver::report_read_failure()
+// @address 0x1ca680 ?set_disk_failure@c_io_result@@UAAXXZ
+void c_io_result::set_disk_failure()
 {
     if (g_main_halt_on_state_change)
     {
@@ -3262,8 +3259,8 @@ void c_tag_resource_error_receiver::report_read_failure()
     m_read_failed = true;
 }
 
-// @address 0x1ca6a0 ?report_hash_failure@c_tag_resource_error_receiver@@UAAXXZ
-void c_tag_resource_error_receiver::report_hash_failure()
+// @address 0x1ca6a0 ?set_checksum_failure@c_io_result@@UAAXXZ
+void c_io_result::set_checksum_failure()
 {
     if (g_main_halt_on_state_change)
     {
@@ -3273,34 +3270,34 @@ void c_tag_resource_error_receiver::report_hash_failure()
     m_hash_failed = true;
 }
 
-// @address 0x1b9a48 main_render_loading_frame
-extern "C" void main_render_loading_frame()
+// @address 0x1b9a48 main_loop_pregame_show_progress_screen
+extern "C" void main_loop_pregame_show_progress_screen()
 {
     char text[12288];
     unsigned short wide_text[12292];
     long mode;
 
     wide_text[0] = 0;
-    bool bink = bink_globals.active &&
-                bink_globals.enabled;
+    bool bink = bink_globals.initialized &&
+                bink_globals.playing;
     if (bink) {
         mode = 1;
     } else {
-        if (!g_loading_progress.visible)
+        if (!loading_globals.visible)
             return;
         mode = 8;
     }
     unsigned long lock = _internal_halt_render_thread_and_lock_resources("..\\main\\main.cpp", 1387);
     c_rasterizer::begin_frame();
-    rasterizer_set_default_render_targets();
+    rasterizer_setup_targets_simple();
     if (mode == 8) {
         if (!g_main_render_loading_globals.initialized)
             render_initialize_loading_screen();
         if (main_rasterizer_thread_owns_device() && g_main_render_loading_globals.owner_thread == get_current_thread_index())
-            main_render_update_loading_progress((1.0f - g_loading_progress.progress) * 100.0f);
+            rasterizer_loading_screen_set_completion_remainder((1.0f - loading_globals.progress) * 100.0f);
         main_render_draw_loading_screen();
     } else if (mode == 3) {
-        main_render_draw_message_screen((const wchar_t *)wide_text);
+        main_render_status_message((const wchar_t *)wide_text);
     } else {
         unsigned short *source = wide_text;
         char *destination = text;
@@ -3344,41 +3341,41 @@ extern "C" {
 // @address 0x1b89e8 ?main_loop_process_global_state_changes@@YAXXZ
 void main_loop_process_global_state_changes()
 {
-    s_saved_film_snippet_camera film_views[4];
+    s_saved_film_manager_user_director_state film_views[4];
 
     bool finished_seek;
 
-    if (main_globals.request3 != 0)
-        main_globals.request3 = 0;
-    main_update_startup_menu_launch();
-    game_state_process_pending_changes();
-    if ((unsigned char)main_has_pending_state_changes() == 0)
+    if (main_globals.run_xdemos != 0)
+        main_globals.run_xdemos = 0;
+    main_game_launch_default();
+    main_game_change_update();
+    if ((unsigned char)main_events_pending() == 0)
         return;
 
     unsigned long lock = (int)::_internal_halt_render_thread_and_lock_resources((char const *)"..\\main\\main.cpp", 758);
 
-    if (main_globals.map_change_requested != 0)
+    if (main_globals.skip_cinematic != 0)
     {
-        main_globals.revert_requested = 1;
-        main_globals.game_change_requested = 1;
-        main_globals.zone_change_requested = 0;
-        main_globals.map_change_requested = 0;
+        main_globals.revert_map = 1;
+        main_globals.reverted_by_scripting = 1;
+        main_globals.keep_playing_cinematic_outros_on_revert = 0;
+        main_globals.skip_cinematic = 0;
     }
 #if !defined(_XBOX) || defined(__clang__)
-    if (main_globals.revert_requested != 0 && simulation_campaign_state_is_client())
+    if (main_globals.revert_map != 0 && simulation_campaign_state_is_client())
     {
         // The host's reaches this machine: see simulation_campaign_state.h.
-        main_globals.game_change_requested = 0;
-        main_globals.zone_change_requested = 0;
-        main_globals.revert_requested = 0;
+        main_globals.reverted_by_scripting = 0;
+        main_globals.keep_playing_cinematic_outros_on_revert = 0;
+        main_globals.revert_map = 0;
     }
 #endif
-    if (main_globals.revert_requested != 0)
+    if (main_globals.revert_map != 0)
     {
         unsigned long flags = 0;
-        SET_BIT(flags, 0, main_globals.game_change_requested);
-        SET_BIT(flags, 1, main_globals.zone_change_requested);
-        campaign_metagame_update_scores_before_revert();
+        SET_BIT(flags, 0, main_globals.reverted_by_scripting);
+        SET_BIT(flags, 1, main_globals.keep_playing_cinematic_outros_on_revert);
+        campaign_metagame_notify_reverting();
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_host_reload_begin();
 #endif
@@ -3386,95 +3383,95 @@ void main_loop_process_global_state_changes()
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_host_reload_end();
 #endif
-        campaign_metagame_update_scores_after_revert();
+        campaign_metagame_notify_reverting_finished();
         c_datamine event(0, "checkpoint load", 1, "main");
-        main_globals.game_change_requested = 0;
-        main_globals.zone_change_requested = 0;
-        main_globals.revert_requested = 0;
+        main_globals.reverted_by_scripting = 0;
+        main_globals.keep_playing_cinematic_outros_on_revert = 0;
+        main_globals.revert_map = 0;
     }
-    if (main_globals.save_requested != 0)
+    if (main_globals.reset_map != 0)
         main_reset_map_private();
-    if (main_globals.request58 != 0)
-        main_globals.request58 = 0;
-    if ((unsigned char)saved_film_is_update_pending() != 0)
+    if (main_globals.modify_active_cinematic_tag != 0)
+        main_globals.modify_active_cinematic_tag = 0;
+    if ((unsigned char)saved_film_manager_has_pending_global_state_change() != 0)
     {
-        saved_film_get_player_views(&film_views);
-        if (g_saved_film_timer_globals.game_state_load_pending)
+        saved_film_manager_get_director_state(&film_views);
+        if (saved_film_manager_globals.pending_gamestate_load)
         {
-            saved_film_handle_game_state_load();
-            g_saved_film_timer_globals.game_state_load_pending = false;
+            saved_film_manager_load_pending_gamestate();
+            saved_film_manager_globals.pending_gamestate_load = false;
         }
         finished_seek = false;
-        if (saved_film_has_pending_seek())
-            saved_film_snippet_finished_seek(&finished_seek);
+        if (saved_film_manager_revert_desired())
+            saved_film_manager_perform_revert(&finished_seek);
         if (!finished_seek)
-            saved_film_snippet_set_cameras_from_states(&film_views);
+            saved_film_manager_set_director_state(&film_views);
     }
-    if (main_globals.play_requested != 0)
+    if (main_globals.gamestate_decompression_pending != 0)
     {
-        game_state_load_from_compressed_buffer(&game_state_globals.compressed, 1, 1, 0);
-        main_globals.play_requested = 0;
+        game_state_compressor_game_state_decompress_buffer(&game_state_globals.compressed, 1, 1, 0);
+        main_globals.gamestate_decompression_pending = 0;
     }
-    if (game_state_globals.compressed.acquire_requested != 0)
-        game_state_try_and_get_compressed_buffer(&game_state_globals.compressed);
-    if (main_globals.stop_requested != 0)
-        main_globals.stop_requested = 0;
-    if (main_globals.active_flag != 0)
+    if (game_state_globals.compressed.lock_pending != 0)
+        game_state_compressor_lock(&game_state_globals.compressed);
+    if (main_globals.reset_zone_resources != 0)
+        main_globals.reset_zone_resources = 0;
+    if (main_globals.prepare_to_switch_zone_set != 0)
     {
-        if (scenario_activate_zone_set(main_globals.active_index) == 0)
+        if (scenario_activate_initial_zone_set(main_globals.prepare_to_switch_to_zone_set_index) == 0)
             main_game_load_panic();
-        main_globals.active_flag = 0;
-        main_globals.active_index = -1;
+        main_globals.prepare_to_switch_zone_set = 0;
+        main_globals.prepare_to_switch_to_zone_set_index = -1;
     }
-    if (main_globals.secondary_flag != 0)
+    if (main_globals.switch_zone_set != 0)
         main_switch_zone_set_private();
-    if (main_globals.dirty != 0)
-        main_update_scenario_bits();
-    if (main_globals.reset_requested != 0)
+    if (main_globals.modify_zone_activation != 0)
+        main_modify_zone_activation_private();
+    if (main_globals.save_map != 0)
     {
-        chud_messaging_special_save(false);
-        if (game_in_progress())
+        chud_messaging_special_autosave(false);
+        if (game_in_progress_inline())
         {
-            game_state_set_checkpoint_autosave_armed(main_globals.shutdown_requested == 0);
+            game_state_set_checkpoint_autosave_armed(main_globals.save_map_and_exit == 0);
             game_state_save();
             c_datamine event(0, "checkpoint save", 1, "main");
         }
-        main_globals.reset_requested = 0;
+        main_globals.save_map = 0;
     }
-    if (main_globals.shutdown_requested != 0)
+    if (main_globals.save_map_and_exit != 0)
         main_save_map_and_exit_private();
-    if (main_globals.request5 != 0)
+    if (main_globals.save_core != 0)
     {
-        if (game_in_progress())
+        if (game_in_progress_inline())
         {
-            game_state_write_scratch_file((const char *)&main_globals.request7);
-            main_globals.request5 = 0;
+            game_state_save_core((const char *)&main_globals.core_file_name[0]);
+            main_globals.save_core = 0;
         }
     }
-    if (main_globals.request6 != 0)
+    if (main_globals.load_core != 0)
     {
-        if (game_in_progress())
-            main_globals.request6 = 0;
+        if (game_in_progress_inline())
+            main_globals.load_core = 0;
     }
-    if (main_globals.campaign_progress_saved)
+    if (main_globals.ui_saving_files)
     {
-        main_globals.campaign_progress_saved = false;
-        if (game_in_progress())
-            chud_messaging_special_progress(false);
+        main_globals.ui_saving_files = false;
+        if (game_in_progress_inline())
+            chud_messaging_special_saving(false);
     }
-    if (main_globals.sync_requested != 0)
-        main_globals.sync_requested = 0;
+    if (main_globals.reload_active_zone_set != 0)
+        main_globals.reload_active_zone_set = 0;
     bool busy = false;
-    if (g_geometry_globals.manager != 0 && g_geometry_globals.manager->m_active_zone_changed != 0)
+    if (g_resource_runtime_manager.m_live_object != 0 && g_resource_runtime_manager.m_live_object->m_dirty_prefetch_map_state != 0)
         busy = true;
-    c_cache_file_tag_resource_runtime_manager *manager = g_geometry_globals.manager;
-    if (busy && manager != 0 && manager->m_active_zone_changed)
+    c_cache_file_tag_resource_runtime_manager *manager = g_resource_runtime_manager.m_live_object;
+    if (busy && manager != 0 && manager->m_dirty_prefetch_map_state)
     {
-        manager->commit_active_zones();
-        tag_resource_cache_new_commit_dirty(manager->get_resource_cache());
-        manager->m_active_zone_changed = false;
-        manager->get_resource_cache()->m_page_table.m_include_unreferenced = true;
-        tag_resource_update_active_map_file(manager);
+        manager->commit_zone_state();
+        tag_resource_cache_new_gobble_up_memory(manager->get_resource_cache());
+        manager->m_dirty_prefetch_map_state = false;
+        manager->get_resource_cache()->m_cache_page_table.m_prefetching_can_run = true;
+        cache_file_tag_resource_runtime_manager_process_prefetching_requests(manager);
     }
     unlock_resources_and_resume_render_thread(lock);
 }
@@ -3490,8 +3487,8 @@ static __forceinline bool main_write_minidump_modules(s_main_block_writer *write
     bool result = false;
     if (writer->device->is_valid() && writer->source != NULL)
     {
-        result = minidump_writer_write_module_list((s_minidump_writer *)writer);
-        result = result && minidump_writer_write_module_names((s_minidump_writer *)writer);
+        result = minidump_writer_write_module_list_loaded((s_minidump_writer *)writer);
+        result = result && minidump_writer_write_module_list_names((s_minidump_writer *)writer);
     }
     return result;
 }
@@ -3517,8 +3514,8 @@ static __forceinline void main_report_minidump_progress(s_main_block_writer *wri
         writer->progress(percent);
 }
 
-// @address 0x2bcac8 main_write_minidump_streams
-extern "C" bool main_write_minidump_streams(s_main_block_writer *writer)
+// @address 0x2bcac8 minidump_writer_write_internal
+extern "C" bool minidump_writer_write_internal(s_main_block_writer *writer)
 {
     bool result = false;
     if (writer->device->is_valid() && writer->source != NULL)
@@ -3530,16 +3527,16 @@ extern "C" bool main_write_minidump_streams(s_main_block_writer *writer)
             {
                 main_report_minidump_progress(writer, main_minidump_progress_start);
                 bool success = true;
-                success = success && main_write_minidump_header(writer);
-                success = success && main_write_minidump_directory(writer);
-                success = success && minidump_writer_write_system_info((s_minidump_writer *)writer);
-                success = success && minidump_writer_write_thread_list((s_minidump_writer *)writer);
+                success = success && minidump_writer_write_header(writer);
+                success = success && minidump_writer_write_stream_directories(writer);
+                success = success && minidump_writer_write_system_information_stream((s_minidump_writer *)writer);
+                success = success && minidump_writer_write_thread_list_stream((s_minidump_writer *)writer);
                 success = success && main_write_minidump_modules(writer);
                 success = success && minidump_writer_write_exception_stream((s_minidump_writer *)writer);
-                success = success && minidump_writer_write_version_block((s_minidump_writer *)writer);
-                success = success && (unsigned char)minidump_writer_write_memory_list((s_minidump_writer *)writer);
+                success = success && minidump_writer_write_misc_info_stream((s_minidump_writer *)writer);
+                success = success && (unsigned char)minidump_writer_write_memory_stream((s_minidump_writer *)writer);
                 success = success && writer->device->seek(32);
-                success = success && main_write_minidump_directory(writer);
+                success = success && minidump_writer_write_stream_directories(writer);
                 writer->source->minidump_end();
                 result = success;
                 main_report_minidump_progress(writer, main_minidump_progress_end);
@@ -3553,9 +3550,9 @@ extern "C" bool main_write_minidump_streams(s_main_block_writer *writer)
     return result;
 }
 
-// @address 0x2bc990 main_write_minidump_file
+// @address 0x2bc990 minidump_writer_write
 // match: 0x2bc990: pointer __restrict qualifier prevents alias reload
-extern "C" bool main_write_minidump_file(s_main_block_writer *writer, const char *path, s_main_writer_context *__restrict context)
+extern "C" bool minidump_writer_write(s_main_block_writer *writer, const char *path, s_main_writer_context *__restrict context)
 {
     bool result = false;
     if (path && writer->source && context->exception_pointers) {
@@ -3564,10 +3561,10 @@ extern "C" bool main_write_minidump_file(s_main_block_writer *writer, const char
         upload.m_open = false;
         upload.m_count = 0;
         upload.m_value = 0;
-        upload.buffered_writer.buffer = NULL;
-        upload.buffered_writer.buffer_size = 0;
-        upload.buffered_writer.buffer_position = 0;
-        memset(&upload.encrypted_writer, 0, offsetof(s_online_files_encrypted_writer, writer));
+        upload.buffered_writer.m_write_buffer = NULL;
+        upload.buffered_writer.m_write_buffer_size = 0;
+        upload.buffered_writer.m_write_buffer_count = 0;
+        memset(&upload.encrypted_writer, 0, offsetof(c_minidump_secure_writer_helper, writer));
         upload.encrypted_writer.writer = NULL;
 #else
         c_minidump_file_output_secure upload{};
@@ -3576,12 +3573,12 @@ extern "C" bool main_write_minidump_file(s_main_block_writer *writer, const char
         writer->device->open(path);
         if (writer->device->is_valid()) {
             writer->context = *context;
-            bool opened = main_write_minidump_streams(writer);
+            bool opened = minidump_writer_write_internal(writer);
             bool finished = writer->device->close();
             result = opened && finished;
         }
         writer->device = NULL;
-        data_compress_encrypted_writer_dispose(&upload.encrypted_writer);
+        upload.encrypted_writer.clear();
     }
     return result;
 }
@@ -3597,7 +3594,7 @@ extern "C" bool main_write_minidump_file(s_main_block_writer *writer, const char
 // @address 0x22a2c0 ??_Gc_minidump_provider_interface@@UAAPAXI@Z
 // @address 0x22a2c0 ??_Ec_minidump_provider_interface@@UAAPAXI@Z
 // @address 0x22a318 main_write_crash_minidump
-extern "C" long main_write_crash_minidump(unsigned long flags, const char *path, long exception_code, s_thread_exception_record *data)
+extern "C" long main_write_crash_minidump(unsigned long flags, const char *path, long exception_code, s_exception_information *data)
 {
     u_main_callback_storage storage;
     EXCEPTION_RECORD exception_record;
@@ -3631,7 +3628,7 @@ extern "C" long main_write_crash_minidump(unsigned long flags, const char *path,
     storage.callbacks[2] = xenon_minidump_get_geometry_data;
     storage.callbacks[3] = cache_file_try_and_get_memory_region;
 
-    if (g_main_crash_reporting_enabled)
+    if (g_minidump_always_force_regular_minidumps_with_ui)
         flags = 5;
 
     bool test = ((flags >> 1) & 1) != 0;
@@ -3683,7 +3680,7 @@ extern "C" long main_write_crash_minidump(unsigned long flags, const char *path,
     {
         c_retail_minidump_info_provider provider;
         writer.source = &provider;
-        main_write_minidump_file(&writer, path, &context);
+        minidump_writer_write(&writer, path, &context);
         writer.source = NULL;
     }
     if (!QueryPerformanceCounter((_LARGE_INTEGER *)&storage.counter))
@@ -3693,8 +3690,8 @@ extern "C" long main_write_crash_minidump(unsigned long flags, const char *path,
 }
 
 extern "C" {
-// @address 0x74f782 g_main_resource_demand_update_enabled
-bool g_main_resource_demand_update_enabled = true;
+// @address 0x74f782 enable_tag_resource_prediction
+bool enable_tag_resource_prediction = true;
 
 }
 
@@ -3707,7 +3704,7 @@ unsigned long c_main_render_demand_callback::get_maximum_priority_count()
 }
 
 // @address 0x415240
-unsigned long c_main_render_demand_callback::get_inactive_priority_count()
+unsigned long c_main_render_demand_callback::get_cutoff_priority_count()
 {
     return 4;
 }
@@ -3715,19 +3712,19 @@ unsigned long c_main_render_demand_callback::get_inactive_priority_count()
 
 static __forceinline long main_demand_get_storage(c_cache_file_tag_resource_runtime_manager *&manager)
 {
-    if (g_main_resource_demand_update_enabled)
+    if (enable_tag_resource_prediction)
     {
-        manager = g_geometry_globals.manager;
-        if (manager->get_resource_cache()->m_controller.m_can_predict_optional)
+        manager = g_resource_runtime_manager.m_live_object;
+        if (manager->get_resource_cache()->m_cache_controller.m_optional_caching_enabled)
             return true;
     }
     else
-        manager = g_geometry_globals.manager;
+        manager = g_resource_runtime_manager.m_live_object;
     return false;
 }
 
-// @address 0x14f8c8 main_demand_update
-extern "C" void main_demand_update()
+// @address 0x14f8c8 main_render_predict_tag_resources
+extern "C" void main_render_predict_tag_resources()
 {
     c_cache_file_tag_resource_runtime_manager *manager;
     const unsigned long &enabled = ((unsigned long)main_demand_get_storage(manager));
@@ -3735,9 +3732,9 @@ extern "C" void main_demand_update()
     if ((unsigned char)enabled && scenario_index != -1)
     {
         c_main_render_demand_callback context(scenario_index, global_scenario_game_globals_index, global_zone_set_index, g_main_resource_demands_invalidated);
-        s_tag_resource_cache_external_access_tables tables = { &manager->m_external_access, 0 };
-        main_update_resource_demands(manager->get_resource_cache(),
-            tables.original_table ? &tables : 0,
+        c_fixed_or_dynamic_resource_predictor tables = { &manager->m_precomputed_resource_predictor, 0 };
+        manager->get_resource_cache()->demand_optional_resources_internal(
+            tables.m_fixed_predictor ? &tables : 0,
             &context);
         g_main_resource_demands_invalidated = false;
     }
@@ -3804,34 +3801,34 @@ static void main_crash_set_test_options()
     g_force_upload_even_if_untracked = true;
     g_suppress_keyboard_for_minidump = true;
     g_suppress_upload_debug = false;
-    main_set_status_value("test-type", "%s", "default");
+    main_status("test-type", "%s", "default");
 }
 
 static __forceinline void network_webstats_force_reset()
 {
-    if (g_webstats_enabled && g_webstats_globals.upload_state != 0)
+    if (g_webstats_globals_initialized && g_webstats_globals.upload_ready != 0)
         upload_failed(true);
 }
 
-static __forceinline void network_webstats_update()
+static __forceinline void network_webstats_update_inline()
 {
-    if (g_webstats_enabled && !update_lsp() && g_webstats_globals.upload_state != 0)
+    if (g_webstats_globals_initialized && !update_lsp() && g_webstats_globals.upload_ready != 0)
         upload_failed(false);
 }
 
-static __forceinline void transport_global_update()
+static __forceinline void transport_global_update_inline()
 {
-    if (transport_startup_state.initialized)
+    if (transport_globals.initialized)
     {
-        bool available = transport_startup_state.initialized;
+        bool available = transport_globals.initialized;
         unsigned long link_status = XNetGetEthernetLinkStatus();
         if (g_main_last_ethernet_link_status != link_status)
             g_main_last_ethernet_link_status = link_status;
         if (!(link_status & 1))
             available = false;
-        if (transport_startup_state.network_available != available)
+        if (transport_globals.network_available != available)
         {
-            transport_startup_state.network_available = available;
+            transport_globals.network_available = available;
             if (available)
                 transport_startup();
             else
@@ -3847,7 +3844,7 @@ static __forceinline bool main_crash_upload_start()
     g_main_crash_upload_progress.active.set(0);
     g_main_crash_upload_progress.failed.set(0);
     if (!g_suppress_upload_debug)
-        main_crash_initialize_upload();
+        upload_debug_start();
     return g_main_crash_upload_progress.active.peek() != 0;
 }
 
@@ -3861,11 +3858,11 @@ static __forceinline bool main_crash_upload_complete(bool *out_success)
 
 // main_halt_and_catch_fire: the spin is an inline-asm nop (unique in the image); with /Oz c2 keeps
 // global optimisation for this asm function but skips the post-RA li dedup (FUN_108744d0)
-// @address 0x1ba478 main_halt_and_spin_forever
-extern "C" void main_halt_and_spin_forever(void)
+// @address 0x1ba478 main_halt_and_catch_fire
+extern "C" void main_halt_and_catch_fire(void)
 {
     main_set_idle_recursion(true);
-    if (!g_main_halt_recursion_lock)
+    if (!x_recursion_lock)
     {
         bool upload_started;
         bool upload_complete;
@@ -3877,20 +3874,20 @@ extern "C" void main_halt_and_spin_forever(void)
         c_static_string<256> user_description;
 
         main_set_idle_recursion(true);
-        synchronization_leave_registered_sections();
-        main_crash_initialize_report_directory();
+        release_locks_safe_for_crash_release();
+        crash_report_folder_create_if_not_present();
         GetTickCount();
         upload_complete = false;
         upload_success = false;
-        bool enabled = g_network_configuration.crash_reporting_enabled || g_main_crash_reporting_enabled;
-        g_main_halt_recursion_lock = true;
-        main_set_status_value("system_milliseconds", "time %d", GetTickCount());
-        main_encode_status_file(NULL);
-        font_cache_initialize();
+        bool enabled = g_network_configuration.display_crash_handling_ui || g_minidump_always_force_regular_minidumps_with_ui;
+        x_recursion_lock = true;
+        main_status("system_milliseconds", "time %d", GetTickCount());
+        main_status_dump(NULL);
+        font_initialize_emergency();
         transport_initialize();
-        input_clear_gamepads_rumble();
-        main_progress_set_default_callbacks(NULL);
-        saved_film_dispose();
+        input_clear_all_rumblers();
+        progress_set_default_callbacks(NULL);
+        saved_film_manager_close();
         g_online_lsp_manager.go_into_crash_mode();
         network_webstats_force_reset();
         g_online_file_manager.set_upstream_quota(-1);
@@ -3926,7 +3923,7 @@ extern "C" void main_halt_and_spin_forever(void)
 
             text[0] = 0;
             char upload_output[1024];
-            if (upload_started && main_crash_get_upload_status(upload_output, sizeof(upload_output)))
+            if (upload_started && upload_debug_get_output(upload_output, sizeof(upload_output)))
                 main_crash_csstrnzcat(text, upload_output, sizeof(text));
 
             if (keyboard_active)
@@ -3935,7 +3932,7 @@ extern "C" void main_halt_and_spin_forever(void)
                 {
                     c_static_string<256> crash_fast("crash fast");
                     keyboard_active = false;
-                    main_crash_set_user_input(crash_fast.get_string(), crash_fast.length() + 1);
+                    crash_user_input_upload_now(crash_fast.get_string(), crash_fast.length() + 1);
                 }
                 else if (overlapped.InternalLow != 997)
                 {
@@ -3946,7 +3943,7 @@ extern "C" void main_halt_and_spin_forever(void)
                         char ascii_result[256];
                         wchar_string_to_ascii_string(keyboard_result, ascii_result, sizeof(ascii_result), &length);
                         if (length > 1)
-                            main_crash_set_user_input(ascii_result, length);
+                            crash_user_input_upload_now(ascii_result, length);
                     }
                 }
             }
@@ -3971,14 +3968,14 @@ extern "C" void main_halt_and_spin_forever(void)
             overlapped_update();
             input_update();
             g_online_lsp_manager.update();
-            network_webstats_update();
-            transport_global_update();
+            network_webstats_update_inline();
+            transport_global_update_inline();
             if (upload_started && !upload_complete)
                 upload_complete = main_crash_upload_complete(&upload_success);
             Sleep(0);
             unlock_resources_and_resume_render_thread(lock);
         }
-        main_crash_set_user_input(user_description.get_string(), user_description.length() + 1);
+        crash_user_input_upload_now(user_description.get_string(), user_description.length() + 1);
     }
 
     if (!g_main_halt_exit_spin_disabled)
@@ -4027,7 +4024,7 @@ static const char *main_exception_thread_name(unsigned long thread_id)
     const char *name = "unknown thread";
     for (unsigned long thread_index = 0; thread_index < 9; thread_index++)
     {
-        if (g_thread_globals.thread_ids[thread_index] == thread_id)
+        if (g_thread_globals.thread_id[thread_index] == thread_id)
         {
             name = main_exception_registered_thread_name(thread_index);
             break;
@@ -4036,48 +4033,48 @@ static const char *main_exception_thread_name(unsigned long thread_id)
     return name;
 }
 
-static __forceinline void main_exception_build_screenshot_path(c_main_crash_report_path *path)
+static __forceinline void main_exception_build_screenshot_path(c_crash_report_output_path *path)
 {
-    ((c_static_string<260> *)&path->m_path)->print("%s%s%s", path->m_root.m_string, path->m_folder.m_string, "crash_screenshot.dds");
+    ((c_static_string<260> *)&path->m_path)->print("%s%s%s", path->m_root.m_string, path->m_crash_folder_name.m_string, "crash_screenshot.dds");
 }
 
 static __forceinline void main_exception_screenshot(bool release_sections)
 {
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
     if (release_sections)
-        synchronization_leave_registered_sections();
+        release_locks_safe_for_crash_release();
     main_exception_build_screenshot_path(&crash_report_path);
-    rasterizer_save_screenshot(crash_report_path.m_path.m_string, true);
+    rasterizer_dump_display_to_dds(crash_report_path.m_path.m_string, true);
 }
 
-// @address 0x151f10 main_exception_handle_crash
-extern "C" long main_exception_handle_crash(void)
+// @address 0x151f10 exceptions_update
+extern "C" long exceptions_update(void)
 {
     long result = 0;
-    if (g_main_crash_data.state.peek())
+    if (g_exception_information.state.peek())
     {
         main_set_idle_recursion(true);
-        unsigned long exception_code = g_main_crash_data.exception_code;
-        const char *exception_name = main_get_exception_name(exception_code);
+        unsigned long exception_code = g_exception_information.exception_code;
+        const char *exception_name = exception_code_get_string(exception_code);
         if (g_catch_exceptions)
         {
             if (exception_code != 0x73746b)
             {
                 c_static_string<1156> text;
-                const char *thread_name = main_exception_thread_name(g_main_crash_data.thread_id);
-                unsigned long thread_id = g_main_crash_data.thread_id;
+                const char *thread_name = main_exception_thread_name(g_exception_information.thread_id);
+                unsigned long thread_id = g_exception_information.thread_id;
                 _clearfp();
-                synchronization_leave_registered_sections();
-                main_crash_initialize_report_directory();
-                void *exception_address = g_main_crash_data.exception_address;
+                release_locks_safe_for_crash_release();
+                crash_report_folder_create_if_not_present();
+                void *exception_address = g_exception_information.exception_address;
                 text.print("version:\r\n%s\r\n", "halo3 cache release xenon 12070.08.09.05.2031.halo3_ship  Sep  5 2008 20:34:25");
                 text.append_print("thread information:\r\n thread_name: %s, thread_id: %08lx\r\n", thread_name, thread_id);
-                if (exception_code == 0x61737274 && g_main_crash_data.parameter_count >= 4)
+                if (exception_code == 0x61737274 && g_exception_information.parameter_count >= 4)
                 {
-                    const char *information = (const char *)g_main_crash_data.parameters[0];
-                    const char *file = (const char *)g_main_crash_data.parameters[1];
-                    long line = g_main_crash_data.parameters[2];
-                    bool fatal = g_main_crash_data.parameters[3] != 0;
+                    const char *information = (const char *)g_exception_information.parameters[0];
+                    const char *file = (const char *)g_exception_information.parameters[1];
+                    long line = g_exception_information.parameters[2];
+                    bool fatal = g_exception_information.parameters[3] != 0;
                     text.append_print("halt:\r\n%s at %s,#%d\r\n", fatal ? "### ASSERTION FAILED: " : "### RUNTIME WARNING: ", file, line);
                     if (information)
                         text.append_print("halt information:\r\n  %s\r\n", information);
@@ -4097,35 +4094,35 @@ extern "C" long main_exception_handle_crash(void)
                     switch (exception_code)
                     {
                     case STATUS_ACCESS_VIOLATION:
-                        if (g_main_crash_data.parameter_count >= 2)
+                        if (g_exception_information.parameter_count >= 2)
                             text.append_print("crash:   tried to %s address %08lx\r\n",
-                                g_main_crash_data.parameters[0] == 0 ? "read" : "write",
-                                g_main_crash_data.parameters[1]);
+                                g_exception_information.parameters[0] == 0 ? "read" : "write",
+                                g_exception_information.parameters[1]);
                         break;
                     case _vc_exception_delayload_module_not_found:
-                        if (g_main_crash_data.parameter_count >= 1)
+                        if (g_exception_information.parameter_count >= 1)
                         {
-                            const s_main_delay_load_information *information = (const s_main_delay_load_information *)g_main_crash_data.parameters[0];
+                            const s_main_delay_load_information *information = (const s_main_delay_load_information *)g_exception_information.parameters[0];
                             text.append_print("  tried to load %s\r\n", information->library_name);
                         }
                         break;
                     }
                 }
                 main_exception_screenshot(false);
-                main_crash_handle_exception(exception_code, &g_main_crash_data);
-                main_halt_and_spin_forever();
+                main_crash_handle_exception(exception_code, &g_exception_information);
+                main_halt_and_catch_fire();
                 result = 1;
             }
             else
             {
                 main_exception_screenshot(true);
-                main_crash_handle_exception(exception_code, &g_main_crash_data);
+                main_crash_handle_exception(exception_code, &g_exception_information);
                 result = -1;
             }
         }
         else
             result = 0;
-        g_main_crash_data.state.set(0);
+        g_exception_information.state.set(0);
         main_set_idle_recursion(false);
     }
     else
@@ -4136,21 +4133,21 @@ extern "C" long main_exception_handle_crash(void)
 c_interlocked_long g_render_thread_enabled = c_interlocked_long(1);
 c_interlocked_long g_rasterizer_device_reset_flag;
 c_interlocked_long g_single_thread_request_flags;
-s_main_flag_state main_globals;
+_main_globals main_globals;
 t_restricted_allocation_manager<3, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0), &__tls_set_g_main_gamestate_timing_data_allocator>
     g_main_gamestate_timing_data_allocator;
 t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_render_timing_data_allocator> g_main_render_timing_data_allocator;
 c_stop_watch g_main_status_timer;
 c_stop_watch g_uber_startup_timer;
-c_synchronized_long g_first_exception_flag;
-s_thread_exception_record g_main_crash_data;
+c_synchronized_long g_exception_caching_in_progress;
+s_exception_information g_exception_information;
 
 
 // @address 0x7f5f98 g_status_values
 s_main_status_value g_status_values[32];
-// @address 0x7fc268 g_main_crash_report_globals
-s_main_crash_report_globals g_main_crash_report_globals;
+// @address 0x7fc268 g_crash_text
+s_crash_text g_crash_text;
 // @address 0x8c3f4b disable_main_loop_throttle
 #if !defined(_XBOX) || defined(__clang__)
 bool disable_main_loop_throttle;
@@ -4165,12 +4162,12 @@ bool g_suppress_keyboard_for_minidump;
 bool g_set_never_a_debugger_present;
 // @address 0x8c3f5b g_main_halt_on_state_change
 unsigned char g_main_halt_on_state_change;
-// @address 0x8e4a1e g_main_crash_reporting_enabled
-bool g_main_crash_reporting_enabled;
+// @address 0x8e4a1e g_minidump_always_force_regular_minidumps_with_ui
+bool g_minidump_always_force_regular_minidumps_with_ui;
 // @address 0x8e68ab g_main_halt_requested
 unsigned char g_main_halt_requested;
-// @address 0x11bcb78 g_main_halt_recursion_lock
-bool g_main_halt_recursion_lock;
+// @address 0x11bcb78 x_recursion_lock
+bool x_recursion_lock;
 // @address 0x11bcb79 g_main_halt_test_options
 bool g_main_halt_test_options;
 // @address 0x11bcb7a g_main_halt_exit_spin_disabled

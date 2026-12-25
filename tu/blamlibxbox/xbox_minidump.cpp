@@ -6,13 +6,13 @@
 #include "main/main_crash_report.h"
 #include "tag_files/file_reference.h"
 
-// @address 0x22b000 xbox_minidump_get_file_reference
-extern "C" bool xbox_minidump_get_file_reference(long unused, s_file_reference *reference)
+// @address 0x22b000 upload_minidump_start
+extern "C" bool upload_minidump_start(long maximum_file_count, s_file_reference *out_file_list)
 {
-    c_main_crash_report_path crash_report_path;
+    c_crash_report_output_path crash_report_path;
 
-    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.get_string(), crash_report_path.m_folder.get_string(),
+    crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.get_string(), crash_report_path.m_crash_folder_name.get_string(),
         "minidump.sdmp");
-    file_reference_create_from_path(reference, crash_report_path.m_path.get_string(), false);
+    file_reference_create_from_path(out_file_list, crash_report_path.m_path.get_string(), false);
     return true;
 }

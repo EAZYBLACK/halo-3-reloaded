@@ -96,7 +96,7 @@ void havok_proxies_dispose_from_old_map(void)
 
 
 // @address 0x252c90 ?havok_proxy_aquire_internal@@YA_NJ_N@Z
-bool havok_proxy_aquire_internal(long object_index, bool create_record)
+bool havok_proxy_aquire_internal(long object_index, bool allocate_datum)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
     bool result = false;
@@ -105,25 +105,25 @@ bool havok_proxy_aquire_internal(long object_index, bool create_record)
         short rigid_body_index = component->get_object_postion_controlling_rigid_body_index();
         if (rigid_body_index != NONE) {
             long havok_proxy_index;
-            if (create_record)
+            if (allocate_datum)
                 havok_proxy_index = datum_new(g_havok_proxy_data);
             else
                 havok_proxy_index = object_get_havok_proxy_index(object_index);
             if (havok_proxy_index != NONE) {
                 s_havok_proxy_datum *havok_proxy = datum_get<s_havok_proxy_datum>(g_havok_proxy_data, havok_proxy_index);
                 phys_transform transform;
-                if (create_record) {
+                if (allocate_datum) {
                     ASSERT(!object->m_physics_flags.test(_object_physics_has_havok_proxy_bit));
-                    component->get_rigid_body_transform(rigid_body_index, &havok_proxy->matrix);
+                    component->get_rigid_body_transform(rigid_body_index, &havok_proxy->transform);
                     havok_proxy->creation_time = game_time_get();
                 }
-                phys_transform_from_matrix4x3(&transform, &havok_proxy->matrix);
-                havok_proxy->body = 0;
+                phys_transform_from_matrix4x3(&transform, &havok_proxy->transform);
+                havok_proxy->rigid_body = 0;
                 havok_proxy->object_index = object_index;
-                havok_proxy->body = component->construct_proxy_rigid_body(rigid_body_index);
-                havok_proxy->body->set_transform(transform);
+                havok_proxy->rigid_body = component->construct_proxy_rigid_body(rigid_body_index);
+                havok_proxy->rigid_body->set_transform(transform);
                 object->m_physics_flags.set(_object_physics_has_havok_proxy_bit, true);
-                havok_world_add_entity(havok_proxy->body, object->m_physics_flags.test(_object_physics_bit9));
+                havok_world_add_entity(havok_proxy->rigid_body, object->m_physics_flags.test(_object_at_rest_bit));
                 result = true;
             }
         }
@@ -132,19 +132,19 @@ bool havok_proxy_aquire_internal(long object_index, bool create_record)
 }
 
 // @address 0x252de8 ?havok_proxy_release_internal@@YAXJ_N@Z
-void havok_proxy_release_internal(long object_index, bool delete_record)
+void havok_proxy_release_internal(long object_index, bool release_datum)
 {
     long havok_proxy_index = object_get_havok_proxy_index(object_index);
     if (havok_proxy_index != NONE) {
         s_havok_proxy_datum *havok_proxy = datum_get<s_havok_proxy_datum>(g_havok_proxy_data, havok_proxy_index);
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
         ASSERT(object_index == havok_proxy->object_index);
-        if (havok_proxy->body) {
-            havok_world_remove_entity(havok_proxy->body);
-            havok_proxy->body->object_remove_ref();
-            havok_proxy->body = 0;
+        if (havok_proxy->rigid_body) {
+            havok_world_remove_entity(havok_proxy->rigid_body);
+            havok_proxy->rigid_body->object_remove_ref();
+            havok_proxy->rigid_body = 0;
         }
-        if (delete_record) {
+        if (release_datum) {
             object->m_physics_flags.set(_object_physics_has_havok_proxy_bit, false);
             ::datum_delete(g_havok_proxy_data, havok_proxy_index);
         }
@@ -163,9 +163,9 @@ bool is_player_controlled_object(long object_index)
         } else {
             unit_passenger_iterator iterator;
             iterator.unit_index = object_index;
-            iterator.passenger_index = -1;
-            iterator.seat_index = -1;
-            iterator.next_object_index = unit->object.first_child_object_index;
+            iterator.passenger_unit_index = -1;
+            iterator.passenger_seat_index = -1;
+            iterator.next_child_index = unit->object.first_child_object_index;
             unit_datum *passenger;
             while ((passenger = ::unit_passenger_iterator_next(&iterator)) != 0) {
                 if (passenger->unit.player_index != -1) {
@@ -203,7 +203,7 @@ template<> void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>
     unsigned int size, const char *name)
 {
     m_member_index = restricted_region_register_member(1, name, "", size, 0,
-        __tls_set_g_muffin_data_allocator, 0, 0);
+        __tls_set_g_havok_proxy_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
@@ -294,7 +294,7 @@ void havok_proxies_move() {
  iterator.begin(g_havok_proxy_data);
  while(iterator.next()) {
   s_havok_proxy_datum *proxy=iterator.get_datum();
-  if(proxy->body) havok_proxies_matrix_from_transform(&proxy->matrix,&proxy->body->get_transform());
+  if(proxy->rigid_body) havok_proxies_matrix_from_transform(&proxy->transform,&proxy->rigid_body->get_transform());
  }
 }
 
@@ -346,23 +346,23 @@ static __forceinline void havok_proxies_normalize_quaternion(phys_quat &rotation
 }
 
 // @address 0x252e90 ?havok_proxies_apply_hard_key_frame@@YAXABVphys_vec4@@ABVphys_quat@@M0PAVphys_rigid_body@@@Z
-void havok_proxies_apply_hard_key_frame(const phys_vec4 &next_position, const phys_quat &next_orientation,
-    float inverse_delta_time, const phys_vec4 &velocity_limits, phys_rigid_body *rigid_body)
+void havok_proxies_apply_hard_key_frame(const phys_vec4 &desired_position, const phys_quat &desired_orientation,
+    float inverse_delta_time, const phys_vec4 &target_linear_velocity, phys_rigid_body *rigid_body)
 {
     float maximum_linear_acceleration = 1.0f;
     float maximum_angular_acceleration = 0.75f * 3.1415927f;
     float maximum_linear_velocity = 3.0f;
     float maximum_angular_velocity = 1.0f * havok_proxies_maximum_angular_speed;
     const phys_vec4 &old_linear_velocity = rigid_body->m_motion.m_linear_velocity;
-    float speed_squared = havok_proxies_dot3(velocity_limits, velocity_limits);
+    float speed_squared = havok_proxies_dot3(target_linear_velocity, target_linear_velocity);
     float speed = 0.0f;
     phys_vec4 linear_delta, linear_velocity, center;
-    havok_proxies_rotate_vector(center, next_orientation, rigid_body->m_motion.m_motion_state.m_swept_transform.m_center_of_mass_local);
-    center.m_simd_quad = __vaddfp(center.m_simd_quad, next_position.m_simd_quad);
+    havok_proxies_rotate_vector(center, desired_orientation, rigid_body->m_motion.m_motion_state.m_swept_transform.m_center_of_mass_local);
+    center.m_simd_quad = __vaddfp(center.m_simd_quad, desired_position.m_simd_quad);
     linear_velocity.m_simd_quad = __vsubfp(center.m_simd_quad, rigid_body->m_motion.m_motion_state.m_swept_transform.m_center_of_mass1.m_simd_quad);
     linear_velocity.m_simd_quad = __vmulfp(linear_velocity.m_simd_quad, __vspltw(__lvlx(&inverse_delta_time, 0), 0));
     if (speed_squared > 9.999999e-09f) {
-        speed = havok_proxies_dot3(velocity_limits, linear_velocity);
+        speed = havok_proxies_dot3(target_linear_velocity, linear_velocity);
         speed = speed > 0.0f ? speed : 0.0f;
     }
     linear_delta.m_simd_quad = __vsubfp(linear_velocity.m_simd_quad, old_linear_velocity.m_simd_quad);
@@ -374,7 +374,7 @@ void havok_proxies_apply_hard_key_frame(const phys_vec4 &next_position, const ph
     const phys_vec4 &old_angular_velocity = rigid_body->m_motion.m_ang_velocity;
     phys_vec4 angular_delta, angular_velocity;
     phys_quat rotation;
-    rotation.set_mul_inverse(next_orientation, rigid_body->get_rotation());
+    rotation.set_mul_inverse(desired_orientation, rigid_body->get_rotation());
     havok_proxies_normalize_quaternion(rotation);
     float angle = phys_math::acos(phys_math::fabs(rotation.m_quat_vec(3))) * 2.0f;
     if (angle < 0.0001f) {
@@ -419,9 +419,9 @@ static __forceinline void havok_proxies_transform_from_matrix(phys_transform *tr
     havok_proxies_point_from_real(&transform->m_translation, &matrix->position);
 }
 
-static __forceinline phys_rigid_body *havok_proxies_get_rigid_body(c_havok_component *component, long index)
+static __forceinline phys_rigid_body *havok_proxies_get_rigid_body(c_havok_component *component, long rigid_body_index)
 {
-    return component->m_rigid_bodies[index].m_rigid_body;
+    return component->m_rigid_bodies[rigid_body_index].m_rigid_body;
 }
 
 static __forceinline void havok_proxies_real_from_vector(real_vector3d *vector, const phys_vec4 *value)
@@ -481,7 +481,7 @@ void havok_proxies_update()
             s_havok_proxy_datum *proxy = datum_get<s_havok_proxy_datum>(g_havok_proxy_data, proxy_index);
             if (!active || !requires_proxy || damaged)
                 havok_proxy_release_internal(object_index, true);
-            else if (free_proxies < 2 && game_time_get() > proxy->creation_time + tls_game_time_globals()->ticks_per_second &&
+            else if (free_proxies < 2 && game_time_get() > proxy->creation_time + tls_game_time_globals()->tick_rate &&
                 !is_player_controlled_object(object_index))
                 havok_proxy_release_internal(object_index, true);
         } else if (active && requires_proxy && !damaged) {
@@ -500,8 +500,8 @@ void havok_proxies_update()
     while (proxies.next()) {
         s_havok_proxy_datum *proxy = proxies.get_datum();
         object_datum *object = (object_datum *)object_get_and_verify_type(proxy->object_index, -1);
-        if (object->havok_component_index != NONE && proxy->body &&
-            (proxy->body->is_body_active() || !object->m_physics_flags.test(_object_physics_bit9))) {
+        if (object->havok_component_index != NONE && proxy->rigid_body &&
+            (proxy->rigid_body->is_body_active() || !object->m_physics_flags.test(_object_at_rest_bit))) {
             c_havok_component *component = havok_component_get(object->havok_component_index);
             long rigid_body_index = component->get_object_postion_controlling_rigid_body_index();
             phys_transform transform;
@@ -524,7 +524,7 @@ void havok_proxies_update()
             havok_proxies_transform_from_matrix(&transform, &matrix);
             orientation.set(transform.m_rotation);
             havok_proxies_vector_from_real(&velocity, &linear_velocity);
-            havok_proxies_apply_hard_key_frame(transform.m_translation, orientation, inverse_delta_time, velocity, proxy->body);
+            havok_proxies_apply_hard_key_frame(transform.m_translation, orientation, inverse_delta_time, velocity, proxy->rigid_body);
         }
     }
 }

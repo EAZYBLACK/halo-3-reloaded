@@ -5,7 +5,7 @@
 // whose actions come from the bot code instead of a controller. The game maps it like any split-screen guest; only
 // the views drawn leave it out:
 // - player_control.cpp (player_control_update): the bot's action replaces its controller's;
-// - players.cpp (players_get_active_user_count) and main_render.cpp (main_render_get_view_layout): the screen is
+// - players.cpp (players_get_active_user_count) and main_render.cpp (c_player_render_camera_iterator): the screen is
 //   split only between the humans;
 // - main.cpp (the main loop, once a frame): in a Campaign lobby, bots sign in to fill the party's empty places.
 

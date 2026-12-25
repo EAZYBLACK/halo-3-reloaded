@@ -31,7 +31,7 @@
 #include "game/game_state_accessors.h"
 #include <new>
 
-enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_ui, _alert_display_mode_in_game };
+enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_toast, _alert_display_mode_in_render_window };
 
 struct s_user_interface_error_manager_window_alert
 {
@@ -40,14 +40,14 @@ struct s_user_interface_error_manager_window_alert
 };
 
 // 0x95e28: the first queued error that matches, or null
-// @address 0xa5bd8 gui_error_manager_find_queued_error
-extern "C" c_gui_queued_error *gui_error_manager_find_queued_error(
+// @address 0xa5bd8 gui_error_manager_get_error
+extern "C" c_gui_queued_error *gui_error_manager_get_error(
     c_gui_queued_error *errors, e_controller_index controller_index, long error_name, const wchar_t *custom_message)
 {
     c_gui_queued_error *result = 0;
     for (unsigned int index = 0; index < 32; index++)
     {
-        if (gui_queued_error_is_match(&errors[index], controller_index, error_name, custom_message))
+        if (gui_queued_error_match(&errors[index], controller_index, error_name, custom_message))
         {
             result = &errors[index];
             break;
@@ -56,8 +56,8 @@ extern "C" c_gui_queued_error *gui_error_manager_find_queued_error(
     return result;
 }
 
-// @address 0xa5c50 gui_queued_error_is_match
-bool gui_queued_error_is_match(const c_gui_queued_error *error, e_controller_index controller_index, long error_name, const wchar_t *custom_message)
+// @address 0xa5c50 gui_queued_error_match
+bool gui_queued_error_match(const c_gui_queued_error *error, e_controller_index controller_index, long error_name, const wchar_t *custom_message)
 {
     bool result = false;
     if (error->is_valid() && error->error_name == error_name && (controller_index == k_any_controller || error->controller_index == controller_index))
@@ -71,23 +71,23 @@ bool gui_queued_error_is_match(const c_gui_queued_error *error, e_controller_ind
 }
 
 // @address 0x4ab878 ?set@c_gui_queued_error@@QAAXPAUs_gui_alert_description@@PB_W1W4e_controller_index@@J_N3@Z
-void c_gui_queued_error::set(s_gui_alert_description *description, const wchar_t *custom_title, const wchar_t *custom_message,
-    e_controller_index controller_index, long posted_time, bool requires_resolution, bool final_flag)
+void c_gui_queued_error::set(s_gui_alert_description *alert_description, const wchar_t *custom_title_text, const wchar_t *custom_message_text,
+    e_controller_index controller_index, long posted_time, bool requires_resolution, bool blocking)
 {
-    this->error_name = description->name;
-    this->category = description->category;
-    this->icon = description->icon;
-    this->title = description->title;
-    this->message = description->message;
+    this->error_name = alert_description->error_name;
+    this->m_error_category = alert_description->error_category;
+    this->m_error_icon = alert_description->error_icon;
+    this->m_title_string = alert_description->title_string;
+    this->m_message_string = alert_description->message_string;
     this->controller_index = controller_index;
-    this->auto_dismissable = (description->flags & 1) != 0;
-    this->show_buttons = (description->flags & 2) != 0;
-    this->custom_title.set(custom_title ? custom_title : L"");
-    this->custom_message.set(custom_message ? custom_message : L"");
+    this->m_allow_auto_dismissal = (alert_description->flags & 1) != 0;
+    this->uses_spinner = (alert_description->flags & 2) != 0;
+    this->custom_title.set(custom_title_text ? custom_title_text : L"");
+    this->custom_message.set(custom_message_text ? custom_message_text : L"");
     this->valid = true;
     this->requires_resolution = requires_resolution;
-    this->final_flag = final_flag;
-    this->time = posted_time;
+    this->blocking = blocking;
+    this->posted_time = posted_time;
 }
 
 static __forceinline const s_user_interface_shared_globals *user_interface_error_manager_shared_tag_globals_try_and_get()
@@ -109,44 +109,44 @@ void c_gui_error_manager::initialize_for_new_map()
     {
         for (unsigned int index = 0; index < 32; index++)
         {
-            if (errors[index].is_valid())
+            if (m_error_queue[index].is_valid())
             {
-                for (long description_index = 0; description_index < shared_globals->alert_descriptions.count; description_index++)
+                for (long description_index = 0; description_index < shared_globals->gui_alert_descriptions.count; description_index++)
                 {
-                    s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->alert_descriptions.address)[description_index];
-                    if (description->name == errors[index].get_error_name())
+                    s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->gui_alert_descriptions.address)[description_index];
+                    if (description->error_name == m_error_queue[index].get_error_name())
                     {
-                        errors[index].set(description, errors[index].get_custom_title(), errors[index].get_custom_message(),
-                            errors[index].get_controller_index(), errors[index].get_posted_time(), errors[index].get_requires_resolution(),
-                            errors[index].get_final_flag());
+                        m_error_queue[index].set(description, m_error_queue[index].get_custom_title(), m_error_queue[index].get_custom_message(),
+                            m_error_queue[index].get_controller_index(), m_error_queue[index].get_posted_time(), m_error_queue[index].get_requires_resolution(),
+                            m_error_queue[index].get_blocking());
                         break;
                     }
                 }
             }
         }
     }
-    if (!warning_posted && g_utility_drive_was_formatted)
+    if (!utility_drive_cleared_message_shown && g_utility_drive_was_formatted)
     {
         post_error_with_custom_message(0x20080, 0, 0, k_any_controller, false, true);
-        warning_posted = true;
+        utility_drive_cleared_message_shown = true;
     }
 }
 
 // @address 0x4aba70 ?post_error_with_custom_message@c_gui_error_manager@@QAAXJPB_W0W4e_controller_index@@_N2@Z
-void c_gui_error_manager::post_error_with_custom_message(long error_name, const wchar_t *custom_title, const wchar_t *custom_message,
-    e_controller_index controller_index, bool requires_resolution, bool final_flag)
+void c_gui_error_manager::post_error_with_custom_message(long error_name, const wchar_t *custom_title_text, const wchar_t *custom_message_text,
+    e_controller_index controller_index, bool must_be_cleared_before_ui_dismissal, bool blocking)
 {
     bool found = false;
     for (unsigned int index = 0; index < 32; index++)
     {
-        if (gui_queued_error_is_match(&errors[index], controller_index, error_name, custom_message) &&
-            errors[index].get_controller_index() == controller_index && errors[index].get_error_name() == error_name)
+        if (gui_queued_error_match(&m_error_queue[index], controller_index, error_name, custom_message_text) &&
+            m_error_queue[index].get_controller_index() == controller_index && m_error_queue[index].get_error_name() == error_name)
         {
             found = true;
-            if (requires_resolution && errors[index].get_resolved())
+            if (must_be_cleared_before_ui_dismissal && m_error_queue[index].get_resolved())
             {
-                errors[index].set_resolved(false);
-                errors[index].set_posted_time(g_user_interface_globals.milliseconds.peek());
+                m_error_queue[index].set_resolved(false);
+                m_error_queue[index].set_posted_time(g_user_interface_globals.m_current_milliseconds.peek());
             }
             break;
         }
@@ -155,18 +155,18 @@ void c_gui_error_manager::post_error_with_custom_message(long error_name, const 
     {
         for (unsigned int index = 0; index < 32; index++)
         {
-            if (!errors[index].is_valid())
+            if (!m_error_queue[index].is_valid())
             {
                 const s_user_interface_shared_globals *shared_globals = user_interface_error_manager_shared_tag_globals_try_and_get();
                 if (shared_globals)
                 {
-                    for (long description_index = 0; description_index < shared_globals->alert_descriptions.count; description_index++)
+                    for (long description_index = 0; description_index < shared_globals->gui_alert_descriptions.count; description_index++)
                     {
-                        s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->alert_descriptions.address)[description_index];
-                        if (description->name == error_name)
+                        s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->gui_alert_descriptions.address)[description_index];
+                        if (description->error_name == error_name)
                         {
-                            errors[index].set(description, 0, custom_message, controller_index, g_user_interface_globals.milliseconds.peek(),
-                                requires_resolution, final_flag);
+                            m_error_queue[index].set(description, 0, custom_message_text, controller_index, g_user_interface_globals.m_current_milliseconds.peek(),
+                                must_be_cleared_before_ui_dismissal, blocking);
                             break;
                         }
                     }
@@ -182,9 +182,9 @@ void c_gui_error_manager::clear_error(long error_name, e_controller_index contro
 {
     for (unsigned int index = 0; index < 32; index++)
     {
-        if (gui_queued_error_is_match(&errors[index], controller_index, error_name, custom_message))
+        if (gui_queued_error_match(&m_error_queue[index], controller_index, error_name, custom_message))
         {
-            errors[index].clear();
+            m_error_queue[index].clear();
             return;
         }
     }
@@ -246,24 +246,24 @@ static __forceinline bool user_interface_error_manager_is_alert_dialog(long name
 
 // 0x8d1f0: how errors show (in the UI, or in game while a game runs outside the UI shell), and the controller of the
 // topmost screen that is not an alert dialog
-// @address 0x9d178 user_interface_error_manager_get_display_mode
-extern "C" e_alert_display_mode user_interface_error_manager_get_display_mode(e_controller_index *controller_index)
+// @address 0x9d178 gui_error_manager_get_error_display_mode
+extern "C" e_alert_display_mode gui_error_manager_get_error_display_mode(e_controller_index *driving_controller)
 {
-    e_alert_display_mode display_mode = _alert_display_mode_ui;
+    e_alert_display_mode display_mode = _alert_display_mode_toast;
     c_window_manager *window_manager = &g_window_manager;
-    if (controller_index)
-        *controller_index = k_any_controller;
-    if (game_in_progress() && !game_is_ui_shell())
-        display_mode = _alert_display_mode_in_game;
+    if (driving_controller)
+        *driving_controller = k_any_controller;
+    if (game_in_progress_inline() && !game_is_ui_shell())
+        display_mode = _alert_display_mode_in_render_window;
     for (c_gui_screen_widget *screen = window_manager->get_topmost_screen(_console_window);
         screen != 0;
         screen = window_manager->get_screen_below(_console_window, screen))
     {
         if (!user_interface_error_manager_is_alert_dialog(screen->get_name()))
         {
-            display_mode = _alert_display_mode_ui;
-            if (controller_index)
-                *controller_index = screen->get_driving_controller();
+            display_mode = _alert_display_mode_toast;
+            if (driving_controller)
+                *driving_controller = screen->get_driving_controller();
             break;
         }
     }
@@ -272,32 +272,32 @@ extern "C" e_alert_display_mode user_interface_error_manager_get_display_mode(e_
 
 // 0x8d360: drops the queued errors of controllers no longer in use, and while errors show in the UI, the errors of
 // other controllers that are auto-dismissable (March c_gui_error_manager::clean_out_error_queue)
-// @address 0x9d2e8 user_interface_error_manager_clear_stale_errors
-extern "C" void user_interface_error_manager_clear_stale_errors(c_gui_error_manager *error_manager)
+// @address 0x9d2e8 gui_error_manager_clean_out_error_queue
+extern "C" void gui_error_manager_clean_out_error_queue(c_gui_error_manager *error_manager)
 {
     e_controller_index controller_index;
-    e_alert_display_mode display_mode = user_interface_error_manager_get_display_mode(&controller_index);
+    e_alert_display_mode display_mode = gui_error_manager_get_error_display_mode(&controller_index);
     for (unsigned int index = 0; index < 32; index++)
     {
-        c_gui_queued_error *error = &error_manager->errors[index];
+        c_gui_queued_error *error = &error_manager->m_error_queue[index];
         if (error->is_valid() && error->get_controller_index() != k_any_controller)
         {
             if (!controller_in_use(controller_get(error->get_controller_index())))
                 error->clear();
-            else if (display_mode == _alert_display_mode_ui && controller_index != k_any_controller &&
+            else if (display_mode == _alert_display_mode_toast && controller_index != k_any_controller &&
                 error->get_controller_index() != controller_index && error->get_auto_dismissable())
                 error->clear();
         }
     }
 }
 // 0x8d7f8: the first valid queued error for this window, or null
-// @address 0x9d780 gui_error_manager_find_window_error
-extern "C" c_gui_queued_error *gui_error_manager_find_window_error(c_gui_error_manager *error_manager, e_window_index window_index)
+// @address 0x9d780 gui_error_manager_get_current_for_window
+extern "C" c_gui_queued_error *gui_error_manager_get_current_for_window(c_gui_error_manager *error_manager, e_window_index window_index)
 {
     c_gui_queued_error *result = 0;
     for (unsigned int index = 0; index < 32; index++)
     {
-        c_gui_queued_error *error = &error_manager->errors[index];
+        c_gui_queued_error *error = &error_manager->m_error_queue[index];
         if (!error->is_valid())
             continue;
         if (error->get_controller_index() == k_any_controller)
@@ -307,19 +307,19 @@ extern "C" c_gui_queued_error *gui_error_manager_find_window_error(c_gui_error_m
         }
         else if (player_get_user_from_controller(error->get_controller_index()) != window_index)
             continue;
-        result = &error_manager->errors[index];
+        result = &error_manager->m_error_queue[index];
         break;
     }
     return result;
 }
 
 // 0x4c0e18: the queued error the alert screen shows, as the error manager still has it (null when it is gone)
-// @address 0x4d8cc8 gui_error_manager_find_alert_screen_error
-extern "C" c_gui_queued_error *gui_error_manager_find_alert_screen_error(c_gui_alert_screen_widget *alert_screen)
+// @address 0x4d8cc8 gui_alert_screen_widget_get_queued_error
+extern "C" c_gui_queued_error *gui_alert_screen_widget_get_queued_error(c_gui_alert_screen_widget *alert_screen)
 {
     c_gui_queued_error *result = 0;
     if (alert_screen->m_error.is_valid())
-        result = gui_error_manager_find_queued_error(g_gui_error_manager.errors, alert_screen->m_error.get_controller_index(),
+        result = gui_error_manager_get_error(g_gui_error_manager.m_error_queue, alert_screen->m_error.get_controller_index(),
             alert_screen->m_error.get_error_name(), alert_screen->m_error.get_custom_message());
     return result;
 }
@@ -328,35 +328,35 @@ extern "C" c_gui_queued_error *gui_error_manager_find_alert_screen_error(c_gui_a
 extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
 {
     e_controller_index display_controller;
-    e_alert_display_mode display_mode = user_interface_error_manager_get_display_mode(&display_controller);
+    e_alert_display_mode display_mode = gui_error_manager_get_error_display_mode(&display_controller);
     s_user_interface_error_manager_window_alert window_alerts[5] = {0};
-    user_interface_error_manager_clear_stale_errors(error_manager);
-    qsort(error_manager->errors, 32, sizeof(c_gui_queued_error), queued_error_sort_proc);
-    if (display_mode == _alert_display_mode_ui)
+    gui_error_manager_clean_out_error_queue(error_manager);
+    qsort(error_manager->m_error_queue, 32, sizeof(c_gui_queued_error), queued_error_sort_proc);
+    if (display_mode == _alert_display_mode_toast)
     {
         c_gui_queued_error *current_error = 0;
         for (unsigned int index = 0; index < 32; ++index)
         {
-            if (error_manager->errors[index].is_valid() && (display_controller == k_any_controller ||
-                error_manager->errors[index].controller_index == k_any_controller ||
-                error_manager->errors[index].controller_index == display_controller))
+            if (error_manager->m_error_queue[index].is_valid() && (display_controller == k_any_controller ||
+                error_manager->m_error_queue[index].controller_index == k_any_controller ||
+                error_manager->m_error_queue[index].controller_index == display_controller))
             {
-                current_error = &error_manager->errors[index];
+                current_error = &error_manager->m_error_queue[index];
                 break;
             }
         }
         window_alerts[4].error = current_error;
-        window_alerts[4].screen_name = current_error && !current_error->get_final_flag() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_toast;
+        window_alerts[4].screen_name = current_error && !current_error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_toast;
     }
     else
     {
         for (long window_index = 0; window_index < 5; ++window_index)
         {
-            window_alerts[window_index].error = gui_error_manager_find_window_error(error_manager, (e_window_index)window_index);
+            window_alerts[window_index].error = gui_error_manager_get_current_for_window(error_manager, (e_window_index)window_index);
             if (window_index == 4)
             {
                 c_gui_queued_error *error = window_alerts[4].error;
-                window_alerts[4].screen_name = error && !error->get_final_flag() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_ingame_full;
+                window_alerts[4].screen_name = error && !error->get_blocking() ? _string_id_gui_alert_nonblocking : _string_id_gui_alert_ingame_full;
             }
             else if (user_interface_error_manager_count_active_controllers() >= 2)
                 window_alerts[window_index].screen_name = _string_id_gui_alert_ingame_split;
@@ -367,13 +367,13 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
     for (long window_index = 0; window_index < 5; ++window_index)
     {
         c_gui_queued_error *error = window_alerts[window_index].error;
-        c_gui_alert_screen_widget *current_screen = static_cast<c_gui_alert_screen_widget *>(window_manager_get_alert_screen((e_window_index)window_index));
-        unsigned char mode_changed = error_manager->previous_display_mode != display_mode;
+        c_gui_alert_screen_widget *current_screen = static_cast<c_gui_alert_screen_widget *>(gui_alert_screen_widget_get_current_alert_ui_for_window((e_window_index)window_index));
+        unsigned char mode_changed = error_manager->last_error_display_mode != display_mode;
         int higher_priority_pending;
         if (error && current_screen)
         {
             int category = error->get_error_category();
-            c_gui_queued_error *current_error = gui_error_manager_find_alert_screen_error(current_screen);
+            c_gui_queued_error *current_error = gui_alert_screen_widget_get_queued_error(current_screen);
             int current_category = current_error ? current_error->get_error_category() : 0;
             higher_priority_pending = category > current_category ? 1 : 0;
         }
@@ -395,11 +395,11 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
             }
         }
     }
-    error_manager->previous_display_mode = (c_gui_error_manager::e_alert_display_mode)display_mode;
+    error_manager->last_error_display_mode = (c_gui_error_manager::e_alert_display_mode)display_mode;
 }
 
 __forceinline c_gui_error_manager::c_gui_error_manager()
-    : previous_display_mode(_alert_display_mode_ui), warning_posted(false)
+    : last_error_display_mode(_alert_display_mode_toast), utility_drive_cleared_message_shown(false)
 {
 }
 

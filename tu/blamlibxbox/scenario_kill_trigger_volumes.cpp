@@ -18,38 +18,38 @@
 // @address 0x120202c g_scenario_kill_trigger_volumes_state
 extern "C" { __declspec(thread) s_kill_trigger_volume_runtime_state *g_scenario_kill_trigger_volumes_state; }
 
-// @address 0xf0b20 ?scenario_kill_trigger_volumes_test_object@@YA_NJPA_N@Z
-bool scenario_kill_trigger_volumes_test_object(long object_index, bool *always_kill)
+// @address 0xf0b20 ?scenario_kill_trigger_volume_test_object@@YA_NJPA_N@Z
+bool scenario_kill_trigger_volume_test_object(long object_index, bool *safe_position)
 {
     scenario *scenario = global_scenario;
     bool result = false;
 
-    if (scenario->kill_trigger_volume_indices.count > 0)
+    if (scenario->kill_trigger_volumes.count > 0)
     {
-        long index = (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->kill_trigger_volume_indices.count;
-        if (!(g_scenario_kill_trigger_volumes_state->disabled_volumes[index >> 5] & (1 << (index & 31))))
+        long index = (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->kill_trigger_volumes.count;
+        if (!(g_scenario_kill_trigger_volumes_state->inactive_volumes_bit_vector[index >> 5] & (1 << (index & 31))))
         {
-            const short *indices = (const short *)scenario->kill_trigger_volume_indices.address;
+            const short *indices = (const short *)scenario->kill_trigger_volumes.address;
             short trigger_volume_index = indices[index];
             if (trigger_volume_index != -1)
                 result = scenario_trigger_volume_test_object(trigger_volume_index, object_index);
         }
     }
 
-    if (always_kill)
+    if (safe_position)
     {
-        *always_kill = true;
-        if (scenario->trigger_volume_indices.count > 0
-            && (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->trigger_volume_indices.count == 0)
+        *safe_position = true;
+        if (scenario->safe_zone_trigger_volumes.count > 0
+            && (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->safe_zone_trigger_volumes.count == 0)
         {
-            *always_kill = false;
-            for (long i = 0; i < scenario->trigger_volume_indices.count; i++)
+            *safe_position = false;
+            for (long i = 0; i < scenario->safe_zone_trigger_volumes.count; i++)
             {
-                const short *indices = (const short *)scenario->trigger_volume_indices.address;
+                const short *indices = (const short *)scenario->safe_zone_trigger_volumes.address;
                 short trigger_volume_index = indices[i];
                 if (trigger_volume_index != -1 && scenario_trigger_volume_test_object(trigger_volume_index, object_index))
                 {
-                    *always_kill = true;
+                    *safe_position = true;
                     break;
                 }
             }
@@ -78,7 +78,7 @@ void scenario_kill_trigger_volumes_dispose(void)
 void scenario_kill_trigger_volumes_initialize_for_new_map()
 {
     s_kill_trigger_volume_runtime_state *state = g_scenario_kill_trigger_volumes_state;
-    memset(state->disabled_volumes, 0, sizeof(state->disabled_volumes));
+    memset(state->inactive_volumes_bit_vector, 0, sizeof(state->inactive_volumes_bit_vector));
     state->map_initialized = true;
 }
 
@@ -95,7 +95,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
     const char *name_str, const char *type_str, unsigned int size, long alignment_bits)
 {
   c_restricted_memory *region = &g_restricted_regions[1];
-  int member_index = restricted_memory_register_member(region, name_str, type_str, size, 0, __tls_set_g_spawner_globals_allocator, 0, 0);
+  int member_index = restricted_memory_register_member(region, name_str, type_str, size, 0, __tls_set_g_scenario_kill_trigger_volumes_state_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
   void *address = restricted_region_get_base_address(1) + offset;
   int owner = get_current_thread_index();

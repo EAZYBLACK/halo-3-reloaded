@@ -14,12 +14,12 @@ struct crate_datum
 {
     object_datum object;
     unsigned long flags;
-    long lifetime_ticks;                    // crate_new: -1, or the definition's lifetime in ticks
+    long self_destruction_timer;                    // crate_new: -1, or the definition's lifetime in ticks
 };
 
 typedef char crate_datum_size[(sizeof(crate_datum) == 0x168) ? 1 : -1];
 
-bool crate_new(long object_index, object_placement_data *placement_data, bool *out_of_memory);
-void crate_place(long object_index, s_scenario_crate *scenario_crate);
+bool crate_new(long crate_index, object_placement_data *placement_data, bool *out_of_memory);
+void crate_place(long crate_index, s_scenario_crate *scenario_crate);
 
 #endif // OBJECTS_CRATES_H

@@ -10,9 +10,9 @@ struct s_text_widget_definition
 {
     s_text_widget_definition();
     s_core_widget_definition core;
-    long string_id;
-    long string_list;
-    long color_name;
+    long value_override_list;
+    long value_identifier;
+    long text_color_preset;
     short font;
     short pad3a;
 };
@@ -20,8 +20,8 @@ struct s_text_widget_definition
 struct s_text_widget_block
 {
     s_text_widget_block();
-    s_gui_tag_reference text_widget_template;
-    s_text_widget_definition definition;
+    s_tag_reference widget_template_reference;
+    s_text_widget_definition override_definition;
 };
 
 typedef char text_widget_definition_size[(sizeof(s_text_widget_definition) == 0x3c) ? 1 : -1];

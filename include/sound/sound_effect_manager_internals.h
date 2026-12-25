@@ -12,7 +12,7 @@ struct s_cache_file_sound_permutation;
 struct s_data_array;
 struct s_data_iterator;
 struct s_sound_output_parameters;
-struct sound_effect_manager_definition;
+struct s_sound_effect_definition;
 
 extern "C"
 {
@@ -21,8 +21,8 @@ extern "C"
 enum e_sound_effect_source_type
 {
     _sound_effect_source_manual = 0,
-    _sound_effect_source_sound = 1,
-    _sound_effect_source_impulse = 2
+    _sound_effect_source_impulse = 1,
+    _sound_effect_source_looping = 2
 };
 
 enum e_sound_identifier_type
@@ -30,50 +30,50 @@ enum e_sound_identifier_type
     _sound_identifier_type_effect = 2
 };
 
-static __forceinline unsigned short generate_sound_identifier_salt(e_sound_identifier_type type)
+static __forceinline unsigned short generate_sound_identifier_salt(e_sound_identifier_type identifier_type)
 {
-    return (unsigned short)((type << 13) & 0xe000);
+    return (unsigned short)((identifier_type << 13) & 0xe000);
 }
 
-static __forceinline long create_sound_identifier(long index, e_sound_identifier_type type)
+static __forceinline long create_sound_identifier(long datum_index, e_sound_identifier_type type)
 {
-    return index | generate_sound_identifier_salt(type);
+    return datum_index | generate_sound_identifier_salt(type);
 }
 
 struct s_sound_effect_datum
 {
     short identifier;
-    char effect_state;
+    char flip_flop;
     c_enum<e_sound_effect_source_type, char, 0, 3> source_type;
     unsigned short flags;
-    short source_data;
-    long controller_index;
+    short playback_flags;
+    long playback_controller_index;
     union
     {
-        long sound_index;
-        float manual_volume;
+        long source_sound_identifier;
+        float scale;
     };
-    const sound_effect_manager_definition *definition;
+    const s_sound_effect_definition *sound_effect_definition;
 
-    long get_identifier(long index) const;
+    long get_identifier(long sound_effect_index) const;
     __forceinline bool source_stopped() const { return (flags >> 4) & 1; }
     __forceinline bool stopping_abnormally() const { return (flags >> 1) & 1; }
 };
 
-inline long s_sound_effect_datum::get_identifier(long index) const
+inline long s_sound_effect_datum::get_identifier(long sound_effect_index) const
 {
     if (source_type == _sound_effect_source_manual)
-        return create_sound_identifier(index, _sound_identifier_type_effect);
+        return create_sound_identifier(sound_effect_index, _sound_identifier_type_effect);
     else
-        return sound_index;
+        return source_sound_identifier;
 }
 
-struct s_sound_event_callbacks;
+struct s_sound_tracker;
 struct sound_effect_manager_origin
 {
     char origin_context[40];
     long effect_index;
-    const s_sound_event_callbacks *handler;
+    const s_sound_tracker *handler;
 };
 
 template <typename t_type>
@@ -93,10 +93,10 @@ struct sound_effect_manager_component
     unsigned long flags;
 };
 
-struct sound_effect_manager_definition
+struct s_sound_effect_definition
 {
-    char header_storage[16];
-    sound_effect_manager_block<sound_effect_manager_component> components;
+    char effect_template[16];
+    sound_effect_manager_block<sound_effect_manager_component> component_sounds;
     char parameter_storage[44];
 };
 
@@ -161,7 +161,7 @@ typedef char sound_effect_sound_datum_effect_offset[
 
 enum e_sound_datum_flag_bits
 {
-    _sound_datum_flag_bit5 = 5
+    _sound_stop_tracking_bit = 5
 };
 
 enum e_sound_impulse_bit

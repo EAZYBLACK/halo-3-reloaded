@@ -11,10 +11,10 @@ void client(bool finished=true) {
 }
 void same_board(const c_gui_scoreboard_data &host) {
     auto d=rows_for();
-    assert(d.count==host.count && tracker.m_finalized);
-    for (int i=0;i<d.count;++i) {
-        auto &a=d.rows[i]; auto &b=host.rows[i];
-        assert(a.type==b.type && a.player_index==b.player_index && a.team_index==b.team_index);
+    assert(d.m_player_count==host.m_player_count && tracker.m_finalized);
+    for (int i=0;i<d.m_player_count;++i) {
+        auto &a=d.m_players[i]; auto &b=host.m_players[i];
+        assert(a.player_row_type==b.player_row_type && a.game_player_index==b.game_player_index && a.team_index==b.team_index);
         assert(a.score==b.score && a.round_score==b.round_score && a.place==b.place);
     }
     assert(tracker.get_player_stat(1,_statborg_entry_kills)==1);
@@ -40,7 +40,7 @@ int main() {
     auto mask=build(done,all);
     assert(mask==(active|final_bit));
     auto host=rows_for();
-    assert(row(host,1).score==3 && row(host,2).score==3 && host.rows[0].score==6);
+    assert(row(host,1).score==3 && row(host,2).score==3 && host.m_players[0].score==6);
 
     client(false);
     assert(transfer(live,active,2048)==active);
@@ -67,10 +67,10 @@ int main() {
     // Inject an old row after the final update. The cumulative receipt mask
     // alone cannot tell us if the values in it are current.
     assert(transfer(live,2,210)==2);
-    assert(tracker.update_mask==mask && tracker.m_finalized && !tracker.players[1].round_locked);
+    assert(tracker.m_stats_valid_mask==mask && tracker.m_finalized && !tracker.players[1].round_locked);
     assert(tracker.get_player_stat(1,_statborg_entry_kills)==1 && row(rows_for(),1).score!=3);
     std::printf("Final with stale killer: %ld instead of 3, team %ld\n",
-        long(row(rows_for(),1).score),long(rows_for().rows[0].score));
+        long(row(rows_for(),1).score),long(rows_for().m_players[0].score));
     assert(transfer(done,2,210)==2);
     same_board(host);
 

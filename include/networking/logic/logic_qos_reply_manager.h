@@ -22,26 +22,26 @@ protected:
     virtual void notify_qos_reply_block_set() {}
 
 public:
-    bool initialized;
-    unsigned long last_update;
-    s_session_qos_status status;
+    bool m_initialized;
+    unsigned long m_qos_listener_update_timestamp;
+    s_session_qos_status saved_qos_status;
 };
 
 class c_squad_session_qos_reply_manager : public c_session_qos_reply_manager
 {
 protected:
-    virtual bool get_session_id(s_transport_secure_identifier *session_id);
+    virtual bool get_session_id(s_transport_secure_identifier *session_id_out);
     virtual bool desires_qos_reply_block_set();
-    virtual bool get_qos_status(s_network_squad_status_data *status);
+    virtual bool get_qos_status(s_network_squad_status_data *qos_status_out);
     virtual long get_qos_reply_bandwidth_limit();
 };
 
 class c_group_session_qos_reply_manager : public c_session_qos_reply_manager
 {
 protected:
-    virtual bool get_session_id(s_transport_secure_identifier *session_id);
+    virtual bool get_session_id(s_transport_secure_identifier *session_id_out);
     virtual bool desires_qos_reply_block_set();
-    virtual bool get_qos_status(s_network_squad_status_data *status);
+    virtual bool get_qos_status(s_network_squad_status_data *qos_status_out);
     virtual long get_qos_reply_bandwidth_limit();
     virtual void notify_qos_reply_block_set();
 };
@@ -66,13 +66,13 @@ class c_live_service_qos_manager
 {
 public:
     void update();
-    s_transport_qos_result result;
+    s_transport_qos_result live_service_qos;
     s_live_service_qos_flags flags;
-    long qos_index;
-    unsigned long last_attempt;
+    long m_live_service_qos_index;
+    unsigned long m_last_attempt_time;
 };
 
-struct s_qos_reply_manager_globals
+struct s_logic_qos_reply_manager_globals
 {
     bool initialized;
     c_live_service_qos_manager live_service_qos;
@@ -80,6 +80,6 @@ struct s_qos_reply_manager_globals
     c_group_session_qos_reply_manager group_session_qos_reply;
 };
 
-extern s_qos_reply_manager_globals g_qos_reply_manager_globals;
+extern s_logic_qos_reply_manager_globals g_logic_qos_reply_manager_globals;
 
 #endif

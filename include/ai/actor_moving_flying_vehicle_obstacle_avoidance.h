@@ -5,7 +5,7 @@
 
 union real_vector3d;
 
-extern "C" bool actor_moving_flying_vehicle_compute_avoidance(long actor_index, long object_index, real_vector3d *desired_vector,
-	const real_vector3d *current_vector, real_vector3d *avoidance_vector, float *throttle, float *urgency, bool use_object_axes);
+extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_index, long unit_index, real_vector3d *facing_vector,
+	const real_vector3d *movement_vector, real_vector3d *avoidance_impulse, float *throttle_scale, float *urgency, bool forward_movement);
 
 #endif // AI_ACTOR_MOVING_FLYING_VEHICLE_OBSTACLE_AVOIDANCE_H

@@ -10,14 +10,14 @@ struct s_scenario_cutscene_title
     rectangle2d bounds;
     short justification;
     short vertical_justification;
-    short font;
+    short font_type;
     short pad12;
-    unsigned long text_color;
+    unsigned long foreground_color;
     unsigned long shadow_color;
     float fade_in_time;
-    float start_time;
-    float duration;
+    float up_time;
+    float fade_out_time;
 };
 typedef char scenario_cutscene_title_size[(sizeof(s_scenario_cutscene_title) == 0x28) ? 1 : -1];
-typedef char scenario_cutscene_title_start_offset[(offsetof(s_scenario_cutscene_title, start_time) == 0x20) ? 1 : -1];
+typedef char scenario_cutscene_title_start_offset[(offsetof(s_scenario_cutscene_title, up_time) == 0x20) ? 1 : -1];
 #endif

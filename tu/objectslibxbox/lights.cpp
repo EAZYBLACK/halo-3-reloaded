@@ -41,7 +41,6 @@
 #include "cache/tag_resource_shortcut_cache_types.h"
 #include "physics/collision_bsp_types.h"
 #include "cache/restricted_memory.h"
-#include "render/cinematic_light_entry_types.h"
 #include "objects/light_sh_data_types.h"
 #include "physics/collision_bsp.h"
 #include "cache/cache_files.h"
@@ -118,15 +117,15 @@ namespace {
 static __forceinline void data_set_new_base_address_inline(s_data_array **out, s_data_array *block)
 {
     if (block != 0) {
-        if (block->data_offset != 0) {
-            char *rebased_address = (char *)block + block->data_offset;
+        if (block->offset_to_data != 0) {
+            char *rebased_address = (char *)block + block->offset_to_data;
             if (block->data != rebased_address)
                 block->data = rebased_address;
         } else {
             block->data = 0;
         }
-        if (block->in_use_bit_vector_offset != 0) {
-            char *rebased_address = (char *)block + block->in_use_bit_vector_offset;
+        if (block->offset_to_bit_vector != 0) {
+            char *rebased_address = (char *)block + block->offset_to_bit_vector;
             if (block->in_use_bit_vector != rebased_address)
                 block->in_use_bit_vector = rebased_address;
         } else {
@@ -162,31 +161,31 @@ static __forceinline float lights_tangent(float angle)
 static __forceinline void lights_get_geometry_from_definition(const light_definition *definition, light_geometry *geometry)
 {
     memset(geometry, 0, sizeof(*geometry));
-    geometry->type = definition->type;
-    if (lights_type_is_spherical((short)geometry->type)) {
-        geometry->near_distance = geometry->far_distance = definition->radius;
+    geometry->geometry_type = definition->geometry_type;
+    if (lights_type_is_spherical((short)geometry->geometry_type)) {
+        geometry->frustum_near_width = geometry->frustum_height_scale = definition->maximum_distance;
     } else {
-        geometry->near_distance = definition->near_distance > k_real_epsilon ? definition->near_distance : k_real_epsilon;
-        geometry->far_distance = definition->far_distance;
+        geometry->frustum_near_width = definition->near_width > k_real_epsilon ? definition->near_width : k_real_epsilon;
+        geometry->frustum_height_scale = definition->height_scale;
         geometry->field_of_view = definition->field_of_view;
-        geometry->near_width = definition->radius;
-        geometry->far_width = definition->radius;
+        geometry->falloff_distance = definition->maximum_distance;
+        geometry->cutoff_distance = definition->maximum_distance;
     }
 }
 static __forceinline void lights_get_geometry_from_scenario(
     const light_definition *definition, const s_scenario_light *scenario_light, light_geometry *geometry)
 {
     memset(geometry, 0, sizeof(*geometry));
-    geometry->type = scenario_light->type;
-    if (lights_type_is_spherical((short)geometry->type)) {
-        geometry->near_distance = scenario_light->far_width;
-        geometry->far_distance = scenario_light->far_width;
+    geometry->geometry_type = scenario_light->type;
+    if (lights_type_is_spherical((short)geometry->geometry_type)) {
+        geometry->frustum_near_width = scenario_light->cutoff_distance;
+        geometry->frustum_height_scale = scenario_light->cutoff_distance;
     } else {
-        geometry->near_distance = scenario_light->near_distance > k_real_epsilon ? scenario_light->near_distance : k_real_epsilon;
-        geometry->far_distance = scenario_light->far_distance;
+        geometry->frustum_near_width = scenario_light->width > k_real_epsilon ? scenario_light->width : k_real_epsilon;
+        geometry->frustum_height_scale = scenario_light->height_scale;
         geometry->field_of_view = scenario_light->field_of_view;
-        geometry->near_width = scenario_light->near_width;
-        geometry->far_width = scenario_light->far_width;
+        geometry->falloff_distance = scenario_light->falloff_distance;
+        geometry->cutoff_distance = scenario_light->cutoff_distance;
     }
 }
 
@@ -218,28 +217,28 @@ void light_reconnect_to_map(long light_index)
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
     if ((light->flags & 2) && !(light->flags & 8)) {
         if (light->flags & 4)
-            light_find_valid_point(&light->position, &light->endpoint, &light->valid_point, &light->offset_distance);
-        if (!light_update_position_from_attachment(light)) {
+            light_find_valid_point(&light->position, &light->target_position, &light->offset_origin, &light->offset_origin_distance);
+        if (!light_adjust_position_from_attachment(light)) {
             light_set_active_bit(light_index, false);
             return;
         }
         light_update_bounding_sphere(light_index);
-        scenario_location_from_point(&light->location, &light->collision_sphere_center);
+        scenario_location_from_point(&light->location, &light->origin);
         if (!lights_location_valid(&light->location) && !((light->flags & 1) && (definition->flags & 2))) {
-            if (light->attachment_object_index != -1)
-                object_get_location(light->attachment_object_index, &light->location);
-            else if (light->owner_object_index != -1)
-                object_get_location(light->owner_object_index, &light->location);
+            if (light->attached_object_index != -1)
+                object_get_location(light->attached_object_index, &light->location);
+            else if (light->unattached_object_index != -1)
+                object_get_location(light->unattached_object_index, &light->location);
             else
-                scenario_location_from_point(&light->location, &light->bounding_sphere_center);
+                scenario_location_from_point(&light->location, &light->bounding_center);
         }
         if (!lights_location_valid(&light->location)) {
             float radius = 0.01f;
             bool found = false;
             c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flag_count> flags;
             flags.clear();
-            flags.set(_collision_bsp_test_sphere_stop_at_first_hit_bit, true);
-            flags.set(_collision_bsp_test_sphere_surfaces_bit, true);
+            flags.set(_collision_bsp_test_sphere_early_out_bit, true);
+            flags.set(_collision_bsp_test_sphere_test_geometry_bit, true);
             unsigned long active_mask = g_active_structure_bsp_mask;
             for (long structure_bsp_index = lights_first_active_bsp(active_mask); structure_bsp_index != -1 && !found;
                 structure_bsp_index = lights_next_active_bsp(active_mask, structure_bsp_index))
@@ -247,15 +246,15 @@ void light_reconnect_to_map(long light_index)
                 collision_bsp_test_sphere_result result;
                 const collision_bsp *bsp =
                     (const collision_bsp *)g_collision_bsp_cache.thread_users[get_current_thread_index()].collision_bsps[structure_bsp_index];
-                collision_bsp_test_sphere(bsp, flags, 0, 0, &light->collision_sphere_center, radius, &result);
+                collision_bsp_test_sphere(bsp, flags, 0, 0, &light->origin, radius, &result);
                 found = result.surface_count > 0;
                 if (found)
-                    scenario_location_from_leaf(&light->location, structure_bsp_index, result.surface_planes[0]);
+                    scenario_location_from_leaf(&light->location, structure_bsp_index, result.surface_leaf_indices[0]);
             }
         }
         bool overflow = false;
         cluster_partition_reconnect((cluster_partition *)&light_cluster_partition, light_index, &light->first_cluster_reference_index,
-            &light->bounding_sphere_center, light->bounding_sphere_radius, &light->location, 0, 0, 0, &overflow);
+            &light->bounding_center, light->bounding_radius, &light->location, 0, 0, 0, &overflow);
         light->flags |= 8;
     }
 }
@@ -263,8 +262,8 @@ void light_reconnect_to_map(long light_index)
 bool light_adjust_position_from_attachment_last_minute(light_datum *light, const render_camera *camera)
 {
     bool result = true;
-    long attachment = light->attachment_object_index;
-    long object_index = attachment == -1 ? light->owner_object_index : attachment;
+    long attachment = light->attached_object_index;
+    long object_index = attachment == -1 ? light->unattached_object_index : attachment;
     if (object_index != -1) {
         light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
         if (definition->flags & 4) {
@@ -273,11 +272,11 @@ bool light_adjust_position_from_attachment_last_minute(light_datum *light, const
                 light->forward = camera->forward;
                 light->up = camera->up;
             } else if (attachment != -1) {
-                if (!first_person_weapon_adjust_light(attachment, object_get_attachment_marker_name(attachment, light->attachment_index),
+                if (!first_person_weapon_adjust_light(attachment, object_get_attachment_marker_name(attachment, light->object_attachment_index),
                         &light->position, &light->forward, &light->up))
                     result = false;
             }
-            point_from_line3d(&light->position, &light->forward, 1.0f, &light->endpoint);
+            point_from_line3d(&light->position, &light->forward, 1.0f, &light->target_position);
             force_orthogonal(&light->forward, &light->up);
         }
     }
@@ -309,8 +308,8 @@ void light_get_geometry(long light_index, light_geometry *geometry)
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
     s_scenario_light *scenario_light = 0;
-    if (light->scenario_index != -1) {
-        scenario_light = &((s_scenario_light *)global_scenario->light_volumes.address)[light->scenario_index];
+    if (light->scenario_light_index != -1) {
+        scenario_light = &((s_scenario_light *)global_scenario->lights.address)[light->scenario_light_index];
         if (!(scenario_light->flags & 1))
             scenario_light = 0;
     }
@@ -329,7 +328,7 @@ void lights_handle_deleted_object(long object_index)
         c_data_iterator<light_datum> delete_iter;
         delete_iter.begin((s_data_array *)light_data);
         while (delete_iter.next()) {
-            if (delete_iter.get_datum()->owner_object_index == object_index)
+            if (delete_iter.get_datum()->unattached_object_index == object_index)
                 light_delete_internal(delete_iter.get_index(), false);
         }
     }
@@ -348,11 +347,11 @@ void lights_update(void)
         light_update_state(light_index);
         if (light->flags & 8) {
             bool reconnect = false;
-            if (light->attachment_object_index != -1) {
-                const s_object_header *object = object_header_get(light->attachment_object_index);
+            if (light->attached_object_index != -1) {
+                const s_object_header *object = object_header_get(light->attached_object_index);
                 reconnect = (bool)((object->flags >> 2) & 1);
-            } else if (light->owner_object_index != -1) {
-                const s_object_header *object = object_header_get(light->owner_object_index);
+            } else if (light->unattached_object_index != -1) {
+                const s_object_header *object = object_header_get(light->unattached_object_index);
                 reconnect = (bool)((object->flags >> 2) & 1);
             }
             if (reconnect) {
@@ -361,7 +360,7 @@ void lights_update(void)
             }
         }
         if (light->flags & 16) {
-            if ((float)(current_time - light->creation_time) > (float)game_time_globals->ticks_per_second * definition->duration)
+            if ((float)(current_time - light->creation_time) > (float)game_time_globals->tick_rate * definition->lifetime)
                 light_delete_internal(light_index, true);
         }
     }
@@ -370,70 +369,70 @@ void lights_update(void)
 
 // @address 0x18c728 ?light_build_intermediate_geometry@@YAXPBTreal_point3d@@0PBTreal_vector3d@@1MJPAUlight_geometry@@@Z
 void light_build_intermediate_geometry(const real_point3d *position, const real_point3d *target_position, const real_vector3d *forward,
-    const real_vector3d *up, float scale, long gel_index, light_geometry *geometry)
+    const real_vector3d *up, float size_modifier, long gel_bitmap_index, light_geometry *geometry)
 {
-    s_light_intermediate_geometry *intermediate = 0;
-    if (lights_type_is_spherical((short)geometry->type))
+    light_intermediate_geometry *intermediate = 0;
+    if (lights_type_is_spherical((short)geometry->geometry_type))
     {
-        s_light_intermediate_geometry *sphere = &geometry->intermediate;
-        sphere->sphere.near_radius = geometry->near_distance * scale;
-        sphere->sphere.far_radius = geometry->far_distance * scale;
-        sphere->sphere.radius = sphere->sphere.near_radius > sphere->sphere.far_radius ? sphere->sphere.near_radius : sphere->sphere.far_radius;
+        light_intermediate_geometry *sphere = &geometry->intermediate;
+        sphere->sphere.diffuse_radius = geometry->frustum_near_width * size_modifier;
+        sphere->sphere.specular_radius = geometry->frustum_height_scale * size_modifier;
+        sphere->sphere.maximum_radius = sphere->sphere.diffuse_radius > sphere->sphere.specular_radius ? sphere->sphere.diffuse_radius : sphere->sphere.specular_radius;
     }
     else
     {
         intermediate = &geometry->intermediate;
-        vector_from_points3d(position, target_position, &intermediate->frustum.direction);
-        intermediate->frustum.length = dot_product3d(forward, &intermediate->frustum.direction);
+        vector_from_points3d(position, target_position, &intermediate->frustum.skew);
+        intermediate->frustum.length = dot_product3d(forward, &intermediate->frustum.skew);
         if (fabsf(intermediate->frustum.length - 0.0f) < k_real_epsilon || intermediate->frustum.length < 0.0f)
         {
-            intermediate->frustum.direction = *forward;
+            intermediate->frustum.skew = *forward;
             intermediate->frustum.length = 1.0f;
         }
-        scale_vector3d(&intermediate->frustum.direction, 1.0f / intermediate->frustum.length, &intermediate->frustum.direction);
-        intermediate->frustum.distance = geometry->far_distance;
-        if (gel_index != -1)
+        scale_vector3d(&intermediate->frustum.skew, 1.0f / intermediate->frustum.length, &intermediate->frustum.skew);
+        intermediate->frustum.inverse_aspect = geometry->frustum_height_scale;
+        if (gel_bitmap_index != -1)
         {
-            bitmap_group *gel_definition = (bitmap_group *)tag_get(0, gel_index);
+            bitmap_group *gel_definition = (bitmap_group *)tag_get(0, gel_bitmap_index);
             bitmap_data *gel = (bitmap_data *)gel_definition->bitmaps.address;
-            intermediate->frustum.distance = intermediate->frustum.distance * ((float)gel->height / (float)gel->width);
+            intermediate->frustum.inverse_aspect = intermediate->frustum.inverse_aspect * ((float)gel->height / (float)gel->width);
         }
         float field_of_view = geometry->field_of_view;
         field_of_view = (field_of_view > 0.0055555557f ? field_of_view : 0.0055555557f) < 3.136037f
             ? (field_of_view > 0.0055555557f ? field_of_view : 0.0055555557f)
             : 3.136037f;
         field_of_view = lights_tangent(field_of_view / 2.0f);
-        intermediate->frustum.slope.i = field_of_view;
-        intermediate->frustum.slope.j = field_of_view * intermediate->frustum.distance;
-        intermediate->frustum.near_extent.x = geometry->near_distance;
-        intermediate->frustum.near_extent.y = geometry->near_distance * intermediate->frustum.distance;
-        intermediate->frustum.far_offset = geometry->far_width * scale;
-        intermediate->frustum.near_offset = geometry->near_width * scale;
-        point_from_line2d(&intermediate->frustum.near_extent, &intermediate->frustum.slope, intermediate->frustum.far_offset,
-            &intermediate->frustum.far_extent);
-        point_from_line3d(position, &intermediate->frustum.direction, intermediate->frustum.far_offset, &intermediate->frustum.far_point);
+        intermediate->frustum.projection.i = field_of_view;
+        intermediate->frustum.projection.j = field_of_view * intermediate->frustum.inverse_aspect;
+        intermediate->frustum.size.x = geometry->frustum_near_width;
+        intermediate->frustum.size.y = geometry->frustum_near_width * intermediate->frustum.inverse_aspect;
+        intermediate->frustum.cutoff_distance = geometry->cutoff_distance * size_modifier;
+        intermediate->frustum.falloff_distance = geometry->falloff_distance * size_modifier;
+        point_from_line2d(&intermediate->frustum.size, &intermediate->frustum.projection, intermediate->frustum.cutoff_distance,
+            &intermediate->frustum.cutoff_size);
+        point_from_line3d(position, &intermediate->frustum.skew, intermediate->frustum.cutoff_distance, &intermediate->frustum.cutoff_position);
     }
-    cross_product3d(forward, up, &geometry->left);
+    cross_product3d(forward, up, &geometry->basis_right);
     geometry->origin_offset = 0.0f;
     geometry->origin = *position;
-    if (geometry->type == 1 && intermediate->frustum.slope.i > 0.0001f)
+    if (geometry->geometry_type == 1 && intermediate->frustum.projection.i > 0.0001f)
     {
-        geometry->origin_offset = geometry->near_distance / intermediate->frustum.slope.i / 2.0f;
-        point_from_line3d(position, &intermediate->frustum.direction, -geometry->origin_offset, &geometry->origin);
+        geometry->origin_offset = geometry->frustum_near_width / intermediate->frustum.projection.i / 2.0f;
+        point_from_line3d(position, &intermediate->frustum.skew, -geometry->origin_offset, &geometry->origin);
     }
     geometry->valid = true;
 }
 
 
-// @address 0x2ce7a8 lights_delete_cinematic_light_entry
-void lights_delete_cinematic_light_entry(s_lights_reference_table *table, long index)
+// @address 0x2ce7a8 cinematic_light_globals_dynamic_light_destroy
+void cinematic_light_globals_dynamic_light_destroy(s_cinematic_light_globals *globals, long dynamic_light_state_index)
 {
-    s_lights_reference_entry *entry = &table->entries[index];
-    if (entry->light_index != -1)
+    s_cinematic_light_globals::s_dynamic_light_state *entry = &globals->dynamic_lights[dynamic_light_state_index];
+    if (entry->light_datum_index != -1)
     {
-        if (datum_try_and_get((s_data_array *)light_data, entry->light_index) != 0)
-            light_delete_internal(entry->light_index, true);
-        entry->light_index = -1;
+        if (datum_try_and_get((s_data_array *)light_data, entry->light_datum_index) != 0)
+            light_delete_internal(entry->light_datum_index, true);
+        entry->light_datum_index = -1;
     }
 }
 
@@ -441,53 +440,53 @@ void lights_delete_cinematic_light_entry(s_lights_reference_table *table, long i
 long lights_find_cinematic_object_entry(s_cinematic_light_globals *cinematic, long object_index, bool add)
 {
     long result = -1;
-    for (long entry_index = 0; entry_index < cinematic->object_entry_count; entry_index++) {
-        if (cinematic->object_entries[entry_index].object_index == object_index) {
+    for (long entry_index = 0; entry_index < cinematic->sh_light_count; entry_index++) {
+        if (cinematic->sh_lights[entry_index].object_index == object_index) {
             result = entry_index;
             break;
         }
     }
     if (result == -1 && add) {
-        if (cinematic->object_entry_count < 64) {
-            result = cinematic->object_entry_count;
-            cinematic->object_entry_count++;
+        if (cinematic->sh_light_count < 64) {
+            result = cinematic->sh_light_count;
+            cinematic->sh_light_count++;
         } else {
-            for (long entry_index = 0; entry_index < cinematic->object_entry_count; entry_index++) {
-                if (cinematic->object_entries[entry_index].object_index == -1) {
+            for (long entry_index = 0; entry_index < cinematic->sh_light_count; entry_index++) {
+                if (cinematic->sh_lights[entry_index].object_index == -1) {
                     result = entry_index;
                     break;
                 }
             }
         }
         if (result != -1) {
-            s_cinematic_object_entry *entry = &cinematic->object_entries[result];
+            s_sh_light_state *entry = &cinematic->sh_lights[result];
             object_datum *object = (object_datum *)object_header_get(object_index)->object;
             object->flags |= 0x01000000;
             entry->object_index = object_index;
-            float *scale = &entry->scale;
+            float *scale = &entry->sampled_lighting_scale;
             *scale = 1.0f;
-            s_cinematic_object_entry *entry2 = &cinematic->object_entries[result];
+            s_sh_light_state *entry2 = &cinematic->sh_lights[result];
             for (long i = 0; i < 9; i++)
-                entry2->values0[i] = 0.0f;
+                entry2->sh.r[i] = 0.0f;
             for (long i = 0; i < 9; i++)
-                entry->values1[i] = 0.0f;
+                entry->sh.g[i] = 0.0f;
             for (long i = 0; i < 9; i++)
-                entry->values2[i] = 0.0f;
+                entry->sh.b[i] = 0.0f;
         }
     }
     return result;
 }
 
 
-// @address 0x2cee00 lights_reset_cinematic_lighting
-void lights_reset_cinematic_lighting(void)
+// @address 0x2cee00 cinematic_lights_destroy
+void cinematic_lights_destroy(void)
 {
     int light_index_count = 0;
     s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
-    if (cinematic->light_entry_count > 0) {
-        s_cinematic_light_entry *light_entry = cinematic->light_entries;
+    if (cinematic->dynamic_light_count > 0) {
+        s_cinematic_light_globals::s_dynamic_light_state *light_entry = cinematic->dynamic_lights;
         do {
-            long light_index = light_entry->light_index;
+            long light_index = light_entry->light_datum_index;
             if (light_index != -1) {
                 int index = light_index & 0xffff;
                 s_data_array *array = (s_data_array *)light_data;
@@ -498,17 +497,17 @@ void lights_reset_cinematic_lighting(void)
                         light_delete_internal(light_index, true);
                     }
                 }
-                light_entry->light_index = -1;
+                light_entry->light_datum_index = -1;
             }
             light_index_count++;
             light_entry++;
-        } while (light_index_count < cinematic->light_entry_count);
+        } while (light_index_count < cinematic->dynamic_light_count);
     }
-    int object_entry_count = cinematic->object_entry_count;
+    int object_entry_count = cinematic->sh_light_count;
     int object_index_count = 0;
-    cinematic->light_entry_count = 0;
+    cinematic->dynamic_light_count = 0;
     if (object_entry_count > 0) {
-        s_cinematic_object_entry *object_entry = cinematic->object_entries;
+        s_sh_light_state *object_entry = cinematic->sh_lights;
         do {
             long object_index = object_entry->object_index;
             if (object_index != -1) {
@@ -520,20 +519,20 @@ void lights_reset_cinematic_lighting(void)
             }
             object_index_count++;
             object_entry++;
-        } while (object_index_count < cinematic->object_entry_count);
+        } while (object_index_count < cinematic->sh_light_count);
     }
-    cinematic->object_entry_count = 0;
-    camera_fx_set_exposure(0.0f);
+    cinematic->sh_light_count = 0;
+    render_exposure_set_environment_darken(0.0f);
 }
 
-// @address 0x2cef10 lights_delete_cinematic_object_lighting
-void lights_delete_cinematic_object_lighting(long object_index)
+// @address 0x2cef10 cinematic_light_object_off
+void cinematic_light_object_off(long object_index)
 {
     if (object_index != -1 && object_try_and_get_and_verify_type(object_index, -1) != 0) {
         s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
         long object_entry_index = lights_find_cinematic_object_entry(cinematic, object_index, false);
         if (object_entry_index != -1) {
-            s_cinematic_object_entry *object_entry = &cinematic->object_entries[object_entry_index];
+            s_sh_light_state *object_entry = &cinematic->sh_lights[object_entry_index];
             if (object_entry->object_index != -1) {
                 object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_entry->object_index, -1);
                 if (object != 0)
@@ -541,17 +540,16 @@ void lights_delete_cinematic_object_lighting(long object_index)
                 object_entry->object_index = -1;
             }
         }
-        s_cinematic_light_owners *owners = (s_cinematic_light_owners *)cinematic;
-        for (long light_entry_index = 0; light_entry_index < owners->light_entry_count; light_entry_index++) {
-            if (owners->light_entries[light_entry_index].object_index == object_index)
-                lights_delete_cinematic_light_entry((s_lights_reference_table *)owners, light_entry_index);
+        for (long light_entry_index = 0; light_entry_index < cinematic->dynamic_light_count; light_entry_index++) {
+            if (cinematic->dynamic_lights[light_entry_index].object_index == object_index)
+                cinematic_light_globals_dynamic_light_destroy(cinematic, light_entry_index);
         }
     }
 }
 
 
-// @address 0x316c38 lights_compute_direction_from_angles
-void lights_compute_direction_from_angles(const real_euler_angles2d *angles, const real_matrix4x3 *matrix, real_vector3d *result, real_vector3d *up)
+// @address 0x316c38 cinematic_light_direction_get_direction
+void cinematic_light_direction_get_direction(const real_euler_angles2d *angles, const real_matrix4x3 *camera_matrix, real_vector3d *light_forward, real_vector3d *light_up)
 {
     float yaw = angles->yaw * 0.017453292f;
     float pitch = angles->pitch * 0.017453292f;
@@ -560,8 +558,8 @@ void lights_compute_direction_from_angles(const real_euler_angles2d *angles, con
     direction.k = -((float)cos((double)yaw) * sin_pitch);
     direction.j = (float)sin((double)yaw) * sin_pitch;
     direction.i = (float)cos((double)pitch);
-    matrix3x3_transform_vector(&matrix->rotation, &direction, result);
-    *up = matrix->rotation.up;
+    matrix3x3_transform_vector(&camera_matrix->rotation, &direction, light_forward);
+    *light_up = camera_matrix->rotation.up;
 }
 
 static __forceinline float lights_negate_and_power(real_vector3d *direction, const s_light_sh_element *element)
@@ -574,14 +572,14 @@ static __forceinline float lights_negate_and_power(real_vector3d *direction, con
     return (float)pow(2.0, (double)exponent) - 1.0f;
 }
 
-// @address 0x2ce970 lights_update_cinematic_sh_lighting
-void lights_update_cinematic_sh_lighting(s_light_sh_data *light, long definition_index, const real_matrix4x3 *matrix)
+// @address 0x2ce970 apply_cinematic_sh_lighting
+void apply_cinematic_sh_lighting(s_sh_light_state *cinematic_sh_lighting, long cinematic_lighting_tag, const real_matrix4x3 *camera_matrix)
 {
-    s_cinematic_lighting_definition *definition = (s_cinematic_lighting_definition *)tag_get(0, definition_index);
-    light->definition_index = definition_index;
-    memcpy(&light->matrix, matrix, sizeof(light->matrix));
+    s_cinematic_lighting_definition *definition = (s_cinematic_lighting_definition *)tag_get(0, cinematic_lighting_tag);
+    cinematic_sh_lighting->cinematic_lighting_tag_index = cinematic_lighting_tag;
+    memcpy(&cinematic_sh_lighting->camera_matrix, camera_matrix, sizeof(cinematic_sh_lighting->camera_matrix));
     long index = 0;
-    light->scale *= definition->scale;
+    cinematic_sh_lighting->sampled_lighting_scale *= definition->scale;
     if (definition->sh_light_count <= 0)
         return;
     float red_coefficients[12];
@@ -591,67 +589,54 @@ void lights_update_cinematic_sh_lighting(s_light_sh_data *light, long definition
         s_light_sh_element *element = &definition->sh_lights[index];
         real_vector3d forward;
         real_vector3d up;
-        lights_compute_direction_from_angles(&element->angles, matrix, &forward, &up);
+        cinematic_light_direction_get_direction(&element->angles, camera_matrix, &forward, &up);
         float power = lights_negate_and_power(&forward, element);
         power = PIN(power, 0.0f, 1024.0f);
         sh_eval_cone_light(3, &forward, element->angle * 3.1415927f, element->coeff_a *power, element->coeff_b *power,
             element->coeff_c *power, red_coefficients, green_coefficients, blue_coefficients);
-        sh_add(light->sh0, 3, light->sh0, red_coefficients);
-        sh_add(light->sh1, 3, light->sh1, green_coefficients);
-        sh_add(light->sh2, 3, light->sh2, blue_coefficients);
+        sh_add(cinematic_sh_lighting->sh.r, 3, cinematic_sh_lighting->sh.r, red_coefficients);
+        sh_add(cinematic_sh_lighting->sh.g, 3, cinematic_sh_lighting->sh.g, green_coefficients);
+        sh_add(cinematic_sh_lighting->sh.b, 3, cinematic_sh_lighting->sh.b, blue_coefficients);
         ++index;
     } while (index < definition->sh_light_count);
 }
 
-void __tls_set_g_lights_game_globals_allocator(void *allocation)
-{
-    g_local_game_engine_globals = (s_local_game_engine_globals *)allocation;
-}
-
 // @address 0x2165b8 ?__tls_set_g_local_game_engine_globals_allocator@@YAXPAX@Z
-void __tls_set_g_local_game_engine_globals_allocator(void *allocation)
+void __tls_set_g_local_game_engine_globals_allocator(void *new_address)
 {
-    g_local_game_engine_globals = (s_local_game_engine_globals *)allocation;
+    g_local_game_engine_globals = (s_local_game_engine_globals *)new_address;
 }
 
-template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_lights_game_globals_allocator>::deallocate(void *allocation)
+void __tls_set_g_light_first_data_allocator(void *new_address)
 {
-    __tls_set_g_lights_game_globals_allocator(0);
-    restricted_region_free_member(3, m_member_index);
+    light_cluster_partition.cluster_first_data_references = (long *)new_address;
 }
 
-void __tls_set_g_light_first_data_allocator(void *allocation)
+void __tls_set_g_light_data_reference_allocator(void *new_address)
 {
-    light_cluster_partition.cluster_heads = (long *)allocation;
+    data_set_new_base_address((s_data_array **)&light_cluster_partition.data_reference_data, (s_data_array *)new_address);
 }
 
-void __tls_set_g_light_data_reference_allocator(void *allocation)
+void __tls_set_g_light_cluster_reference_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&light_cluster_partition.data, (s_data_array *)allocation);
+    data_set_new_base_address((s_data_array **)&light_cluster_partition.cluster_reference_data, (s_data_array *)new_address);
 }
 
-void __tls_set_g_light_cluster_reference_allocator(void *allocation)
+void __tls_set_g_light_data_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&light_cluster_partition.references, (s_data_array *)allocation);
+    data_set_new_base_address((s_data_array **)&light_data, (s_data_array *)new_address);
 }
 
-void __tls_set_g_light_data_allocator(void *allocation)
+// @address 0x349238 __tls_set_g_light_render_data_allocator
+void __tls_set_g_light_render_data_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&light_data, (s_data_array *)allocation);
+    g_nondeterministic_light_data = (s_nondeterministic_light_data *)new_address;
 }
 
-// @address 0x349238 lights_set_render_data_address
-void lights_set_render_data_address(void *address)
+// @address 0x349248 __tls_set_g_lights_game_globals_allocator
+void __tls_set_g_lights_game_globals_allocator(void *new_address)
 {
-    g_nondeterministic_light_data = (s_nondeterministic_light_data *)address;
-}
-
-// @address 0x349248 lights_set_game_globals_address
-void lights_set_game_globals_address(void *address)
-{
-    lights_game_globals = (lights_game_globals_definition *)address;
+    lights_game_globals = (lights_game_globals_definition *)new_address;
 }
 
 
@@ -662,7 +647,7 @@ void lights_initialize(void)
     g_nondeterministic_light_data = (s_nondeterministic_light_data *)
         g_light_render_data_allocator.reserve_memory("nondet_light_data", "render lights", 9600, 0);
     lights_game_globals_definition *globals = (lights_game_globals_definition *)g_lights_game_globals_allocator.reserve_memory("lights globals", 0, 64, 0);
-    globals->enabled = true;
+    globals->render_lights = true;
     lights_game_globals = globals;
     if ((s_data_array *)light_data != 0)
         cluster_partition_new((cluster_partition *)&light_cluster_partition, "light", 0, (c_allocation_base *)&g_light_first_data_allocator,
@@ -671,19 +656,19 @@ void lights_initialize(void)
 
 
 // @address 0x349350 ?lights_initialize_for_new_structure_bsp@@YAXK@Z
-void lights_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
+void lights_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
     c_data_iterator<light_datum> iterator;
     iterator.m_iterator.absolute_index = -1;
     iterator.m_iterator.index = -1;
     iterator.m_iterator.data = light_data;
     while (iterator.next()) {
-        if (iterator.get_datum()->attachment_object_index == -1 && iterator.get_datum()->owner_object_index == -1)
+        if (iterator.get_datum()->attached_object_index == -1 && iterator.get_datum()->unattached_object_index == -1)
             light_reconnect_to_map(iterator.get_index());
     }
     long structure_bsp_index = 0;
     do {
-        if ((1 << structure_bsp_index) & structure_bsp_mask) {
+        if ((1 << structure_bsp_index) & activating_structure_bsp_mask) {
             structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
             long marker_index = 0;
             if (bsp->marker_light_palette_index.count > 0) {
@@ -698,18 +683,18 @@ void lights_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
 }
 
 // @address 0x349450 ?lights_dispose_from_old_structure_bsp@@YAXK@Z
-void lights_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask)
+void lights_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
     c_data_iterator<light_datum> delete_iter;
     delete_iter.begin((s_data_array *)light_data);
     while (delete_iter.next()) {
-        if (delete_iter.get_datum()->attachment_object_index == -1 && delete_iter.get_datum()->owner_object_index == -1) {
+        if (delete_iter.get_datum()->attached_object_index == -1 && delete_iter.get_datum()->unattached_object_index == -1) {
             if ((delete_iter.get_datum()->flags & 8) != 0)
                 light_disconnect_from_map(delete_iter.get_index());
         }
     }
     for (long bit = 0; bit < 16; bit++) {
-        if ((old_structure_bsp_mask & (1 << bit)) == 0)
+        if ((deactivating_structure_bsp_mask & (1 << bit)) == 0)
             continue;
         delete_iter.begin((s_data_array *)light_data);
         while (delete_iter.next()) {
@@ -730,37 +715,37 @@ long light_new_unattached(long definition_index, long object_index, short node_i
         light->flags = 0;
         light->definition_index = definition_index;
         light->creation_time = game_time_globals->time;
-        light->scenario_index = -1;
-        light->attachment_object_index = -1;
-        light->attachment_index = -1;
-        light->attachment_flags = 0;
-        light->change_color = 0;
-        light->initial_scale = scale;
-        light->scale = scale;
+        light->scenario_light_index = -1;
+        light->attached_object_index = -1;
+        light->object_attachment_index = -1;
+        light->object_function_reference = 0;
+        light->object_change_color_reference = 0;
+        light->current_scale = scale;
+        light->maximum_scale = scale;
         light->flags |= 1;
-        if (definition->duration > 0.0f)
+        if (definition->lifetime > 0.0f)
             light->flags |= 16;
         else
             light->flags &= ~16;
         light->first_cluster_reference_index = -1;
         if (object_index == -1) {
             light->position = *position;
-            point_from_line3d(position, forward, 1.0f, &light->endpoint);
+            point_from_line3d(position, forward, 1.0f, &light->target_position);
             light->forward = *forward;
             light->up = *up;
-            light->owner_object_index = -1;
-            light->owner_node_index = -1;
+            light->unattached_object_index = -1;
+            light->object_node_index = -1;
         } else {
             object_datum *object = (object_datum *)object_header_get(object_index)->object;
-            light->local_position = *position;
-            light->local_forward = *forward;
-            light->local_up = *up;
-            light->owner_object_index = object_index;
-            light->owner_node_index = node_index;
+            light->node_relative_position = *position;
+            light->node_relative_forward = *forward;
+            light->node_relative_up = *up;
+            light->unattached_object_index = object_index;
+            light->object_node_index = node_index;
             object->flags |= 1 << 6;
         }
         light_update_state(light_index);
-        light->reservede0 = -1;
+        light->precomputed_structure_visibility_block_index = -1;
     }
     return light_index;
 }
@@ -776,12 +761,12 @@ static __forceinline float lights_scenario_dot_product3d(const real_vector3d &a,
 }
 
 // @address 0x349778 ?light_new_from_scenario@@YAJJJ_NPBUs_scenario_light@@@Z
-long light_new_from_scenario(long definition_index, long scenario_light_index, bool lightmap_mode, const s_scenario_light *scenario_light)
+long light_new_from_scenario(long definition_index, long scenario_light_index, bool create_lightmap_lights, const s_scenario_light *scenario_light_object)
 {
     light_definition *definition = (light_definition *)tag_get('ligh', definition_index);
     long light_index = -1;
     bool create = true;
-    if (scenario_light->lightmap_type == 3 && !lightmap_mode)
+    if (scenario_light_object->lightmap_type == 3 && !create_lightmap_lights)
         create = false;
     if (definition->lens_flare_index != -1)
         create = true;
@@ -797,55 +782,55 @@ long light_new_from_scenario(long definition_index, long scenario_light_index, b
             light->flags = 0;
             light->definition_index = definition_index;
             light->creation_time = -1;
-            light->scenario_index = scenario_light_index;
-            light->attachment_object_index = -1;
-            light->attachment_index = -1;
-            light->owner_object_index = -1;
-            light->owner_node_index = -1;
-            light->attachment_flags = 0;
-            light->change_color = 0;
-            light->initial_scale = 1.0f;
-            light->scale = 1.0f;
+            light->scenario_light_index = scenario_light_index;
+            light->attached_object_index = -1;
+            light->object_attachment_index = -1;
+            light->unattached_object_index = -1;
+            light->object_node_index = -1;
+            light->object_function_reference = 0;
+            light->object_change_color_reference = 0;
+            light->current_scale = 1.0f;
+            light->maximum_scale = 1.0f;
             light->flags |= 1;
             light->flags |= 4;
             light->flags &= ~16;
-            if (scenario_light->flags & 4)
+            if (scenario_light_object->flags & 4)
                 light->flags |= 32;
             else
                 light->flags &= ~32;
             light->first_cluster_reference_index = -1;
             light_get_geometry(light_index, &geometry);
-            matrix4x3_rotation_from_angles(&matrix, scenario_light->rotation.yaw, scenario_light->rotation.pitch, scenario_light->rotation.roll);
-            light->position = scenario_light->position;
+            matrix4x3_rotation_from_angles(&matrix, scenario_light_object->rotation.yaw, scenario_light_object->rotation.pitch, scenario_light_object->rotation.roll);
+            light->position = scenario_light_object->position;
             light->forward = matrix.rotation.up;
             light->up = matrix.rotation.left;
-            vector_from_points3d(&scenario_light->position, &scenario_light->endpoint, &direction);
+            vector_from_points3d(&scenario_light_object->position, &scenario_light_object->target_point, &direction);
             if (normalize3d(&direction) == 0.0f)
                 direction = light->forward;
-            else if (!lights_type_is_spherical((short)geometry.type) && lights_scenario_dot_product3d(direction, light->forward) < 0.5f)
+            else if (!lights_type_is_spherical((short)geometry.geometry_type) && lights_scenario_dot_product3d(direction, light->forward) < 0.5f)
                 direction = light->forward;
-            if (lights_type_is_spherical((short)geometry.type))
-                geometry.near_distance = geometry.near_distance > geometry.far_distance ? geometry.near_distance : geometry.far_distance;
+            if (lights_type_is_spherical((short)geometry.geometry_type))
+                geometry.frustum_near_width = geometry.frustum_near_width > geometry.frustum_height_scale ? geometry.frustum_near_width : geometry.frustum_height_scale;
             else
-                geometry.near_distance = lights_scenario_dot_product3d(light->forward, direction) * geometry.far_width;
-            point_from_line3d(&light->position, &direction, geometry.near_distance, &light->endpoint);
+                geometry.frustum_near_width = lights_scenario_dot_product3d(light->forward, direction) * geometry.cutoff_distance;
+            point_from_line3d(&light->position, &direction, geometry.frustum_near_width, &light->target_position);
             if (definition->flags & 2)
                 point_from_line3d(&light->position, &direction, 0.001f, &light->position);
             light_update_state(light_index);
-            light->reservede0 = -1;
+            light->precomputed_structure_visibility_block_index = -1;
         }
     }
     return light_index;
 }
 
 // @address 0x349a40 ?light_find_valid_point@@YA_NPBTreal_point3d@@0PAT1@PAM@Z
-bool light_find_valid_point(const real_point3d *position, const real_point3d *endpoint, real_point3d *valid_point, float *radius)
+bool light_find_valid_point(const real_point3d *position, const real_point3d *target_position, real_point3d *out_valid_position, float *out_offset_distance)
 {
     bool success = false;
     float offset_distance = 0.0f;
     float increment = 0.001f;
     real_vector3d direction;
-    vector_from_points3d(position, endpoint, &direction);
+    vector_from_points3d(position, target_position, &direction);
     float length = normalize3d(&direction);
     while (length > 0.0f && offset_distance < length) {
         real_point3d candidate;
@@ -853,8 +838,8 @@ bool light_find_valid_point(const real_point3d *position, const real_point3d *en
         s_location location;
         scenario_location_from_point(&location, &candidate);
         if (lights_location_valid(&location)) {
-            *radius = offset_distance;
-            *valid_point = candidate;
+            *out_offset_distance = offset_distance;
+            *out_valid_position = candidate;
             success = true;
             break;
         } else {
@@ -877,7 +862,7 @@ long lights_add_structure_bsp_marker_lights(long structure_bsp_index, long marke
         if (definition_index != -1) {
             real_matrix3x3 matrix;
             matrix3x3_rotation_from_quaternion(&matrix, &marker->rotation);
-            light_index = light_new_unattached(definition_index, -1, -1, &marker->position, &matrix.forward, &matrix.left, 1.0f);
+            light_index = light_new_unattached(definition_index, -1, -1, &marker->translation, &matrix.forward, &matrix.left, 1.0f);
             if (light_index != -1) {
                 light_datum *light = datum_get<light_datum>(light_data, light_index);
                 light->flags |= 64;
@@ -889,17 +874,17 @@ long lights_add_structure_bsp_marker_lights(long structure_bsp_index, long marke
 
 
 // @address 0x349c70 ?light_set_active_bit@@YAXJ_N@Z
-void light_set_active_bit(long index, bool enable)
+void light_set_active_bit(long light_index, bool active)
 {
-    long i = index & 0xffff;
+    long i = light_index & 0xffff;
     s_data_array *array = (s_data_array *)light_data;
     light_datum *datum = (light_datum *)array->data + i;
-    if (enable)
+    if (active)
         datum->flags |= 2;
     else
         datum->flags &= ~2;
-    unsigned long *bits = ((lights_game_globals_definition *)lights_game_globals)->enabled_lights;
-    if (enable)
+    unsigned long *bits = ((lights_game_globals_definition *)lights_game_globals)->light_active_bitvector;
+    if (active)
         bits[i >> 5] |= 1 << (i & 31);
     else
         bits[i >> 5] &= ~(1 << (i & 31));
@@ -908,11 +893,11 @@ void light_set_active_bit(long index, bool enable)
 
 static __forceinline bool lights_objects_can_connect_to_map()
 {
-    return object_globals && object_globals->can_connect_to_map;
+    return object_globals && object_globals->connected_to_structure_bsp;
 }
-static __forceinline void lights_evaluate_color(const c_function_definition *function, float input, float range, real_rgb_color *color)
+static __forceinline void lights_evaluate_color(const c_function_definition *function, float input, float range, real_rgb_color *out_color)
 {
-    function->map_to_color_range_legacy(function->evaluate_legacy(input, range), color);
+    function->map_to_color_range_legacy(function->evaluate_legacy(input, range), out_color);
 }
 static __forceinline void lights_rgb_colors_multiply(const real_rgb_color *a, const real_rgb_color *b, real_rgb_color *result)
 {
@@ -935,15 +920,15 @@ void light_update_state(long light_index)
     long object_index = -1;
     object_datum *object = 0;
     bool unattached_weapon = false;
-    if (light->attachment_object_index != -1)
+    if (light->attached_object_index != -1)
     {
-        object_index = light->attachment_object_index;
+        object_index = light->attached_object_index;
         object = object_get(object_index);
         unattached_weapon = object_header_get(object_index)->object_type == 2 && object->parent_object_index == -1;
     }
-    else if (light->owner_object_index != -1)
+    else if (light->unattached_object_index != -1)
     {
-        object_index = light->owner_object_index;
+        object_index = light->unattached_object_index;
         object = object_get(object_index);
         unattached_weapon = object_header_get(object_index)->object_type == 2 && object->parent_object_index == -1;
     }
@@ -955,38 +940,38 @@ void light_update_state(long light_index)
         {
             color_input = (float)(game_time_globals->time - light->creation_time) * game_time_globals->tick_length;
             if (light->flags & 0x10)
-                color_input /= definition->duration > k_real_epsilon ? definition->duration : k_real_epsilon;
+                color_input /= definition->lifetime > k_real_epsilon ? definition->lifetime : k_real_epsilon;
         }
         float intensity_input = color_input;
         float color_range = 0.5f;
         float intensity_range = 0.5f;
-        if (definition->color.input_name && object_index != -1)
-            color_input = object_get_function_value_simple(object_index, definition->color.input_name, light->definition_index);
-        if (definition->intensity.input_name && object_index != -1)
-            intensity_input = object_get_function_value_simple(object_index, definition->intensity.input_name, light->definition_index);
-        if (definition->color.range_name && object_index != -1)
-            color_range = object_get_function_value_simple(object_index, definition->color.range_name, light->definition_index);
-        if (definition->intensity.range_name && object_index != -1)
-            intensity_range = object_get_function_value_simple(object_index, definition->intensity.range_name, light->definition_index);
+        if (definition->color.input_string_id && object_index != -1)
+            color_input = object_get_function_value_simple(object_index, definition->color.input_string_id, light->definition_index);
+        if (definition->intensity.input_string_id && object_index != -1)
+            intensity_input = object_get_function_value_simple(object_index, definition->intensity.input_string_id, light->definition_index);
+        if (definition->color.range_string_id && object_index != -1)
+            color_range = object_get_function_value_simple(object_index, definition->color.range_string_id, light->definition_index);
+        if (definition->intensity.range_string_id && object_index != -1)
+            intensity_range = object_get_function_value_simple(object_index, definition->intensity.range_string_id, light->definition_index);
         real_rgb_color color;
         lights_evaluate_color(&definition->color.function, color_input, color_range, &color);
         float intensity = definition->intensity.function.evaluate_scalar(intensity_input, intensity_range);
-        light->initial_scale = light->scale;
-        if (light->attachment_index != -1)
+        light->current_scale = light->maximum_scale;
+        if (light->object_attachment_index != -1)
         {
             real_rgb_color change_color = k_light_default_change_color.rgb;
-            object_get_change_color(object_index, light->change_color, &change_color);
+            object_get_change_color(object_index, light->object_change_color_reference, &change_color);
             lights_rgb_colors_multiply(&color, &change_color, &color);
-            light->initial_scale = object_get_function_value_simple(object_index, light->attachment_flags, light->definition_index);
-            intensity *= light->initial_scale;
+            light->current_scale = object_get_function_value_simple(object_index, light->object_function_reference, light->definition_index);
+            intensity *= light->current_scale;
         }
         lights_rgb_color_scale(&color, intensity, &light->color);
-        light->reservedc0 = 0.0f;
+        light->fade = 0.0f;
         if (object)
         {
             long ultimate_parent_index = inl_object_get_ultimate_parent(object_index);
         }
-        light->custom_radius = 1.0f;
+        light->size_modifier = 1.0f;
         if (light->flags & 1)
             active = light->color.red != 0.0f || light->color.green != 0.0f || light->color.blue != 0.0f;
     }
@@ -1026,21 +1011,21 @@ static __forceinline s_nondeterministic_light_data *get_nondeterministic_light_d
 static __forceinline void nondeterministic_light_data_reset(long light_index)
 {
     s_nondeterministic_light_data *data = get_nondeterministic_light_data(light_index);
-    data->intensity = 1.0f;
-    data->visibility_mark = g_visibility_collection_frame.light_mark - 1;
+    data->priority = 1.0f;
+    data->magic_number = g_visibility_collection_frame.light_mark - 1;
     for (long i = 0; i < 4; i++)
     {
-        data->players[i].fade = 0xff;
-        data->players[i].cooldown = 0;
+        data->window[i].fade = 0xff;
+        data->window[i].fade_out_pause_frames = 0;
     }
 }
 
-// @address 0x34a148 light_update_fade_intensity
-void light_update_fade_intensity(long light_index, long player_index, const real_matrix4x3 *camera, float scale)
+// @address 0x34a148 light_prepare_for_window
+void light_prepare_for_window(long light_index, long player_window_index, const real_matrix4x3 *camera, float fov_scale)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     s_nondeterministic_light_data *data = get_nondeterministic_light_data(light_index);
-    s_nondeterministic_light_player_state *player = &data->players[player_index];
+    s_nondeterministic_light_data::s_player_window *player = &data->window[player_window_index];
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
     long &cached_light_index = data->light_index;
     if (cached_light_index != light_index)
@@ -1049,21 +1034,21 @@ void light_update_fade_intensity(long light_index, long player_index, const real
         cached_light_index = light_index;
     }
     real_vector3d delta;
-    delta.i = light->lod_bounding_sphere_center.x - camera->position.x;
-    delta.j = light->lod_bounding_sphere_center.y - camera->position.y;
-    delta.k = light->lod_bounding_sphere_center.z - camera->position.z;
+    delta.i = light->lod_sphere_center.x - camera->position.x;
+    delta.j = light->lod_sphere_center.y - camera->position.y;
+    delta.k = light->lod_sphere_center.z - camera->position.z;
     float distance = sqrtf(delta.i * delta.i + delta.j * delta.j + delta.k * delta.k);
     if (!(distance > 0.1f))
         distance = 0.1f;
-    float fraction = light->lod_bounding_sphere_radius / (distance * scale);
+    float fraction = light->lod_sphere_radius / (distance * fov_scale);
     fraction = PIN(fraction, 0.0f, 1.0f);
-    float fade = (float)pow(fraction, k_light_fade_exponents[definition->fade_exponent_index]);
-    data->intensity = k_light_fade_near_intensities[definition->fade_near_index] * fade +
-        k_light_fade_far_intensities[definition->fade_far_index] * (1.0f - fade);
-    float specular_fade = (data->intensity - 0.3f) * 5.0f;
-    data->specular_fade = PIN(specular_fade, 0.0f, 1.0f);
-    if (player->cooldown)
-        data->intensity *= 0.8f;
+    float fade = (float)pow(fraction, k_light_fade_exponents[definition->transition_bias]);
+    data->priority = k_light_fade_near_intensities[definition->priority_near] * fade +
+        k_light_fade_far_intensities[definition->priority_far] * (1.0f - fade);
+    float specular_fade = (data->priority - 0.3f) * 5.0f;
+    data->distance_fade = PIN(specular_fade, 0.0f, 1.0f);
+    if (player->fade_out_pause_frames)
+        data->priority *= 0.8f;
 }
 
 // @address 0x34a340 ?light_build_render_geometry@@YA_NJPAUlight_geometry@@@Z
@@ -1073,14 +1058,14 @@ bool light_build_render_geometry(long light_index, light_geometry *geometry)
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
     bool valid = false;
     light_get_geometry(light_index, geometry);
-    light_build_intermediate_geometry(&light->position, &light->endpoint, &light->forward, &light->up, light->custom_radius, definition->gel_index, geometry);
-    if (lights_type_is_spherical((short)geometry->type))
-        valid = geometry->intermediate.sphere.radius > k_real_epsilon;
+    light_build_intermediate_geometry(&light->position, &light->target_position, &light->forward, &light->up, light->size_modifier, definition->gel_index, geometry);
+    if (lights_type_is_spherical((short)geometry->geometry_type))
+        valid = geometry->intermediate.sphere.maximum_radius > k_real_epsilon;
     else
-        valid = geometry->intermediate.frustum.far_offset >
+        valid = geometry->intermediate.frustum.cutoff_distance >
             k_real_epsilon &&
-            geometry->intermediate.frustum.far_extent.x * geometry->intermediate.frustum.far_extent.x +
-                geometry->intermediate.frustum.far_extent.y * geometry->intermediate.frustum.far_extent.y >
+            geometry->intermediate.frustum.cutoff_size.x * geometry->intermediate.frustum.cutoff_size.x +
+                geometry->intermediate.frustum.cutoff_size.y * geometry->intermediate.frustum.cutoff_size.y >
                     k_real_epsilon * k_real_epsilon;
     return valid;
 }
@@ -1089,18 +1074,18 @@ bool light_build_render_geometry(long light_index, light_geometry *geometry)
 bool light_get_frustum_points(long light_index, real_point3d *out_points, long max_points)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
-    const s_lights_placement *placement = &light->placement;
+    const light_state *placement = &light->state;
     bool result = false;
     light_geometry geometry;
     if (light_build_render_geometry(light_index, &geometry))
     {
         float near_distance = 0.0f;
-        float near_width = geometry.intermediate.frustum.near_extent.x;
-        float near_height = geometry.intermediate.frustum.near_extent.y;
-        float far_distance = geometry.far_width;
-        float far_width = geometry.intermediate.frustum.slope.i * 2.0f * far_distance + near_width;
-        float far_height = geometry.intermediate.frustum.distance * far_width;
-        real_vector3d forward = geometry.intermediate.frustum.direction;
+        float near_width = geometry.intermediate.frustum.size.x;
+        float near_height = geometry.intermediate.frustum.size.y;
+        float far_distance = geometry.cutoff_distance;
+        float far_width = geometry.intermediate.frustum.projection.i * 2.0f * far_distance + near_width;
+        float far_height = geometry.intermediate.frustum.inverse_aspect * far_width;
+        real_vector3d forward = geometry.intermediate.frustum.skew;
         normalize3d(&forward);
         real_point3d near_points[4];
         real_point3d far_points[4];
@@ -1111,8 +1096,8 @@ bool light_get_frustum_points(long light_index, real_point3d *out_points, long m
             float y = 0.5f * ((corner_order[corner_index] & 2) ? 1.0f : -1.0f);
             point_from_line3d(&placement->position, &forward, near_distance, &near_points[corner_index]);
             point_from_line3d(&placement->position, &forward, far_distance, &far_points[corner_index]);
-            point_from_line3d(&near_points[corner_index], &geometry.left, x * near_width, &near_points[corner_index]);
-            point_from_line3d(&far_points[corner_index], &geometry.left, x * far_width, &far_points[corner_index]);
+            point_from_line3d(&near_points[corner_index], &geometry.basis_right, x * near_width, &near_points[corner_index]);
+            point_from_line3d(&far_points[corner_index], &geometry.basis_right, x * far_width, &far_points[corner_index]);
             float near_vertical_offset = y * near_height;
             point_from_line3d(&near_points[corner_index], &placement->up, near_vertical_offset, &near_points[corner_index]);
             point_from_line3d(&far_points[corner_index], &placement->up, y * far_height, &far_points[corner_index]);
@@ -1137,50 +1122,50 @@ void light_update_bounding_sphere(long light_index)
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
     light_geometry geometry;
     light_get_geometry(light_index, &geometry);
-    if (lights_type_is_spherical((short)geometry.type))
+    if (lights_type_is_spherical((short)geometry.geometry_type))
     {
-        float max_radius = geometry.near_distance > geometry.far_distance ? geometry.near_distance : geometry.far_distance;
-        if (light->offset_distance > 0.0f)
+        float max_radius = geometry.frustum_near_width > geometry.frustum_height_scale ? geometry.frustum_near_width : geometry.frustum_height_scale;
+        if (light->offset_origin_distance > 0.0f)
         {
-            light->bounding_sphere_center = light->valid_point;
-            float radius = light->offset_distance + max_radius;
-            light->bounding_sphere_radius = radius;
+            light->bounding_center = light->offset_origin;
+            float radius = light->offset_origin_distance + max_radius;
+            light->bounding_radius = radius;
         }
         else
         {
-            light->bounding_sphere_center = light->position;
-            light->bounding_sphere_radius = max_radius;
+            light->bounding_center = light->position;
+            light->bounding_radius = max_radius;
         }
-        light->collision_sphere_center = light->bounding_sphere_center;
-        light->lod_bounding_sphere_center = light->bounding_sphere_center;
-        light->lod_bounding_sphere_radius = light->bounding_sphere_radius;
+        light->origin = light->bounding_center;
+        light->lod_sphere_center = light->bounding_center;
+        light->lod_sphere_radius = light->bounding_radius;
     }
     else
     {
-        float custom_radius = light->custom_radius;
-        light_build_intermediate_geometry(&light->position, &light->endpoint, &light->forward, &light->up, custom_radius, definition->gel_index, &geometry);
-        float far_width = geometry.far_width;
-        float width = geometry.intermediate.frustum.slope.i * far_width * 2.0f + geometry.intermediate.frustum.near_extent.x;
-        float height = geometry.intermediate.frustum.distance * width;
-        float left_dot = lights_bounding_dot(&geometry.left, &geometry.intermediate.frustum.direction);
+        float custom_radius = light->size_modifier;
+        light_build_intermediate_geometry(&light->position, &light->target_position, &light->forward, &light->up, custom_radius, definition->gel_index, &geometry);
+        float far_width = geometry.cutoff_distance;
+        float width = geometry.intermediate.frustum.projection.i * far_width * 2.0f + geometry.intermediate.frustum.size.x;
+        float height = geometry.intermediate.frustum.inverse_aspect * width;
+        float left_dot = lights_bounding_dot(&geometry.basis_right, &geometry.intermediate.frustum.skew);
         float s1 = left_dot < 0.0f ? -1.0f : 1.0f;
-        float up_dot = lights_bounding_dot(&light->up, &geometry.intermediate.frustum.direction);
+        float up_dot = lights_bounding_dot(&light->up, &geometry.intermediate.frustum.skew);
         float s2 = up_dot < 0.0f ? -1.0f : 1.0f;
-        real_vector3d direction = geometry.intermediate.frustum.direction;
+        real_vector3d direction = geometry.intermediate.frustum.skew;
         normalize3d(&direction);
         real_point3d corner;
         corner.x = direction.i * far_width;
         corner.y = direction.j * far_width;
         corner.z = direction.k * far_width;
-        point_from_line3d(&corner, &geometry.left, s1 * width * 0.5f, &corner);
+        point_from_line3d(&corner, &geometry.basis_right, s1 * width * 0.5f, &corner);
         point_from_line3d(&corner, &light->up, s2 * height * 0.5f, &corner);
         float radius_squared = corner.x * corner.x + (corner.z * corner.z + corner.y * corner.y);
-        light->bounding_sphere_radius = sqrtf(radius_squared);
-        if (light->offset_distance > 0.0f)
-            light->bounding_sphere_center = light->valid_point;
+        light->bounding_radius = sqrtf(radius_squared);
+        if (light->offset_origin_distance > 0.0f)
+            light->bounding_center = light->offset_origin;
         else
-            light->bounding_sphere_center = light->position;
-        light->collision_sphere_center = light->bounding_sphere_center;
+            light->bounding_center = light->position;
+        light->origin = light->bounding_center;
     }
     light_calculate_lod_bounding_sphere(light_index);
 }
@@ -1193,36 +1178,36 @@ void light_calculate_lod_bounding_sphere(long light_index)
     {
         light_geometry geometry;
         light_get_geometry(light_index, &geometry);
-        spherical = lights_type_is_spherical((short)geometry.type);
+        spherical = lights_type_is_spherical((short)geometry.geometry_type);
     }
     if (spherical) {
-        light->lod_bounding_sphere_center = light->bounding_sphere_center;
-        light->lod_bounding_sphere_radius = light->bounding_sphere_radius;
+        light->lod_sphere_center = light->bounding_center;
+        light->lod_sphere_radius = light->bounding_radius;
     } else {
         real_point3d points[8];
         if (light_get_frustum_points(light_index, points, 8)) {
-            geometry_compute_points_minimum_bounding_sphere(points, 8, &light->lod_bounding_sphere_center, &light->lod_bounding_sphere_radius);
+            geometry_compute_points_minimum_bounding_sphere(points, 8, &light->lod_sphere_center, &light->lod_sphere_radius);
         } else {
-            light->lod_bounding_sphere_radius = 0.0f;
+            light->lod_sphere_radius = 0.0f;
             const real_point3d *origin = global_origin3d;
-            light->lod_bounding_sphere_center = *origin;
+            light->lod_sphere_center = *origin;
         }
     }
 }
 
 // @address 0x34aab8 ?light_delete_internal@@YAXJ_N@Z
-void light_delete_internal(long light_index, bool update_object)
+void light_delete_internal(long light_index, bool maintain_unattached_list)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     if ((light->flags & 8) != 0)
         light_disconnect_from_map(light_index);
-    if (light->owner_object_index != -1 && update_object) {
-        object_datum *object = (object_datum *)object_header_get(light->owner_object_index)->object;
+    if (light->unattached_object_index != -1 && maintain_unattached_list) {
+        object_datum *object = (object_datum *)object_header_get(light->unattached_object_index)->object;
         bool object_has_light = false;
         c_data_iterator<light_datum> delete_iter;
         delete_iter.begin((s_data_array *)light_data);
         while (delete_iter.next()) {
-            if (delete_iter.get_index() != light_index && delete_iter.get_datum()->owner_object_index == light->owner_object_index) {
+            if (delete_iter.get_index() != light_index && delete_iter.get_datum()->unattached_object_index == light->unattached_object_index) {
                 object_has_light = true;
                 break;
             }
@@ -1266,7 +1251,7 @@ template <>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_data_reference_allocator>::deallocate(void *allocation)
 {
-    data_set_new_base_address_inline((s_data_array **)&light_cluster_partition.data, 0);
+    data_set_new_base_address_inline((s_data_array **)&light_cluster_partition.data_reference_data, 0);
     restricted_region_free_member(3, m_member_index);
 }
 
@@ -1283,7 +1268,7 @@ template <>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_cluster_reference_allocator>::deallocate(void *allocation)
 {
-    data_set_new_base_address_inline((s_data_array **)&light_cluster_partition.references, 0);
+    data_set_new_base_address_inline((s_data_array **)&light_cluster_partition.cluster_reference_data, 0);
     restricted_region_free_member(3, m_member_index);
 }
 
@@ -1312,7 +1297,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
     &__tls_set_g_light_render_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_add_member<s_render_data_publisher>(2, name, type, size, 0, lights_set_render_data_address);
+    m_member_index = restricted_region_add_member<s_render_data_publisher>(2, name, type, size, 0, __tls_set_g_light_render_data_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(2, m_member_index);
 }
@@ -1332,37 +1317,37 @@ void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static
     restricted_region_free_member(2, m_member_index);
 }
 
-// @address 0x34b440 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?lights_set_game_globals_address@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x34b440 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_lights_game_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &lights_set_game_globals_address>::reserve_memory(
+void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_lights_game_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_add_member<s_game_globals_publisher>(3, name, type, size, 0, lights_set_game_globals_address);
+    m_member_index = restricted_region_add_member<s_game_globals_publisher>(3, name, type, size, 0, __tls_set_g_lights_game_globals_allocator);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(3, m_member_index);
 }
 
-// @address 0x34b4e0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?lights_set_game_globals_address@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x34b4e0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_lights_game_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &lights_set_game_globals_address>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_lights_game_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
-// @address 0x34b4f8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?lights_set_game_globals_address@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x34b4f8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_lights_game_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &lights_set_game_globals_address>::deallocate(void *allocation)
+    &__tls_set_g_lights_game_globals_allocator>::deallocate(void *allocation)
 {
     long value = m_member_index;
     lights_game_globals = 0;
     restricted_region_free_member(3, value);
 }
 
-void __tls_set_g_light_render_data_allocator(void *allocation)
+void __tls_set_g_spawner_globals_allocator(void *new_address)
 {
-    g_swarm_nondeterministic_counter = (unsigned short *)allocation;
+    g_spawner_globals = (s_spawner_globals *)new_address;
 }
 
 static __forceinline real_matrix4x3 *lights_object_node_matrix(long object_index, short node_index)
@@ -1396,7 +1381,7 @@ long light_new_from_attachment(const s_lights_attachment_definition *definition,
             forward = marker.matrix.rotation.forward;
             up = marker.matrix.rotation.up;
         } else {
-            lights_compute_direction_from_angles(&definition->angles, matrix, &forward, &up);
+            cinematic_light_direction_get_direction(&definition->angles, matrix, &forward, &up);
             point_from_line3d(origin, &forward, -definition->offset, &position);
         }
         real_vector3d_build_axes_from_vectors(&forward, &up, &forward, &left, &up);
@@ -1423,17 +1408,17 @@ static __forceinline float lights_attachment_endpoint_xy(const real_point3d *poi
     return point->z;
 }
 
-// @address 0x34a880 light_update_position_from_attachment
-bool light_update_position_from_attachment(light_datum *light)
+// @address 0x34a880 light_adjust_position_from_attachment
+bool light_adjust_position_from_attachment(light_datum *light)
 {
     bool result = true;
-    if (light->attachment_index != -1) {
+    if (light->object_attachment_index != -1) {
         light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
         bool adjusted = false;
         if (!adjusted) {
-            long marker_name = object_get_attachment_marker_name(light->attachment_object_index, light->attachment_index);
+            long marker_name = object_get_attachment_marker_name(light->attached_object_index, light->object_attachment_index);
             object_marker marker;
-            if (internal_object_get_markers_by_string_id(light->attachment_object_index, marker_name, &marker, 1, false) <= 0) {
+            if (internal_object_get_markers_by_string_id(light->attached_object_index, marker_name, &marker, 1, false) <= 0) {
                 result = false;
             } else {
                 light->position = marker.matrix.position;
@@ -1441,64 +1426,64 @@ bool light_update_position_from_attachment(light_datum *light)
                 light->up = marker.matrix.rotation.up;
             }
         }
-        point_from_line3d(&light->position, &light->forward, 1.0f, &light->endpoint);
+        point_from_line3d(&light->position, &light->forward, 1.0f, &light->target_position);
         force_orthogonal(&light->forward, &light->up);
-    } else if (light->owner_object_index != -1) {
-        real_matrix4x3 *matrix = lights_object_node_matrix(light->owner_object_index, light->owner_node_index);
-        matrix4x3_transform_point(matrix, &light->local_position, &light->position);
-        matrix4x3_transform_normal(matrix, &light->local_forward, &light->forward);
-        matrix4x3_transform_normal(matrix, &light->local_up, &light->up);
-        point_from_line3d(&light->position, &light->forward, 1.0f, &light->endpoint);
+    } else if (light->unattached_object_index != -1) {
+        real_matrix4x3 *matrix = lights_object_node_matrix(light->unattached_object_index, light->object_node_index);
+        matrix4x3_transform_point(matrix, &light->node_relative_position, &light->position);
+        matrix4x3_transform_normal(matrix, &light->node_relative_forward, &light->forward);
+        matrix4x3_transform_normal(matrix, &light->node_relative_up, &light->up);
+        point_from_line3d(&light->position, &light->forward, 1.0f, &light->target_position);
         force_orthogonal(&light->forward, &light->up);
     }
     return result;
 }
 
-static __forceinline long *lights_cinematic_light_slot_new(s_cinematic_light_owners *owners, long object_index)
+static __forceinline long *lights_cinematic_light_slot_new(s_cinematic_light_globals *globals, long object_index)
 {
     long *light_index;
-    long count = owners->light_entry_count;
+    long count = globals->dynamic_light_count;
     for (long entry_index = 0;; entry_index++) {
-        if (entry_index < owners->light_entry_count) {
-            if (owners->light_entries[entry_index].light_index == -1) {
-                light_index = &owners->light_entries[entry_index].light_index;
-                owners->light_entries[entry_index].object_index = object_index;
+        if (entry_index < globals->dynamic_light_count) {
+            if (globals->dynamic_lights[entry_index].light_datum_index == -1) {
+                light_index = &globals->dynamic_lights[entry_index].light_datum_index;
+                globals->dynamic_lights[entry_index].object_index = object_index;
                 break;
             }
         } else {
             if (count >= 16)
                 return 0;
-            light_index = &owners->light_entries[count].light_index;
-            owners->light_entries[count].object_index = object_index;
+            light_index = &globals->dynamic_lights[count].light_datum_index;
+            globals->dynamic_lights[count].object_index = object_index;
             *light_index = -1;
-            owners->light_entry_count++;
+            globals->dynamic_light_count++;
             break;
         }
     }
     return light_index;
 }
 
-// @address 0x2ceb20 lights_set_cinematic_object_lighting
-void lights_set_cinematic_object_lighting(long object_index, long marker_name, long lighting_index, real_matrix4x3 *matrix)
+// @address 0x2ceb20 cinematic_light_object_internal
+void cinematic_light_object_internal(long object_index, long marker_id, long cinematic_lighting_tag, real_matrix4x3 *camera_matrix)
 {
     s_cinematic_light_globals *cinematic = (s_cinematic_light_globals *)g_light_cinematic_globals_storage;
-    const s_cinematic_lighting_definition *definition = (const s_cinematic_lighting_definition *)tag_get(0, lighting_index);
+    const s_cinematic_lighting_definition *definition = (const s_cinematic_lighting_definition *)tag_get(0, cinematic_lighting_tag);
     if (definition->sh_light_count > 0 || definition->scale != 1.0f) {
         long entry_index = lights_find_cinematic_object_entry(cinematic, object_index, true);
         if (entry_index != -1)
-            lights_update_cinematic_sh_lighting((s_light_sh_data *)&cinematic->object_entries[entry_index], lighting_index, matrix);
+            apply_cinematic_sh_lighting(&cinematic->sh_lights[entry_index], cinematic_lighting_tag, camera_matrix);
     }
     real_point3d origin;
     object_marker marker;
-    if (marker_name != 0 && internal_object_get_markers_by_string_id(object_index, marker_name, &marker, 1, false) > 0)
+    if (marker_id != 0 && internal_object_get_markers_by_string_id(object_index, marker_id, &marker, 1, false) > 0)
         origin = marker.matrix.position;
     else
         origin = ((object_datum *)object_header_get(object_index)->object)->bounding_center;
     for (long attachment_index = 0; attachment_index < definition->attachment_count; attachment_index++) {
         const s_lights_attachment_definition *attachment = &definition->attachments[attachment_index];
-        long *light_index = lights_cinematic_light_slot_new((s_cinematic_light_owners *)cinematic, object_index);
+        long *light_index = lights_cinematic_light_slot_new(cinematic, object_index);
         if (light_index)
-            *light_index = light_new_from_attachment(attachment, &origin, matrix, object_index, marker_name);
+            *light_index = light_new_from_attachment(attachment, &origin, camera_matrix, object_index, marker_id);
     }
 }
 
@@ -1507,17 +1492,17 @@ extern "C" {
 unsigned char g_light_multiple_markers_warning_issued;
 }
 
-// @address 0x34abd0 light_render_lens_flare
-void light_render_lens_flare(long light_index, long player_index)
+// @address 0x34abd0 light_submit_lens_flares
+void light_submit_lens_flares(long light_index, long user_index)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
     if (definition->lens_flare_index != -1)
     {
-        if (light->attachment_index != -1)
+        if (light->object_attachment_index != -1)
         {
-            long object_index = light->attachment_object_index;
-            long marker_name = object_get_attachment_marker_name(object_index, light->attachment_index);
+            long object_index = light->attached_object_index;
+            long marker_name = object_get_attachment_marker_name(object_index, light->object_attachment_index);
             object_marker markers[2];
             long count = internal_object_get_markers_by_string_id(object_index, marker_name, markers, 2, false);
             if (count > 1)
@@ -1532,22 +1517,22 @@ void light_render_lens_flare(long light_index, long player_index)
                 game_time_globals_definition *time_globals = game_time_globals;
                 do
                 {
-                bool first_person = render_object_is_first_person(player_index, light->attachment_object_index);
-                float scale = light->initial_scale;
+                bool first_person = render_object_is_first_person(user_index, light->attached_object_index);
+                float scale = light->current_scale;
                 float age = game_time_get_safe_in_seconds() - (float)light->creation_time * time_globals->tick_length;
                 lens_flares_create_internal(definition->lens_flare_index, _lens_flare_attachment_type_light, light_index,
                     (unsigned short)marker_index, &markers[marker_index].matrix.position, &markers[marker_index].matrix.rotation.forward,
-                    &light->color, age, scale, 1.0f, first_person, player_index);
+                    &light->color, age, scale, 1.0f, first_person, user_index);
                 } while (++marker_index < count);
             }
         }
         else
         {
-            bool first_person = render_object_is_first_person(player_index, light->attachment_object_index);
-            float scale = light->initial_scale;
+            bool first_person = render_object_is_first_person(user_index, light->attached_object_index);
+            float scale = light->current_scale;
             float age = game_time_get_safe_in_seconds() - (float)light->creation_time * game_time_globals->tick_length;
             lens_flares_create_internal(definition->lens_flare_index, _lens_flare_attachment_type_light, light_index, 0xffff,
-                &light->position, &light->forward, &light->color, age, scale, 1.0f, first_person, player_index);
+                &light->position, &light->forward, &light->color, age, scale, 1.0f, first_person, user_index);
         }
     }
 }
@@ -1583,15 +1568,15 @@ static __forceinline long lights_polygon2d_from_bounds(const real_rectangle2d *b
 void light_build_visibility_projections(const real_vector3d *forward, const real_vector3d *left, const light_geometry *geometry,
     visibility_projection *projections, short *projection_count)
 {
-    *projection_count = lights_type_is_spherical((short)geometry->type) ? 6 : 1;
+    *projection_count = lights_type_is_spherical((short)geometry->geometry_type) ? 6 : 1;
     for (long projection_index = 0; projection_index < *projection_count; projection_index++)
     {
         visibility_projection *projection = &projections[projection_index];
         real_rectangle2d bounds = *global_null_rectangle2d;
         memset(projection, 0, sizeof(*projection));
-        if (lights_type_is_spherical((short)geometry->type))
+        if (lights_type_is_spherical((short)geometry->geometry_type))
         {
-            float extent = geometry->intermediate.sphere.radius > 0.0001f ? geometry->intermediate.sphere.radius : 0.0001f;
+            float extent = geometry->intermediate.sphere.maximum_radius > 0.0001f ? geometry->intermediate.sphere.maximum_radius : 0.0001f;
             real_vector3d points[8] = {
                 { extent, extent, -extent },
                 { -extent, extent, -extent },
@@ -1619,9 +1604,9 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
                 { 0.0f, 0.0f, 1.0f },
             };
             long face_index = projection_index;
-            projection->far_distance = geometry->intermediate.sphere.radius;
-            projection->mirrored = false;
-            projection->near_plane_valid = false;
+            projection->far_distance = geometry->intermediate.sphere.maximum_radius;
+            projection->parallel_projection_flag = false;
+            projection->near_bounded_flag = false;
             negate_vector3d(&face_directions[face_index], &projection->basis_to_world.rotation.up);
             real_vector3d axis = *global_forward3d;
             if (face_index == 1 || face_index == 3)
@@ -1640,7 +1625,7 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
                 projection->polygon[point_index].x = -transformed_point.i / transformed_point.k;
                 projection->polygon[point_index].y = -transformed_point.j / transformed_point.k;
             }
-            projection->polygon_count = 4;
+            projection->convex_hull_point_count = 4;
             real_rectangle2d_enclose_points(&bounds, 4, projection->polygon);
         }
         else
@@ -1648,32 +1633,32 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
             projection = projections;
             *projection_count = 1;
             memset(projection, 0, sizeof(*projection));
-            projection->basis_to_world.rotation.forward = geometry->left;
+            projection->basis_to_world.rotation.forward = geometry->basis_right;
             projection->basis_to_world.rotation.left = *left;
             negate_vector3d(forward, &projection->basis_to_world.rotation.up);
             projection->basis_to_world.position = geometry->origin;
             projection->basis_to_world.scale = 1.0f;
-            projection->mirrored = geometry->type == 1 && geometry->field_of_view < 0.0001f;
-            projection->near_plane_valid = geometry->origin_offset > 0.0f;
-            projection->near_clip = geometry->origin_offset;
+            projection->parallel_projection_flag = geometry->geometry_type == 1 && geometry->field_of_view < 0.0001f;
+            projection->near_bounded_flag = geometry->origin_offset > 0.0f;
+            projection->near_distance = geometry->origin_offset;
             real_point3d near_point;
-            point_from_line3d(&projection->basis_to_world.position, forward, projection->near_clip, &near_point);
+            point_from_line3d(&projection->basis_to_world.position, forward, projection->near_distance, &near_point);
             plane3d_from_point_and_normal(&projection->near_plane, &near_point, forward);
-            projection->far_distance = geometry->origin_offset + geometry->intermediate.frustum.far_offset;
+            projection->far_distance = geometry->origin_offset + geometry->intermediate.frustum.cutoff_distance;
             real_vector3d transformed_direction;
-            matrix4x3_inverse_transform_vector(&projection->basis_to_world, &geometry->intermediate.frustum.direction, &transformed_direction);
+            matrix4x3_inverse_transform_vector(&projection->basis_to_world, &geometry->intermediate.frustum.skew, &transformed_direction);
             real_point2d center;
             center.x = -transformed_direction.i / transformed_direction.k;
             center.y = -transformed_direction.j / transformed_direction.k;
-            bounds.x0 = center.x - geometry->intermediate.frustum.near_extent.x / geometry->origin_offset / 2.0f;
-            bounds.y0 = center.y - geometry->intermediate.frustum.near_extent.y / geometry->origin_offset / 2.0f;
-            bounds.x1 = center.x + geometry->intermediate.frustum.near_extent.x / geometry->origin_offset / 2.0f;
-            bounds.y1 = center.y + geometry->intermediate.frustum.near_extent.y / geometry->origin_offset / 2.0f;
-            projection->polygon_count = lights_polygon2d_from_bounds(&bounds, 4, projection->polygon);
+            bounds.x0 = center.x - geometry->intermediate.frustum.size.x / geometry->origin_offset / 2.0f;
+            bounds.y0 = center.y - geometry->intermediate.frustum.size.y / geometry->origin_offset / 2.0f;
+            bounds.x1 = center.x + geometry->intermediate.frustum.size.x / geometry->origin_offset / 2.0f;
+            bounds.y1 = center.y + geometry->intermediate.frustum.size.y / geometry->origin_offset / 2.0f;
+            projection->convex_hull_point_count = lights_polygon2d_from_bounds(&bounds, 4, projection->polygon);
         }
-        projection->volume_valid = true;
-        projection->far_plane_valid = true;
-        projection->far_plane_reversed = false;
+        projection->volume_bounded_flag = true;
+        projection->far_bounded_flag = true;
+        projection->far_bounded_spherical_flag = false;
         matrix4x3_inverse(&projection->basis_to_world, &projection->world_to_basis);
         visibility_volume_build(projection, 0, &bounds, &projection->volume);
     }
@@ -1685,15 +1670,15 @@ static bool lights_allow_dynamic_lighting()
     return allowed;
 }
 // @address 0x16c3d0 ?light_theoretically_produces_light@@YA_NJJJ@Z
-bool light_theoretically_produces_light(long light_index, long player_index, long)
+bool light_theoretically_produces_light(long light_index, long rendering_user_index, long)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     s_nondeterministic_light_data *render = &g_nondeterministic_light_data[datum_index_to_absolute_index(light_index)];
     lights_game_globals_definition *globals = (lights_game_globals_definition *)lights_game_globals;
-    bool result = globals->enabled && (light->flags & 2);
-    result &= light->bounding_sphere_radius > 0.0001f;
+    bool result = globals->render_lights && (light->flags & 2);
+    result &= light->bounding_radius > 0.0001f;
     result &= light->color.red > 0.08f || light->color.green > 0.08f || light->color.blue > 0.08f;
-    result &= render->specular_fade > 0.0f;
+    result &= render->distance_fade > 0.0f;
     result &= !(light->flags & 0x20) || inl_cinematic_in_progress();
     if (result)
     {
@@ -1702,16 +1687,16 @@ bool light_theoretically_produces_light(long light_index, long player_index, lon
         unsigned long definition_flags = definition->flags;
         result &= location_valid;
         result &= (definition->flags & 0x40) || lights_allow_dynamic_lighting();
-        result &= !(definition_flags & 0x10) || tls_player_mapping_globals()->local_player_count == 1;
-        result &= !(definition_flags & 0x200) || globals->can_use_flashlights;
+        result &= !(definition_flags & 0x10) || tls_player_mapping_globals()->active_output_user_count == 1;
+        result &= !(definition_flags & 0x200) || globals->can_use_flashlight;
         long object_index;
-        if (light->attachment_object_index == -1)
-            object_index = light->owner_object_index;
+        if (light->attached_object_index == -1)
+            object_index = light->unattached_object_index;
         else
-            object_index = light->attachment_object_index;
+            object_index = light->attached_object_index;
         bool first_person = false;
-        if (player_index != -1 && object_index != -1)
-            first_person = render_object_is_first_person(player_index, object_index);
+        if (rendering_user_index != -1 && object_index != -1)
+            first_person = render_object_is_first_person(rendering_user_index, object_index);
         if (((definition_flags & 4) && !first_person) || ((definition_flags & 8) && first_person))
             return false;
         return result;

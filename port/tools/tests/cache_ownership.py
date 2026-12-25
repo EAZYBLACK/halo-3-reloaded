@@ -36,24 +36,21 @@ def definitions(unit, names):
 
 def run(build, tmp):
     access = (ENGINE / "tag_resource_cache_external_access.cpp").read_text(encoding="utf-8")
-    views = access[access.index("class c_tag_resource_cache_external_access_block_allocator {"):
-                   access.index('#include "cache/tag_resource_external_access_calls.h"')]
-    start = access.index("void tag_resource_cache_free_block(s_cache_file_tag_resource_slots")
+    start = access.index("void cache_file_resource_optional_cache_backend_free_memory(c_cache_file_resource_optional_cache_backend")
     release = access[start:access.index("\n}", start) + 2]
     methods = definitions("cache_file_tag_resource_runtime.cpp", """
-        s_cache_file_tag_resource_slots::set_mode s_cache_file_tag_resource_slots::reset
-        s_cache_file_tag_resource_slots::game_state_proc_handler_allocate
-        s_cache_file_tag_resource_slots::game_state_proc_handler_release
-        cache_file_tag_resource_runtime_prepare cache_file_tag_resource_runtime_bit_vector_clear
-        s_cache_file_tag_resource_slots::try_and_get s_cache_file_tag_resource_slots::try_and_load
-        cache_file_tag_resource_requests_try_and_load
+        c_cache_file_resource_optional_cache_backend::initialize c_cache_file_resource_optional_cache_backend::dispose
+        c_cache_file_resource_optional_cache_backend::try_to_allocate
+        c_cache_file_resource_optional_cache_backend::deallocate
+        tag_resource_cache_stoler_hint_pending_steal c_cache_file_resource_optional_cache_backend::try_to_steal_memory c_cache_file_resource_optional_cache_backend::try_to_steal_memory_blocking
+        cache_file_resource_optional_cache_backend_try_to_steal_memory_internal
     """)
-    (tmp / "cache_slots.inl").write_text("\n".join([views, release, *methods]), encoding="utf-8")
-    font = definitions("font_cache.cpp", "font_cache_initialize_pixels font_cache_pixels_delete")
+    (tmp / "cache_slots.inl").write_text("\n".join([release, *methods]), encoding="utf-8")
+    font = definitions("font_cache.cpp", "font_cache_new font_cache_pixels_delete")
     (tmp / "font_pixels.inl").write_text("\n".join(font), encoding="utf-8")
     ai = definitions("../ailibxbox/ai.cpp", "hash_table_set_functions ai_initialize_for_saved_game ai_dispose")
     (tmp / "ai_ownership.inl").write_text("\n".join(ai), encoding="utf-8")
-    arrays = definitions("data.cpp", "data_initialize_header data_dispose")
+    arrays = definitions("data.cpp", "data_initialize_disconnected data_dispose")
     (tmp / "array_ownership.inl").write_text("\n".join(arrays), encoding="utf-8")
     rsp = tmp / "game.rsp"
     rsp.write_text(game_flags(build), encoding="utf-8")
@@ -68,7 +65,7 @@ def run(build, tmp):
 
     cleanup = [
         *definitions("cache_files_windows.cpp", """
-            cache_files_windows_file_handle_valid cache_files_windows_map_file_get
+            cache_files_windows_file_handle_valid cached_map_file_get
             cached_map_file_close cache_files_windows_dispose_files
         """),
         *definitions("cache_files.cpp", """
@@ -78,7 +75,7 @@ def run(build, tmp):
         *definitions("shell_xenon.cpp", "shell_dispose_font_cache"),
         *definitions("sound_manager.cpp", "sound_dispose"),
         *definitions("main.cpp", "main_loop_exit"),
-        *definitions("scenario.cpp", "scenario_try_commit_zone_resources scenario_commit_zone_resources"),
+        *definitions("scenario.cpp", "scenario_try_commit_zone_resources scenario_load_resources_blocking"),
     ]
     (tmp / "cleanup.inl").write_text("\n".join(cleanup), encoding="utf-8")
     lifetime = tmp / "lifetime.exe"

@@ -10,18 +10,18 @@ class c_gui_start_menu_hq_service_record_pane : public c_start_menu_pane_screen_
 public:
     __forceinline c_gui_start_menu_hq_service_record_pane(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_translation = 0.0f;
-        m_rotation = 0.0f;
+        m_appearance_camera_zoom = 0.0f;
+        m_appearance_camera_yaw = 0.0f;
         m_automatic_button_key = NONE;
     }
     virtual void initialize();
     virtual void update(unsigned long current_milliseconds);
     virtual void update_render_state(unsigned long current_milliseconds);
     virtual void initialize_datasource();
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list,
-        c_gui_list_item_widget *item, c_gui_data *data);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
+        c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual bool get_emblem_info_for_widget(c_gui_widget *widget, s_emblem_info *emblem_info);
+    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *bitmap_widget, s_emblem_info *emblem_info);
     using c_start_menu_pane_screen_widget::get_owner_xuid;
 
 protected:
@@ -32,44 +32,47 @@ typedef char gui_start_menu_hq_service_record_pane_size[
 
 // The pane's insignia_data datasource: one sub-datasource and its selected element per insignia column.
 // Each element handle is a column index; values come from that column's selected element.
-class c_gui_insignia_data : public c_gui_ordered_data
+class c_gui_start_menu_hq_service_record_insignia_datasource : public c_gui_ordered_data
 {
 public:
-    __forceinline c_gui_insignia_data(c_gui_data *training, c_gui_data *spartan, c_gui_data *officer, c_gui_data *campaign)
+    __forceinline c_gui_start_menu_hq_service_record_insignia_datasource(c_gui_data *insignia_training_data, c_gui_data *insignia_spartan_data, c_gui_data *insignia_officer_data, c_gui_data *insignia_campaign_data)
     {
-        m_data[0] = training;
-        m_data[1] = spartan;
-        m_data[2] = officer;
-        m_data[3] = campaign;
+        m_insignia_data[0] = insignia_training_data;
+        m_insignia_data[1] = insignia_spartan_data;
+        m_insignia_data[2] = insignia_officer_data;
+        m_insignia_data[3] = insignia_campaign_data;
         for (long i = 0; i < 4; ++i)
-            m_selected_items[i] = -1;
+            m_insignia_index[i] = -1;
     }
 
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
-    void set_selected_item(long element_handle, long value);
+    void set_sub_value(long element_handle, long sub_value);
 
-    __forceinline long get_bitmap_name(long element_handle)
+    __forceinline long get_image_id(long element_handle)
     {
         long result = -1;
         if (VALID_INDEX(element_handle, 4))
-            result = m_data[element_handle]->get_name();
+            result = m_insignia_data[element_handle]->get_name();
         return result;
     }
-    __forceinline bool get_sprite_frame(long element_handle, long *frame)
+    __forceinline bool get_insignia_enabled(long element_handle)
     {
         bool result = false;
         if (VALID_INDEX(element_handle, 4))
-            result = get_integer_value(element_handle, 0x3f5, frame);
+        {
+            long sprite_index;
+            result = get_integer_value(element_handle, 0x3f5, &sprite_index);
+        }
         return result;
     }
-    __forceinline bool bitmap_is_visible(long element_handle, long name)
+    __forceinline bool get_image_visible(long image_id, long element_handle)
     {
         bool result = false;
         if (VALID_INDEX(element_handle, 4))
-            result = name == m_data[element_handle]->get_name();
+            result = image_id == m_insignia_data[element_handle]->get_name();
         return result;
     }
 
@@ -78,8 +81,8 @@ protected:
 
 public:
     long m_category;
-    c_gui_data *m_data[4];
-    long m_selected_items[4];
+    c_gui_data *m_insignia_data[4];
+    long m_insignia_index[4];
 };
 
 #endif

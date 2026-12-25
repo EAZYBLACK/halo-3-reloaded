@@ -7,10 +7,10 @@
 struct object_ai_properties
 {
     long flags;
-    long ai_type_name;
+    long type_name;
     // TagTool GameObject.AiProperty Padding0: H3 keeps 4 pad bytes here (Reach reuses them as InteractionName).
     char ai_type_name_padding[4];
-    short size;
+    short ai_size;
     short leap_jump_speed;
 };
 typedef char object_ai_properties_size[(sizeof(object_ai_properties) == 0x10) ? 1 : -1];

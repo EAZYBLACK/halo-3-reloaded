@@ -39,28 +39,28 @@ static const float scenario_interpolators_pi = 3.1415927f;
 #define SCENARIO_INTERPOLATORS_PIN_LOW(value, lower) ((value) < (lower) ? (lower) : (value))
 
 
-struct s_scenario_interpolator_tag_element
+struct s_scenario_interpolator
 {
     long name;
-    long accelerator_name;
-    unsigned long definition_flags;
+    long accelerator_interpolator_name;
+    unsigned long multiplier_interpolator_name;
     c_function_definition function;
-    short source_index;
-    short other_index;
+    short runtime_accelerator_interpolator_index;
+    short runtime_multiplier_interpolator_index;
 };
 
 
 // 0x242a40
-void __tls_set_g_scenario_interpolator_globals_allocator(void *allocation)
+void __tls_set_g_scenario_interpolator_globals_allocator(void *new_address)
 {
-    scenario_interpolator_globals = (s_scenario_interpolator_globals *)allocation;
+    scenario_interpolator_globals = (s_scenario_interpolator_globals *)new_address;
 }
 
 // 0x242a50
-float scenario_interpolator_time_fraction_smooth(float fraction)
+float scenario_interpolator_time_fraction_smooth(float time_fraction)
 {
     return SCENARIO_INTERPOLATORS_PIN(
-        0.5f - 0.5f * cosine(SCENARIO_INTERPOLATORS_PIN(fraction, 0.0f, 1.0f) * scenario_interpolators_pi), 0.0f,
+        0.5f - 0.5f * cosine(SCENARIO_INTERPOLATORS_PIN(time_fraction, 0.0f, 1.0f) * scenario_interpolators_pi), 0.0f,
         1.0f);
 }
 
@@ -88,7 +88,7 @@ void scenario_interpolators_frame_update(float delta)
     for (long index = 0; index < global_scenario->interpolators.count; ++index)
     {
         s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[index];
-        s_scenario_interpolator_tag_element *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator_tag_element);
+        s_scenario_interpolator *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator);
         if (state->flags & 1)
         {
             float value = 0.0f;
@@ -101,8 +101,8 @@ void scenario_interpolators_frame_update(float delta)
                     fraction = SCENARIO_INTERPOLATORS_PIN(fraction, 0.0f, 1.0f);
                 value = state->start * (1.0f - fraction) + state->target * fraction;
             }
-            state->last_time = now;
-            state->current = value;
+            state->time_current = now;
+            state->value_current = value;
         }
         if (scenario_interpolators_function_type(&definition->function) == 3)
             state->flags |= 4;
@@ -112,33 +112,33 @@ void scenario_interpolators_frame_update(float delta)
     for (long index = 0; index < global_scenario->interpolators.count; ++index)
     {
         s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[index];
-        s_scenario_interpolator_tag_element *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator_tag_element);
-        if ((state->flags & 1) && definition->source_index >= 0 && definition->source_index < global_scenario->interpolators.count)
+        s_scenario_interpolator *definition = TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, index, s_scenario_interpolator);
+        if ((state->flags & 1) && definition->runtime_accelerator_interpolator_index >= 0 && definition->runtime_accelerator_interpolator_index < global_scenario->interpolators.count)
         {
-            s_scenario_interpolator_state *source = &scenario_interpolators_globals_get()->states[definition->source_index];
-            s_scenario_interpolator_tag_element *source_definition =
-                TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, definition->source_index, s_scenario_interpolator_tag_element);
-            if ((unsigned short)source_definition->source_index == 0xffff && (unsigned short)source_definition->other_index == 0xffff)
-                state->integrated += delta * source->current;
+            s_scenario_interpolator_state *source = &scenario_interpolators_globals_get()->states[definition->runtime_accelerator_interpolator_index];
+            s_scenario_interpolator *source_definition =
+                TAG_BLOCK_GET_ELEMENT(&global_scenario->interpolators, definition->runtime_accelerator_interpolator_index, s_scenario_interpolator);
+            if ((unsigned short)source_definition->runtime_accelerator_interpolator_index == 0xffff && (unsigned short)source_definition->runtime_multiplier_interpolator_index == 0xffff)
+                state->phase += delta * source->value_current;
         }
     }
 }
 
 // 0x242ba8
-s_scenario_interpolator_state *scenario_get_interpolator_state(long name, long *out_index)
+s_scenario_interpolator_state *scenario_get_interpolator_state(long name_id, long *out_index)
 {
     s_scenario_interpolator_state *result = 0;
     long index = -1;
-    if (scenario_interpolator_globals != 0 && global_scenario_get() != 0 && name != 0)
+    if (scenario_interpolator_globals != 0 && global_scenario_get() != 0 && name_id != 0)
     {
         for (long interpolator_index = 0; interpolator_index < global_scenario_get()->interpolators.count; ++interpolator_index)
         {
-            s_scenario_interpolator_tag_element *interpolator =
-                TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, interpolator_index, s_scenario_interpolator_tag_element);
-            if (interpolator->name && interpolator->name == name)
+            s_scenario_interpolator *interpolator =
+                TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, interpolator_index, s_scenario_interpolator);
+            if (interpolator->name && interpolator->name == name_id)
             {
                 index = interpolator_index;
-                scenario_interpolators_globals_get()->name = name;
+                scenario_interpolators_globals_get()->last_interpolator_name_id = name_id;
                 break;
             }
         }
@@ -186,34 +186,34 @@ void scenario_interpolators_dispose_from_old_map(void)
 
 
 // 0x242cd8: the current value of an interpolator, evaluated at its own index
-float scenario_interpolator_get_current_value(long index)
+float scenario_interpolator_get_current_value(long interpolator_index)
 {
     float result = 0.0f;
-    s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[index];
+    s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[interpolator_index];
     if (state)
-        result = scenario_interpolator_evaluate_at(index, state->current);
+        result = scenario_interpolator_evaluate_at(interpolator_index, state->value_current);
     return result;
 }
 
 // 0x242d10: the value of interpolator index, offset by its integrated value, scaled by its linked interpolator and mapped through its function
-float scenario_interpolator_evaluate_at(long index, float value)
+float scenario_interpolator_evaluate_at(long interpolator_index, float value_in)
 {
     float result = 0.0f;
-    s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[index];
+    s_scenario_interpolator_state *state = &scenario_interpolators_globals_get()->states[interpolator_index];
     if (state)
     {
-        float offset = state->integrated + value;
-        s_scenario_interpolator_tag_element *definition =
-            TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, index, s_scenario_interpolator_tag_element);
-        short link = definition->other_index;
+        float offset = state->phase + value_in;
+        s_scenario_interpolator *definition =
+            TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, interpolator_index, s_scenario_interpolator);
+        short link = definition->runtime_multiplier_interpolator_index;
         if (link >= 0 && link < global_scenario_get()->interpolators.count)
         {
-            s_scenario_interpolator_tag_element *linked =
-                TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, link, s_scenario_interpolator_tag_element);
-            if ((unsigned short)linked->other_index == 0xffff)
+            s_scenario_interpolator *linked =
+                TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->interpolators, link, s_scenario_interpolator);
+            if ((unsigned short)linked->runtime_multiplier_interpolator_index == 0xffff)
             {
                 float legacy = definition->function.evaluate_legacy(offset, 0.0f);
-                result = definition->function.map_to_output_range_legacy(scenario_interpolator_get_current_value(definition->other_index) * legacy);
+                result = definition->function.map_to_output_range_legacy(scenario_interpolator_get_current_value(definition->runtime_multiplier_interpolator_index) * legacy);
             }
         }
         else
@@ -223,82 +223,82 @@ float scenario_interpolator_evaluate_at(long index, float value)
 }
 
 // 0x242e10: starts the interpolator named name, from its current value to target over duration seconds
-long hs_interpolator_start(long name, float target, float duration)
+long hs_interpolator_start(long name_id, float final_value, float time_to_reach_final_value)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     if (state)
     {
         float now = game_time_get_safe_in_seconds();
-        state->start = state->current;
-        state->target = target;
-        state->last_time = now;
-        state->integrated = 0.0f;
+        state->start = state->value_current;
+        state->target = final_value;
+        state->time_current = now;
+        state->phase = 0.0f;
         unsigned char flags = state->flags;
         flags |= 1;
         flags &= ~2;
         state->start_time = now;
-        state->end_time = now + duration;
+        state->end_time = now + time_to_reach_final_value;
         state->flags = flags;
     }
     return index;
 }
 
 // 0x242e90: the current value of the interpolator named name, or its evaluated value when evaluate is set
-float hs_interpolator_get_current_value(long name, bool evaluate)
+float hs_interpolator_get_current_value(long name_id, bool use_function)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     float result = 0.0f;
     if (state)
     {
-        result = state->current;
-        if (evaluate)
+        result = state->value_current;
+        if (use_function)
         {
             s_scenario_interpolator_state *evaluated = &scenario_interpolators_globals_get()->states[index];
-            result = evaluated ? scenario_interpolator_evaluate_at(index, evaluated->current) : 0.0f;
+            result = evaluated ? scenario_interpolator_evaluate_at(index, evaluated->value_current) : 0.0f;
         }
     }
     return result;
 }
 
 // 0x242f20: the interpolator named name at a time fraction, smoothed or clamped by its flags
-float hs_interpolator_evaluate_at_time_fraction(long name, float time_fraction, bool evaluate)
+float hs_interpolator_evaluate_at_time_fraction(long name_id, float time_fraction_in, bool use_function)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     float result = 0.0f;
     if (state)
     {
-        float fraction = time_fraction;
+        float fraction = time_fraction_in;
         if (state->flags & 2)
             fraction = scenario_interpolator_time_fraction_smooth(fraction);
         else
             fraction = SCENARIO_INTERPOLATORS_PIN(fraction, 0.0f, 1.0f);
         result = (1.0f - fraction) * state->start + state->target * fraction;
-        if (evaluate)
+        if (use_function)
             result = scenario_interpolator_evaluate_at(index, result);
     }
     return result;
 }
 
 // 0x242ff0: the interpolator named name at an absolute time between its start and end times
-float hs_interpolator_evaluate_at_time(long name, float time, bool evaluate)
+float hs_interpolator_evaluate_at_time(long name_id, float time_in, bool use_function)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     float result = 0.0f;
     if (state)
     {
         if (state->end_time > state->start_time)
         {
-            float fraction = SCENARIO_INTERPOLATORS_PIN_LOW((time - state->start_time) / (state->end_time - state->start_time), 0.0f);
+            float fraction = SCENARIO_INTERPOLATORS_PIN_LOW((time_in - state->start_time) / (state->end_time - state->start_time), 0.0f);
             if (state->flags & 2)
                 fraction = scenario_interpolator_time_fraction_smooth(fraction);
             else
                 fraction = SCENARIO_INTERPOLATORS_PIN(fraction, 0.0f, 1.0f);
             result = (1.0f - fraction) * state->start + state->target * fraction;
-            if (evaluate)
+            if (use_function)
                 result = scenario_interpolator_evaluate_at(index, result);
         }
     }
@@ -306,23 +306,23 @@ float hs_interpolator_evaluate_at_time(long name, float time, bool evaluate)
 }
 
 // 0x243100: the interpolator named name, advanced by time_delta from its last time
-float hs_interpolator_evaluate_at_time_delta(long name, float time_delta, bool evaluate)
+float hs_interpolator_evaluate_at_time_delta(long name_id, float time_delta, bool use_function)
 {
     long index = -1;
-    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name, &index);
+    s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     float result = 0.0f;
     if (state)
     {
         if (state->end_time > state->start_time)
         {
-            float now = state->last_time + time_delta;
+            float now = state->time_current + time_delta;
             float fraction = SCENARIO_INTERPOLATORS_PIN_LOW((now - state->start_time) / (state->end_time - state->start_time), 0.0f);
             if (state->flags & 2)
                 fraction = scenario_interpolator_time_fraction_smooth(fraction);
             else
                 fraction = SCENARIO_INTERPOLATORS_PIN(fraction, 0.0f, 1.0f);
             result = (1.0f - fraction) * state->start + state->target * fraction;
-            if (evaluate)
+            if (use_function)
                 result = scenario_interpolator_evaluate_at(index, result);
         }
     }

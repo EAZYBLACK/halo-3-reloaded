@@ -6,11 +6,11 @@
 #include "objects/weapon_first_person_interface_definition_types.h"
 
 const weapon_first_person_interface_definition *weapon_definition_get_first_person_interface_by_character(
-    const weapon_definition *definition, long character_type)
+    const weapon_definition *definition, long player_character_type)
 {
     const weapon_first_person_interface_definition *result = 0;
     long interface_index = 0;
-    switch (character_type)
+    switch (player_character_type)
     {
     case 0:
     case 2:

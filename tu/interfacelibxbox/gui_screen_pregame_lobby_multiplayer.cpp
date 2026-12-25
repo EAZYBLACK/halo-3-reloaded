@@ -9,7 +9,7 @@
 #include "memory/static_arrays.h"
 #include "interface/user_interface_messages.h"
 #include <new>
-// @address 0x4de858 parse_xml_pregame_map_name
+// @address 0x4de858 parse_xml_lobby_multiplayer_game
 #include <ppcintrinsics.h>
 #include <math.h>
 #include <stdlib.h>
@@ -44,9 +44,9 @@ enum e_pregame_selection_name
 
 
 
-// @address 0x4de548 ?get_start_status_text@c_gui_screen_pregame_lobby_multiplayer@@UAAJ_N@Z
-long c_gui_screen_pregame_lobby_multiplayer::get_start_status_text(bool flag) {
- return flag ? 0x102c1 : 0x102c6;
+// @address 0x4de548 ?get_options_button_name@c_gui_screen_pregame_lobby_multiplayer@@UAAJ_N@Z
+long c_gui_screen_pregame_lobby_multiplayer::get_options_button_name(bool is_leader) {
+ return is_leader ? 0x102c1 : 0x102c6;
 }
 
 // @address 0x4de568 ?get_lobby_header@c_gui_screen_pregame_lobby_multiplayer@@UAAJXZ
@@ -66,11 +66,11 @@ long c_gui_screen_pregame_lobby_multiplayer::get_start_button_name() {
 
 // @address 0x4de710 ?handle_list_item_chosen@c_gui_screen_pregame_lobby_multiplayer@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_pregame_lobby_multiplayer::handle_list_item_chosen(const c_controller_input_message *message,
-    long list_name, c_gui_list_item_widget *list_item, c_gui_data *data) {
+    long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource) {
  bool handled=false;
  if(list_name==_pregame_lobby_string_lobby_list) {
   long selected=-1;
-  if(data->get_string_id_value(list_item->get_element_handle(),_pregame_lobby_string_target,&selected)) {
+  if(datasource->get_string_id_value(list_item_widget->get_element_handle(),_pregame_lobby_string_target,&selected)) {
    e_gui_selected_item_type type=_gui_selected_item_none;
    switch (selected)
    {
@@ -92,12 +92,12 @@ bool c_gui_screen_pregame_lobby_multiplayer::handle_list_item_chosen(const c_con
    }
   }
  }
- if(!handled) handled=c_gui_screen_pregame_lobby::handle_list_item_chosen(message,list_name,list_item,data);
+ if(!handled) handled=c_gui_screen_pregame_lobby::handle_list_item_chosen(message,list_name,list_item_widget,datasource);
  return handled;
 }
 
 // 0x4c6788
-extern "C" bool parse_xml_pregame_map_name(void *context, wchar_t *buffer, unsigned long size)
+extern "C" bool parse_xml_lobby_multiplayer_game(void *context, wchar_t *buffer, unsigned long buffer_length)
 {
  c_static_wchar_string<1024> string;
  const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
@@ -105,7 +105,7 @@ extern "C" bool parse_xml_pregame_map_name(void *context, wchar_t *buffer, unsig
  {
   string.set(game_variant->get_name());
  }
- string.copy_to(buffer, size);
+ string.copy_to(buffer, buffer_length);
  return true;
 }
 
@@ -124,7 +124,7 @@ bool c_gui_screen_pregame_lobby_multiplayer::handle_controller_input_message(con
         if (in_countdown)
             ::user_interface_squad_stop_countdown_timer(message->get_controller(), -1, false);
         else
-            load_game_options(message->get_controller());
+            load_game_variant_editing_screen(message->get_controller());
         handled = true;
     }
     if (!handled)
@@ -133,9 +133,9 @@ bool c_gui_screen_pregame_lobby_multiplayer::handle_controller_input_message(con
 }
 
 // @address 0x4de690 ?update@c_gui_screen_pregame_lobby_multiplayer@@UAAXK@Z
-void c_gui_screen_pregame_lobby_multiplayer::update(unsigned long milliseconds)
+void c_gui_screen_pregame_lobby_multiplayer::update(unsigned long current_milliseconds)
 {
-    c_gui_screen_pregame_lobby::update(milliseconds);
+    c_gui_screen_pregame_lobby::update(current_milliseconds);
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame)
     {
         c_gui_widget *sprite = get_child_widget(_gui_bitmap_widget, _pregame_lobby_theater_string_gametype_image);
@@ -152,9 +152,9 @@ void c_gui_screen_pregame_lobby_multiplayer::initialize(void)
     c_gui_screen_pregame_lobby::initialize();
     set_initial_focus(_pregame_lobby_string_lobby_list, 4);
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-multiplayer-game", this, (bool (*)(void *, wchar_t *, long))parse_xml_pregame_map_name));
+            c_magic_string_game_tag_parser(L"<lobby-multiplayer-game", this, (bool (*)(void *, wchar_t *, long))parse_xml_lobby_multiplayer_game));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-multiplayer-map", this, (bool (*)(void *, wchar_t *, long))user_interface_text_get_map_name));
+            c_magic_string_game_tag_parser(L"<lobby-multiplayer-map", this, (bool (*)(void *, wchar_t *, long))parse_xml_lobby_multiplayer_map));
 }
 
 // @address 0x4dd108 ?handle_controller_input_message@c_gui_screen_pregame_lobby_campaign@@UAA_NPBVc_controller_input_message@@@Z
@@ -194,8 +194,8 @@ bool c_gui_screen_pregame_lobby_campaign::handle_controller_input_message(const 
 
 
 
-// @address 0x4de8d0 ?get_start_status_text@c_gui_screen_pregame_lobby_mapeditor@@UAAJ_N@Z
-long c_gui_screen_pregame_lobby_mapeditor::get_start_status_text(bool is_leader)
+// @address 0x4de8d0 ?get_options_button_name@c_gui_screen_pregame_lobby_mapeditor@@UAAJ_N@Z
+long c_gui_screen_pregame_lobby_mapeditor::get_options_button_name(bool is_leader)
 {
     return is_leader ? 0x102c2 : 0x102c7;
 }

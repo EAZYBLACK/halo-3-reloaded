@@ -15,7 +15,7 @@ __forceinline __int64 c_stop_watch::get_absolute_time()
 // @address 0xfdcc8 ??0c_stop_watch@@QAA@XZ
 c_stop_watch::c_stop_watch()
 {
-    m_accumulated = 0;
+    m_total_time = 0;
     m_start_time = get_absolute_time();
     m_paused = false;
 }
@@ -23,7 +23,7 @@ c_stop_watch::c_stop_watch()
 // @address 0x22aaa8 ?start@c_stop_watch@@QAA_JXZ
 __int64 c_stop_watch::start()
 {
-    __int64 total_elapsed = m_accumulated;
+    __int64 total_elapsed = m_total_time;
     if (!m_paused)
         total_elapsed = get_current_delta() + total_elapsed;
     if (m_paused)

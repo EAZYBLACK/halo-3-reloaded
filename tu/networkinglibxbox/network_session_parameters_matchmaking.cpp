@@ -28,82 +28,53 @@ struct s_network_session_matchmaking_requested_hopper
     unsigned short identifier;
 };
 
-struct s_matchmaking_criteria_basic {
-    long search_stage;
-    long searching_skill_min;
-    long searching_skill_max;
-    long contacted_session_count;
-    long potential_session_count;
-    long search_queries_submitted;
-};
-
-struct s_matchmaking_criteria_ranked {
-    long state;
-    long map_load_progress_percentage;
-    long countdown_timer;
-    long current_veto_count;
-    long max_veto_count;
-    long game_map_index;
-    bool load_failure_encountered;
-};
 
 struct s_matchmaking_search_variant {
-    long type;
+    long progress_type;
     union {
-        s_matchmaking_criteria_basic basic;
+        s_replicated_life_cycle_matchmaking_progress_searching_for_match basic;
         struct { long give_up_timer_seconds, give_up_timer_maximum_seconds, qos_listener_data_replies_sent; } mixed;
-        s_matchmaking_criteria_ranked ranked;
+        s_replicated_life_cycle_matchmaking_progress_configuring_match ranked;
         struct { bool countdown_running; long countdown; } flagged;
     };
 };
 
-struct s_matchmaking_settings_9 {
-    long party_skill_range_min;
-    long party_skill_range_max;
-    long searching_skill_range_min;
-    long searching_skill_range_max;
-    long searching_party_size_min;
-    long searching_party_size_max;
-    bool search_party_big_and_mixed;
-    long hopper_required_player_count;
-    long hopper_preferred_player_count;
-};
 
 // @address 0x42a180 ?matchmaking_game_list_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
-void matchmaking_game_list_encode_function(c_bitstream *stream, const void *data, long size)
+void matchmaking_game_list_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
-    const s_game_hopper_picked_game_collection *game_list = (const s_game_hopper_picked_game_collection *)data;
+    const s_game_hopper_picked_game_collection *game_list = (const s_game_hopper_picked_game_collection *)update_message;
     for (unsigned long game_index = 0; game_index < 4; game_index++) {
-        stream->write_integer("map-id", game_list->games[game_index].map_id, 32);
-        stream->write_string("game-variant-name", game_list->games[game_index].game_variant_name, 32);
-        stream->write_raw_data("game-variant-description", game_list->games[game_index].game_variant_hash.hash, 160);
-        stream->write_string("map-variant-name", game_list->games[game_index].map_variant_name, 32);
-        stream->write_raw_data("map-variant-description", game_list->games[game_index].map_variant_hash.hash, 160);
+        bitstream->write_integer("map-id", game_list->games[game_index].map_id, 32);
+        bitstream->write_string("game-variant-name", game_list->games[game_index].game_variant_name, 32);
+        bitstream->write_raw_data("game-variant-description", game_list->games[game_index].game_variant_hash.hash, 160);
+        bitstream->write_string("map-variant-name", game_list->games[game_index].map_variant_name, 32);
+        bitstream->write_raw_data("map-variant-description", game_list->games[game_index].map_variant_hash.hash, 160);
     }
 }
 
 // @address 0x42a338 ?matchmaking_game_list_decode_function@@YA_NPAVc_bitstream@@PAXJ@Z
-bool matchmaking_game_list_decode_function(c_bitstream *stream, void *data, long size)
+bool matchmaking_game_list_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
     bool success = true;
-    s_game_hopper_picked_game_collection *game_list = (s_game_hopper_picked_game_collection *)data;
+    s_game_hopper_picked_game_collection *game_list = (s_game_hopper_picked_game_collection *)update_message;
     for (unsigned long game_index = 0; game_index < 4; game_index++) {
-        game_list->games[game_index].map_id = stream->read_integer("map-id", 32);
-        stream->read_string("game-variant-name", game_list->games[game_index].game_variant_name, 32);
-        stream->read_raw_data("game-variant-description", game_list->games[game_index].game_variant_hash.hash, 160);
-        stream->read_string("map-variant-name", game_list->games[game_index].map_variant_name, 32);
-        stream->read_raw_data("map-variant-description", game_list->games[game_index].map_variant_hash.hash, 160);
+        game_list->games[game_index].map_id = bitstream->read_integer("map-id", 32);
+        bitstream->read_string("game-variant-name", game_list->games[game_index].game_variant_name, 32);
+        bitstream->read_raw_data("game-variant-description", game_list->games[game_index].game_variant_hash.hash, 160);
+        bitstream->read_string("map-variant-name", game_list->games[game_index].map_variant_name, 32);
+        bitstream->read_raw_data("map-variant-description", game_list->games[game_index].map_variant_hash.hash, 160);
     }
-    success = success && !stream->error_occurred();
+    success = success && !bitstream->error_occurred();
     return success;
 }
 
-bool c_network_session_parameter_matchmaking_hopper_list::set(const s_network_session_matchmaking_hopper_list *new_settings)
+bool c_network_session_parameter_matchmaking_hopper_list::set(const s_network_session_matchmaking_hopper_list *hopper_list)
 {
     bool success = false;
     if (this->set_allowed()) {
-        if (memcmp(new_settings, &m_data, sizeof(m_data)) != 0 || !get_allowed()) {
-            memcpy(&m_data, new_settings, sizeof(m_data));
+        if (memcmp(hopper_list, &m_data, sizeof(m_data)) != 0 || !get_allowed()) {
+            memcpy(&m_data, hopper_list, sizeof(m_data));
             set_update_required();
         }
         success = true;
@@ -111,88 +82,88 @@ bool c_network_session_parameter_matchmaking_hopper_list::set(const s_network_se
     return success;
 }
 
-void matchmaking_hopper_list_encode_function(c_bitstream *stream,const void *data,long size) {
- const s_network_session_matchmaking_hopper_list *list=(const s_network_session_matchmaking_hopper_list *)data;
- stream->write_integer("status",list->hopper_load_status,2);
- stream->write_integer("version",list->membership_update_number,32);
- stream->write_integer("mask",list->category_populated_mask,16);
- stream->write_integer("category-count",list->category_count,3);
- for(long index=0;index<list->category_count;index++) {
-  stream->write_integer("category-identifier",list->categories[index].identifier,16);
-  stream->write_string("category-name",list->categories[index].name,32);
-  stream->write_integer("category-count",list->categories[index].hopper_count,6);
+void matchmaking_hopper_list_encode_function(c_bitstream *bitstream,const void *update_message,long update_message_size) {
+ const s_network_session_matchmaking_hopper_list *list=(const s_network_session_matchmaking_hopper_list *)update_message;
+ bitstream->write_integer("status",list->hopper_load_status,2);
+ bitstream->write_integer("version",list->session_membership_version,32);
+ bitstream->write_integer("mask",list->visible_category_mask,16);
+ bitstream->write_integer("category-count",list->custom_category_count,3);
+ for(long index=0;index<list->custom_category_count;index++) {
+  bitstream->write_integer("category-identifier",list->hopper_categories[index].category_identifier,16);
+  bitstream->write_string("category-name",list->hopper_categories[index].name,32);
+  bitstream->write_integer("category-image-index",list->hopper_categories[index].category_image_index,6);
  }
- stream->write_integer("hopper-count",list->hopper_count,6);
+ bitstream->write_integer("hopper-count",list->hopper_count,6);
  for(long index=0;index<list->hopper_count;index++) {
-  const s_network_session_matchmaking_hopper_description *h=&list->hoppers[index];
-  stream->write_integer("hopper-identifier",h->identifier,16);
-  stream->write_integer("hopper-category",h->category_identifier,16);
-  stream->write_integer("hopper-presence",h->rich_presence_context_id,16);
-  stream->write_integer("hopper-image",h->image_index,6);
-  stream->write_bool("visible",h->is_visible);
-  stream->write_bool("playable",h->is_playable);
-  stream->write_bool("ranked",h->is_ranked);
-  stream->write_bool("extra",h->experience_penalty_enabled);
-  stream->write_string("hopper-name",h->name,32);
+  const s_network_session_matchmaking_hopper_for_list *h=&list->hoppers[index];
+  bitstream->write_integer("hopper-identifier",h->hopper_identifier,16);
+  bitstream->write_integer("category-identifier",h->category_identifier,16);
+  bitstream->write_integer("presence-hopper-identifier",h->presence_hopper_identifier,16);
+  bitstream->write_integer("image-index",h->hopper_image_index,6);
+  bitstream->write_bool("visible",h->is_hopper_visible);
+  bitstream->write_bool("playable",h->is_hopper_playable);
+  bitstream->write_bool("ranked",h->is_hopper_ranked);
+  bitstream->write_bool("has-xp-penalty",h->has_xp_penalty);
+  bitstream->write_string("hopper-name",h->name,32);
  }
 }
 
 // @address 0x42a7b0 ?matchmaking_hopper_list_decode_function@@YA_NPAVc_bitstream@@PAXJ@Z
-bool matchmaking_hopper_list_decode_function(c_bitstream *stream, void *data, long size)
+bool matchmaking_hopper_list_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
     bool result = true;
-    s_network_session_matchmaking_hopper_list *list = (s_network_session_matchmaking_hopper_list *)data;
-    list->hopper_load_status = stream->read_integer("hopper_load_status", 2);
-    list->membership_update_number = stream->read_integer("membership_update_number", 32);
-    list->category_populated_mask = stream->read_integer("category_populated_mask", 16);
-    list->category_count = stream->read_integer("category_count", 3);
-    for (long category_index = 0; category_index < list->category_count; ++category_index) {
-        list->categories[category_index].identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
-        stream->read_string("name", list->categories[category_index].name, 32);
-        list->categories[category_index].hopper_count = (unsigned short)stream->read_integer("hopper-count", 6);
+    s_network_session_matchmaking_hopper_list *list = (s_network_session_matchmaking_hopper_list *)update_message;
+    list->hopper_load_status = bitstream->read_integer("hopper_load_status", 2);
+    list->session_membership_version = bitstream->read_integer("session_membership_version", 32);
+    list->visible_category_mask = bitstream->read_integer("visible_category_mask", 16);
+    list->custom_category_count = bitstream->read_integer("category_count", 3);
+    for (long category_index = 0; category_index < list->custom_category_count; ++category_index) {
+        list->hopper_categories[category_index].category_identifier = (unsigned short)bitstream->read_integer("peer-evict-mask", 16);
+        bitstream->read_string("name", list->hopper_categories[category_index].name, 32);
+        list->hopper_categories[category_index].category_image_index = (unsigned short)bitstream->read_integer("category-image-index", 6);
     }
-    list->hopper_count = stream->read_integer("hopper_count", 6);
+    list->hopper_count = bitstream->read_integer("hopper_count", 6);
     for (long hopper_index = 0; hopper_index < list->hopper_count; ++hopper_index) {
-        s_network_session_matchmaking_hopper_description *h = &list->hoppers[hopper_index];
-        h->identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
-        h->category_identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
-        h->rich_presence_context_id = (unsigned char)stream->read_integer("hopper-presence", 16);
-        h->image_index = stream->read_integer("image_index", 6);
-        h->is_visible = stream->read_bool("is_visible");
-        h->is_playable = stream->read_bool("is_playable");
-        h->is_ranked = stream->read_bool("is_ranked");
-        h->experience_penalty_enabled = stream->read_bool("experience_penalty_enabled");
+        s_network_session_matchmaking_hopper_for_list *h = &list->hoppers[hopper_index];
+        h->hopper_identifier = (unsigned short)bitstream->read_integer("peer-evict-mask", 16);
+        h->category_identifier = (unsigned short)bitstream->read_integer("category-identifier", 16);
+        h->presence_hopper_identifier = (unsigned char)bitstream->read_integer("presence-hopper-identifier", 16);
+        h->hopper_image_index = bitstream->read_integer("image_index", 6);
+        h->is_hopper_visible = bitstream->read_bool("is_visible");
+        h->is_hopper_playable = bitstream->read_bool("is_playable");
+        h->is_hopper_ranked = bitstream->read_bool("is_ranked");
+        h->has_xp_penalty = bitstream->read_bool("has_xp_penalty");
         char *name = h->name;
-        stream->read_string("name", name, 32);
+        bitstream->read_string("name", name, 32);
     }
     result = result && list->hopper_load_status >= 0 && list->hopper_load_status < 4;
-    result = result && !stream->error_occurred();
+    result = result && !bitstream->error_occurred();
     return result;
 }
 
-void matchmaking_requested_hopper_encode_function(c_bitstream *stream, const void *data, long size)
+void matchmaking_requested_hopper_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
-    const s_network_session_matchmaking_requested_hopper *hopper = (const s_network_session_matchmaking_requested_hopper *)data;
-    stream->write_integer("requested_hopper_identifier", hopper->identifier, 16);
+    const s_network_session_matchmaking_requested_hopper *hopper = (const s_network_session_matchmaking_requested_hopper *)update_message;
+    bitstream->write_integer("requested_hopper_identifier", hopper->identifier, 16);
 }
 
-bool matchmaking_requested_hopper_decode_function(c_bitstream *stream, void *data, long size)
+bool matchmaking_requested_hopper_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
-  unsigned short *value = (unsigned short *)data;
+  unsigned short *value = (unsigned short *)update_message;
   unsigned char overflow;
-  *value = ((c_bitstream *)(stream))->read_integer("requested_hopper_identifier", 16);
-  overflow = (stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3)) ? 1 : 0;
-  if (stream->m_error_occurred)
+  *value = ((c_bitstream *)(bitstream))->read_integer("requested_hopper_identifier", 16);
+  overflow = (bitstream->m_bitstream_data.current_memory_bit_position > (bitstream->m_data_size_bytes << 3)) ? 1 : 0;
+  if (bitstream->m_data_error_detected)
     overflow = 1;
   return (!overflow && 1) ? 1 : 0;
 }
 
-bool c_network_session_parameter_matchmaking_hopper::set(const s_network_session_matchmaking_hopper *new_settings)
+bool c_network_session_parameter_matchmaking_hopper::set(const s_network_session_matchmaking_hopper *hopper)
 {
     bool success = false;
     if (this->set_allowed()) {
-        if (memcmp(new_settings, &m_data, sizeof(m_data)) != 0 || !get_allowed()) {
-            memcpy(&m_data, new_settings, sizeof(m_data));
+        if (memcmp(hopper, &m_data, sizeof(m_data)) != 0 || !get_allowed()) {
+            memcpy(&m_data, hopper, sizeof(m_data));
             set_update_required();
         }
         success = true;
@@ -202,145 +173,145 @@ bool c_network_session_parameter_matchmaking_hopper::set(const s_network_session
 
 // 0x4140e0
 // @address 0x42ab70 matchmaking_hopper_encode_function
-void matchmaking_hopper_encode_function(c_bitstream *stream, const void *data, long size)
+void matchmaking_hopper_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
-    const s_network_session_matchmaking_hopper *hopper = (const s_network_session_matchmaking_hopper *)data;
-    stream->write_integer("hopper_identifier", hopper->hopper_identifier, 16);
-    stream->write_integer("xlast_index", hopper->xlast_index, 5);
-    stream->write_bool("is_ranked", hopper->is_ranked);
-    stream->write_bool("veto_allowed", hopper->veto_allowed);
-    stream->write_bool("rematch_allowed", hopper->rematch_allowed);
-    stream->write_integer("rematch_timer", hopper->rematch_timer, 10);
-    stream->write_bool("team_game", hopper->team_game);
-    stream->write_integer("draw-probability", hopper->trueskill_draw_probability, 7);
-    stream->write_raw_data("trueskill_beta_performance_variation", &hopper->trueskill_beta_performance_variation, 0x20);
-    stream->write_raw_data("trueskill_tau_dynamics_factor", &hopper->trueskill_tau_dynamics_factor, 0x20);
-    stream->write_integer("experience-base-increment", hopper->experience_base_increment, 30);
-    stream->write_integer("experience-penalty-decrement", hopper->experience_penalty_decrement, 30);
-    stream->write_bool("require-hosts-on-multiple-teams", hopper->require_hosts_on_multiple_teams);
-    stream->write_raw_data("system_seconds", &hopper->system_seconds, 0x20);
-    stream->write_integer("max-party-size", (unsigned int)hopper->maximum_party_size - 1, 4);
-    stream->write_integer("repeated_opponents_to_consider_for_penalty", hopper->repeated_opponents_to_consider_for_penalty, 7);
-    stream->write_integer("repeated_opponents_experience_threshold", hopper->repeated_opponents_experience_threshold, 4);
-    stream->write_integer("repeated_opponents_skill_throttle_start", hopper->repeated_opponents_skill_throttle_start, 4);
-    stream->write_integer("repeated_opponents_skill_throttle_stop", hopper->repeated_opponents_skill_throttle_stop, 4);
-    stream->write_integer("stats_write", hopper->stats_write, 2);
-    stream->write_integer("language_filter", hopper->language_filter, 2);
-    stream->write_integer("country_code_filter", hopper->country_code_filter, 2);
-    stream->write_bool("gamerzone_filter", hopper->gamerzone_filter);
+    const s_network_session_matchmaking_hopper *hopper = (const s_network_session_matchmaking_hopper *)update_message;
+    bitstream->write_integer("hopper_identifier", hopper->hopper_identifier, 16);
+    bitstream->write_integer("xlast_index", hopper->xlast_index, 5);
+    bitstream->write_bool("is_ranked", hopper->is_ranked);
+    bitstream->write_bool("veto_allowed", hopper->veto_allowed);
+    bitstream->write_bool("rematch_allowed", hopper->rematch_allowed);
+    bitstream->write_integer("rematch_timer", hopper->rematch_countdown_timer, 10);
+    bitstream->write_bool("team_game", hopper->team_game);
+    bitstream->write_integer("draw-probability", hopper->draw_probability, 7);
+    bitstream->write_raw_data("trueskill_beta_performance_variation", &hopper->beta, 0x20);
+    bitstream->write_raw_data("trueskill_tau_dynamics_factor", &hopper->tau, 0x20);
+    bitstream->write_integer("experience-base-increment", hopper->experience_base_increment, 30);
+    bitstream->write_integer("experience-penalty-decrement", hopper->experience_penalty_decrement, 30);
+    bitstream->write_bool("require-hosts-on-multiple-teams", hopper->require_hosts_on_multiple_teams);
+    bitstream->write_raw_data("selection_time", &hopper->selection_time, 0x20);
+    bitstream->write_integer("max-party-size", (unsigned int)hopper->maximum_party_size - 1, 4);
+    bitstream->write_integer("repeated_opponents_to_consider_for_penalty", hopper->repeated_opponents_to_consider_for_penalty, 7);
+    bitstream->write_integer("repeated_opponents_experience_threshold", hopper->repeated_opponents_experience_threshold, 4);
+    bitstream->write_integer("repeated_opponents_skill_throttle_start", hopper->repeated_opponents_skill_throttle_start, 4);
+    bitstream->write_integer("repeated_opponents_skill_throttle_stop", hopper->repeated_opponents_skill_throttle_stop, 4);
+    bitstream->write_integer("pre_match_voice_configuration", hopper->pre_match_voice_configuration, 2);
+    bitstream->write_integer("in_match_voice_configuration", hopper->in_match_voice_configuration, 2);
+    bitstream->write_integer("post_match_voice_configuration", hopper->post_match_voice_configuration, 2);
+    bitstream->write_bool("restrict_open_channel", hopper->restrict_open_channel);
 }
 
-// @address 0x42ac98 matchmaking_hopper_decode
-bool matchmaking_hopper_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42ac98 matchmaking_hopper_decode_function
+bool matchmaking_hopper_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
-    s_network_session_matchmaking_hopper *hopper = (s_network_session_matchmaking_hopper *)data;
-    hopper->hopper_identifier = stream->read_integer("hopper_identifier", 16);
-    hopper->xlast_index = stream->read_integer("xlast_index", 5);
-    hopper->is_ranked = stream->read_bool("is_ranked");
-    hopper->veto_allowed = stream->read_bool("veto_allowed");
-    hopper->rematch_allowed = stream->read_bool("rematch_allowed");
-    hopper->rematch_timer = stream->read_integer("rematch_timer", 10);
-    hopper->team_game = stream->read_bool("team_game");
-    hopper->trueskill_draw_probability = stream->read_integer("draw-probability", 7);
-    read_bytes32(stream, (unsigned char *)&hopper->trueskill_beta_performance_variation);
-    read_bytes32(stream, (unsigned char *)&hopper->trueskill_tau_dynamics_factor);
-    hopper->experience_base_increment = stream->read_integer("experience-base-increment", 30);
-    hopper->experience_penalty_decrement = stream->read_integer("experience-penalty-decrement", 30);
-    hopper->require_hosts_on_multiple_teams = stream->read_bool("require-hosts-on-multiple-teams");
-    read_bytes32(stream, (unsigned char *)&hopper->system_seconds);
-    hopper->maximum_party_size = stream->read_integer("max-party-size", 4) + 1;
-    hopper->repeated_opponents_to_consider_for_penalty = stream->read_integer("repeated_opponents_to_consider_for_penalty", 7);
-    hopper->repeated_opponents_experience_threshold = stream->read_integer("repeated_opponents_experience_threshold", 4);
-    hopper->repeated_opponents_skill_throttle_start = stream->read_integer("repeated_opponents_skill_throttle_start", 4);
-    hopper->repeated_opponents_skill_throttle_stop = stream->read_integer("repeated_opponents_skill_throttle_stop", 4);
-    hopper->stats_write = stream->read_integer("stats_write", 2);
-    hopper->language_filter = stream->read_integer("language_filter", 2);
-    hopper->country_code_filter = stream->read_integer("country_code_filter", 2);
-    hopper->gamerzone_filter = stream->read_bool("gamerzone_filter");
+    s_network_session_matchmaking_hopper *hopper = (s_network_session_matchmaking_hopper *)update_message;
+    hopper->hopper_identifier = bitstream->read_integer("hopper_identifier", 16);
+    hopper->xlast_index = bitstream->read_integer("xlast_index", 5);
+    hopper->is_ranked = bitstream->read_bool("is_ranked");
+    hopper->veto_allowed = bitstream->read_bool("veto_allowed");
+    hopper->rematch_allowed = bitstream->read_bool("rematch_allowed");
+    hopper->rematch_countdown_timer = bitstream->read_integer("rematch_timer", 10);
+    hopper->team_game = bitstream->read_bool("team_game");
+    hopper->draw_probability = bitstream->read_integer("draw-probability", 7);
+    read_bytes32(bitstream, (unsigned char *)&hopper->beta);
+    read_bytes32(bitstream, (unsigned char *)&hopper->tau);
+    hopper->experience_base_increment = bitstream->read_integer("experience-base-increment", 30);
+    hopper->experience_penalty_decrement = bitstream->read_integer("experience-penalty-decrement", 30);
+    hopper->require_hosts_on_multiple_teams = bitstream->read_bool("require-hosts-on-multiple-teams");
+    read_bytes32(bitstream, (unsigned char *)&hopper->selection_time);
+    hopper->maximum_party_size = bitstream->read_integer("maximum-party-size", 4) + 1;
+    hopper->repeated_opponents_to_consider_for_penalty = bitstream->read_integer("repeated_opponents_to_consider_for_penalty", 7);
+    hopper->repeated_opponents_experience_threshold = bitstream->read_integer("repeated_opponents_experience_threshold", 4);
+    hopper->repeated_opponents_skill_throttle_start = bitstream->read_integer("repeated_opponents_skill_throttle_start", 4);
+    hopper->repeated_opponents_skill_throttle_stop = bitstream->read_integer("repeated_opponents_skill_throttle_stop", 4);
+    hopper->pre_match_voice_configuration = bitstream->read_integer("pre_match_voice_configuration", 2);
+    hopper->in_match_voice_configuration = bitstream->read_integer("in_match_voice_configuration", 2);
+    hopper->post_match_voice_configuration = bitstream->read_integer("post_match_voice_configuration", 2);
+    hopper->restrict_open_channel = bitstream->read_bool("restrict_open_channel");
     bool success = true;
-    success = success && !stream->error_occurred();
-    success = success && hopper->stats_write >= 0 && hopper->stats_write < 4;
-    success = success && hopper->language_filter >= 0 && hopper->language_filter < 4;
-    success = success && hopper->country_code_filter >= 0 && hopper->country_code_filter < 4;
+    success = success && !bitstream->error_occurred();
+    success = success && hopper->pre_match_voice_configuration >= 0 && hopper->pre_match_voice_configuration < 4;
+    success = success && hopper->in_match_voice_configuration >= 0 && hopper->in_match_voice_configuration < 4;
+    success = success && hopper->post_match_voice_configuration >= 0 && hopper->post_match_voice_configuration < 4;
     return success;
 }
 
 // 0x4144d0
-// @address 0x42afd0 matchmaking_search_preference_decode
-bool matchmaking_search_preference_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42afd0 matchmaking_search_preference_decode_function
+bool matchmaking_search_preference_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
-    long *status = (long *)data;
-    *status = stream->read_integer("search-preference", 2);
+    long *status = (long *)update_message;
+    *status = bitstream->read_integer("search-preference", 2);
     return *status >= 0 && *status < 4;
 }
 
 // 0x414520
-// @address 0x42b020 matchmaking_progress_decode_basic_criteria
-bool matchmaking_progress_decode_basic_criteria(c_bitstream *stream, s_matchmaking_criteria_basic *criteria)
+// @address 0x42b020 matchmaking_progress_decode_searching_for_match
+bool matchmaking_progress_decode_searching_for_match(c_bitstream *bitstream, s_replicated_life_cycle_matchmaking_progress_searching_for_match *searching)
 {
-    criteria->search_stage = stream->read_integer("search_stage", 2);
-    criteria->searching_skill_min = stream->read_integer("searching_skill_min", 6);
-    criteria->searching_skill_max = stream->read_integer("searching_skill_max", 6);
-    criteria->contacted_session_count = stream->read_integer("contacted_session_count", 10);
-    criteria->potential_session_count = stream->read_integer("potential_session_count", 6);
-    criteria->search_queries_submitted = stream->read_integer("search_queries_submitted", 6);
+    searching->search_stage = bitstream->read_integer("search_stage", 2);
+    searching->searching_skill_min = bitstream->read_integer("searching_skill_min", 6);
+    searching->searching_skill_max = bitstream->read_integer("searching_skill_max", 6);
+    searching->contacted_session_count = bitstream->read_integer("contacted_session_count", 10);
+    searching->potential_session_count = bitstream->read_integer("potential_session_count", 6);
+    searching->search_queries_submitted = bitstream->read_integer("search_queries_submitted", 6);
     bool success = true;
-    success = success && !stream->error_occurred();
-    success = success && criteria->search_stage >= 0 && criteria->search_stage <= 3;
-    success = success && criteria->searching_skill_min >= 1 && criteria->searching_skill_min <= 50;
-    success = success && criteria->searching_skill_max >= 1 && criteria->searching_skill_max <= 50;
+    success = success && !bitstream->error_occurred();
+    success = success && searching->search_stage >= 0 && searching->search_stage <= 3;
+    success = success && searching->searching_skill_min >= 1 && searching->searching_skill_min <= 50;
+    success = success && searching->searching_skill_max >= 1 && searching->searching_skill_max <= 50;
     return success;
 }
 
 // 0x414670
-// @address 0x42b170 matchmaking_progress_decode_ranked_criteria
-bool matchmaking_progress_decode_ranked_criteria(c_bitstream *stream, s_matchmaking_criteria_ranked *criteria)
+// @address 0x42b170 matchmaking_progress_decode_configuring_match
+bool matchmaking_progress_decode_configuring_match(c_bitstream *bitstream, s_replicated_life_cycle_matchmaking_progress_configuring_match *configuring)
 {
-    criteria->state = stream->read_integer("state", 3);
-    criteria->map_load_progress_percentage = stream->read_integer("map_load_progress_percentage", 7);
-    criteria->countdown_timer = stream->read_integer("countdown_timer", 10);
-    criteria->current_veto_count = stream->read_integer("current_veto_count", 5);
-    criteria->max_veto_count = stream->read_integer("max_veto_count", 5);
-    criteria->game_map_index = stream->read_integer("game_map_index", 2);
-    criteria->load_failure_encountered = stream->read_bool("load_failure_encountered");
+    configuring->state = bitstream->read_integer("state", 3);
+    configuring->map_load_progress_percentage = bitstream->read_integer("map_load_progress_percentage", 7);
+    configuring->countdown_timer = bitstream->read_integer("countdown_timer", 10);
+    configuring->current_veto_count = bitstream->read_integer("current_veto_count", 5);
+    configuring->max_veto_count = bitstream->read_integer("max_veto_count", 5);
+    configuring->current_game_map_index = bitstream->read_integer("game_map_index", 2);
+    configuring->encountered_load_failure = bitstream->read_bool("load_failure_encountered");
     bool success = true;
-    success = success && !stream->error_occurred();
-    success = success && criteria->map_load_progress_percentage >= 0 && criteria->map_load_progress_percentage <= 100;
+    success = success && !bitstream->error_occurred();
+    success = success && configuring->map_load_progress_percentage >= 0 && configuring->map_load_progress_percentage <= 100;
     return success;
 }
 
 // 0x414788
-// @address 0x42b288 matchmaking_progress_encode
-void matchmaking_progress_encode(c_bitstream *stream, const void *data, long size)
+// @address 0x42b288 matchmaking_progress_encode_function
+void matchmaking_progress_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
-    const s_matchmaking_search_variant *criteria = (const s_matchmaking_search_variant *)data;
-    stream->write_integer("progress-type", criteria->type, 3);
-    switch (criteria->type) {
+    const s_matchmaking_search_variant *criteria = (const s_matchmaking_search_variant *)update_message;
+    bitstream->write_integer("progress-type", criteria->progress_type, 3);
+    switch (criteria->progress_type) {
     case 1:
-        stream->write_integer("search_stage", criteria->basic.search_stage, 2);
-        stream->write_integer("searching_skill_min", criteria->basic.searching_skill_min, 6);
-        stream->write_integer("searching_skill_max", criteria->basic.searching_skill_max, 6);
-        stream->write_integer("contacted_session_count", criteria->basic.contacted_session_count, 10);
-        stream->write_integer("potential_session_count", criteria->basic.potential_session_count, 6);
-        stream->write_integer("search_queries_submitted", criteria->basic.search_queries_submitted, 6);
+        bitstream->write_integer("search_stage", criteria->basic.search_stage, 2);
+        bitstream->write_integer("searching_skill_min", criteria->basic.searching_skill_min, 6);
+        bitstream->write_integer("searching_skill_max", criteria->basic.searching_skill_max, 6);
+        bitstream->write_integer("contacted_session_count", criteria->basic.contacted_session_count, 10);
+        bitstream->write_integer("potential_session_count", criteria->basic.potential_session_count, 6);
+        bitstream->write_integer("search_queries_submitted", criteria->basic.search_queries_submitted, 6);
         break;
     case 2:
-        stream->write_integer("give_up_timer_seconds", criteria->mixed.give_up_timer_seconds, 10);
-        stream->write_integer("give_up_timer_maximum_seconds", criteria->mixed.give_up_timer_maximum_seconds, 10);
-        stream->write_integer("qos_listener_data_replies_sent", criteria->mixed.qos_listener_data_replies_sent, 8);
+        bitstream->write_integer("give_up_timer_seconds", criteria->mixed.give_up_timer_seconds, 10);
+        bitstream->write_integer("give_up_timer_maximum_seconds", criteria->mixed.give_up_timer_maximum_seconds, 10);
+        bitstream->write_integer("qos_listener_data_replies_sent", criteria->mixed.qos_listener_data_replies_sent, 8);
         break;
     case 4:
-        stream->write_integer("state", criteria->ranked.state, 3);
-        stream->write_integer("map_load_progress_percentage", criteria->ranked.map_load_progress_percentage, 7);
-        stream->write_integer("countdown_timer", criteria->ranked.countdown_timer, 10);
-        stream->write_integer("current_veto_count", criteria->ranked.current_veto_count, 5);
-        stream->write_integer("max_veto_count", criteria->ranked.max_veto_count, 5);
-        stream->write_integer("game_map_index", criteria->ranked.game_map_index, 2);
-        stream->write_bool("load_failure_encountered", criteria->ranked.load_failure_encountered);
+        bitstream->write_integer("state", criteria->ranked.state, 3);
+        bitstream->write_integer("map_load_progress_percentage", criteria->ranked.map_load_progress_percentage, 7);
+        bitstream->write_integer("countdown_timer", criteria->ranked.countdown_timer, 10);
+        bitstream->write_integer("current_veto_count", criteria->ranked.current_veto_count, 5);
+        bitstream->write_integer("max_veto_count", criteria->ranked.max_veto_count, 5);
+        bitstream->write_integer("game_map_index", criteria->ranked.current_game_map_index, 2);
+        bitstream->write_bool("load_failure_encountered", criteria->ranked.encountered_load_failure);
         break;
     case 5:
-        stream->write_bool("countdown_running", criteria->flagged.countdown_running);
-        stream->write_integer("countdown", criteria->flagged.countdown, 10);
+        bitstream->write_bool("countdown_running", criteria->flagged.countdown_running);
+        bitstream->write_integer("countdown", criteria->flagged.countdown, 10);
         break;
     }
 }
@@ -348,38 +319,38 @@ void matchmaking_progress_encode(c_bitstream *stream, const void *data, long siz
 // 0x4148e0
 static __forceinline bool network_session_parameters_matchmaking_progress_overflowed(c_bitstream *stream)
 {
-    bool overflowed = stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3);
-    if (stream->m_error_occurred)
+    bool overflowed = stream->m_bitstream_data.current_memory_bit_position > (stream->m_data_size_bytes << 3);
+    if (stream->m_data_error_detected)
         overflowed = true;
     return overflowed;
 }
 // @address 0x42b3e0 matchmaking_progress_decode_function
-bool matchmaking_progress_decode_function(c_bitstream *stream, void *data, long size)
+bool matchmaking_progress_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
-    s_matchmaking_search_variant *progress = (s_matchmaking_search_variant *)data;
+    s_matchmaking_search_variant *progress = (s_matchmaking_search_variant *)update_message;
     bool success = true;
-    unsigned int progress_type = stream->read_integer("progress-type", 3);
+    unsigned int progress_type = bitstream->read_integer("progress-type", 3);
     int criteria_result = progress_type - 1;
-    progress->type = progress_type;
+    progress->progress_type = progress_type;
     if ((unsigned int)criteria_result <= 4) {
         do {
             switch (criteria_result) {
             case 0:
-                criteria_result = (unsigned char)matchmaking_progress_decode_basic_criteria(stream, &progress->basic);
+                criteria_result = (unsigned char)matchmaking_progress_decode_searching_for_match(bitstream, &progress->basic);
                 break;
             case 1:
-                progress->mixed.give_up_timer_seconds = stream->read_integer("give_up_timer_seconds", 10);
-                progress->mixed.give_up_timer_maximum_seconds = stream->read_integer("give_up_timer_maximum_seconds", 10);
-                progress->mixed.qos_listener_data_replies_sent = stream->read_integer("qos_listener_data_replies_sent", 8);
-                criteria_result = !network_session_parameters_matchmaking_progress_overflowed(stream);
+                progress->mixed.give_up_timer_seconds = bitstream->read_integer("give_up_timer_seconds", 10);
+                progress->mixed.give_up_timer_maximum_seconds = bitstream->read_integer("give_up_timer_maximum_seconds", 10);
+                progress->mixed.qos_listener_data_replies_sent = bitstream->read_integer("qos_listener_data_replies_sent", 8);
+                criteria_result = !network_session_parameters_matchmaking_progress_overflowed(bitstream);
                 break;
             case 3:
-                criteria_result = (unsigned char)matchmaking_progress_decode_ranked_criteria(stream, &progress->ranked);
+                criteria_result = (unsigned char)matchmaking_progress_decode_configuring_match(bitstream, &progress->ranked);
                 break;
             case 4:
-                progress->flagged.countdown_running = stream->read_bool("countdown_running");
-                progress->flagged.countdown = stream->read_integer("countdown", 10);
-                criteria_result = !network_session_parameters_matchmaking_progress_overflowed(stream);
+                progress->flagged.countdown_running = bitstream->read_bool("countdown_running");
+                progress->flagged.countdown = bitstream->read_integer("countdown", 10);
+                criteria_result = !network_session_parameters_matchmaking_progress_overflowed(bitstream);
                 break;
             case 2:
                 continue;
@@ -387,40 +358,40 @@ bool matchmaking_progress_decode_function(c_bitstream *stream, void *data, long 
             success = success && criteria_result != 0;
         } while (false);
     }
-    return success && !network_session_parameters_matchmaking_progress_overflowed(stream);
+    return success && !network_session_parameters_matchmaking_progress_overflowed(bitstream);
 }
 
-// @address 0x42b568 matchmaking_progress_search_criteria_encode
-void matchmaking_progress_search_criteria_encode(c_bitstream *stream, const void *data, long size)
+// @address 0x42b568 matchmaking_progress_search_criteria_encode_function
+void matchmaking_progress_search_criteria_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
-    const s_matchmaking_settings_9 *settings = (const s_matchmaking_settings_9 *)data;
-    stream->write_integer("party_skill_range_min", settings->party_skill_range_min, 6);
-    stream->write_integer("party_skill_range_max", settings->party_skill_range_max, 6);
-    stream->write_integer("searching_skill_range_min", settings->searching_skill_range_min, 6);
-    stream->write_integer("searching_skill_range_max", settings->searching_skill_range_max, 6);
-    stream->write_integer("searching_party_size_min", settings->searching_party_size_min - 1, 4);
-    stream->write_integer("searching_party_size_max", settings->searching_party_size_max - 1, 4);
-    stream->write_bool("search_party_big_and_mixed", settings->search_party_big_and_mixed);
-    stream->write_integer("hopper_required_player_count", settings->hopper_required_player_count - 1, 4);
-    stream->write_integer("hopper_preferred_player_count", settings->hopper_preferred_player_count - 1, 4);
+    const s_replicated_life_cycle_matchmaking_progress_search_criteria *settings = (const s_replicated_life_cycle_matchmaking_progress_search_criteria *)update_message;
+    bitstream->write_integer("party_skill_range_min", settings->party_skill_range_min, 6);
+    bitstream->write_integer("party_skill_range_max", settings->party_skill_range_max, 6);
+    bitstream->write_integer("searching_skill_range_min", settings->searching_skill_range_min, 6);
+    bitstream->write_integer("searching_skill_range_max", settings->searching_skill_range_max, 6);
+    bitstream->write_integer("searching_party_size_min", settings->searching_party_size_min - 1, 4);
+    bitstream->write_integer("searching_party_size_max", settings->searching_party_size_max - 1, 4);
+    bitstream->write_bool("search_party_big_and_mixed", settings->search_party_big_and_mixed);
+    bitstream->write_integer("hopper_required_player_count", settings->hopper_required_player_count - 1, 4);
+    bitstream->write_integer("hopper_preferred_player_count", settings->hopper_preferred_player_count - 1, 4);
 }
 
 // 0x414b08
-// @address 0x42b608 matchmaking_progress_search_criteria_decode
-bool matchmaking_progress_search_criteria_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42b608 matchmaking_progress_search_criteria_decode_function
+bool matchmaking_progress_search_criteria_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
     bool success = true;
-    s_matchmaking_settings_9 *criteria = (s_matchmaking_settings_9 *)data;
-    criteria->party_skill_range_min = stream->read_integer("party_skill_range_min", 6);
-    criteria->party_skill_range_max = stream->read_integer("party_skill_range_max", 6);
-    criteria->searching_skill_range_min = stream->read_integer("searching_skill_range_min", 6);
-    criteria->searching_skill_range_max = stream->read_integer("searching_skill_range_max", 6);
-    criteria->searching_party_size_min = stream->read_integer("searching_party_size_min", 4) + 1;
-    criteria->searching_party_size_max = stream->read_integer("searching_party_size_max", 4) + 1;
-    criteria->search_party_big_and_mixed = stream->read_bool("search_party_big_and_mixed");
-    criteria->hopper_required_player_count = stream->read_integer("hopper_required_player_count", 4) + 1;
-    criteria->hopper_preferred_player_count = stream->read_integer("hopper_preferred_player_count", 4) + 1;
-    success = success && !stream->error_occurred();
+    s_replicated_life_cycle_matchmaking_progress_search_criteria *criteria = (s_replicated_life_cycle_matchmaking_progress_search_criteria *)update_message;
+    criteria->party_skill_range_min = bitstream->read_integer("party_skill_range_min", 6);
+    criteria->party_skill_range_max = bitstream->read_integer("party_skill_range_max", 6);
+    criteria->searching_skill_range_min = bitstream->read_integer("searching_skill_range_min", 6);
+    criteria->searching_skill_range_max = bitstream->read_integer("searching_skill_range_max", 6);
+    criteria->searching_party_size_min = bitstream->read_integer("searching_party_size_min", 4) + 1;
+    criteria->searching_party_size_max = bitstream->read_integer("searching_party_size_max", 4) + 1;
+    criteria->search_party_big_and_mixed = bitstream->read_bool("search_party_big_and_mixed");
+    criteria->hopper_required_player_count = bitstream->read_integer("hopper_required_player_count", 4) + 1;
+    criteria->hopper_preferred_player_count = bitstream->read_integer("hopper_preferred_player_count", 4) + 1;
+    success = success && !bitstream->error_occurred();
     success = success && criteria->party_skill_range_min >= 1 && criteria->party_skill_range_min <= 50;
     success = success && criteria->party_skill_range_max >= 1 && criteria->party_skill_range_max <= 50;
     success = success && criteria->searching_skill_range_min >= 1 && criteria->searching_skill_range_min <= 50;
@@ -439,21 +410,21 @@ void matchmaking_assembly_peer_evict_mask_encode(c_bitstream *stream, const void
     stream->write_integer("peer-evict-mask", *value, 16);
 }
 
-// @address 0x42b860 matchmaking_assembly_peer_evict_mask_decode
-bool matchmaking_assembly_peer_evict_mask_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42b860 matchmaking_assembly_peer_evict_mask_decode_function
+bool matchmaking_assembly_peer_evict_mask_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
-    long *value = (long *)data;
-    unsigned long identifier = stream->read_integer("peer-evict-mask", 16);
+    long *value = (long *)update_message;
+    unsigned long identifier = bitstream->read_integer("peer-evict-mask", 16);
     *value = identifier;
     return identifier != 0 && count_bits(identifier) < 16;
 }
 
-bool c_network_session_parameter_matchmaking_rematch_data::set(const s_network_session_parameter_matchmaking_rematch_data *new_settings)
+bool c_network_session_parameter_matchmaking_rematch_data::set(const s_network_session_parameter_matchmaking_rematch_data *rematch_data)
 {
     bool success = false;
     if (this->set_allowed()) {
-        if (memcmp(new_settings, &m_data, sizeof(m_data)) != 0 || !get_allowed()) {
-            memcpy(&m_data, new_settings, sizeof(m_data));
+        if (memcmp(rematch_data, &m_data, sizeof(m_data)) != 0 || !get_allowed()) {
+            memcpy(&m_data, rematch_data, sizeof(m_data));
             set_update_required();
         }
         success = true;
@@ -469,18 +440,18 @@ bool c_network_session_parameter_matchmaking_rematch_data::handle_change_request
     const s_network_session_parameter_matchmaking_rematch_data *requested = (const s_network_session_parameter_matchmaking_rematch_data *)payload;
     if (change_request_data_valid(requested)) {
         for (long team_index = 0; team_index < 16; team_index++) {
-            if ((requested->team_rematch_mask & (1 << team_index)) == 0)
+            if ((requested->team_valid_mask & (1 << team_index)) == 0)
                 continue;
             s_network_session_parameter_matchmaking_rematch_data current =
                 m_data;
-            if ((current.team_rematch_mask & (1 << team_index)) == 0)
+            if ((current.team_valid_mask & (1 << team_index)) == 0)
                 break;
             const s_network_session_parameter_matchmaking_rematch_team_data *requested_team = &requested->teams[team_index];
             s_network_session_parameter_matchmaking_rematch_team_data *team = &current.teams[team_index];
             if (team->host_peer_index != requested_team->host_peer_index)
                 break;
             const s_transport_session_description *host_description = &requested_team->host_description;
-            team->join_data_valid = true;
+            team->host_join_data_valid = true;
             memcpy(&team->host_description, host_description, sizeof(team->host_description));
             result = set(&current);
             break;
@@ -490,15 +461,15 @@ bool c_network_session_parameter_matchmaking_rematch_data::handle_change_request
 }
 
 // @address 0x42ba60 ?change_request_data_valid@c_network_session_parameter_matchmaking_rematch_data@@SA_NPBUs_network_session_parameter_matchmaking_rematch_data@@@Z
-bool c_network_session_parameter_matchmaking_rematch_data::change_request_data_valid(const s_network_session_parameter_matchmaking_rematch_data *rematch)
+bool c_network_session_parameter_matchmaking_rematch_data::change_request_data_valid(const s_network_session_parameter_matchmaking_rematch_data *rematch_change_request)
 {
     bool valid = false;
-    if (count_bits(rematch->team_rematch_mask) == 1) {
+    if (count_bits(rematch_change_request->team_valid_mask) == 1) {
         bool found = false;
         for (long team_index = 0; team_index < 16; team_index++) {
-            if (rematch->team_rematch_mask & (1 << team_index)) {
-                const s_network_session_parameter_matchmaking_rematch_team_data *team = &rematch->teams[team_index];
-                if (team->join_data_valid && team->host_peer_index >= 0 && team->host_peer_index < 16 && team->rematch_peer_mask != 0)
+            if (rematch_change_request->team_valid_mask & (1 << team_index)) {
+                const s_network_session_parameter_matchmaking_rematch_team_data *team = &rematch_change_request->teams[team_index];
+                if (team->host_join_data_valid && team->host_peer_index >= 0 && team->host_peer_index < 16 && team->rematch_peer_mask != 0)
                     valid = true;
                 found = true;
                 break;
@@ -511,50 +482,50 @@ bool c_network_session_parameter_matchmaking_rematch_data::change_request_data_v
 }
 
 // @address 0x42bb78 ?matchmaking_rematch_encode_function@@YAXPAVc_bitstream@@PBXJ@Z
-void matchmaking_rematch_encode_function(c_bitstream *stream, const void *data, long size)
+void matchmaking_rematch_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
-    const s_network_session_parameter_matchmaking_rematch_data *rematch = (const s_network_session_parameter_matchmaking_rematch_data *)data;
-    stream->write_integer("team-rematch-mask", rematch->team_rematch_mask, 16);
+    const s_network_session_parameter_matchmaking_rematch_data *rematch = (const s_network_session_parameter_matchmaking_rematch_data *)update_message;
+    bitstream->write_integer("team-rematch-mask", rematch->team_valid_mask, 16);
     for (long team_index = 0; team_index < 16; team_index++) {
-        if (rematch->team_rematch_mask & (1 << team_index)) {
+        if (rematch->team_valid_mask & (1 << team_index)) {
             const s_network_session_parameter_matchmaking_rematch_team_data *team = &rematch->teams[team_index];
-            stream->write_integer("host-peer-index", team->host_peer_index, 4);
-            stream->write_integer("rematch-peer-mask", team->rematch_peer_mask, 16);
-            stream->write_bool("join-data-valid", team->join_data_valid);
-            if (team->join_data_valid)
-                stream->write_raw_data("host-description", &team->host_description, 480);
+            bitstream->write_integer("host-peer-index", team->host_peer_index, 4);
+            bitstream->write_integer("rematch-peer-mask", team->rematch_peer_mask, 16);
+            bitstream->write_bool("join-data-valid", team->host_join_data_valid);
+            if (team->host_join_data_valid)
+                bitstream->write_raw_data("host-description", &team->host_description, 480);
         }
     }
 }
 
 // @address 0x42bc08 ?matchmaking_rematch_decode_function@@YA_NPAVc_bitstream@@PAXJ@Z
-bool matchmaking_rematch_decode_function(c_bitstream *stream, void *data, long size)
+bool matchmaking_rematch_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
     bool success = true;
-    s_network_session_parameter_matchmaking_rematch_data *rematch = (s_network_session_parameter_matchmaking_rematch_data *)data;
-    rematch->team_rematch_mask = stream->read_integer("team-rematch-mask", 16);
+    s_network_session_parameter_matchmaking_rematch_data *rematch = (s_network_session_parameter_matchmaking_rematch_data *)update_message;
+    rematch->team_valid_mask = bitstream->read_integer("team-rematch-mask", 16);
     for (long team_index = 0; team_index < 16; team_index++) {
-        if (rematch->team_rematch_mask & (1 << team_index)) {
+        if (rematch->team_valid_mask & (1 << team_index)) {
             s_network_session_parameter_matchmaking_rematch_team_data *team = &rematch->teams[team_index];
-            team->host_peer_index = stream->read_integer("host-peer-index", 4);
-            team->rematch_peer_mask = stream->read_integer("rematch-peer-mask", 16);
-            team->join_data_valid = stream->read_bool("join-data-valid");
-            if (team->join_data_valid)
-                stream->read_raw_data("host-description", &team->host_description, 480);
+            team->host_peer_index = bitstream->read_integer("host-peer-index", 4);
+            team->rematch_peer_mask = bitstream->read_integer("rematch-peer-mask", 16);
+            team->host_join_data_valid = bitstream->read_bool("join-data-valid");
+            if (team->host_join_data_valid)
+                bitstream->read_raw_data("host-description", &team->host_description, 480);
         }
     }
-    success = success && !stream->error_occurred();
+    success = success && !bitstream->error_occurred();
     return success;
 }
 
 // 0x415298
-// @address 0x42bda0 matchmaking_messaging_encode
-void matchmaking_messaging_encode(c_bitstream *stream, const void *data, long size)
+// @address 0x42bda0 matchmaking_messaging_encode_function
+void matchmaking_messaging_encode_function(c_bitstream *bitstream, const void *update_message, long update_message_size)
 {
-    const s_network_session_parameter_matchmaking_messaging *values = (const s_network_session_parameter_matchmaking_messaging *)data;
-    stream->write_integer("message_type", values->message_type, 3);
-    stream->write_integer("display_cookie", values->display_cookie, 4);
-    stream->write_integer("message_data", values->message_data, 0x14);
+    const s_network_session_parameter_matchmaking_messaging *values = (const s_network_session_parameter_matchmaking_messaging *)update_message;
+    bitstream->write_integer("message_type", values->type, 3);
+    bitstream->write_integer("display_cookie", values->display_cookie, 4);
+    bitstream->write_integer("message_data", values->player_sequence_number, 0x14);
 }
 
 // 0x4152e8
@@ -564,18 +535,18 @@ static __forceinline bool network_session_parameters_matchmaking_valid_type(cons
 }
 static __forceinline bool network_session_parameters_matchmaking_stream_overflow(c_bitstream *stream)
 {
-    bool overflow = stream->m_current.current_stream_bit_position > (stream->m_data_size_bytes << 3);
-    if (stream->m_error_occurred)
+    bool overflow = stream->m_bitstream_data.current_memory_bit_position > (stream->m_data_size_bytes << 3);
+    if (stream->m_data_error_detected)
         overflow = true;
     return overflow;
 }
-// @address 0x42bdf0 matchmaking_messaging_decode
-bool matchmaking_messaging_decode(c_bitstream *stream, void *data, long size)
+// @address 0x42bdf0 matchmaking_messaging_decode_function
+bool matchmaking_messaging_decode_function(c_bitstream *bitstream, void *update_message, long update_message_size)
 {
-    s_network_session_parameter_matchmaking_messaging *values = (s_network_session_parameter_matchmaking_messaging *)data;
-    values->message_type = stream->read_integer("message_type", 3);
-    values->display_cookie = stream->read_integer("display_cookie", 4);
-    unsigned int message_data = stream->read_integer("message_data", 20);
-    values->message_data = message_data;
-    return network_session_parameters_matchmaking_valid_type(&values->message_type) && !network_session_parameters_matchmaking_stream_overflow(stream);
+    s_network_session_parameter_matchmaking_messaging *values = (s_network_session_parameter_matchmaking_messaging *)update_message;
+    values->type = bitstream->read_integer("message_type", 3);
+    values->display_cookie = bitstream->read_integer("display_cookie", 4);
+    unsigned int message_data = bitstream->read_integer("message_data", 20);
+    values->player_sequence_number = message_data;
+    return network_session_parameters_matchmaking_valid_type(&values->type) && !network_session_parameters_matchmaking_stream_overflow(bitstream);
 }

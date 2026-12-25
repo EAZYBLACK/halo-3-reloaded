@@ -41,10 +41,10 @@ public:
     virtual const c_gui_selected_item *get_gui_selected_item(long element_handle) const;
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
     c_static_array<c_gui_difficulty_selected_item, 4> m_selected_items;
-    long m_selected_item_count;
+    long m_difficulty_count;
 };
 #endif

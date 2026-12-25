@@ -145,7 +145,7 @@ static void veh_inspect_barrel_proj(const weapon_definition *wd, int bi, float g
             *out_speed = pd->initial_velocity;
         if (pd->air_gravity_scale > 0.0f && pd->air_gravity_scale < 25.0f)
             *out_grav = pd->air_gravity_scale * grav;
-        const long refs[3] = { pd->collision_damage.index, pd->detonation_damage.index, pd->impact_damage.index };
+        const long refs[3] = { pd->impact_damage.index, pd->detonation_damage.index, pd->attached_detonation_damage.index };
         for (int ri = 0; ri < 3; ri++) {
             if (refs[ri] == NONE)
                 continue;
@@ -626,8 +626,8 @@ static void veh_scan(long now_tick)
         memset(&v, 0, sizeof(v));
         v.index = handle;
         v.type = (int)vehicle_get_type(handle);
-        v.pos = u->object.position;
-        v.vel = u->object.linear_velocity;
+        v.pos = u->object.relative_position;
+        v.vel = u->object.translational_velocity;
         v.fwd = u->object.forward;
         v.up_k = u->object.up.k;
         v.speed = sqrtf(v.vel.i * v.vel.i + v.vel.j * v.vel.j);
@@ -647,9 +647,9 @@ static void veh_scan(long now_tick)
         if (v.type == _vehicle_type_human_tank || v.type == _vehicle_type_mantis) {
             v.drive = 3;
         } else if (v.type == _vehicle_type_alien_scout) {
-            const vehicle_type_alien_scout_handling *h =
-                vd ? (const vehicle_type_alien_scout_handling *)vd->alien_scout.address : 0;
-            v.drive = (h && h->control_type == 4) ? 2 : 3;
+            const s_vehicle_alien_scout_definition *h =
+                vd ? (const s_vehicle_alien_scout_definition *)vd->alien_scout.address : 0;
+            v.drive = (h && h->specific_type == 4) ? 2 : 3;
         }
         v.side = -1;
         v.driver = NONE;
@@ -660,7 +660,7 @@ static void veh_scan(long now_tick)
         short n = 0;
         unit_get_all_seats_internal(handle, src, &n, BOT_MAX_SEATS, 0);
         for (short k = 0; k < n; k++) {
-            const unit_seat *def = src[k].definition;
+            const unit_seat *def = src[k].seat;
             if (!def)
                 continue;
             s_bot_seat &s = v.seats[v.seat_count++];
@@ -1012,7 +1012,7 @@ static bool veh_seat_entry(const s_bot_seat &s, const real_point3d &from, real_p
         return false;
     const unit_seat *seat = &def->seats[s.seat_index];
     object_marker markers[4];
-    short n = internal_object_get_markers_by_string_id(s.unit_index, seat->entry_marker_name, markers, 4, false);
+    short n = internal_object_get_markers_by_string_id(s.unit_index, seat->entry_marker, markers, 4, false);
     if (n <= 0)
         return false;
     int pick = 0;
@@ -1391,10 +1391,10 @@ static bool veh_should_wait_for_crew(const s_bot_vehicle &v, const s_veh_ctx &c,
             break;
         }
         tx /= tl; ty /= tl;
-        float hspd = sqrtf(hu->object.linear_velocity.i * hu->object.linear_velocity.i +
-                           hu->object.linear_velocity.j * hu->object.linear_velocity.j);
+        float hspd = sqrtf(hu->object.translational_velocity.i * hu->object.translational_velocity.i +
+                           hu->object.translational_velocity.j * hu->object.translational_velocity.j);
         float vel_dot = (hspd > 0.4f)
-            ? ((hu->object.linear_velocity.i * tx + hu->object.linear_velocity.j * ty) / hspd) : 0.0f;
+            ? ((hu->object.translational_velocity.i * tx + hu->object.translational_velocity.j * ty) / hspd) : 0.0f;
         float fl = sqrtf(hu->unit.facing_vector.i * hu->unit.facing_vector.i +
                          hu->unit.facing_vector.j * hu->unit.facing_vector.j);
         float face_dot = (fl > 0.2f)
@@ -2606,9 +2606,9 @@ static bool bot_vehicle_act(const s_veh_ctx &c)
             if (want_sec) {
                 secondary = 1.0f;
                 if (v->sec_input == 2)
-                    flags |= (1UL << 31); // _weapon_control_trigger_down_2 (Banshee fuel-rod)
+                    flags |= (1UL << 31); // _weapon_control_tertiary_weapon_bit (Banshee fuel-rod)
                 else
-                    flags |= (1UL << 19); // _weapon_control_trigger_down_1 (Hornet rockets / secondary trigger)
+                    flags |= (1UL << 19); // _weapon_control_secondary_trigger_bit (Hornet rockets / secondary trigger)
             }
         }
     }
@@ -2710,16 +2710,16 @@ static bool bot_vehicle_act(const s_veh_ctx &c)
         }
     }
 
-    action->unit_valid = 1;
-    action->unit_flags = (unsigned long)(c.my_unit->unit.unit_input_flags & 0xFu);
-    action->facing.yaw = brain.yaw;
-    action->facing.pitch = brain.pitch;
-    action->move.x = clampf(move_fwd, -1.0f, 1.0f);
-    action->move.y = clampf(move_left, -1.0f, 1.0f);
-    action->primary = trigger;
-    action->secondary = secondary;
-    action->extra_short = extra_short;
-    action->flags = flags;
+    action->control_context = 1;
+    action->control_context_identifier = (unsigned long)(c.my_unit->unit.control_context_identifier & 0xFu);
+    action->desired_facing_angles.yaw = brain.yaw;
+    action->desired_facing_angles.pitch = brain.pitch;
+    action->throttle.i = clampf(move_fwd, -1.0f, 1.0f);
+    action->throttle.j = clampf(move_left, -1.0f, 1.0f);
+    action->primary_trigger = trigger;
+    action->secondary_trigger = secondary;
+    action->map_editor_data.flags = extra_short;
+    action->control_flags = flags;
     action->action_flags = (unsigned short)(button_flags & 0x3FFFu);
     s_unit_weapon_set weapons = c.my_unit->unit.desired_weapon_set;
     if (weapons.set_identifier < -1) weapons.set_identifier = -1;
@@ -2728,9 +2728,9 @@ static bool bot_vehicle_act(const s_veh_ctx &c)
         if (weapons.weapon_indices[wi] < -1) weapons.weapon_indices[wi] = -1;
         if (weapons.weapon_indices[wi] > 6) weapons.weapon_indices[wi] = 6;
     }
-    action->weapons = weapons;
-    action->grenade = (short)(grenade_out < -1 ? -1 : (grenade_out > 6 ? 6 : grenade_out));
-    action->zoom = -1;
-    action->velocity_exceeds_motion_tracker_threshold = (v && v->speed > 1.0f);
+    action->desired_weapon_set = weapons;
+    action->desired_grenade_index = (short)(grenade_out < -1 ? -1 : (grenade_out > 6 ? 6 : grenade_out));
+    action->desired_zoom_level = -1;
+    action->player_velocity_exceeds_motion_sensor_threshold = (v && v->speed > 1.0f);
     return true;
 }

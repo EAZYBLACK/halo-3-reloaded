@@ -22,6 +22,7 @@
 #include "physics/breakable_surfaces.h"
 #include "physics/havok_utilities.h"
 #include "physics/havok_runtime_pool.h"
+#include "physics/havok_environment_surface_shape.h"
 #include "physics/havok_runtime_pool_types.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_structure_bsp_reference.h"
@@ -102,8 +103,8 @@ void c_runtime_pool::allocate_chunk_batch(void **blocks, int count, int size)
     m_critical_section.leave();
 }
 
-// @address 0x113f78 havok_runtime_pool_is_surface_enabled
-extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, long, long, long surface_key)
+// @address 0x113f78 ?is_key_alive@c_environment_surface_shape@@SA_NJJ_NI@Z
+bool c_environment_surface_shape::is_key_alive(long structure_bsp_index, long, bool, unsigned int surface_key)
 {
     bool enabled = true;
     long index = surface_key & 0xffff;
@@ -113,7 +114,7 @@ extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, 
     case 3:
     {
         structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
-        long geometry_index = ((structure_instanced_geometry_instance *)bsp->instanced_geometry_instances.address)[index].definition_index;
+        long geometry_index = ((structure_instanced_geometry_instance *)bsp->instanced_geometry_instances.address)[index].definition_block_index;
         long surface_index = ((unsigned long)surface_key >> 16) & 0x1fff;
         s_collision_surface *surface = TAG_BLOCK_GET_ELEMENT(
             &g_collision_bsp_cache.users[get_current_thread_index()].entries[structure_bsp_index].data[geometry_index].bsp.surfaces,
@@ -126,21 +127,21 @@ extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, 
     case 1:
     {
         structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
-        s_structure_bsp_resource *resource = &bsp->resource;
-        s_structure_bsp_resources *resources = resource->use_resource_items
-            ? resource->collision_resource_interface.get_resources()
+        s_structure_bsp_resource *resource = &bsp->resource_interface;
+        s_structure_bsp_resources *resources = resource->use_tag_resource
+            ? resource->tag_resources.get_resources()
             : (s_structure_bsp_resources *)resource->raw_resources.address;
         s_collision_surface *surface = &((s_collision_surface *)resources->collision_bsp->surfaces.address)[index];
         if (!TEST_BIT(surface->flags, 3) || breakable_surface_extant(structure_bsp_index, -1, surface->breakable_set_index, surface->breakable_surface_index))
         {
-            if (surface->seam_link_index != -1)
+            if (surface->material_index != -1)
             {
-                short seam_index = ((s_structure_bsp_seam_link *)bsp->surface_seam_links.address)[surface->seam_link_index].seam_index;
+                short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[surface->material_index].seam_index;
                 if (seam_index != -1)
                 {
-                    s_seam_mapping &mapping = g_structure_seam_globals->mappings[seam_index];
-                    bool above = mapping.structure_indices[1] == structure_bsp_index;
-                    if (mapping.structure_indices[above] == structure_bsp_index && mapping.structure_indices[!above] != -1)
+                    s_seam_mapping &mapping = g_structure_seam_globals->seam_mappings[seam_index];
+                    bool above = mapping.bsp_indices[1] == structure_bsp_index;
+                    if (mapping.bsp_indices[above] == structure_bsp_index && mapping.bsp_indices[!above] != -1)
                         enabled = false;
                 }
             }
@@ -190,7 +191,7 @@ void c_collision_surface_shape::vertex_ids_to_vertices_impl(const unsigned short
 {
 #ifdef HALO3_64BIT
     for (int i = count - 1; i >= 0; i--)
-        dst[i].m_simd_quad = m_vertices[indices[i]].m_simd_quad;
+        dst[i].m_simd_quad = m_points[indices[i]].m_simd_quad;
 #else
     const __vector4 *src = (const __vector4 *)this;
     for (int i = count - 1; i >= 0; i--)
@@ -200,9 +201,9 @@ void c_collision_surface_shape::vertex_ids_to_vertices_impl(const unsigned short
 
 static __forceinline const collision_bsp *havok_runtime_pool_collision_bsp_get(long structure_bsp_index)
 {
-    s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource;
-    return (resource->use_resource_items
-        ? resource->collision_resource_interface.get_resources()
+    s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource_interface;
+    return (resource->use_tag_resource
+        ? resource->tag_resources.get_resources()
         : (s_structure_bsp_resources *)resource->raw_resources.address)->collision_bsp;
 }
 
@@ -220,7 +221,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
     if (type == 1)
     {
         void *storage = buffer;
-        if (g_havok_constants.cache_environment_shapes && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
+        if (g_havok_constants.havok_shape_cache && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
         {
             c_collision_surface_shape *surface_shape = (c_collision_surface_shape *)storage;
             surface_shape->m_flags.set(1, !enabled);
@@ -241,13 +242,13 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
         phys_shape *sub_shape = &instance->collision->shape;
         phys_transform transform;
         sub_shape->object_remove_ref();
-        phys_transform_from_matrix4x3(&transform, &instance->transform);
+        phys_transform_from_matrix4x3(&transform, &instance->world_transform);
         result = new (buffer) phys_transform_shape(sub_shape, transform);
     }
     else if (type == 3)
     {
         void *storage = buffer;
-        if (g_havok_constants.cache_environment_shapes && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
+        if (g_havok_constants.havok_shape_cache && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
         {
             c_collision_surface_shape *surface_shape = (c_collision_surface_shape *)storage;
             surface_shape->m_flags.set(1, !enabled);
@@ -260,7 +261,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
                 ->instanced_geometry_instances.address)[index];
             havok_runtime_pool_instance_collision *collision = instance->collision;
             result = new (storage) c_collision_surface_shape(key, collision->geometry_shape.m_structure_bsp_index, collision->geometry_shape.m_bsp,
-                collision->geometry_shape.m_radius, true, !enabled, collision->geometry_shape.m_geometry_index, surface_index, &instance->transform,
+                collision->geometry_shape.m_scale, true, !enabled, collision->geometry_shape.m_model_definition_index, surface_index, &instance->world_transform,
                 _soft_surface_sink_class_default, 0.0f);
         }
     }
@@ -340,12 +341,12 @@ namespace
 
 
 // @address 0x1139b0 ?allocate_chunk_internal@c_runtime_pool@@QAAPAXHW4phys_memory_class@@@Z
-void *c_runtime_pool::allocate_chunk_internal(int size, phys_memory_class memory_class)
+void *c_runtime_pool::allocate_chunk_internal(int nbytes, phys_memory_class memory_class)
 {
     void *block = 0;
-    if (size <= k_runtime_pool_max_chunk_size)
+    if (nbytes <= k_runtime_pool_max_chunk_size)
     {
-        int row = get_row(size);
+        int row = get_row(nbytes);
         m_allocations_in_use[row].allocations_in_use++;
         void **entry = (void **)m_free_lists[row];
         if (entry)
@@ -354,7 +355,7 @@ void *c_runtime_pool::allocate_chunk_internal(int size, phys_memory_class memory
             block = record_chopped_allocation_state_change(entry, row, true);
         }
         else
-            block = allocate_and_chop_page(size, row);
+            block = allocate_and_chop_page(nbytes, row);
     }
     return block;
 }
@@ -397,9 +398,9 @@ extern "C" void *havok_runtime_pool_cache_allocate_entry(long type, unsigned lon
 // @address 0x2f5ab8 ??0c_runtime_pool@@QAA@XZ
 c_runtime_pool::c_runtime_pool() : m_critical_section(4000)
 {
-    m_page_start = 0;
-    m_page_end = 0;
-    m_page_next = 0;
+    m_current_page_start = 0;
+    m_current_page_end = 0;
+    m_current_page_space = 0;
     m_small_page_count = 0;
     m_large_page_count = 0;
     memset(m_chopped_count, 0, sizeof(m_chopped_count));
@@ -450,9 +451,9 @@ void c_runtime_pool::free_chunk(void *block, int size, phys_memory_class memory_
     m_critical_section.leave();
 }
 
-void c_runtime_pool::deallocate_chunk_internal(void *block, int size, phys_memory_class memory_class)
+void c_runtime_pool::deallocate_chunk_internal(void *block, int nbytes, phys_memory_class memory_class)
 {
-    deallocate_chunk(block, size);
+    deallocate_chunk(block, nbytes);
 }
 
 // The runtime pool serves paged chunks only; runtime blocks trap if reached.

@@ -2,28 +2,21 @@
 // @flags /TP /O2
 #include <math.h>
 #include "render/depth_of_field.h"
+#include "objects/object_recycling_storage.h"
 #include "multithreading/thread_tls.h"
 #include "cache/restricted_memory_regions.h"
 
 #include "render/depth_of_field_types.h"
 #include "game/game_time_types.h"
 
-struct s_depth_of_field_focus {
-  int flags;
-  float near_distance;
-  float far_distance;
-  float transition;
-  float scale;
-};
 
 #include "cache/restricted_memory_layout.h"
 #include "cache/restricted_memory.h"
 
 
-
-
 #include "cache/restricted_memory_registration.h"
 #include "memory/tls_globals.h"
+#include "camera/observer_depth_of_field_types.h"
 // @address 0x4a790 k_depth_of_field_globals_name
 // @rdata 0x8204a790..0x8204a79c
 extern "C" {
@@ -45,15 +38,15 @@ struct s_depth_of_field_fraction {
     float value;
 };
 
-void __tls_set_g_depth_of_field_game_globals_allocator(void *address)
+void __tls_set_g_recycling_volumes_allocator(void *new_address)
 {
-    g_recycling_volumes = (s_depth_of_field *)address;
+    g_recycling_volumes = new_address;
 }
 
-// @address 0x4612a8 depth_of_field_set_globals
-extern "C" void depth_of_field_set_globals(void *address)
+// @address 0x4612a8 __tls_set_g_depth_of_field_game_globals_allocator
+void __tls_set_g_depth_of_field_game_globals_allocator(void *new_address)
 {
-    g_depth_of_field_game_globals = (s_depth_of_field *)address;
+    g_depth_of_field_game_globals = (s_depth_of_field *)new_address;
 }
 
 
@@ -61,26 +54,26 @@ extern "C" void depth_of_field_set_globals(void *address)
 static __forceinline void depth_of_field_set_default_values(s_depth_of_field *dof)
 {
   dof->enabled = false;
-  dof->amount = 0.95f;
-  dof->near_distance = 2.0f;
-  dof->far_distance = 2.0f;
-  dof->transition = 0.7f;
-  dof->focus_a = 10.124f;
-  dof->focus_b = 10.124f;
-  dof->a = 0;
-  dof->b = 0;
-  dof->unknown = false;
-  dof->c = 0;
-  dof->d = 0;
-  dof->e = 0.0f;
-  dof->focus_distance = 0.0f;
-  dof->g = -5.0f;
-  dof->h = -5.0f;
-  dof->i = 8.0f;
-  dof->focus_distance = 0.0f;
-  dof->g = -5.0f;
-  dof->h = -5.0f;
-  dof->i = 8.0f;
+  dof->speed = 0.95f;
+  dof->focus_distance_near = 2.0f;
+  dof->focus_distance_far = 2.0f;
+  dof->aperture = 0.7f;
+  dof->blur_start = 10.124f;
+  dof->blur_target = 10.124f;
+  dof->blur_start_time = 0;
+  dof->blur_end_time = 0;
+  dof->animate = false;
+  dof->animation_start_time = 0;
+  dof->animation_end_time = 0;
+  dof->animation_last_alpha = 0.0f;
+  dof->actual_blur = 0.0f;
+  dof->actual_focus_distance_near = -5.0f;
+  dof->actual_focus_distance_far = -5.0f;
+  dof->actual_aperture = 8.0f;
+  dof->actual_blur = 0.0f;
+  dof->actual_focus_distance_near = -5.0f;
+  dof->actual_focus_distance_far = -5.0f;
+  dof->actual_aperture = 8.0f;
 }
 
 
@@ -108,24 +101,24 @@ void s_depth_of_field::dispose_from_old_map(void)
 {
 }
 
-// @address 0x4615a0 depth_of_field_compute_blur_sigma
-extern "C" float depth_of_field_compute_blur_sigma(s_depth_of_field_focus *focus)
+// @address 0x4615a0 ?get_depth_of_field_blur_sigma@s_depth_of_field@@SAMPBUs_observer_depth_of_field@@@Z
+float s_depth_of_field::get_depth_of_field_blur_sigma(const s_observer_depth_of_field *observer_depth_of_field)
 {
-    float distance = g_depth_of_field_game_globals->focus_distance;
-    if (focus != 0 && (focus->flags & 1) != 0) distance = focus->scale * 10.124f;
+    float distance = g_depth_of_field_game_globals->actual_blur;
+    if (observer_depth_of_field != 0 && (observer_depth_of_field->flags & 1) != 0) distance = observer_depth_of_field->blur_amount * 10.124f;
     float square = distance * distance;
     if (sqrtf(distance * distance - 2.5f) <= 0.004f) return 0.004f;
     return sqrtf(square - 2.5f);
 }
 
-// Registers a member of field layout 3 and publishes its per-thread address; the update callback is depth_of_field_set_globals.
+// Registers a member of field layout 3 and publishes its per-thread address; the update callback is __tls_set_g_depth_of_field_game_globals_allocator.
 // @address 0x461718 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_depth_of_field_game_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_depth_of_field_game_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0, depth_of_field_set_globals, 0, 0);
+  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0, __tls_set_g_depth_of_field_game_globals_allocator, 0, 0);
   unsigned int offset = restricted_region_get_member_offset(3, member_index);
   void *address = restricted_region_get_base_address(3) + offset;
   int owner = get_current_thread_index();
@@ -187,58 +180,58 @@ void s_depth_of_field::update_internal(void)
     if (!enabled) return;
 
     long time = tls_game_time_globals()->time;
-    if (time < a)
+    if (time < blur_start_time)
     {
-        focus_distance = focus_b;
-        b = time - 1;
-        a = b;
+        actual_blur = blur_target;
+        blur_end_time = time - 1;
+        blur_start_time = blur_end_time;
     }
 
     float focus;
-    if (time < b)
+    if (time < blur_end_time)
     {
-        float fraction = depth_of_field_smooth_fraction(a, b, time).value;
-        focus = focus_b * fraction + focus_a * (1.0f - fraction);
+        float fraction = depth_of_field_smooth_fraction(blur_start_time, blur_end_time, time).value;
+        focus = blur_target * fraction + blur_start * (1.0f - fraction);
     }
     else
     {
-        focus = focus_b;
+        focus = blur_target;
     }
 
     float blend = 0.0f;
-    focus_distance = focus;
-    if (unknown)
+    actual_blur = focus;
+    if (animate)
     {
-        if (time < c)
+        if (time < animation_start_time)
         {
-            unknown = false;
+            animate = false;
             enabled = false;
-            d = time - 1;
-            c = d;
-            e = 0.0f;
+            animation_end_time = time - 1;
+            animation_start_time = animation_end_time;
+            animation_last_alpha = 0.0f;
         }
 
         float alpha = 1.0f;
-        if (time < d)
+        if (time < animation_end_time)
         {
-            alpha = depth_of_field_smooth_fraction(c, d, time).value;
-            if (alpha < 1.0f && e < 1.0f) blend = (1.0f - alpha) / (1.0f - e);
-            e = alpha;
+            alpha = depth_of_field_smooth_fraction(animation_start_time, animation_end_time, time).value;
+            if (alpha < 1.0f && animation_last_alpha < 1.0f) blend = (1.0f - alpha) / (1.0f - animation_last_alpha);
+            animation_last_alpha = alpha;
         }
         else
         {
-            unknown = false;
+            animate = false;
         }
     }
     else
     {
-        blend = DEPTH_OF_FIELD_PIN(amount, blend, 1.0f);
+        blend = DEPTH_OF_FIELD_PIN(speed, blend, 1.0f);
     }
 
     float inverse = 1.0f - blend;
-    g = g * blend + near_distance * inverse;
-    h = h * blend + far_distance * inverse;
-    i = i * blend + transition * inverse;
+    actual_focus_distance_near = actual_focus_distance_near * blend + focus_distance_near * inverse;
+    actual_focus_distance_far = actual_focus_distance_far * blend + focus_distance_far * inverse;
+    actual_aperture = actual_aperture * blend + aperture * inverse;
 }
 
 depth_of_field_allocation_manager g_depth_of_field_game_globals_allocator;

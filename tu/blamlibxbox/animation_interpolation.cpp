@@ -15,7 +15,7 @@ const float k_standard_interpolation_time = 0.26666668f;
 #endif
 static __forceinline bool interpolator_enabled(const c_interpolator_control *control)
 {
-    return control->m_duration != 0.0f;
+    return control->m_seconds_total != 0.0f;
 }
 
 static __forceinline float ease_in_ease_out(float ratio)
@@ -36,15 +36,15 @@ bool c_interpolator_control::update()
     bool result = false;
     if (enabled() && !finished()) {
         if ((m_flags & 1) != 0) {
-            m_time += game_tick_length();
-            if (m_time >= m_duration - 0.0001f) {
-                m_time = m_duration;
+            m_seconds_elapsed += game_tick_length();
+            if (m_seconds_elapsed >= m_seconds_total - 0.0001f) {
+                m_seconds_elapsed = m_seconds_total;
                 m_flags |= 2;
             }
         } else {
-            m_time -= game_tick_length();
-            if (m_time <= 0.0001f) {
-                m_time = 0.0f;
+            m_seconds_elapsed -= game_tick_length();
+            if (m_seconds_elapsed <= 0.0001f) {
+                m_seconds_elapsed = 0.0f;
                 m_flags |= 2;
             }
         }
@@ -58,7 +58,7 @@ float c_interpolator_control::get_ratio() const
     float ratio = 0.0f;
     if (interpolator_enabled(this))
     {
-        ratio = m_duration > 0.0001f ? m_time / m_duration : 0.0f;
+        ratio = m_seconds_total > 0.0001f ? m_seconds_elapsed / m_seconds_total : 0.0f;
         switch (m_interpolation_type)
         {
         case 1:
@@ -84,24 +84,24 @@ static __forceinline bool interpolator_interpolating_on(const c_interpolator_con
 }
 static __forceinline void interpolator_disable(c_interpolator_control *control)
 {
-    control->m_time = 0.0f;
-    control->m_duration = 0.0f;
+    control->m_seconds_elapsed = 0.0f;
+    control->m_seconds_total = 0.0f;
     control->m_flags = 0;
 }
 
-void c_interpolator_control::set_status(bool on, float duration)
+void c_interpolator_control::set_status(bool on_off, float duration_seconds)
 {
     c_interpolator_control *control = this;
-    if (duration > 0.0001f)
+    if (duration_seconds > 0.0001f)
     {
-        if (!interpolator_enabled(control) || on != interpolator_interpolating_on(control) || fabsf(duration - control->m_duration) >= 0.0001f)
+        if (!interpolator_enabled(control) || on_off != interpolator_interpolating_on(control) || fabsf(duration_seconds - control->m_seconds_total) >= 0.0001f)
         {
-            float elapsed = on ? 0.0f : duration;
+            float elapsed = on_off ? 0.0f : duration_seconds;
             if (interpolator_enabled(control))
-                elapsed = duration * control->get_ratio();
-            control->m_time = elapsed;
-            control->m_duration = duration;
-            control->m_flags = (on != 0);
+                elapsed = duration_seconds * control->get_ratio();
+            control->m_seconds_elapsed = elapsed;
+            control->m_seconds_total = duration_seconds;
+            control->m_flags = (on_off != 0);
             if (!control->update())
                 interpolator_disable(control);
         }

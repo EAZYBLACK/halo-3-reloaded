@@ -5,8 +5,8 @@ struct s_find_file_data;
 
 struct s_levels_enumeration_task
 {
-    long state;
-    s_find_file_data *find_file_data;
+    long stage;
+    s_find_file_data *enumeration_data;
 };
 
 #endif // MAIN_LEVELS_ENUMERATION_TASK_H

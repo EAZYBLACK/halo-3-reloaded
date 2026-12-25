@@ -7,7 +7,7 @@
 #include "memory/static_arrays.h"
 #include "sound/sound_xaudio_xenon_dsp_manager_types.h"
 #include "sound/sound_xaudio_xenon_reverb_manager.h"
-#include "sound/sound_xaudio_reverb_voice_types.h"
+#include "sound/sound_xaudio_effect_radio.h"
 #include "sound/sound_xaudio_effects.h"
 #include <xtl.h>
 #include <xaudio.h>
@@ -28,7 +28,7 @@ static const real_bounds k_reverb_rear_left_azimuth_bounds[3] = {
 static const real_bounds k_reverb_rear_right_azimuth_bounds[3] = {
     { 2.3561945f, 5.49778748f }, { -3.92699099f, -0.785398185f }, { 0.0f, 0.0f }
 };
-static const real_bounds *const k_reverb_speaker_azimuth_bounds[k_reverb_speaker_count] = {
+static const real_bounds *const k_speaker_ranges[k_reverb_speaker_count] = {
     k_reverb_front_left_azimuth_bounds,
     k_reverb_front_right_azimuth_bounds,
     k_reverb_rear_left_azimuth_bounds,
@@ -48,64 +48,64 @@ void c_xenon_audio_reverb_manager::update_reverb(long index, const s_platform_so
 {
     c_xenon_audio_reverb_manager *manager = &g_xaudio_reverb_manager;
     XAUDIOFXPARAM block;
-    bool changed = reverb->environment &&
-        (manager->dirty[index] || memcmp(&manager->environments[index], reverb->environment, sizeof(sound_environment)) != 0);
+    bool changed = reverb->reverb_settings &&
+        (manager->dirty[index] || memcmp(&manager->environments[index], reverb->reverb_settings, sizeof(sound_environment)) != 0);
     if (changed) {
-        const sound_environment *environment = reverb->environment;
+        const sound_environment *environment = reverb->reverb_settings;
         XAUDIOREVERBI3DL2SETTINGS params;
-        params.lRoom = (long)(environment->room * 100.0f);
-        params.lRoomHF = (long)(environment->room_hf * 100.0f);
-        params.flRoomRolloffFactor = environment->room_rolloff;
+        params.lRoom = (long)(environment->room_intensity_db * 100.0f);
+        params.lRoomHF = (long)(environment->room_intensity_hf_db * 100.0f);
+        params.flRoomRolloffFactor = environment->room_rolloff_factor;
         params.flDecayTime = environment->decay_time;
         params.flDecayHFRatio = environment->decay_hf_ratio;
-        params.lReflections = (long)(environment->reflections * 100.0f);
+        params.lReflections = (long)(environment->reflections_intensity_db * 100.0f);
         params.flReflectionsDelay = environment->reflections_delay;
-        params.lReverb = (long)(environment->reverb * 100.0f);
+        params.lReverb = (long)(environment->reverb_intensity_db * 100.0f);
         params.flReverbDelay = environment->reverb_delay;
         params.flDiffusion = 100.0f * environment->diffusion;
         params.flDensity = 100.0f * environment->density;
         params.flHFReference = environment->hf_reference;
         block.Data.pBuffer = &params; block.Data.BufferSize = sizeof(params);
         XAudioVoice_SetEffectParam((IXAudioVoice *)manager->voices[index], 0, 1, 3, &block);
-        memcpy(&manager->environments[index], reverb->environment, sizeof(sound_environment));
+        memcpy(&manager->environments[index], reverb->reverb_settings, sizeof(sound_environment));
     }
     {
         XAUDIOCHANNELVOLUMEENTRY channels[5];
         channels[0].EntryIndex = 0;
-        channels[0].Volume = reverb->wet_gain * reverb_calculate_speaker_volume(_reverb_speaker_front_left, &reverb->azimuth_image);
+        channels[0].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_front_left, &reverb->azimuth_image);
         channels[1].EntryIndex = 1;
-        channels[1].Volume = reverb->wet_gain * reverb_calculate_speaker_volume(_reverb_speaker_front_right, &reverb->azimuth_image);
+        channels[1].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_front_right, &reverb->azimuth_image);
         channels[2].EntryIndex = 4;
-        channels[2].Volume = reverb->wet_gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_left, &reverb->azimuth_image);
+        channels[2].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_left, &reverb->azimuth_image);
         channels[3].EntryIndex = 5;
-        channels[3].Volume = reverb->wet_gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_right, &reverb->azimuth_image);
+        channels[3].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_right, &reverb->azimuth_image);
         channels[4].EntryIndex = 3;
-        channels[4].Volume = reverb->wet_gain;
+        channels[4].Volume = reverb->gain;
         XAUDIOCHANNELVOLUME destination = { 5, channels };
         XAUDIOVOICEOUTPUTVOLUMEENTRY output = { 0, &destination };
         XAUDIOVOICEOUTPUTVOLUME output_volume = { 1, &output };
         XAudioVoice_SetVoiceOutputVolume((IXAudioVoice *)manager->voices[index], &output_volume);
     }
-    manager->wet[index] = reverb->wet_gain;
+    manager->wet[index] = reverb->gain;
 }
 
 float reverb_calculate_speaker_volume(e_reverb_speaker speaker, const s_sound_azimuth_image *image)
 {
     float volume = azimuth_intersection(
-        image->azimuth.lower, image->azimuth.upper, k_reverb_speaker_azimuth_bounds[speaker][0].lower, k_reverb_speaker_azimuth_bounds[speaker][0].upper)
+        image->azimuth.lower, image->azimuth.upper, k_speaker_ranges[speaker][0].lower, k_speaker_ranges[speaker][0].upper)
         + azimuth_intersection(
-            image->azimuth.lower, image->azimuth.upper, k_reverb_speaker_azimuth_bounds[speaker][1].lower, k_reverb_speaker_azimuth_bounds[speaker][1].upper)
+            image->azimuth.lower, image->azimuth.upper, k_speaker_ranges[speaker][1].lower, k_speaker_ranges[speaker][1].upper)
         + azimuth_intersection(
-            image->azimuth.lower, image->azimuth.upper, k_reverb_speaker_azimuth_bounds[speaker][2].lower, k_reverb_speaker_azimuth_bounds[speaker][2].upper);
+            image->azimuth.lower, image->azimuth.upper, k_speaker_ranges[speaker][2].lower, k_speaker_ranges[speaker][2].upper);
     volume /= k_pi;
-    volume = interpolate_linear(image->base_volume, volume, image->spread);
+    volume = interpolate_linear(image->gain_fraction, volume, image->pitch_factor);
     return volume;
 }
 
 // @address 0x6d69a0 XAudioCreateSubmixVoice
 
-// @address 0x299b28 reverb_effect_get_size
-extern "C" HRESULT reverb_effect_get_size(const XAUDIOFXINIT *init, DWORD *effect_size)
+// @address 0x299b28 radio_effect_query_size
+extern "C" HRESULT radio_effect_query_size(const XAUDIOFXINIT *init, DWORD *effect_size)
 {
     HRESULT result = S_OK;
     if (init == NULL)
@@ -113,12 +113,12 @@ extern "C" HRESULT reverb_effect_get_size(const XAUDIOFXINIT *init, DWORD *effec
     else if (effect_size == NULL)
         result = E_INVALIDARG;
     else
-        *effect_size = sizeof(c_xaudio_reverb_voice_effect);
+        *effect_size = sizeof(c_sound_xaudio_effect_radio);
     return result;
 }
 
-// @address 0x299b58 reverb_effect_create
-extern "C" HRESULT reverb_effect_create(LPCXAUDIOFXINIT init, IXAudioBatchAllocator *allocator, IXAudioEffect **effect)
+// @address 0x299b58 radio_effect_create
+extern "C" HRESULT radio_effect_create(LPCXAUDIOFXINIT init, IXAudioBatchAllocator *allocator, IXAudioEffect **effect)
 {
     HRESULT result = S_OK;
     if (init == NULL)
@@ -128,7 +128,7 @@ extern "C" HRESULT reverb_effect_create(LPCXAUDIOFXINIT init, IXAudioBatchAlloca
     else if (effect == NULL)
         result = E_INVALIDARG;
     else {
-        c_xaudio_reverb_voice_effect *object = new(allocator) c_xaudio_reverb_voice_effect;
+        c_sound_xaudio_effect_radio *object = new(allocator) c_sound_xaudio_effect_radio;
         object->Initialize(init, allocator);
         *effect = object;
     }

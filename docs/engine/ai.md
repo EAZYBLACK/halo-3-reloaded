@@ -14,17 +14,17 @@ An **actor** is the brain. It drives a body, or a whole swarm of them. A **prop*
 
 ## One tick
 
-[`ai_update`](../../tu/ailibxbox/ai.cpp#L2404) runs players, global upkeep, squads, tasks, clumps, shared acts, swarm spawners, actors, speech and flocks, in that order. For each active actor [`actor_update`](../../tu/ailibxbox/actors.cpp#L3882) then runs:
+[`ai_update`](../../tu/ailibxbox/ai.cpp#L2402) runs players, global upkeep, squads, tasks, clumps, shared acts, swarm spawners, actors, speech and flocks, in that order. For each active actor [`actor_update`](../../tu/ailibxbox/actors.cpp#L3882) then runs:
 
 | Step | Main function |
 | --- | --- |
 | Take a share of the slow work | [`actor_get_timeslices`](../../tu/ailibxbox/actors.cpp#L904) |
-| Sense, remember, pick a target | [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2398), [`actor_perception_update_best_target`](../../tu/ailibxbox/actor_perception.cpp#L1650) |
-| Update danger | [`actor_update_emotion`](../../tu/ailibxbox/character_definitions.cpp#L402) |
-| Run the script, check invitations | [`cs_actor_update`](../../tu/ailibxbox/cl_engine.cpp#L760), [`actor_invitations_update`](../../tu/ailibxbox/joint_behavior.cpp#L72) |
-| Choose a behavior | [`action_selection`](../../tu/ailibxbox/behavior.cpp#L10923) |
+| Sense, remember, pick a target | [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2397), [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1649) |
+| Update danger | [`actor_emotion_update`](../../tu/ailibxbox/character_definitions.cpp#L402) |
+| Run the script, check invitations | [`cs_actor_update`](../../tu/ailibxbox/cl_engine.cpp#L759), [`actor_invitations_update`](../../tu/ailibxbox/joint_behavior.cpp#L72) |
+| Choose a behavior | [`action_selection`](../../tu/ailibxbox/behavior.cpp#L10882) |
 | Move | [`actor_destination_update`](../../tu/ailibxbox/actor_moving.cpp#L1714), [`actor_move_update`](../../tu/ailibxbox/actor_moving.cpp#L1979) |
-| Look, then shoot | [`actor_look_update`](../../tu/ailibxbox/actor_looking.cpp#L1047), [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1521) |
+| Look, then shoot | [`actor_look_update`](../../tu/ailibxbox/actor_looking.cpp#L1050), [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1533) |
 | Clear this tick's events | [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L210) |
 
 Slow work is rationed. Ten actors per tick get a full sight check, or five when a script throttles the AI, and each checks one prop. One actor per tick may search for a new path and one may check the enemies it is tracking, and each actor waits at least half a second between turns. With many enemies awake, each one notices and moves later.
@@ -33,16 +33,16 @@ Slow work is rationed. Ten actors per tick get a full sight check, or five when 
 
 Knowledge sits in three layers. The group's record says where something was last known to be. The actor's own record says whether it can see or hear it. A tracking record, held for about four enemies per actor, says how long it has been lost.
 
-- **Group.** [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1494) joins actors within about 5 units (15 for giants). [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1296) keeps the best 20 things within 50 units, or further if a member can see further. When one member notices an enemy, the others can start from the shared record.
-- **Sight.** [`prop_status_refresh`](../../tu/ailibxbox/actor_perception.cpp#L1871) tests distance, angle, camouflage and cover. A partial view fills a meter in [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1186), and the actor reacts when it is full. The meter is why an enemy can look straight at a player for a moment before reacting.
+- **Group.** [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1495) joins actors within about 5 units (15 for giants). [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1297) keeps the best 20 things within 50 units, or further if a member can see further. When one member notices an enemy, the others can start from the shared record.
+- **Sight.** [`prop_status_refresh`](../../tu/ailibxbox/actor_perception.cpp#L1870) tests distance, angle, camouflage and cover. A partial view fills a meter in [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1185), and the actor reacts when it is full. The meter is why an enemy can look straight at a player for a moment before reacting.
 - **Sound.** [`handle_sound`](../../tu/ailibxbox/event_handling.cpp#L264) offers a noise to groups within 30 units, or 40 for the louder kinds. It follows the map's connected spaces through [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L202). Being bumped goes through [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L341).
 - **Memory.** A lost enemy counts as "just lost" for a third of a second and is then remembered for about 30 seconds.
-- **Attention.** [`calculate_awareness`](../../tu/ailibxbox/actor_perception.cpp#L1272) measures how closely an enemy is watching this actor. It rises at once and fades slowly. Surprise attacks and flanking need it low. Taking cover from something frightening needs it high.
+- **Attention.** [`calculate_awareness`](../../tu/ailibxbox/actor_perception.cpp#L1271) measures how closely an enemy is watching this actor. It rises at once and fades slowly. Surprise attacks and flanking need it low. Taking cover from something frightening needs it high.
 - **Events.** [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L174) holds up to five short events, such as "leader killed" or "shield gone". Several behaviors exist only to answer one of them.
 
 ## The threat ladder
 
-[`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1071) gives every known enemy one number.
+[`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1070) gives every known enemy one number.
 
 | Score | Meaning | Combat level |
 | ---: | --- | ---: |
@@ -59,13 +59,13 @@ Knowledge sits in three layers. The group's record says where something was last
 | 12 | Within 2 | 9 |
 | 13 | Has just hurt it | 9 |
 
-[`actor_combat_status_update`](../../tu/ailibxbox/actor_perception.cpp#L1721) sets the combat level to the highest of three things: its highest threat score, the state of its group and any danger zone it stands in. The level rises at once. After a fight it waits at 2 for 15 seconds before it returns to 1, unless the task or style keeps it higher. The level is the main gate on behaviors: a search needs 2 or more, the normal gunfight 3 or more, and a surprise attack 7 or more.
+[`actor_combat_status_update`](../../tu/ailibxbox/actor_perception.cpp#L1720) sets the combat level to the highest of three things: its highest threat score, the state of its group and any danger zone it stands in. The level rises at once. After a fight it waits at 2 for 15 seconds before it returns to 1, unless the task or style keeps it higher. The level is the main gate on behaviors: a search needs 2 or more, the normal gunfight 3 or more, and a surprise attack 7 or more.
 
-Danger is separate. Only scores of 9 and above create it, by amounts set in the game's shared AI data. [`actor_update_emotion`](../../tu/ailibxbox/character_definitions.cpp#L402) closes half the gap every quarter of a second when it rises and every second when it falls. Cover, crouching and retreat compare it with limits in the character's data.
+Danger is separate. Only scores of 9 and above create it, by amounts set in the game's shared AI data. [`actor_emotion_update`](../../tu/ailibxbox/character_definitions.cpp#L402) closes half the gap every quarter of a second when it rises and every second when it falls. Cover, crouching and retreat compare it with limits in the character's data.
 
 ## Who it attacks
 
-The target is not simply the biggest threat. [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L402) adds up points for each enemy it may attack, and [`actor_perception_update_best_target`](../../tu/ailibxbox/actor_perception.cpp#L1650) takes the highest.
+The target is not simply the biggest threat. [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L401) adds up points for each enemy it may attack, and [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1649) takes the highest.
 
 | Points up to | For |
 | ---: | --- |
@@ -80,7 +80,7 @@ So a shot can turn an enemy around, but a closer player can still win. A small b
 
 ## How it chooses
 
-The root list in [`behavior_root_children`](../../tu/ailibxbox/behavior.cpp#L16447) runs in this order for most characters:
+The root list in [`behavior_root_children`](../../tu/ailibxbox/behavior.cpp#L16395) runs in this order for most characters:
 
 1. Activities and scripts.
 2. Stunned, camouflage, riding with a friendly player.
@@ -110,15 +110,15 @@ A character that finds nothing reachable, several searches in a row, counts as i
 
 ## How it gets there
 
-[`path_state_build_path`](../../tu/ailibxbox/path.cpp#L1284) searches the walkable map (at most 2,048 steps), straightens the result with [`path_smooth`](../../tu/ailibxbox/path_smoothing.cpp#L364), bends it around objects with [`obstacles_find_avoidance_path`](../../tu/ailibxbox/path_obstacles.cpp#L554) and keeps the next four points. Flyers use [`path_3d_build_path`](../../tu/ailibxbox/path_flying.cpp#L413), which flies straight if it can and otherwise hops between points placed in the map. Jumps, hoists and vaults come from hints in the map that [`ai_hint_test_jump`](../../tu/ailibxbox/ai_hint_definitions.cpp#L337) and its neighbours check.
+[`path_state_build_path`](../../tu/ailibxbox/path.cpp#L1283) searches the walkable map (at most 2,048 steps), straightens the result with [`path_smooth`](../../tu/ailibxbox/path_smoothing.cpp#L370), bends it around objects with [`path_avoid_obstacles`](../../tu/ailibxbox/path_obstacles.cpp#L554) and keeps the next four points. Flyers use [`path_3d_build_path`](../../tu/ailibxbox/path_flying.cpp#L413), which flies straight if it can and otherwise hops between points placed in the map. Jumps, hoists and vaults come from hints in the map that [`ai_hint_test_jump`](../../tu/ailibxbox/ai_hint_definitions.cpp#L337) and its neighbours check.
 
 [`actor_move_calculate_ground_movement`](../../tu/ailibxbox/actor_moving_ground.cpp#L400) turns the path into stick input for actors on foot. Vehicles use one of four others, by how the vehicle steers. An actor that makes no progress for two seconds counts as stuck.
 
 ## Looking and shooting
 
-[`actor_look_update`](../../tu/ailibxbox/actor_looking.cpp#L1047) takes the first that applies: aim while firing, a strong distraction, the order from the behavior, the direction of travel, an idle glance.
+[`actor_look_update`](../../tu/ailibxbox/actor_looking.cpp#L1050) takes the first that applies: aim while firing, a strong distraction, the order from the behavior, the direction of travel, an idle glance.
 
-[`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1521) is a small cycle: wait before the first burst, fire a burst, pause, repeat. The burst length, pause, error and lead come from the character's data for that weapon. [`actor_aim_projectile`](../../tu/ailibxbox/actor_combat.cpp#L1018) corrects the shot as it leaves the gun, by at most 30 degrees. With an explosive weapon, [`actor_combat_check_collateral_damage`](../../tu/ailibxbox/actor_combat.cpp#L380) holds fire if a friend is near the target.
+[`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1533) is a small cycle: wait before the first burst, fire a burst, pause, repeat. The burst length, pause, error and lead come from the character's data for that weapon. [`actor_aim_projectile`](../../tu/ailibxbox/actor_combat.cpp#L1018) corrects the shot as it leaves the gun, by at most 30 degrees. With an explosive weapon, [`actor_combat_check_collateral_damage`](../../tu/ailibxbox/actor_combat.cpp#L380) holds fire if a friend is near the target.
 
 A grenade starts as a request from a behavior. [`behavior_plan_grenade_throw`](../../tu/ailibxbox/behavior_misc.cpp#L164) finds an arc and [`actor_aim_grenade`](../../tu/ailibxbox/actor_combat.cpp#L1131) aims the release. The two can be a moment apart, so a throw can be cancelled.
 
@@ -151,19 +151,19 @@ An actor decides to want a vehicle first and walks there later. [`ai_unit_get_se
 
 ## Players and friends
 
-[`ai_player_update`](../../tu/ailibxbox/ai_player.cpp#L465) keeps the AI's view of each player: whether an enemy is in view, which vehicle it uses, whether it wants a lift. Friends notice when they stand in a player's line of fire, for a second and a half, through [`actor_moving_update_player_visibility`](../../tu/ailibxbox/actor_moving.cpp#L1890). Enemies never get this.
+[`ai_player_state_update`](../../tu/ailibxbox/ai_player.cpp#L465) keeps the AI's view of each player: whether an enemy is in view, which vehicle it uses, whether it wants a lift. Friends notice when they stand in a player's line of fire, for a second and a half, through [`actor_player_update_combat_movement`](../../tu/ailibxbox/actor_moving.cpp#L1890). Enemies never get this.
 
 ## Scripted scenes
 
-A mission attaches a **command script** with [`cs_attach_command_script`](../../tu/ailibxbox/cl_engine.cpp#L527). The script issues commands such as "go to", "shoot at" or "say this line", and [`cs_actor_execute_command_script`](../../tu/ailibxbox/cl_engine.cpp#L841) runs up to three at once, or one for a swarm. There are 29 kinds, defined in [`g_atom_behavior`](../../tu/ailibxbox/ai_atoms.cpp#L1372) and its neighbours. Scripts sit second in the root list, above every survival behavior. A script can also ask to be stopped when the actor is hurt or alarmed.
+A mission attaches a **command script** with [`cs_attach_command_script`](../../tu/ailibxbox/cl_engine.cpp#L526). The script issues commands such as "go to", "shoot at" or "say this line", and [`cs_actor_execute_command_script`](../../tu/ailibxbox/cl_engine.cpp#L840) runs up to three at once, or one for a swarm. There are 29 kinds, defined in [`g_atom_behavior`](../../tu/ailibxbox/ai_atoms.cpp#L1372) and its neighbours. Scripts sit second in the root list, above every survival behavior. A script can also ask to be stopped when the actor is hurt or alarmed.
 
-[`cs_cast`](../../tu/ailibxbox/cl_engine.cpp#L1180) picks actors for the roles of a scene. The mission's spoken lines go through [`mission_dialogue_play_line`](../../tu/ailibxbox/ai_mission_dialogue.cpp#L63).
+[`cs_cast`](../../tu/ailibxbox/cl_engine.cpp#L1179) picks actors for the roles of a scene. The mission's spoken lines go through [`mission_dialogue_play_line`](../../tu/ailibxbox/ai_mission_dialogue.cpp#L55).
 
 Two of the 29 kinds start a behavior by number and start a formation. None of the script commands in this source creates either one.
 
 ## Speech
 
-[`ai_dialogue_event_internal`](../../tu/ailibxbox/ai_dialogue.cpp#L606) receives an event such as "saw an enemy", finds the matching patterns, and picks at random among the best options. [`dialogue_find_speaker`](../../tu/ailibxbox/ai_dialogue.cpp#L744) looks for a speaker within 15 units. The players' side has one queue and everyone else has another. [`queue_add_record`](../../tu/ailibxbox/ai_dialogue_queue.cpp#L453) spaces lines out in time and drops one that would wait too long, which is why enemies rarely talk over each other. Speech can change behavior: [`ai_dialogue_notify_vocalization`](../../tu/ailibxbox/ai_dialogue.cpp#L2554) can tell listeners about an enemy.
+[`ai_dialogue_event_internal`](../../tu/ailibxbox/ai_dialogue.cpp#L606) receives an event such as "saw an enemy", finds the matching patterns, and picks at random among the best options. [`dialogue_find_speaker`](../../tu/ailibxbox/ai_dialogue.cpp#L744) looks for a speaker within 15 units. The players' side has one queue and everyone else has another. [`queue_add_record`](../../tu/ailibxbox/ai_dialogue_queue.cpp#L429) spaces lines out in time and drops one that would wait too long, which is why enemies rarely talk over each other. Speech can change behavior: [`ai_dialogue_notify`](../../tu/ailibxbox/ai_dialogue.cpp#L2554) can tell listeners about an enemy.
 
 ## Swarms and flocks
 
@@ -178,10 +178,10 @@ Everyone shares the lists above. These files add the exceptions:
 | Enemy | What is special | Where |
 | --- | --- | --- |
 | Grunt | Fear of the leader is written but switched off. Deploys turrets | [`behavior_scared_by_leader_get_desire`](../../tu/ailibxbox/actor_type_grunt.cpp#L219) |
-| Jackal | Marches in formation | [`behavior_formation_get_desire`](../../tu/ailibxbox/behavior.cpp#L1264) |
-| Drone | Perches and flies about | [`behavior_perch_get_desire`](../../tu/ailibxbox/behavior.cpp#L6164) |
+| Jackal | Marches in formation | [`behavior_formation_get_desire`](../../tu/ailibxbox/behavior.cpp#L1238) |
+| Drone | Perches and flies about | [`behavior_perch_get_desire`](../../tu/ailibxbox/behavior.cpp#L6131) |
 | Combat form | Never guards after losing sight, bursts when both arms are gone | [`behavior_flood_eject_parasite_get_desire`](../../tu/ailibxbox/actor_type_flood.cpp#L38) |
-| Pure forms | Plan a change of form, then carry it out | [`actor_morph_impl`](../../tu/ailibxbox/actor_type_pureform.cpp#L137) |
+| Pure forms | Plan a change of form, then carry it out | [`actor_morph_impl`](../../tu/ailibxbox/actor_type_pureform.cpp#L138) |
 | Sentinel | Grapples vehicles, swaps between three weapons | [`sentinel_enforcer_weapon_control_get_impulse`](../../tu/ailibxbox/actor_type_sentinel.cpp#L65) |
 | Guardian | Dashes away when an enemy is close, when cut off or when a vehicle comes at it | [`behavior_surge_perform`](../../tu/ailibxbox/actor_type_guardian.cpp#L200) |
 | Scarab | Its own lists, keeps 14–30 away | [`behavior_scarab_fight_perform`](../../tu/ailibxbox/actor_type_scarab.cpp#L503) |
@@ -192,26 +192,24 @@ Elites, Brutes, Hunters and Marines have almost no code of their own. They diffe
 
 | Question | Start at |
 | --- | --- |
-| Why did it not notice the player? | [`actor_visibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L222), [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1186) |
-| Why did it pick that target? | [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L402) |
+| Why did it not notice the player? | [`actor_visibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L221), [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1185) |
+| Why did it pick that target? | [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L401) |
 | Why is it doing that? | The slot number in [the catalogue](ai-behaviors.md), then its trigger |
-| Why will it not fight, search or retreat? | [`generate_style_vector`](../../tu/ailibxbox/behavior.cpp#L7990), [`squad_update_style`](../../tu/ailibxbox/squads.cpp#L1071), the task flags |
+| Why will it not fight, search or retreat? | [`generate_style_vector`](../../tu/ailibxbox/behavior.cpp#L7950), [`squad_update_style`](../../tu/ailibxbox/squads.cpp#L1071), the task flags |
 | Why did it stand there? | [`firing_position_pre_evaluate`](../../tu/ailibxbox/actor_firing_position.cpp#L980) |
-| Why is it stuck? | [`actor_path_refresh`](../../tu/ailibxbox/actor_moving.cpp#L2742), `isolation_level`, [`path_state_find`](../../tu/ailibxbox/path.cpp#L88) |
+| Why is it stuck? | [`actor_path_refresh`](../../tu/ailibxbox/actor_moving.cpp#L2742), `isolation_count`, [`path_state_find`](../../tu/ailibxbox/path.cpp#L87) |
 | Why does it not shoot? | [`actor_start_burst`](../../tu/ailibxbox/actor_combat.cpp#L874), [`actor_combat_check_collateral_damage`](../../tu/ailibxbox/actor_combat.cpp#L380) |
-| Why did it stay silent? | [`dialogue_unit_can_vocalize`](../../tu/ailibxbox/ai_dialogue.cpp#L1938), [`dialogue_still_desirable`](../../tu/ailibxbox/ai_dialogue_queue.cpp#L261) |
+| Why did it stay silent? | [`dialogue_unit_can_vocalize`](../../tu/ailibxbox/ai_dialogue.cpp#L1938), [`dialogue_still_desirable`](../../tu/ailibxbox/ai_dialogue_queue.cpp#L236) |
 
-## Open questions
+## Oddities of the original game
 
-These look odd in the source. None was compared with the Xbox code or seen in play, so none is a confirmed bug.
+These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
-- Nine behaviors have [no route to them](ai-behaviors.md#present-but-unreachable). Slot 193 is in the lists but its test always returns 0.
-- Some callbacks look swapped by name: 70 with 71 (evasion and dive), and 30, 50 and 83 (grenades), which look shifted by one. [The catalogue](ai-behaviors.md) describes what the callback does, not what the slot is called.
+- Nine behaviors have [no route to them](ai-behaviors.md#present-but-unreachable). The lists of the console game leave them out too. Slot 193 is in the lists but its test always returns 0.
 - [`actor_is_leader`](../../tu/ailibxbox/actor_types.cpp#L33) reads the leader's squad twice, where one read of each actor's squad would be expected.
 - [`actor_hint_reserve`](../../tu/ailibxbox/actor_moving_hints.cpp#L57) always returns false.
 - [`sentinel_enforcer_weapon_control_get_impulse`](../../tu/ailibxbox/actor_type_sentinel.cpp#L65) reads weapon slot 1 for both its second and third weapon.
-- Stimulus 9 starts behavior 3, but no producer was found.
-- Three recovered names mislead: `uncovering` is the path slice, `vitality` in the perception code is attention, and `perception_enabled` in `behavior.cpp` is the switch for grenades.
+- Stimulus 9 starts behavior 3, but nothing produces it. Both are empty placeholders.
 
 ## Evidence limits
 

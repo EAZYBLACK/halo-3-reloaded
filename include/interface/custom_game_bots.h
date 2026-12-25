@@ -18,7 +18,7 @@ namespace custom_game_bots
 
     inline bool root(long category)
     {
-        // Root categories from c_gui_screen_pregame_lobby::load_game_options, excluding Forge.
+        // Root categories from c_gui_screen_pregame_lobby::load_game_variant_editing_screen, excluding Forge.
         return category >= 159 && category <= 168 && category != 163;
     }
 }

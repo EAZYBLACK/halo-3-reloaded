@@ -4,6 +4,6 @@
 static __forceinline bool actor_firing_position_reject(firing_position_evaluation_context *context, firing_position *position)
 {
     position->rejected = true;
-    return !context->debug;
+    return !context->allow_rejected_positions;
 }
 #endif

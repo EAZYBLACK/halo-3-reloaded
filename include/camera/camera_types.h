@@ -17,16 +17,16 @@ class __declspec(novtable) c_camera
 public:
     c_camera()
     {
-        m_camera_flags.clear();
-        m_target = -1;
-        m_camera_state = 0;
+        m_base_camera_flags.clear();
+        m_target_object_index = -1;
+        m_move_instant_ticks = 0;
     }
 
     virtual e_camera_mode get_type() const = 0;
     virtual e_director_perspective get_perspective() const = 0;
     virtual void update(long user_index, float elapsed_time, s_observer_command *command) = 0;
-    virtual long get_target() const { return m_target; }
-    virtual void set_target(long target);
+    virtual long get_target() const { return m_target_object_index; }
+    virtual void set_target(long object_index);
     virtual void set_position(const real_point3d *position) {}
     virtual void set_forward(const real_vector3d *forward) {}
     virtual void set_roll(float roll) {}
@@ -36,9 +36,9 @@ public:
     virtual void handle_deleted_player(long player_index) {}
     virtual void handle_deleted_object(long object_index);
 
-    long m_target;
-    c_flags_no_init<long, unsigned long, 32> m_camera_flags;
-    long m_camera_state;
+    long m_target_object_index;
+    c_flags_no_init<long, unsigned long, 32> m_base_camera_flags;
+    long m_move_instant_ticks;
 };
 
 class c_flying_camera : public c_camera
@@ -49,11 +49,11 @@ public:
     enum e_flags
     {
         _zoomed = 0,
-        _lock_in_xy_plane = 1,
-        _collision_enabled = 2,
+        _lock_in_plane = 1,
+        _has_collision = 2,
         _orientation_enabled = 3,
         _movement_enabled = 4,
-        _lock_in_xy_plane_held = 5
+        _panning_enabled = 5
     };
 
     c_flying_camera() {}
@@ -66,14 +66,14 @@ public:
     virtual void set_roll(float roll);
     virtual void enable_orientation(bool enable);
     virtual void enable_movement(bool enable);
-    virtual void set_target(long target);
+    virtual void set_target(long object_index);
     float get_field_of_view() const;
-    void set_lock_in_xy_plane(bool enabled) { m_flags.set(_lock_in_xy_plane, enabled); }
-    void set_collision(bool enabled) { m_flags.set(_collision_enabled, enabled); }
+    void set_lock_in_xy_plane(bool locked) { m_flags.set(_lock_in_plane, locked); }
+    void set_collision(bool enabled) { m_flags.set(_has_collision, enabled); }
 
 private:
     real_point3d m_position;
-    real_euler_angles2d m_angles;
+    real_euler_angles2d m_orientation;
     float m_roll;
     float m_velocity[2];
     c_flags_no_init<e_flags, long, 5> m_flags;

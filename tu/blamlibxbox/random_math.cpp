@@ -1055,38 +1055,38 @@ const real_vector3d k_random_direction_table[1026] =
 // @address 0x222ec k_real_constant_pool
 // @address 0x22578 k_real_zero_storage
 
-// @address 0x8046c4 g_random_seed_use_count
-static long g_random_seed_use_count;
-// @address 0x8046c8 g_random_seed_storage
-static unsigned long g_random_seed_storage;
+// @address 0x8046c4 random_seed_allow_use_count
+static long random_seed_allow_use_count;
+// @address 0x8046c8 g_nondeterministic_random_seed
+unsigned long g_nondeterministic_random_seed;
 
 void random_seed_allow_use()
 {
-    ++g_random_seed_use_count;
+    ++random_seed_allow_use_count;
 }
 
 void random_seed_disallow_use()
 {
-    --g_random_seed_use_count;
+    --random_seed_allow_use_count;
 }
 
 bool random_seed_usable()
 {
-    return g_random_seed_use_count > 0;
+    return random_seed_allow_use_count > 0;
 }
 
 unsigned long *get_local_random_seed_address()
 {
-    return &g_random_seed_storage;
+    return &g_nondeterministic_random_seed;
 }
 
 // @address 0x12020bc g_deterministic_random_seed_ptr
 __declspec(thread) unsigned long *g_deterministic_random_seed_ptr;
 
 // @address 0x2072e0 ?__tls_set_g_deterministic_random_seed_ptr_allocator@@YAXPAX@Z
-void __tls_set_g_deterministic_random_seed_ptr_allocator(void *value)
+void __tls_set_g_deterministic_random_seed_ptr_allocator(void *new_address)
 {
-    TLS_RANDOM_SEED = (unsigned long *)value;
+    TLS_RANDOM_SEED = (unsigned long *)new_address;
 }
 
 // match: 0x2072f0: inline lets cl expand this into random_math_initialize_internal; plain, that function keeps the call and its size changes by 44 bytes
@@ -1110,26 +1110,26 @@ void random_math_initialize_internal()
 }
 
 // @address 0x2073f8 ?_random_vector_in_cone3d@@YAPATreal_vector3d@@PAKPBD1KPBT1@MMPAT1@@Z
-union real_vector3d *_random_vector_in_cone3d(unsigned long *seed, char const *file, char const *function, unsigned long line,
-    union real_vector3d const *direction, float minimum, float maximum, union real_vector3d *result)
+union real_vector3d *_random_vector_in_cone3d(unsigned long *seed, char const *purpose, char const *source_file, unsigned long source_line,
+    union real_vector3d const *direction, float inner_cone_angle, float outer_cone_angle, union real_vector3d *result)
 {
     *result = *direction;
     real_vector3d random_direction;
     real_vector3d axis;
-    _random_direction3d(seed, file, function, line, &random_direction);
+    _random_direction3d(seed, purpose, source_file, source_line, &random_direction);
     cross_product3d(direction, &random_direction, &axis);
     if (normalize3d(&axis) > k_real_zero_storage) {
-        float angle = _real_random_range(seed, file, function, line, minimum, maximum);
+        float angle = _real_random_range(seed, purpose, source_file, source_line, inner_cone_angle, outer_cone_angle);
         rotate_vector_about_axis(result, &axis, sine(angle), cosine(angle));
     }
     return result;
 }
 // @address 0x207560 ?distribute_random_stratified@@YAMPAKPBD1KJJ@Z
-float distribute_random_stratified(unsigned long *seed, const char *file, const char *function, unsigned long line, long stratum_index, long stratum_count)
+float distribute_random_stratified(unsigned long *seed, const char *purpose, const char *source_file, unsigned long source_line, long stratum_index, long stratum_count)
 {
     float result = 0.0f;
     if (stratum_count != 0) {
-        result = (_real_random(seed, file, function, line) + (float)stratum_index) * (1.0f / (float)stratum_count);
+        result = (_real_random(seed, purpose, source_file, source_line) + (float)stratum_index) * (1.0f / (float)stratum_count);
     }
     return result;
 }
@@ -1147,17 +1147,17 @@ static __forceinline void rotate_about_axis(real_vector3d *vector, const real_ve
 }
 
 // @address 0x2075f0 ?_distriubuite_vector_in_cone3d@@YAPATreal_vector3d@@PAKPBD1KPBT1@JJJJMMMPAT1@@Z
-real_vector3d *_distriubuite_vector_in_cone3d(unsigned long *seed, const char *file, const char *function, unsigned long line,
-    const real_vector3d *direction, long radial_index, long radial_count, long angular_index, long angular_count, float minimum,
-    float maximum, float exponent, real_vector3d *result)
+real_vector3d *_distriubuite_vector_in_cone3d(unsigned long *seed, const char *purpose, const char *source_file, unsigned long source_line,
+    const real_vector3d *direction, long pitch_index, long pitch_count, long yaw_index, long yaw_count, float inner_cone_angle,
+    float outer_cone_angle, float distribution_exponent, real_vector3d *result)
 {
     // match: 0x2075f0: value range assumption guides branch lowering
-    __assume(minimum == 0.0f);
-    maximum = PIN(maximum, 0.0f, 1.5707964f);
-    minimum = PIN(minimum, 0.0f, maximum);
-    float fraction = power(distribute_random_stratified(seed, file, function, line, radial_index, radial_count), exponent);
-    float angle = minimum + (maximum - minimum) * fraction;
-    float azimuth = -3.1415927f + 6.2831855f * distribute_random_stratified(seed, file, function, line, angular_index, angular_count);
+    __assume(inner_cone_angle == 0.0f);
+    outer_cone_angle = PIN(outer_cone_angle, 0.0f, 1.5707964f);
+    inner_cone_angle = PIN(inner_cone_angle, 0.0f, outer_cone_angle);
+    float fraction = power(distribute_random_stratified(seed, purpose, source_file, source_line, pitch_index, pitch_count), distribution_exponent);
+    float angle = inner_cone_angle + (outer_cone_angle - inner_cone_angle) * fraction;
+    float azimuth = -3.1415927f + 6.2831855f * distribute_random_stratified(seed, purpose, source_file, source_line, yaw_index, yaw_count);
     *result = *direction;
     real_vector3d axis;
     perpendicular3d(direction, &axis);

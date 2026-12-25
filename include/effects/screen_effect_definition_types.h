@@ -2,38 +2,37 @@
 #define EFFECTS_SCREEN_EFFECT_DEFINITION_TYPES_H
 
 #include <stddef.h>
+#include "effects/screen_effect_settings.h"
 #include "math/function_definitions.h"
 #include "tag_files/tag_types.h"
 
-struct s_light_response_function
+struct s_screen_effect_scalar_function
 {
-    c_function_definition definition;
+    c_function_definition function;
 };
 
-struct s_screen_effect_response
+// One screen effect of a tag: how it fades with distance, time and viewing angle, and what it does at full strength.
+struct s_single_screen_effect_definition
 {
-    long pad0;
+    float evaluate_falloff(float distance_world, float angle_radians, float time_seconds) const;
+
+    long name;
     unsigned long flags;
-    float input_limit;
-    s_light_response_function input_function;
-    union { float lifespan; float divisor; };
-    s_light_response_function scale_function;
-    s_light_response_function angle_function;
+    float radius;
+    s_screen_effect_scalar_function distance_falloff;
+    float lifetime;
+    s_screen_effect_scalar_function time_falloff;
+    s_screen_effect_scalar_function angle_falloff;
+    s_screen_effect_settings settings;
 };
 
-struct render_objects_static_lighting_screen_effect
+struct s_area_screen_effect_definition
 {
-    s_screen_effect_response response;
-    float values[14];
+    struct { long count; TAG_POINTER(s_single_screen_effect_definition) address; } effects;
 };
 
-struct render_objects_static_lighting_screen_effect_definition
-{
-    long count;
-    TAG_POINTER(render_objects_static_lighting_screen_effect) effects;
-};
+typedef char single_screen_effect_definition_lifetime_offset[(offsetof(s_single_screen_effect_definition, lifetime) == 0x20) ? 1 : -1];
+typedef char single_screen_effect_definition_settings_offset[(offsetof(s_single_screen_effect_definition, settings) == 0x4c) ? 1 : -1];
+typedef char single_screen_effect_definition_size[(sizeof(s_single_screen_effect_definition) == 0x84) ? 1 : -1];
 
-typedef char screen_effect_response_lifespan_offset[(offsetof(s_screen_effect_response, lifespan) == 0x20) ? 1 : -1];
-typedef char screen_effect_size[(sizeof(render_objects_static_lighting_screen_effect) == 0x84) ? 1 : -1];
-
-#endif
+#endif // EFFECTS_SCREEN_EFFECT_DEFINITION_TYPES_H

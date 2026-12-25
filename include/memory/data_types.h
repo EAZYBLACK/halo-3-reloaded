@@ -10,24 +10,21 @@ struct s_datum_header {
 struct s_data_array {
     char name[32];
     long maximum_count;
-    union {
-        long size;
-        long element_size;
-    };
+    long size;
     unsigned char alignment_bits;
     unsigned char valid;
     unsigned short flags;
     unsigned long signature;
-    c_allocation_base *allocator;
-    long next_index;
+    c_allocation_base *allocation;
+    long first_possibly_free_absolute_index;
     long first_unallocated;
     long actual_count;
     short next_identifier;
     short isolated_next_identifier;
     char *data;
     char *in_use_bit_vector;
-    unsigned int data_offset;
-    unsigned int in_use_bit_vector_offset;
+    unsigned int offset_to_data;
+    unsigned int offset_to_bit_vector;
 };
 
 struct s_data_iterator {

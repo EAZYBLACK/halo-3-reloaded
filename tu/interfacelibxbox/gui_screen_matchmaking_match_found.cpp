@@ -97,19 +97,19 @@ enum
 
 
 // @address 0x4f3d50 ?parse_xml_playlist_name@@YA_NPAXPA_WJ@Z
-bool parse_xml_playlist_name(void *context, wchar_t *buffer, long count)
+bool parse_xml_playlist_name(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
     {
         wchar_t string[256];
-        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_matchmaking_progress;
+        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_current_progress;
         string[0] = 0;
         if (block != 0)
             ((c_static_wchar_string<256> *)string)->set((const wchar_t *)block->hopper_name);
         if (((const c_static_wchar_string<256> *)string)->length() > 0)
         {
-            unsigned long size = count;
+            unsigned long size = buffer_length;
             if (size > 256)
                 size = 256;
             ustrnzcpy(buffer, string, size);
@@ -120,19 +120,19 @@ bool parse_xml_playlist_name(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f3dd0 ?parse_xml_current_players@@YA_NPAXPA_WJ@Z
-static bool parse_xml_current_players(void *context, wchar_t *buffer, long count)
+static bool parse_xml_current_players(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
     {
         c_static_wchar_string<256> string;
-        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_matchmaking_progress;
+        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_current_progress;
         string.clear();
         if (block != 0)
-            string.print(L"%d", block->group_player_count);
+            string.print(L"%d", block->current_group_player_count);
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -140,7 +140,7 @@ static bool parse_xml_current_players(void *context, wchar_t *buffer, long count
 }
 
 // @address 0x4f3ef0 ?parse_xml_current_veto_count@@YA_NPAXPA_WJ@Z
-bool parse_xml_current_veto_count(void *context, wchar_t *buffer, long count)
+bool parse_xml_current_veto_count(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -148,11 +148,11 @@ bool parse_xml_current_veto_count(void *context, wchar_t *buffer, long count)
         c_static_wchar_string<256> string;
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
         string.clear();
-        if (veto->m_matchmaking_progress.type == 4)
-            string.print(L"%d", veto->m_matchmaking_progress.configuring_match.current_veto_count);
+        if (veto->m_current_progress.type == 4)
+            string.print(L"%d", veto->m_current_progress.configuring_match.current_veto_count);
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -160,7 +160,7 @@ bool parse_xml_current_veto_count(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f3f80 ?parse_xml_max_veto_count@@YA_NPAXPA_WJ@Z
-bool parse_xml_max_veto_count(void *context, wchar_t *buffer, long count)
+bool parse_xml_max_veto_count(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -168,11 +168,11 @@ bool parse_xml_max_veto_count(void *context, wchar_t *buffer, long count)
         c_static_wchar_string<256> string;
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
         string.clear();
-        if (veto->m_matchmaking_progress.type == 4)
-            string.print(L"%d", veto->m_matchmaking_progress.configuring_match.max_veto_count);
+        if (veto->m_current_progress.type == 4)
+            string.print(L"%d", veto->m_current_progress.configuring_match.max_veto_count);
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -180,16 +180,16 @@ bool parse_xml_max_veto_count(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f4010 ?parse_xml_local_veto_indicators@@YA_NPAXPA_WJ@Z
-bool parse_xml_local_veto_indicators(void *context, wchar_t *buffer, long count)
+bool parse_xml_local_veto_indicators(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
     {
         wchar_t string[256];
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
-        unsigned long *flags = &veto->m_matchmaking_progress.ready_player_mask;
+        unsigned long *flags = &veto->m_current_progress.ready_player_mask;
         string[0] = 0;
-        if (veto->m_matchmaking_progress.type == 4)
+        if (veto->m_current_progress.type == 4)
         {
             c_static_wchar_string<1024> tag_string;
             if (((c_gui_screen_widget *)context)->get_string_by_string_id(13, &tag_string))
@@ -212,7 +212,7 @@ bool parse_xml_local_veto_indicators(void *context, wchar_t *buffer, long count)
         }
         if (((const c_static_wchar_string<256> *)string)->length() > 0)
         {
-            unsigned long size = count;
+            unsigned long size = buffer_length;
             if (size > 256)
                 size = 256;
             ustrnzcpy(buffer, string, size);
@@ -223,7 +223,7 @@ bool parse_xml_local_veto_indicators(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f3e58 ?parse_xml_game_start_countdown_seconds@@YA_NPAXPA_WJ@Z
-bool parse_xml_game_start_countdown_seconds(void *context, wchar_t *buffer, long count)
+bool parse_xml_game_start_countdown_seconds(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -231,15 +231,15 @@ bool parse_xml_game_start_countdown_seconds(void *context, wchar_t *buffer, long
         c_static_wchar_string<256> string;
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
         string.clear();
-        if (veto->m_matchmaking_progress.type == 4)
+        if (veto->m_current_progress.type == 4)
         {
-            long seconds = veto->m_matchmaking_progress.configuring_match.countdown_timer - 1 > 0
-                ? veto->m_matchmaking_progress.configuring_match.countdown_timer - 1 : 0;
+            long seconds = veto->m_current_progress.configuring_match.countdown_timer - 1 > 0
+                ? veto->m_current_progress.configuring_match.countdown_timer - 1 : 0;
             string.print(L"%d", seconds);
         }
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -247,7 +247,7 @@ bool parse_xml_game_start_countdown_seconds(void *context, wchar_t *buffer, long
 }
 
 // @address 0x4f4140 ?parse_xml_game_start_map_load_progress_percentage@@YA_NPAXPA_WJ@Z
-bool parse_xml_game_start_map_load_progress_percentage(void *context, wchar_t *buffer, long count)
+bool parse_xml_game_start_map_load_progress_percentage(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -255,11 +255,11 @@ bool parse_xml_game_start_map_load_progress_percentage(void *context, wchar_t *b
         c_static_wchar_string<256> string;
         c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)context;
         string.clear();
-        if (veto->m_matchmaking_progress.type == 4)
-            string.print(L"%d", veto->m_matchmaking_progress.configuring_match.map_load_progress_percentage);
+        if (veto->m_current_progress.type == 4)
+            string.print(L"%d", veto->m_current_progress.configuring_match.map_load_progress_percentage);
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -267,19 +267,19 @@ bool parse_xml_game_start_map_load_progress_percentage(void *context, wchar_t *b
 }
 
 // @address 0x4f41d0 ?parse_xml_game_variant_name@@YA_NPAXPA_WJ@Z
-bool parse_xml_game_variant_name(void *context, wchar_t *buffer, long count)
+bool parse_xml_game_variant_name(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
     {
         wchar_t string[256];
-        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_matchmaking_progress;
+        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_current_progress;
         string[0] = 0;
         if (block->type == 4)
             ((c_static_wchar_string<256> *)string)->set(block->game_variant_name);
         if (((const c_static_wchar_string<256> *)string)->length() > 0)
         {
-            unsigned long size = count;
+            unsigned long size = buffer_length;
             if (size > 256)
                 size = 256;
             ustrnzcpy(buffer, string, size);
@@ -290,13 +290,13 @@ bool parse_xml_game_variant_name(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f4258 ?parse_xml_map_variant_name@@YA_NPAXPA_WJ@Z
-bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long count)
+bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
     {
         wchar_t string[256];
-        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_matchmaking_progress;
+        s_life_cycle_matchmaking_progress *block = &((c_gui_screen_matchmaking_match_found *)context)->m_current_progress;
         string[0] = 0;
         if (block->type == 4)
         {
@@ -304,16 +304,16 @@ bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long count)
                 ((c_static_wchar_string<256> *)string)->set(block->map_variant_name);
             else
             {
-                s_datum level;
-                if (levels_try_and_get_datum(g_level_globals.multiplayer_levels, block->lobby_type, &level))
-                    ((c_static_wchar_string<256> *)string)->set((const wchar_t *)level.display_name);
+                s_level_datum level;
+                if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, block->lobby_type, &level))
+                    ((c_static_wchar_string<256> *)string)->set((const wchar_t *)level.name);
                 else
                     string[0] = 0;
             }
         }
         if (((const c_static_wchar_string<256> *)string)->length() > 0)
         {
-            unsigned long size = count;
+            unsigned long size = buffer_length;
             if (size > 256)
                 size = 256;
             ustrnzcpy(buffer, string, size);
@@ -324,7 +324,7 @@ bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f4328 ?parse_xml_party_leader@@YA_NPAXPA_WJ@Z
-static bool parse_xml_party_leader(void *context, wchar_t *buffer, long count)
+static bool parse_xml_party_leader(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -339,14 +339,14 @@ static bool parse_xml_party_leader(void *context, wchar_t *buffer, long count)
                 const s_player_configuration *leader = user_interface_squad_get_player_data(leader_player_index);
                 if (leader != 0)
                 {
-                    ustrnzcpy(buffer, leader->host.player_name, count);
+                    ustrnzcpy(buffer, leader->host.player_name, buffer_length);
                     success = true;
                 }
             }
         }
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -379,7 +379,7 @@ void c_gui_screen_matchmaking_match_found::initialize()
 void c_gui_screen_matchmaking_match_found::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    ::user_interface_play_sound((e_user_interface_sound_effect)k_match_found_sound, m_core_definition.sound_override_index);
+    ::user_interface_play_sound((e_user_interface_sound_effect)k_match_found_sound, m_definition.sound_override_reference_index);
 }
 
 // @address 0x4f4888 ?update@c_gui_screen_matchmaking_match_found@@UAAXK@Z
@@ -391,34 +391,34 @@ void c_gui_screen_matchmaking_match_found::update(unsigned long current_millisec
     network_life_cycle_get_matchmaking_progress(&progress);
     *(s_life_cycle_matchmaking_progress *)((char *)&g_user_interface_matchmaking_progress) = progress;
     if (progress.type == 4)
-        veto->m_matchmaking_progress = progress;
+        veto->m_current_progress = progress;
     if (match_list != 0)
-        ((c_gui_roster_list_widget *)match_list)->m_show_party_indicators = true;
+        ((c_gui_roster_list_widget *)match_list)->m_show_party_bar_internal = true;
     update_status();
-    update_countdown();
+    update_timer();
     c_gui_widget *progress_list = get_child_widget(_gui_group_widget, 0x10041);
     if (progress_list != 0)
     {
         long load_progress = 0;
-        if (veto->m_matchmaking_progress.type == 4)
+        if (veto->m_current_progress.type == 4)
         {
-            load_progress = veto->m_matchmaking_progress.configuring_match.map_load_progress_percentage;
+            load_progress = veto->m_current_progress.configuring_match.map_load_progress_percentage;
             if (load_progress != 0)
                 progress_list->start_animation_at_time((e_animation_state)k_map_load_progress_animation,
                     current_milliseconds - load_progress * 10, true);
         }
         progress_list->set_visible(load_progress != 0);
     }
-    if (veto->m_matchmaking_progress.type == 4)
+    if (veto->m_current_progress.type == 4)
     {
-        long veto_count = count_bits<unsigned long>(veto->m_matchmaking_progress.ready_player_mask);
-        if (veto_count > veto->previous_veto_count)
-            ::user_interface_play_sound((e_user_interface_sound_effect)k_veto_added_sound, m_core_definition.sound_override_index);
-        veto->previous_veto_count = veto_count;
+        long veto_count = count_bits<unsigned long>(veto->m_current_progress.ready_player_mask);
+        if (veto_count > veto->m_last_local_veto_count)
+            ::user_interface_play_sound((e_user_interface_sound_effect)k_veto_added_sound, m_definition.sound_override_reference_index);
+        veto->m_last_local_veto_count = veto_count;
     }
     else
     {
-        veto->previous_veto_count = 0;
+        veto->m_last_local_veto_count = 0;
     }
     bool show_first;
     if (user_interface_squad_get_player_count() > 1)
@@ -465,13 +465,13 @@ void c_gui_screen_matchmaking_match_found::update_status()
     if (text_a == 0 || text_b == 0 || text_e == 0 || text_f == 0 || text_c == 0 || text_d == 0
         || bitmap_a == 0 || text_g == 0 || bitmap_b == 0 || map_image == 0)
         return;
-    if (veto->m_matchmaking_progress.type != 4)
+    if (veto->m_current_progress.type != 4)
         return;
 
-    bitmap_b->set_sprite_frame(veto->m_matchmaking_progress.game_engine_index);
-    map_image->set_map_image(_custom_map_image_type_normal, (e_map_id)veto->m_matchmaking_progress.lobby_type, false);
+    bitmap_b->set_sprite_frame(veto->m_current_progress.game_engine_index);
+    map_image->set_map_image(_custom_map_image_type_normal, (e_map_id)veto->m_current_progress.lobby_type, false);
 
-    switch (veto->m_matchmaking_progress.configuring_match.state)
+    switch (veto->m_current_progress.configuring_match.state)
     {
     case 0:
         text_a->set_text_from_string_id(this, 0x10405);
@@ -487,7 +487,7 @@ void c_gui_screen_matchmaking_match_found::update_status()
             for (long player_index = 0; player_index < 16; player_index++)
             {
                 if (user_interface_group_is_player_valid(player_index) && user_interface_group_is_local_player(player_index))
-                    all_local_players_vetoed = all_local_players_vetoed & ((veto->m_matchmaking_progress.ready_player_mask & (1 << player_index)) != 0);
+                    all_local_players_vetoed = all_local_players_vetoed & ((veto->m_current_progress.ready_player_mask & (1 << player_index)) != 0);
             }
             text_a->set_text_from_string_id(this, 0x10406);
             text_b->set_text_from_string_id(this, 0x10407);
@@ -497,7 +497,7 @@ void c_gui_screen_matchmaking_match_found::update_status()
             text_d->set_text_from_string_id(this, 0x10409);
             text_d->set_visible(true);
             text_f->set_text_from_string_id(this, all_local_players_vetoed ? 0x10415 : 0x10414);
-            gui_widget_set_alternate_state(text_f, all_local_players_vetoed == 0);
+            gui_widget_set_use_alternate_ambient_state(text_f, all_local_players_vetoed == 0);
             text_f->set_visible(true);
             bitmap_a->set_visible(true);
             text_e->set_text_from_string_id(this, 0x1040f);
@@ -520,14 +520,14 @@ void c_gui_screen_matchmaking_match_found::update_status()
     }
 }
 
-// @address 0x4f4f30 ?update_countdown@c_gui_screen_matchmaking_match_found@@AAAXXZ
-void c_gui_screen_matchmaking_match_found::update_countdown()
+// @address 0x4f4f30 ?update_timer@c_gui_screen_matchmaking_match_found@@AAAXXZ
+void c_gui_screen_matchmaking_match_found::update_timer()
 {
     c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)this;
     bool counting = false;
     bool starting = false;
-    long state = veto->m_matchmaking_progress.configuring_match.state;
-    long countdown = veto->m_matchmaking_progress.configuring_match.countdown_timer;
+    long state = veto->m_current_progress.configuring_match.state;
+    long countdown = veto->m_current_progress.configuring_match.countdown_timer;
 
     if (state == 1)
         counting = true;
@@ -537,44 +537,44 @@ void c_gui_screen_matchmaking_match_found::update_countdown()
         counting = true;
     }
 
-    if (counting && countdown != veto->previous_countdown)
+    if (counting && countdown != veto->m_last_countdown_value)
     {
         long start_threshold = get_constants_datasource_integer(0x10023);
         if (countdown <= get_constants_datasource_integer(60) + 1 && countdown != -1 && countdown != 0)
         {
             if (starting)
-                ::user_interface_play_sound((e_user_interface_sound_effect)((countdown == 1) + 13), m_core_definition.sound_override_index);
+                ::user_interface_play_sound((e_user_interface_sound_effect)((countdown == 1) + 13), m_definition.sound_override_reference_index);
             else
-                ::user_interface_play_sound((e_user_interface_sound_effect)((countdown == 1) + 15), m_core_definition.sound_override_index);
+                ::user_interface_play_sound((e_user_interface_sound_effect)((countdown == 1) + 15), m_definition.sound_override_reference_index);
         }
         if (starting)
         {
-            if (!veto->countdown_started || countdown <= start_threshold)
+            if (!veto->m_is_fading || countdown <= start_threshold)
             {
                 if (countdown == start_threshold)
                 {
                     g_window_manager.m_fade_in = true;
-                    veto->countdown_started = true;
+                    veto->m_is_fading = true;
                 }
             }
             else
             {
                 g_window_manager.m_fade_in = false;
-                veto->countdown_started = false;
+                veto->m_is_fading = false;
             }
         }
         else
         {
             g_window_manager.m_fade_in = false;
-            veto->countdown_started = false;
+            veto->m_is_fading = false;
         }
-        veto->previous_countdown = countdown;
+        veto->m_last_countdown_value = countdown;
     }
-    else if (!counting && veto->countdown_started)
+    else if (!counting && veto->m_is_fading)
     {
         g_window_manager.m_fade_in = false;
-        veto->previous_countdown = 0;
-        veto->countdown_started = false;
+        veto->m_last_countdown_value = 0;
+        veto->m_is_fading = false;
     }
 }
 
@@ -596,7 +596,7 @@ bool c_gui_screen_matchmaking_match_found::handle_controller_input_message(const
 {
     c_gui_screen_matchmaking_match_found *veto = (c_gui_screen_matchmaking_match_found *)this;
     if (message->get_event_type() == 13 && message->get_component() == 2
-        && veto->m_matchmaking_progress.type == 4 && veto->m_matchmaking_progress.configuring_match.state == 1)
+        && veto->m_current_progress.type == 4 && veto->m_current_progress.configuring_match.state == 1)
     {
         e_controller_index controller_index = message->get_controller();
         match_found_set_desires_veto(controller_index, &g_user_interface_controller_globals.controllers[controller_index]);
@@ -616,7 +616,7 @@ bool c_gui_screen_matchmaking_match_found::handle_controller_input_message(const
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_matchmaking_match_found@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_matchmaking_match_found::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.name == _pregame_lobby_string_roster) {
+    if (definition->override_definition.core.widget_identifier == _pregame_lobby_string_roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -631,7 +631,7 @@ c_gui_list_widget *c_gui_screen_matchmaking_match_found::create_list_widget(cons
 // @address 0x4dffd8 ?create_bitmap_widget@c_gui_screen_matchmaking_match_found@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_screen_matchmaking_match_found::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _pregame_lobby_string_map_image) {
+    if (definition->widget_identifier == _pregame_lobby_string_map_image) {
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     }
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
@@ -656,16 +656,16 @@ void c_gui_screen_matchmaking_match_found::initialize_datasource()
 
 // @address 0x4e46f0 ?handle_list_item_chosen@c_gui_screen_matchmaking_match_found@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_matchmaking_match_found::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
  bool handled = false;
  if (list_name == _pregame_lobby_string_roster) {
   long selected = -1;
-  if (data->get_integer_value(list_item->get_element_handle(), _pregame_lobby_string_player_index, &selected)) {
+  if (datasource->get_integer_value(list_item_widget->get_element_handle(), _pregame_lobby_string_player_index, &selected)) {
    long player = ::user_interface_session_get_player_at_local_controller(message->get_controller());
    if (player != -1) {
-    const s_player_identifier *local_id = user_interface_session_is_local_player(player);
-    const s_player_identifier *selected_id = user_interface_session_is_local_player(selected);
+    const s_player_identifier *local_id = user_interface_session_get_player_identifier(player);
+    const s_player_identifier *selected_id = user_interface_session_get_player_identifier(selected);
     if (local_id != 0 && selected_id != 0) {
      c_load_player_select_screen_message *load = (c_load_player_select_screen_message *)user_interface_malloc_tracked(sizeof(c_load_player_select_screen_message), 0, 0);
      if (load) {
@@ -679,12 +679,12 @@ bool c_gui_screen_matchmaking_match_found::handle_list_item_chosen(
       }
      }
     } else {
-     ::user_interface_play_sound(_ui_sound_error, this->m_core_definition.sound_override_index);
+     ::user_interface_play_sound(_ui_sound_error, this->m_definition.sound_override_reference_index);
     }
    }
   }
   handled = true;
  }
- if (!handled) handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item, data);
+ if (!handled) handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
  return handled;
 }

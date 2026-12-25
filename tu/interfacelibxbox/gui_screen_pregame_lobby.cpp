@@ -37,18 +37,18 @@
 // @address 0x50ae20 ?update@c_gui_screen_pregame_lobby@@UAAXK@Z
 // @address 0x50a8a8 ?initialize@c_gui_screen_pregame_lobby@@UAAXXZ
 // @address 0x50ad90 ?post_initialize@c_gui_screen_pregame_lobby@@UAAXXZ
-// @address 0x50b3f8 ?update_start_widget@c_gui_screen_pregame_lobby@@UAAXXZ
-// @address 0x50b4e0 gui_screen_pregame_lobby_update_count_badge
+// @address 0x50b3f8 ?update_status@c_gui_screen_pregame_lobby@@UAAXXZ
+// @address 0x50b4e0 gui_screen_pregame_lobby_update_precaching
 // @address 0x50b5b8 ?update_widget_visiblility@c_gui_screen_pregame_lobby@@AAAXXZ
 // @address 0x50c3b8 ?handle_list_item_chosen@c_gui_screen_pregame_lobby@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 // @address 0x4e4a90 ??0c_load_player_select_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@JPBUs_player_identifier@@2_N@Z
-// @address 0x50b8c0 gui_screen_pregame_lobby_get_start_label
+// @address 0x50b8c0 ?get_start_status_text@c_gui_screen_pregame_lobby@@SAJ_N@Z
 // @address 0x50c850 ?handle_dialog_result@c_gui_screen_pregame_lobby@@UAA_NPBVc_dialog_result_message@@@Z
 // @address 0x50c938 ?handle_back_out@c_gui_screen_pregame_lobby@@AAA_NW4e_controller_index@@@Z
 // @address 0x50ca90 ?get_current_variant@c_gui_screen_pregame_lobby@@IAAPBVc_game_variant@@XZ
 // @address 0x50caf0 ?team_switching_allowed@c_gui_screen_pregame_lobby@@MAA_NXZ
 // @address 0x50caf8 ?get_current_map_id@c_gui_screen_pregame_lobby@@IAA?AW4e_map_id@@XZ
-// @address 0x50cb68 ?load_game_options@c_gui_screen_pregame_lobby@@IAAXW4e_controller_index@@@Z
+// @address 0x50cb68 ?load_game_variant_editing_screen@c_gui_screen_pregame_lobby@@IAAXW4e_controller_index@@@Z
 // @address 0x50cf50 parse_xml_lobby_header
 // @address 0x50ccc8 parse_xml_lobby_title
 // @address 0x50cd58 ?parse_xml_lobby_start_button_name@@YA_NPAXPA_WJ@Z
@@ -132,7 +132,7 @@ static void lobby_fit_row(c_gui_widget *widget, float authored_delta, float disp
 {
     s_runtime_core_widget_definition *core = widget->get_core_definition();
     if (!core) return;
-    real_rectangle2d *bounds[] = { &core->authored_bounds, &core->current_bounds };
+    real_rectangle2d *bounds[] = { &core->authored_bounds, &core->runtime_bounds };
     for (int i = 0; i < 2; ++i)
     {
         real_rectangle2d &rect = *bounds[i];
@@ -154,7 +154,7 @@ static void lobby_fit_option(c_gui_list_widget *list)
     // their existing slots and the list widget's built-in scrolling.
     const s_tag_block &slots = list->m_definition.list_items;
     const long n = slots.count;
-    if (n < 2 || n > 8 || list->get_item_count(true) != n || list->m_definition.skin_index == NONE ||
+    if (n < 2 || n > 8 || list->get_item_count(true) != n || list->m_definition.gui_skin_reference_index == NONE ||
         (list->m_definition.rows > 1 && list->m_definition.rows != n) ||
         list->get_data()->get_current_item_count() != n + 1)
         return;
@@ -171,26 +171,26 @@ static void lobby_fit_option(c_gui_list_widget *list)
         if (!items[i]) return;
     const s_runtime_core_widget_definition *first = items[0]->get_core_definition();
     const s_runtime_core_widget_definition *last = items[n - 1]->get_core_definition();
-    float top = first->authored_bounds.y0, screen_top = first->current_bounds.y0;
+    float top = first->authored_bounds.y0, screen_top = first->runtime_bounds.y0;
     float pitch = (last->authored_bounds.y1 - top) / (n + 1);
-    float screen_pitch = (last->current_bounds.y1 - screen_top) / (n + 1);
+    float screen_pitch = (last->runtime_bounds.y1 - screen_top) / (n + 1);
     if (pitch <= 0 || screen_pitch <= 0) return;
     const s_list_item_widget_block *block = &((const s_list_item_widget_block *)slots.address)[n - 1];
-    const s_gui_skin_definition *skin = (const s_gui_skin_definition *)tag_get('skn3', list->m_definition.skin_index);
+    const s_gui_skin_definition *skin = (const s_gui_skin_definition *)tag_get('skn3', list->m_definition.gui_skin_reference_index);
     if (!skin) return;
     items[n] = list->get_parent_screen()->create_list_item_widget(block);
     if (!items[n]) return;
-    gui_widget_append_child(list, items[n]);
+    gui_widget_add_child_widget(list, items[n]);
     items[n]->set_list_item_index(n);
     items[n]->initialize(block);
-    items[n]->create_and_add_children_from_skin_definition(skin, items[n]->m_definition.animation_definition_index,
-        (short)items[n]->get_core_definition()->font);
+    items[n]->create_and_add_children_from_skin_definition(skin, items[n]->m_definition.animation_collection_reference_index,
+        (short)items[n]->get_core_definition()->render_depth_bias);
     if (list->m_definition.rows == n) ++list->m_definition.rows;
     for (long i = 0; i <= n; ++i)
     {
         const s_runtime_core_widget_definition *core = items[i]->get_core_definition();
         float y = (core->authored_bounds.y0 + core->authored_bounds.y1) * 0.5f;
-        float screen_y = (core->current_bounds.y0 + core->current_bounds.y1) * 0.5f;
+        float screen_y = (core->runtime_bounds.y0 + core->runtime_bounds.y1) * 0.5f;
         lobby_fit_row(items[i], top + (i + 0.5f) * pitch - y, screen_top + (i + 0.5f) * screen_pitch - screen_y,
             pitch, screen_pitch);
     }
@@ -217,21 +217,21 @@ void c_gui_screen_pregame_lobby::initialize()
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         L"<lobby-countdown-remaining", this, parse_xml_lobby_countdown_remaining));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<lobby-privacy" /* L"<lobby-privacy" */, this, parse_lobby_privacy));
+            c_magic_string_game_tag_parser(L"<lobby-privacy" /* L"<lobby-privacy" */, this, parse_xml_ui_screen_party_privacy));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
-        L"<lobby-delaying-player", this, parse_lobby_delaying_player));
+        L"<lobby-delaying-player", this, parse_xml_lobby_delaying_player));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-film-max-players", this,
-                network_configuration_parse_lobby_film_max_players));
+                parse_xml_lobby_film_max_players));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         L"<lobby-film-party-leader-requirement", this,
         parse_xml_lobby_film_party_leader_requirement));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-forge-max-players", this,
-                network_configuration_parse_lobby_forge_max_players));
+                parse_xml_lobby_forge_max_players));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
             c_magic_string_game_tag_parser(L"<lobby-coop-max-players", this,
-                network_configuration_parse_lobby_coop_max_players));
+                parse_xml_lobby_coop_max_players));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(
         L"<lobby-percent-loaded", this, parse_xml_lobby_percent_loaded));
 }
@@ -294,16 +294,16 @@ extern "C" int __cdecl port_config_modded_maps(void);
 
 // sets the start label and the visibility of the start_game list item
 // TU2 (12070): was the free function gui_screen_pregame_lobby_update_start_widget; now a virtual method.
-void c_gui_screen_pregame_lobby::update_start_widget()
+void c_gui_screen_pregame_lobby::update_status()
 {
     c_gui_widget *start_text = get_child_widget(_gui_text_widget, _pregame_lobby_string_lobby_status);
-    c_gui_widget *visible_widget = gui_screen_widget_find_list_item_by_value((c_gui_widget *)this,
+    c_gui_widget *visible_widget = gui_screen_widget_find_list_item((c_gui_widget *)this,
         _pregame_lobby_string_lobby_list, _pregame_lobby_string_name, _pregame_lobby_string_start_game);
     bool start_status_is_seven =
         (((unsigned int)::user_interface_get_session_game_start_status(0, (unsigned long *)(0))) - 7 ==
             0);
     bool is_leader = ::network_life_cycle_squad_local_peer_is_leader();
-    unsigned int label = gui_screen_pregame_lobby_get_start_label(is_leader);
+    unsigned int label = c_gui_screen_pregame_lobby::get_start_status_text(is_leader);
 #if !defined(_XBOX) || defined(__clang__)
     if (label == _pregame_lobby_string_error_account_not_online_enabled ||
         label == _pregame_lobby_string_match_error_must_have_online_enabled_profiles_for_match ||
@@ -319,7 +319,7 @@ void c_gui_screen_pregame_lobby::update_start_widget()
 #endif
         set_text_widget_string_id(_pregame_lobby_string_lobby_status, label);
     if (start_text != 0)
-        gui_widget_set_alternate_state(start_text, start_status_is_seven);
+        gui_widget_set_use_alternate_ambient_state(start_text, start_status_is_seven);
     if (visible_widget != 0) {
         bool show;
         if (!::network_life_cycle_squad_local_peer_is_leader())
@@ -336,7 +336,7 @@ void c_gui_screen_pregame_lobby::update_start_widget()
 }
 
 // shows the player-count badge
-extern "C" void gui_screen_pregame_lobby_update_count_badge(c_gui_widget *widget, long milliseconds)
+extern "C" void gui_screen_pregame_lobby_update_precaching(c_gui_widget *widget, long current_milliseconds)
 {
     c_gui_widget *count_widget = widget->get_child_widget(_gui_group_widget, _pregame_lobby_string_precaching);
     if (count_widget != 0) {
@@ -349,7 +349,7 @@ extern "C" void gui_screen_pregame_lobby_update_count_badge(c_gui_widget *widget
                 count = status->map_load_progress;
             }
         }
-        count_widget->start_animation_at_time(_animation_state_custom0, milliseconds - count * 10, true);
+        count_widget->start_animation_at_time(_animation_state_custom0, current_milliseconds - count * 10, true);
         count_widget->set_visible(count != 0);
     }
 }
@@ -368,43 +368,43 @@ void c_gui_screen_pregame_lobby::update_widget_visiblility()
     c_gui_widget *results_text = this->get_child_widget(_gui_text_widget, _pregame_lobby_string_postgame_stats);
     bool show_start = !countdown && advanced_options_enabled();
     if (start_text) {
-        ((c_gui_text_widget *)start_text)->set_text_from_string_id(this, get_start_status_text(is_leader));
-        gui_widget_set_alternate_state(start_text, !show_start);
-        if (show_start && !start_visible)
+        ((c_gui_text_widget *)start_text)->set_text_from_string_id(this, get_options_button_name(is_leader));
+        gui_widget_set_use_alternate_ambient_state(start_text, !show_start);
+        if (show_start && !m_advanced_options_visible)
             start_text->start_animation_at_time(_animation_state_custom0, 0xffffffff, false);
-        else if (!show_start && start_visible)
+        else if (!show_start && m_advanced_options_visible)
             start_text->start_animation_at_time(_animation_state_custom1, 0xffffffff, false);
     }
     if (start_bitmap) {
-        gui_widget_set_alternate_state(start_bitmap, !show_start);
-        if (show_start && !start_visible)
+        gui_widget_set_use_alternate_ambient_state(start_bitmap, !show_start);
+        if (show_start && !m_advanced_options_visible)
             start_bitmap->start_animation_at_time(_animation_state_custom0, 0xffffffff, false);
-        else if (!show_start && start_visible)
+        else if (!show_start && m_advanced_options_visible)
             start_bitmap->start_animation_at_time(_animation_state_custom1, 0xffffffff, false);
     }
-    start_visible = show_start;
+    m_advanced_options_visible = show_start;
     if (options_text) {
         bool show_options = !countdown && team_switching_allowed();
-        gui_widget_set_alternate_state(options_text, !show_options);
-        if (show_options && !options_visible)
+        gui_widget_set_use_alternate_ambient_state(options_text, !show_options);
+        if (show_options && !m_change_teams_visible)
             options_text->start_animation_at_time(_animation_state_custom0, 0xffffffff, false);
-        else if (!show_options && options_visible)
+        else if (!show_options && m_change_teams_visible)
             options_text->start_animation_at_time(_animation_state_custom1, 0xffffffff, false);
-        options_visible = show_options;
+        m_change_teams_visible = show_options;
     }
     if (results_text) {
         bool show_results = !countdown && user_interface_networking_get_final_game_results() != 0;
-        gui_widget_set_alternate_state(results_text, !show_results);
-        if (show_results && !results_visible)
+        gui_widget_set_use_alternate_ambient_state(results_text, !show_results);
+        if (show_results && !m_postgame_stats_visible)
             results_text->start_animation_at_time(_animation_state_custom0, 0xffffffff, false);
-        else if (!show_results && results_visible)
+        else if (!show_results && m_postgame_stats_visible)
             results_text->start_animation_at_time(_animation_state_custom1, 0xffffffff, false);
-        results_visible = show_results;
+        m_postgame_stats_visible = show_results;
     }
 }
 
 
-extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char alternate)
+long c_gui_screen_pregame_lobby::get_start_status_text(bool is_leader)
 {
   int countdown_culprit;
   unsigned int start_status;
@@ -422,7 +422,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char a
     text_id = _pregame_lobby_string_status_not_pregame;
     break;
   case 2:
-    if (!(alternate == '\0')) {
+    if (!(is_leader == '\0')) {
       text_id = _pregame_lobby_string_status_changing_settings_member;
     }
     else {
@@ -443,7 +443,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char a
       text_id = _pregame_lobby_string_status_countdown_delayed;
     }
     else {
-      if (!(alternate == '\0')) {
+      if (!(is_leader == '\0')) {
         text_id = _pregame_lobby_string_status_countdown_leader;
       }
       else {
@@ -525,7 +525,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char a
     case _session_game_start_error_must_connect_to_live_for_match:
       text_id = _pregame_lobby_string_match_error_must_connect_to_live_for_match;
       break;
-    case _session_game_start_error_must_have_live_for_match:
+    case _session_game_start_match_error_must_be_in_live_lobby_for_match:
       text_id = _pregame_lobby_string_match_error_must_have_live_for_match;
       break;
     case _session_game_start_error_invalid_hopper:
@@ -615,7 +615,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char a
     case _session_game_start_error_film_harddrive_required:
       text_id = _pregame_lobby_string_error_film_harddrive_required;
       break;
-    case _session_game_start_error_film_party_leader_requirement:
+    case _session_game_start_error_theater_leader_must_be_host:
       text_id = _pregame_lobby_string_error_film_party_leader_requirement;
       break;
     case _session_game_start_error_film_all_players_not_compatible:
@@ -639,7 +639,7 @@ extern "C" unsigned int gui_screen_pregame_lobby_get_start_label(unsigned char a
     case _session_game_start_error_invalid_film_selected_language:
       text_id = _pregame_lobby_string_match_error_invalid_film_selected_language;
       break;
-    case _session_game_start_error_signedin_controller_detatched:
+    case _session_game_start_error_user_controller_not_attached:
       text_id = _pregame_lobby_string_error_signedin_controller_detatched;
       break;
     default:
@@ -664,7 +664,7 @@ static __forceinline bool gui_screen_pregame_lobby_controller_has_saved_game_sta
 static __forceinline void gui_screen_pregame_lobby_set_reload_from_persistent_storage(e_controller_index controller_index)
 {
     __lwsync();
-    _InterlockedExchange(&g_user_interface_globals.active_controller.value, controller_index);
+    _InterlockedExchange(&g_user_interface_globals.m_reload_from_persistent_storage_controller_at_next_map_load.value, controller_index);
 }
 
 static __forceinline long gui_screen_pregame_lobby_get_name_from_gui_game_mode(long game_mode)
@@ -694,19 +694,19 @@ static __forceinline long gui_screen_pregame_lobby_get_name_from_gui_game_mode(l
 }
 
 bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
 
     if (list_name == _pregame_lobby_string_lobby_list) {
 #if !defined(_XBOX) || defined(__clang__)
-        if (pc_context_settings::change(data, list_item_widget->get_element_handle(), 1,
+        if (pc_context_settings::change(datasource, list_item_widget->get_element_handle(), 1,
             network_life_cycle_squad_local_peer_is_leader() && !user_interface_squad_in_or_after_countdown()))
             return true;
 #endif
         handled = false;
         long value = -1;
-        if (data->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_target, &value)) {
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_target, &value)) {
             handled = false;
             if (value == _pregame_lobby_string_network_mode) {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_pregame_selection_screen_message), 0, 0);
@@ -716,7 +716,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                     e_window_index window = get_render_window();
                     c_load_pregame_selection_screen_message *selection_message =
                         new (memory) c_load_pregame_selection_screen_message(controller_index, window, screen_name,
-                            _gui_selected_item_advertisement);
+                            _gui_selection_type_network_mode);
                     selection_message->set_parent_screen_index(this->m_screen_index);
                     ::user_interface_messaging_post(selection_message);
                 }
@@ -724,7 +724,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
             }
         } else {
             long column_value = -1;
-            if (data->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_name, &column_value)) {
+            if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_name, &column_value)) {
                 do {
                     if (column_value == _pregame_lobby_string_switch_lobby) {
                         long screen_name;
@@ -757,7 +757,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                                 gui_screen_pregame_lobby_set_reload_from_persistent_storage(_controller_none);
                             }
                         } else {
-                            ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_core_definition.sound_override_index);
+                            ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_definition.sound_override_reference_index);
                         }
                     } else {
                         break;
@@ -768,14 +768,14 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
         }
     } else if (list_name == _pregame_lobby_string_roster) {
         long player_index = -1;
-        if (data->get_integer_value(list_item_widget->get_element_handle(), _pregame_lobby_string_player_index, &player_index)) {
-            const s_player_identifier *target_player = user_interface_session_is_local_player(player_index);
+        if (datasource->get_integer_value(list_item_widget->get_element_handle(), _pregame_lobby_string_player_index, &player_index)) {
+            const s_player_identifier *target_player = user_interface_session_get_player_identifier(player_index);
             if (target_player) {
                 e_controller_index controller_index = message->get_controller();
                 handled = false;
                 long local_player_index = ::user_interface_session_get_player_at_local_controller(controller_index);
                 if (local_player_index != -1) {
-                    const s_player_identifier *source_player = user_interface_session_is_local_player(local_player_index);
+                    const s_player_identifier *source_player = user_interface_session_get_player_identifier(local_player_index);
                     if (source_player) {
                         long screen_name;
                         c_load_player_select_screen_message *load_message = new(0,
@@ -794,7 +794,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
                             handled = true;
                         }
                     } else {
-                        ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_core_definition.sound_override_index);
+                        ::user_interface_play_sound(e_user_interface_sound_effect(0), this->m_definition.sound_override_reference_index);
                     }
                 }
             }
@@ -802,7 +802,7 @@ bool c_gui_screen_pregame_lobby::handle_list_item_chosen(
     }
 
     if (!handled)
-        handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, data);
+        handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
 
     return handled;
 }
@@ -855,7 +855,7 @@ bool c_gui_screen_pregame_lobby::handle_back_out(e_controller_index controller_i
     // Bots aren't a party to warn about leaving (issue #10): only other real players are.
     } else if (port_squad_session_human_peer_count() > 1) {
 #else
-    } else if (network_squad_session_get_peer_count() > 1) {
+    } else if (user_interface_squad_get_machine_count() > 1) {
 #endif
         dialog_name = _pregame_lobby_string_back_out_lobby_remote_players;
     } else {
@@ -892,7 +892,7 @@ const c_game_variant *c_gui_screen_pregame_lobby::get_current_variant()
 // 0x4f2c28 ?team_switching_allowed@c_gui_screen_pregame_lobby@@MAA_NXZ
 bool c_gui_screen_pregame_lobby::team_switching_allowed()
 {
-    return user_interface_networking_is_team_switching_allowed();
+    return user_interface_networking_should_allow_team_switching();
 }
 
 // 0x4f2c30 ?get_current_map_id@c_gui_screen_pregame_lobby@@IAA?AW4e_map_id@@XZ
@@ -914,9 +914,9 @@ e_map_id c_gui_screen_pregame_lobby::get_current_map_id()
 
 
 // 0x4f2ca0
-void c_gui_screen_pregame_lobby::load_game_options(e_controller_index controller_index)
+void c_gui_screen_pregame_lobby::load_game_variant_editing_screen(e_controller_index controller_index)
 {
-    if (async_test_content_catalogue_busy())
+    if (user_interface_session_is_verifying_strings())
         return;
     const c_game_variant *variant = user_interface_game_settings_get_game_variant();
     if (!variant)
@@ -951,31 +951,31 @@ void c_gui_screen_pregame_lobby::load_game_options(e_controller_index controller
 }
 
 
-extern "C" bool parse_xml_lobby_header(void *context, wchar_t *output, long capacity)
+extern "C" bool parse_xml_lobby_header(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     c_static_wchar_string<1024> string;
     c_gui_screen_pregame_lobby *screen = (c_gui_screen_pregame_lobby *)context;
     if (screen->get_string_by_string_id(screen->get_lobby_header(), &string)) {
-        string.copy_to(output, capacity);
+        string.copy_to(buffer, buffer_length);
         result = true;
     }
     return result;
 }
 
-extern "C" bool parse_xml_lobby_title(void *context, wchar_t *output, long capacity)
+extern "C" bool parse_xml_lobby_title(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     c_static_wchar_string<1024> string;
     c_gui_screen_pregame_lobby *screen = (c_gui_screen_pregame_lobby *)context;
     if (screen->get_string_by_string_id(screen->get_lobby_title(), &string)) {
-        string.copy_to(output, capacity);
+        string.copy_to(buffer, buffer_length);
         result = true;
     }
     return result;
 }
 
-extern "C" bool parse_xml_lobby_network(void *context, wchar_t *output, long capacity)
+extern "C" bool parse_xml_lobby_network(void *context, wchar_t *buffer, long buffer_length)
 {
     c_static_wchar_string<1024> string;
     c_static_wchar_string<1024> global_string;
@@ -993,7 +993,7 @@ extern "C" bool parse_xml_lobby_network(void *context, wchar_t *output, long cap
     case _network_advertise_system_link:
         string_id = _pregame_lobby_string_network_mode_system_link_advertise;
         break;
-    case _network_advertise_offline:
+    case _network_advertise_nothing:
         string_id = _pregame_lobby_string_network_mode_offline;
         break;
     default:
@@ -1002,11 +1002,11 @@ extern "C" bool parse_xml_lobby_network(void *context, wchar_t *output, long cap
     }
     if (user_interface_global_string_get((int)string_id, (unsigned short *)global_string.m_string))
         string.set(global_string.m_string);
-    string.copy_to(output, capacity);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
-bool parse_xml_lobby_party_leader(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_party_leader(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     if (user_interface_squad_exists()) {
@@ -1014,8 +1014,8 @@ bool parse_xml_lobby_party_leader(void *context, wchar_t *output, long capacity)
         if (leader_player_index != -1) {
             const s_player_configuration *leader = user_interface_squad_get_player_data(leader_player_index);
             if (leader != 0) {
-                unsigned long size = capacity > 32UL ? 32UL : capacity;
-                ustrnzcpy(output, leader->host.name, size);
+                unsigned long size = buffer_length > 32UL ? 32UL : buffer_length;
+                ustrnzcpy(buffer, leader->host.name, size);
                 result = true;
             }
         }
@@ -1024,26 +1024,26 @@ bool parse_xml_lobby_party_leader(void *context, wchar_t *output, long capacity)
 }
 
 // 0x4f3088 ?parse_xml_lobby_start_button_name@@YA_NPAXPA_WJ@Z
-bool parse_xml_lobby_start_button_name(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_start_button_name(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     c_static_wchar_string<1024> string;
     c_gui_screen_pregame_lobby *screen = (c_gui_screen_pregame_lobby *)context;
     if (screen->get_string_by_string_id(screen->get_start_button_name(), &string)) {
-        string.copy_to(output, capacity);
+        string.copy_to(buffer, buffer_length);
         result = true;
     }
     return result;
 }
 
 // @address 0x50cfe0 ?parse_xml_lobby_current_players@@YA_NPAXPA_WJ@Z
-bool parse_xml_lobby_current_players(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_current_players(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
 
     if (user_interface_squad_exists())
     {
-        usnzprintf(output, capacity, L"%d", ::user_interface_squad_get_player_count());
+        usnzprintf(buffer, buffer_length, L"%d", ::user_interface_squad_get_player_count());
         result = true;
     }
 
@@ -1052,42 +1052,42 @@ bool parse_xml_lobby_current_players(void *context, wchar_t *output, long capaci
 
 
 // @address 0x50d040 ?parse_xml_lobby_max_players@@YA_NPAXPA_WJ@Z
-bool parse_xml_lobby_max_players(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_max_players(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     if (user_interface_squad_exists()) {
-        usnzprintf(output, capacity, L"%d", network_squad_session_get_maximum_player_count());
+        usnzprintf(buffer, buffer_length, L"%d", network_squad_session_get_maximum_player_count());
         result = true;
     }
     return result;
 }
 
 // @address 0x50d0a0 ?parse_xml_lobby_countdown_remaining@@YA_NPAXPA_WJ@Z
-bool parse_xml_lobby_countdown_remaining(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_countdown_remaining(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     if (user_interface_squad_exists()) {
-        usnzprintf(output, capacity, L"%d", maximum(::user_interface_squad_get_countdown_timer() - 1, 0L));
+        usnzprintf(buffer, buffer_length, L"%d", maximum(::user_interface_squad_get_countdown_timer() - 1, 0L));
         result = true;
     }
     return result;
 }
 
 // 0x4f2b50 ?commit_team_change@c_gui_screen_pregame_lobby@@AAAXJPAVc_gui_roster_list_widget@@J@Z
-// @address 0x50ca18 gui_pregame_lobby_commit_team_change
-extern "C" void gui_pregame_lobby_commit_team_change(long player_index, c_gui_roster_list_widget *roster_list, long timestamp)
+// @address 0x50ca18 gui_screen_pregame_lobby_commit_team_change
+extern "C" void gui_screen_pregame_lobby_commit_team_change(long player_index, c_gui_roster_list_widget *roster_list_widget, long lying_end_time)
 {
     long controller_index = user_interface_session_get_controller_index(player_index);
     if ((unsigned long)controller_index <= 3) {
-        long team_index = roster_list->m_teams[player_index].color;
-        unsigned long milliseconds = g_user_interface_globals.milliseconds.peek();
-        if (roster_list->m_teams[player_index].display_until >= milliseconds)
-            team_index = roster_list->m_teams[player_index].color;
+        long team_index = roster_list_widget->m_temporary_team[player_index].desired_team;
+        unsigned long milliseconds = g_user_interface_globals.m_current_milliseconds.peek();
+        if (roster_list_widget->m_temporary_team[player_index].lying_end_time >= milliseconds)
+            team_index = roster_list_widget->m_temporary_team[player_index].desired_team;
         network_session_interface_set_controller_desired_team(controller_index, team_index);
         user_interface_controller_update_network_properties((e_controller_index)controller_index);
-        roster_list->m_teams[player_index].display_until = (unsigned long)timestamp;
-        roster_list->m_teams[player_index].active = false;
-        roster_list->m_teams[player_index].change_start_time = 0;
+        roster_list_widget->m_temporary_team[player_index].lying_end_time = (unsigned long)lying_end_time;
+        roster_list_widget->m_temporary_team[player_index].temporary_team_change_active = false;
+        roster_list_widget->m_temporary_team[player_index].set_time = 0;
     }
 }
 
@@ -1095,7 +1095,7 @@ extern "C" void gui_pregame_lobby_commit_team_change(long player_index, c_gui_ro
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_pregame_lobby@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_pregame_lobby::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.name == _pregame_lobby_string_roster) {
+    if (definition->override_definition.core.widget_identifier == _pregame_lobby_string_roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -1112,7 +1112,7 @@ c_gui_list_widget *c_gui_screen_pregame_lobby::create_list_widget(const s_list_w
 #if !defined(_XBOX) || defined(__clang__)
 c_gui_bitmap_widget *c_gui_screen_pregame_lobby::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->name == _pregame_lobby_string_map_image) {
+    if (definition->widget_identifier == _pregame_lobby_string_map_image) {
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     }
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
@@ -1180,7 +1180,7 @@ extern "C" e_map_id gui_pregame_lobby_get_current_map_id()
 }
 
 // @address 0x50ae20 ?update@c_gui_screen_pregame_lobby@@UAAXK@Z
-void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
+void c_gui_screen_pregame_lobby::update(unsigned long current_milliseconds)
 {
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame) {
         bool is_leader = ::network_life_cycle_squad_local_peer_is_leader();
@@ -1213,8 +1213,8 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
         c_gui_widget *options_text = this->get_child_widget(_gui_text_widget, _pregame_lobby_string_not_squad_leader);
         if (options_text != 0)
             options_text->set_visible(!is_leader);
-        update_start_widget(); // TU2 (12070) 0x50ae20: virtual call
-        gui_screen_pregame_lobby_update_count_badge(this, milliseconds);
+        update_status(); // TU2 (12070) 0x50ae20: virtual call
+        gui_screen_pregame_lobby_update_precaching(this, current_milliseconds);
         update_widget_visiblility();
         if (map_image != 0)
             ((c_gui_custom_bitmap_widget *)map_image)->set_map_image(_custom_map_image_type_normal, map_id, false);
@@ -1252,13 +1252,13 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
                 else if (max_teams == 0)
                     max_teams = 8;
                 long i = 0;
-                s_roster_team *entry = ((c_gui_roster_list_widget *)roster_list)->m_teams;
+                s_temporary_team_change *entry = ((c_gui_roster_list_widget *)roster_list)->m_temporary_team;
                 for (; i < 16; i++, entry++) {
-                    if (entry->active) {
-                        long team_index = entry->color;
-                        unsigned long now = g_user_interface_globals.milliseconds.peek();
-                        if (entry->display_until >= now)
-                            team_index = entry->color;
+                    if (entry->temporary_team_change_active) {
+                        long team_index = entry->desired_team;
+                        unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
+                        if (entry->lying_end_time >= now)
+                            team_index = entry->desired_team;
                         teams_changed = true;
                         if (team_index < 0 || team_index >= max_teams) {
                             long clamped = team_index > 0 ? team_index : 0;
@@ -1268,16 +1268,16 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
                             } else {
                                 team_index = max_teams - 1;
                             }
-                            entry->active = true;
-                            entry->color = team_index;
-                            entry->change_start_time = milliseconds;
+                            entry->temporary_team_change_active = true;
+                            entry->desired_team = team_index;
+                            entry->set_time = current_milliseconds;
                         }
-                        if ((unsigned long)(milliseconds - entry->change_start_time) >= (unsigned long)period) {
-                            gui_pregame_lobby_commit_team_change(i, (c_gui_roster_list_widget *)roster_list, timeout + milliseconds);
+                        if ((unsigned long)(current_milliseconds - entry->set_time) >= (unsigned long)period) {
+                            gui_screen_pregame_lobby_commit_team_change(i, (c_gui_roster_list_widget *)roster_list, timeout + current_milliseconds);
                         } else if (in_countdown) {
-                            entry->active = false;
-                            entry->change_start_time = 0;
-                            entry->display_until = 0;
+                            entry->temporary_team_change_active = false;
+                            entry->set_time = 0;
+                            entry->lying_end_time = 0;
                         }
                     }
                 }
@@ -1285,42 +1285,42 @@ void c_gui_screen_pregame_lobby::update(unsigned long milliseconds)
         }
         long group_id;
         if (teams_changed) {
-            if (::online_local_xuid_is_online_enabled())
+            if (::online_is_connected_to_live())
                 group_id = _pregame_lobby_string_pregame_lobby_online_team_change;
             else
                 group_id = _pregame_lobby_string_pregame_lobby_offline_team_change;
-        } else if (::online_local_xuid_is_online_enabled()) {
+        } else if (::online_is_connected_to_live()) {
             group_id = _pregame_lobby_string_pregame_lobby_online;
         } else {
             group_id = _pregame_lobby_string_pregame_lobby_offline;
         }
-        gui_screen_widget_set_display_group(this, 1, group_id);
-        if (in_countdown && countdown_timer != -1 && countdown_timer != 0 && countdown_timer != m_countdown_time) {
+        gui_screen_widget_load_display_group_by_name(this, 1, group_id);
+        if (in_countdown && countdown_timer != -1 && countdown_timer != 0 && countdown_timer != m_last_countdown_value) {
             long max_time = get_constants_datasource_integer(_pregame_lobby_string_fade);
             if (countdown_timer <= get_constants_datasource_integer(_pregame_lobby_string_warn) + 1) {
                 if (network_life_cycle_squad_session_get_ui_game_mode() == _gui_game_mode_matchmaking)
                     ::user_interface_play_sound((e_user_interface_sound_effect)((countdown_timer == 1) + 15),
-                        m_core_definition.sound_override_index);
+                        m_definition.sound_override_reference_index);
                 else
                     ::user_interface_play_sound((e_user_interface_sound_effect)((countdown_timer == 1) + 13),
-                        m_core_definition.sound_override_index);
+                        m_definition.sound_override_reference_index);
             }
-            if (m_countdown_teams_visible && countdown_timer > max_time) {
+            if (m_is_fading && countdown_timer > max_time) {
                 stop_fade_during_countdown();
-                m_countdown_teams_visible = false;
+                m_is_fading = false;
             } else if (countdown_timer == max_time) {
                 start_fade_during_countdown();
-                m_countdown_teams_visible = true;
+                m_is_fading = true;
             }
-            m_countdown_time = countdown_timer;
-        } else if (!in_countdown && m_countdown_teams_visible) {
+            m_last_countdown_value = countdown_timer;
+        } else if (!in_countdown && m_is_fading) {
             stop_fade_during_countdown();
-            m_countdown_teams_visible = false;
-            m_countdown_time = 0;
+            m_is_fading = false;
+            m_last_countdown_value = 0;
         }
     }
     
-    c_gui_screen_widget::update(milliseconds);
+    c_gui_screen_widget::update(current_milliseconds);
 }
 
 static __forceinline c_gui_data *campaign_settings_get_list_data(c_gui_list_widget *list)
@@ -1339,11 +1339,11 @@ static __forceinline void campaign_settings_update_skull_items(c_gui_list_widget
 {
     if (list == 0 || data == 0)
         return;
-    for (c_gui_widget *item = gui_widget_find_child_by_name(list, _gui_list_item_widget);
-        item != 0; item = gui_widget_get_next_list_item(item, true))
+    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
+        item != 0; item = gui_widget_get_next_list_item_widget(item, true))
     {
         long value;
-        gui_widget_set_alternate_state(item,
+        gui_widget_set_use_alternate_ambient_state(item,
             (data->get_integer_value(item->get_element_handle(), value_name, &value) &&
                 value != 2 && value != 0)
                 ? false
@@ -1373,7 +1373,7 @@ void c_gui_screen_campaign_settings::update(unsigned long current_milliseconds)
     c_gui_list_widget *spinner =
         static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _player_select_string_spinner));
     c_gui_data *scoring_data = scoring_list != 0 ? campaign_settings_get_list_data(scoring_list) : 0;
-    long variant_index = network_life_cycle_session_get_game_variant();
+    long variant_index = network_life_cycle_session_get_campaign_metagame_scoring();
     if (spinner != 0 && spinner->m_visible)
     {
         scoring_list->set_focused_element_handle(spinner->get_focused_element_handle(), false);
@@ -1427,9 +1427,9 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
             c_gui_widget *player_list = this->get_child_widget(_gui_list_widget, _pregame_lobby_string_lobby_list);
             c_gui_widget *roster_list = this->get_child_widget(_gui_list_widget, _pregame_lobby_string_roster);
             const c_gui_screen_widget *view = this;
-            c_gui_widget *focused; if (view->m_suppress_focus) focused = 0; else focused = view->m_focused_widget;
+            c_gui_widget *focused; if (view->m_suppress_focus) focused = 0; else focused = view->m_current_focused_widget;
             if (player_list != 0 && roster_list != 0 && focused != 0 && focused->m_type == _gui_list_item_widget) {
-                bool in_player_list = gui_widget_get_parent_list_widget(focused) == player_list;
+                bool in_player_list = gui_widget_get_parent_list(focused) == player_list;
                 long handle;
                 if (message->m_event_type == 4 && in_player_list) {
                     handle = ((c_gui_list_widget *)roster_list)->get_focused_element_handle();
@@ -1452,11 +1452,11 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                 c_gui_widget *roster = this->get_child_widget(_gui_list_widget, _pregame_lobby_string_roster);
                 if (roster != 0) {
                     long player = ::user_interface_session_get_player_at_local_controller(message->m_controller);
-                    if (player != -1 && ((c_gui_roster_list_widget *)roster)->m_teams[player].active) {
+                    if (player != -1 && ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].temporary_team_change_active) {
                         long timeout = get_constants_datasource_integer(_pregame_lobby_string_team_change_lying_time);
                         // match: 0x50bdf8: volatile pointer cast preserves memory access order
-                        unsigned long now = g_user_interface_globals.milliseconds.peek();
-                        gui_pregame_lobby_commit_team_change(player, (c_gui_roster_list_widget *)roster, now + timeout);
+                        unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
+                        gui_screen_pregame_lobby_commit_team_change(player, (c_gui_roster_list_widget *)roster, now + timeout);
                         handled = true;
                     }
                 }
@@ -1467,11 +1467,11 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                 c_gui_widget *roster = this->get_child_widget(_gui_list_widget, _pregame_lobby_string_roster);
                 if (roster != 0) {
                     long player = ::user_interface_session_get_player_at_local_controller(message->m_controller);
-                    if (player != -1 && ((c_gui_roster_list_widget *)roster)->m_teams[player].active) {
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].active = false;
+                    if (player != -1 && ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].temporary_team_change_active) {
+                        ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].temporary_team_change_active = false;
                         handled = true;
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].change_start_time = 0;
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].display_until = 0;
+                        ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].set_time = 0;
+                        ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].lying_end_time = 0;
                     }
                 }
             }
@@ -1489,7 +1489,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
             handled = true;
             break;
         case 3:
-            if (::online_local_xuid_is_online_enabled())
+            if (::online_is_connected_to_live())
                 online_guide_show_friends_ui(message->m_controller);
             handled = true;
             break;
@@ -1527,17 +1527,17 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                         {
                             unsigned long now;
                             // match: 0x50bdf8: volatile pointer cast preserves memory access order
-                            if (!((c_gui_roster_list_widget *)roster)->m_teams[player].active
-                                && (now = g_user_interface_globals.milliseconds.value,
+                            if (!((c_gui_roster_list_widget *)roster)->m_temporary_team[player].temporary_team_change_active
+                                && (now = g_user_interface_globals.m_current_milliseconds.value,
                                     __lwsync(),
-                                    ((c_gui_roster_list_widget *)roster)->m_teams[player].display_until < now))
+                                    ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].lying_end_time < now))
                                 team_index = configuration->host.team_index;
                             else {
-                                team_index = ((c_gui_roster_list_widget *)roster)->m_teams[player].color;
+                                team_index = ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].desired_team;
                                 // match: 0x50bdf8: volatile pointer cast preserves memory access order
-                                now = g_user_interface_globals.milliseconds.peek();
-                                if (((c_gui_roster_list_widget *)roster)->m_teams[player].display_until >= now)
-                                    team_index = ((c_gui_roster_list_widget *)roster)->m_teams[player].color;
+                                now = g_user_interface_globals.m_current_milliseconds.peek();
+                                if (((c_gui_roster_list_widget *)roster)->m_temporary_team[player].lying_end_time >= now)
+                                    team_index = ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].desired_team;
                             }
                         }
                         long selected_team = (team_index > 0 ? team_index : 0) < max_teams - 1 ? (team_index > 0 ? team_index : 0) : max_teams - 1;
@@ -1546,10 +1546,10 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
                         if (desired_team == -1) desired_team = max_teams - 1;
                         else if (desired_team == max_teams) desired_team = 0;
                         // match: 0x50bdf8: volatile pointer cast preserves memory access order
-                        unsigned long now = g_user_interface_globals.milliseconds.peek();
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].active = true;
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].color = desired_team;
-                        ((c_gui_roster_list_widget *)roster)->m_teams[player].change_start_time = now;
+                        unsigned long now = g_user_interface_globals.m_current_milliseconds.peek();
+                        ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].temporary_team_change_active = true;
+                        ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].desired_team = desired_team;
+                        ((c_gui_roster_list_widget *)roster)->m_temporary_team[player].set_time = now;
                         handled = true;
                     }
                 }
@@ -1563,7 +1563,7 @@ bool c_gui_screen_pregame_lobby::handle_controller_input_message(const c_control
 }
 
 // @address 0x50d2a8 parse_xml_lobby_percent_loaded
-extern "C" bool parse_xml_lobby_percent_loaded(void *context, wchar_t *output, long capacity)
+extern "C" bool parse_xml_lobby_percent_loaded(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     if (user_interface_squad_exists()) {
@@ -1578,14 +1578,14 @@ extern "C" bool parse_xml_lobby_percent_loaded(void *context, wchar_t *output, l
         }
         if (in_squad_session && gui_screen_pregame_lobby_session_in_game(session)) {
             const s_network_session_parameter_game_start_status *value = session->get_session_parameters()->m_parameters.game_start_status.get();
-            if (value && value->error == 13) {
+            if (value && value->game_start_error == 13) {
                 long percent = value->map_load_progress;
                 if (percent != -1) {
                     if (percent == 0)
-                        usnzprintf(output, capacity, L"0");
+                        usnzprintf(buffer, buffer_length, L"0");
                     else {
                         percent = (percent > 0 ? percent : 0) < 100 ? (percent > 0 ? percent : 0) : 100;
-                        usnzprintf(output, capacity, L"%d", percent);
+                        usnzprintf(buffer, buffer_length, L"%d", percent);
                     }
                     result = true;
                 }
@@ -1595,5 +1595,5 @@ extern "C" bool parse_xml_lobby_percent_loaded(void *context, wchar_t *output, l
     return result;
 }
 
-typedef char pregame_roster_team_index_offset[(offsetof(s_roster_team, color) == 4) ? 1 : -1];
-typedef char pregame_roster_team_size[(sizeof(s_roster_team) == 0x10) ? 1 : -1];
+typedef char pregame_roster_team_index_offset[(offsetof(s_temporary_team_change, desired_team) == 4) ? 1 : -1];
+typedef char pregame_roster_team_size[(sizeof(s_temporary_team_change) == 0x10) ? 1 : -1];

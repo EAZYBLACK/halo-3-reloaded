@@ -11,10 +11,10 @@ typedef t_restricted_allocation_manager<3,
 typedef t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    __tls_set_g_simulation_gamestate_entity_data_allocator> t_breakable_surface_events_allocator;
+    __tls_set_g_breakable_surface_set_broken_event_allocator> t_breakable_surface_events_allocator;
 
 extern t_breakable_surface_globals_allocator g_breakable_surface_globals_allocator;
-extern t_breakable_surface_events_allocator g_breakable_surface_events_allocator;
+extern t_breakable_surface_events_allocator g_breakable_surface_set_broken_event_allocator;
 
 template <> void *t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
@@ -24,11 +24,11 @@ template <> void *t_restricted_allocation_manager<3,
 template <> void *t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    __tls_set_g_simulation_gamestate_entity_data_allocator>::allocate(
+    __tls_set_g_breakable_surface_set_broken_event_allocator>::allocate(
     unsigned int size, const char *name);
 template <> void t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    __tls_set_g_simulation_gamestate_entity_data_allocator>::deallocate(void *memory);
+    __tls_set_g_breakable_surface_set_broken_event_allocator>::deallocate(void *memory);
 
 #endif // PHYSICS_BREAKABLE_SURFACE_ALLOCATORS_H
