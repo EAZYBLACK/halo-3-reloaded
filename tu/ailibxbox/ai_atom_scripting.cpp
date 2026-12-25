@@ -496,9 +496,9 @@ bool cs_running_atom_internal(long ai_index, short atom_mask)
     actor_datum *actor;
     while ((actor = ai_index_actor_iterator_next(&iterator)) != 0)
     {
-        if (actor->command_list_active != -1)
+        if (actor->commands_active_list != -1)
         {
-            if (::cs_atom_executing(iterator.actor_index, actor->command_list_active, atom_mask))
+            if (::cs_atom_executing(iterator.actor_index, actor->commands_active_list, atom_mask))
             {
                 running = true;
                 break;

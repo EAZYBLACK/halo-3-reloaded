@@ -363,9 +363,9 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                     float inverse_count = 1.0f / (float)instance->physics->friction_points.count;
                     real_point3d average_point = *global_origin3d;
                     for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++) {
-                        average_point.x += instance->friction_points[point_index].marker_position.x;
-                        average_point.y += instance->friction_points[point_index].marker_position.y;
-                        average_point.z += instance->friction_points[point_index].marker_position.z;
+                        average_point.x += instance->friction_points[point_index].position.x;
+                        average_point.y += instance->friction_points[point_index].position.y;
+                        average_point.z += instance->friction_points[point_index].position.z;
                     }
                     average_point.x *= inverse_count;
                     average_point.y *= inverse_count;

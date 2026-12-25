@@ -155,8 +155,8 @@ bool c_screenshot_render_engine::build_camera_view(long tile_x, long tile_y)
     render_camera *camera = view->get_rasterizer_camera_modifiable();
     memcpy(&view->m_render_camera, camera, sizeof(*camera));
     camera->enlarge_view = true;
-    camera->frustum_scale.x = (float)c_rasterizer::render_globals.k_render_resolution_x / (float)engine->m_screenshot_width;
-    camera->frustum_scale.y = (float)c_rasterizer::render_globals.k_render_resolution_y / (float)engine->m_screenshot_height;
+    camera->enlarge_size.x = (float)c_rasterizer::render_globals.k_render_resolution_x / (float)engine->m_screenshot_width;
+    camera->enlarge_size.y = (float)c_rasterizer::render_globals.k_render_resolution_y / (float)engine->m_screenshot_height;
     camera->enlarge_center.x = (((float)tile_x + 0.5f) * (float)engine->m_tile_width / (float)engine->m_screenshot_width) * 2.0f - 1.0f;
     camera->enlarge_center.y = -((((float)tile_y + 0.5f) * (float)engine->m_tile_height / (float)engine->m_screenshot_height) * 2.0f - 1.0f);
     memcpy(camera, camera, sizeof(*camera));

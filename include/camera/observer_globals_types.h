@@ -67,8 +67,8 @@ struct s_observer
     real_matrix4x3 focus_space;
     s_observer_derivative velocities;
     s_observer_derivative accelerations;
-    float a[13], coefficients_b[13], coefficients_c[13];
-    float coefficients_d[13], coefficients_e[13], coefficients_f[13];
+    float a[13], b[13], c[13];
+    float d[13], e[13], f[13];
     s_observer_derivative displacements;
     long trailer_signature;
 };

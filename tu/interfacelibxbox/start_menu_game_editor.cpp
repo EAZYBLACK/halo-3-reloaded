@@ -217,7 +217,7 @@ bool c_gui_gametype_category_datasource::get_text_value(long element_handle, lon
                 &global_tag_instances[datum_index_to_absolute_index(global_game_globals->multiplayer_globals_index)];
             s_tag_block *block = &((s_multiplayer_globals_definition *)instance->definition)->universal;
             if (block->count > 0)
-                string_list_get_interface_string(((s_multiplayer_universal_globals_definition *)block->address)->strings_index, _string_id_all_gametypes, value);
+                string_list_get_interface_string(((s_multiplayer_universal_globals_definition *)block->address)->multiplayer_text_index, _string_id_all_gametypes, value);
         }
     }
     return true;

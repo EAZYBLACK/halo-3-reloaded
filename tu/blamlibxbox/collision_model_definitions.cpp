@@ -44,7 +44,7 @@ static void unpack_collision_bsp_physics_block_64(s_tag_block *block)
     for (long i = 0; i < block->count; i++)
     {
         const char *src = src_base + (size_t)i * 0x70;
-        c_collision_geometry_shape *geom = (c_collision_geometry_shape *)dst[i].m_geometry_shape;
+        c_collision_geometry_shape *geom = (c_collision_geometry_shape *)dst[i].collision_geometry_shape;
         memcpy(&geom->m_center, src + 0x20, sizeof(phys_vec4));
         memcpy(&geom->m_half_extent, src + 0x30, sizeof(phys_vec4));
         memcpy(&geom->m_model_definition_index, src + 0x40, sizeof(long));
@@ -53,7 +53,7 @@ static void unpack_collision_bsp_physics_block_64(s_tag_block *block)
         memcpy(&geom->m_instance_index, src + 0x4a, sizeof(short));
         memcpy(&geom->m_scale, src + 0x4c, sizeof(float));
 
-        c_mopp_bv_tree_shape *mopp = (c_mopp_bv_tree_shape *)dst[i].m_mopp_shape;
+        c_mopp_bv_tree_shape *mopp = (c_mopp_bv_tree_shape *)dst[i].mopp_bv_tree_shape;
         memcpy(&mopp->m_scale, src + 0x6c, sizeof(float));
     }
     block->address = dst;

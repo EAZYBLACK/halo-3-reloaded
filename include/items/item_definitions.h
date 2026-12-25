@@ -7,8 +7,8 @@ struct _item_definition {
     _object_definition object;
     unsigned long flags;
     char spare_after_flags[0x108 - 0xfc];
-    long pickup_message;
-    long swap_message;
+    long pickup_primary_message;
+    long swap_primary_message;
     long pickup_secondary_message;
     long swap_secondary_message;
     long picked_up_message;
@@ -30,6 +30,6 @@ typedef char item_definition_delay_offset[(offsetof(_item_definition, detonation
 typedef char item_definition_effect_offset[(offsetof(_item_definition, detonating_effect) == 0x15c) ? 1 : -1];
 typedef char item_definition_item_scale_settings_offset[(offsetof(_item_definition, item_scale_settings) == 0x17c) ? 1 : -1];
 typedef char item_definition_damping_offset[(offsetof(_item_definition, grounded_linear_damping) == 0x1a8) ? 1 : -1];
-typedef char item_pickup_message_offset[(offsetof(_item_definition, pickup_message) == 0x108) ? 1 : -1];
+typedef char item_pickup_primary_message_offset[(offsetof(_item_definition, pickup_primary_message) == 0x108) ? 1 : -1];
 typedef char item_empty_message_offset[(offsetof(_item_definition, notify_empty_message) == 0x124) ? 1 : -1];
 #endif

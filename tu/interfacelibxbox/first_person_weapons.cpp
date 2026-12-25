@@ -1334,7 +1334,7 @@ extern "C" void walker_physics_calculate_foot_matrix(const s_walker_physics_defi
         'hlmt', object_definition->model.index);
     const render_model_definition *render_model =
         (const render_model_definition *)tag_get('mode', model->render_model_index);
-    long marker_group_index = render_model_find_marker_group_by_name(model->render_model_index, leg->knee_marker_names[0]);
+    long marker_group_index = render_model_find_marker_group_by_name(model->render_model_index, leg->foot_marker_group_name);
     const render_model_marker_group *marker_group = &((const render_model_marker_group *)render_model->marker_groups.address)[marker_group_index];
     const render_model_marker *marker = &((const render_model_marker *)marker_group->markers.address)[leg->runtime_foot_marker_group_index];
     const real_matrix4x3 *node_matrix = object_get_node_matrix(object_index, leg->runtime_foot_node_index);

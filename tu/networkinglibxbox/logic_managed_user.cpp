@@ -86,7 +86,7 @@ static __forceinline void online_user_set_property(e_controller_index controller
 
 void managed_user_set_property(e_controller_index controller_index, e_online_property_id property_id, const s_online_data *value)
 {
-    s_managed_user_property_data *property = &managed_user_globals.users[controller_index].properties[property_id];
+    s_managed_user_property_data *property = &managed_user_globals.managed_user_data[controller_index].properties[property_id];
     property->value = *value;
     property->valid = true;
     online_user_set_property(controller_index, property_id, &property->value);

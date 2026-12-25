@@ -49,15 +49,15 @@ struct biped_definition
     unsigned short death_spawn_count;
     unsigned long leap_flags;
     float interpolation_scale;
-    float leap_roll_delay;
+    float roll_delay;
     float cannonball_off_axis_scale;
     float cannonball_off_track_scale;
-    float cannonball_roll_lower;
-    float cannonball_roll_upper;
-    float anticipation_lower;
-    float anticipation_upper;
-    float leap_recovery_lower;
-    float leap_recovery_upper;
+    float cannonball_speed_bounds_lower;
+    float cannonball_speed_bounds_upper;
+    float anticipation_ratio_bounds_lower;
+    float anticipation_ratio_bounds_upper;
+    float impact_recovery_bounds_lower;
+    float impact_recovery_bounds_upper;
     float leap_arc_value;                    // leap ballistic aim time bound
     float ground_normal_dampening;
     float root_offset_max;
@@ -89,10 +89,10 @@ typedef char biped_definition_offset_maximum_landing[(offsetof(biped_definition,
 typedef char biped_definition_offset_contact_points[(offsetof(biped_definition, contact_points) == 0x440) ? 1 : -1];
 typedef char biped_definition_offset_reanimation_character[(offsetof(biped_definition, reanimation_character) == 0x44c) ? 1 : -1];
 
-typedef char biped_anticipation_lower_offset[(offsetof(biped_definition, anticipation_lower) == 0x49c) ? 1 : -1];
-typedef char biped_leap_recovery_lower_offset[(offsetof(biped_definition, leap_recovery_lower) == 0x4a4) ? 1 : -1];
-typedef char biped_anticipation_upper_offset[(offsetof(biped_definition, anticipation_upper) == 0x4a0) ? 1 : -1];
-typedef char biped_leap_recovery_upper_offset[(offsetof(biped_definition, leap_recovery_upper) == 0x4a8) ? 1 : -1];
+typedef char biped_anticipation_ratio_bounds_lower_offset[(offsetof(biped_definition, anticipation_ratio_bounds_lower) == 0x49c) ? 1 : -1];
+typedef char biped_impact_recovery_bounds_lower_offset[(offsetof(biped_definition, impact_recovery_bounds_lower) == 0x4a4) ? 1 : -1];
+typedef char biped_anticipation_ratio_bounds_upper_offset[(offsetof(biped_definition, anticipation_ratio_bounds_upper) == 0x4a0) ? 1 : -1];
+typedef char biped_impact_recovery_bounds_upper_offset[(offsetof(biped_definition, impact_recovery_bounds_upper) == 0x4a8) ? 1 : -1];
 typedef char biped_leap_leap_arc_value_offset[(offsetof(biped_definition, leap_arc_value) == 0x4ac) ? 1 : -1];
 
 typedef char biped_autoaim_flags_offset[(offsetof(biped_definition, autoaim_flags) == 0x360) ? 1 : -1];
@@ -106,6 +106,6 @@ typedef char biped_death_landing_offset[(offsetof(biped_definition, death_hard_l
 typedef char biped_crouch_transition_offset[(offsetof(biped_definition, crouch_transition_time) == 0x340) ? 1 : -1];
 typedef char biped_area_damage_effect_offset[(offsetof(biped_definition, area_damage_effect.index) == 0x388) ? 1 : -1];
 typedef char biped_leap_flags_offset[(offsetof(biped_definition, leap_flags) == 0x480) ? 1 : -1];
-typedef char biped_cannonball_roll_offset[(offsetof(biped_definition, cannonball_roll_lower) == 0x494) ? 1 : -1];
+typedef char biped_cannonball_roll_offset[(offsetof(biped_definition, cannonball_speed_bounds_lower) == 0x494) ? 1 : -1];
 typedef char biped_definition_size[(sizeof(biped_definition) == 0x4e0) ? 1 : -1];
 #endif // UNITS_BIPED_DEFINITIONS_H

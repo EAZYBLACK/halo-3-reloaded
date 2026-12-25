@@ -814,7 +814,7 @@ long swarm_create_creature(long swarm_index, long character_definition_index, lo
     object_placement_data_new(&placement, creature_definition_index, -1, 0);
     ai_point_get_position(&starting_location->position, &placement.position);
     if ((starting_location->flags & 2) != 0) {
-        vectors3d_from_euler_angles2d(&placement.forward, &placement.up, &starting_location->facing);
+        vectors3d_from_euler_angles2d(&placement.forward, &placement.up, &starting_location->facing_angles);
     } else {
         real_vector3d angle;
         vector3d_from_angle(&angle, _real_random_range(tls_random_seed(), -3.1415927f, 3.1415927f));
@@ -1013,13 +1013,13 @@ bool swarm_spawner_starting_location_new(actor_starting_location_definition *sta
     if (success) {
         ::starting_location_new(starting_location);
         swarms_starting_location_point_set(&starting_location->position, &position);
-        euler_angles2d_from_vector3d(&starting_location->facing, &facing);
-        starting_location->facing.yaw = swarms_spawner_random_range(
+        euler_angles2d_from_vector3d(&starting_location->facing_angles, &facing);
+        starting_location->facing_angles.yaw = swarms_spawner_random_range(
                                             tls_random_seed(), spawner->yaw_min, spawner->yaw_max) +
-            starting_location->facing.yaw;
-        starting_location->facing.pitch = swarms_spawner_random_range(
+            starting_location->facing_angles.yaw;
+        starting_location->facing_angles.pitch = swarms_spawner_random_range(
                                               tls_random_seed(), spawner->pitch_min, spawner->pitch_max) +
-            starting_location->facing.pitch;
+            starting_location->facing_angles.pitch;
         starting_location->roll = 0.0f;
         starting_location->flags = 2;
         starting_location->swarm_count = 1;

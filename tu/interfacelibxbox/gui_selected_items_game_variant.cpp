@@ -266,7 +266,7 @@ __forceinline void c_game_engine_base_variant::get_game_engine_description(c_sta
             const s_multiplayer_universal_globals_definition *tag = (const s_multiplayer_universal_globals_definition *)tag_instance->universal.address;
             long string_id = get_game_engine_default_description_string_id();
             if (string_id != -1)
-                string_list_get_interface_string(tag->strings_index, string_id, description);
+                string_list_get_interface_string(tag->multiplayer_text_index, string_id, description);
         }
     }
 }

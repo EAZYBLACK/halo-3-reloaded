@@ -391,9 +391,9 @@ static __forceinline void actor_ground_set_leap_control(
 {
     actor->flags |= (1 << 6);
     actor->jump_alignment_vector = *direction;
-    actor->jump_target_horizontal_velocity = angle1;
-    actor->jump_target_vertical_velocity = angle2;
-    actor->jump_target_prop_ref_index = hint_index;
+    actor->jump_target_horizontal_vel = angle1;
+    actor->jump_target_vertical_vel = angle2;
+    actor->jump_target_pref_index = hint_index;
 }
 
 // @address 0xd5060 ?actor_move_calculate_ground_movement@@YA?AW4e_movement_result@@JPBTreal_vector3d@@PAT2@1F@Z
@@ -724,9 +724,9 @@ e_movement_result actor_move_calculate_ground_movement(
                         actor->order_jump = true;
                         actor->order_jump_targeted = true;
                         actor->order_jump_alignment_vector = movement_vector.xy;
-                        actor->order_jump_target_horizontal_velocity = 1.5f;
-                        actor->order_jump_target_vertical_velocity = 1.5f;
-                        actor->order_jump_target_prop_ref_index = -1;
+                        actor->order_jump_target_horizontal_vel = 1.5f;
+                        actor->order_jump_target_vertical_vel = 1.5f;
+                        actor->order_jump_target_pref_index = -1;
                     }
                 } else {
                     actor->flags &= ~(1 << 0);
@@ -881,7 +881,7 @@ e_movement_result actor_move_calculate_ground_movement(
                 actor_ground_calc_actor_get(actor_index)->output_control_flags |= 2;
             }
             if (actor->order_jump_targeted) {
-                actor_ground_set_leap_control(actor, &actor->order_jump_alignment_vector, actor->order_jump_target_horizontal_velocity, actor->order_jump_target_vertical_velocity, actor->order_jump_target_prop_ref_index);
+                actor_ground_set_leap_control(actor, &actor->order_jump_alignment_vector, actor->order_jump_target_horizontal_vel, actor->order_jump_target_vertical_vel, actor->order_jump_target_pref_index);
             }
         }
     } else {

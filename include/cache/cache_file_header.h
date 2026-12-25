@@ -55,8 +55,8 @@ struct s_cache_file_header
     TAG_POINTER(s_cache_file_tags_header) tags_header;
     long tags_offset;
     long total_tags_size;
-    char source_path[256];
-    char build[32];
+    char path[256];
+    char build_number[32];
     short scenario_type;
     short shared_cache_file_type;
     bool uncompressed;
@@ -110,8 +110,8 @@ struct s_cache_file_header
 // The original header's constructor: the names and the six ranges start empty, the rest is left alone.
 __forceinline void cache_file_header_construct(s_cache_file_header *header)
 {
-    header->source_path[0] = 0;
-    header->build[0] = 0;
+    header->path[0] = 0;
+    header->build_number[0] = 0;
     header->name[0] = 0;
     header->tag_path[0] = 0;
     header->creator_name[0] = 0;

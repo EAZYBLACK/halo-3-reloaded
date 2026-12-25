@@ -28,7 +28,7 @@ struct s_hardware_character_cache_globals
     long y0;
     long maximum_character_height;
     bitmap_data *bitmap;
-    long handle;
+    long hardware_format;
     float one_over_bitmap_width;
     float one_over_bitmap_height;
     char hash_buckets[1024];

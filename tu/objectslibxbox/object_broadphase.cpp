@@ -380,7 +380,7 @@ static __forceinline void object_broadphase_prepare_thread()
 {
     if (!TlsGetValue(phys_thread_memory::s_threadMemoryInstance.m_slot))
     {
-        TlsSetValue(phys_thread_memory::s_threadMemoryInstance.m_slot, g_havok_globals.thread_memory);
+        TlsSetValue(phys_thread_memory::s_threadMemoryInstance.m_slot, g_havok_globals.render_thread_memory_buffer);
         TlsSetValue(phys_monitor_stream::m_instance.m_slot, g_havok_globals.render_monitor_stream_buffer);
     }
 }

@@ -80,7 +80,7 @@ struct character_vehicle_properties
     float ai_max_steering_trigger_angle;
     float ai_max_angle_delta;
     float ai_oversteer_scale;
-    real_bounds oversteering_bounds;
+    real_bounds ai_oversteer_angle;
     float ai_sideslip_distance;
     float ai_avoidance_distance;
     float min_urgency;
@@ -120,7 +120,7 @@ typedef char character_vehicle_unit_offset[(offsetof(character_vehicle_propertie
 typedef char character_vehicle_banshee_steering_offset[
     (offsetof(character_vehicle_properties, ai_steering_max_angle) == 0x3c) ? 1 : -1];
 typedef char character_vehicle_oversteering_offset[
-    (offsetof(character_vehicle_properties, oversteering_bounds) == 0x4c) ? 1 : -1];
+    (offsetof(character_vehicle_properties, ai_oversteer_angle) == 0x4c) ? 1 : -1];
 typedef char character_vehicle_charge_angle_offset[
     (offsetof(character_vehicle_properties, ai_charge_tight_angle) == 0x90) ? 1 : -1];
 typedef char character_vehicle_charge_limit_offset[

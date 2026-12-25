@@ -66,7 +66,7 @@ struct actor_starting_location_definition
     union { long name; short difficulty_flags; };
     long starting_location_name;
     c_ai_point3d position;
-    real_euler_angles2d facing;
+    real_euler_angles2d facing_angles;
     float roll;
     long flags;
     short character_palette_index;

@@ -116,13 +116,13 @@ bool c_infection_engine::initialize_for_new_map() const
         state->safe_haven_timer = 0;
         state->zombie_team_bitvector = 0;
         state->players_in_safe_haven_bitvector = 0;
-        long *kills = state->infection_kills;
+        long *kills = state->zombie_kills;
         for (unsigned int index = 0; index < 16; ++index)
             kills[index] = 0;
-        long *scores = state->zombie_kills;
+        long *scores = state->human_kills;
         for (unsigned int index = 0; index < 16; ++index)
             scores[index] = 0;
-        state->last_human_bonus_awarded = false;
+        state->emitted_last_man_standing_event = false;
     }
     return true;
 }
@@ -362,8 +362,8 @@ static __forceinline player_datum *infection_player_get(long player_index) {
 // @address 0x308b30 ?player_about_to_spawn@c_infection_engine@@UBAXJ@Z
 void c_infection_engine::player_about_to_spawn(long player_index) const {
     long absolute_index=datum_index_to_absolute_index(player_index);
-    infection_engine_globals()->infection.infection_kills[absolute_index]=0;
     infection_engine_globals()->infection.zombie_kills[absolute_index]=0;
+    infection_engine_globals()->infection.human_kills[absolute_index]=0;
     if(infection_is_authoritative()) {
         bool zombie=player_is_zombie(player_index);
         if(zombie != infection_engine_globals()->infection.zombie_team_flags.test(infection_player_get(player_index)->configuration.host.team_index)) {
@@ -838,8 +838,8 @@ void c_infection_engine::player_killed_player(long killing_player_index, long ki
                 game_engine_adjust_player_score(killing_player_index, infection_kill_variant()->m_infection_points);
                 statborg->adjust_player_stat(killing_player_index, _statborg_entry_infection_round_infections, 1, -1, false);
                 game_results_statistic_increment(killer_absolute_index, _game_team_none, _game_results_statistic_infection_infections, 1);
-                infection_kill_tracking()->infection_kills[killer_absolute_index]++;
-                long kills = infection_kill_tracking()->infection_kills[killer_absolute_index];
+                infection_kill_tracking()->zombie_kills[killer_absolute_index]++;
+                long kills = infection_kill_tracking()->zombie_kills[killer_absolute_index];
                 switch (kills)
                 {
                 case 5:
@@ -864,8 +864,8 @@ void c_infection_engine::player_killed_player(long killing_player_index, long ki
                 game_engine_adjust_player_score(killing_player_index, infection_kill_variant()->m_zombie_kill_points);
                 game_results_statistic_increment(killer_absolute_index, _game_team_none, _game_results_statistic_infection_zombie_kills, 1);
                 game_engine_get_statborg()->adjust_player_stat(killing_player_index, _statborg_entry_infection_round_zombie_kills, 1, -1, false);
-                infection_kill_tracking()->zombie_kills[killer_absolute_index]++;
-                long kills = infection_kill_tracking()->zombie_kills[killer_absolute_index];
+                infection_kill_tracking()->human_kills[killer_absolute_index]++;
+                long kills = infection_kill_tracking()->human_kills[killer_absolute_index];
                 switch (kills)
                 {
                 case 5:
@@ -962,12 +962,12 @@ void c_infection_engine::update() const
         if (game_engine_in_round()) {
             long last_human = get_last_human_player_index();
             if (last_human != -1) {
-                if (!game_engine_infection_round_state()->last_human_bonus_awarded) {
+                if (!game_engine_infection_round_state()->emitted_last_man_standing_event) {
                     game_engine_infection_announce_last_human(last_human);
-                    game_engine_infection_round_state()->last_human_bonus_awarded = true;
+                    game_engine_infection_round_state()->emitted_last_man_standing_event = true;
                 }
             } else {
-                game_engine_infection_round_state()->last_human_bonus_awarded = false;
+                game_engine_infection_round_state()->emitted_last_man_standing_event = false;
             }
             long time_limit = game_engine_infection_seconds_to_ticks(infection_variant->get_miscellaneous_options()->get_round_time_limit_minutes()) * 60;
             if (time_limit > 0 && time_limit - infection_game_engine_round_time_get() <= 0) {
@@ -1008,7 +1008,7 @@ bool c_infection_engine::initialize_for_new_round() const
     if (infection_safe_havens_enabled())
         game_engine_infection_round_state()->safe_havens.initialize(0x440, 0x1000, _multiplayer_team_designator_none);
 
-    game_engine_infection_round_state()->last_human_bonus_awarded = false;
+    game_engine_infection_round_state()->emitted_last_man_standing_event = false;
     if (infection_is_authoritative()) {
         if (game_engine_get_round() == 0 || (unsigned char)infection_variant->m_next_zombie == 3) {
             game_engine_infection_round_state()->zombie_bitvector = 0;

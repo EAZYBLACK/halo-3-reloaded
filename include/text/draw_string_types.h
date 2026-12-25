@@ -140,8 +140,8 @@ public:
     real_rectangle2d m_text_bounds;
     real_rectangle2d m_clip;
     real_point2d m_cursor;
-    long m_maximum_lines;
-    long m_line_index;
+    long m_permutation_proc;
+    long m_permutation_context;
     short m_initial_indent;
     short m_paragraph_indent;
     s_parse_string_state m_saved_parse_state;

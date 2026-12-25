@@ -1915,9 +1915,9 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
         failure = _session_game_start_error_network_configuration_unavailable;
 
     long signatures_status = 1;
-    if (g_network_banhammer_globals.map_signatures.map_file_manifest_failed)
+    if (g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_failed)
         signatures_status = 3;
-    else if (g_network_banhammer_globals.map_signatures.valid)
+    else if (g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_valid)
         signatures_status = 2;
     if (!error && signatures_status == 1)
         error = _session_game_start_match_error_banhammer_pending;

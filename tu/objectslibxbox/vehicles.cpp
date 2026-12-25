@@ -464,7 +464,7 @@ bool vehicle_new(long vehicle_index, object_placement_data *placement, bool *out
         vehicle_reset(vehicle_index);
         c_motor_program_state *state = (c_motor_program_state *)((char *)vehicle + vehicle->unit.motor_offset);
         state->set_program(vehicle_index, _motor_program_vehicle);
-        result = result && ::object_header_block_allocate(vehicle_index, 0x780, (short)(definition->havok_vehicle_physics.friction_points.count * 44), 4) != 0;
+        result = result && ::object_header_block_allocate(vehicle_index, 0x780, (short)(definition->physics.friction_points.count * 44), 4) != 0;
     }
     return result;
 }

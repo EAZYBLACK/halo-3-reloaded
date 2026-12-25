@@ -31,7 +31,7 @@ struct s_managed_user
 };
 struct s_managed_user_globals
 {
-    s_managed_user users[4];
+    s_managed_user managed_user_data[4];
 };
 typedef char managed_user_data_value_offset[(offsetof(s_online_data, value) == 8) ? 1 : -1];
 typedef char managed_user_context_value_offset[(offsetof(s_managed_user_context_data, value) == 4) ? 1 : -1];

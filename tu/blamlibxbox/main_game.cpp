@@ -576,7 +576,7 @@ extern "C" void scenario_switch_to_null_zone_set(void)
         if (index < 0 || index >= 15)
             valid = false;
         if (valid)
-            memcpy(manager->m_last_game_prefetch_state.map_name.get_buffer(), cache_file_table_of_contents.cached_map_files[index].header.source_path,
+            memcpy(manager->m_last_game_prefetch_state.map_name.get_buffer(), cache_file_table_of_contents.cached_map_files[index].header.path,
                 sizeof(manager->m_last_game_prefetch_state.map_name));
     }
     game_globals_storage *game = tls_game_globals();

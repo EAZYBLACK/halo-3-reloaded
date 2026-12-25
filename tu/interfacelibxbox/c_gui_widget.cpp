@@ -1920,7 +1920,7 @@ s_animation_transform::s_animation_transform() :
 
 // @address 0x502420 ??0c_start_menu_custom_message@@QAA@W4e_message_type@0@W4e_controller_index@@W4e_window_index@@J@Z
 c_start_menu_custom_message::c_start_menu_custom_message(e_message_type message_type, e_controller_index controller, e_window_index window, long) :
-    c_message(_message_type_screen_custom, _start_menu_string_start_menu, controller, window), m_start_menu_message_type(message_type), m_target(-1)
+    c_message(_message_type_screen_custom, _start_menu_string_start_menu, controller, window), m_sub_type(message_type), m_target(-1)
 {
 }
 

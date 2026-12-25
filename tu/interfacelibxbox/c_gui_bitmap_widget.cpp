@@ -684,7 +684,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                     bitmap = &item->m_bitmap_data;
                     if (bitmap)
                     {
-                        texture = c_rasterizer_texture_ref(bitmap->texture_ref);
+                        texture = c_rasterizer_texture_ref(bitmap->internal_hardware_format);
                         shader_index = 88;
                     }
                 }

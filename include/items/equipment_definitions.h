@@ -86,10 +86,10 @@ struct equipment_definition
     float ai_min_deployment_distance;
     float ai_awareness_time;
     s_tag_block equipment_types[k_equipment_type_count];
-    unsigned long chud_group_tag;
-    TAG_POINTER(const char) chud_name;
-    long chud_name_length;
-    long chud_index;
+    unsigned long chud_reference_group_tag;
+    TAG_POINTER(const char) chud_reference_name;
+    long chud_reference_name_length;
+    long chud_reference_index;
     s_tag_reference pickup_sound;
     unsigned long activate_sound_group_tag;
     TAG_POINTER(const char) activate_sound_name;
@@ -113,7 +113,7 @@ typedef char equipment_pickup_sound_offset[(offsetof(equipment_definition, picku
 
 typedef char equipment_definition_sound_offset[(offsetof(equipment_definition, activate_sound_index) == 0x25c) ? 1 : -1];
 typedef char equipment_definition_size[(sizeof(equipment_definition) == 0x280) ? 1 : -1];
-typedef char equipment_definition_hud_offset[(offsetof(equipment_definition, chud_index) == 0x23c) ? 1 : -1];
+typedef char equipment_definition_hud_offset[(offsetof(equipment_definition, chud_reference_index) == 0x23c) ? 1 : -1];
 
 e_equipment_type equipment_definition_get_type(long equipment_definition_index, long type_index);
 

@@ -189,7 +189,7 @@ bool c_gui_custom_bitmap_storage_item::load_from_file_or_buffer(const char *file
         if (m_hardware_format_bitmap.valid())
         {
             // match: 0x5097d0: retain the texture-reference assignment boundary for instruction scheduling.
-            (c_rasterizer_texture_ref &)m_bitmap_data.texture_ref = c_rasterizer_texture_ref(m_hardware_format_bitmap);
+            (c_rasterizer_texture_ref &)m_bitmap_data.internal_hardware_format = c_rasterizer_texture_ref(m_hardware_format_bitmap);
             m_bitmap_data.flags |= 128;
 
             if (d3dx_scratch_buffer != 0)
@@ -357,7 +357,7 @@ void c_gui_custom_bitmap_storage_item::clear()
     {
         D3DResource_BlockUntilNotBusy(m_hardware_format_bitmap.get_d3d_texture());
         c_rasterizer_texture_ref::release(m_hardware_format_bitmap);
-        (c_rasterizer_texture_ref &)m_bitmap_data.texture_ref = m_hardware_format_bitmap;
+        (c_rasterizer_texture_ref &)m_bitmap_data.internal_hardware_format = m_hardware_format_bitmap;
     }
 
     m_bitmap_ready = false;

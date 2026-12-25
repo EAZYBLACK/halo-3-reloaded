@@ -648,8 +648,8 @@ void starting_location_new(struct actor_starting_location_definition * starting_
     starting_location->difficulty_flags = 0;
     starting_location->starting_location_name = 0;
     starting_location->position.set(global_origin3d, -1, -1);
-    starting_location->facing.yaw = 0.0f;
-    starting_location->facing.pitch = 0.0f;
+    starting_location->facing_angles.yaw = 0.0f;
+    starting_location->facing_angles.pitch = 0.0f;
     starting_location->flags = 0;
     starting_location->character_palette_index = -1;
     starting_location->weapon_palette_index = -1;
@@ -1221,7 +1221,7 @@ long squad_place_actor(short squad_index, short fire_team_index, short starting_
         if (emitter_unit_index != -1 && object_get_markers_by_string_id(emitter_unit_index, 658, &marker, 1) > 0) {
             memcpy(&override_location, starting_location, sizeof(override_location));
             override_location.position.set(&marker.matrix.position, -1, -1);
-            euler_angles2d_from_vector3d(&override_location.facing, &marker.matrix.forward);
+            euler_angles2d_from_vector3d(&override_location.facing_angles, &marker.matrix.forward);
             override_location.roll = 0.0f;
             placement = &override_location;
         }
@@ -1897,7 +1897,7 @@ void squad_load_in_squad(long child_squad_index, long parent_squad_index)
         for (long target = destination->first_vehicle_index; target != -1;) {
             long selected = -1;
             vehicle_datum *target_object = (vehicle_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(target)].datum;
-            short seat_type = (definition->havok_vehicle_physics.vehicle_size != 0) + 4;
+            short seat_type = (definition->physics.vehicle_size != 0) + 4;
             short seat = ::squad_placement_find_seat(target, seat_type, (long *)(&selected), (short *)(0));
             if (seat != -1) {
                 squads_action_request request;
@@ -2348,7 +2348,7 @@ short fire_team_create(long squad_index, short fire_team_index, short scripted_s
                         object_placement_data placement;
                         object_placement_data_new(&placement, vehicle_definition->reference.index, -1, 0);
                         ai_point_get_position(&location->position, &placement.position);
-                        vectors3d_from_euler_angles2d(&placement.forward, &placement.up, &location->facing);
+                        vectors3d_from_euler_angles2d(&placement.forward, &placement.up, &location->facing_angles);
                         placement.variant_name = location->vehicle_variant_name ? location->vehicle_variant_name :
                             fire_team->vehicle_variant_name ? fire_team->vehicle_variant_name : 0;
                         placement.multiplayer_cinematic_object = multiplayer_cinematic;

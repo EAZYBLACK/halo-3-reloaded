@@ -1257,11 +1257,11 @@ void observer_update_polynomial(long user_index)
     float *displacements = observer->displacements.all;
     float *velocities = observer->velocities.all;
     float *coefficients_a = observer->a;
-    float *coefficients_b = observer->coefficients_b;
-    float *coefficients_c = observer->coefficients_c;
-    float *coefficients_d = observer->coefficients_d;
-    float *coefficients_e = observer->coefficients_e;
-    float *coefficients_f = observer->coefficients_f;
+    float *coefficients_b = observer->b;
+    float *coefficients_c = observer->c;
+    float *coefficients_d = observer->d;
+    float *coefficients_e = observer->e;
+    float *coefficients_f = observer->f;
     float *parameter_timers = observer->last_command.parameter_timers;
     observer_validate_camera_command((s_observer_command *)&observer->last_command.flags);
     *accelerations = *accelerations;
@@ -1328,10 +1328,10 @@ void observer_update_accelerations(long user_index)
     float *displacements = observer->displacements.all;
     float *velocities = observer->velocities.all;
     float *a = observer->a;
-    float *b = observer->coefficients_b;
-    float *c = observer->coefficients_c;
-    float *d = observer->coefficients_d;
-    float *e = observer->coefficients_e;
+    float *b = observer->b;
+    float *c = observer->c;
+    float *d = observer->d;
+    float *e = observer->e;
     float *times = observer->last_command.parameter_timers;
     const float *limits = observer_maximum_accelerations;
     for (long parameter = 0; parameter < 6; ++parameter)
@@ -1384,10 +1384,10 @@ void observer_update_velocities(long user_index)
     float *velocities = observer->velocities.all;
     float *displacements = observer->displacements.all;
     float *coefficients_a = observer->a;
-    float *coefficients_b = observer->coefficients_b;
-    float *coefficients_c = observer->coefficients_c;
-    float *coefficients_d = observer->coefficients_d;
-    float *coefficients_e = observer->coefficients_e;
+    float *coefficients_b = observer->b;
+    float *coefficients_c = observer->c;
+    float *coefficients_d = observer->d;
+    float *coefficients_e = observer->e;
     float *parameter_times = observer->last_command.parameter_timers;
     unsigned char *parameter_flags = observer->last_command.parameter_flags;
     for (short parameter = 0; parameter < 6; parameter++) {
@@ -1541,11 +1541,11 @@ extern "C" void observer_update_positions(long user_index)
     float *velocities = observer->velocities.all;
     float *targets = observer->last_command.focus_position.n;
     float *a = observer->a;
-    float *b = observer->coefficients_b;
-    float *c = observer->coefficients_c;
-    float *d = observer->coefficients_d;
-    float *e = observer->coefficients_e;
-    float *f = observer->coefficients_f;
+    float *b = observer->b;
+    float *c = observer->c;
+    float *d = observer->d;
+    float *e = observer->e;
+    float *f = observer->f;
     float *times = observer->last_command.parameter_timers;
     short parameter;
     for (parameter = 0; parameter < 13; parameter++)

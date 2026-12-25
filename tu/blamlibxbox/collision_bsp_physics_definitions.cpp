@@ -19,9 +19,9 @@ bool collision_bsp_physics_fixup(s_collision_bsp_physics_definition *collision_b
     if (bsp->surfaces.count > 0) {
         ::havok_mopp_code_definitions_fixup(mopp_codes);
         phys_bvh_bytecode *code = (phys_bvh_bytecode *)tag_block_get_element_with_size(mopp_codes, mopp_code_index, sizeof(s_havok_mopp_code_definition));
-        c_collision_geometry_shape *geometry = new (collision_bsp_physics_definition->m_geometry_shape)
+        c_collision_geometry_shape *geometry = new (collision_bsp_physics_definition->collision_geometry_shape)
             c_collision_geometry_shape(phys_fixup_tag(), bsp);
-        c_mopp_bv_tree_shape *mopp = new (collision_bsp_physics_definition->m_mopp_shape)
+        c_mopp_bv_tree_shape *mopp = new (collision_bsp_physics_definition->mopp_bv_tree_shape)
             c_mopp_bv_tree_shape(phys_fixup_tag(), 0, (phys_compound_shape *)collision_bsp_physics_definition, code);
         result = true;
     }

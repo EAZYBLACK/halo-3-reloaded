@@ -908,7 +908,7 @@ short behavior_obey_next(long actor_index, c_behavior_state *state, c_behavior_s
     c_obey_state_data *data = (c_obey_state_data *)state;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     short result = -2;
-    if (actor->command_list_active == NONE) {
+    if (actor->commands_active_list == NONE) {
         data->finished = true;
         result = -1;
     }
@@ -949,7 +949,7 @@ short behavior_obey_decide(long actor_index, short layer, c_behavior_state *new_
         }
     }
     if (!data->child_running) {
-        cs_actor_execute_command_script(actor_index, actor->command_list_active, &result, new_state_data);
+        cs_actor_execute_command_script(actor_index, actor->commands_active_list, &result, new_state_data);
         if (result != 2)
             data->child_running = true;
     }
@@ -1015,8 +1015,8 @@ short behavior_obey_get_desire(long actor_index, const s_behavior_input *input, 
 {
     short desire = 0;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    if (actor->command_list_active != NONE) {
-        short script_index = BEHAVIOR_DATUM_GET(command_script_data, command_script_datum, actor->command_list_active)->type;
+    if (actor->commands_active_list != NONE) {
+        short script_index = BEHAVIOR_DATUM_GET(command_script_data, command_script_datum, actor->commands_active_list)->type;
         if ((!arguments && script_index == 0) || (arguments && arguments->short_val0 == script_index))
             desire = 3;
     }
@@ -2307,9 +2307,9 @@ void behavior_melee_leaping_charge_control(long actor_index, c_behavior_state *s
         actor->order_jump_leap = true;
         actor->order_jump_targeted = true;
         actor->order_jump_alignment_vector = data->leap_alignment_vector;
-        actor->order_jump_target_horizontal_velocity = data->leap_horizontal_velocity;
-        actor->order_jump_target_vertical_velocity = data->leap_vertical_velocity;
-        actor->order_jump_target_prop_ref_index = actor->target_prop_index;
+        actor->order_jump_target_horizontal_vel = data->leap_horizontal_velocity;
+        actor->order_jump_target_vertical_vel = data->leap_vertical_velocity;
+        actor->order_jump_target_pref_index = actor->target_prop_index;
         data->launched_leap = true;
         data->leap_pending = false;
         data->leap_failure_timer = 0;
@@ -2526,7 +2526,7 @@ short behavior_vehicle_ram_get_desire(long actor_index, const s_behavior_input *
                 object_datum *target_vehicle = (object_datum *)object_get_and_verify_type(target->vehicle_index, 2);
                 vehicle_definition *target_definition =
                     (vehicle_definition *)tag_get('vehi', target_vehicle->definition_index);
-                if (definition->havok_vehicle_physics.vehicle_size >= target_definition->havok_vehicle_physics.vehicle_size)
+                if (definition->physics.vehicle_size >= target_definition->physics.vehicle_size)
                     desire = 3;
             } else {
                 desire = 3;
@@ -3900,8 +3900,8 @@ void behavior_obey_deactivate(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     c_obey_state_data *obey = (c_obey_state_data *)data;
-    if (!obey->finished && actor->command_list_active != NONE)
-        cs_helper(actor_index, 7, cs_command_end, actor->command_list_active);
+    if (!obey->finished && actor->commands_active_list != NONE)
+        cs_helper(actor_index, 7, cs_command_end, actor->commands_active_list);
 }
 
 void patrol_choose_random_point(short num_points, c_patrol_state_data *patrol, bool recursed)
@@ -5293,9 +5293,9 @@ void behavior_suppress_control(long actor_index, c_behavior_state *state)
                 difficulty = game_globals->options.campaign_difficulty;
             float *bounds;
             switch ((short)difficulty) {
-            case 2: bounds = properties->burst[1]; break;
-            case 3: bounds = properties->burst[2]; break;
-            default: bounds = properties->burst[0]; break;
+            case 2: bounds = properties->accuracy[1]; break;
+            case 3: bounds = properties->accuracy[2]; break;
+            default: bounds = properties->accuracy[0]; break;
             }
             actor->accuracy = bounds[1];
         }
@@ -6255,9 +6255,9 @@ void behavior_coverfriend_control(long actor_index, c_behavior_state *data)
                 short difficulty = game_globals->options.game_mode == 1 ? game_globals->options.campaign_difficulty : 1;
                 float *burst;
                 switch (difficulty) {
-                case 2: burst = properties->burst[1]; break;
-                case 3: burst = properties->burst[2]; break;
-                default: burst = properties->burst[0]; break;
+                case 2: burst = properties->accuracy[1]; break;
+                case 3: burst = properties->accuracy[2]; break;
+                default: burst = properties->accuracy[0]; break;
                 }
                 actor->accuracy = burst[1];
             }
@@ -7065,7 +7065,7 @@ extern "C" bool behavior_activity_command_script_allows_activity(long actor_inde
 {
     bool result = true;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    long command_script_index = actor->command_list_active;
+    long command_script_index = actor->commands_active_list;
     if (command_script_index != NONE) {
         command_script_datum *script = BEHAVIOR_DATUM_GET(command_script_data, command_script_datum, command_script_index);
         if (script->type == 0 && ::cs_atom_executing(actor_index, command_script_index, 3))
@@ -8522,11 +8522,11 @@ short behavior_activity_decide(long actor_index, short layer, c_behavior_state *
     new_state_data->input.subtype = 9;
     new_state_data->input.activity_index = (short)actor->activity_index;
     new_state_data->input.variant = actor->activity_variant_index;
-    long script_index = actor->command_list_active;
+    long script_index = actor->commands_active_list;
     actor->allow_poses = true;
     if (script_index != NONE) {
         if (behavior_activity_command_script_allows_activity(actor_index)) {
-            cs_actor_execute_command_script(actor_index, actor->command_list_active, &script_result, new_state_data);
+            cs_actor_execute_command_script(actor_index, actor->commands_active_list, &script_result, new_state_data);
             if (script_result != 2)
                 result = script_result;
         }
@@ -12773,8 +12773,8 @@ bool behavior_go_to_perform(long actor_index, c_behavior_state *state)
                 orders.to_prop(actor->target_prop_index);
                 break;
             case 3:
-                if (impulse->sector.valid())
-                    orders.to_point(&impulse->point, &impulse->sector);
+                if (impulse->sector_ref.valid())
+                    orders.to_point(&impulse->point, &impulse->sector_ref);
                 break;
             case 7:
                 if (actor->danger_zone.danger_type > 0) {

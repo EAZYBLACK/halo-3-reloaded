@@ -122,8 +122,8 @@ bool render_camera_build_viewport_frustum_bounds(const render_camera * __restric
     frustum_bounds->y1 = scale_y * (center_y - (float)window_bounds.y0);
     if (camera->enlarge_view)
     {
-        float width = camera->frustum_scale.x * (frustum_bounds->x1 - frustum_bounds->x0);
-        float height = camera->frustum_scale.y * (frustum_bounds->y1 - frustum_bounds->y0);
+        float width = camera->enlarge_size.x * (frustum_bounds->x1 - frustum_bounds->x0);
+        float height = camera->enlarge_size.y * (frustum_bounds->y1 - frustum_bounds->y0);
         float adjusted_center_x = frustum_bounds->x0 + (0.5f + 0.5f * camera->enlarge_center.x) * (frustum_bounds->x1 - frustum_bounds->x0);
         float adjusted_center_y = frustum_bounds->y0 + (0.5f + 0.5f * camera->enlarge_center.y) * (frustum_bounds->y1 - frustum_bounds->y0);
         frustum_bounds->x0 = adjusted_center_x - 0.5f * width;
@@ -247,21 +247,21 @@ c_curved_hud_test::c_curved_hud_test()
         m_source_aspect = g_chud_draw_globals.current_curvature_info->source_aspect;
         m_offset_z = (float)(g_chud_draw_globals.current_curvature_info->dest_offset_z * amount - (1.0 - amount) * 0.9f);
     }
-    m_corner_tangents.i = (float)tan(m_source_aspect * m_source_fov_y);
-    m_corner_tangents.j = (float)tan(m_source_fov_y);
-    set_real_vector3d(&m_basis[0].xyz, -m_corner_tangents.i, m_corner_tangents.j, 1.0f);
-    set_real_vector3d(&m_basis[1].xyz, m_corner_tangents.i, m_corner_tangents.j, 1.0f);
-    set_real_vector3d(&m_basis[2].xyz, m_corner_tangents.i, -m_corner_tangents.j, 1.0f);
-    set_real_vector3d(&m_basis[3].xyz, -m_corner_tangents.i, -m_corner_tangents.j, 1.0f);
+    m_offset.i = (float)tan(m_source_aspect * m_source_fov_y);
+    m_offset.j = (float)tan(m_source_fov_y);
+    set_real_vector3d(&m_basis[0].xyz, -m_offset.i, m_offset.j, 1.0f);
+    set_real_vector3d(&m_basis[1].xyz, m_offset.i, m_offset.j, 1.0f);
+    set_real_vector3d(&m_basis[2].xyz, m_offset.i, -m_offset.j, 1.0f);
+    set_real_vector3d(&m_basis[3].xyz, -m_offset.i, -m_offset.j, 1.0f);
     for (long i = 0; i < 4; i++)
         render_cameras_normalize3d(&m_basis[i].xyz);
-    m_projection_scale.i = (m_basis[1].k + m_offset_z) / m_basis[1].i;
-    m_projection_scale.j = (m_basis[1].k + m_offset_z) / m_basis[1].j;
+    m_scale.i = (m_basis[1].k + m_offset_z) / m_basis[1].i;
+    m_scale.j = (m_basis[1].k + m_offset_z) / m_basis[1].j;
     c_player_view *view = c_player_view::get_global_player_view();
-    m_origin.x = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0 - view->rasterizer_camera.window_pixel_bounds.x0);
-    m_origin.y = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0 - view->rasterizer_camera.window_pixel_bounds.y0);
-    m_half_size.i = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0) * 0.5f;
-    m_half_size.j = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0) * 0.5f;
+    m_screen_offset.x = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0 - view->rasterizer_camera.window_pixel_bounds.x0);
+    m_screen_offset.y = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0 - view->rasterizer_camera.window_pixel_bounds.y0);
+    m_screen_half_scale.i = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0) * 0.5f;
+    m_screen_half_scale.j = (float)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0) * 0.5f;
     m_z_value_scale = angle_between_vectors3d(&m_basis[0].xyz, &m_basis[1].xyz) / g_chud_draw_globals.virtual_width;
 }
 

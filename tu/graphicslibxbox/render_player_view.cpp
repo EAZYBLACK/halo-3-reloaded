@@ -322,8 +322,8 @@ float rasterizer_camera_get_fov_scale(void)
                                  c_player_view::get_global_player_view()->rasterizer_camera.window_pixel_bounds.y0))
                  * c_player_view::get_global_player_view()->rasterizer_camera.field_of_view_scale * 0.5f;
     if (c_player_view::get_global_player_view()->rasterizer_camera.enlarge_view) {
-        result = (c_player_view::get_global_player_view()->rasterizer_camera.frustum_scale.y
-            + c_player_view::get_global_player_view()->rasterizer_camera.frustum_scale.x) * result * 0.5f;
+        result = (c_player_view::get_global_player_view()->rasterizer_camera.enlarge_size.y
+            + c_player_view::get_global_player_view()->rasterizer_camera.enlarge_size.x) * result * 0.5f;
     }
     if (result <= 0.001f) {
         return 0.001f;

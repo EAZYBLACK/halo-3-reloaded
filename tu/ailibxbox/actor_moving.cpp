@@ -2622,7 +2622,7 @@ extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->root_vehicle_index == -1 && TEST_BIT(actor->flags, 6))
     {
-        long prop_ref_index = actor->jump_target_prop_ref_index;
+        long prop_ref_index = actor->jump_target_pref_index;
         if (prop_ref_index != -1 && flag)
         {
             if (TEST_BIT(1 << (*object_header_get(object_index)).object_type, 0))
@@ -2634,7 +2634,7 @@ extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char
                     if (prop_ref != 0)
                     {
                         prop_state *prop = (prop_state *)prop_state_get(prop_ref);
-                        float time_scale = actor->jump_target_horizontal_velocity;
+                        float time_scale = actor->jump_target_horizontal_vel;
                         float speed = charge->melee_leap_ideal_velocity;
                         float one;
                         real_vector3d dir;
@@ -2675,8 +2675,8 @@ extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char
                                 minimum_speed + 0.03f, one, &actor->position.body_position, &target, 0, 0, 0, false, &dir, 0, 0, 0, &out_f0, &out_f4);
                         if (aimed)
                         {
-                            actor->jump_target_horizontal_velocity = out_f4;
-                            actor->jump_target_vertical_velocity = out_f0;
+                            actor->jump_target_horizontal_vel = out_f4;
+                            actor->jump_target_vertical_vel = out_f0;
                             dir.k = zero;
                             if (normalize3d(&dir) > zero)
                                 actor->jump_alignment_vector = dir.xy;
@@ -2685,9 +2685,9 @@ extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char
                 }
             }
         }
-        float duration = actor->jump_target_horizontal_velocity;
+        float duration = actor->jump_target_horizontal_vel;
         float scaled_j = actor->jump_alignment_vector.j * duration;
-        float k_val = actor->jump_target_vertical_velocity;
+        float k_val = actor->jump_target_vertical_vel;
         float scaled_i = actor->jump_alignment_vector.i * duration;
         out_vector->i = scaled_i;
         out_vector->k = k_val;
@@ -3215,11 +3215,11 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
                 }
                 else if (!small_jump && jump_speed > ai_hint_get_jump_velocity(0, 0.0f) * 1.2f)
                 {
-                    actor->order_jump_target_horizontal_velocity = horizontal_velocity;
+                    actor->order_jump_target_horizontal_vel = horizontal_velocity;
                     actor->order_jump = true;
                     actor->order_jump_targeted = true;
-                    actor->order_jump_target_vertical_velocity = vertical_velocity > 1.2f ? vertical_velocity : 1.2f;
-                    actor->order_jump_target_prop_ref_index = -1;
+                    actor->order_jump_target_vertical_vel = vertical_velocity > 1.2f ? vertical_velocity : 1.2f;
+                    actor->order_jump_target_pref_index = -1;
                     aim_vector.k = 0.0f;
                     actor->jump_boosted = boosted;
                     if (normalize2d(&aim_vector.xy) > 0.0f)
@@ -3560,9 +3560,9 @@ e_movement_result actor_move_calculate_climbing_movement(
                             actor->order_jump = true;
                             actor->order_jump_targeted = true;
                             actor->order_jump_alignment_vector = movement_direction.xy;
-                            actor->order_jump_target_horizontal_velocity = 1.5f;
-                            actor->order_jump_target_vertical_velocity = 1.5f;
-                            actor->order_jump_target_prop_ref_index = NONE;
+                            actor->order_jump_target_horizontal_vel = 1.5f;
+                            actor->order_jump_target_vertical_vel = 1.5f;
+                            actor->order_jump_target_pref_index = NONE;
                             jumping = true;
                         }
                     }

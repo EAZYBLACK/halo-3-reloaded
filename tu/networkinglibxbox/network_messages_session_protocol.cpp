@@ -75,7 +75,7 @@ void c_network_message_join_request::encode(c_bitstream *packet, long message_st
     packet->write_integer("current-network-version", (unsigned short)message->current_network_version_number, 16);
     packet->write_raw_data("session-id", &message->session_id, 64);
     packet->write_raw_data("join-nonce", &message->join_nonce, 64);
-    packet->write_raw_data("join-party-nonce", &message->join_party_nonce, 64);
+    packet->write_raw_data("join-party-nonce", &message->party_nonce, 64);
     packet->write_integer("joining-peer-count", message->joining_peer_count, 5);
     for (long peer_index = 0; peer_index < message->joining_peer_count; peer_index++)
     {
@@ -150,7 +150,7 @@ bool c_network_message_join_request::decode(c_bitstream *packet, long message_st
     message->current_network_version_number = (short)packet->read_integer("current-network-version", 16);
     packet->read_raw_data("session-id", &message->session_id, 64);
     packet->read_raw_data("join-nonce", &message->join_nonce, 64);
-    packet->read_raw_data("join-party-nonce", &message->join_party_nonce, 64);
+    packet->read_raw_data("join-party-nonce", &message->party_nonce, 64);
     message->joining_peer_count = packet->read_integer("joining-peer-count", 5);
     for (long peer_index = 0; peer_index < message->joining_peer_count; peer_index++)
     {

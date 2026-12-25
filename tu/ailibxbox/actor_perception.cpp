@@ -964,7 +964,7 @@ bool actor_perception_assess_vehicle_danger(long actor_index, long prop_ref_inde
         unit_datum *own = (unit_datum *)(*datum_get_typed<object_header_datum>(object_header_data, own_vehicle)).datum;
         vehicle_definition *own_definition =
             (vehicle_definition *)((void *)global_tag_instances[datum_index_to_absolute_index(own->object.definition_index)].definition);
-        larger = own_definition->havok_vehicle_physics.vehicle_size < definition->havok_vehicle_physics.vehicle_size;
+        larger = own_definition->physics.vehicle_size < definition->physics.vehicle_size;
     }
     if (larger) {
         real_vector3d velocity;

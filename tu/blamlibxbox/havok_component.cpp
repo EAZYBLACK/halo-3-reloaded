@@ -2605,15 +2605,15 @@ static __forceinline phys_shape *havok_component_creature_scaled_shape(s_collisi
     _object_definition *definition, float scale)
 {
     phys_vec4 aabb_center;
-    aabb_center.m_simd_quad = ((c_collision_geometry_shape *)bsp_physics->m_geometry_shape)->m_center.m_simd_quad;
+    aabb_center.m_simd_quad = ((c_collision_geometry_shape *)bsp_physics->collision_geometry_shape)->m_center.m_simd_quad;
     aabb_center.mul4(phys_simd_scalar(scale));
     phys_vec4 aabb_half_extents;
-    aabb_half_extents.m_simd_quad = ((c_collision_geometry_shape *)bsp_physics->m_geometry_shape)->m_half_extent.m_simd_quad;
+    aabb_half_extents.m_simd_quad = ((c_collision_geometry_shape *)bsp_physics->collision_geometry_shape)->m_half_extent.m_simd_quad;
     aabb_half_extents.mul4(phys_simd_scalar(scale));
-    c_collision_geometry_shape *collection = new c_collision_geometry_shape(1, ((c_collision_geometry_shape *)bsp_physics->m_geometry_shape)->m_bsp, -1, -1,
+    c_collision_geometry_shape *collection = new c_collision_geometry_shape(1, ((c_collision_geometry_shape *)bsp_physics->collision_geometry_shape)->m_bsp, -1, -1,
         havok_component_creature_model_index(definition), scale, 0, &aabb_center, &aabb_half_extents);
     phys_shape *shape = new c_mopp_bv_tree_shape(static_cast<const phys_compound_shape *>(collection),
-        ((c_mopp_bv_tree_shape *)bsp_physics->m_mopp_shape)->m_bvh_code, scale);
+        ((c_mopp_bv_tree_shape *)bsp_physics->mopp_bv_tree_shape)->m_bvh_code, scale);
     collection->object_remove_ref();
     return shape;
 }
@@ -2675,7 +2675,7 @@ void c_havok_component::build_scenery_component()
                 zero.set(0.0f, 0.0f, 0.0f, 0.0f);
                 phys_shape *shape;
                 if (scale == 1.0f) {
-                    shape = (c_mopp_bv_tree_shape *)bsp_physics->m_mopp_shape;
+                    shape = (c_mopp_bv_tree_shape *)bsp_physics->mopp_bv_tree_shape;
                     shape->add_object_reference();
                 } else {
                     shape = havok_component_creature_scaled_shape(bsp_physics, definition, scale);
@@ -2741,7 +2741,7 @@ void c_havok_component::build_vehicle_component()
     bool flag = ((vehicle->vehicle.flags >> 2) & 1) != 0;
     m_maximum_rigid_body_size = (signed char)build_physics_model_component(flag, false);
     if (get_object_postion_controlling_rigid_body_index() != -1) {
-        const s_havok_vehicle_physics_definition *physics = &definition->havok_vehicle_physics;
+        const s_havok_vehicle_physics_definition *physics = &definition->physics;
         const phys_shape *phantom_shape = havok_vehicle_physics_get_phantom_shape(physics);
         if (phantom_shape) {
             real_matrix4x3 matrix;
@@ -3547,7 +3547,7 @@ void c_havok_component::pre_simulation_update()
                     m_object_index, 0xffffffff);
                 if (vehicle->unit.throttle_scale != k_real_zero_storage) {
                     scale = ((vehicle_definition *)tag_get('vehi', vehicle->object.definition_index))
-                                ->havok_vehicle_physics.gravity_scale;
+                                ->physics.gravity_scale;
                     gravity.i = scale * gravity.i;
                     gravity.j = scale * gravity.j;
                     gravity.k = gravity.k * scale;
@@ -4786,7 +4786,7 @@ void c_havok_component::align_constraint_positions_recursive(long rigid_body_ind
 static __forceinline long havok_component_mapping_get_rigid_body_count(const c_runtime_node_to_physics_model_rigid_body_index_mapping *mapping, long node_index)
 {
     if (node_index == -1)
-        return mapping->m_unmapped_rigid_bodies.rigid_body_count;
+        return mapping->m_object_space_node_to_rigid_body_mapping.rigid_body_count;
     return mapping->m_node_to_rigid_body_mapping[node_index].rigid_body_count;
 }
 
@@ -4794,7 +4794,7 @@ static __forceinline long havok_component_mapping_get_rigid_body_index(
     const c_runtime_node_to_physics_model_rigid_body_index_mapping *mapping, long node_index, long node_rigid_body_index)
 {
     if (node_index == -1)
-        return mapping->m_unmapped_rigid_bodies.rigid_body_indices[node_rigid_body_index];
+        return mapping->m_object_space_node_to_rigid_body_mapping.rigid_body_indices[node_rigid_body_index];
     return mapping->m_node_to_rigid_body_mapping[node_index].rigid_body_indices[node_rigid_body_index];
 }
 

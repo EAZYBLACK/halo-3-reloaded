@@ -19,7 +19,7 @@ public:
         m_bitmap_pixel_buffer_allocation = 0;
         m_bitmap_pixel_buffer = 0;
         m_bitmap_pixel_buffer_length = 0;
-        m_bitmap_data.texture_ref = -1;
+        m_bitmap_data.internal_hardware_format = -1;
         m_hardware_format_bitmap.clear();
     }
 

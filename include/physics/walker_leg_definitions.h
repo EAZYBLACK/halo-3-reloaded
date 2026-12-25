@@ -16,20 +16,23 @@ struct s_walker_physics_leg
     long hip_node_b_name;
     long knee_node_a_name;
     long knee_node_b_name;
-    long knee_marker_names[16];
+    long foot_marker_group_name;
+    long pad2[15];
     unsigned long flags;
     real_vector3d initial_hip_to_foot_offset;
     real_vector3d initial_origin_to_hip_offset;
     float upper_leg_length;
     float lower_leg_length;
-    float ankle_offset;
-    float lift_height;
+    short hip_node_a_index;
+    short hip_node_b_index;
+    short knee_node_a_index;
+    short knee_node_b_index;
     short runtime_foot_marker_group_index;
     short runtime_foot_node_index;
     short runtime_hip_node_index;
     short runtime_knee_node_index;
     real_point3d plant_constraint_position;
-    real_vector3d planted_normal;
+    long pad3[3];
 };
 
 typedef char walker_leg_initial_hip_to_foot_offset_offset[(offsetof(s_walker_physics_leg, initial_hip_to_foot_offset) == 0x58) ? 1 : -1];

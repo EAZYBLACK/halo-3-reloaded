@@ -3468,8 +3468,8 @@ extern "C" long actor_spawn_death_character(
     starting_location_new(&location);
     location.position.set(origin);
     long requested_state = (short)spawn_count;
-    location.facing.yaw = 0.0f;
-    location.facing.pitch = 0.0f;
+    location.facing_angles.yaw = 0.0f;
+    location.facing_angles.pitch = 0.0f;
     location.flags = spawn_flags;
     if (requested_state <= 0)
         requested_state = 3;
@@ -3690,7 +3690,7 @@ long actor_new(long character_definition_index)
             for (short invitation_index = 0; invitation_index < 4; ++invitation_index)
                 actors_new_clear_invitation(actors_new_get_invitation(actor_index, invitation_index));
             actor->first_command_script_index = -1;
-            actor->command_list_active = -1;
+            actor->commands_active_list = -1;
             actor->sector_ref.clear();
             actor->root_vehicle_index = -1;
             actor->gunning_unit_index = -1;
@@ -3753,7 +3753,7 @@ long actor_new(long character_definition_index)
             actor->isolation_count = 0;
             actor->anchor_valid = false;
             actor->anchor_point = *global_origin3d;
-            actor->jump_target_prop_ref_index = -1;
+            actor->jump_target_pref_index = -1;
             actor->player_blocking_ticks = 0;
             actor->last_player_blocking_time = -1;
             actor->target_flags = 0;
@@ -3851,7 +3851,7 @@ static __forceinline void actor_clear_control(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     memset(&actor->aim_type, 0, offsetof(actor_datum, actions) - offsetof(actor_datum, aim_type));
     actor->override_movement_type = -1;
-    actor->order_jump_target_prop_ref_index = -1;
+    actor->order_jump_target_pref_index = -1;
 }
 
 static __forceinline void actor_clear_output(long actor_index)
@@ -4071,7 +4071,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 bool tilted = false;
                 object_placement_data_new(&placement, character->unit_reference.index, -1, 0);
                 ai_point_get_position(&starting_location->position, &position);
-                vectors3d_from_euler_angles3d(&forward, &up, (real_euler_angles3d *)&starting_location->facing);
+                vectors3d_from_euler_angles3d(&forward, &up, (real_euler_angles3d *)&starting_location->facing_angles);
                 placement.position = position;
                 placement.forward = forward;
                 placement.up = up;
@@ -4198,7 +4198,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                 real_point3d position;
                 real_vector3d direction;
                 ai_point_get_position(&starting_location->position, &position);
-                vector3d_from_euler_angles2d(&direction, &starting_location->facing);
+                vector3d_from_euler_angles2d(&direction, &starting_location->facing_angles);
                 actors_place_set_override(actor_index, &position, &direction, starting_location->initial_movement_distance, -1, true);
             }
             if (actor->unit_index != -1) {

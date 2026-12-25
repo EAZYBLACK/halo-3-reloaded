@@ -1826,8 +1826,8 @@ extern "C" bool cache_file_resource_rollover_table_find_matching_entry(c_cache_f
     key.file_offset = shared_file->io_offset + file_location->file_offset;
     key.file_size = file_location->file_size;
     key.memory_size = file_location->memory_size;
-    s_rollover_entry_estimated *relocation = cache_file_tag_resource_relocation_lower_bound(list->entries, list->entries + list->count, key);
-    if (relocation != list->entries + list->count && !cache_file_tag_resource_page_key_less(key, relocation->rollover_location) &&
+    s_rollover_entry_estimated *relocation = cache_file_tag_resource_relocation_lower_bound(list->m_estimated_rollover_entries, list->m_estimated_rollover_entries + list->count, key);
+    if (relocation != list->m_estimated_rollover_entries + list->count && !cache_file_tag_resource_page_key_less(key, relocation->rollover_location) &&
         !cache_file_tag_resource_page_key_less(relocation->rollover_location, key))
     {
         if (cache_file_tag_resource_buffer_contains(list->m_entry_bounds, relocation->page_buffer))
@@ -1846,7 +1846,7 @@ extern "C" void cache_file_resource_rollover_table_try_to_add_entry(c_cache_file
     if (list->count == 16384)
         return;
     long index = list->count++;
-    s_rollover_entry_estimated *relocation = &list->entries[index];
+    s_rollover_entry_estimated *relocation = &list->m_estimated_rollover_entries[index];
     relocation->rollover_location.file_offset = shared_file->io_offset + file_location->file_offset;
     relocation->rollover_location.file_size = file_location->file_size;
     relocation->rollover_location.memory_size = file_location->memory_size;
@@ -1914,7 +1914,7 @@ extern "C" void cache_file_resource_rollover_table_handle_resize(
         const long &count = list->count;
         while (cache_file_tag_resource_index_valid(list->m_next_moved_entry_index, count))
         {
-            s_rollover_entry_estimated *relocation = &list->entries[list->m_next_moved_entry_index];
+            s_rollover_entry_estimated *relocation = &list->m_estimated_rollover_entries[list->m_next_moved_entry_index];
             if (relocation->page_buffer.m_address >= new_resize_range.m_address)
                 break;
             if ((unsigned long)(cache_file_tag_resource_buffer_end(new_resize_range) - cache_file_tag_resource_buffer_end(list->m_entry_bounds)) < relocation->page_buffer.m_size)
@@ -3196,7 +3196,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_initialize_files(c_cache
 #if !defined(_XBOX) || defined(__clang__)
     // Slot -1 is the active map. The other slots can be signed shared files.
     g_local_mod_resources = bound && port_mod_map_is_overlay(
-        cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index].header.source_path);
+        cache_file_table_of_contents.cached_map_files[cache_file_table_of_contents.open_map_file_index].header.path);
 #endif
 
     for (long i = 0; i < block->count(); i++)

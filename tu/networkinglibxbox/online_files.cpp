@@ -991,8 +991,8 @@ void c_online_file_manager::start_compressing_file(const s_queued_work_item_stat
 {
     s_queued_work_item_status_tracker transfer = *status_tracker;
     memset(&m_state_data, 0, sizeof(m_state_data));
-    create_file_reference_with_extension(&m_state_data.compression.queued_file, transfer.filename, "queued");
-    create_file_reference_with_extension(&m_state_data.compression.decompressed_file, transfer.filename,
+    create_file_reference_with_extension(&m_state_data.compression.queued_file, transfer.base_filename, "queued");
+    create_file_reference_with_extension(&m_state_data.compression.decompressed_file, transfer.base_filename,
         "compressing");
     s_async_task task;
     setup_task(&task.compress_file.transfer);
@@ -1019,8 +1019,8 @@ void c_online_file_manager::start_uploading_file(const s_queued_work_item_status
 {
     s_queued_work_item_status_tracker transfer = *status_tracker;
     memset(&m_state_data, 0, sizeof(m_state_data));
-    create_file_reference_with_extension(&m_state_data.upload.queued_file, transfer.filename, "queued");
-    create_file_reference_with_extension(&m_state_data.upload.transfer_file, transfer.filename,
+    create_file_reference_with_extension(&m_state_data.upload.queued_file, transfer.base_filename, "queued");
+    create_file_reference_with_extension(&m_state_data.upload.transfer_file, transfer.base_filename,
         resume_upload ? "uploading" : "compressed");
     s_async_task task;
     setup_task(&task.upload_file.transfer);
@@ -1043,8 +1043,8 @@ void c_online_file_manager::start_downloading_file(const s_queued_work_item_stat
 {
     s_queued_work_item_status_tracker transfer = *status_tracker;
     memset(&m_state_data, 0, sizeof(m_state_data));
-    create_file_reference_with_extension(&m_state_data.download.queued_file, transfer.filename, "queued");
-    create_file_reference_with_extension(&m_state_data.download.transfer_file, transfer.filename, "downloading");
+    create_file_reference_with_extension(&m_state_data.download.queued_file, transfer.base_filename, "queued");
+    create_file_reference_with_extension(&m_state_data.download.transfer_file, transfer.base_filename, "downloading");
     s_async_task task;
     setup_task(&task.download_file.transfer);
     task.download_file.transfer.queued_file = &m_state_data.download.queued_file;
@@ -1070,8 +1070,8 @@ void c_online_file_manager::start_decompressing_file(const s_queued_work_item_st
 {
     s_queued_work_item_status_tracker transfer = *status_tracker;
     memset(&m_state_data, 0, sizeof(m_state_data));
-    create_file_reference_with_extension(&m_state_data.compression.queued_file, transfer.filename, "queued");
-    create_file_reference_with_extension(&m_state_data.compression.transfer_file, transfer.filename,
+    create_file_reference_with_extension(&m_state_data.compression.queued_file, transfer.base_filename, "queued");
+    create_file_reference_with_extension(&m_state_data.compression.transfer_file, transfer.base_filename,
         "downloaded");
     s_async_task task;
     setup_task(&task.decompress_file.transfer);
@@ -1218,7 +1218,7 @@ e_async_completion c_online_files_active_transfer_tracker::async_do_enumerate_fi
                 {
                     if (found)
                     {
-                        memcpy(transfers[transfer_count].filename, filename, sizeof(filename));
+                        memcpy(transfers[transfer_count].base_filename, filename, sizeof(filename));
                         transfer_count++;
                     }
                 }
@@ -1246,7 +1246,7 @@ void c_online_files_active_transfer_tracker::set_transfers(
     {
         for (long old_index = 0; old_index < old_count; ++old_index)
         {
-            if (csstrnicmp(m_active_transfers[index].filename, old_transfers[old_index].filename, 16) == 0)
+            if (csstrnicmp(m_active_transfers[index].base_filename, old_transfers[old_index].base_filename, 16) == 0)
             {
                 m_active_transfers[index].status.status_state = old_transfers[old_index].status.status_state;
                 m_active_transfers[index].status.progress_ratio = old_transfers[old_index].status.progress_ratio;
@@ -1271,7 +1271,7 @@ void c_online_files_active_transfer_tracker::update_transfer_status(const char *
         for (long index = 0; index < m_active_transfer_count; ++index)
         {
             char transfer_filename[256];
-            strncpy(transfer_filename, m_active_transfers[index].filename, 256);
+            strncpy(transfer_filename, m_active_transfers[index].base_filename, 256);
             transfer_filename[255] = 0;
             if (strncmp(transfer_filename, base_filename, 256) == 0)
             {
@@ -1412,7 +1412,7 @@ void c_online_files_deleter::update()
             c_static_string<256> url;
             url.m_string[0] = 0;
             // TU2 (12070): the URL carries the title id first
-            url.print("/gameapi/FilesDelete.ashx?title=%s&userId=%016I64x&shareId=%016I64x&slot=%d&serverId=%s", online_url_get_title_string(), m_user_xuid, m_share_xuid, m_slot_index, m_name);
+            url.print("/gameapi/FilesDelete.ashx?title=%s&userId=%016I64x&shareId=%016I64x&slot=%d&serverId=%s", online_url_get_title_string(), m_user_xuid, m_share_xuid, m_slot_index, m_server_identifier);
             c_network_http_request_description description(url.m_string, _http_request_type_get);
             m_request_cookie = c_network_http_request_queue::get(_network_http_request_queue_type_optional)
                                    ->start_request_into_buffer(_online_lsp_service_type_mass_storage, &description, m_request_buffer, sizeof(m_request_buffer));
@@ -3173,7 +3173,7 @@ e_async_completion c_online_file_manager::async_do_enumerate_and_or_cleanup_file
                 {
                     if (found)
                     {
-                        memcpy(enumeration->enumerated_files[*enumeration->enumerated_files_count].filename, filename, sizeof(filename));
+                        memcpy(enumeration->enumerated_files[*enumeration->enumerated_files_count].base_filename, filename, sizeof(filename));
                         *enumeration->highest_priority = *enumeration->highest_priority > enumeration->enumerated_files[*enumeration->enumerated_files_count].status.priority
                             ? *enumeration->highest_priority
                             : enumeration->enumerated_files[*enumeration->enumerated_files_count].status.priority;
@@ -3205,7 +3205,7 @@ e_async_completion c_online_file_manager::async_do_enumerate_and_or_cleanup_file
                 c_static_string<256> filename(name);
                 for (long index = 0; index < *enumeration->enumerated_files_count; ++index)
                 {
-                    if (strncmp(filename.m_string, enumeration->enumerated_files[index].filename, 256) == 0)
+                    if (strncmp(filename.m_string, enumeration->enumerated_files[index].base_filename, 256) == 0)
                     {
                         if (extension.is_equal("compressed"))
                             enumeration->enumerated_files[index].status.status_state = _queued_work_item_status_state_upload_compressed;

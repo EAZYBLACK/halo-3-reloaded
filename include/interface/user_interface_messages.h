@@ -139,10 +139,10 @@ public:
 
     c_start_menu_custom_message(e_message_type message_type, e_controller_index controller, e_window_index window, long target);
 
-    e_message_type get_message_type() const { return m_start_menu_message_type; }
+    e_message_type get_message_type() const { return m_sub_type; }
     long get_target() const { return m_target; }
 
-    e_message_type m_start_menu_message_type;
+    e_message_type m_sub_type;
     long m_target;
 };
 typedef char user_interface_messages_size_c_start_menu_custom_message[(sizeof(void *) != 4 || ((sizeof(c_start_menu_custom_message) == 0x20) )) ? 1 : -1];

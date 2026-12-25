@@ -22,7 +22,7 @@ struct bitmap_data
     int pixels_size;
     int high_res_pixels_offset;
     int high_res_pixels_size;
-    long texture_ref;
+    long internal_hardware_format;
     TAG_POINTER(void) base_address;
 };
 

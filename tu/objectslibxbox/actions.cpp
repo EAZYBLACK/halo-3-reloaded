@@ -1273,19 +1273,19 @@ bool unit_action_leap_recovery_submit(long unit_index, const action_request *req
             {
                 mover_datum *unit = ((mover_datum *)object_get_and_verify_type(unit_index, 1));
                 biped_definition *definition = (biped_definition *)tag_get(0, unit->object.definition_index);
-                if (definition->leap_recovery_upper > 0.0f)
+                if (definition->impact_recovery_bounds_upper > 0.0f)
                 {
                     float speed = actions_dot_product3d(&normal, &velocity);
                     speed = (float)fabs(speed);
-                    if (speed < definition->leap_recovery_upper)
+                    if (speed < definition->impact_recovery_bounds_upper)
                     {
-                        float range = definition->leap_recovery_upper - definition->leap_recovery_lower;
+                        float range = definition->impact_recovery_bounds_upper - definition->impact_recovery_bounds_lower;
                         float ratio = 0.0f;
-                        if (speed < definition->leap_recovery_lower)
+                        if (speed < definition->impact_recovery_bounds_lower)
                             ratio = 1.0f;
                         else if (range > 0.0001f)
                         {
-                            float t = (speed - definition->leap_recovery_lower) / range;
+                            float t = (speed - definition->impact_recovery_bounds_lower) / range;
                             t = (t > 0.0f ? t : 0.0f) < 1.0f ? (t > 0.0f ? t : 0.0f) : 1.0f;
                             ratio = 1.0f - t;
                         }
@@ -2085,7 +2085,7 @@ bool leap_anticipation_submit(long unit_index, const action_request *request)
                 if (channel)
                 {
                     biped_definition *definition = (biped_definition *)tag_get(0, biped->object.definition_index);
-                    if (definition->anticipation_upper > 0.0f)
+                    if (definition->anticipation_ratio_bounds_upper > 0.0f)
                     {
                         real_vector3d linear_velocity;
                         object_get_velocities(unit_index, &linear_velocity, 0);
@@ -2098,10 +2098,10 @@ bool leap_anticipation_submit(long unit_index, const action_request *request)
                         {
                             speed = dot_product3d(&leap_velocity, &linear_velocity) / required_speed;
                         }
-                        if (speed > definition->anticipation_lower)
+                        if (speed > definition->anticipation_ratio_bounds_lower)
                         {
-                            speed -= definition->anticipation_lower;
-                            float range = definition->anticipation_upper - definition->anticipation_lower;
+                            speed -= definition->anticipation_ratio_bounds_lower;
+                            float range = definition->anticipation_ratio_bounds_upper - definition->anticipation_ratio_bounds_lower;
                             float ratio = 1.0f;
                             if (range > 0.0001f)
                             {

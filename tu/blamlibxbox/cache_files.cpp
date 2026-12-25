@@ -513,7 +513,7 @@ extern "C" void cache_file_builder_security_clean_header(s_cache_file_header *ou
     out_header->signature_marker = 0;
     memset(&out_header->digest, 0, sizeof(out_header->digest));
     memset(out_header->signature, 0, sizeof(out_header->signature));
-    memset(out_header->source_path, 0, sizeof(out_header->source_path));
+    memset(out_header->path, 0, sizeof(out_header->path));
     memset(&out_header->slot_modification_date, 0, sizeof(out_header->slot_modification_date));
     memset(out_header->creation_date, 0, sizeof(out_header->creation_date));
     memset(out_header->shared_creation_date, 0, sizeof(out_header->shared_creation_date));
@@ -744,7 +744,7 @@ static __forceinline bool cache_file_header_verify_and_version(const s_cache_fil
     {
         if (!cache_file_header_verify(header, name, fatal))
             return false;
-        if (!header->tracked || !shell_build_string_is_compatible(header->build))
+        if (!header->tracked || !shell_build_string_is_compatible(header->build_number))
         {
             cache_file_mod_log(name, "untracked or incompatible cache build");
             return false;
@@ -760,7 +760,7 @@ static __forceinline bool cache_file_header_verify_and_version(const s_cache_fil
 #endif
     if (cache_file_header_verify(header, name, fatal)
         && header->tracked
-        && shell_build_string_is_compatible(header->build) != 0)
+        && shell_build_string_is_compatible(header->build_number) != 0)
         valid = true;
     return valid;
 }

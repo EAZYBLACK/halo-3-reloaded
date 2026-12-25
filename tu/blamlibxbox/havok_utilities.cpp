@@ -771,7 +771,7 @@ extern "C" void havok_activate_region(unsigned long havok_group, const real_rect
     havok_memory_garbage_collect_locked();
 }
 
-typedef char sphere_query_marker_offset[(offsetof(s_havok_sphere_query, marker_position) == 52) ? 1 : -1];
+typedef char sphere_query_marker_offset[(offsetof(s_havok_sphere_query, position) == 52) ? 1 : -1];
 typedef char sphere_query_size[(sizeof(s_havok_sphere_query) == 236) ? 1 : -1];
 
 
@@ -1457,7 +1457,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long havok_comp
             }
             if (valid) {
                 test->hit = entry->hit;
-                test->distance = havok_utilities_plane3d_distance_to_point(&entry->plane, &query->marker_position);
+                test->distance = havok_utilities_plane3d_distance_to_point(&entry->plane, &query->position);
                 test->object_index = entry->object_index;
                 test->rigid_body_index = entry->rigid_body_index;
                 test->global_material_type = entry->global_material_type;
@@ -1465,7 +1465,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long havok_comp
                 test->surface_flags = entry->surface_flags;
                 test->collision_normal = entry->plane.n;
                 test->moving_surface_velocity = *global_zero_vector3d;
-                havok_utilities_sphere_point_from_line(&query->marker_position, &entry->plane.n, -test->distance, &test->collision_point);
+                havok_utilities_sphere_point_from_line(&query->position, &entry->plane.n, -test->distance, &test->collision_point);
             }
         }
     } else if (phantom) {
@@ -1538,7 +1538,7 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long havok_comp
                 s_vehicle_physics_cache *entry = &cache_array[i];
                 const s_havok_sphere_test &test = havok_sphere_tests[i];
                 entry->hit = test.hit;
-                entry->origin = query->marker_position;
+                entry->origin = query->position;
                 if (test.hit) {
                     havok_utilities_plane3d_from_point_and_normal(&entry->plane, &test.collision_point, &test.collision_normal);
                     entry->object_index = havok_sphere_tests[i].object_index;

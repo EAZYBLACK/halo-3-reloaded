@@ -1716,7 +1716,7 @@ static __forceinline long sound_manager_find_or_create_voice(const sound_datum *
 {
     s_sound_manager_globals *globals = sound_manager_globals_view_get();
     if (source_index >= 0 && source_index < globals->voice_count
-        && sound_manager_static_flag_test(globals->free_voices, source_index) && !sound_manager_static_flag_test(globals->used_voices,
+        && sound_manager_static_flag_test(globals->available_voices, source_index) && !sound_manager_static_flag_test(globals->used_voices,
             source_index))
         sound_manager_static_flag_set(globals->used_voices, source_index);
     return source_index;
@@ -1744,12 +1744,12 @@ bool channel_touch(short channel_index)
     if (channel->hardware_source_index == -1 || (sound->playback_flags & 2) && channel->hardware_voice_index == -1)
     {
         short source_index = -1;
-        long first_source = sound_manager_globals_view_get()->channel_type_first_source[(signed char)channel->type_index];
-        long last_source = sound_manager_globals_view_get()->channel_type_last_source[(signed char)channel->type_index];
+        long first_source = sound_manager_globals_view_get()->source_first_indices[(signed char)channel->type_index];
+        long last_source = sound_manager_globals_view_get()->source_one_past_last_indices[(signed char)channel->type_index];
         s_sound_manager_globals *globals = sound_manager_globals_view_get();
         for (long index = first_source; index < last_source; index++)
         {
-            if (sound_manager_static_flag_test(globals->free_sources, index) &&
+            if (sound_manager_static_flag_test(globals->available_sources, index) &&
                 !sound_manager_static_flag_test(sound_manager_globals_view_get()->used_sources, index))
             {
                 source_index = (short)index;
@@ -1778,7 +1778,7 @@ bool channel_touch(short channel_index)
                 channel->hardware_voice_index = hardware_voice_index;
                 channel->managed_voice_index = voice_index;
                 sound_manager_static_flag_set(sound_manager_globals_view_get()->used_sources, channel->hardware_source_index);
-                sound_manager_static_flag_clear(sound_manager_globals_view_get()->free_sources, channel->hardware_source_index);
+                sound_manager_static_flag_clear(sound_manager_globals_view_get()->available_sources, channel->hardware_source_index);
                 result = true;
             }
         }
@@ -4062,10 +4062,10 @@ void sound_initialize()
                 short channel_type_value = 0;
                 long channel_type = 0;
                 do {
-                    globals->channel_count = globals->channel_count + preferences->channel_counts[channel_type];
-                    if (preferences->channel_counts[channel_type] > 0) {
+                    globals->channel_count = globals->channel_count + preferences->virtual_source_counts[channel_type];
+                    if (preferences->virtual_source_counts[channel_type] > 0) {
                         signed char channel_type_narrow = (signed char)channel_type_value;
-                        for (short type_index = 0; type_index < preferences->channel_counts[channel_type]; type_index++) {
+                        for (short type_index = 0; type_index < preferences->virtual_source_counts[channel_type]; type_index++) {
                             sound_channel_datum *channel = (sound_channel_datum *)channel_get(channel_index++);
                             channel->sound_index = -1;
                             channel->type_index = channel_type_narrow;

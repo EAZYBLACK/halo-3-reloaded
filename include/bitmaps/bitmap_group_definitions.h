@@ -43,11 +43,11 @@ struct bitmap_group
     real detail_fade_factor;
     char curve_override;
     char mipmap_limit;
-    short max_resolution;
+    short force_format;
     s_tag_block usage_override;
     s_tag_block manual_sequences;
     s_tag_data source_data;
-    s_tag_data processed_pixel_data;
+    s_tag_data pixel_data;
     s_tag_block sequences;
     s_tag_block bitmaps;
     s_tag_data xenon_pixel_data;

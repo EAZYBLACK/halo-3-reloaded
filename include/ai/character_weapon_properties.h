@@ -32,7 +32,7 @@ struct character_weapon_properties
     float aggressive_combat_range_lower_bound;
     float aggressive_combat_range_upper_bound;
     float weapon_super_ballistic_range;
-    real_bounds ballistic_firing_bounds;
+    real_bounds ballistic_range_bounds;
     real_bounds ballistic_fraction_bounds;
     float first_burst_delay_lower_bound;
     float first_burst_delay_upper_bound;
@@ -50,7 +50,7 @@ struct character_weapon_properties
     float special_projectile_error;
     float weapon_loaded_lower_bound, weapon_loaded_upper_bound;
     short weapon_ammo_lower_bound, weapon_ammo_upper_bound;
-    float burst[3][3];
+    float accuracy[3][3];
     c_typed_tag_block<character_firing_pattern> firing_patterns_v2;
     s_tag_reference melee_damage;
 };
@@ -60,7 +60,7 @@ typedef char character_weapon_melee_damage_offset[(offsetof(character_weapon_pro
 typedef char character_weapon_maximum_range_offset[(offsetof(character_weapon_properties, minimum_firing_range) == 0x18) ? 1 : -1];
 typedef char character_weapon_flags_offset[(offsetof(character_weapon_properties, flags) == 0) ? 1 : -1];
 typedef char character_weapon_special_fire_situation_offset[(offsetof(character_weapon_properties, special_fire_situation) == 0x82) ? 1 : -1];
-typedef char character_weapon_burst_offset[(offsetof(character_weapon_properties, burst) == 0xa0) ? 1 : -1];
+typedef char character_weapon_accuracy_offset[(offsetof(character_weapon_properties, accuracy) == 0xa0) ? 1 : -1];
 typedef char character_weapon_range_offset[(offsetof(character_weapon_properties, maximum_firing_range) == 0x14) ? 1 : -1];
 typedef char character_weapon_bombardment_offset[(offsetof(character_weapon_properties, weapon_bombardment_range) == 0x24) ? 1 : -1];
 typedef char character_weapon_estimate_offset[(offsetof(character_weapon_properties, gun_offset_stand) == 0x68) ? 1 : -1];

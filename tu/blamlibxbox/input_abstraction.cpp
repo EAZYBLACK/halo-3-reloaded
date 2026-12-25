@@ -305,7 +305,7 @@ void input_abstraction_trace_actions(long controller_index)
     g_input_abstraction_trace_pad = pad;
     const s_gamepad_input_preferences *preferences =
         &input_abstraction_globals.player_controller_settings[controller_index].preferences;
-    port_input_keyboard_trace_actions(keys, pad, preferences->buttons, k_input_action_count);
+    port_input_keyboard_trace_actions(keys, pad, preferences->control_to_gamepad_button_mapping, k_input_action_count);
 }
 #endif
 
@@ -389,7 +389,7 @@ void input_abstraction_update(void)
         s_game_input_state *input = &input_abstraction_globals.input_state[controller_index];
         for (long action_index = 0; action_index < k_input_action_count; action_index++)
         {
-            long button_index = settings->preferences.buttons[action_index];
+            long button_index = settings->preferences.control_to_gamepad_button_mapping[action_index];
             input->button_remap[action_index] = (unsigned char)button_index;
         }
 #if !defined(_XBOX) || defined(__clang__)
@@ -432,7 +432,7 @@ void input_abstraction_update(void)
                 input_abstraction_count_button_frames(controller_index, button_index, gamepad->button_frames[button_index]);
 #endif
             }
-            if (settings->preferences.joystick_preset == 2 || settings->preferences.joystick_preset == 3)
+            if (settings->preferences.joystick_controls == 2 || settings->preferences.joystick_controls == 3)
             {
                 float look_dead_angle = 10.0f * k_degrees_to_radians;
                 float move_dead_angle = k_pi * 0.25f - look_dead_angle;
@@ -495,7 +495,7 @@ void input_abstraction_update(void)
                 right_stick.i = PIN(right_stick.i, -1.0f, 1.0f);
                 right_stick.j = PIN(right_stick.j, -1.0f, 1.0f);
             }
-            switch (settings->preferences.joystick_preset)
+            switch (settings->preferences.joystick_controls)
             {
             case 0:
                 input->throttle.j = -left_stick.i;
@@ -554,7 +554,7 @@ void input_abstraction_update(void)
             // reported, as one direction and distance. Standard and Southpaw take the look from one stick; the
             // Legacy layouts split it over two and keep the game's own reading.
             point2d raw_sticks[2];
-            const long joystick_preset = settings->preferences.joystick_preset;
+            const long joystick_preset = settings->preferences.joystick_controls;
             if (!port_input_modern_aiming() || joystick_preset == 2 || joystick_preset == 3)
                 PD_EVENT(PD_PAD, 0, joystick_preset, stick_looking, pd_scaled(input->look.i*input->look.i+input->look.j*input->look.j, 1000));
             if (port_input_modern_aiming() && joystick_preset != 2 && joystick_preset != 3 &&
@@ -627,39 +627,39 @@ void input_abstraction_get_default_preferences(s_gamepad_input_preferences *pref
 {
     preferences->yaw_rate = 120.0f;
     preferences->pitch_rate = 60.0f;
-    memset(preferences->buttons, -1, sizeof(preferences->buttons));
-    preferences->buttons[1] = 14;
-    preferences->buttons[3] = 15;
-    preferences->buttons[4] = 14;
-    preferences->buttons[5] = 11;
-    preferences->buttons[6] = 12;
-    preferences->buttons[2] = 13;
-    preferences->buttons[0] = 10;
-    preferences->buttons[7] = 0;
-    preferences->buttons[8] = 1;
-    preferences->buttons[9] = 0;
-    preferences->buttons[10] = 11;
-    preferences->buttons[11] = 6;
-    preferences->buttons[12] = 7;
-    preferences->buttons[13] = 8;
-    preferences->buttons[14] = 9;
-    preferences->buttons[15] = 4;
-    preferences->buttons[16] = 5;
-    preferences->buttons[17] = 2;
-    preferences->buttons[18] = 10;
-    preferences->buttons[19] = 11;
-    preferences->buttons[20] = 3;
-    preferences->buttons[21] = 2;
-    preferences->buttons[22] = 4;
-    preferences->buttons[23] = 5;
-    preferences->buttons[24] = 15;
-    preferences->buttons[25] = 14;
-    preferences->buttons[26] = 2;
-    preferences->buttons[27] = 10;
+    memset(preferences->control_to_gamepad_button_mapping, -1, sizeof(preferences->control_to_gamepad_button_mapping));
+    preferences->control_to_gamepad_button_mapping[1] = 14;
+    preferences->control_to_gamepad_button_mapping[3] = 15;
+    preferences->control_to_gamepad_button_mapping[4] = 14;
+    preferences->control_to_gamepad_button_mapping[5] = 11;
+    preferences->control_to_gamepad_button_mapping[6] = 12;
+    preferences->control_to_gamepad_button_mapping[2] = 13;
+    preferences->control_to_gamepad_button_mapping[0] = 10;
+    preferences->control_to_gamepad_button_mapping[7] = 0;
+    preferences->control_to_gamepad_button_mapping[8] = 1;
+    preferences->control_to_gamepad_button_mapping[9] = 0;
+    preferences->control_to_gamepad_button_mapping[10] = 11;
+    preferences->control_to_gamepad_button_mapping[11] = 6;
+    preferences->control_to_gamepad_button_mapping[12] = 7;
+    preferences->control_to_gamepad_button_mapping[13] = 8;
+    preferences->control_to_gamepad_button_mapping[14] = 9;
+    preferences->control_to_gamepad_button_mapping[15] = 4;
+    preferences->control_to_gamepad_button_mapping[16] = 5;
+    preferences->control_to_gamepad_button_mapping[17] = 2;
+    preferences->control_to_gamepad_button_mapping[18] = 10;
+    preferences->control_to_gamepad_button_mapping[19] = 11;
+    preferences->control_to_gamepad_button_mapping[20] = 3;
+    preferences->control_to_gamepad_button_mapping[21] = 2;
+    preferences->control_to_gamepad_button_mapping[22] = 4;
+    preferences->control_to_gamepad_button_mapping[23] = 5;
+    preferences->control_to_gamepad_button_mapping[24] = 15;
+    preferences->control_to_gamepad_button_mapping[25] = 14;
+    preferences->control_to_gamepad_button_mapping[26] = 2;
+    preferences->control_to_gamepad_button_mapping[27] = 10;
     for (long action_index = 0; action_index < k_input_action_count; action_index++)
     {
     }
-    preferences->joystick_preset = 0;
+    preferences->joystick_controls = 0;
     preferences->invert_look = false;
     preferences->invert_aircraft_control = false;
 }

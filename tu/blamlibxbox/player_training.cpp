@@ -614,7 +614,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                     if (vehicle &&
                         ((vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(vehicle->object.definition_index)]
                                 .definition)
-                                ->havok_vehicle_physics.player_training_vehicle_type != 0)
+                                ->physics.player_training_vehicle_type != 0)
                         result = true;
                 }
                 break;
@@ -1003,8 +1003,8 @@ bool unit_in_driving_seat(long unit_index, long desired_vehicle_type, bool any_v
             (vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(parent->object.definition_index)].definition;
         unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
         if ((bool)(_rotl(seat->flags, 30) & 1)
-            && (definition->havok_vehicle_physics.player_training_vehicle_type == desired_vehicle_type || (any_valid_vehicle_type &&
-                definition->havok_vehicle_physics.player_training_vehicle_type != 0)))
+            && (definition->physics.player_training_vehicle_type == desired_vehicle_type || (any_valid_vehicle_type &&
+                definition->physics.player_training_vehicle_type != 0)))
             result = true;
     }
     return result;

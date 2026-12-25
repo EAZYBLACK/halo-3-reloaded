@@ -227,20 +227,20 @@ struct weapon_definition {
     long overheated_damage_effect; // tag-reference index
     s_tag_reference detonation_effect;
     s_tag_reference detonation_damage_effect;
-    unsigned long melee_damage_group_tag;
-    TAG_POINTER(const char) melee_damage_name;
-    long melee_damage_name_length;
-    long melee_damage;
-    unsigned long melee_response_group_tag;
-    TAG_POINTER(const char) melee_response_name;
-    long melee_response_name_length;
-    long melee_response;
+    unsigned long melee_attack_damage_group_tag;
+    TAG_POINTER(const char) melee_attack_damage_name;
+    long melee_attack_damage_name_length;
+    long melee_attack_damage;
+    unsigned long melee_attack_response_group_tag;
+    TAG_POINTER(const char) melee_attack_response_name;
+    long melee_attack_response_name_length;
+    long melee_attack_response;
     real_vector3d melee_bounds;
     s_melee_damage_effects melee_damage_parameters[6];
-    unsigned long clang_effect_group_tag;
-    TAG_POINTER(const char) clang_effect_name;
-    long clang_effect_name_length;
-    long clang_effect;
+    unsigned long melee_clang_effect_group_tag;
+    TAG_POINTER(const char) melee_clang_effect_name;
+    long melee_clang_effect_name_length;
+    long melee_clang_effect;
     unsigned char melee_damage_reporting_type;
     short zoom_level_count;
     float zoom_magnification_minimum;
@@ -260,14 +260,14 @@ struct weapon_definition {
     float scariness;
     float weapon_power_on_time;
     float weapon_power_off_time;
-    unsigned long turn_on_effect_group_tag;
-    TAG_POINTER(const char) turn_on_effect_name;
-    long turn_on_effect_name_length;
-    long turn_on_effect;
-    unsigned long turn_off_effect_group_tag;
-    TAG_POINTER(const char) turn_off_effect_name;
-    long turn_off_effect_name_length;
-    long turn_off_effect; // tag-reference index
+    unsigned long weapon_power_on_effect_group_tag;
+    TAG_POINTER(const char) weapon_power_on_effect_name;
+    long weapon_power_on_effect_name_length;
+    long weapon_power_on_effect;
+    unsigned long weapon_power_off_effect_group_tag;
+    TAG_POINTER(const char) weapon_power_off_effect_name;
+    long weapon_power_off_effect_name_length;
+    long weapon_power_off_effect; // tag-reference index
     float age_heat_recovery_penalty;
     float age_rate_of_fire_penalty;
     float age_misfire_start;
@@ -318,22 +318,22 @@ struct weapon_definition {
     TAG_POINTER(const char) deployed_vehicle_name;
     long deployed_vehicle_name_length;
     long deployed_vehicle;                  // actions.cpp deploy_turret
-    unsigned long replacement_definition_group_tag;
-    TAG_POINTER(const char) replacement_definition_name;
-    long replacement_definition_name_length;
-    long replacement_definition_index;
-    unsigned long depleted_effect_group_tag;
-    TAG_POINTER(const char) depleted_effect_name;
-    long depleted_effect_name_length;
-    long depleted_effect; // tag-reference index
-    unsigned long ammunition_weapon_definition_group_tag;
-    TAG_POINTER(const char) ammunition_weapon_definition_name;
-    long ammunition_weapon_definition_name_length;
-    long ammunition_weapon_definition_index;
-    unsigned long full_age_material_effects_group_tag;
-    TAG_POINTER(const char) full_age_material_effects_name;
-    long full_age_material_effects_name_length;
-    long full_age_material_effects;
+    unsigned long tossed_weapon_group_tag;
+    TAG_POINTER(const char) tossed_weapon_name;
+    long tossed_weapon_name_length;
+    long tossed_weapon_index;
+    unsigned long aged_effect_group_tag;
+    TAG_POINTER(const char) aged_effect_name;
+    long aged_effect_name_length;
+    long aged_effect; // tag-reference index
+    unsigned long aged_weapon_group_tag;
+    TAG_POINTER(const char) aged_weapon_name;
+    long aged_weapon_name_length;
+    long aged_weapon_index;
+    unsigned long aged_material_effects_group_tag;
+    TAG_POINTER(const char) aged_material_effects_name;
+    long aged_material_effects_name_length;
+    long aged_material_effects;
     float external_aging_amount;
     float external_aging_amount_campaign;
     real_point3d first_person_weapon_offset;
@@ -360,13 +360,13 @@ const weapon_first_person_interface_definition *weapon_definition_get_first_pers
 
 typedef char weapon_magazine_definition_size[(sizeof(weapon_magazine_definition) == 0x80) ? 1 : -1];
 typedef char weapon_melee_damage_size[(sizeof(s_melee_damage_effects) == 0x20) ? 1 : -1];
-typedef char weapon_definition_melee_damage_offset[(offsetof(weapon_definition, melee_damage) == 0x24c) ? 1 : -1];
+typedef char weapon_definition_melee_attack_damage_offset[(offsetof(weapon_definition, melee_attack_damage) == 0x24c) ? 1 : -1];
 typedef char weapon_definition_melee_bounds_offset[(offsetof(weapon_definition, melee_bounds) == 0x260) ? 1 : -1];
 typedef char weapon_definition_melee_parameters_offset[(offsetof(weapon_definition, melee_damage_parameters) == 0x26c) ? 1 : -1];
 typedef char weapon_definition_zoom_levels_offset[(offsetof(weapon_definition, zoom_level_count) == 0x33e) ? 1 : -1];
 typedef char weapon_definition_zoom_out_offset[(offsetof(weapon_definition, zoom_out_sound) == 0x3ec) ? 1 : -1];
 typedef char weapon_definition_first_person_offset[(offsetof(weapon_definition, first_person) == 0x41c) ? 1 : -1];
-typedef char weapon_definition_full_age_effects_offset[(offsetof(weapon_definition, full_age_material_effects) == 0x4cc) ? 1 : -1];
+typedef char weapon_definition_full_age_effects_offset[(offsetof(weapon_definition, aged_material_effects) == 0x4cc) ? 1 : -1];
 
 typedef char weapon_external_aging_amount_offset[(offsetof(weapon_definition, external_aging_amount) == 0x4d0) ? 1 : -1];
 typedef char weapon_external_aging_amount_campaign_offset[(offsetof(weapon_definition, external_aging_amount_campaign) == 0x4d4) ? 1 : -1];

@@ -266,7 +266,7 @@ void c_environment_mopp_bv_tree_shape::query_sphere(const phys_sphere &sphere, p
         keys.remove_at(i);
         i--;
         int old_count = keys.getSize();
-        ((const phys_bvh_tree_shape *)physics->m_mopp_shape)->shape_query_sphere(phys_sphere(position, sphere.get_convex_radius()), keys);
+        ((const phys_bvh_tree_shape *)physics->mopp_bv_tree_shape)->shape_query_sphere(phys_sphere(position, sphere.get_convex_radius()), keys);
         for (int j = old_count; j < keys.getSize(); j++)
             keys[j] = shape_key_from_values(index, keys[j], 3);
     }
@@ -308,7 +308,7 @@ void c_environment_mopp_bv_tree_shape::query_obb(const phys_transform &transform
         keys.remove_at_and_copy(i);
         i--;
         int old_count = keys.getSize();
-        ((const phys_bvh_tree_shape *)physics->m_mopp_shape)->query_obb(relative_transform, half_extents, tolerance, keys);
+        ((const phys_bvh_tree_shape *)physics->mopp_bv_tree_shape)->query_obb(relative_transform, half_extents, tolerance, keys);
         for (int j = old_count; j < keys.getSize(); j++)
             keys[j] = shape_key_from_values(index, keys[j], 3);
     }
@@ -634,7 +634,7 @@ void c_environment_mopp_bv_tree_shape::query_aabb(const phys_aabb &aabb, phys_ar
                 keys.remove_at_and_copy(i);
                 --i;
                 int old_count = keys.getSize();
-                ((const phys_bvh_tree_shape *)physics->m_mopp_shape)->query_obb(relative_transform, half_extents, 0.0001f, keys);
+                ((const phys_bvh_tree_shape *)physics->mopp_bv_tree_shape)->query_obb(relative_transform, half_extents, 0.0001f, keys);
                 for (int j = old_count; j < keys.getSize(); ++j)
                     keys[j] = shape_key_from_values(index, keys[j], 3);
             }

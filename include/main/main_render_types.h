@@ -40,8 +40,8 @@ public:
     __forceinline const s_observer_result *get_observer_result() const { return m_current_observer_result; }
 };
 class c_pvs_cluster_iterator {
-    unsigned long *m_cluster_bits[16];
-    long m_cluster_counts[16];
+    unsigned long *bit_vectors[16];
+    long bit_vector_counts[16];
     long m_current_bsp_index;
     long m_current_cluster_index;
     bool valid_cluster_reference() const;
@@ -51,7 +51,7 @@ public:
     bool next();
     __forceinline long get_structure_bsp_index() const { return m_current_bsp_index; }
     __forceinline long get_cluster_index() const { return m_current_cluster_index; }
-    __forceinline long get_cluster_count(long structure_bsp_index) const { return m_cluster_counts[structure_bsp_index]; }
+    __forceinline long get_cluster_count(long structure_bsp_index) const { return bit_vector_counts[structure_bsp_index]; }
     __forceinline void reset() { m_current_bsp_index = 0; m_current_cluster_index = -1; }
 };
 

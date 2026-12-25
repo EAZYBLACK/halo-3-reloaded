@@ -32,7 +32,7 @@ static inline bool cache_file_mod_terminated(const char (&field)[N])
 static inline const char *cache_file_mod_layout_error(const s_cache_file_header &header)
 {
     const long bytes = header.total_tags_size;
-    if (!cache_file_mod_terminated(header.build) || !cache_file_mod_terminated(header.tag_path) ||
+    if (!cache_file_mod_terminated(header.build_number) || !cache_file_mod_terminated(header.tag_path) ||
         !cache_file_mod_terminated(header.name))
         return "unterminated build, scenario path or name";
     if (header.size < (long)sizeof(header))

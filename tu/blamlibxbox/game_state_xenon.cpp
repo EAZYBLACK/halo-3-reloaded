@@ -79,7 +79,7 @@ extern "C" bool cached_map_file_open_for_running_off_dvd(long map_file_index, co
     if (cached_map_file_open((s_file_handle *)&file->handle, clean_path) && cached_map_file_read_header(map_file_index) &&
         cached_map_file_is_runnable(map_file_index))
     {
-        char *file_path = &file->header.source_path[0];
+        char *file_path = &file->header.path[0];
         strncpy(file_path, clean_path, sizeof(clean_path));
         success = true;
         file_path[sizeof(clean_path) - 1] = 0;
@@ -124,7 +124,7 @@ bool cache_map_file_can_use_for_io(long map_file_index)
 
     if (map_file_index != -1 && cached_map_file_index_valid(map_file_index))
     {
-        if (cache_file_table_of_contents.cached_map_files[map_file_index].header.source_path[0])
+        if (cache_file_table_of_contents.cached_map_files[map_file_index].header.path[0])
         {
             if (map_file_index == cache_file_table_of_contents.open_map_file_index ||
                 map_file_index == cache_file_table_of_contents.locked_map_file_index ||
@@ -221,7 +221,7 @@ bool cached_map_file_dependencies_loaded(const s_cache_file_header *header, unsi
             case 2: file_index = 2; break;
             }
 
-            if (cache_file_table_of_contents.cached_map_files[file_index].header.source_path[0] &&
+            if (cache_file_table_of_contents.cached_map_files[file_index].header.path[0] &&
                 CompareFileTime(&cache_file_table_of_contents.cached_map_files[file_index].header.creation_date, &header->shared_creation_date[slot]) ==
                     0)
                 match = true;
@@ -245,7 +245,7 @@ long cached_map_files_find_map(const char *path)
     canonicalize_map_path(path, clean_path);
     for (long file_index = 0; file_index < 15; file_index++)
     {
-        if (csstricmp(clean_path, cache_file_table_of_contents.cached_map_files[file_index].header.source_path) == 0)
+        if (csstricmp(clean_path, cache_file_table_of_contents.cached_map_files[file_index].header.path) == 0)
         {
             result = file_index;
             break;

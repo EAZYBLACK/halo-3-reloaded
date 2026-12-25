@@ -94,13 +94,13 @@ struct s_havok_vehicle_physics_definition
 struct s_anti_gravity_vehicle_physics_point_datum
 {
     real_matrix4x3 rotation_matrix;
-    real_point3d marker_position;
+    real_point3d position;
     real_vector3d radius;
     real_vector3d velocity;
     real_vector3d force;
     real_vector3d torque;
     char pad70[0x80 - 0x70];
-    long local_physics_object_index;
+    long object_index;
     bool anti_gravitating;
     bool valid;
     real_point3d local_offset;
@@ -113,7 +113,7 @@ struct s_anti_gravity_vehicle_physics_point_datum
 struct s_friction_vehicle_physics_point_datum
 {
     real_matrix4x3 rotation_matrix;
-    real_point3d marker_position;
+    real_point3d position;
     real_vector3d radius;
     real_vector3d velocity;
     real_vector3d force;
@@ -197,7 +197,7 @@ typedef char havok_vehicle_friction_surface_material_offset[
 typedef char havok_vehicle_friction_reserved_tail_offset[
     (offsetof(s_friction_vehicle_physics_point_datum, ground_friction) == 0xc8) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_local_physics_object_offset[
-    (offsetof(s_anti_gravity_vehicle_physics_point_datum, local_physics_object_index) == 0x80) ? 1 : -1];
+    (offsetof(s_anti_gravity_vehicle_physics_point_datum, object_index) == 0x80) ? 1 : -1];
 typedef char havok_vehicle_anti_gravity_node_position_offset[
     (offsetof(s_anti_gravity_vehicle_physics_point_datum, local_offset) == 0x88) ? 1 : -1];
 typedef char havok_vehicle_friction_contact_velocity_offset[

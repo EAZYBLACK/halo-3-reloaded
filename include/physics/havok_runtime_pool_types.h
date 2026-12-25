@@ -24,7 +24,7 @@ struct s_havok_shape_cache_globals
 struct havok_runtime_pool_instance_collision
 {
     // The runtime view of s_collision_bsp_physics_definition: the fixup placement-news a
-    // c_collision_geometry_shape into m_geometry_shape and the mopp shape into m_mopp_shape.
+    // c_collision_geometry_shape into collision_geometry_shape and the mopp shape into mopp_bv_tree_shape.
     c_collision_geometry_shape geometry_shape;
     phys_bvh_tree_shape shape;
 };

@@ -974,40 +974,40 @@ void c_player_profile_interface::propagate_settings()
     settings.preferences.pitch_rate = vertical_sensitivity[m_controls.look_sensitivity];
     settings.preferences.yaw_rate = horizontal_sensitivity[m_controls.look_sensitivity];
     settings.panning = (short)m_camera.panning;
-    settings.preferences.joystick_preset = (short)m_controls.joystick_preset;
+    settings.preferences.joystick_controls = (short)m_controls.joystick_preset;
     settings.flying_camera_speed = setting2c_values[m_camera.flying_movement];
     settings.flying_camera_thrust = setting30_values[m_camera.flying_thrust];
     switch (m_controls.button_preset) {
     case _button_preset_south_paw:
-        settings.preferences.buttons[7] = 1;
-        settings.preferences.buttons[8] = 0;
-        settings.preferences.buttons[9] = 1;
+        settings.preferences.control_to_gamepad_button_mapping[7] = 1;
+        settings.preferences.control_to_gamepad_button_mapping[8] = 0;
+        settings.preferences.control_to_gamepad_button_mapping[9] = 1;
         break;
     case _button_preset_boxer:
-        settings.preferences.buttons[5] = 0;
-        settings.preferences.buttons[7] = 11;
+        settings.preferences.control_to_gamepad_button_mapping[5] = 0;
+        settings.preferences.control_to_gamepad_button_mapping[7] = 11;
         break;
     case _button_preset_green_thumb:
-        settings.preferences.buttons[5] = 9;
-        settings.preferences.buttons[14] = 11;
+        settings.preferences.control_to_gamepad_button_mapping[5] = 9;
+        settings.preferences.control_to_gamepad_button_mapping[14] = 11;
         break;
     case _button_preset_professional:
-        settings.preferences.buttons[5] = 15;
-        settings.preferences.buttons[3] = 11;
-        settings.preferences.buttons[0] = 14;
-        settings.preferences.buttons[1] = 10;
-        settings.preferences.buttons[10] = 15;
-        settings.preferences.buttons[4] = 10;
+        settings.preferences.control_to_gamepad_button_mapping[5] = 15;
+        settings.preferences.control_to_gamepad_button_mapping[3] = 11;
+        settings.preferences.control_to_gamepad_button_mapping[0] = 14;
+        settings.preferences.control_to_gamepad_button_mapping[1] = 10;
+        settings.preferences.control_to_gamepad_button_mapping[10] = 15;
+        settings.preferences.control_to_gamepad_button_mapping[4] = 10;
         break;
     case _button_preset_walkie_talkie:
-        settings.preferences.buttons[1] = 12;
-        settings.preferences.buttons[4] = 12;
-        settings.preferences.buttons[3] = 11;
-        settings.preferences.buttons[5] = 15;
-        settings.preferences.buttons[10] = 15;
-        settings.preferences.buttons[26] = 14;
-        settings.preferences.buttons[17] = 14;
-        settings.preferences.buttons[6] = 2;
+        settings.preferences.control_to_gamepad_button_mapping[1] = 12;
+        settings.preferences.control_to_gamepad_button_mapping[4] = 12;
+        settings.preferences.control_to_gamepad_button_mapping[3] = 11;
+        settings.preferences.control_to_gamepad_button_mapping[5] = 15;
+        settings.preferences.control_to_gamepad_button_mapping[10] = 15;
+        settings.preferences.control_to_gamepad_button_mapping[26] = 14;
+        settings.preferences.control_to_gamepad_button_mapping[17] = 14;
+        settings.preferences.control_to_gamepad_button_mapping[6] = 2;
         break;
     }
     settings.preferences.invert_look = (m_flags & 1) != 0;

@@ -43,7 +43,7 @@ struct character_morph_properties
     };
     float tank_spew_chance;
     long tank_spew_marker;
-    real_bounds spew_frequency;
+    real_bounds tank_time_between;
     float stealth_damage_morph_distance_threshold;
     float stealth_damage_morph_damage_threshold;
     float stalk_range_min;
@@ -62,7 +62,7 @@ struct character_morph_properties
 typedef char character_morph_properties_size[(sizeof(character_morph_properties) == 0xe4) ? 1 : -1];
 typedef char character_morph_muffins_reference_offset[(offsetof(character_morph_properties, morph_muffins_reference) == 0x30) ? 1 : -1];
 typedef char character_morph_infection_offset[(offsetof(character_morph_properties, spew_spawn_character) == 0x90) ? 1 : -1];
-typedef char character_morph_spew_frequency_offset[(offsetof(character_morph_properties, spew_frequency) == 0xa8) ? 1 : -1];
+typedef char character_morph_tank_time_between_offset[(offsetof(character_morph_properties, tank_time_between) == 0xa8) ? 1 : -1];
 typedef char character_morph_stalk_charge_offset[(offsetof(character_morph_properties, stalk_charge_chance) == 0xc4) ? 1 : -1];
 typedef char character_morph_time_offset[(offsetof(character_morph_properties, morph_time) == 0x3c) ? 1 : -1];
 typedef char character_morph_weapon_reference_offset[(offsetof(character_morph_properties, weapon_reference) == 0x40) ? 1 : -1];

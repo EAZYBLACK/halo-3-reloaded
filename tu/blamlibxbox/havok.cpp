@@ -796,7 +796,7 @@ static __forceinline void havok_dispose_proxies_dispose_rigid_bodies_fast()
 static __forceinline void havok_dispose_base_system_quit()
 {
     phys_system::quit_system();
-    ((phys_thread_memory *)&g_havok_globals.base_system_object)->~phys_thread_memory();
+    ((phys_thread_memory *)&g_havok_globals.thread_memory_buffer)->~phys_thread_memory();
 }
 static __forceinline void havok_dispose_components_dispose_from_old_map_fast()
 {
@@ -1647,7 +1647,7 @@ void havok_initialize(void)
     s_impact_globals *impacts = (s_impact_globals *)g_impacts_globals_allocator.reserve_memory("impact globals", 0, 140, 0);
     impacts->disconnected_from_physics = false;
     g_impacts_globals = impacts;
-    void *memory = g_havok_globals.thread_memory;
+    void *memory = g_havok_globals.render_thread_memory_buffer;
     memset(memory, 0, sizeof(phys_thread_memory));
     memset(g_havok_globals.render_thread_memory_stack, 0, sizeof(g_havok_globals.render_thread_memory_stack));
     new (memory) phys_thread_memory((phys_memory *)(&g_havok_memory), 0);
@@ -2025,9 +2025,9 @@ void havok_initialize_for_new_structure_bsp_internal(unsigned long /*structure_b
     phys_bvh_agent::set_use_aabb_caching(*use_aabb_caching_flag);
     havok_memory_initialize();
     phys_system_init_verbose = false;
-    memset(&g_havok_globals.base_system_object, 0, sizeof(g_havok_globals.base_system_object));
-    new (&g_havok_globals.base_system_object) phys_thread_memory((phys_memory *)&g_havok_memory, 0);
-    phys_system::init((phys_memory *)&g_havok_memory, (phys_thread_memory *)&g_havok_globals.base_system_object, havok_error_stub, 0);
+    memset(&g_havok_globals.thread_memory_buffer, 0, sizeof(g_havok_globals.thread_memory_buffer));
+    new (&g_havok_globals.thread_memory_buffer) phys_thread_memory((phys_memory *)&g_havok_memory, 0);
+    phys_system::init((phys_memory *)&g_havok_memory, (phys_thread_memory *)&g_havok_globals.thread_memory_buffer, havok_error_stub, 0);
     phys_thread_memory *thread_memory = (phys_thread_memory *)TlsGetValue(phys_thread_memory::s_threadMemoryInstance.m_slot);
 #ifdef HALO3_64BIT
     thread_memory->set_stack_area(g_havok_memory.get_stack_area_buffer(), k_havok_stack_area_size);
@@ -2046,7 +2046,7 @@ void havok_initialize_for_new_structure_bsp_internal(unsigned long /*structure_b
     for (long structure_bsp_index = havok_first_active_structure_bsp(); structure_bsp_index != -1;
         structure_bsp_index = havok_next_active_structure_bsp(structure_bsp_index))
         havok_build_environment_surface_mopp(structure_bsp_index);
-    ((phys_thread_memory *)&g_havok_globals.base_system_object)->verify_cached_memory();
+    ((phys_thread_memory *)&g_havok_globals.thread_memory_buffer)->verify_cached_memory();
     if (g_havok_memory_globals.overflow_pool_memory == 0)
         havok_memory_update_initialize();
     phys_rigid_body **body = g_havok_globals.environment_bodies;

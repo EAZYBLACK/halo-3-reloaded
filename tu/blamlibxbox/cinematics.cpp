@@ -322,7 +322,7 @@ static __forceinline void cinematics1_game_pvs_enable_scripted_camera_pvs() { ga
 static __forceinline void cinematics1_hs_disable_cinematic_lightmap_shadow() { g_cinematic_lightmap_shadow_enabled = false; }
 static __forceinline void cinematics1_scripting_game_sound_enable_ambience_details(bool enable)
 {
-    g_game_sound_globals->environment.ambience_details_enabled = enable;
+    g_game_sound_globals->global_environment_parameters.ambience_details_enabled = enable;
 }
 extern "C" void cinematic_start(void)
 {

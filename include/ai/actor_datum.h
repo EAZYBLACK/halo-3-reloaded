@@ -396,9 +396,9 @@ struct actor_datum {
         bool jump_boosted;
         bool order_jump_targeted;
         real_vector2d order_jump_alignment_vector;
-        float order_jump_target_horizontal_velocity;
-        float order_jump_target_vertical_velocity;
-        long order_jump_target_prop_ref_index;
+        float order_jump_target_horizontal_vel;
+        float order_jump_target_vertical_vel;
+        long order_jump_target_pref_index;
         float scripted_turn_urgency;
         bool ignore_obstacles;                        // cs_ignore_obstacles (ai_atoms copies the command script's flag)
         bool scripted_disallow_movement;
@@ -462,9 +462,9 @@ struct actor_datum {
     };
     short suppress_shooting_ticks;
     real_vector2d jump_alignment_vector;
-    float jump_target_horizontal_velocity;
-    float jump_target_vertical_velocity;
-    long jump_target_prop_ref_index;
+    float jump_target_horizontal_vel;
+    float jump_target_vertical_vel;
+    long jump_target_pref_index;
     long deceleration_object_index;
     short deceleration_ticks;
     long last_deceleration_to_zero_time;
@@ -563,8 +563,8 @@ struct actor_datum {
     real_vector3d output_looking_vector;
     real_point3d output_gaze_position;
     long first_command_script_index;
-    long command_list_active;
-    short command_list_layer;
+    long commands_active_list;
+    short commands_cl_layer;
 };
 typedef char actor_datum_off_override_throttle[(offsetof(actor_datum, override_throttle) == 0x621) ? 1 : -1];
 typedef char actor_datum_off_override_throttle_value[(offsetof(actor_datum, override_throttle_value) == 0x634) ? 1 : -1];
@@ -604,8 +604,8 @@ typedef char actor_datum_off_persistent[((int)&((actor_datum *)0)->persistent_mo
 typedef char actor_datum_off_obstacle[((int)&((actor_datum *)0)->deceleration_object_index == 0x850) ? 1 : -1];
 typedef char actor_datum_off_obstacle_ticks[((int)&((actor_datum *)0)->deceleration_ticks == 0x854) ? 1 : -1];
 typedef char actor_datum_off_jump_aim[((int)&((actor_datum *)0)->jump_alignment_vector == 0x83c) ? 1 : -1];
-typedef char actor_datum_off_jump_horizontal[((int)&((actor_datum *)0)->jump_target_horizontal_velocity == 0x844) ? 1 : -1];
-typedef char actor_datum_off_jump_vertical[((int)&((actor_datum *)0)->jump_target_vertical_velocity == 0x848) ? 1 : -1];
+typedef char actor_datum_off_jump_horizontal[((int)&((actor_datum *)0)->jump_target_horizontal_vel == 0x844) ? 1 : -1];
+typedef char actor_datum_off_jump_vertical[((int)&((actor_datum *)0)->jump_target_vertical_vel == 0x848) ? 1 : -1];
 
 typedef char actor_datum_size_stim[(sizeof(behavior_stimulus) == 8) ? 1 : -1];
 typedef char actor_datum_size_position[(sizeof(actor_position_data) == 0x34) ? 1 : -1];
@@ -616,7 +616,7 @@ typedef char actor_datum_off_vehicle_turn_index[(offsetof(actor_datum, turn) + o
 typedef char actor_datum_off_path_error_info[(offsetof(actor_datum, path_error_info) == 0x7dc) ? 1 : -1];
 typedef char actor_datum_off_failed_thresholds[(offsetof(actor_datum, failed_thresholds) == 0x7e0) ? 1 : -1];
 typedef char actor_datum_off_output_alignment[(offsetof(actor_datum, output_animation_alignment_vector) == 0xa2c) ? 1 : -1];
-typedef char actor_datum_off_script_layer[(offsetof(actor_datum, command_list_layer) == 0xa88) ? 1 : -1];
+typedef char actor_datum_off_script_layer[(offsetof(actor_datum, commands_cl_layer) == 0xa88) ? 1 : -1];
 typedef char actor_datum_off_boarding_dialogue_active[((int)&((actor_datum *)0)->player_looking_at_me == 0x582) ? 1 : -1];
 typedef char actor_datum_off_boarding_dialogue_ticks[((int)&((actor_datum *)0)->player_looking_ticks == 0x584) ? 1 : -1];
 typedef char actor_datum_off_boarding_dialogue_player_index[((int)&((actor_datum *)0)->player_looking_index == 0x586) ? 1 : -1];
@@ -682,7 +682,7 @@ typedef char actor_datum_offset_isolation_count[(((int)&((actor_datum *)0)->isol
 typedef char actor_datum_offset_shooting_suppression_ticks[(((int)&((actor_datum *)0)->suppress_shooting_ticks) == 0x838) ? 1 : -1];
 typedef char actor_datum_offset_glance_direction[(((int)&((actor_datum *)0)->glance_direction) == 0x894) ? 1 : -1];
 typedef char actor_datum_offset_control_control_flags[(((int)&((actor_datum *)0)->output_control_flags) == 0xa38) ? 1 : -1];
-typedef char actor_datum_offset_command_list_active[(((int)&((actor_datum *)0)->command_list_active) == 0xa84) ? 1 : -1];
+typedef char actor_datum_offset_command_list_active[(((int)&((actor_datum *)0)->commands_active_list) == 0xa84) ? 1 : -1];
 typedef char actor_datum_offset_preferred_ai_index[(((int)&((actor_datum *)0)->preferred_ai_index) == 0x4a8) ? 1 : -1];
 typedef char actor_datum_offset_since_any_target_visible_timer[(((int)&((actor_datum *)0)->since_any_target_visible_timer) == 0x4bc) ? 1 : -1];
 typedef char actor_datum_offset_activity_activity_index[(((int)&((actor_datum *)0)->activity_index) == 0x548) ? 1 : -1];

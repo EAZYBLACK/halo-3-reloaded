@@ -976,7 +976,7 @@ void scenario_tags_fixup()
             } while (remaining != 0);
         } else {
             havok_vehicle_physics_definition_fixup((s_havok_vehicle_physics_definition *)&((vehicle_definition
-                *)tag_get('vehi', index))->havok_vehicle_physics);
+                *)tag_get('vehi', index))->physics);
         }
     }
 }

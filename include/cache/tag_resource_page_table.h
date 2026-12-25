@@ -23,13 +23,13 @@ class c_tag_resource_cache_file_location_handler;
 class c_tag_resource_cache_published_location_interface;
 class c_tag_resource_page_datum {
 public:
- long m_handle;
+ long m_internal_resource_handle;
  s_tag_resource_page_datum *m_resource_datum;
  c_tag_resource_cache_file_location_handler *m_resource_location_handler;
  c_tag_resource_cache_published_location_interface *m_published_resource_interface;
  __forceinline c_tag_resource_page_datum(long handle, s_tag_resource_page_datum *page, c_tag_resource_cache_file_location_handler *datum_handler,
      c_tag_resource_cache_published_location_interface *published_interface) :
-  m_handle(handle), m_resource_datum(page), m_resource_location_handler(datum_handler), m_published_resource_interface(published_interface) {}
+  m_internal_resource_handle(handle), m_resource_datum(page), m_resource_location_handler(datum_handler), m_published_resource_interface(published_interface) {}
  __forceinline bool test_flag(long bit) const { return (m_resource_datum->m_flags & (1 << bit)) != 0; }
  __forceinline void set_flag(long bit, bool state) { if (state) m_resource_datum->m_flags |= (1 << bit); else m_resource_datum->m_flags &= ~(1 << bit); }
  __forceinline long get_reservation() const { return m_resource_datum->m_reservation; }
@@ -41,7 +41,7 @@ public:
  __forceinline bool is_usable() const { return get_state() >= 3; }
  __forceinline long get_state() const { return m_resource_datum->m_state; }
  __forceinline void set_state(long new_state) { m_resource_datum->m_state = (unsigned char)new_state; }
- __forceinline long get_absolute_internal_index() const { return m_handle & 0xffff; }
+ __forceinline long get_absolute_internal_index() const { return m_internal_resource_handle & 0xffff; }
  __forceinline void pin() { ++m_resource_datum->m_pin_count; }
  __forceinline short &get_reference_count() const { return m_resource_datum->m_pin_count; }
  __forceinline void unpin() { --get_reference_count(); }

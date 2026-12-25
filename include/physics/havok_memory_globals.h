@@ -39,9 +39,9 @@ struct s_havok_memory_globals
     char *overflow_allocated_memory;
     long overflow_memory_size;
 #ifdef HALO3_64BIT
-    __declspec(align(16)) char overflow_pool_default_memory[k_overflow_pool_default_memory_size];
+    __declspec(align(16)) char overflow_memory_buffer[k_overflow_pool_default_memory_size];
 #else
-    char overflow_pool_default_memory[k_overflow_pool_default_memory_size];
+    char overflow_memory_buffer[k_overflow_pool_default_memory_size];
 #endif
 };
 

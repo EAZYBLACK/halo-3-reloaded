@@ -937,7 +937,7 @@ void player_effect_update_camera_impulse(long user_index, player_effect_datum *d
             datum->direction.j = (float)sin(angle);
             datum->direction.k = 0.0f;
             float displacement = _real_random_range(
-                player_effects_random_seed_address(), datum->camera_impulse.jitter.lower, datum->camera_impulse.jitter.upper);
+                player_effects_random_seed_address(), datum->camera_impulse.temporary_jitter.lower, datum->camera_impulse.temporary_jitter.upper);
             float rotation = _real_random_range(player_effects_random_seed_address(), 0.0f, 6.28318530717958647692f);
             cross_product3d(&datum->direction, global_up3d, &datum->jitter);
             normalize3d(&datum->jitter);

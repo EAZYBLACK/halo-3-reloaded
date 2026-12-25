@@ -446,7 +446,7 @@ void c_controller_interface::sign_out_controller(bool)
 {
     e_controller_index controller_index = get_controller_index();
     saved_game_files_wait_for_async_autosave(controller_index);
-    memset(&managed_user_globals.users[controller_index], 0, sizeof(managed_user_globals.users[controller_index]));
+    memset(&managed_user_globals.managed_user_data[controller_index], 0, sizeof(managed_user_globals.managed_user_data[controller_index]));
     short user_index = this->m_user_index;
     if (user_index != -1)
         network_session_interface_remove_local_user(user_index);
@@ -799,7 +799,7 @@ void c_controller_interface::update_controller_properties()
             flags->set(_storage_device_selection_performed_bit, false);
             if (session_signed_in)
                 sign_out_controller(true);
-            memset(&managed_user_globals.users[controller_index], 0, sizeof(managed_user_globals.users[controller_index]));
+            memset(&managed_user_globals.managed_user_data[controller_index], 0, sizeof(managed_user_globals.managed_user_data[controller_index]));
             if (!flags->test(_temporary_bit))
             {
                 (get_player_profile_interface())->mark_for_update_from_storage();

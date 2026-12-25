@@ -75,7 +75,7 @@ struct s_network_message_join_request {
     long current_network_version_number;
     s_transport_secure_identifier session_id;
     unsigned __int64 join_nonce;
-    unsigned __int64 join_party_nonce;
+    unsigned __int64 party_nonce;
     long joining_peer_count;
     s_network_session_join_request_peer joining_peers[16];
     long joining_player_count;

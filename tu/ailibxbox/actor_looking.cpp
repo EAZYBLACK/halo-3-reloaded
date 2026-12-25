@@ -74,10 +74,10 @@ namespace {
 enum e_ai_direction { _ai_direction_movement = 0, _ai_direction_prop = 1, _ai_direction_target = 2, _ai_direction_vector = 5 };
 struct character_look_properties
 {
-    float aiming_yaw_range;
-    float aiming_pitch_range;
-    float looking_yaw_limit;
-    float looking_pitch_limit;
+    float maximum_aiming_deviation_yaw;
+    float maximum_aiming_deviation_pitch;
+    float maximum_looking_deviation_yaw;
+    float maximum_looking_deviation_pitch;
     float runtime_maximum_aiming_deviation_cosine;
     float pad14;
     float runtime_maximum_looking_deviation_cosine;
@@ -825,8 +825,8 @@ bool find_new_random_vector(long actor_index, const real_vector3d *input_facing_
             direction.k = 0.0f;
             if (normalize3d(&direction) == 0.0f)
                 direction = global_identity4x3->forward;
-            x_min = -look_properties->aiming_yaw_range * scale;
-            x_max = look_properties->aiming_yaw_range * scale;
+            x_min = -look_properties->maximum_aiming_deviation_yaw * scale;
+            x_max = look_properties->maximum_aiming_deviation_yaw * scale;
             y_max = 0.0f;
             y_min = 0.0f;
         }
@@ -872,11 +872,11 @@ bool find_new_random_vector(long actor_index, const real_vector3d *input_facing_
                         x_max = skew + k_minor_axis_look_yaw_deviation;
                         y_min = angle - k_minor_axis_look_pitch_deviation;
                         y_max = angle + k_minor_axis_look_pitch_deviation;
-                        x_min = ACTOR_LOOKING_MAX(x_min, -look_properties->looking_yaw_limit * scale);
-                        float yaw_limit = look_properties->looking_yaw_limit * scale;
+                        x_min = ACTOR_LOOKING_MAX(x_min, -look_properties->maximum_looking_deviation_yaw * scale);
+                        float yaw_limit = look_properties->maximum_looking_deviation_yaw * scale;
                         x_max = x_max > yaw_limit ? yaw_limit : x_max;
-                        y_min = ACTOR_LOOKING_MAX(y_min, -look_properties->looking_pitch_limit * scale);
-                        float pitch_limit = look_properties->looking_pitch_limit * scale;
+                        y_min = ACTOR_LOOKING_MAX(y_min, -look_properties->maximum_looking_deviation_pitch * scale);
+                        float pitch_limit = look_properties->maximum_looking_deviation_pitch * scale;
                         y_max = y_max > pitch_limit ? pitch_limit : y_max;
                         x_min -= skew;
                         x_max -= skew;

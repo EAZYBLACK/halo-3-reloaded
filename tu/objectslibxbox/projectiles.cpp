@@ -2241,10 +2241,10 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
         response_angle += _real_random_range(TLS_RANDOM_SEED, -response->angle_noise, response->angle_noise);
 
     bool potential = response->possible_response_chance_fraction > 0.0f;
-    if (response->incidence_angle.upper != 0.0f)
-        potential = potential && response_angle >= response->incidence_angle.lower && response_angle <= response->incidence_angle.upper;
-    if (response->velocity.upper != 0.0f)
-        potential = potential && speed >= response->velocity.lower && speed <= response->velocity.upper;
+    if (response->possible_response_angle.upper != 0.0f)
+        potential = potential && response_angle >= response->possible_response_angle.lower && response_angle <= response->possible_response_angle.upper;
+    if (response->possible_response_velocity.upper != 0.0f)
+        potential = potential && speed >= response->possible_response_velocity.lower && speed <= response->possible_response_velocity.upper;
     long create_impact_effect = true;
     if (TEST_BIT(response->possible_response_flags, 1))
         potential = potential

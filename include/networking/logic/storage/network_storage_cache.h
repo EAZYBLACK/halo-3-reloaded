@@ -28,7 +28,7 @@ struct s_network_storage_cache_entry {
  s_network_storage_cache_key cache_key;
  s_network_http_request_hash hash;
  long file_size;
- char file_name[44];
+ char filename[44];
 };
 
 

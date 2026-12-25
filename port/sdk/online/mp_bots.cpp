@@ -6542,7 +6542,7 @@ static bool bot_weapon_use(long def_index, bool melee_only, s_bot_weapon_use *ou
             if (r > max_radius && r < 20.0f)
                 max_radius = r;
         };
-        scan_melee_de(wd->melee_damage);
+        scan_melee_de(wd->melee_attack_damage);
         for (int mi = 0; mi < 6; mi++)
             scan_melee_de(wd->melee_damage_parameters[mi].damage_effect.index);
         if (wd->barrel_count > 0 && wd->barrels)

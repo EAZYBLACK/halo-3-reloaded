@@ -1017,9 +1017,9 @@ short jump_update(long actor_index, long object_index, cs_command *command, s_at
                 actor->order_jump_leap = simple_control->directmovement_vector.j < simple_control->directmovement_vector.i * ai_atoms_jump_low_threshold;
                 actor->order_jump_alignment_vector = jump_direction;
                 actor->order_jump_targeted = true;
-                actor->order_jump_target_horizontal_velocity = simple_control->directmovement_vector.i;
-                actor->order_jump_target_vertical_velocity = simple_control->directmovement_vector.j;
-                actor->order_jump_target_prop_ref_index = -1;
+                actor->order_jump_target_horizontal_vel = simple_control->directmovement_vector.i;
+                actor->order_jump_target_vertical_vel = simple_control->directmovement_vector.j;
+                actor->order_jump_target_pref_index = -1;
                 flags = simple_control->simple_control_flags | 0x40;
                 simple_control->simple_control_flags = flags;
                 if (!(flags & 0x80))

@@ -1232,7 +1232,7 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
   else if ((type_mask & 2) != 0 && ((1 << vehicle_get_type(target_object)) & 0x10b) != 0)
   {
    void *definition = tag_get(NONE, target->definition_index);
-   valid = ((vehicle_definition *)definition)->havok_vehicle_physics.vehicle_size <= 0;
+   valid = ((vehicle_definition *)definition)->physics.vehicle_size <= 0;
   }
   if (valid)
   {
@@ -1401,8 +1401,8 @@ bool actor_weapon_aim(long actor_index, long weapon_index, short barrel_index, c
    {
     const projectile_definition *projectile = (const projectile_definition *)tag_get(NONE, projectile_definition_index);
     if (((_rotl(projectile->targeting_flags, 31) & 1) != 0) && projectile->air_gravity_scale > 0.0f
-     && properties->ballistic_firing_bounds.lower > 0.0f
-     && properties->ballistic_firing_bounds.upper > properties->ballistic_firing_bounds.lower
+     && properties->ballistic_range_bounds.lower > 0.0f
+     && properties->ballistic_range_bounds.upper > properties->ballistic_range_bounds.lower
      && properties->ballistic_fraction_bounds.lower > 0.0f
      && properties->ballistic_fraction_bounds.upper > 0.0f)
     {
@@ -1411,13 +1411,13 @@ bool actor_weapon_aim(long actor_index, long weapon_index, short barrel_index, c
      float distance = sqrtf(displacement.k * displacement.k + displacement.j * displacement.j + displacement.i * displacement.i);
      float minimum_fraction = 1.0f - MIN(properties->ballistic_fraction_bounds.upper, 1.0f);
      float maximum_fraction = 1.0f - MIN(properties->ballistic_fraction_bounds.lower, 1.0f);
-     if (distance >= properties->ballistic_firing_bounds.upper)
+     if (distance >= properties->ballistic_range_bounds.upper)
       maximum_time_scale = minimum_fraction;
-     else if (distance <= properties->ballistic_firing_bounds.lower)
+     else if (distance <= properties->ballistic_range_bounds.lower)
       maximum_time_scale = maximum_fraction;
      else
-      maximum_time_scale = (distance - properties->ballistic_firing_bounds.lower) * (minimum_fraction - maximum_fraction)
-       / (properties->ballistic_firing_bounds.upper - properties->ballistic_firing_bounds.lower) + maximum_fraction;
+      maximum_time_scale = (distance - properties->ballistic_range_bounds.lower) * (minimum_fraction - maximum_fraction)
+       / (properties->ballistic_range_bounds.upper - properties->ballistic_range_bounds.lower) + maximum_fraction;
      ballistic = true;
     }
    }
@@ -2033,13 +2033,13 @@ fire_decided:
   switch (actor_combat_update_difficulty())
   {
   case 2:
-   accuracy = properties->burst[1];
+   accuracy = properties->accuracy[1];
    break;
   case 3:
-   accuracy = properties->burst[2];
+   accuracy = properties->accuracy[2];
    break;
   default:
-   accuracy = properties->burst[0];
+   accuracy = properties->accuracy[0];
    break;
   }
   if (!target_changed && fire_state != 1 && fire_state != 4 && fire_state != 0)

@@ -1178,12 +1178,12 @@ void c_territories_engine::get_hud_interface_state(long player_index, game_engin
             wchar_t format[256];
             if (selected->state == 3)
             {
-                string_list_get_string(universal->strings_index, _string_id_capturing_territory, format, 256);
+                string_list_get_string(universal->multiplayer_text_index, _string_id_capturing_territory, format, 256);
                 build_multiplayer_string(player_index, format, &event_data, 64, interface_state->arming_meter_string);
             }
             else if (selected->state == 2)
             {
-                string_list_get_string(universal->strings_index, _string_id_contesting_territory, format, 256);
+                string_list_get_string(universal->multiplayer_text_index, _string_id_contesting_territory, format, 256);
                 build_multiplayer_string(player_index, format, &event_data, 64, interface_state->arming_meter_string);
             }
             if ((selected->state == 3 || selected->state == 2)

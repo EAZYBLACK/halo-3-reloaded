@@ -2330,8 +2330,8 @@ extern "C" void unit_melee_effects(long unit_index, long damage_definition_index
         weapon_datum *weapon = (weapon_datum *)unit_get(weapon_index);
         struct weapon_definition *weapon_definition = (struct weapon_definition *)tag_get(0, weapon->definition_index);
         long material_effects = weapon_definition->item.object.material_effects.index;
-        if (weapon_is_melee_only(weapon_index) && weapon_definition->full_age_material_effects != NONE && !(weapon->age < 1.0f))
-            material_effects = weapon_definition->full_age_material_effects;
+        if (weapon_is_melee_only(weapon_index) && weapon_definition->aged_material_effects != NONE && !(weapon->age < 1.0f))
+            material_effects = weapon_definition->aged_material_effects;
         if (material_effects != NONE)
         {
             long root_index = weapon_index;
@@ -2437,9 +2437,9 @@ extern "C" void unit_determine_melee_damage(long unit_index, long unit_action, l
             *clang_damage_response_definition_index = second->response_effect.index;
         }
         if (*damage_definition_index == NONE)
-            *damage_definition_index = parent_definition->melee_damage;
+            *damage_definition_index = parent_definition->melee_attack_damage;
         if (*damage_response_definition_index == NONE)
-            *damage_response_definition_index = parent_definition->melee_response;
+            *damage_response_definition_index = parent_definition->melee_attack_response;
         if (*damage_definition_index == NONE)
             *damage_definition_index = definition->melee_damage.index;
     }
@@ -2482,9 +2482,9 @@ void unit_show_weapon_from_inventory(long weapon_index, long unit_index, e_unit_
     struct weapon_definition *weapon_definition = (struct weapon_definition *)tag_get(0, weapon->object.definition_index);
     long parent_marker;
     if (hand == 0)
-        parent_marker = definition->hand_markers[0];
+        parent_marker = definition->hand_nodes[0];
     else
-        parent_marker = definition->hand_markers[1];
+        parent_marker = definition->hand_nodes[1];
     long child_marker = definition->preferred_gun_node;
     object_marker marker;
     if (child_marker == NONE || child_marker == 0 || internal_object_get_markers_by_string_id(weapon_index, child_marker, &marker, 1, true) == 0)
@@ -5142,7 +5142,7 @@ extern "C" void unit_resolve_melee_attack(long unit_index, long damage_definitio
             {
                 struct weapon_definition *definition = (struct weapon_definition *)tag_get(0, 
                     unit_get(weapon_index)->object.definition_index);
-                if (definition->clang_effect != NONE)
+                if (definition->melee_clang_effect != NONE)
                 {
                     real_point3d unit_camera;
                     real_point3d target_camera;
@@ -5152,9 +5152,9 @@ extern "C" void unit_resolve_melee_attack(long unit_index, long damage_definitio
                     midpoint.x = (unit_camera.x + target_camera.x) * 0.5f;
                     midpoint.y = (unit_camera.y + target_camera.y) * 0.5f;
                     midpoint.z = (unit_camera.z + target_camera.z) * 0.5f;
-                    effect_new_from_point_vector(definition->clang_effect, &midpoint, &unit->unit.aiming_vector,
+                    effect_new_from_point_vector(definition->melee_clang_effect, &midpoint, &unit->unit.aiming_vector,
                         &k_real_math_identity_matrix_storage.up, 1, 1, NULL, NULL);
-                    simulation_action_unit_melee_clang(definition->clang_effect, &midpoint, &unit->unit.aiming_vector);
+                    simulation_action_unit_melee_clang(definition->melee_clang_effect, &midpoint, &unit->unit.aiming_vector);
                 }
             }
         }
@@ -7540,7 +7540,7 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
                 struct weapon_definition *weapon_definition =
                     (struct weapon_definition *)tag_get(0, unit_get(weapon_index)->object.definition_index);
                 if (FLAG_TEST(weapon_definition->flags, 15))
-                    damage_definition_index = weapon_definition->melee_damage;
+                    damage_definition_index = weapon_definition->melee_attack_damage;
             }
         }
         break;
@@ -7713,7 +7713,7 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, e_weapon_additio
                 weapon_datum *inventory_weapon = (weapon_datum *)units_pickup_object_get_and_verify_type(
                     unit->unit.weapon_object_indices[inventory_index], _units_pickup_object_mask_weapon);
                 if (weapon->definition_index == inventory_weapon->definition_index ||
-                    weapon_definition->ammunition_weapon_definition_index == inventory_weapon->definition_index)
+                    weapon_definition->aged_weapon_index == inventory_weapon->definition_index)
                 {
                     if (matching_inventory_index == NONE)
                         matching_inventory_index = inventory_index;
@@ -7779,10 +7779,10 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, e_weapon_additio
                     weapon_datum *current_weapon = (weapon_datum *)units_pickup_object_get_and_verify_type(
                         current_weapon_indices[weapon_set_index], _units_pickup_object_mask_weapon);
                     if ((weapon->definition_index != current_weapon->definition_index
-                        && weapon_definition->ammunition_weapon_definition_index != current_weapon->definition_index
+                        && weapon_definition->aged_weapon_index != current_weapon->definition_index
                         || weapon->age >= current_weapon->age) &&
                         (weapon->definition_index == current_weapon->definition_index
-                            || weapon_definition->ammunition_weapon_definition_index == current_weapon->definition_index
+                            || weapon_definition->aged_weapon_index == current_weapon->definition_index
                             || !other_hand_occupied[weapon_set_index]))
                     {
                         result->can_swap_for_current[weapon_set_index] = false;

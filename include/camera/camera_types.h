@@ -75,7 +75,8 @@ private:
     real_point3d m_position;
     real_euler_angles2d m_orientation;
     float m_roll;
-    float m_velocity[2];
+    float m_time_boosting;
+    float m_time_moving_vertical;
     c_flags_no_init<e_flags, long, 5> m_flags;
 };
 

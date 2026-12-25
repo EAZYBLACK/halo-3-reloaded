@@ -29,8 +29,8 @@ public:
     const real_vector3d *get_acceleration_offset() const { return &m_acceleration_offset; }
 
 private:
-    float m_yaw_offset;
-    float m_pitch_offset;
+    float m_facing_offset_yaw;
+    float m_facing_offset_pitch;
     float m_distance_scale;
     real_vector3d m_acceleration_offset;    // following_camera_update_acceleration's lagging offset
     long m_last_unit_index;

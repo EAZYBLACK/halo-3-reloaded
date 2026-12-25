@@ -861,8 +861,8 @@ void *ai_scratch_allocate(unsigned int size)
         flags[0] = g_havok_memory_globals.overflow_pool_memory != 0;
         if (flags[0])
             havok_memory_dispose_overflow_pool();
-        char *memory = g_havok_memory_globals.overflow_pool_default_memory;
-        unsigned long buffer_size = sizeof(g_havok_memory_globals.overflow_pool_default_memory) / 2;
+        char *memory = g_havok_memory_globals.overflow_memory_buffer;
+        unsigned long buffer_size = sizeof(g_havok_memory_globals.overflow_memory_buffer) / 2;
         for (i = 0; i < 2; i++)
         {
             g_ai_scratch_buffers[i].in_use = 0;

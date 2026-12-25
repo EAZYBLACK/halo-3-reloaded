@@ -42,7 +42,7 @@ struct s_multiplayer_universal_globals_definition
     c_typed_tag_block<real_rgb_color> team_colors;
     s_tag_block customized_characters;
     char spare_after_customized_characters[0x44 - 0x38];
-    long strings_index;
+    long multiplayer_text_index;
     // The object-properties screen reads its sandbox string list at +0x54.
     s_tag_reference sandbox_text;
     s_tag_reference sandbox_object_properties_values;
@@ -62,7 +62,7 @@ struct s_multiplayer_universal_globals_definition
     s_tag_reference game_engine_settings_definition;
 };
 
-typedef char universal_strings_index_offset[(offsetof(s_multiplayer_universal_globals_definition, strings_index) == 0x44) ? 1 : -1];
+typedef char universal_multiplayer_text_index_offset[(offsetof(s_multiplayer_universal_globals_definition, multiplayer_text_index) == 0x44) ? 1 : -1];
 
 // Compatibility spelling used by game_engine_traits.cpp.
 typedef s_multiplayer_universal_globals_definition s_universal;

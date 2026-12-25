@@ -172,7 +172,7 @@ void actor_find_pathfinding_location(long actor_index)
             if (actor_index == global_updating_actor_index && pathfinding_object_get_type(actor->unit_index) == _object_type_giant)
             {
                 ::object_get_giant_pathfinding_location(actor->unit_index, &actor->sector_ref, &actor->pathfinding_point);
-                if (!actor->sector_ref.valid() && actor->command_list_active != NONE && actor->last_valid_sector.valid())
+                if (!actor->sector_ref.valid() && actor->commands_active_list != NONE && actor->last_valid_sector.valid())
                 {
                     actor->sector_ref = actor->last_valid_sector;
                     actor->pathfinding_point = actor->last_valid_pathfinding_point;

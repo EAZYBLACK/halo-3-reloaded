@@ -161,7 +161,7 @@ public:
     }
 
     // The stack record's alignment also aligns the enclosing class to 16 bytes. The game keeps its hkThreadMemory
-    // objects 8 bytes off a 16-byte boundary (s_havok_globals base_system_object 0x58, thread_memory 0x388), so
+    // objects 8 bytes off a 16-byte boundary (s_havok_globals thread_memory_buffer 0x58, render_thread_memory_buffer 0x388), so
     // other targets drop the alignment, which optimized x86 code would use for aligned vector stores, and keep the
     // offsets and size with unnamed padding in the class.
     struct Stack {

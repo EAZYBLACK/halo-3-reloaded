@@ -563,12 +563,12 @@ void c_performance_throttles::update_current_performance_throttles()
 }
 inline bool c_pvs_cluster_iterator::valid_cluster_reference() const
 {
-    return m_current_bsp_index < 16 && m_current_cluster_index < m_cluster_counts[m_current_bsp_index];
+    return m_current_bsp_index < 16 && m_current_cluster_index < bit_vector_counts[m_current_bsp_index];
 }
 inline bool c_pvs_cluster_iterator::visible_cluster_reference() const
 {
-    return valid_cluster_reference() && m_cluster_counts[m_current_bsp_index] > 0 &&
-        (m_cluster_bits[m_current_bsp_index][m_current_cluster_index >> 5] & (1 << (m_current_cluster_index & 31))) != 0;
+    return valid_cluster_reference() && bit_vector_counts[m_current_bsp_index] > 0 &&
+        (bit_vectors[m_current_bsp_index][m_current_cluster_index >> 5] & (1 << (m_current_cluster_index & 31))) != 0;
 }
 
 __forceinline bool c_pvs_cluster_iterator::go_to_next_cluster()
@@ -578,7 +578,7 @@ __forceinline bool c_pvs_cluster_iterator::go_to_next_cluster()
         m_current_cluster_index = 0;
         m_current_bsp_index++;
     }
-    return m_current_bsp_index < 16 && m_current_cluster_index < m_cluster_counts[m_current_bsp_index];
+    return m_current_bsp_index < 16 && m_current_cluster_index < bit_vector_counts[m_current_bsp_index];
 }
 
 bool c_pvs_cluster_iterator::next()

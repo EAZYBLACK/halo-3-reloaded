@@ -19,7 +19,7 @@ struct s_behavior_input
         long object_index;
         c_ai_point3d point;
     };
-    c_sector_ref sector;
+    c_sector_ref sector_ref;
 };
 
 // One layer of an actor's behavior stack (ai\behavior.h; the March 2007 debug build asserts from
@@ -44,7 +44,7 @@ public:
 typedef char behavior_state_size_must_be_0x24[(sizeof(c_behavior_state) == 0x24) ? 1 : -1];
 typedef char behavior_state_offset_activation_time[((offsetof(c_behavior_state, activation_time)) == 0x08) ? 1 : -1];
 typedef char behavior_state_offset_input_activity_index[((offsetof(c_behavior_state, input.activity_index)) == 0x10) ? 1 : -1];
-typedef char behavior_state_offset_input_sector[((offsetof(c_behavior_state, input.sector)) == 0x20) ? 1 : -1];
+typedef char behavior_state_offset_input_sector_ref[((offsetof(c_behavior_state, input.sector_ref)) == 0x20) ? 1 : -1];
 
 
 // Deploy-turret behavior state, written by the deploy atom (ai_atoms.cpp) and read by the

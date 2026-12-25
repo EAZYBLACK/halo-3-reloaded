@@ -21,7 +21,7 @@ struct light_definition {
     light_function color;
     light_function intensity;
     char spare_before_gel_index[108-96];
-    long gel_index;
+    long gel_bitmap_index;
     float light_distance_diffusion;
     float light_angular_smoothness;
     float light_angular_ambient;
@@ -34,7 +34,7 @@ struct light_definition {
 };
 
 typedef char light_definition_size_check[(sizeof(light_definition) == 0x94) ? 1 : -1];
-typedef char light_definition_gel_check[(offsetof(light_definition, gel_index) == 0x6c) ? 1 : -1];
+typedef char light_definition_gel_check[(offsetof(light_definition, gel_bitmap_index) == 0x6c) ? 1 : -1];
 typedef char light_definition_simple_check[(offsetof(light_definition, light_distance_diffusion) == 0x70) ? 1 : -1];
 
 #endif

@@ -179,7 +179,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             float amount = input_state->abstract_gamepad_buttons[0].down_amount();
             if (amount != 0.0f)
             {
-                float &boost_time = m_velocity[0];
+                float &boost_time = m_time_boosting;
                 float boost = interpolate_linear(k_flying_camera_one, g_camera_globals.flying_camera_maximum_boost_speed, amount);
                 if (g_camera_globals.flying_camera_time_to_maximum_boost != 0.0f && boost > k_flying_camera_one)
                 {
@@ -192,7 +192,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             }
             else
             {
-                m_velocity[0] = 0.0f;
+                m_time_boosting = 0.0f;
             }
 
             if (director_get(user_index)->get_type() == 5)
@@ -252,16 +252,16 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 if (vertical != 0.0f && g_camera_globals.flying_camera_vertical_time_to_max_speed > 0.0f)
                 {
                     float t = transition_function_evaluate(g_camera_globals.flying_camera_vertical_transition_function,
-                        PIN(m_velocity[1] / g_camera_globals.flying_camera_vertical_time_to_max_speed, 0.0f, k_flying_camera_one));
+                        PIN(m_time_moving_vertical / g_camera_globals.flying_camera_vertical_time_to_max_speed, 0.0f, k_flying_camera_one));
                     float boost = interpolate_linear(k_flying_camera_one, g_camera_globals.camera_up_scale, t);
                     long sign = vertical < 0.0f ? -1 : 1;
                     boost = MAX(boost, k_flying_camera_one);
-                    m_velocity[1] += elapsed_time;
+                    m_time_moving_vertical += elapsed_time;
                     vertical = (float)sign * boost;
                 }
                 else
                 {
-                    m_velocity[1] = 0.0f;
+                    m_time_moving_vertical = 0.0f;
                 }
                 vector3d_from_euler_angles2d(&result->forward, &m_orientation);
                 generate_up_vector3d(&result->forward, &result->up);
@@ -429,8 +429,8 @@ c_flying_camera::c_flying_camera(long user_index)
     m_flags.set(_orientation_enabled, true);
     m_flags.set(_movement_enabled, true);
     m_flags.set(_panning_enabled, false);
-    m_velocity[0] = 0.0f;
-    m_velocity[1] = 0.0f;
+    m_time_boosting = 0.0f;
+    m_time_moving_vertical = 0.0f;
 }
 
 // @address 0x2a8aa0 ?set_target@c_flying_camera@@UAAXJ@Z

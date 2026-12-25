@@ -15,8 +15,8 @@ struct s_projectile_material_response_definition {
     short possible_response;
     unsigned short possible_response_flags;
     float possible_response_chance_fraction;
-    real_bounds incidence_angle;
-    real_bounds velocity;
+    real_bounds possible_response_angle;
+    real_bounds possible_response_velocity;
     short scale_effects_by;
     float angle_noise;
     float velocity_noise;

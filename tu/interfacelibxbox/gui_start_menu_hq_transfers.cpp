@@ -356,7 +356,7 @@ namespace {
 static __forceinline const char *get_transfer_name(const c_online_files_active_transfer_tracker *transfers, long transfer_index)
 {
     internal_critical_section_enter(29);
-    const char *name = transfers->m_active_transfers[transfer_index].filename;
+    const char *name = transfers->m_active_transfers[transfer_index].base_filename;
     if (transfer_index >= 0)
         internal_critical_section_leave(29);
     return name;

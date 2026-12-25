@@ -6,11 +6,11 @@
 struct collision_bsp;
 struct s_collision_bsp_physics_definition {
 #ifdef HALO3_64BIT
-    char m_geometry_shape[0x70];
-    char m_mopp_shape[0x40];
+    char collision_geometry_shape[0x70];
+    char mopp_bv_tree_shape[0x40];
 #else
-    char m_geometry_shape[80];
-    char m_mopp_shape[32];
+    char collision_geometry_shape[80];
+    char mopp_bv_tree_shape[32];
 #endif
 };
 struct s_tag_block;

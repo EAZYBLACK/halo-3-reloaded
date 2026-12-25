@@ -259,14 +259,14 @@ extern "C" bool chud_build_text_geometry(s_widget_geometry *result_geometry, con
         const long *active_font;
         const s_hardware_character_cache_globals *glyph_globals = &hardware_character_cache_globals;
         if (glyph_globals->initialized)
-            active_font = &glyph_globals->handle;
+            active_font = &glyph_globals->hardware_format;
         else {
             invalid_texture = -1;
             active_font = &invalid_texture;
         }
         long texture_handle = *active_font;
         result_geometry->texture_address_mode = 3;
-        result_geometry->texture_handle = texture_handle;
+        result_geometry->texture_reference = texture_handle;
         result = true;
     }
 

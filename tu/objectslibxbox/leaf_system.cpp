@@ -114,8 +114,8 @@ struct s_leaf_type
     float tumble_scale;
     float rotation_scale;
     float starting_velocity;
-    float horizontal_drag;
-    float vertical_drag;
+    float air_friction_xy;
+    float air_friction_z;
 };
 struct s_leaf_system_definition
 {
@@ -129,7 +129,7 @@ struct s_leaf_system_definition
     float wind_scale;
     float time_scale;
     float fade_distance_minimum;
-    float render_distance;
+    float fade_distance_maximum;
     float emission_sphere_radius;
     float movement_cylinder_radius;
     float fade_in_time;
@@ -140,7 +140,7 @@ struct s_leaf_system_definition
 typedef char leaf_datum_size[(sizeof(s_leaf_system_datum) == 0x94c) ? 1 : -1];
 typedef char leaf_lighting_offset[(offsetof(s_leaf_system_datum, valid_lighting_sample) == 0x93c) ? 1 : -1];
 typedef char leaf_definition_lifetime_offset[(offsetof(s_leaf_system_definition, lifetime) == 0x20) ? 1 : -1];
-typedef char leaf_definition_distance_offset[(offsetof(s_leaf_system_definition, render_distance) == 0x38) ? 1 : -1];
+typedef char leaf_definition_distance_offset[(offsetof(s_leaf_system_definition, fade_distance_maximum) == 0x38) ? 1 : -1];
 
 
 
@@ -236,7 +236,7 @@ bool leaf_system_visible(long leaf_system_index)
             s_leaf_system_definition *d = TAG_GET('lswd', s_leaf_system_definition, s->definition_index);
             float distance = distance3d(&s->origin, &c->get_input()->sphere_center) - radius;
             visible = false;
-            if (distance < d->render_distance)
+            if (distance < d->fade_distance_maximum)
                 visible = visibility_volume_test_sphere_planes(c->get_input()->region.projections[0].volume.vector_planes, &s->origin, radius) != 0;
         }
     }
@@ -639,9 +639,9 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
                 {
                     const float k_drag_scale = 5.0f;
                     s_leaf_type *type = TAG_BLOCK_GET_ELEMENT(&definition->leaf_types, leaf->leaf_type_index, s_leaf_type);
-                    velocity.i = velocity.i * (1.0f - type->horizontal_drag) + k_drag_scale * wind.i * type->horizontal_drag / delta;
-                    velocity.j = velocity.j * (1.0f - type->horizontal_drag) + k_drag_scale * wind.j * type->horizontal_drag / delta;
-                    velocity.k = velocity.k * (1.0f - type->vertical_drag) + k_drag_scale * wind.k * type->vertical_drag / delta;
+                    velocity.i = velocity.i * (1.0f - type->air_friction_xy) + k_drag_scale * wind.i * type->air_friction_xy / delta;
+                    velocity.j = velocity.j * (1.0f - type->air_friction_xy) + k_drag_scale * wind.j * type->air_friction_xy / delta;
+                    velocity.k = velocity.k * (1.0f - type->air_friction_z) + k_drag_scale * wind.k * type->air_friction_z / delta;
 
                     float swing_magnitude = type->flittery_random_scale * 10.0f;
                     float swing_frequency = type->flittery_random_speed;

@@ -559,7 +559,7 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
             player_within_distance_of_position(player_index, &position,
                 constants->flag_reset_stop_distance * constants->flag_reset_stop_distance)) {
             c_static_wchar_string<256> text;
-            string_list_get_normal_string(universal->strings_index, _string_id_returning_flag, &text);
+            string_list_get_normal_string(universal->multiplayer_text_index, _string_id_returning_flag, &text);
             usnzprintf(interface_state->arming_meter_string, 64, text.get_string());
             interface_state->arming_meter_available = true;
             interface_state->arming_meter_fraction = (float)ctf_array_element(ctf_globals_get()->touch_return_timer, (short)team) /

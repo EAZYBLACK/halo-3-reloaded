@@ -120,7 +120,7 @@ extern "C" {
 __forceinline c_gui_level_category_datasource::c_gui_level_category_datasource() :
     c_gui_ordered_data()
 {
-    m_item_count = 0;
+    m_level_count = 0;
 }
 __forceinline c_gui_hopper_subitem_selectable_item_datasource::c_gui_hopper_subitem_selectable_item_datasource() :
     c_gui_ordered_data()

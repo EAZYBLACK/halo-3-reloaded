@@ -380,9 +380,9 @@ void rasterizer_text_cache_dispose(void)
         rasterizer_text_cache_flush();
         bitmap_delete(hardware_character_cache_globals.bitmap);
         hardware_character_cache_globals.initialized = false;
-        tr11 = hardware_character_cache_globals.handle != 0 && hardware_character_cache_globals.handle != -1;
+        tr11 = hardware_character_cache_globals.hardware_format != 0 && hardware_character_cache_globals.hardware_format != -1;
         if ((unsigned int)(tr11 & 255) != 0)
-            hardware_character_cache_globals.handle = -1;
+            hardware_character_cache_globals.hardware_format = -1;
     }
     int remaining = 2;
     simple_font::s_font_data **slots = simple_font::g_fonts;
@@ -706,11 +706,11 @@ extern "C" int rasterizer_text_cache_initialize(void)
             else
             {
                 // match: 0x8b8efc: volatile pointer cast preserves memory access order
-                ((volatile bitmap_data *)resource)->texture_ref = handle;
+                ((volatile bitmap_data *)resource)->internal_hardware_format = handle;
                 // match: 0x8b8efc: volatile pointer cast preserves memory access order
                 ((volatile bitmap_data *)resource)->flags |= 128;
                 hardware_character_cache_globals.bitmap = resource;
-                hardware_character_cache_globals.handle = handle;
+                hardware_character_cache_globals.hardware_format = handle;
                 hardware_character_cache_globals.one_over_bitmap_width = real_constant_pool_one() / (float)resource->width;
                 hardware_character_cache_globals.one_over_bitmap_height = real_constant_pool_one() / (float)resource->height;
             }
@@ -759,7 +759,7 @@ extern "C" void rasterizer_text_initialize_bitmap_slot(s_rasterizer_text_bitmap_
             if (slot->texture_ref.valid())
             {
                 // match: 0x481448: retain the texture-reference assignment boundary for register allocation.
-                (bitmap_texture_ref &)((bitmap_data *)slot->resource)->texture_ref =
+                (bitmap_texture_ref &)((bitmap_data *)slot->resource)->internal_hardware_format =
                     bitmap_texture_ref(slot->texture_ref.get_datum_ref());
                 ((bitmap_data *)slot->resource)->flags |= 128;
                 long *pitch = &slot->pitch;
@@ -995,7 +995,7 @@ static __forceinline const bitmap_data *rasterizer_text_bitmap_get()
 static __forceinline const c_rasterizer_texture_ref &rasterizer_text_texture_ref_get(slot_texture_ref &invalid)
 {
     if (hardware_character_cache_globals.initialized)
-        return *(const c_rasterizer_texture_ref *)&hardware_character_cache_globals.handle;
+        return *(const c_rasterizer_texture_ref *)&hardware_character_cache_globals.hardware_format;
 #ifdef HALO3_64BIT
     invalid.datum_ref = -1;
 #else
@@ -1428,7 +1428,7 @@ extern "C" long hardware_cache_add_character(
         if (flushed)
             flags = 1;
         long pitch;
-        texture_ref = c_rasterizer_texture_ref(hardware_character_cache_globals.handle);
+        texture_ref = c_rasterizer_texture_ref(hardware_character_cache_globals.hardware_format);
         base = rasterizer_texture_lock(texture_ref, flags, &pitch);
         if (base != 0)
         {
@@ -1464,7 +1464,7 @@ extern "C" long hardware_cache_add_character(
                 }
                 source_index += font_character->bitmap_width;
             }
-            rasterizer_text_texture_unlock(hardware_character_cache_globals.handle);
+            rasterizer_text_texture_unlock(hardware_character_cache_globals.hardware_format);
         }
     }
     hardware_character_cache_globals.x0 += font_character->bitmap_width + 1;

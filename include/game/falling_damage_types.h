@@ -9,7 +9,7 @@
 // the script_damage and distance_damage tag references.
 struct s_game_globals_falling_damage
 {
-    real_bounds harmful_falling_distance;
+    real_bounds falling_distance;
     s_tag_reference falling_damage;
     s_tag_reference jumping_damage;
     s_tag_reference soft_landing_damage;

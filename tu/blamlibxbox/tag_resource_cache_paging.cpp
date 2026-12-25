@@ -394,7 +394,7 @@ __forceinline unsigned long c_tag_resource_page_datum::get_file_size() const
 {
     s_indirect_cache_file_sub_location location;
     unsigned long size = 0;
-    if (m_resource_location_handler->get_location_sub_location(m_handle, &location))
+    if (m_resource_location_handler->get_location_sub_location(m_internal_resource_handle, &location))
         size = location.unaligned_read_size;
     return size;
 }
@@ -558,9 +558,9 @@ static __forceinline bool cache_file_resource_checksum_validate_fast(
 extern "C" bool tag_resource_page_datum_validate_buffer(c_tag_resource_page_datum *query)
 {
     s_cache_file_resource_checksum expected;
-    bool has_hash = query->m_resource_location_handler->try_to_get_location_checksum(query->m_handle, &expected);
+    bool has_hash = query->m_resource_location_handler->try_to_get_location_checksum(query->m_internal_resource_handle, &expected);
     c_basic_buffer<void> buffer = query->m_resource_datum->buffer;
-    unsigned long size = query->m_resource_location_handler->get_location_memory_size(query->m_handle);
+    unsigned long size = query->m_resource_location_handler->get_location_memory_size(query->m_internal_resource_handle);
     bool result = false;
     if (has_hash)
         result = cache_file_resource_checksum_validate_fast(buffer, size, expected);
@@ -975,11 +975,11 @@ extern "C" void tag_resource_page_table_get_necessary_resource_space(
     {
         c_tag_resource_page_datum page = table->get_resource_page_from_handle(iterator.get_index());
         if (page.should_actually_prefetch())
-            reading_size += tag_resource_cache_paging_align_to_page_size(table, page.m_resource_location_handler->get_location_memory_size(page.m_handle));
+            reading_size += tag_resource_cache_paging_align_to_page_size(table, page.m_resource_location_handler->get_location_memory_size(page.m_internal_resource_handle));
         else if (tag_resource_page_datum_is_always_locked(&page))
-            necessary_size += tag_resource_cache_paging_align_to_page_size(table, page.m_resource_location_handler->get_location_memory_size(page.m_handle));
+            necessary_size += tag_resource_cache_paging_align_to_page_size(table, page.m_resource_location_handler->get_location_memory_size(page.m_internal_resource_handle));
         else if (page_is_potentially_active(page.m_resource_datum) && page.get_reservation() == 1)
-            reading_size += tag_resource_cache_paging_align_to_page_size(table, page.m_resource_location_handler->get_location_memory_size(page.m_handle));
+            reading_size += tag_resource_cache_paging_align_to_page_size(table, page.m_resource_location_handler->get_location_memory_size(page.m_internal_resource_handle));
     }
     *out_required_size = necessary_size;
     *out_optional_size = reading_size;
@@ -1018,14 +1018,14 @@ static void trace_resource_page(const char *event, c_tag_resource_page_datum *pa
     }
     char text[192];
     csnzprintf(text, sizeof(text), "tags:resources:cache:%s page=%08x bytes=%u resource=%08x\n",
-        event, (unsigned)page->m_handle, (unsigned)page->m_resource_location_handler->get_location_memory_size(page->m_handle), failed);
+        event, (unsigned)page->m_internal_resource_handle, (unsigned)page->m_resource_location_handler->get_location_memory_size(page->m_internal_resource_handle), failed);
     port_write_error(text);
 }
 
 // Same retry state as a failed hash. The next request must read fresh bytes.
 static void reject_resource_page(c_tag_resource_page_table *table, c_tag_resource_page_datum *page)
 {
-    table->set_page_state(page->m_handle, 1);
+    table->set_page_state(page->m_internal_resource_handle, 1);
     page->set_flag(2, true);
 }
 #endif
@@ -1081,7 +1081,7 @@ extern "C" void tag_resource_page_table_mark_prefetch_pages(c_tag_resource_page_
     while (iterator.next())
     {
         c_tag_resource_page_datum page = table->get_resource_page_from_handle(iterator.get_index());
-        if (prefetch_set->should_prefetch_location(page.m_handle))
+        if (prefetch_set->should_prefetch_location(page.m_internal_resource_handle))
         {
             page.set_flag(3, true);
             if (page.should_actually_prefetch())
@@ -1140,7 +1140,7 @@ void c_tag_resource_page_table::lruv_delete_tag_resource_page_thunk(void *contex
 }
 __forceinline bool c_tag_resource_page_datum::address_is_locked() const
 {
-    return address_is_pinned() && m_published_resource_interface->address_is_locked_externally(m_handle);
+    return address_is_pinned() && m_published_resource_interface->address_is_locked_externally(m_internal_resource_handle);
 }
 // @address 0x2c2398 ?lruv_is_tag_resource_page_locked@c_tag_resource_page_table@@AAA_NJ@Z
 bool c_tag_resource_page_table::lruv_is_tag_resource_page_locked(long page_lruv_block_index)
@@ -3143,10 +3143,10 @@ static e_relocated_page_result tag_resource_page_relocated_to_disc_order(c_tag_r
 {
     const s_cache_file_header *header = &g_cache_file_globals.header;
     const void *tag_buffer = g_cache_file_globals.tag_cache_base_address;
-    unsigned long size = page->m_resource_location_handler->get_location_memory_size(page->m_handle);
+    unsigned long size = page->m_resource_location_handler->get_location_memory_size(page->m_internal_resource_handle);
     const bool known_host = port_resource_page_is_host_order(page->m_resource_datum->buffer.m_address, size);
     s_cache_file_resource_checksum expected;
-    if (!known_host && (!page->m_resource_location_handler->try_to_get_location_checksum(page->m_handle, &expected) ||
+    if (!known_host && (!page->m_resource_location_handler->try_to_get_location_checksum(page->m_internal_resource_handle, &expected) ||
         cache_file_resource_checksum_validate_fast(page->m_resource_datum->buffer, size, expected)))
     {
         trace_resource_page("restore:disc", page);

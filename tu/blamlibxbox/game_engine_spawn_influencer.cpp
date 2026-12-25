@@ -195,11 +195,11 @@ void game_engine_spawn_influencers_build_collection_for_player(long player_index
 
 static __forceinline void game_engine_spawn_influencer_distance_weight(const s_dynamic_spawn_influencer *influencer, float distance, float *weight)
 {
-    if (distance > influencer->inner_radius)
+    if (distance > influencer->full_weight_radius)
     {
-        float range = influencer->outer_radius - influencer->inner_radius;
+        float range = influencer->falloff_radius - influencer->full_weight_radius;
         if (range > 0.0001f)
-            *weight = (influencer->outer_radius - distance) / range;
+            *weight = (influencer->falloff_radius - distance) / range;
         else
             *weight = 1.0f;
     }
@@ -219,7 +219,7 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
         {
             float distance;
             result = ::collision_point_in_cylinder(point, &influencer->transform,
-                influencer->inner_radius > influencer->outer_radius ? influencer->inner_radius : influencer->outer_radius,
+                influencer->full_weight_radius > influencer->falloff_radius ? influencer->full_weight_radius : influencer->falloff_radius,
                 influencer->height, (float *)(&distance));
             if (result)
                 game_engine_spawn_influencer_distance_weight(influencer, distance, out_percentage_of_nominal_weight);
@@ -227,7 +227,7 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
         break;
     case 1:
         result = ::collision_point_in_pill(point, &influencer->transform,
-            influencer->inner_radius, influencer->outer_radius, (float *)(0));
+            influencer->full_weight_radius, influencer->falloff_radius, (float *)(0));
         if (result)
             *out_percentage_of_nominal_weight = 1.0f;
         break;
@@ -239,7 +239,7 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
             fast_normalize3d(&axis);
             result = ::collision_point_in_cone(point, &influencer->transform,
                 &axis,
-                influencer->inner_radius > influencer->outer_radius ? influencer->inner_radius : influencer->outer_radius,
+                influencer->full_weight_radius > influencer->falloff_radius ? influencer->full_weight_radius : influencer->falloff_radius,
                 influencer->height, (float *)(&distance), (float *)(0));
             if (result)
                 game_engine_spawn_influencer_distance_weight(influencer, distance, out_percentage_of_nominal_weight);
@@ -247,13 +247,13 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
         break;
     case 3:
         result = ::collision_point_in_box(point, &influencer->transform,
-            influencer->inner_radius, influencer->outer_radius, influencer->height);
+            influencer->full_weight_radius, influencer->falloff_radius, influencer->height);
         if (result)
             *out_percentage_of_nominal_weight = 1.0f;
         break;
     case 4:
         result = ::collision_point_in_sphere(
-            point, &influencer->transform.position, influencer->inner_radius);
+            point, &influencer->transform.position, influencer->full_weight_radius);
         if (result)
             *out_percentage_of_nominal_weight = 1.0f;
         break;
@@ -579,8 +579,8 @@ bool game_engine_build_player_spawn_influencer(
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.left, &out_influencer->transform.left);
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.up, &out_influencer->transform.up);
     out_influencer->shape = 0;
-    out_influencer->inner_radius = source_influencer->full_weight_radius;
-    out_influencer->outer_radius = source_influencer->falloff_radius;
+    out_influencer->full_weight_radius = source_influencer->full_weight_radius;
+    out_influencer->falloff_radius = source_influencer->falloff_radius;
     out_influencer->height = height;
     out_influencer->raw_weight = source_influencer->weight;
     return result;
@@ -607,8 +607,8 @@ bool game_engine_build_netgame_goal_spawn_influencer(
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.left, &out->transform.left);
     spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.up, &out->transform.up);
     out->shape = 0;
-    out->inner_radius = influence->full_weight_radius;
-    out->outer_radius = influence->falloff_radius;
+    out->full_weight_radius = influence->full_weight_radius;
+    out->falloff_radius = influence->falloff_radius;
     out->height = height;
     out->raw_weight = influence->weight;
     return result;
@@ -722,8 +722,8 @@ bool game_engine_build_projectile_spawn_influencer(long object_index, s_dynamic_
             }
             result = true;
             out_influencer->shape = 1;
-            out_influencer->inner_radius = influence->collision_cylinder_radius;
-            out_influencer->outer_radius = distance;
+            out_influencer->full_weight_radius = influence->collision_cylinder_radius;
+            out_influencer->falloff_radius = distance;
             out_influencer->raw_weight = influence->weight;
         }
     }
@@ -741,19 +741,19 @@ bool game_engine_build_equipment_spawn_influencer(long object_index, struct s_dy
         {
             switch (p->shape)
             {
-            case 1: out_influencer->shape = 4; out_influencer->inner_radius = p->boundary_width_or_radius; out_influencer->raw_weight = inf->weight; result = true; break;
+            case 1: out_influencer->shape = 4; out_influencer->full_weight_radius = p->boundary_width_or_radius; out_influencer->raw_weight = inf->weight; result = true; break;
             case 2:
             out_influencer->shape = 0;
-            out_influencer->outer_radius = p->boundary_width_or_radius;
-            out_influencer->inner_radius = p->boundary_width_or_radius;
+            out_influencer->falloff_radius = p->boundary_width_or_radius;
+            out_influencer->full_weight_radius = p->boundary_width_or_radius;
             out_influencer->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
             out_influencer->raw_weight = inf->weight;
             result = true;
             break;
             case 3:
             out_influencer->shape = 3;
-            out_influencer->inner_radius = p->boundary_width_or_radius;
-            out_influencer->outer_radius = p->boundary_box_length;
+            out_influencer->full_weight_radius = p->boundary_width_or_radius;
+            out_influencer->falloff_radius = p->boundary_box_length;
             out_influencer->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
             out_influencer->raw_weight = inf->weight;
             result = true;
@@ -1025,10 +1025,10 @@ extern "C" void game_engine_spawn_influencers_add_weapon_influence(
                     if (weapon_index != -1)
                     {
                         s_dynamic_spawn_influencer candidate;
-                        if (game_engine_spawn_influencer_build_object_influencer(6, weapon_index, &candidate) && candidate.outer_radius > best_weight)
+                        if (game_engine_spawn_influencer_build_object_influencer(6, weapon_index, &candidate) && candidate.falloff_radius > best_weight)
                         {
                             memcpy(&influencer, &candidate, sizeof(candidate));
-                            best_weight = candidate.outer_radius;
+                            best_weight = candidate.falloff_radius;
                             found = true;
                         }
                     }
@@ -1473,8 +1473,8 @@ bool game_engine_build_weapon_spawn_influencer(long object_index, s_dynamic_spaw
                 matrix4x3_rotation_from_vectors(matrix, &forward, up_vector);
                 matrix->position = position;
                 out_influencer->shape = 2;
-                out_influencer->inner_radius = influence->full_weight_range;
-                out_influencer->outer_radius = influence->falloff_range;
+                out_influencer->full_weight_radius = influence->full_weight_range;
+                out_influencer->falloff_radius = influence->falloff_range;
                 out_influencer->height = influence->falloff_cone_radius;
                 out_influencer->raw_weight = influence->weight;
                 result = true;
@@ -1532,8 +1532,8 @@ bool game_engine_build_vehicle_spawn_influencer(long object_index, s_dynamic_spa
                         &out_influencer->transform, perpendicular3d(&velocity, &perpendicular), &velocity, out_influencer->transform.position);
                     game_engine_vehicle_point_from_line(&out_influencer->transform.position, &velocity, distance * 0.5f, &out_influencer->transform.position);
                 }
-                out_influencer->inner_radius = radius;
-                out_influencer->outer_radius = distance;
+                out_influencer->full_weight_radius = radius;
+                out_influencer->falloff_radius = distance;
                 out_influencer->shape = 1;
                 out_influencer->raw_weight = influence->weight;
                 result = true;
@@ -1566,22 +1566,22 @@ bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spaw
         {
         case 1:
             out_influencer->shape = 4;
-            out_influencer->inner_radius = geometry.width_or_radius;
+            out_influencer->full_weight_radius = geometry.width_or_radius;
             result = true;
             break;
         case 2:
             out_influencer->shape = 0;
             memcpy(&out_influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
-            out_influencer->inner_radius = geometry.width_or_radius;
-            out_influencer->outer_radius = geometry.width_or_radius;
+            out_influencer->full_weight_radius = geometry.width_or_radius;
+            out_influencer->falloff_radius = geometry.width_or_radius;
             out_influencer->height = (float)fabs(geometry.negative_height) + geometry.positive_height;
             result = true;
             break;
         case 3:
             out_influencer->shape = 3;
             memcpy(&out_influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
-            out_influencer->inner_radius = geometry.width_or_radius;
-            out_influencer->outer_radius = geometry.box_length;
+            out_influencer->full_weight_radius = geometry.width_or_radius;
+            out_influencer->falloff_radius = geometry.box_length;
             out_influencer->height = (float)fabs(geometry.negative_height) + geometry.positive_height;
             result = true;
             break;

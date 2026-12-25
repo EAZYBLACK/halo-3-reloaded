@@ -51,10 +51,10 @@ public:
     c_editable_property<c_particle_state_list> m_frame_index;
     c_editable_property<c_particle_state_list> m_animation_rate;
     c_editable_property<c_particle_state_list> m_palette;
-    unsigned long m_particle_model_group_tag;
-    TAG_POINTER(const char) m_particle_model_name;
-    long m_particle_model_name_length;
-    long particle_model;
+    unsigned long m_model_group_tag;
+    TAG_POINTER(const char) m_model_name;
+    long m_model_name_length;
+    long m_model_index;
     unsigned long m_used_particle_states;
     unsigned long m_constant_per_particle_properties;
     unsigned long m_constant_over_time_properties;
@@ -72,7 +72,7 @@ typedef char particle_definition_animation_rate_offset[(offsetof(c_particle_defi
 
 typedef char particle_definition_flags_offset[(offsetof(c_particle_definition, m_appearance_flags) == 0x10) ? 1 : -1];
 typedef char particle_definition_m_shader_offset[(offsetof(c_particle_definition, m_shader) == 0x3c) ? 1 : -1];
-typedef char particle_definition_model_offset[(offsetof(c_particle_definition, particle_model) == 0x16c) ? 1 : -1];
+typedef char particle_definition_model_offset[(offsetof(c_particle_definition, m_model_index) == 0x16c) ? 1 : -1];
 typedef char particle_definition_sprite_offset[(sizeof(void *) != 4 || offsetof(c_particle_definition, m_gpu_sprite_data) == 0x180) ? 1 : -1];
 typedef char particle_definition_frames_offset[(sizeof(void *) != 4 || offsetof(c_particle_definition, m_gpu_frames_data) == 0x18c) ? 1 : -1];
 

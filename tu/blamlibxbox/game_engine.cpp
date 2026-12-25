@@ -1550,8 +1550,8 @@ void game_engine_get_universal_string(long string, c_static_wchar_string<256> *t
             (s_multiplayer_globals_definition *)(tag_get('mulg', game_globals->multiplayer_globals_index));
         if (multiplayer_globals->universal.count > 0) {
             s_multiplayer_universal_globals_definition *universal = (s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address;
-            if (universal->strings_index != -1)
-                string_list_get_normal_string(universal->strings_index, string, text);
+            if (universal->multiplayer_text_index != -1)
+                string_list_get_normal_string(universal->multiplayer_text_index, string, text);
         }
     }
 }
@@ -1805,7 +1805,7 @@ void game_engine_get_multiplayer_string(long string_index, c_static_wchar_string
         s_multiplayer_globals_definition *multiplayer_globals =
             (s_multiplayer_globals_definition *)(tag_get('mulg', game_globals->multiplayer_globals_index));
         if (multiplayer_globals->universal.count > 0)
-            string_list_get_interface_string(((s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address)->strings_index, string_index, buffer);
+            string_list_get_interface_string(((s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address)->multiplayer_text_index, string_index, buffer);
     }
 }
 }
@@ -3411,7 +3411,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
             text.clear();
             s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)(tag_get('mulg',
                 global_game_globals->multiplayer_globals_index));
-            string_list_get_normal_string(((s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address)->strings_index,
+            string_list_get_normal_string(((s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address)->multiplayer_text_index,
                 _string_id_sudden_death, &text);
             if (state_data->timed_game)
             {

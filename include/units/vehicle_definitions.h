@@ -36,7 +36,7 @@ struct vehicle_definition : unit_definition
         };
         s_tag_block physics_types[10];
     };
-    s_havok_vehicle_physics_definition havok_vehicle_physics;
+    s_havok_vehicle_physics_definition physics;
     float runtime_crouch_transition_velocity;                         // vehicle_program_update, +0x3f8
     float seat_entrance_acceleration_scale;
     float seat_exit_acceleration_scale;
@@ -57,10 +57,10 @@ typedef char vehicle_definition_flags_offset[(offsetof(vehicle_definition, flags
 typedef char vehicle_definition_human_tank_offset[(offsetof(vehicle_definition, human_tank) == 0x310) ? 1 : -1];
 typedef char vehicle_definition_jeep_offset[(offsetof(vehicle_definition, jeep) == 0x320) ? 1 : -1];
 typedef char vehicle_definition_guardian_offset[(offsetof(vehicle_definition, guardian) == 0x37c) ? 1 : -1];
-typedef char vehicle_definition_physics_offset[(offsetof(vehicle_definition, havok_vehicle_physics) == 0x388) ? 1 : -1];
-typedef char vehicle_definition_gravity_scale_offset[(offsetof(vehicle_definition, havok_vehicle_physics.gravity_scale) == 0x3b0) ? 1 : -1];
-typedef char vehicle_definition_friction_count_offset[(offsetof(vehicle_definition, havok_vehicle_physics.friction_points.count) == 0x3d0) ? 1 : -1];
-typedef char vehicle_definition_vehicle_size_offset[(offsetof(vehicle_definition, havok_vehicle_physics.vehicle_size) == 0x3e9) ? 1 : -1];
+typedef char vehicle_definition_physics_offset[(offsetof(vehicle_definition, physics) == 0x388) ? 1 : -1];
+typedef char vehicle_definition_gravity_scale_offset[(offsetof(vehicle_definition, physics.gravity_scale) == 0x3b0) ? 1 : -1];
+typedef char vehicle_definition_friction_count_offset[(offsetof(vehicle_definition, physics.friction_points.count) == 0x3d0) ? 1 : -1];
+typedef char vehicle_definition_vehicle_size_offset[(offsetof(vehicle_definition, physics.vehicle_size) == 0x3e9) ? 1 : -1];
 
 typedef char vehicle_definition_physics_types_offset[(offsetof(vehicle_definition, physics_types) == 0x310) ? 1 : -1];
 

@@ -19,7 +19,7 @@ public:
     unsigned __int64 m_user_xuid;
     unsigned __int64 m_share_xuid;
     long m_slot_index;
-    char m_name[36];
+    char m_server_identifier[36];
     long m_request_cookie;
     long m_request_result;
     char m_request_buffer[0x400];

@@ -56,8 +56,8 @@ struct light_datum {
     float maximum_scale;
     float current_scale;
     real_rgb_color color;
-    float gel_offset_u;
-    float gel_offset_v;
+    float gel_translation_u;
+    float gel_translation_v;
     // Always NONE (-1) from creation on; never read back, and no artifact names it.
     long precomputed_structure_visibility_block_index;
 };
@@ -65,6 +65,6 @@ struct light_datum {
 typedef char light_datum_size_check[(sizeof(light_datum) == 0xe4) ? 1 : -1];
 typedef char light_datum_position_check[(offsetof(light_datum, position) == 0x7c) ? 1 : -1];
 typedef char light_datum_color_check[(offsetof(light_datum, color) == 0xcc) ? 1 : -1];
-typedef char light_datum_gel_offset_check[(offsetof(light_datum, gel_offset_u) == 0xd8) ? 1 : -1];
+typedef char light_datum_gel_offset_check[(offsetof(light_datum, gel_translation_u) == 0xd8) ? 1 : -1];
 
 #endif

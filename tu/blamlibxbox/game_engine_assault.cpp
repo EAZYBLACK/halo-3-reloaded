@@ -1322,7 +1322,7 @@ void c_assault_engine::get_hud_interface_state(long player_index, game_engine_in
         (s_multiplayer_globals_definition *)global_tag_instances[datum_index_to_absolute_index(global_game_globals->multiplayer_globals_index)].definition;
     s_multiplayer_universal_globals_definition *universal = (s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address;
     c_static_wchar_string<256> label;
-    long string_list_index = universal->strings_index;
+    long string_list_index = universal->multiplayer_text_index;
     long language = get_current_language();
     string_list_get_normal_string_by_language(string_list_index, _string_id_arming_bomb, language, &label);
     e_multiplayer_team_designator designator = game_engine_team_index_to_team_designator((e_game_team)team_index);
@@ -1341,7 +1341,7 @@ void c_assault_engine::get_hud_interface_state(long player_index, game_engine_in
                     return_visible = true;
                     bomb_index = bomb;
                     bomb_time = assault_variant->m_bomb_disarming_time;
-                    string_list_get_normal_string(universal->strings_index, _string_id_disarming_bomb, &label);
+                    string_list_get_normal_string(universal->multiplayer_text_index, _string_id_disarming_bomb, &label);
                 }
             }
         }

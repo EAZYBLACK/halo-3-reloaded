@@ -710,9 +710,9 @@ extern "C" void *render_objects_get_lighting_definition(long tag_index, unsigned
         s_model_definition *model = (s_model_definition *)tag_get(0, model_index);
         long child_index;
         if (flag != 0) {
-            child_index = model->tag_index_184;
+            child_index = model->shield_impact_parameter_override_first_person_index;
         } else {
-            child_index = model->tag_index_174;
+            child_index = model->shield_impact_parameter_override_index;
         }
         if (child_index != -1) {
             result = tag_get(0, child_index);

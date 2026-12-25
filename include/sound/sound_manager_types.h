@@ -58,10 +58,10 @@ struct s_sound_manager_environment
 // Status bitmaps and runtime reverb state are read by sound_manager.cpp.
 struct s_sound_manager_globals
 {
-    unsigned long free_sources[7];
-    long channel_type_first_source[5];
-    long channel_type_last_source[5];
-    unsigned long free_voices[7];
+    unsigned long available_sources[7];
+    long source_first_indices[5];
+    long source_one_past_last_indices[5];
+    unsigned long available_voices[7];
     unsigned long used_sources[7];
     unsigned long used_voices[7];
     bool fully_initialized;

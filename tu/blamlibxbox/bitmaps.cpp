@@ -106,7 +106,7 @@ extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short hei
     bitmap->flags = 48 | (!preallocated ? 8 : 0);
     bitmap->mipmap_count_excluding_highest = 0;
     bitmap->curve = 0;
-    bitmap->texture_ref = -1;
+    bitmap->internal_hardware_format = -1;
     if (!(width & (width - 1)) && !(height & (height - 1)))
         bitmap->flags |= 1;
     if (bitmap_format_is_compressed(format))
@@ -133,7 +133,7 @@ extern "C" void bitmap_delete(bitmap_data *bitmap)
 {
     if (bitmap) {
         if (!(bitmap->flags & 0x80))
-            bitmaps_clear_handle(&bitmap->texture_ref);
+            bitmaps_clear_handle(&bitmap->internal_hardware_format);
         if (bitmap->flags & 8) {
             void *buffer = bitmap->base_address;
             if (buffer)

@@ -344,7 +344,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
   const vehicle_definition *definition =
       TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index);
   const s_vehicle_alien_scout_definition *handling = (const s_vehicle_alien_scout_definition *)definition->alien_scout.address;
-  const s_havok_vehicle_physics_definition *physics = &definition->havok_vehicle_physics;
+  const s_havok_vehicle_physics_definition *physics = &definition->physics;
   float angular_damping = 0.5f;
   float physics_scale = vehicle->unit.throttle_scale;
   real_vector3d force = *global_zero_vector3d;

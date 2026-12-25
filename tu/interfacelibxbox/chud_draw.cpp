@@ -521,10 +521,10 @@ bool chud_compute_anchor_basis_from_tracker(c_chud_point_tracker *tracker, real_
 void c_curved_hud_test::inverse_transform(real_point2d *source, float *x, float *y)
 {
     real_point2d normalized = *source;
-    normalized.x = (normalized.x - (m_origin.x + m_half_size.i)) / m_half_size.i;
-    normalized.y = (normalized.y - (m_origin.y + m_half_size.j)) / m_half_size.j;
+    normalized.x = (normalized.x - (m_screen_offset.x + m_screen_half_scale.i)) / m_screen_half_scale.i;
+    normalized.y = (normalized.y - (m_screen_offset.y + m_screen_half_scale.j)) / m_screen_half_scale.j;
     real_vector3d direction;
-    set_real_vector3d(&direction, normalized.x / m_projection_scale.i, normalized.y / m_projection_scale.j, 1.0f);
+    set_real_vector3d(&direction, normalized.x / m_scale.i, normalized.y / m_scale.j, 1.0f);
     real_vector3d origin;
     set_real_vector3d(&origin, 0.0f, 0.0f, -m_offset_z);
     float a = dot_product3d(&direction, &direction);
@@ -979,7 +979,7 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw_widget_da
         {
             s_entry *bitmap;
             ::bitmap_group_get_xenon_hardware_format(bitmap_info.bitmap_group_index, bitmap_info.bitmap_index,
-                (c_rasterizer_texture_ref *)&result_geometry->texture_handle, (bitmap_data const **)&bitmap, (__int64 *)(0));
+                (c_rasterizer_texture_ref *)&result_geometry->texture_reference, (bitmap_data const **)&bitmap, (__int64 *)(0));
         }
         result_geometry->texture_address_mode = (widget->flags & (1 << 4)) ? 0 : 3;
         if (widget->flags & (1 << 2))
@@ -1211,9 +1211,9 @@ void c_curved_hud_test::set_constants(long)
     g_rasterizer_device->SetVertexShaderConstantF(26, (const float *)&m_basis[2], 1);
     g_rasterizer_device->SetVertexShaderConstantF(27, (const float *)&m_basis[3], 1);
     real_vector4d origin_scale;
-    chud_draw_set_real_vector4d(&origin_scale, m_origin.x, m_half_size.i, m_origin.y, m_half_size.j);
+    chud_draw_set_real_vector4d(&origin_scale, m_screen_offset.x, m_screen_half_scale.i, m_screen_offset.y, m_screen_half_scale.j);
     real_vector4d distance_projection;
-    chud_draw_set_real_vector4d(&distance_projection, m_projection_scale.i, m_projection_scale.j, m_offset_z, m_z_value_scale);
+    chud_draw_set_real_vector4d(&distance_projection, m_scale.i, m_scale.j, m_offset_z, m_z_value_scale);
     g_rasterizer_device->SetVertexShaderConstantF(28, (const float *)&origin_scale, 1);
     g_rasterizer_device->SetVertexShaderConstantF(29, (const float *)&distance_projection, 1);
     s_chud_draw_globals *globals = &g_chud_draw_globals;
@@ -1326,7 +1326,7 @@ void cortana_effect_draw_quad(real_rectangle2d *origin_relative_bounds, const re
     const real_vector3d *in_left, real_rectangle2d *texture_bounds, void (*set_texture_proc)(), long chud_global_shader_index)
 {
     s_widget_geometry geometry;
-    geometry.texture_handle = -1;
+    geometry.texture_reference = -1;
     real_matrix4x3 basis;
     basis.position = *in_origin;
     basis.scale = 1.0f;
@@ -1344,7 +1344,7 @@ void cortana_effect_draw_quad(real_rectangle2d *origin_relative_bounds, const re
     geometry.widget_origin.y = 0.0f;
     geometry.widget_origin.z = 0.0f;
     geometry.widget_scale.i = 1.0f;
-    geometry.texture_handle = -1;
+    geometry.texture_reference = -1;
     geometry.widget_scale.j = 1.0f;
     geometry.origin_offset.x = 0.0f;
     geometry.texture_address_mode = 3;
@@ -1426,7 +1426,7 @@ extern "C" void cortana_effect_draw_tentacle_geometry(long tentacle_index, long,
     geometry->origin_offset.z = 0.0f;
     geometry->widget_orientation.yaw = 0.0f;
     geometry->widget_orientation.pitch = 0.0f;
-    geometry->texture_handle = -1;
+    geometry->texture_reference = -1;
     render_data.chud_color_outputs[0].j = chud_draw_strip_red;
     render_data.chud_color_outputs[0].k = chud_draw_strip_green;
     render_data.chud_color_outputs[0].l = chud_draw_strip_blue;
@@ -1437,7 +1437,7 @@ extern "C" void cortana_effect_draw_tentacle_geometry(long tentacle_index, long,
     geometry->origin_offset.y = (float)((1.0 - offset) * -dist);
     const bitmap_data *bitmap_entry;
     ::bitmap_group_get_xenon_hardware_format(chud_globals->cinematic_strip_resource.index, 0,
-        (::c_rasterizer_texture_ref *)&geometry->texture_handle, (::bitmap_data const **)&bitmap_entry, (__int64 *)0);
+        (::c_rasterizer_texture_ref *)&geometry->texture_reference, (::bitmap_data const **)&bitmap_entry, (__int64 *)0);
     geometry->texture_address_mode = 1;
     if (chud_apply_render_data(&render_data, false))
         chud_draw_widget_geometry(geometry, &basis, false, false);
@@ -1468,11 +1468,11 @@ float chud_build_geometry_from_navpoint(
     real_rectangle2d texture_bounds = bitmap_info.bitmap_sampled_bounds;
     chud_widget_build_quads_from_bounds(&bounds, &bounds, &texture_bounds, widget_geometry, 1.0f, 1.0f, false);
     chud_draw_compute_geometry_common_internal(widget_geometry, 0.5f, 1.0f, 0.0f, origin_offset, scale, scale);
-    widget_geometry->texture_handle = -1;
+    widget_geometry->texture_reference = -1;
     if (definition->damage_arrow_reference.index != -1)
     {
         const ::bitmap_data *bitmap_data;
-        ::bitmap_group_get_xenon_hardware_format(definition->navpoints_reference.index, 0, (c_rasterizer_texture_ref *)&widget_geometry->texture_handle,
+        ::bitmap_group_get_xenon_hardware_format(definition->navpoints_reference.index, 0, (c_rasterizer_texture_ref *)&widget_geometry->texture_reference,
             &bitmap_data, 0);
         widget_geometry->texture_address_mode = 3;
     }
@@ -1496,8 +1496,8 @@ extern "C" void chud_get_crosshair_screen_position(long user_index, real_point2d
     float fv2;
     if (camera->enlarge_view)
     {
-        float y_scale = camera->frustum_scale.y;
-        float x_scale = camera->frustum_scale.x;
+        float y_scale = camera->enlarge_size.y;
+        float x_scale = camera->enlarge_size.x;
         float half = 0.5f;
         float width = (float)(camera->window_pixel_bounds.x1 - camera->window_pixel_bounds.x0);
         float height = (float)(camera->window_pixel_bounds.y1 - bounds->y0);
@@ -1723,16 +1723,16 @@ extern "C" void chud_build_geometry_from_medal(long user_index, long sequence_in
     widget_geometry->widget_orientation.yaw = 0.0f;
     widget_geometry->widget_orientation.pitch = 0.0f;
     widget_geometry->widget_orientation.roll = 0.0f;
-    widget_geometry->texture_handle = -1;
+    widget_geometry->texture_reference = -1;
     widget_geometry->texture_address_mode = 3;
     widget_geometry->widget_origin.x = (widget_geometry->x1 - widget_geometry->x0) * 0.5f + widget_geometry->x0;
     widget_geometry->widget_origin.y = (widget_geometry->y1 - widget_geometry->y0) * 0.5f + widget_geometry->y0;
     if (game->options.game_mode == 1)
         ::bitmap_group_get_xenon_hardware_format(globals->metagame_medals.index, 0,
-            (c_rasterizer_texture_ref *)&widget_geometry->texture_handle, &bitmap_data, 0);
+            (c_rasterizer_texture_ref *)&widget_geometry->texture_reference, &bitmap_data, 0);
     else
         ::bitmap_group_get_xenon_hardware_format(definition->medals_bitmap_reference.index, 0,
-            (c_rasterizer_texture_ref *)&widget_geometry->texture_handle, &bitmap_data, 0);
+            (c_rasterizer_texture_ref *)&widget_geometry->texture_reference, &bitmap_data, 0);
 }
 
 // @address 0x4b39e0 ?chud_apply_widget_animation@@YAXPAUs_chud_draw_widget_data@@PAUreal_matrix4x3@@PAUs_widget_geometry@@PAUs_chud_render_data@@@Z
@@ -1901,7 +1901,7 @@ static void chud_draw_hd_characters(D3DDevice *device, const s_widget_geometry *
         vertices[0].texcoord.y = vertices[1].texcoord.y = uv.y0;
         vertices[2].texcoord.y = vertices[3].texcoord.y = uv.y1;
     }
-    const c_rasterizer_texture_ref retail(geometry->texture_handle);
+    const c_rasterizer_texture_ref retail(geometry->texture_reference);
     for (long first = 0; first < geometry->quad_count;) {
         long end = first + 1;
         while (end < geometry->quad_count && textures[end] == textures[first])
@@ -1924,9 +1924,9 @@ void chud_draw_widget_geometry(s_widget_geometry *widget_geometry, real_matrix4x
     D3DDevice_SetVertexDeclaration(g_rasterizer_device, declaration);
     D3DDevice *device = g_rasterizer_device;
     real_vector4d texture_constant;
-    bool has_texture = ((c_rasterizer_texture_ref *)&widget_geometry->texture_handle)->valid();
+    bool has_texture = ((c_rasterizer_texture_ref *)&widget_geometry->texture_reference)->valid();
     if (has_texture) {
-        c_rasterizer::set_sampler_texture(0, c_rasterizer_texture_ref(widget_geometry->texture_handle));
+        c_rasterizer::set_sampler_texture(0, c_rasterizer_texture_ref(widget_geometry->texture_reference));
         long address_mode;
         if (!p2 && !p3)
             address_mode = widget_geometry->texture_address_mode;
@@ -1970,7 +1970,7 @@ void chud_draw_widget_geometry(s_widget_geometry *widget_geometry, real_matrix4x
     g_rasterizer_device->SetPixelShaderConstantF(50, (const float *)transform, 3);
 #if !defined(_XBOX) || defined(__clang__)
     bool hd_text = has_texture && hardware_character_cache_globals.initialized &&
-        widget_geometry->texture_handle == hardware_character_cache_globals.handle &&
+        widget_geometry->texture_reference == hardware_character_cache_globals.hardware_format &&
         widget_geometry->quad_count > 0 && widget_geometry->quad_count <= 96;
     float screen_scale = hd_text && g_chud_draw_globals.virtual_height > 0.0f && port_ui_hd_text_prepare_atlas() ? magnitude3d(&matrix.left) *
         (g_chud_draw_globals.displayed_window_bounds.y1 - g_chud_draw_globals.displayed_window_bounds.y0) /
@@ -2071,7 +2071,7 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
         return;
 
     s_widget_geometry geometry;
-    geometry.texture_handle = NONE;
+    geometry.texture_reference = NONE;
     s_chud_render_data render;
     real_matrix4x3 basis;
     if (!chud_compute_render_data(draw_widget_data, &render, is_draw_turbulence))
@@ -2137,7 +2137,7 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
                     c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_clamp,
                         c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
                     chud_draw_set_sampler_filter_mode(1, 2);
-                    geometry.texture_handle = NONE;
+                    geometry.texture_reference = NONE;
                     draw_geometry = true;
                 }
             }
@@ -2234,7 +2234,7 @@ extern "C" void chud_draw_text_widget(int user_index, s_chud_draw_widget_data *d
         void *element = widget->base.placement_data.address;
         if (element != 0 && !(draw_widget_data->widget->flags & 1))
         {
-            geometry.texture_handle = -1;
+            geometry.texture_reference = -1;
             if (chud_compute_render_data(draw_widget_data, &render, is_draw_turbulence) != 0)
             {
                 chud_compute_anchor_basis(user_index, draw_widget_data, *(unsigned short *)element, &anchor);
@@ -2473,7 +2473,7 @@ extern "C" unsigned char chud_compute_parent_transform(long user_index, s_chud_d
                 geometry.x1 = 0.0f;
                 geometry.y0 = 0.0f;
                 geometry.y1 = 0.0f;
-                geometry.texture_handle = NONE;
+                geometry.texture_reference = NONE;
                 chud_compute_geometry_common(placement, &geometry);
                 s_chud_widget_text *widget = draw_widget_data->widget_base;
                 draw_widget_data->widget_base = draw_widget_data->widget_collection;
@@ -2587,8 +2587,8 @@ extern "C" unsigned char chud_compute_anchor_basis(long user_index, s_chud_draw_
         {
             float width = (float)(camera->window_pixel_bounds.x1 - camera->window_pixel_bounds.x0);
             float height = (float)(camera->window_pixel_bounds.y1 - bounds->y0);
-            x = (viewport_point.x - (0.5f - camera->enlarge_center.x / camera->frustum_scale.x * 0.5f) * width) * camera->frustum_scale.x + width * 0.5f;
-            y = (viewport_point.y - ((camera->enlarge_center.y / camera->frustum_scale.y + 1.0f) * 0.5f) * height) * camera->frustum_scale.y + height * 0.5f;
+            x = (viewport_point.x - (0.5f - camera->enlarge_center.x / camera->enlarge_size.x * 0.5f) * width) * camera->enlarge_size.x + width * 0.5f;
+            y = (viewport_point.y - ((camera->enlarge_center.y / camera->enlarge_size.y + 1.0f) * 0.5f) * height) * camera->enlarge_size.y + height * 0.5f;
         }
         else
         {
@@ -3303,7 +3303,7 @@ bool c_chud_directional_damage::generate_damage_flash_texture(long user_index)
     if (something_to_draw(user_index) && g_render_enable_screen_flashes)
     {
         s_widget_geometry geometry;
-        geometry.texture_handle = -1;
+        geometry.texture_reference = -1;
         g_rasterizer_device->SetRenderState(D3DRS_COLORWRITEENABLE, 15);
         s_chud_render_data render_data;
         chud_build_custom_render_data(&render_data, 6);
@@ -3315,7 +3315,7 @@ bool c_chud_directional_damage::generate_damage_flash_texture(long user_index)
         chud_widget_build_quads_from_bounds(&bounds, &bounds, &bounds, &geometry, 1.0f, 1.0f, false);
         chud_draw_compute_geometry_common_internal(&geometry, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
         set_real_point3d(&geometry.widget_origin, 0.0f, 0.0f, 0.0f);
-        geometry.texture_handle = -1;
+        geometry.texture_reference = -1;
         for (long index = 0; index < 4; ++index)
         {
             s_instance *damage = &m_instances[index];
@@ -3412,7 +3412,7 @@ extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, lon
                 bool selected = index == manager->named_player_managed_navpoint_index;
                 bool show_distance = (float)index == manager->distanced_managed_navpoint_index;
                 s_widget_geometry geometry;
-                geometry.texture_handle = NONE;
+                geometry.texture_reference = NONE;
                 s_chud_render_data render_data;
                 chud_build_custom_render_data(&render_data, 10);
                 real_matrix4x3 basis;
@@ -3560,8 +3560,8 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
         {
             float width = (float)(camera->window_pixel_bounds.x1 - camera->window_pixel_bounds.x0);
             float height = (float)(camera->window_pixel_bounds.y1 - bounds->y0);
-            x = (viewport_point.x - (0.5f - camera->enlarge_center.x / camera->frustum_scale.x * 0.5f) * width) * camera->frustum_scale.x + width * 0.5f;
-            y = (viewport_point.y - ((camera->enlarge_center.y / camera->frustum_scale.y + 1.0f) * 0.5f) * height) * camera->frustum_scale.y + height * 0.5f;
+            x = (viewport_point.x - (0.5f - camera->enlarge_center.x / camera->enlarge_size.x * 0.5f) * width) * camera->enlarge_size.x + width * 0.5f;
+            y = (viewport_point.y - ((camera->enlarge_center.y / camera->enlarge_size.y + 1.0f) * 0.5f) * height) * camera->enlarge_size.y + height * 0.5f;
         }
         else
         {
@@ -3758,7 +3758,7 @@ void c_chud_messaging_manager::draw(long user_index)
     s_chud_skin_info *definition = chud_draw_get_medal_skin(user_index);
 
     s_widget_geometry message_geometry;
-    message_geometry.texture_handle = NONE;
+    message_geometry.texture_reference = NONE;
     for (long message_index = 0; message_index < 5; message_index++)
     {
         s_normal_message *message = &m_normal_messages[message_index];
@@ -3785,7 +3785,7 @@ void c_chud_messaging_manager::draw(long user_index)
     }
 
     s_widget_geometry state_geometry;
-    state_geometry.texture_handle = NONE;
+    state_geometry.texture_reference = NONE;
     for (long state_index = 0; state_index < 4; state_index++)
     {
         s_chud_state_text *state = &m_state_messages[state_index];
@@ -3816,7 +3816,7 @@ void c_chud_messaging_manager::draw(long user_index)
     }
 
     s_widget_geometry medal_geometry;
-    medal_geometry.texture_handle = NONE;
+    medal_geometry.texture_reference = NONE;
     for (long medal_index = 0; medal_index < 4; medal_index++)
     {
         s_chud_medal *medal = &m_medals[medal_index];
@@ -3908,7 +3908,7 @@ void c_chud_directional_damage::draw(long user_index)
         if (definition->damage_arrow_reference.index != NONE)
         {
             s_widget_geometry geometry;
-            geometry.texture_handle = NONE;
+            geometry.texture_reference = NONE;
             D3DDevice_SetRenderState_ColorWriteEnable(device, 15);
             s_chud_render_data render_data;
             chud_build_custom_render_data(&render_data, 0);
@@ -3922,12 +3922,12 @@ void c_chud_directional_damage::draw(long user_index)
             set_real_rectangle2d(&texture_bounds, 0.0f, 1.0f, 0.0f, 1.0f);
             chud_widget_build_quads_from_bounds(&bounds, &bounds, &texture_bounds, &geometry, 1.0f, 1.0f, false);
             chud_draw_compute_geometry_common_internal(&geometry, 0.5f, 4.0f, 0.0f, 0.0f, 1.0f, 1.0f);
-            geometry.texture_handle = NONE;
+            geometry.texture_reference = NONE;
             if (definition->damage_arrow_reference.index != NONE)
             {
                 const bitmap_data *bitmap;
                 bitmap_group_get_xenon_hardware_format(definition->damage_arrow_reference.index, 0,
-                    (c_rasterizer_texture_ref *)&geometry.texture_handle, &bitmap, 0);
+                    (c_rasterizer_texture_ref *)&geometry.texture_reference, &bitmap, 0);
                 geometry.texture_address_mode = 3;
             }
             render_data.chud_color_outputs[1].i = 1.0f;
@@ -3946,7 +3946,7 @@ void c_chud_directional_damage::draw(long user_index)
             }
         }
         s_widget_geometry geometry;
-        geometry.texture_handle = NONE;
+        geometry.texture_reference = NONE;
         long bitmap_index = NONE;
         s_chud_render_data render_data;
         chud_build_custom_render_data(&render_data, 23);
@@ -3964,13 +3964,13 @@ void c_chud_directional_damage::draw(long user_index)
         chud_widget_build_quads_from_bounds(&bounds, &bounds, &texture_bounds, &geometry, 1.0f, 1.0f, false);
         chud_draw_compute_geometry_common_internal(&geometry, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f);
         set_real_point3d(&geometry.widget_origin, 0.0f, 0.0f, 0.0f);
-        geometry.texture_handle = NONE;
+        geometry.texture_reference = NONE;
         long skin_bitmap = ((s_chud_skin_info *)globals->skins)[chud_get_active_skin_index(user_index)].microtexture_reference.index;
         const bitmap_data *bitmap;
         if (skin_bitmap != NONE)
         {
             bitmap_index = skin_bitmap;
-            bitmap_group_get_xenon_hardware_format(bitmap_index, 0, (c_rasterizer_texture_ref *)&geometry.texture_handle, &bitmap, 0);
+            bitmap_group_get_xenon_hardware_format(bitmap_index, 0, (c_rasterizer_texture_ref *)&geometry.texture_reference, &bitmap, 0);
             geometry.texture_address_mode = render_type;
         }
         if (bitmap_index == NONE)
@@ -3978,7 +3978,7 @@ void c_chud_directional_damage::draw(long user_index)
             bitmap_index = globals->directional_damage_microtexture.index;
             if (bitmap_index != NONE)
             {
-                bitmap_group_get_xenon_hardware_format(bitmap_index, 0, (c_rasterizer_texture_ref *)&geometry.texture_handle, &bitmap, 0);
+                bitmap_group_get_xenon_hardware_format(bitmap_index, 0, (c_rasterizer_texture_ref *)&geometry.texture_reference, &bitmap, 0);
                 geometry.texture_address_mode = render_type;
             }
         }

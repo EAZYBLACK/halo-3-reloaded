@@ -622,7 +622,7 @@ long scripted_sound_language_time_explicit_hs_ticks(long definition_index)
         if (impulse_index != -1) {
             s_game_sound_impulse_datum *impulse = &g_game_sound_scripted_impulses[impulse_index];
             float playing_time = game_sound_deterministic_get_permutation_playing_time(
-                definition_index, (const s_game_sound_deterministic_permutation *)&impulse->permutation);
+                definition_index, (const s_game_sound_deterministic_permutation *)&impulse->deterministic_permutation);
             long ticks = game_seconds_to_ticks_round(playing_time) - game_time_get() + impulse->start_time;
             seconds = game_ticks_to_seconds((float)ticks);
             if (!(seconds > 0.0f))
@@ -1306,7 +1306,7 @@ extern "C" void scripted_sound_unattached_new_internal(long definition_index, co
             s_game_sound_impulse_datum *sound = &g_game_sound_scripted_impulses[scripted_sound_index];
             if (out_play_time_seconds)
                 *out_play_time_seconds = game_sound_deterministic_get_permutation_playing_time(
-                    definition_index, (const s_game_sound_deterministic_permutation *)&sound->permutation);
+                    definition_index, (const s_game_sound_deterministic_permutation *)&sound->deterministic_permutation);
             const s_sound_override_playback_location *override_location = game_sound_definition_try_and_get_override_location(
                 TAG_GET('snd!', s_cache_file_sound_definition, definition_index));
             bool spatialized = override_location && (override_location->override_flags & 1);
@@ -1316,7 +1316,7 @@ extern "C" void scripted_sound_unattached_new_internal(long definition_index, co
                 attachment.extra_data_flags = 1;
                 sound_index = object_impulse_sound_new_internal(-1, definition_index, _sound_spatialization_mode_relative, &attachment,
                     &g_scripted_sound_tracker, 1.0f, game_sound_find_platform_playback_by_label(0),
-                    (const s_game_sound_deterministic_permutation *)&sound->permutation);
+                    (const s_game_sound_deterministic_permutation *)&sound->deterministic_permutation);
             } else {
                 s_game_sound_impulse_internal_parameters parameters;
                 parameters.valid_overrides = spatialized;
@@ -1330,7 +1330,7 @@ extern "C" void scripted_sound_unattached_new_internal(long definition_index, co
                 parameters.playback_designator = game_sound_find_platform_playback_by_label(0);
                 parameters.attachment_data = 0;
                 parameters.tracker = &g_scripted_sound_tracker;
-                parameters.deterministic_permutation = (const s_game_sound_deterministic_permutation *)&sound->permutation;
+                parameters.deterministic_permutation = (const s_game_sound_deterministic_permutation *)&sound->deterministic_permutation;
                 sound_index = game_sound_impulse_new_internal(definition_index, &parameters);
             }
             g_game_sound_scripted_impulses[scripted_sound_index].sound_impulse_index = sound_index;
@@ -1355,7 +1355,7 @@ long scripted_sound_create_internal(long definition_index, const s_game_sound_de
         } else if (free_index == -1) {
             if (impulse->sound_definition_index != -1) {
                 float playing_time = game_sound_deterministic_get_permutation_playing_time(
-                    impulse->sound_definition_index, (const s_game_sound_deterministic_permutation *)&impulse->permutation);
+                    impulse->sound_definition_index, (const s_game_sound_deterministic_permutation *)&impulse->deterministic_permutation);
                 if (game_seconds_to_ticks_round(playing_time) + impulse->start_time > game_time_get()) continue;
                 free_index = index;
             } else {
@@ -1366,7 +1366,7 @@ long scripted_sound_create_internal(long definition_index, const s_game_sound_de
     if (existing_index == -1 && free_index != -1) existing_index = free_index;
     if (existing_index != -1) {
         s_game_sound_impulse_datum *impulse = &g_game_sound_scripted_impulses[existing_index];
-        game_sound_deterministic_pick_permutation(definition_index, (s_game_sound_deterministic_permutation *)&impulse->permutation, 0);
+        game_sound_deterministic_pick_permutation(definition_index, (s_game_sound_deterministic_permutation *)&impulse->deterministic_permutation, 0);
         impulse->unit_source = 0;
         long time = game_time_get();
         impulse->sound_definition_index = definition_index;
@@ -1458,7 +1458,7 @@ void scripted_sound_new_internal(long definition_index, long source_object_index
             s_game_sound_impulse_datum *sound = &g_game_sound_scripted_impulses[scripted_sound_index];
             if (out_play_time_seconds)
                 *out_play_time_seconds = game_sound_deterministic_get_permutation_playing_time(
-                    definition_index, (const s_game_sound_deterministic_permutation *)&sound->permutation);
+                    definition_index, (const s_game_sound_deterministic_permutation *)&sound->deterministic_permutation);
             const s_sound_override_playback_location *override_location = game_sound_definition_try_and_get_override_location(
                 TAG_GET('snd!', s_cache_file_sound_definition, definition_index));
             bool spatialized = override_location && (override_location->override_flags & 1);
@@ -1476,7 +1476,7 @@ void scripted_sound_new_internal(long definition_index, long source_object_index
                 parameters.playback_designator = game_sound_find_platform_playback_by_label(playback_label);
                 parameters.attachment_data = 0;
                 parameters.tracker = &g_scripted_sound_tracker;
-                parameters.deterministic_permutation = (const s_game_sound_deterministic_permutation *)&sound->permutation;
+                parameters.deterministic_permutation = (const s_game_sound_deterministic_permutation *)&sound->deterministic_permutation;
                 sound_index = game_sound_impulse_new_internal(definition_index, &parameters);
             } else {
                 s_sound_attachment_data attachment;
@@ -1491,7 +1491,7 @@ void scripted_sound_new_internal(long definition_index, long source_object_index
                 sound_index = object_impulse_sound_new_internal(source_object_index, definition_index,
                     (e_sound_spatialization_mode)((spatialized != 0) + 1), &attachment, &g_scripted_sound_tracker, scale,
                     game_sound_find_platform_playback_by_label(playback_label),
-                    (const s_game_sound_deterministic_permutation *)&sound->permutation);
+                    (const s_game_sound_deterministic_permutation *)&sound->deterministic_permutation);
             }
             g_game_sound_scripted_impulses[scripted_sound_index].sound_impulse_index = sound_index;
         }
@@ -1621,7 +1621,7 @@ void game_sound_impulses_update(void)
             if (object_try_and_get_and_verify_type(impulse->sound_impulse_index, 0x1003) != 0) {
                 float elapsed = (float)(double)(game_time_get() - impulse->start_time) * game_tick_length();
                 float playing_time = game_sound_deterministic_get_permutation_playing_time(
-                    impulse->sound_definition_index, (const s_game_sound_deterministic_permutation *)&impulse->permutation);
+                    impulse->sound_definition_index, (const s_game_sound_deterministic_permutation *)&impulse->deterministic_permutation);
                 update_unit_impulse_sound(impulse->sound_impulse_index, impulse->sound_definition_index, (long)impulse->pitch_range_index,
                     (long)impulse->permutation_index, elapsed);
                 valid = elapsed > game_tick_length() * 10.0f + playing_time;
@@ -1888,14 +1888,14 @@ void game_sound_initialize_for_new_map()
         globals->dialog_ducker_stop_tick = 0;
         globals->portal_occlusions.set_all(game_sound_quantize_occlusion(0.0f));
         memset(g_game_sound_scripted_impulses, -1, sizeof(s_game_sound_impulse_datum) * k_maximum_scripted_impulse_sounds);
-        globals->environment.global_environment_values[0] = 1.0f;
-        globals->environment.global_environment_values[1] = 1.0f;
-        globals->environment.global_environment_values[2] = 1.0f;
-        globals->environment.global_environment_values[3] = 1.0f;
-        long &global_environment_index = globals->environment.global_environment_index;
+        globals->global_environment_parameters.global_environment_values[0] = 1.0f;
+        globals->global_environment_parameters.global_environment_values[1] = 1.0f;
+        globals->global_environment_parameters.global_environment_values[2] = 1.0f;
+        globals->global_environment_parameters.global_environment_values[3] = 1.0f;
+        long &global_environment_index = globals->global_environment_parameters.global_environment_index;
         global_environment_index = 8000;
-        globals->environment.global_environment_value = 0.0f;
-        globals->environment.timeline_duck = 0.0f;
+        globals->global_environment_parameters.global_environment_value = 0.0f;
+        globals->global_environment_parameters.timeline_duck = 0.0f;
     }
     strncpy((char *)&g_game_sound_identifier_generator, "music", 2);
     byte_swap_memory(&g_game_sound_identifier_generator.salt, 1, -2);
@@ -2967,7 +2967,7 @@ extern "C" void game_sound_update_background_sound(const s_cluster_reference &st
             background->definition_index = sound->background_sound_index;
             background->gain_db = sound->gain_db;
             background->scale = sound->loop_scale;
-            background->play_details = index == 0 && (!cinematic_in_progress() || g_game_sound_globals->environment.ambience_details_enabled);
+            background->play_details = index == 0 && (!cinematic_in_progress() || g_game_sound_globals->global_environment_parameters.ambience_details_enabled);
             background->background_sound_type = index;
             background->cluster_reference = sound->cluster_reference;
             background->palette_index = sound->palette_index;
@@ -3554,9 +3554,9 @@ void game_sound_restore(long game_state_proc_flags)
     sound_manager_reset_promotion_timers();
     game_sound_restore_player_effects();
     refresh_listener(false);
-    if ((game_state_proc_flags & (1 << 4)) && !g_game_sound_globals->environment.suppress_ambience_update_on_revert)
+    if ((game_state_proc_flags & (1 << 4)) && !g_game_sound_globals->global_environment_parameters.suppress_ambience_update_on_revert)
         game_sound_update_listeners(k_game_sound_reverb_attribute_distance);
-    g_game_sound_globals->environment.suppress_ambience_update_on_revert = false;
+    g_game_sound_globals->global_environment_parameters.suppress_ambience_update_on_revert = false;
 }
 
 struct event_datum;
@@ -3666,7 +3666,7 @@ static __forceinline float game_sound_update_pin(float value, const float &minim
 }
 static __forceinline float *game_sound_update_timeline_value()
 {
-    return &((s_game_sound_globals *)g_game_sound_globals)->environment.timeline_duck;
+    return &((s_game_sound_globals *)g_game_sound_globals)->global_environment_parameters.timeline_duck;
 }
 
 // @address 0x136e68 ?game_sound_update@@YAXM@Z

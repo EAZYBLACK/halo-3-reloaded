@@ -886,7 +886,7 @@ bool process_pending_ground_actions(long actor_index)
                 bool facing = true;
                 c_ai_direction direction;
                 csmemset(&direction, 0, sizeof(direction));
-                if (actor->target_prop_index != NONE && actor->command_list_active == NONE && actor->root_vehicle_index == NONE)
+                if (actor->target_prop_index != NONE && actor->commands_active_list == NONE && actor->root_vehicle_index == NONE)
                 {
                     direction.clear();
                     direction.to_target();

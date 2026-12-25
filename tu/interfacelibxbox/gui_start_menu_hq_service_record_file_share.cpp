@@ -1047,7 +1047,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
             {
                 c_load_transfers_item_selected_screen_message *load_message = new(NULL, 0, _ui_allocation_marker_dummy)
                     c_load_transfers_item_selected_screen_message(message->get_controller(), get_render_window(), get_name(),
-                        gui_start_menu_hq_service_record_file_share_get_transfer(tracker, transfer_index)->filename, &status, transfer_index == 0);
+                        gui_start_menu_hq_service_record_file_share_get_transfer(tracker, transfer_index)->base_filename, &status, transfer_index == 0);
                 if (load_message)
                 {
                     load_message->set_parent_screen_index(get_screen_index());

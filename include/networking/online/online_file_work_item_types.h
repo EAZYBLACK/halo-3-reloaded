@@ -30,7 +30,7 @@ struct s_queued_work_item_status
 
 struct s_queued_work_item_status_tracker
 {
-    char filename[24];
+    char base_filename[24];
     s_queued_work_item_status status;
 };
 

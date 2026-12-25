@@ -249,8 +249,8 @@ void havok_memory_update_initialize(void)
     long alignment_adjustment = 0;
     if (!g_havok_memory_globals.overflow_allocated_memory)
     {
-        g_havok_memory_globals.overflow_memory_size = sizeof(g_havok_memory_globals.overflow_pool_default_memory);
-        g_havok_memory_globals.overflow_allocated_memory = g_havok_memory_globals.overflow_pool_default_memory;
+        g_havok_memory_globals.overflow_memory_size = sizeof(g_havok_memory_globals.overflow_memory_buffer);
+        g_havok_memory_globals.overflow_allocated_memory = g_havok_memory_globals.overflow_memory_buffer;
     }
     char *overflow_memory_buffer = g_havok_memory_globals.overflow_allocated_memory;
     long overflow_memory_size = g_havok_memory_globals.overflow_memory_size;

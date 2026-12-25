@@ -571,8 +571,8 @@ static __forceinline void network_banhammer_local_box_caught_cheating(unsigned l
 extern "C" bool network_banhammer_check_manifest_for_file_hash(const unsigned char *hash)
 {
     bool valid = true;
-    s_network_banhammer_map_signatures *map_signatures = &g_network_banhammer_globals.map_signatures;
-    if (map_signatures->valid && !map_signatures->map_file_manifest_failed)
+    s_network_banhammer_map_signatures *map_signatures = &g_network_banhammer_globals.current_map_file_manifest;
+    if (map_signatures->map_file_manifest_valid && !map_signatures->map_file_manifest_failed)
     {
         bool found = false;
         for (long signature_index = 0; signature_index < network_blf_payload_long(map_signatures->map_file_manifest_entry_count); signature_index++)
@@ -1140,17 +1140,17 @@ static __forceinline void network_banhammer_apply_map_manifest(const s_map_file_
 {
     if ((unsigned long)network_blf_payload_long(manifest->entry_count) <= 128)
     {
-        g_network_banhammer_globals.map_signatures.valid = true;
-        g_network_banhammer_globals.map_signatures.map_file_manifest_failed = false;
+        g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_valid = true;
+        g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_failed = false;
         // The copied count stays in BLF byte order, so signature lookup decodes it when read.
-        memcpy(&g_network_banhammer_globals.map_signatures.map_file_manifest_entry_count, manifest, sizeof(*manifest));
+        memcpy(&g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_entry_count, manifest, sizeof(*manifest));
     }
     else
     {
-        g_network_banhammer_globals.map_signatures.valid = false;
-        g_network_banhammer_globals.map_signatures.map_file_manifest_failed = true;
+        g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_valid = false;
+        g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_failed = true;
     }
-    g_network_banhammer_globals.map_signatures.map_file_manifest_attempt_index = retry_count;
+    g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_attempt_index = retry_count;
 }
 
 // @address 0x3ea928 ?get_data@?$c_http_blf_simple_downloader@Us_map_file_manifest@@@@QAAJPAPBUs_map_file_manifest@@PAJ@Z
@@ -1163,7 +1163,7 @@ extern "C" void network_banhammer_update_map_file_manifest()
     g_network_banhammer_globals.map_file_manifest_downloader.set_url(&url);
     g_network_banhammer_globals.map_file_manifest_downloader.update();
     long retry_count = g_network_banhammer_globals.map_file_manifest_downloader.get_attempt_index();
-    if (g_network_banhammer_globals.map_signatures.map_file_manifest_attempt_index == retry_count)
+    if (g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_attempt_index == retry_count)
         return;
     if (!network_life_cycle_can_download_files())
         return;
@@ -1176,8 +1176,8 @@ extern "C" void network_banhammer_update_map_file_manifest()
         }
         else if (status != 1)
         {
-            g_network_banhammer_globals.map_signatures.map_file_manifest_failed = true;
-            g_network_banhammer_globals.map_signatures.map_file_manifest_attempt_index = retry_count;
+            g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_failed = true;
+            g_network_banhammer_globals.current_map_file_manifest.map_file_manifest_attempt_index = retry_count;
         }
     }
 }

@@ -40,14 +40,14 @@ struct s_rollover_entry_estimated
 struct c_cache_file_resource_rollover_table
 {
     __forceinline c_cache_file_resource_rollover_table() : count(0) {}
-    __forceinline s_rollover_entry_estimated *begin() { return entries; }
-    __forceinline s_rollover_entry_estimated *end() { return entries + count; }
+    __forceinline s_rollover_entry_estimated *begin() { return m_estimated_rollover_entries; }
+    __forceinline s_rollover_entry_estimated *end() { return m_estimated_rollover_entries + count; }
     __forceinline void reset_cursor() { m_next_moved_entry_index = 0; }
     __forceinline void prepare_for_next_map();
     __forceinline void prepare_for_restore();
     __forceinline void clear();
 
-    s_rollover_entry_estimated entries[16384];
+    s_rollover_entry_estimated m_estimated_rollover_entries[16384];
     long count;
     c_cache_file_tag_resource_runtime_buffer m_entry_bounds;
     unsigned long m_next_moved_entry_index;

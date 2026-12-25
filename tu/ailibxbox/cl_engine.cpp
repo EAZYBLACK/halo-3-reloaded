@@ -517,8 +517,8 @@ extern "C" void cs_remove_command_script(long actor_index, long cs_index)
         }
     }
 
-    if (owner->command_list_active == cs_index)
-        owner->command_list_active = -1;
+    if (owner->commands_active_list == cs_index)
+        owner->commands_active_list = -1;
     ::datum_delete(tls_command_script_data(), cs_index);
 }
 
@@ -546,7 +546,7 @@ long cs_attach_command_script(long actor_index, short script_index, long thread_
             while (actor->first_command_script_index != -1)
                 cs_remove_command_script(actor_index, actor->first_command_script_index);
             actor->first_command_script_index = new_script_index;
-            actor->command_list_active = new_script_index;
+            actor->commands_active_list = new_script_index;
             cs_helper(actor_index, 7, cs_control_clear, new_script_index);
             cl_engine_actor_path_clear(actor_index);
         }
@@ -564,7 +564,7 @@ long cs_stack_command_script(long actor_index, short script_index, long thread_i
         command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), new_script_index);
         script->next_cs = actor->first_command_script_index;
         actor->first_command_script_index = new_script_index;
-        actor->command_list_active = new_script_index;
+        actor->commands_active_list = new_script_index;
         cs_helper(actor_index, 7, cs_control_clear, new_script_index);
         cl_engine_actor_path_clear(actor_index);
     }
@@ -759,7 +759,7 @@ static __forceinline void actor_perception_set_target_inline(long actor_index, l
 void cs_actor_update(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    actor->command_list_active = -1;
+    actor->commands_active_list = -1;
     long index = actor->first_command_script_index;
     while (index != -1)
     {
@@ -831,7 +831,7 @@ void cs_actor_update(long actor_index)
             actor_perception_set_target_inline(actor_index, -1);
         }
         if (!first->enable_moving || ::cs_atom_executing(actor_index, actor->first_command_script_index, 7))
-            actor->command_list_active = actor->first_command_script_index;
+            actor->commands_active_list = actor->first_command_script_index;
     }
 }
 
@@ -1298,7 +1298,7 @@ void cs_apply_persistent_state(long actor_index)
             actor->use_secondary_trigger = true;
         bool aim_locked = false;
         bool look_locked = false;
-        if (actor->first_command_script_index == actor->command_list_active) {
+        if (actor->first_command_script_index == actor->commands_active_list) {
             aim_locked = actor->look_type >= 2;
             look_locked = actor->aim_type >= 2;
         }

@@ -81,7 +81,7 @@ public:
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
 protected:
     virtual long get_current_item_count_internal();
-    c_gui_hopper_selected_item m_selected_items[32];
+    c_gui_hopper_selected_item m_hoppers[32];
     long m_hopper_count;
 };
 

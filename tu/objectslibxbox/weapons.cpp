@@ -212,7 +212,7 @@ typedef char weapons_magazine_tag_stride[(sizeof(void *) != 4 || sizeof(weapon_m
 typedef char weapons_trigger_tag_stride[(sizeof(void *) != 4 || sizeof(weapon_trigger_definition) == 0x90) ? 1 : -1];
 typedef char weapons_barrel_tag_stride[(sizeof(void *) != 4 || sizeof(weapon_barrel_definition) == 0x134) ? 1 : -1];
 typedef char weapons_ready_damage_index[(sizeof(void *) != 4 || offsetof(weapon_definition, ready_damage_effect) == 0x1e0) ? 1 : -1];
-typedef char weapons_depleted_effect_index[(sizeof(void *) != 4 || offsetof(weapon_definition, depleted_effect) == 0x4ac) ? 1 : -1];
+typedef char weapons_aged_effect_index[(sizeof(void *) != 4 || offsetof(weapon_definition, aged_effect) == 0x4ac) ? 1 : -1];
 
 
 #include "objects/object_definitions.h"
@@ -781,7 +781,7 @@ bool weapon_update(long weapon_index)
     if (weapon->current_power != weapon->desired_power) {
         bool turning_on = weapon->current_power < weapon->desired_power;
         if (!weapon->weapon_flags.test(4)) {
-            long effect_index = turning_on ? definition->turn_on_effect : definition->turn_off_effect;
+            long effect_index = turning_on ? definition->weapon_power_on_effect : definition->weapon_power_off_effect;
             if (effect_index != -1)
                 weapon_effect_new(weapon_index, -1, effect_index, 0.0f, 0.0f);
             weapon->weapon_flags.set(4, true);
@@ -2029,7 +2029,7 @@ void weapon_age(long weapon_index, float delta_age)
         if (!(weapon->age + 0.0001f < 1.0f))
         {
             weapon->age = 1.0f;
-            weapon_effect_new(weapon_index, -1, definition->depleted_effect, 0.0f, 0.0f);
+            weapon_effect_new(weapon_index, -1, definition->aged_effect, 0.0f, 0.0f);
             long effect_object_index = weapon_get_effect_object_index(weapon_index);
             object_set_model_state_property_per_region(effect_object_index, -1, 3, -1, false);
         }
@@ -4749,10 +4749,10 @@ extern "C" long weapon_respond_to_drop(long weapon_index)
     unsigned long absolute_index = (unsigned short)weapon_index;
     object_datum *weapon = (object_datum *)((s_object_header *)object_header_data->data)[absolute_index].datum;
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-    if (!game_simulation_predicted() && definition->replacement_definition_index != NONE)
+    if (!game_simulation_predicted() && definition->tossed_weapon_index != NONE)
     {
         object_placement_data placement;
-        object_placement_data_new(&placement, definition->replacement_definition_index, NONE, 0);
+        object_placement_data_new(&placement, definition->tossed_weapon_index, NONE, 0);
         placement.position = weapon->relative_position;
         placement.forward = weapon->forward;
         placement.up = weapon->up;

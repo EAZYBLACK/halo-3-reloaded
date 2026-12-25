@@ -487,10 +487,10 @@ void c_lights_view::submit_visibility_and_render(long light_index, float light_i
     c_rasterizer::set_pixel_shader_constant(2, 1, &direction);
     real_vector4d gel_transform;
     gel_transform.i = gel_transform.j = 1.0f;
-    gel_transform.k = light->gel_offset_u;
-    gel_transform.l = light->gel_offset_v;
+    gel_transform.k = light->gel_translation_u;
+    gel_transform.l = light->gel_translation_v;
     c_rasterizer::set_pixel_shader_constant(5, 1, &gel_transform);
-    c_lights_view::g_gel_bitmap_index = definition->gel_index;
+    c_lights_view::g_gel_bitmap_index = definition->gel_bitmap_index;
     BOOL has_shadows = shadows != false;
     D3DDevice_SetPixelShaderConstantB(c_rasterizer::get_device(), 13, &has_shadows, 1);
     structure_renderer_render_lights((e_entry_point)(render_lights_cinematic_in_progress() ? 17 : 9));

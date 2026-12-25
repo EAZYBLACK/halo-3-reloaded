@@ -261,7 +261,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
             deleter->m_slot_index = size;
             deleter->m_share_xuid = file;
             deleter->m_user_xuid = owner;
-            char *name = deleter->m_name;
+            char *name = deleter->m_server_identifier;
             strncpy(name, m_file_share_slot.server_identifier, 33);
             name[32] = 0;
             deleter->m_request_result = 0;

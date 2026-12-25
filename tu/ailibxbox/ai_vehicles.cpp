@@ -182,7 +182,7 @@ short ai_vehicle_get_num_flip_actors(long vehicle_index)
 {
   object_datum *object = object_header_get(vehicle_index)->datum;
   vehicle_definition *definition = (vehicle_definition *)tag_get(0, object->definition_index);
-  return definition->havok_vehicle_physics.vehicle_size > 0 ? 2 : 1;
+  return definition->physics.vehicle_size > 0 ? 2 : 1;
 }
 
 

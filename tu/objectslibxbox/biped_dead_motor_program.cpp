@@ -93,8 +93,8 @@ typedef object_header_block_reference biped_dead_animation_block_reference;
 typedef c_animation_id biped_dead_animation_id;
 
 struct c_biped_dead_state {
-    e_motor_program motor_program;
-    unsigned short program_state;
+    e_motor_program m_program_type;
+    unsigned short m_generic_flags;
     union { unsigned long flags; c_flags_no_init<long, unsigned long, 32> m_flags; };
     signed char m_airborne_ticks;
     signed char m_grounded_ticks;
@@ -809,7 +809,7 @@ bool biped_dead_activate(long biped_index)
     biped_datum *biped = (biped_datum *)object_get(biped_index);
     c_biped_dead_state *holder = (c_biped_dead_state *)object_header_block_get(biped, &biped->unit.motor_state);
     holder->flags = 0;
-    holder->program_state = 0;
+    holder->m_generic_flags = 0;
     long time = game_time_get();
     holder->m_relaxation_state = 0;
     holder->m_airborne_ticks = 0;

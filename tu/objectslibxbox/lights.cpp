@@ -1058,7 +1058,7 @@ bool light_build_render_geometry(long light_index, light_geometry *geometry)
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
     bool valid = false;
     light_get_geometry(light_index, geometry);
-    light_build_intermediate_geometry(&light->position, &light->target_position, &light->forward, &light->up, light->size_modifier, definition->gel_index, geometry);
+    light_build_intermediate_geometry(&light->position, &light->target_position, &light->forward, &light->up, light->size_modifier, definition->gel_bitmap_index, geometry);
     if (lights_type_is_spherical((short)geometry->geometry_type))
         valid = geometry->intermediate.sphere.maximum_radius > k_real_epsilon;
     else
@@ -1143,7 +1143,7 @@ void light_update_bounding_sphere(long light_index)
     else
     {
         float custom_radius = light->size_modifier;
-        light_build_intermediate_geometry(&light->position, &light->target_position, &light->forward, &light->up, custom_radius, definition->gel_index, &geometry);
+        light_build_intermediate_geometry(&light->position, &light->target_position, &light->forward, &light->up, custom_radius, definition->gel_bitmap_index, &geometry);
         float far_width = geometry.cutoff_distance;
         float width = geometry.intermediate.frustum.projection.i * far_width * 2.0f + geometry.intermediate.frustum.size.x;
         float height = geometry.intermediate.frustum.inverse_aspect * width;

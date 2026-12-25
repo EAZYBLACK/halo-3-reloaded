@@ -715,7 +715,7 @@ void chud_post_action_response(long user_index)
         case 2:
             if (player_interaction_exists(player_index, _object_mask_equipment, interaction))
             {
-                long string = chud_post_definition<_item_definition>(interaction->object_index)->swap_message;
+                long string = chud_post_definition<_item_definition>(interaction->object_index)->swap_primary_message;
                 if (string != 0)
                 {
                     chud_set_state_text(user_index, string, -1, 0);
@@ -732,9 +732,9 @@ void chud_post_action_response(long user_index)
                 long secondary_string = 0;
                 long flags = interaction->pick_up_flags;
                 if ((flags & 1) != 0)
-                    primary_string = definition->pickup_message;
+                    primary_string = definition->pickup_primary_message;
                 else if ((flags & 2) != 0)
-                    primary_string = definition->swap_message;
+                    primary_string = definition->swap_primary_message;
                 if ((flags & 4) != 0)
                     secondary_string = definition->pickup_secondary_message;
                 else if ((flags & 8) != 0)

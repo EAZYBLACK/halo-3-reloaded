@@ -306,7 +306,7 @@ void c_gui_custom_bitmap_storage_item::unload_rendered_bitmap()
     if (m_hardware_format_bitmap.valid())
     {
         c_rasterizer_texture_ref::release(m_hardware_format_bitmap);
-        m_bitmap_data.texture_ref = m_hardware_format_bitmap.get_datum_ref();
+        m_bitmap_data.internal_hardware_format = m_hardware_format_bitmap.get_datum_ref();
     }
     m_bitmap_ready = false;
     internal_critical_section_leave(20);

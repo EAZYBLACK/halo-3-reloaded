@@ -159,7 +159,7 @@ extern "C" void network_storage_cache_update(c_network_storage_cache *cache)
     (*count)++;
     memcpy(out,&cache->m_storage.entries[i].cache_key,
         sizeof(cache->m_storage.entries[i].cache_key) + sizeof(cache->m_storage.entries[i].hash)
-            + sizeof(cache->m_storage.entries[i].file_size) + sizeof(cache->m_storage.entries[i].file_name));
+            + sizeof(cache->m_storage.entries[i].file_size) + sizeof(cache->m_storage.entries[i].filename));
     out+=148;
    }
   }
@@ -210,12 +210,12 @@ bool c_network_storage_cache::add_buffer(
    }
    if(index!=-1) {
     strcpy_s(m_storage.entries[index].cache_key.value,80,cache_key->value);
-    result=network_storage_cache_generate_file_name(m_storage.entries[index].file_name,cache_key);
+    result=network_storage_cache_generate_file_name(m_storage.entries[index].filename,cache_key);
    }
   }
   if(result) {
    char path[260];
-   sprintf_s(path,"%s\\%s","cache1:\\webcache",m_storage.entries[index].file_name);
+   sprintf_s(path,"%s\\%s","cache1:\\webcache",m_storage.entries[index].filename);
    m_storage.entries[index].hash=*hash;
    result=false;
    m_storage.entries[index].file_size=buffer_size;
@@ -255,7 +255,7 @@ bool c_network_storage_cache::begin_get_buffer(const s_network_storage_cache_key
         if (index != -1 && buffer_length >= m_storage.entries[index].file_size)
         {
             char path[260];
-            sprintf_s(path, "%s\\%s", "cache1:\\webcache", m_storage.entries[index].file_name);
+            sprintf_s(path, "%s\\%s", "cache1:\\webcache", m_storage.entries[index].filename);
             cancel_io_internal(index);
             m_storage.entries[index].memory_token = m_next_token;
             m_next_token++;
@@ -337,7 +337,7 @@ bool c_network_storage_cache::remove(const s_network_storage_cache_key *cache_ke
         {
             cancel_io_internal(index);
             char path[260];
-            sprintf_s(path, "%s\\%s", "cache1:\\webcache", m_storage.entries[index].file_name);
+            sprintf_s(path, "%s\\%s", "cache1:\\webcache", m_storage.entries[index].filename);
             s_file_reference file;
             // match: 0x41bb98: first-byte stb + 271B memset; one memset emits a 272B call
             *(char *)&file = 0;
@@ -422,7 +422,7 @@ bool c_network_storage_cache::resize_cache(long new_file_size)
             if (oldest_index == -1)
                 return true;
             char path[260];
-            sprintf_s(path, "%s\\%s", "cache1:\\webcache", m_storage.entries[oldest_index].file_name);
+            sprintf_s(path, "%s\\%s", "cache1:\\webcache", m_storage.entries[oldest_index].filename);
             s_file_reference file;
             // match: 0x41be38: first-byte stb + 271B memset; one memset emits a 272B call
             *(char *)&file = 0;
@@ -500,8 +500,8 @@ bool c_network_storage_cache::read_cache_entries()
                             break;
                         }
                         m_storage.entries[i].cache_key.value[79] = 0;
-                        m_storage.entries[i].file_name[40] = 0;
-                        if (!network_storage_cache_cache_entries_filename_valid(m_storage.entries[i].file_name))
+                        m_storage.entries[i].filename[40] = 0;
+                        if (!network_storage_cache_cache_entries_filename_valid(m_storage.entries[i].filename))
                         {
                             result = false;
                             break;
@@ -536,7 +536,7 @@ void c_network_storage_cache::clean_cache_directory()
             if (keep) {
                 keep = false;
                 for (unsigned long i = 0; i < 128; i++) {
-                    if (m_storage.entries[i].state && name.is_equal(m_storage.entries[i].file_name)) { keep = true; break; }
+                    if (m_storage.entries[i].state && name.is_equal(m_storage.entries[i].filename)) { keep = true; break; }
                 }
             }
         }

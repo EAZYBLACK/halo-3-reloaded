@@ -220,8 +220,8 @@ public:
     s_machine_identifier m_local_machine_identifier;
     long m_local_machine_index;
     long m_world_state;
-    unsigned long m_join_start_time;
-    unsigned long m_join_flags;
+    unsigned long m_join_start_timestamp;
+    unsigned long m_join_client_machine_mask;
     bool m_time_running;
     bool m_time_immediate_update;
     long m_next_update_number;
@@ -281,7 +281,7 @@ private:
     friend void simulation_world_distribute_update(c_simulation_world *, const simulation_update *, const s_simulation_update_metadata *);
 };
 
-typedef char simulation_world_join_time_offset[(sizeof(void *) != 4 || offsetof(c_simulation_world, m_join_start_time) == 0x1c) ? 1 : -1];
+typedef char simulation_world_join_time_offset[(sizeof(void *) != 4 || offsetof(c_simulation_world, m_join_start_timestamp) == 0x1c) ? 1 : -1];
 typedef char simulation_world_join_attempts_offset[(sizeof(void *) != 4 || offsetof(c_simulation_world, m_unsuccessful_join_attempts) == 0x38) ? 1 : -1];
 typedef char simulation_world_handoff_time_offset[(sizeof(void *) != 4 || offsetof(c_simulation_world, m_update_queue_state_time) == 0x50) ? 1 : -1];
 typedef char simulation_world_type_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_world, m_world_type) == 8) )) ? 1 : -1];

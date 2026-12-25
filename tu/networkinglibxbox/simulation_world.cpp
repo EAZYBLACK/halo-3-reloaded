@@ -1136,7 +1136,7 @@ void c_simulation_world::change_state_internal(e_simulation_world_state new_stat
     else {
         bool adjust_time = m_world_type != 4 && m_world_type != 6 && m_world_type != 8;
         if (adjust_time) {
-            long saved_time = m_join_start_time;
+            long saved_time = m_join_start_timestamp;
             m_joining_total_wait_msec = m_joining_total_wait_msec - saved_time
                 + (network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount());
         }
@@ -1161,9 +1161,9 @@ void c_simulation_world::change_state_joining(unsigned long joining_client_machi
         now = network_time_globals.time_locked_timestamp;
     else
         now = GetTickCount();
-    long state_flags = m_join_flags;
-    m_join_start_time = now;
-    m_join_flags = joining_client_machine_mask | state_flags;
+    long state_flags = m_join_client_machine_mask;
+    m_join_start_timestamp = now;
+    m_join_client_machine_mask = joining_client_machine_mask | state_flags;
 }
 
 // @address 0x3d62a8 ?change_state_active@c_simulation_world@@QAAXXZ
@@ -1175,7 +1175,7 @@ void c_simulation_world::change_state_active()
     else
         time_start(m_next_update_number, true);
     change_state_internal(_simulation_world_state_active);
-    m_join_start_time = 0;
+    m_join_start_timestamp = 0;
 }
 
 // @address 0x3d5b48 simulation_world_all_client_views_active
@@ -1537,7 +1537,7 @@ void c_simulation_world::update_authority_join_progress()
     unsigned long waiting = 0;
     unsigned long joined = 0;
     unsigned long join_flags = ((c_simulation_watcher *)m_watcher)->m_machine_valid_mask;
-    long elapsed = network_time_since(m_join_start_time);
+    long elapsed = network_time_since(m_join_start_timestamp);
     for (long machine_index = 0; machine_index < 16; machine_index++) {
         unsigned long bit = 1 << machine_index;
         if ((bit & join_flags) != 0 && machine_index != m_local_machine_index) {
@@ -1551,7 +1551,7 @@ void c_simulation_world::update_authority_join_progress()
             joining |= bit;
             if (view && !view->is_dead()) {
                 if (view->established()) {
-                    if ((m_join_flags & bit) != 0) {
+                    if ((m_join_client_machine_mask & bit) != 0) {
                         if (update_joining_view(view) == _join_progress_waiting)
                             waiting |= bit;
                         else
@@ -1565,7 +1565,7 @@ void c_simulation_world::update_authority_join_progress()
     }
     bool update_timed_out = elapsed >= join_config->simulation_host_join_timeout;
     bool join_incomplete = false;
-    unsigned long remaining = (m_join_flags & ~joined) & joining;
+    unsigned long remaining = (m_join_client_machine_mask & ~joined) & joining;
     if (elapsed >= join_config->simulation_host_join_minimum_wait_time) {
         unsigned long remaining_count = count_bits<unsigned long>(remaining);
         unsigned long total_count = count_bits<unsigned long>(join_flags);
@@ -1601,7 +1601,7 @@ void c_simulation_world::update_authority_join_progress()
         else
             time_start(m_next_update_number, true);
         change_state_internal(_simulation_world_state_active);
-        m_join_start_time = 0;
+        m_join_start_timestamp = 0;
     }
 }
 
@@ -1617,7 +1617,7 @@ void c_simulation_world::update_client_join_progress()
     } else {
         long elapsed;
         if (is_distributed()) {
-            elapsed = network_time_since(this->m_join_start_time);
+            elapsed = network_time_since(this->m_join_start_timestamp);
         } else if (view->m_synchronous_catchup_buffer_offset != -1) {
             if (view->m_synchronous_catchup_stage == 5) {
                 long state = game_state_globals.catchup_state;
@@ -1634,7 +1634,7 @@ void c_simulation_world::update_client_join_progress()
         } else if (view->m_synchronous_catchup_finish_time != -1) {
             elapsed = network_time_since(view->m_synchronous_catchup_finish_time);
         } else {
-            elapsed = network_time_since(this->m_join_start_time);
+            elapsed = network_time_since(this->m_join_start_timestamp);
         }
         if (elapsed >= g_network_configuration.simulation_join_timeout)
             abort = true;
@@ -1662,7 +1662,7 @@ void c_simulation_world::change_state_disconnected()
 {
     if (m_world_state != _simulation_world_state_disconnected) {
         change_state_internal(_simulation_world_state_disconnected);
-        m_join_start_time = network_time_get();
+        m_join_start_timestamp = network_time_get();
     }
 }
 
@@ -2114,7 +2114,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
             if (!simulation_world_is_synchronous(world))
             {
                 unsigned long join_flags = ((c_simulation_watcher *)world->m_watcher)->m_machine_valid_mask;
-                unsigned long join_mask = layout->m_join_start_time & ~local_machine_mask;
+                unsigned long join_mask = layout->m_join_start_timestamp & ~local_machine_mask;
                 join_mask &= join_flags;
                 bool join_incomplete = false;
                 if (join_mask != 0 && join_flags != 0)
@@ -2165,7 +2165,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                 {
                     long elapsed = layout->m_joining_total_wait_msec;
                     if (layout->m_world_state == _simulation_world_state_joining)
-                        elapsed = network_time_since(layout->m_join_start_time) + elapsed;
+                        elapsed = network_time_since(layout->m_join_start_timestamp) + elapsed;
                     bool timed_out = elapsed >= config->simulation_join_total_wait_timeout;
                     if (timed_out)
                         simulation_watcher_boot_machines((c_simulation_watcher *)world->m_watcher, join_mask,
@@ -2175,7 +2175,7 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
                 }
                 else if (layout->m_world_state == _simulation_world_state_active)
                 {
-                    layout->m_join_start_time = (layout->m_join_start_time | local_machine_mask) & join_flags;
+                    layout->m_join_start_timestamp = (layout->m_join_start_timestamp | local_machine_mask) & join_flags;
                 }
             }
         }

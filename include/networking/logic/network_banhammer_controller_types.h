@@ -50,7 +50,7 @@ struct s_network_banhammer_controller_data {   // 0xfd8
 typedef char banhammer_controller_highest_skill_offset[(offsetof(s_network_banhammer_controller_data, highest_skill) == 0xfd0) ? 1 : -1];
 
 struct s_network_banhammer_map_signatures {    // 0x5178
-    bool valid;
+    bool map_file_manifest_valid;
     bool map_file_manifest_failed;
     long map_file_manifest_attempt_index;
     long map_file_manifest_entry_count;
@@ -73,7 +73,7 @@ struct s_network_banhammer_globals : s_network_banhammer_globals_base {
     s_network_banhammer_remote_cheater_data remote_cheater_cache[64];
     long machine_file_download_time;
     long machine_file_refresh_time;
-    s_network_banhammer_map_signatures map_signatures;
+    s_network_banhammer_map_signatures current_map_file_manifest;
     c_http_blf_simple_downloader<s_map_file_manifest> map_file_manifest_downloader;
     c_http_stored_buffer_downloader<2161> machine_downloader;
     c_http_blf_simple_downloader<s_files_user_banhammer_messages> message_downloader;

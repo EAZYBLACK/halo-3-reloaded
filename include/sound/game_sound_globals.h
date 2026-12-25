@@ -29,7 +29,7 @@ struct s_game_sound_globals
     long scripted_speech_timer;
     long dialog_ducker_stop_tick;
     c_static_array<unsigned short, 128> portal_occlusions;
-    game_sound_environment_parameters environment;
+    game_sound_environment_parameters global_environment_parameters;
 };
 
 typedef char game_sound_environment_size[(sizeof(game_sound_environment_parameters) == 32) ? 1 : -1];

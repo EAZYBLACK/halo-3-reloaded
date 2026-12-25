@@ -63,7 +63,7 @@ struct unit_definition : _object_definition
     float casual_aiming_modifier;
     float looking_velocity_maximum;
     float looking_acceleration_maximum;
-    long hand_markers[2];
+    long hand_nodes[2];
     long preferred_gun_node;
     s_tag_reference melee_damage;
     s_tag_reference boarding_melee_damage;
@@ -103,7 +103,7 @@ typedef char unit_definition_camera_offset[(offsetof(unit_definition, camera) ==
 typedef char unit_definition_offset_camera_field_of_view[(offsetof(unit_definition, camera_field_of_view) == 0x11c) ? 1 : -1];
 typedef char unit_definition_offset_flags[(offsetof(unit_definition, flags) == 0xf8) ? 1 : -1];
 typedef char unit_definition_offset_acceleration[(offsetof(unit_definition, acceleration) == 0x160) ? 1 : -1];
-typedef char unit_definition_offset_hand_markers[(offsetof(unit_definition, hand_markers) == 0x1cc) ? 1 : -1];
+typedef char unit_definition_offset_hand_nodes[(offsetof(unit_definition, hand_nodes) == 0x1cc) ? 1 : -1];
 typedef char unit_definition_offset_melee_damage[(offsetof(unit_definition, melee_damage.index) == 0x1e4) ? 1 : -1];
 typedef char unit_definition_offset_eviction_melee_response[(offsetof(unit_definition, eviction_melee_response.index) == 0x224) ? 1 : -1];
 typedef char unit_definition_offset_huds[(offsetof(unit_definition, huds) == 0x268) ? 1 : -1];

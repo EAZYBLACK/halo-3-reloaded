@@ -21,9 +21,9 @@ struct s_infection_globals
     union { unsigned short zombie_team_bitvector; s_infection_bitvector zombie_team_flags; };
     union { unsigned short players_in_safe_haven_bitvector; s_infection_bitvector players_in_safe_haven_flags; };
     c_area_set<c_area, 12> safe_havens;
-    long infection_kills[16];
     long zombie_kills[16];
-    bool last_human_bonus_awarded;
+    long human_kills[16];
+    bool emitted_last_man_standing_event;
 };
 struct game_engine_infection_engine_globals
 {
@@ -32,7 +32,7 @@ struct game_engine_infection_engine_globals
 };
 
 typedef char infection_state_havens_offset[(offsetof(s_infection_globals, safe_havens) == 0xc) ? 1 : -1];
-typedef char infection_state_kills_offset[(offsetof(s_infection_globals, infection_kills) == 0x4cc) ? 1 : -1];
+typedef char infection_state_kills_offset[(offsetof(s_infection_globals, zombie_kills) == 0x4cc) ? 1 : -1];
 typedef char infection_globals_state_offset[(offsetof(game_engine_infection_engine_globals, infection) == 0xe18c) ? 1 : -1];
 
 #endif

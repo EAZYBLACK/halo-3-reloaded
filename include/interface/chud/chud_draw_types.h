@@ -111,7 +111,7 @@ struct s_widget_geometry
     real_vector2d widget_scale;
     real_point3d origin_offset;
     real_euler_angles3d widget_orientation;
-    long texture_handle;
+    long texture_reference;
     long texture_address_mode;
     union { struct { float x0, x1, y0, y1; }; real_rectangle2d bounds; };
     real_rectangle2d texture_sample_bounds;
@@ -176,15 +176,15 @@ private:
     // Four 16-byte rows uploaded to vertex shader constants 24..27.
     real_vector4d m_basis[4];
     // tan of the half-angles: i = horizontal (angle * aspect), j = vertical.
-    real_vector2d m_corner_tangents;
-    real_point2d m_origin;
-    real_vector2d m_half_size;
+    real_vector2d m_offset;
+    real_point2d m_screen_offset;
+    real_vector2d m_screen_half_scale;
     float m_source_fov_y;
     float m_source_aspect;
     float m_offset_z;
     // Angle spanned by the top edge divided by the HUD width in pixels.
     float m_z_value_scale;
-    real_vector2d m_projection_scale;
+    real_vector2d m_scale;
 };
 
 

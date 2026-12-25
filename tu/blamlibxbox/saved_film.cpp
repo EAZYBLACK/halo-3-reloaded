@@ -1460,11 +1460,11 @@ bool c_saved_film::write_finish()
                 seconds = game_time_globals->tick_length * (float)ticks;
             else
                 seconds = (float)ticks * (1.0f / 30.0f);
-            film->m_start.m_content_header.metadata.length_seconds = (long)seconds;
-            film->m_start.m_content_header.metadata.map_id = film->film_header.options.map_id;
-            film->m_start.m_content_header.metadata.game_engine_index = film->film_header.options.multiplayer_variant.get_game_engine_index();
-            film->m_start.m_content_header.metadata.size_in_bytes = file_size;
-            film->m_start.m_content_header.metadata.file_type = (film->film_header.is_snippet != 0) + 11;
+            film->start_of_file.m_content_header.metadata.length_seconds = (long)seconds;
+            film->start_of_file.m_content_header.metadata.map_id = film->film_header.options.map_id;
+            film->start_of_file.m_content_header.metadata.game_engine_index = film->film_header.options.multiplayer_variant.get_game_engine_index();
+            film->start_of_file.m_content_header.metadata.size_in_bytes = file_size;
+            film->start_of_file.m_content_header.metadata.file_type = (film->film_header.is_snippet != 0) + 11;
             film->film_data.header.chunk_size = current_offset - m_start_of_film_data_offset + 12;
             success = header_valid(film, false);
             if (success) {
@@ -2607,14 +2607,14 @@ extern "C" bool saved_film_open_for_write(c_saved_film *film, const char *filena
 #if defined(_MSC_VER) && !defined(__clang__)
         // match: 0x28fb90: the code uses the object the explicit constructor call yields (an MSVC extension); a
         // placement new adds a null test.
-        s_blf_chunk_content_header *content_header = &header->m_start.m_content_header.s_blf_chunk_content_header::s_blf_chunk_content_header();
+        s_blf_chunk_content_header *content_header = &header->start_of_file.m_content_header.s_blf_chunk_content_header::s_blf_chunk_content_header();
 #else
-        s_blf_chunk_content_header *content_header = new (&header->m_start.m_content_header) s_blf_chunk_content_header();
+        s_blf_chunk_content_header *content_header = new (&header->start_of_file.m_content_header) s_blf_chunk_content_header();
 #endif
         saved_game_item_metadata_initialize_from_current_game_settings(
             &content_header->metadata, controller_index, 11,
             name, description, 0);
-        saved_film_copy_header_string(header->m_start.m_start_of_file.file_type, "halo 3 saved film", 32);
+        saved_film_copy_header_string(header->start_of_file.m_start_of_file.file_type, "halo 3 saved film", 32);
         saved_film_copy_header_string(header->author.program_name, "", 16);
         header->author.program_build_number = 0x100002e4fui64;
         saved_film_copy_header_string(header->author.program_build_string, "12070.08.09.05.2031.halo3_ship", 28);

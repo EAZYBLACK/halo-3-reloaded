@@ -859,7 +859,7 @@ static __forceinline void vehicle_enable_ghost_effects(bool enable)
 }
 static __forceinline void scripting_game_sound_enable_ambience_details(bool enable)
 {
-    g_game_sound_globals->environment.ambience_details_enabled = enable;
+    g_game_sound_globals->global_environment_parameters.ambience_details_enabled = enable;
 }
 static __forceinline void render_enable_depth_of_field(bool enable)
 {
@@ -13520,12 +13520,12 @@ namespace {
 static __forceinline void scripting_game_sound_set_global_environment(float direct_gain, float direct_hf_gain, float reverb_gain,
     float reverb_hf_gain, long speaker_filter_frequency, float speaker_filter_gain)
 {
-    g_game_sound_globals->environment.global_environment_values[0] = direct_gain;
-    g_game_sound_globals->environment.global_environment_values[1] = direct_hf_gain;
-    g_game_sound_globals->environment.global_environment_values[2] = reverb_gain;
-    g_game_sound_globals->environment.global_environment_values[3] = reverb_hf_gain;
-    g_game_sound_globals->environment.global_environment_index = speaker_filter_frequency;
-    g_game_sound_globals->environment.global_environment_value = speaker_filter_gain;
+    g_game_sound_globals->global_environment_parameters.global_environment_values[0] = direct_gain;
+    g_game_sound_globals->global_environment_parameters.global_environment_values[1] = direct_hf_gain;
+    g_game_sound_globals->global_environment_parameters.global_environment_values[2] = reverb_gain;
+    g_game_sound_globals->global_environment_parameters.global_environment_values[3] = reverb_hf_gain;
+    g_game_sound_globals->global_environment_parameters.global_environment_index = speaker_filter_frequency;
+    g_game_sound_globals->global_environment_parameters.global_environment_value = speaker_filter_gain;
 }
 }
 
@@ -13579,7 +13579,7 @@ void observer_block_for_one_frame_evaluate(short function_index, long thread_ind
 namespace {
 static __forceinline void scripting_game_sound_suppress_ambience_update_on_revert()
 {
-    g_game_sound_globals->environment.suppress_ambience_update_on_revert = true;
+    g_game_sound_globals->global_environment_parameters.suppress_ambience_update_on_revert = true;
 }
 }
 

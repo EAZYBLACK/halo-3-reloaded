@@ -128,8 +128,8 @@ struct s_gamepad_input_preferences
 {
     float yaw_rate;
     float pitch_rate;
-    unsigned char buttons[k_input_action_count];
-    short joystick_preset;
+    unsigned char control_to_gamepad_button_mapping[k_input_action_count];
+    short joystick_controls;
     bool invert_look;
     bool invert_aircraft_control;
 };

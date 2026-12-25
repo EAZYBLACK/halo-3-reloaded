@@ -23,7 +23,7 @@ struct s_damage_response_camera_impulse_definition {
     short pad6;
     float temporary_rotation;
     float temporary_translation;
-    real_bounds jitter;
+    real_bounds temporary_jitter;
 };
 struct s_damage_response_screen_flash_definition
 {

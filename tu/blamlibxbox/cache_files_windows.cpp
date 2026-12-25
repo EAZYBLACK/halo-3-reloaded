@@ -1191,7 +1191,7 @@ extern "C" void cached_map_files_open_all(bool *out_all_files_valid)
                 {
                     s_cache_file_header read_header;
                     cache_file_header_construct((&read_header));
-                    valid = cache_files_windows_read_header((&file->header)->source_path, &read_header);
+                    valid = cache_files_windows_read_header((&file->header)->path, &read_header);
                     if (valid)
                         valid = memcmp((&file->header)->digest.hashes,
                                        (&read_header)->digest.hashes, sizeof(read_header.digest.hashes)) == 0;
@@ -1469,8 +1469,8 @@ extern "C" bool cache_file_copy_do_action()
     case _cache_copy_state_verify_read_dvd_header:
         cache_file_header_to_host(&cache_file_copy_globals.copy_file_header);
         cache_files_windows_current_file_time(&cache_file_copy_globals.copy_file_header.slot_modification_date);
-        strncpy(cache_file_copy_globals.copy_file_header.source_path, cache_file_copy_globals.copying_map_file_path.m_string, 256);
-        cache_file_copy_globals.copy_file_header.source_path[255] = 0;
+        strncpy(cache_file_copy_globals.copy_file_header.path, cache_file_copy_globals.copying_map_file_path.m_string, 256);
+        cache_file_copy_globals.copy_file_header.path[255] = 0;
         success = cache_file_copy_globals.copy_bytes_transferred.peek() == sizeof(cache_file_copy_globals.copy_file_header);
         success = success &&
             cache_file_header_verify(

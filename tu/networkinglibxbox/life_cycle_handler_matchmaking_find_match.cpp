@@ -298,7 +298,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
                 if (!get_search_party_properties(&properties)) {
                     life_cycle_handler_matchmaking_find_match_notify_join_failed(&m_matchmaking_seeker, &m_current_session_join_attempt.description, 2);
                 } else {
-                    properties.connection_latency_ms = m_current_session_join_attempt.qos_status.ping_msec_median;
+                    properties.connection_latency_ms = m_current_session_join_attempt.qos_result.ping_msec_median;
                     life_cycle_handler_matchmaking_find_match_begin_join(&m_current_session_join_attempt.description.id,
                         &m_current_session_join_attempt.description.host_address, &m_current_session_join_attempt.description.key, &properties);
                     m_flags.m_storage |= 2;
@@ -311,7 +311,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
                 if (result != 0) {
                     life_cycle_handler_matchmaking_find_match_notify_join_failed(&m_matchmaking_seeker, &m_current_session_join_attempt.description, result);
                 } else {
-                    manager->m_matchmaking_quality.m_ping_msec = m_current_session_join_attempt.qos_status.ping_msec_median;
+                    manager->m_matchmaking_quality.m_ping_msec = m_current_session_join_attempt.qos_result.ping_msec_median;
                     squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_slave);
                 }
                 m_flags.m_storage &= ~2;

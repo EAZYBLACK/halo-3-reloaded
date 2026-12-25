@@ -963,7 +963,7 @@ void managed_session_create_session_internal(long managed_session_index, s_onlin
                     const s_online_context *context = &create->creation_contexts[context_index];
                     unsigned long context_id = context->id;
                     unsigned long context_value = context->value;
-                    s_managed_user_context_data *user_context = &managed_user_globals.users[user_index].contexts[context_id];
+                    s_managed_user_context_data *user_context = &managed_user_globals.managed_user_data[user_index].contexts[context_id];
                     unsigned long map_id = k_online_context_id_map[context_id];
                     unsigned long map_value = k_online_context_value_map[context_value];
                     user_context->value = context_value;

@@ -377,7 +377,7 @@ bool vehicle_program_activate(long vehicle_index)
     vehicle_datum *datum = (vehicle_datum *)object_get(vehicle_index);
     vehicle_definition *definition =
         (vehicle_definition *)tag_get(0, datum->object.definition_index);
-    if (definition->havok_vehicle_physics.flags & 1)
+    if (definition->physics.flags & 1)
         object_set_at_rest(vehicle_index, true);
     c_motor_request update;
     update.setup_open(_action_none, true, false);
@@ -473,7 +473,7 @@ bool update_suspension(long vehicle_index, bool interpolate)
     c_animation_manager *animation = (c_animation_manager *)((char *)vehicle + vehicle->object.animation.offset);
     vehicle_definition *definition =
         (vehicle_definition *)tag_get(0, vehicle->object.definition_index);
-    if (!(definition->havok_vehicle_physics.flags & 1)) {
+    if (!(definition->physics.flags & 1)) {
         bool changed = false;
         suspension_animation_iterator iterator;
         float maximum_delta = 0.0f;
@@ -486,9 +486,9 @@ bool update_suspension(long vehicle_index, bool interpolate)
             long marker_name = iterator.marker_name;
             if (internal_object_get_markers_by_string_id(vehicle_index, marker_name, &marker, 1, false) == 1 && marker_name != 0) {
                 bool damaged = false;
-                for (long i = 0; i < definition->havok_vehicle_physics.friction_points.count; ++i) {
+                for (long i = 0; i < definition->physics.friction_points.count; ++i) {
                     s_friction_point_definition *friction = &((s_friction_point_definition
-                        *)definition->havok_vehicle_physics.friction_points.address)[i];
+                        *)definition->physics.friction_points.address)[i];
                     if (friction->destroyed_region_name == iterator.region_name && friction->destroyed_runtime_region_index != NONE) {
                         if (regions[friction->destroyed_runtime_region_index].region_state >= friction->model_state_friction_point_destroyed)
                             damaged = true;
@@ -729,7 +729,7 @@ bool vehicle_update_flipping(long vehicle_index)
                 axis = vehicle->object.forward;
 
             float angular_speed = vehicle_motor_program_flip_speed(up_height, game_time_globals->tick_length,
-                &definition->havok_vehicle_physics.flipping_angular_velocity) * direction;
+                &definition->physics.flipping_angular_velocity) * direction;
             if (vehicle->vehicle.upending_type == 2 || vehicle->vehicle.upending_type == 1)
             {
                 vehicle_motor_program_flip_adjust_axis(&vehicle->object.forward, &vehicle->object.up, &vehicle->object.forward.k, &axis);
@@ -848,7 +848,7 @@ void compute_airborne_ticks(long vehicle_index, s_havok_vehicle_physics_instance
     vehicle_datum *vehicle = (vehicle_datum *)object_get(vehicle_index);
     const s_havok_vehicle_physics_definition *physics = &(
         (const vehicle_definition *)tag_get(0, vehicle->object.definition_index))
-                                                       ->havok_vehicle_physics;
+                                                       ->physics;
     bool grounded = false;
 
     if (vehicle->vehicle.airborne_ticks < 255)
@@ -983,7 +983,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
     if (!physics_disabled && bit_test(vehicle->object.physics_flags, 7)) {
         if (vehicle->object.parent_object_index != NONE) {
             object_set_at_rest(vehicle_index, true);
-        } else if (!TEST_BIT(definition->havok_vehicle_physics.flags, 0)) {
+        } else if (!TEST_BIT(definition->physics.flags, 0)) {
             c_vehicle_type_component *type_component = &(*((c_vehicle_type_component *)vehicle->vehicle.type_state));
             type_component->update_control(vehicle_index);
             result |= vehicle_update_flipping(vehicle_index);
@@ -994,7 +994,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                 if (bit_test(vehicle->vehicle.flags, 6) && vehicle->object.havok_component_index != NONE) {
                     c_havok_component *component = datum_get<c_havok_component>((s_data_array *)g_havok_component_data, vehicle->object.havok_component_index);
                     real_rectangle3d aabb;
-                    if (havok_vehicle_physics_get_phantom_aabb(&definition->havok_vehicle_physics, &aabb)) {
+                    if (havok_vehicle_physics_get_phantom_aabb(&definition->physics, &aabb)) {
                         real_matrix4x3 matrix;
                         object_get_world_matrix(vehicle_index, &matrix);
                         component->move_aabb_phantom(&matrix, &aabb);
@@ -1028,7 +1028,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                         *)vehicle_motor_program_update_get(vehicle_index)->vehicle.type_state)), vehicle_index);
                     update_suspension(vehicle_index, true);
                     compute_airborne_ticks(vehicle_index, &instance);
-                    const s_havok_vehicle_physics_definition *physics = &definition->havok_vehicle_physics;
+                    const s_havok_vehicle_physics_definition *physics = &definition->physics;
                     float total = 0.0f;
                     for (long i = 0; i < physics->anti_gravity_points.count; i++) {
                         const s_anti_gravity_vehicle_physics_point_datum *point = &instance.anti_gravity_points[i];
@@ -1106,9 +1106,9 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                 if (changed) {
                     short regions = damaged ? 0xffff : 0;
                     if (braking) {
-                        for (long i = 0; i < definition->havok_vehicle_physics.friction_points.count; i++) {
+                        for (long i = 0; i < definition->physics.friction_points.count; i++) {
                             const s_friction_point_definition *point = &(
-                                (const s_friction_point_definition *)definition->havok_vehicle_physics.friction_points.address)[i];
+                                (const s_friction_point_definition *)definition->physics.friction_points.address)[i];
                             if (bit_test(point->flags, 4) && point->destroyed_runtime_region_index != NONE)
                                 regions &= ~FLAG(point->destroyed_runtime_region_index);
                         }

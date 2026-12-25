@@ -130,7 +130,7 @@ private:
     friend class c_saved_film;
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const game_options *, e_controller_index);
     friend bool saved_film_history_revert_internal(long index);
-    s_blffile_saved_game_file m_start;
+    s_blffile_saved_game_file start_of_file;
     s_blf_chunk_author author;
     s_blf_chunk_saved_film_header film_header;
     s_blf_chunk_saved_film_data film_data;
@@ -162,7 +162,7 @@ public:
     long get_film_state() const { return m_film_state; }
     const s_saved_game_item_metadata *get_metadata() const
     {
-        return &m_film_header.m_start.m_content_header.metadata;
+        return &m_film_header.start_of_file.m_content_header.metadata;
     }
     const game_options *get_game_options() const { return &m_film_header.film_header.options; }
     __forceinline unsigned long get_map_signature_size() const { return m_film_header.film_header.map_signature_size; }

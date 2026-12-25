@@ -8,7 +8,7 @@ struct s_dynamic_spawn_influencer
     unsigned char shape;
     unsigned char type;
     short team_designator;
-    float inner_radius, outer_radius, height;
+    float full_weight_radius, falloff_radius, height;
     real_matrix4x3 transform;
     float raw_weight;
 };

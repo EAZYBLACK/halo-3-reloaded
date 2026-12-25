@@ -67,7 +67,7 @@ protected:
 public:
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
 public:
-    s_gui_level_list_entry m_entries[64];    // 512 bytes each
+    s_gui_level_list_entry m_levels[64];    // 512 bytes each
     long m_level_count;
 };
 
@@ -81,8 +81,8 @@ public:
     virtual bool initialize(long name);
 protected:
     virtual long get_current_item_count_internal();
-    c_gui_level_selected_item m_items[64];
-    long m_item_count;
+    c_gui_level_selected_item m_levels[64];
+    long m_level_count;
 };
 
 

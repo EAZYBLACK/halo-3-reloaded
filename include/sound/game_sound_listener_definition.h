@@ -18,7 +18,7 @@ struct s_planar_fog_definition
     real max_density;
     real max_distance;
     real max_depth;
-    real_bounds atmospheric_planar_depth;
+    real_bounds atmospheric_depth;
     real eye_offset_scale;
     real_rgb_color color;
     c_typed_tag_block<s_planar_fog_patchy_fog> patchy_fog;

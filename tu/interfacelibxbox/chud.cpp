@@ -1903,7 +1903,7 @@ extern "C" void cortana_effect_render_tentacles(void)
                     for (long strip_index = 0; strip_index < 50; strip_index++)
                     {
                         s_widget_geometry geometry;
-                        geometry.texture_handle = -1;
+                        geometry.texture_reference = -1;
                         s_cortana_tentacle strip;
                         cortana_effect_build_tentacle(strip_index, strip.control_points);
                         cortana_effect_build_tentacle_geometry(strip.control_points, &geometry);
@@ -3365,8 +3365,8 @@ extern "C" void curved_hud_test_transform_simple(c_curved_hud_test *data, float 
     normals_interpolate_experiment(&first_direction, &second_direction, second, &direction);
     normalize3d(&direction);
     float distance = data->m_offset_z;
-    float y_scale = data->m_projection_scale.j;
-    float x_scale = data->m_projection_scale.i;
+    float y_scale = data->m_scale.j;
+    float x_scale = data->m_scale.i;
     float denominator = distance + direction.k;
     float x = x_scale * direction.i / denominator;
     float y = y_scale * direction.j / denominator;
@@ -4174,7 +4174,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         if (equipment_index != -1)
         {
             unit_datum *equipment = OBJECT_GET(equipment_index, unit_datum, _object_mask_unit);
-            long hud_interface_index = ((equipment_definition *)tag_get('eqip', equipment->object.definition_index))->chud_index;
+            long hud_interface_index = ((equipment_definition *)tag_get('eqip', equipment->object.definition_index))->chud_reference_index;
             chud_definition_set(&m_incoming_definition_infos[7], hud_interface_index);
         }
         // match: 0x13daa8: qualifying the guard read keeps the parent lookup load in r8 at 0x12e018 after the seat check.
@@ -4665,9 +4665,9 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
     g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds = rasterizer_camera->window_title_safe_pixel_bounds;
 
     real inset_x = (real)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0) *
-        g_chud_draw_globals.current_curvature_info->pixel_bounds_inset.i * 0.5f;
+        g_chud_draw_globals.current_curvature_info->safe_frame_ding.i * 0.5f;
     real inset_y = (real)(g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y1 - g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0) *
-        g_chud_draw_globals.current_curvature_info->pixel_bounds_inset.j * 0.5f;
+        g_chud_draw_globals.current_curvature_info->safe_frame_ding.j * 0.5f;
     g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x0 += (long)inset_x;
     g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.y0 += (long)inset_y;
     g_chud_draw_globals.adjusted_camera_window_title_safe_pixel_bounds.x1 -= (long)inset_x;
@@ -4725,12 +4725,12 @@ extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha
 
     // Split-screen camera bounds already include the per-view HUD margin. Only the retail layout
     // clips them again against the HUD tag's fullscreen TV safe area.
-    if (g_chud_draw_globals.current_curvature_info->safe_bounds_scale.i != 0.0f &&
-        g_chud_draw_globals.current_curvature_info->safe_bounds_scale.j != 0.0f &&
+    if (g_chud_draw_globals.current_curvature_info->global_safe_frame_fraction.i != 0.0f &&
+        g_chud_draw_globals.current_curvature_info->global_safe_frame_fraction.j != 0.0f &&
         (view->player_window_count <= 1 || !port_config_splitscreen_symmetric_hud()))
     {
-        real margin_x = (1.0f - g_chud_draw_globals.current_curvature_info->safe_bounds_scale.i) * 0.5f;
-        real margin_y = (1.0f - g_chud_draw_globals.current_curvature_info->safe_bounds_scale.j) * 0.5f;
+        real margin_x = (1.0f - g_chud_draw_globals.current_curvature_info->global_safe_frame_fraction.i) * 0.5f;
+        real margin_y = (1.0f - g_chud_draw_globals.current_curvature_info->global_safe_frame_fraction.j) * 0.5f;
 
         real display_width = g_chud_draw_globals.displayed_global_bounds.x1 - g_chud_draw_globals.displayed_global_bounds.x0;
         real display_height = g_chud_draw_globals.displayed_global_bounds.y1 - g_chud_draw_globals.displayed_global_bounds.y0;

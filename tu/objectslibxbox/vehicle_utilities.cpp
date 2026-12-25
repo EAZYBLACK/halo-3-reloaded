@@ -174,7 +174,7 @@ void vehicle_try_to_join_local_physics(long vehicle_index, const s_havok_vehicle
         long count = 0;
         for (long wheel_index = 0; wheel_index < instance->physics->anti_gravity_points.count; wheel_index++)
         {
-            if (instance->anti_gravity_points[wheel_index].local_physics_object_index == local_physics_object_index)
+            if (instance->anti_gravity_points[wheel_index].object_index == local_physics_object_index)
                 count++;
         }
         for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++)
@@ -254,15 +254,15 @@ void vehicle_scale_gravity_for_friction_point_vehicle(long vehicle_index, const 
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
     vehicle_definition *definition = (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
-    if (definition->havok_vehicle_physics.friction_points.count > 0 && scale > 0.0f)
+    if (definition->physics.friction_points.count > 0 && scale > 0.0f)
     {
         long count = 0;
-        for (long friction_index = 0; friction_index < definition->havok_vehicle_physics.friction_points.count; friction_index++)
+        for (long friction_index = 0; friction_index < definition->physics.friction_points.count; friction_index++)
         {
             if ((vehicle->vehicle.slipping_wheels_bit_vector & (1 << friction_index)) == 0)
                 count++;
         }
-        if (count > definition->havok_vehicle_physics.friction_points.count >> 1)
+        if (count > definition->physics.friction_points.count >> 1)
         {
             float dot = dot_product3d(gravity_acceleration, normal);
             if (dot < 0.0f)
@@ -311,7 +311,7 @@ void c_vehicle_stop_counter::update(long vehicle_index, float throttle, bool is_
     vehicle_definition *definition =
         (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
     bool throttling = (throttle < 0.0f ? -throttle : throttle) > 0.001f;
-    if ((!throttling || is_braking) && vehicle->vehicle.slipping_wheels_bit_vector != (1 << definition->havok_vehicle_physics.friction_points.count) - 1
+    if ((!throttling || is_braking) && vehicle->vehicle.slipping_wheels_bit_vector != (1 << definition->physics.friction_points.count) - 1
         && magnitude_squared3d(&vehicle->object.translational_velocity) <= 3.0625f)
         m_stop_ticks = (unsigned char)MIN(m_stop_ticks + 1, 254);
     else

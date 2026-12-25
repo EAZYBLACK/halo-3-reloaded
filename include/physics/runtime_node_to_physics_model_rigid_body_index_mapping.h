@@ -14,7 +14,7 @@ public:
         struct
         {
             s_node_to_rigid_body_mapping m_node_to_rigid_body_mapping[256];
-            s_node_to_rigid_body_mapping m_unmapped_rigid_bodies;
+            s_node_to_rigid_body_mapping m_object_space_node_to_rigid_body_mapping;
         };
     };
 };

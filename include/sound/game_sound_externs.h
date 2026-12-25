@@ -27,7 +27,7 @@ struct s_game_sound_impulse_datum
     long sound_impulse_index;
     union
     {
-        long permutation;
+        long deterministic_permutation;
         struct
         {
             signed char pitch_range_index;

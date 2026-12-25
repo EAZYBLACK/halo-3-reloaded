@@ -29,10 +29,10 @@ struct s_model_level_of_detail
     float animation_lod_distance;
     float cutoff_distance;
     float instance_max_draw_distance;
-    unsigned long lod_model_group_tag;
-    TAG_POINTER(const char) lod_model_name;
-    long lod_model_name_length;
-    long render_model_index;
+    unsigned long lod_render_model_group_tag;
+    TAG_POINTER(const char) lod_render_model_name;
+    long lod_render_model_name_length;
+    long lod_render_model_index;
 };
 
 // Local-space bounds for each model object type.
@@ -105,14 +105,14 @@ struct s_model_definition
     s_tag_block prt_region_shadow_cast_overrides;
     s_tag_block prt_region_shadow_receive_overrides;
     s_tag_block model_occlusion_spheres;
-    unsigned long shield_impact_third_person_group_tag;
-    TAG_POINTER(const char) shield_impact_third_person_name;
-    long shield_impact_third_person_name_length;
-    long tag_index_174;
-    unsigned long shield_impact_first_person_group_tag;
-    TAG_POINTER(const char) shield_impact_first_person_name;
-    long shield_impact_first_person_name_length;
-    long tag_index_184;
+    unsigned long shield_impact_parameter_override_group_tag;
+    TAG_POINTER(const char) shield_impact_parameter_override_name;
+    long shield_impact_parameter_override_name_length;
+    long shield_impact_parameter_override_index;
+    unsigned long shield_impact_parameter_override_first_person_group_tag;
+    TAG_POINTER(const char) shield_impact_parameter_override_first_person_name;
+    long shield_impact_parameter_override_first_person_name_length;
+    long shield_impact_parameter_override_first_person_index;
 };
 
 typedef char model_model_object_data_offset[(offsetof(s_model_definition, model_object_data) == 0xbc) ? 1 : -1];
@@ -124,11 +124,11 @@ typedef char model_prt_shadow_detail_offset[(offsetof(s_model_definition, prt_sh
 typedef char model_prt_region_shadow_cast_overrides_offset[(offsetof(s_model_definition, prt_region_shadow_cast_overrides) == 0x144) ? 1 : -1];
 typedef char model_prt_region_shadow_receive_overrides_offset[(offsetof(s_model_definition, prt_region_shadow_receive_overrides) == 0x150) ? 1 : -1];
 
-typedef char model_render_override_offset[(offsetof(s_model_definition, tag_index_174) == 0x174) ? 1 : -1];
-typedef char model_render_override_alternate_offset[(offsetof(s_model_definition, tag_index_184) == 0x184) ? 1 : -1];
+typedef char model_render_override_offset[(offsetof(s_model_definition, shield_impact_parameter_override_index) == 0x174) ? 1 : -1];
+typedef char model_render_override_alternate_offset[(offsetof(s_model_definition, shield_impact_parameter_override_first_person_index) == 0x184) ? 1 : -1];
 
 typedef char model_fade_parameters_size[(sizeof(s_model_level_of_detail) == 0x24) ? 1 : -1];
-typedef char model_fade_render_model_offset[(offsetof(s_model_level_of_detail, render_model_index) == 0x20) ? 1 : -1];
+typedef char model_fade_render_model_offset[(offsetof(s_model_level_of_detail, lod_render_model_index) == 0x20) ? 1 : -1];
 typedef char model_level_of_detail_offset[(offsetof(s_model_definition, level_of_detail) == 0x40) ? 1 : -1];
 typedef char model_level_of_detail_shadow_offset[(offsetof(s_model_definition, level_of_detail.cutoff_distance) == 0x4c) ? 1 : -1];
 typedef char model_level_of_detail_lod_offset[(offsetof(s_model_definition, level_of_detail.instance_max_draw_distance) == 0x50) ? 1 : -1];

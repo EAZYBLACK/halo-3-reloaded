@@ -317,7 +317,7 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int pla
     }
     float fade_distance = level_of_detail_definition->cutoff_distance * zoom_magnification;
     int result = 1;
-    if (level_of_detail_definition->render_model_index != -1) {
+    if (level_of_detail_definition->lod_render_model_index != -1) {
         cinematic = tls_cinematic_globals();
         cinematic_in_progress = 0;
         if (cinematic != 0) {

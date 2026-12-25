@@ -779,8 +779,8 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
     label[0] = L'?';
     unsigned long button;
     if (action != -1)
-        button = preferences.preferences.buttons[action];
-    else if (preferences.preferences.buttons[_input_action_right_trigger] == _gamepad_analog_button_right_trigger)
+        button = preferences.preferences.control_to_gamepad_button_mapping[action];
+    else if (preferences.preferences.control_to_gamepad_button_mapping[_input_action_right_trigger] == _gamepad_analog_button_right_trigger)
         button = _gamepad_analog_button_left_trigger;
     else
         button = _gamepad_analog_button_right_trigger;
@@ -830,7 +830,7 @@ void parse_controller_stick_string(long user_index, e_utf32 character, c_static_
         input_abstraction_get_default_preferences(&preferences.preferences);
     if (character == _unicode_private_use_stick_move)
     {
-        switch (preferences.preferences.joystick_preset)
+        switch (preferences.preferences.joystick_controls)
         {
         case 0:
         case 2:
@@ -844,7 +844,7 @@ void parse_controller_stick_string(long user_index, e_utf32 character, c_static_
     }
     else if (character == _unicode_private_use_stick_look)
     {
-        switch (preferences.preferences.joystick_preset)
+        switch (preferences.preferences.joystick_controls)
         {
         case 0:
         case 2:

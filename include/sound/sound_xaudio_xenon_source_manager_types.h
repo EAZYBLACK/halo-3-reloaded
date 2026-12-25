@@ -31,9 +31,9 @@ struct s_source_status_flags
 struct s_platform_sound_status
 {
     s_source_status_flags available_sources;
-    long count[5];
-    long peak[5];
-    s_source_status_flags voice;
+    long source_first_indices[5];
+    long source_one_past_last_indices[5];
+    s_source_status_flags available_voices;
 };
 
 class c_xenon_audio_source_manager;
@@ -155,8 +155,8 @@ private:
 class c_xenon_audio_source_manager
 {
 public:
-    long first_source[5];
-    long source_counts[5];
+    long source_first_indices[5];
+    long source_one_past_last_indices[5];
     c_platform_source_datum sources[196];
     long source_count;
     c_platform_source_packet_controller packet_controller;
@@ -180,8 +180,8 @@ public:
         }
         for (long index = 0; index < 5; index++)
         {
-            sound_status->count[index] = first_source[index];
-            sound_status->peak[index] = source_counts[index];
+            sound_status->source_first_indices[index] = source_first_indices[index];
+            sound_status->source_one_past_last_indices[index] = source_one_past_last_indices[index];
         }
     }
     // March 82d1e418/82d1e468: indexed source and the active source count.

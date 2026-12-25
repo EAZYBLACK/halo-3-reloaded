@@ -145,8 +145,8 @@ bool c_gui_hopper_subitem_selectable_item_datasource::initialize(long name, e_ho
             if (gui_selected_items_hopper_get_hopper_description(information.hopper_identifier, description))
                 text = (const wchar_t *)description;
             c_gui_hopper_selected_item item((const wchar_t *)information.name, text, &information);
-            m_selected_items[m_hopper_count] = item;
-            m_selected_items[m_hopper_count].set_enabled(information.is_visible && information.is_playable);
+            m_hoppers[m_hopper_count] = item;
+            m_hoppers[m_hopper_count].set_enabled(information.is_visible && information.is_playable);
             m_hopper_count = m_hopper_count + 1;
         }
     }
@@ -164,7 +164,7 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_integer_value(long ele
     *value = -1;
     if (element_handle >= 0 && element_handle < m_hopper_count && value_name == _hopper_string_image_index)
     {
-        *value = m_selected_items[element_handle].m_information.image_index;
+        *value = m_hoppers[element_handle].m_information.image_index;
         result = true;
     }
     return result;
@@ -248,9 +248,9 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long elemen
         switch (value_name)
         {
         case _hopper_string_title:
-            buffer->set(m_selected_items[element_handle].get_title());
+            buffer->set(m_hoppers[element_handle].get_title());
             {
-                const s_hopper_information *info = m_selected_items[element_handle].get_hopper_information();
+                const s_hopper_information *info = m_hoppers[element_handle].get_hopper_information();
                 long population = -1;
                 if (info && user_interface_matchmaking_get_cached_hopper_population(info->hopper_identifier, &population) && population >= 0)
                 {
@@ -267,7 +267,7 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long elemen
             break;
         case _hopper_string_description:
             unsigned short description[256];
-            if (gui_selected_items_hopper_get_hopper_description(m_selected_items[element_handle].get_hopper_information()->hopper_identifier, description))
+            if (gui_selected_items_hopper_get_hopper_description(m_hoppers[element_handle].get_hopper_information()->hopper_identifier, description))
             {
                 buffer->set((const wchar_t *)description);
             }
@@ -296,7 +296,7 @@ const c_gui_selected_item * c_gui_hopper_subitem_selectable_item_datasource::get
 {
     const c_gui_selected_item *result = 0;
     if (element_handle >= 0 && element_handle < m_hopper_count)
-        result = &m_selected_items[element_handle];
+        result = &m_hoppers[element_handle];
     return result;
 }
 

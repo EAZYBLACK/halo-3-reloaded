@@ -5,7 +5,7 @@
 
 struct s_compression_info
 {
-    unsigned long flags;
+    unsigned long compression_flags;
     real_bounds x;
     real_bounds y;
     real_bounds z;

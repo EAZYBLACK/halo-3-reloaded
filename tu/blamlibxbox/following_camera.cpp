@@ -89,9 +89,9 @@ void c_following_camera::set_target(long object_index)
 {
     m_target_object_index = object_index;
     m_confined = 0;
-    m_pitch_offset = 0.0f;
+    m_facing_offset_pitch = 0.0f;
     m_last_unit_index = object_index;
-    m_yaw_offset = 0.0f;
+    m_facing_offset_yaw = 0.0f;
     m_crouched = 0;
     m_distance_scale = 1.0f;
     m_zoomed = 0;
@@ -444,10 +444,10 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             result->timer = half;
             m_prefer_tight = tight;
         }
-        float pitch = PIN(m_pitch_offset + angles.pitch, -1.5707964f, 1.5707964f);
+        float pitch = PIN(m_facing_offset_pitch + angles.pitch, -1.5707964f, 1.5707964f);
         float t = compute_t_from_pitch(camera_info.unit_camera, pitch, tight);
         camera_track_splut(camera_info.unit_camera, t, &forward, &offset, tight);
-        angles.yaw = m_yaw_offset + angles.yaw;
+        angles.yaw = m_facing_offset_yaw + angles.yaw;
         angles.pitch = pitch;
         if (variable_up)
             player_build_aiming_vector_from_facing(unit->unit.player_index, &angles, &result->forward);

@@ -13,8 +13,8 @@ struct s_chud_curvature_info {
     long virtual_height;
     real_point2d sensor_origin;
     float sensor_radius, blip_radius;
-    real_vector2d safe_bounds_scale;
-    real_vector2d pixel_bounds_inset;
+    real_vector2d global_safe_frame_fraction;
+    real_vector2d safe_frame_ding;
     float message_anchor_vertical_offset;
     float state_message_vertical_offset;
     float bottom_state_vertical_offset;
@@ -55,8 +55,8 @@ extern "C" s_chud_draw_globals g_chud_draw_globals;
 
 #if defined(_XBOX)
 typedef char s_chud_curvature_info_sensor_radius_check[(offsetof(s_chud_curvature_info, sensor_radius) == 0x20) ? 1 : -1];
-typedef char s_chud_curvature_info_safe_bounds_scale_check[(offsetof(s_chud_curvature_info, safe_bounds_scale) == 0x28) ? 1 : -1];
-typedef char s_chud_curvature_info_pixel_bounds_inset_check[(offsetof(s_chud_curvature_info, pixel_bounds_inset) == 0x30) ? 1 : -1];
+typedef char s_chud_curvature_info_global_safe_frame_fraction_check[(offsetof(s_chud_curvature_info, global_safe_frame_fraction) == 0x28) ? 1 : -1];
+typedef char s_chud_curvature_info_safe_frame_ding_check[(offsetof(s_chud_curvature_info, safe_frame_ding) == 0x30) ? 1 : -1];
 typedef char s_chud_curvature_info_message_anchor_vertical_offset_check[(offsetof(s_chud_curvature_info, message_anchor_vertical_offset) == 0x38) ? 1 : -1];
 typedef char s_chud_draw_globals_adjusted_camera_window_title_safe_pixel_bounds_check[(offsetof(s_chud_draw_globals, adjusted_camera_window_title_safe_pixel_bounds) == 0x80) ? 1 : -1];
 typedef char s_chud_draw_globals_virtual_width_check[(offsetof(s_chud_draw_globals, virtual_width) == 0x88) ? 1 : -1];

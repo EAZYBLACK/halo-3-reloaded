@@ -23,7 +23,7 @@ struct render_camera
     real_plane3d mirror_plane;
     bool enlarge_view;
     real_point2d enlarge_center;
-    real_point2d frustum_scale;
+    real_point2d enlarge_size;
 };
 
 struct render_projection
