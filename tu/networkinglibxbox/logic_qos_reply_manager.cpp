@@ -87,9 +87,9 @@ static __forceinline void network_life_cycle_notify_qos_reply_block_set_for_grou
 {
     e_life_cycle_state state = logic_qos_reply_manager_life_cycle_get_state();
     if (state == _life_cycle_state_matchmaking_find_and_assemble_match)
-        online_presence_life_cycle_globals().find_and_gather.notify_qos_reply_block_set();
+        online_presence_life_cycle_globals().life_cycle_state_handler_matchmaking_find_and_assemble_match.notify_qos_reply_block_set();
     else if (state == _life_cycle_state_matchmaking_assemble_match)
-        online_presence_life_cycle_globals().assemble.notify_qos_reply_block_set();
+        online_presence_life_cycle_globals().life_cycle_state_handler_matchmaking_assemble_match.notify_qos_reply_block_set();
 }
 }
 
@@ -255,10 +255,10 @@ static __forceinline bool logic_qos_reply_manager_gather_properties(s_matchmakin
     switch (state)
     {
     case _life_cycle_state_matchmaking_find_and_assemble_match:
-        result = online_presence_life_cycle_globals().find_and_gather.get_gather_party_properties(properties);
+        result = online_presence_life_cycle_globals().life_cycle_state_handler_matchmaking_find_and_assemble_match.get_gather_party_properties(properties);
         break;
     case _life_cycle_state_matchmaking_assemble_match:
-        result = online_presence_life_cycle_globals().assemble.get_gather_party_properties(properties);
+        result = online_presence_life_cycle_globals().life_cycle_state_handler_matchmaking_assemble_match.get_gather_party_properties(properties);
         break;
     }
     return result;
@@ -299,10 +299,10 @@ static __forceinline long transport_qos_service_new(void **qos)
     {
         if (XNetQosServiceLookup(0, 0, qos) == 0)
         {
-            result = datum_new(transport_qos_globals_get()->data);
+            result = datum_new(transport_qos_globals_get()->qos_attempt_data);
             if (result != -1)
             {
-                s_transport_qos_attempt *datum = datum_get<s_transport_qos_attempt>(transport_qos_globals_get()->data, result);
+                s_transport_qos_attempt *datum = datum_get<s_transport_qos_attempt>(transport_qos_globals_get()->qos_attempt_data, result);
                 datum->active = 1;
                 datum->qos = (s_transport_qos *)*qos;
             }

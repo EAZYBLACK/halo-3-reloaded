@@ -43,9 +43,9 @@ struct vehicle_definition : unit_definition
     float blur_speed;                              // vehicle_program_update, +0x404
     long flip_message;
     s_tag_reference suspension_sound;
-    s_tag_reference effect;
+    s_tag_reference special_effect;
     s_tag_reference driver_boost_damage_effect_or_response;
-    s_tag_reference boost_rider_response;
+    s_tag_reference rider_boost_damage_effect_or_response;
 };
 
 typedef char vehicle_definition_radius_offset[(offsetof(vehicle_definition, bounding_radius) == 4) ? 1 : -1];
@@ -64,7 +64,7 @@ typedef char vehicle_definition_vehicle_size_offset[(offsetof(vehicle_definition
 
 typedef char vehicle_definition_physics_types_offset[(offsetof(vehicle_definition, physics_types) == 0x310) ? 1 : -1];
 
-typedef char vehicle_definition_effect_offset[(offsetof(vehicle_definition, effect.index) == 0x428) ? 1 : -1];
+typedef char vehicle_definition_special_effect_offset[(offsetof(vehicle_definition, special_effect.index) == 0x428) ? 1 : -1];
 
 typedef char vehicle_power_rate_offset[(offsetof(vehicle_definition, runtime_crouch_transition_velocity) == 0x3f8) ? 1 : -1];
 typedef char vehicle_damage_threshold_offset[(offsetof(vehicle_definition, blur_speed) == 0x404) ? 1 : -1];
@@ -75,6 +75,6 @@ typedef char vehicle_flip_message_offset[(offsetof(vehicle_definition, flip_mess
 typedef char vehicle_seat_entrance_acceleration_scale_offset[(offsetof(vehicle_definition, seat_entrance_acceleration_scale) == 0x3fc) ? 1 : -1];
 typedef char vehicle_seat_exit_acceleration_scale_offset[(offsetof(vehicle_definition, seat_exit_acceleration_scale) == 0x400) ? 1 : -1];
 typedef char vehicle_driver_boost_damage_effect_or_response_offset[(offsetof(vehicle_definition, driver_boost_damage_effect_or_response.index) == 0x438) ? 1 : -1];
-typedef char vehicle_boost_rider_response_offset[(offsetof(vehicle_definition, boost_rider_response.index) == 0x448) ? 1 : -1];
+typedef char vehicle_rider_boost_damage_effect_or_response_offset[(offsetof(vehicle_definition, rider_boost_damage_effect_or_response.index) == 0x448) ? 1 : -1];
 
 #endif

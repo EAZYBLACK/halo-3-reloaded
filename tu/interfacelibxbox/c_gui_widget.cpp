@@ -954,8 +954,8 @@ void c_gui_widget::assemble_render_data(s_gui_widget_render_data *render_data, c
     real_rectangle2d current_bounds;
     layout->type = m_type;
     get_current_bounds(&current_bounds);
-    get_unprojected_bounds((gui_real_rectangle2d *)layout->corners, apply_translation, apply_scale, apply_rotation);
-    real_point2d *corner = layout->corners;
+    get_unprojected_bounds((gui_real_rectangle2d *)layout->vertex, apply_translation, apply_scale, apply_rotation);
+    real_point2d *corner = layout->vertex;
     unsigned int remaining = 4;
     do {
         real_point3d point = { corner->x, corner->y, c_gui_widget_get_rendered_depth(this) };

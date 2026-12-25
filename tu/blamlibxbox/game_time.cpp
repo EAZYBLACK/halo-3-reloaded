@@ -229,7 +229,7 @@ extern "C" void game_time_update_paused_flags(void)
     const long *pause_reasons = k_game_time_pause_reason_for_controller;
     e_controller_index controller_index = _controller0;
     do {
-        c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
+        c_controller_interface *controller = &g_controller_globals.controller[controller_index];
         // match: 0x1e6fa0: unsigned-short read keeps the controller flag test an unsigned compare (cmplwi).
         if (controller_in_use(controller) && !((unsigned short)controller->m_state_flags.m_storage & 1) && can_pause && controller->m_user_index != -1) {
             game_time_set_paused(1, pause_reasons[controller_index]);

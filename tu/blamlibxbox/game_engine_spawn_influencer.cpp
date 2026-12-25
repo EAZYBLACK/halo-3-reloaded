@@ -148,7 +148,7 @@ void game_engine_spawn_influencers_update(void)
         if (try_object_index != -1)
         {
             long absolute_index = try_object_index & 0xffff;
-            if (absolute_index < object_data->first_unallocated)
+            if (absolute_index < object_data->count)
             {
                 s_object_header *header = (s_object_header *)((char *)object_data->data + object_data->size * absolute_index);
                 long identifier = header->identifier;
@@ -1321,7 +1321,7 @@ const s_vehicle_spawn_influence *game_engine_vehicle_spawn_influence_try_and_get
         if (!(influence_radius > 0.0001f))
         {
             *collision_model_radius = influence_radius
-                = ((unit_datum *)object_header_get(object_index)->datum)->object.bounding_radius;
+                = ((unit_datum *)object_header_get(object_index)->datum)->object.bounding_sphere_radius;
         } else *collision_model_radius = influence_radius;
     }
     return result;
@@ -1387,9 +1387,9 @@ const s_equipment_spawn_influence *game_engine_equipment_spawn_influence_try_and
         const s_multiplayer_constants *constants = game_engine_spawn_influencer_multiplayer_constants_try_and_get();
         if (constants)
         {
-            for (long index = 0; index < constants->equipment_selections.count(); index++)
+            for (long index = 0; index < constants->equipment_spawn_influencers.count(); index++)
             {
-                const s_equipment_spawn_influence *influence = &constants->equipment_selections[index];
+                const s_equipment_spawn_influence *influence = &constants->equipment_spawn_influencers[index];
                 if (influence->equipment_tag.index == object->object.definition_index)
                 {
                     result = influence;

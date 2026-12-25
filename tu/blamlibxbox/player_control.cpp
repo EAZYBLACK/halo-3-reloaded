@@ -1086,7 +1086,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     s_game_input_state *actions = input_state;
 #endif
 
-    bool crouch_lock_enabled = g_controller_globals.controllers[input_controller_index].get_player_profile_interface()->get_controller_crouch_lock_enabled();
+    bool crouch_lock_enabled = g_controller_globals.controller[input_controller_index].get_player_profile_interface()->get_controller_crouch_lock_enabled();
 
     bool look_override = false;
     if (player_index != -1)
@@ -1475,7 +1475,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     bool swap_triggers = false;
     if (state->unit_index != -1 && player_control_unit_is_dual_wielding(((unit_datum *)object_get(state->unit_index))))
     {
-        c_player_profile_interface *profile = g_controller_globals.controllers[input_controller_index].get_player_profile_interface();
+        c_player_profile_interface *profile = g_controller_globals.controller[input_controller_index].get_player_profile_interface();
         if (profile && profile->get_button_preset() == 1)
             swap_triggers = true;
 #if !defined(_XBOX) || defined(__clang__)
@@ -1648,7 +1648,7 @@ static void player_control_diag_presets()
     const long button = port_input_keyboard_diag_preset(0), joystick = port_input_keyboard_diag_preset(1);
     if (button < 0 && joystick < 0)
         return;
-    c_player_profile_interface *profile = g_controller_globals.controllers[_controller0].get_player_profile_interface();
+    c_player_profile_interface *profile = g_controller_globals.controller[_controller0].get_player_profile_interface();
     if (!profile)
         return;
     bool changed = false;
@@ -1946,7 +1946,7 @@ static __forceinline bool player_control_unit_is_dual_wielding(long unit_index)
 static __forceinline bool player_control_controller_auto_center_look(long controller_index)
 {
     bool auto_center_look = false;
-    c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
+    c_controller_interface *controller = &g_controller_globals.controller[controller_index];
     bool in_use = controller->is_signed_in_to_machine() || controller->is_unsigned_in_user();
     if (in_use)
         auto_center_look = controller->get_player_profile_interface()->get_controller_auto_center_look();

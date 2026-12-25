@@ -43,14 +43,14 @@ struct structure_cluster
     unsigned short flags;
     s_tag_block predicted_resources;
     s_tag_block portal_indices;
-    s_collision_instanced_geometry_definition collision_instanced_geometry;
+    s_collision_instanced_geometry_definition collision_instanced_geometry_definition;
     short mesh_index;
     short unused;
     s_tag_block seam_indices;
     s_tag_block decorator_blocks;
     s_tag_block pvs_bound_object_identifiers;
     s_tag_block pvs_bound_object_references;
-    s_tag_block cluster_cubemaps;
+    s_tag_block cubemaps;
 };
 
 struct structure_atmosphere_palette_entry
@@ -146,7 +146,7 @@ struct structure_bsp
 typedef char structure_cubemap_info_size[(sizeof(s_structure_cluster_cubemap_info) == 0x10) ? 1 : -1];
 typedef char structure_cluster_size[(sizeof(structure_cluster) == 0xdc) ? 1 : -1];
 typedef char structure_cluster_mesh_offset[(offsetof(structure_cluster, mesh_index) == 0x9c) ? 1 : -1];
-typedef char structure_cluster_cubemaps_offset[(offsetof(structure_cluster, cluster_cubemaps) == 0xd0) ? 1 : -1];
+typedef char structure_cubemaps_offset[(offsetof(structure_cluster, cubemaps) == 0xd0) ? 1 : -1];
 typedef char structure_physics_size[(sizeof(s_structure_physics) == 0x40) ? 1 : -1];
 typedef char structure_bsp_size[(sizeof(structure_bsp) == 0x388) ? 1 : -1];
 typedef char structure_bsp_clusters_offset[(offsetof(structure_bsp, clusters) == 0xb4) ? 1 : -1];

@@ -175,7 +175,7 @@ extern "C" long get_player_head_positions(real_point3d *player_heads, long max_p
     return count;
 }
 
-__forceinline long objects_get_free_object_header_count() { return tls_object_header_data()->maximum_count-tls_object_header_data()->first_unallocated; }
+__forceinline long objects_get_free_object_header_count() { return tls_object_header_data()->maximum_count-tls_object_header_data()->count; }
 __forceinline long objects_get_active_garbage_count() { return tls_object_runtime_globals()->active_garbage_object_count; }
 // @address 0x379940 recycling_get_tolerance_flags
 extern "C" c_recycling_tolerance_flags recycling_get_tolerance_flags() {
@@ -195,7 +195,7 @@ extern "C" c_recycling_tolerance_flags recycling_get_tolerance_flags() {
 c_recycling_tolerance_flags recycling_get_target_flags(c_recycling_tolerance_flags breach_flags) {
  c_recycling_tolerance_flags result;result.clear();
  long memory=objects_get_contiguous_free_memory_size();
- long free_headers=tls_object_header_data()->maximum_count-tls_object_header_data()->first_unallocated;
+ long free_headers=tls_object_header_data()->maximum_count-tls_object_header_data()->count;
  long active_garbage=tls_object_runtime_globals()->active_garbage_object_count;
  result.set(0,breach_flags.test(0) && memory<k_recycling_free_memory_target);
  result.set(1,breach_flags.test(1) && free_headers<204);
@@ -517,7 +517,7 @@ void objects_recycling_group_process(s_recycling_workspace *recycling_workspace,
                     for (; index != -1;) {
                         object_datum *object = object_get(index);
                         long next = object->next_recycling_group_member;
-                        if (object->bounding_center.n[axis] > group->world_position.n[axis])
+                        if (object->bounding_sphere_center.n[axis] > group->world_position.n[axis])
                             move_recycling_object_between_groups(index, previous, group_index, new_index);
                         else
                             previous = index;
@@ -544,7 +544,7 @@ void objects_recycling_group_process(s_recycling_workspace *recycling_workspace,
         object_recycling_process_reset(&entry->bounding_box);
         for (long index = group->first_member; index != -1;) {
             object_datum *object = object_get(index);
-            ::real_rectangle3d_enclose_point(&entry->bounding_box, &object->bounding_center);
+            ::real_rectangle3d_enclose_point(&entry->bounding_box, &object->bounding_sphere_center);
             index = object->next_recycling_group_member;
         }
         object_recycling_process_center(group, &entry->bounding_box, half);
@@ -609,7 +609,7 @@ void objects_recycling_update_membership(s_recycling_workspace *recycling_worksp
                     object->next_recycling_group_member = -1;
                     if (!object_recycling_is_distributed(index, game) && object->parent_object_index == -1) {
                         object_recycling_group_add_object(index, object, initial_group, initial_index);
-                        ::real_rectangle3d_enclose_point(bounds, &object->bounding_center);
+                        ::real_rectangle3d_enclose_point(bounds, &object->bounding_sphere_center);
                     }
                     index = object_recycling_next_garbage(index);
                 } while (index != -1);
@@ -637,8 +637,8 @@ void objects_recycling_update_membership(s_recycling_workspace *recycling_worksp
                         for (long index = source->first_member; index != -1; ) {
                             object_datum *object = object_get(index);
                             long next = object->next_recycling_group_member;
-                            float source_distance = object_recycling_distance_squared(source_center, &object->bounding_center);
-                            float destination_distance = object_recycling_distance_squared(destination_center, &object->bounding_center);
+                            float source_distance = object_recycling_distance_squared(source_center, &object->bounding_sphere_center);
+                            float destination_distance = object_recycling_distance_squared(destination_center, &object->bounding_sphere_center);
                             if (destination_distance < source_distance)
                                 move_recycling_object_between_groups(index, previous, source_index, destination_index);
                             else
@@ -649,8 +649,8 @@ void objects_recycling_update_membership(s_recycling_workspace *recycling_worksp
                         for (long index = destination->first_member; index != -1; ) {
                             object_datum *object = object_get(index);
                             long next = object->next_recycling_group_member;
-                            float source_distance = object_recycling_distance_squared(source_center, &object->bounding_center);
-                            float destination_distance = object_recycling_distance_squared(destination_center, &object->bounding_center);
+                            float source_distance = object_recycling_distance_squared(source_center, &object->bounding_sphere_center);
+                            float destination_distance = object_recycling_distance_squared(destination_center, &object->bounding_sphere_center);
                             if (source_distance < destination_distance)
                                 move_recycling_object_between_groups(index, previous, destination_index, source_index);
                             else
@@ -771,7 +771,7 @@ void update_active_recycling_volumes(s_recycling_workspace *recycling_workspace)
                                     for (long object_index = datum_get<s_recycling_group>(tls_recycling_groups(), source->index)->first_member; object_index != -1; ) {
                                         object_datum *object = object_get(object_index);
                                         long next_object = object->next_recycling_group_member;
-                                        if (::scenario_trigger_volume_test_point(volume->trigger_volume_index, &object->bounding_center))
+                                        if (::scenario_trigger_volume_test_point(volume->trigger_volume_index, &object->bounding_sphere_center))
                                             move_recycling_object_between_groups(object_index, previous, object->parent_recycling_group, group_index);
                                         else previous = object_index;
                                         object_index = next_object;

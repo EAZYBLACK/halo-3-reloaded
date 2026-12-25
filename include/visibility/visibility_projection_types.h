@@ -35,7 +35,7 @@ struct visibility_projection
     bool volume_bounded_flag;
     visibility_volume volume;
     long convex_hull_point_count;
-    real_point2d polygon[5];
+    real_point2d convex_hull_points[5];
 };
 
 typedef char visibility_volume_size[(sizeof(visibility_volume) == 0x170) ? 1 : -1];

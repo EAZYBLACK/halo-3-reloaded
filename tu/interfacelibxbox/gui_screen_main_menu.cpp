@@ -432,7 +432,7 @@ static __forceinline bool gui_screen_main_menu_input_suppressed()
 }
 static __forceinline bool gui_screen_main_menu_unsigned_in_user(e_controller_index controller)
 {
-    return (_rotl(g_controller_globals.controllers[controller].m_state_flags, 30) & 1) != 0;
+    return (_rotl(g_controller_globals.controller[controller].m_state_flags, 30) & 1) != 0;
 }
 
 // @address 0x4c0c08 ?handle_controller_input_message@c_main_menu_screen_widget@@UAA_NPBVc_controller_input_message@@@Z
@@ -549,7 +549,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                     global_preferences_set_last_main_menu_item(value);
                     if (gui_screen_main_menu_signed_in_count() == 1) {
                         c_player_profile_interface *profile =
-                            g_controller_globals.controllers[message->m_controller].get_player_profile_interface();
+                            g_controller_globals.controller[message->m_controller].get_player_profile_interface();
                         if (profile) {
                             gui_screen_main_menu_set_campaign_controller(-1);
                             if (!gui_screen_main_menu_check_blocked()) {

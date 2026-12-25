@@ -207,7 +207,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
 
     if (terminal->m_error_window_complete && string_list != -1)
     {
-        short next_page = terminal->m_page_index + 1;
+        short next_page = terminal->m_error_page_index + 1;
         if (get_error_text(string_list, 0, next_page, 0))
         {
             c_gui_widget *progress = terminal_get_child_group_widget(terminal, k_gui_screen_terminals_progress_names[terminal_page_index(next_page)]);
@@ -215,7 +215,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
             {
                 progress->set_visible(true);
                 current_time = 0;
-                terminal->m_page_index = next_page;
+                terminal->m_error_page_index = next_page;
                 terminal->m_error_window_complete = 0;
                 terminal->m_error_line_index = -1;
                 terminal->m_reset_scroll_timer = 1;
@@ -229,7 +229,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
         }
     }
 
-    short page = terminal_page_index(terminal->m_page_index);
+    short page = terminal_page_index(terminal->m_error_page_index);
     short max_lines = page != 0 ? 19 : 29;
     if (page > 0)
     {
@@ -241,7 +241,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
     if (!text_widget || string_list == -1)
         return;
 
-    wchar_t *text = terminal->m_text.get_buffer();
+    wchar_t *text = terminal->m_current_text.get_buffer();
     c_static_wchar_string<1024> string;
     bool changed = false;
     if (!terminal->m_error_window_complete)
@@ -251,7 +251,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
         short last_line = -1;
         for (short pass = 0; pass < 2; pass++)
         {
-            if (!get_error_text(string_list, 0, terminal->m_page_index, &string))
+            if (!get_error_text(string_list, 0, terminal->m_error_page_index, &string))
                 continue;
 
             wchar_t *line_start = string.get_buffer();
@@ -280,7 +280,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
                 if (newline)
                 {
                     float rate;
-                    short page_number = terminal->m_page_index;
+                    short page_number = terminal->m_error_page_index;
                     if (page_number == 0)
                         rate = k_terminal_first_page_text_rate;
                     else
@@ -307,7 +307,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
                 else
                 {
                     string_index++;
-                    if (!get_error_text(string_list, string_index, terminal->m_page_index, &string))
+                    if (!get_error_text(string_list, string_index, terminal->m_error_page_index, &string))
                     {
                         last_line = line;
                         start_line = MAX(line - max_lines + 1, 0);
@@ -378,11 +378,11 @@ static const float k_gui_screen_terminals_exit_seconds = 20.0f;
 // @address 0x4ad7b0 gui_screen_terminal_update_translation
 void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, float time)
 {
-    c_static_wchar_string<1024> display_text(terminal->m_text.get_string());
+    c_static_wchar_string<1024> display_text(terminal->m_current_text.get_string());
     wchar_t *translated = terminal->m_garbled_text.get_buffer();
     if (time == 0.0f)
     {
-        terminal->m_garbled_text.set(terminal->m_text.get_string());
+        terminal->m_garbled_text.set(terminal->m_current_text.get_string());
 
         unsigned long protected_characters[BIT_VECTOR_SIZE_IN_LONGS(1024)];
         memset(protected_characters, 0, BIT_VECTOR_SIZE_IN_BYTES(1024));
@@ -580,7 +580,7 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         if (string_list == -1) break;
         string_id = screen_state_names[terminal->m_state][selected_index];
         if (!multilingual_unicode_string_list_test_string(string_list, string_id)) break;
-        text = &terminal->m_text;
+        text = &terminal->m_current_text;
         if (!string_list_get_interface_string(string_list, string_id, text)) break;
         if (terminal->m_state == 2) {
             text_id = _string_id_error_text0;
@@ -684,7 +684,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     case 2:
         terminal->m_error_window_complete = 0;
         show_progress = true;
-        terminal->m_page_index = 0;
+        terminal->m_error_page_index = 0;
         terminal->m_reset_scroll_timer = 1;
         terminal->m_error_line_index = -1;
         break;

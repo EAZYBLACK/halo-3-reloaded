@@ -216,7 +216,7 @@ void c_network_session::change_local_state_peer_joining(long observer_channel_in
     state.join_nonce = join_nonce;
     state.join_request = *join_request;
     reset_connection_state();
-    if (transport_secure_address_compare(join_address, &g_transport_security_globals.secure_address))
+    if (transport_secure_address_compare(join_address, &g_transport_security_globals.local_secure_address))
     {
         if (observer_channel_index != -1)
             m_observer->m_channel_observers[observer_channel_index].owner_flags &= ~(1 << m_session_index);
@@ -229,7 +229,7 @@ void c_network_session::change_local_state_peer_joining(long observer_channel_in
         m_session_membership.add_peer(0, _network_session_peer_state_established, 0, join_address, 0, 0);
         m_session_membership.m_shared_network_membership.host_peer_index = 0;
         m_session_membership.add_peer(1, _network_session_peer_state_established, transport_local_machine_nonce_get(),
-            &g_transport_security_globals.secure_address, 0, 0);
+            &g_transport_security_globals.local_secure_address, 0, 0);
         m_session_membership.m_local_peer_index = 1;
         m_session_membership.m_shared_network_membership.update_number = -1;
         change_local_state_internal(_network_session_state_peer_joining, sizeof(state), &state);
@@ -242,7 +242,7 @@ void c_network_session::change_local_state_peer_join_abort()
     memset(&state, 0, sizeof(state));
     state.join_remote_address = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_remote_address;
     state.join_usable_address = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_usable_address;
-    state.joining_local_address = g_transport_security_globals.secure_address;
+    state.joining_local_address = g_transport_security_globals.local_secure_address;
     if (((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->connect_not_join)
         state.join_nonce = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_nonce;
     else
@@ -280,14 +280,14 @@ void c_network_session::idle_peer_creating()
         transport_address address;
         if (!::managed_session_get_security_information(index, false, &description, 0)) {
             error = true;
-        } else if (!transport_secure_address_decode(&description, &description.secure_address, 1001, &address)) {
+        } else if (!transport_secure_address_decode(&description, &description.host_address, 1001, &address)) {
             error = true;
         } else {
-            long channel = m_observer->allocate_observer((e_network_observer_owner)m_session_index, &description.secure_address);
+            long channel = m_observer->allocate_observer((e_network_observer_owner)m_session_index, &description.host_address);
             if (channel == -1) {
                 error = true;
             } else {
-                change_local_state_peer_joining(channel, &description.secure_address, &address,
+                change_local_state_peer_joining(channel, &description.host_address, &address,
                     ((s_local_state_data_peer_creating *)((char *)&m_local_state_data))->connect_not_join,
                     ((s_local_state_data_peer_creating *)((char *)&m_local_state_data))->join_nonce,
                     &((s_local_state_data_peer_creating *)((char *)&m_local_state_data))->join_request);
@@ -496,7 +496,7 @@ static __forceinline bool network_session_state_decode_election_address(
 {
     in_addr ipv4;
     bool valid = false;
-    if (XNetXnAddrToInAddr((const XNADDR *)secure_address, (const XNKID *)&description->secure_identifier, &ipv4) == 0) valid = true;
+    if (XNetXnAddrToInAddr((const XNADDR *)secure_address, (const XNKID *)&description->id, &ipv4) == 0) valid = true;
     if (valid) {
         address->address.ipv4_address = ipv4.s_addr;
         address->address_length = 4;
@@ -522,12 +522,12 @@ static __forceinline bool network_session_state_has_vote(const unsigned long &vo
 
 static __forceinline void network_session_state_start_host_migration(long index)
 {
-    s_online_managed_session *session = &online_session_manager_globals.sessions[index];
+    s_online_managed_session *session = &online_session_manager_globals.managed_sessions[index];
     if ((bool)(_rotl(session->flags, 26) & 1))
         managed_session_cancel_new_host(index);
     session->we_are_the_new_host = true;
-    session->we_were_the_host = (bool)((session->desired.flags.m_storage >> 0) & 1);
-    operation_flag_set(session->pending_operations, 4, true);
+    session->we_were_the_host = (bool)((session->desired_online_session_state.flags.m_storage >> 0) & 1);
+    operation_flag_set(session->pending_operation_flags, 4, true);
     session_flag_set(session->flags, 2, false);
     session->time_of_last_failure = 0;
     session_flag_set(session->flags, 6, true);
@@ -775,7 +775,7 @@ void c_network_session::idle_host_handoff()
                 state->handoff_eligible_peer_mask &= ~(1 << m_session_membership.m_local_peer_index);
             long best_peer = find_good_peer_to_be_host((e_bandwidth_configuration_host_preference)state->host_preference, false,
                 state->host_leaving, true, -1, (long)~state->handoff_eligible_peer_mask, 0, true)
-                                 .host_peer_index;
+                                 .selected_host;
             if (best_peer != m_session_membership.m_local_peer_index) {
                 if (best_peer != -1) {
                     state->handoff_peer_index = best_peer;

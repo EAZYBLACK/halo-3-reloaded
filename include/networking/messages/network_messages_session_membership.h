@@ -73,18 +73,18 @@ struct s_network_message_membership_update_peer_properties
 
 struct s_network_message_membership_update_peer
 {
-    s_network_message_membership_update_peer() { properties.flags = 0; }
+    s_network_message_membership_update_peer() { properties_update.flags = 0; }
     long peer_index;
     long peer_update_type;
     long peer_connection_state;
     bool peer_info_updated;
-    s_transport_secure_address address;
+    s_transport_secure_address peer_address;
     unsigned __int64 party_nonce;
     unsigned __int64 join_nonce;
     long network_version_number;
     long creation_timestamp;
-    bool properties_updated;
-    s_network_message_membership_update_peer_properties properties;
+    bool peer_properties_updated;
+    s_network_message_membership_update_peer_properties properties_update;
 };
 
 struct s_network_message_membership_update_player
@@ -113,8 +113,8 @@ struct s_network_message_membership_update
     long baseline_checksum;
     short peer_update_count;
     short player_update_count;
-    s_network_message_membership_update_peer peers[16];
-    s_network_message_membership_update_player players[16];
+    s_network_message_membership_update_peer peer_updates[16];
+    s_network_message_membership_update_player player_updates[16];
     bool player_sequence_number_updated;
     long player_sequence_number;
     bool leader_updated;

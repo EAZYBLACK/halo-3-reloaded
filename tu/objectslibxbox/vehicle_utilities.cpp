@@ -58,7 +58,7 @@ __forceinline long object_local_physics_object_get(long object_index)
     vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(object_index, ~0u);
     long result = -1;
     if (object->object.m_physics_flags.test(_object_was_in_local_physics_bit) || object->object.m_physics_flags.test(_object_in_local_physics_bit))
-        result = object->object.local_physics_object_index;
+        result = object->object.local_physics_space_object_index;
     return result;
 }
 

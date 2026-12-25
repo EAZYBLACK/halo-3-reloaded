@@ -14,9 +14,9 @@ struct bsp3d_node {
     __int64 back_child : 24;
     __int64 plane : 16;
 #else
-    __int64 plane : 16;
-    __int64 back_child : 24;
-    __int64 front_child : 24;
+    __int64 plane_index : 16;
+    __int64 below_child_index : 24;
+    __int64 above_child_index : 24;
 #endif
 };
 

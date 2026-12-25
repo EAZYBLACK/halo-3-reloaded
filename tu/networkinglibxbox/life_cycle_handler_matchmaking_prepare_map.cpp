@@ -153,7 +153,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
             }
             progress_out->hopper_is_ranked_value = hopper_map->is_ranked;
             progress_out->hopper_is_team_value = hopper_map->team_game;
-            progress_out->squad_player_count = squad_session->get_session_membership()->get_player_count();
+            progress_out->current_squad_player_count = squad_session->get_session_membership()->get_player_count();
             progress_out->current_group_player_count = membership->get_player_count();
         }
     }

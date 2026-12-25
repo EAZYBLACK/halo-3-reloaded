@@ -238,11 +238,11 @@ extern "C" bool chud_build_text_geometry(s_widget_geometry *result_geometry, con
     draw.m_styled_font_header = font_get_header(font);
     draw.m_style = _text_style_plain;
     draw.m_justification = center ? _text_justification_center : _text_justification_left;
-    draw.m_geometry = result_geometry;
+    draw.m_widget_geometry = result_geometry;
     draw.set_bounds(&bounds);
-    draw.m_scale = character_scale;
+    draw.m_character_scale = character_scale;
     if (pixel_clip != 0) {
-        draw.m_clip = *pixel_clip;
+        draw.m_pixel_clip = *pixel_clip;
     }
     if (draw.precache_wchar_string_for_font(&cache, text, (e_font_id)text_widget_font)) {
         rectangle2d text_bounds;

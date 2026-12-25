@@ -58,13 +58,13 @@ public:
     unsigned char m_reset;
     unsigned char m_reset_scroll_timer;
     short m_prescreen_delay_ticks;
-    short m_page_index;
+    short m_error_page_index;
     // Reset to NONE when entering the reading state or advancing a page.
     short m_error_line_index;
     bool m_error_window_complete;
     bool m_played_untranslation;
     unsigned long m_error_scroll_start_time;
-    c_static_wchar_string<1024> m_text;
+    c_static_wchar_string<1024> m_current_text;
     c_static_wchar_string<1024> m_garbled_text;
 };
 typedef char gui_screen_terminal_text_start_time_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_terminal, m_error_scroll_start_time) == 0x1aa4))) ? 1 : -1];

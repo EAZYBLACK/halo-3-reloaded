@@ -536,7 +536,7 @@ void speak(const s_speech_message &message)
     item.pause_time = message.delay;
     item.ai.dialogue_index = -1;
     item.ai.listener_object_index = -1;
-    item.ai.information_data.prop_ref_index = -1;
+    item.ai.information_data.pref_index = -1;
     unit_speak(unit_index, &item);
 }
 
@@ -736,14 +736,14 @@ void send_world_updates(c_simulation_view *view, s_recipient &peer)
         history.observe(entity, now, o->parent_object_index);
         if (o->parent_object_index != -1) continue; // the parent carries the passenger
         const bool actor = u && o->object_type == _object_type_biped && u->unit.actor_index != -1;
-        const bool overflow = actor && u->unit.simulation_actor_datum_index == -1;
+        const bool overflow = actor && u->unit.simulation_actor_index == -1;
         const bool carrier = u && o->object_type != _object_type_biped && o->first_child_object_index != -1;
         const auto &v = o->translational_velocity;
         const bool moving = v.i*v.i + v.j*v.j + v.k*v.k > 0.01f;
         unsigned period = 30;
         for (long i = 0; i < telemetry.number_of_players; ++i) {
             const auto &viewer = telemetry.players[i];
-            const auto &p = o->bounding_center;
+            const auto &p = o->bounding_sphere_center;
             float x = p.x - viewer.position.x, y = p.y - viewer.position.y, z = p.z - viewer.position.z;
             float dot = x * viewer.desired_aiming_vector.i + y * viewer.desired_aiming_vector.j + z * viewer.desired_aiming_vector.k;
             unsigned interval = campaign_gameplay::pose_period(x*x+y*y+z*z, dot > 0,
@@ -1283,7 +1283,7 @@ void simulation_campaign_state_apply_pose(unit_datum *unit)
         break;
     }
     // Never override a live control stream, an action or a player.
-    if (unit->unit.simulation_actor_datum_index == -1 && unit->unit.predicted_simulation_actor_index == -1 &&
+    if (unit->unit.simulation_actor_index == -1 && unit->unit.predicted_simulation_actor_index == -1 &&
         !unit->unit.m_unit_flags.test(_unit_running_blindly_bit) &&
         !unit->unit.m_unit_flags.test(_unit_possessed_by_recording_bit)) {
         unit->unit.throttle.i = remote.pose.x / 127.0f;
@@ -1358,8 +1358,8 @@ void rebuild_entities(c_simulation_world *world)
     units.begin(object_type_mask(_hs_type_unit), 0);
     while (units.next()) {
         unit_datum *unit = units.get_datum();
-        if (unit->unit.simulation_actor_datum_index != -1) {
-            unit->unit.simulation_actor_datum_index = world->create_actor(-1, units.get_index());
+        if (unit->unit.simulation_actor_index != -1) {
+            unit->unit.simulation_actor_index = world->create_actor(-1, units.get_index());
             ++actors;
         }
     }

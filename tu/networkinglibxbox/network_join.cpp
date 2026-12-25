@@ -469,9 +469,9 @@ void network_join_update()
                       &description, &platform))
               {
                 s_network_session_remote_session_join_data new_join_data = *active_join_data;
-                new_join_data.session_id = description.secure_identifier;
-                new_join_data.session_key = description.secure_key;
-                new_join_data.host_secure_address = description.secure_address;
+                new_join_data.session_id = description.id;
+                new_join_data.session_key = description.key;
+                new_join_data.host_secure_address = description.host_address;
                 new_join_data.platform = platform;
                 new_join_data.join_nonce = destination_session->m_host_join_nonce;
                 new_join_data.session_class = destination_session->m_session_class;
@@ -605,7 +605,7 @@ void network_join_update()
 
 static __forceinline long network_join_read_state(s_level_globals *globals)
 {
-  long state = globals->enumeration_complete.peek();
+  long state = globals->finished.peek();
   return state;
 }
 static __forceinline bool network_join_globals_idle(void)
@@ -620,7 +620,7 @@ extern "C" unsigned char network_join_is_busy(void)
   unsigned char result = content_catalogue_enumeration_active_on_controllers(&busy_catalogue_mask);
   // TU2: joining also waits while the level enumeration still has info or DLC files to read.
   const s_level_globals *levels = &network_join_levels_globals();
-  bool levels_busy = levels->enumerate_info_files || levels->enumerate_dlc_files || network_join_globals_idle();
+  bool levels_busy = levels->need_to_enumerate_dvd || levels->need_to_enumerate_dlc || network_join_globals_idle();
   return result | levels_busy;
 }
 
@@ -910,10 +910,10 @@ static __forceinline bool network_join_get_matchmaking_gather_party_properties(s
   if (online_presence_life_cycle_globals().initialized) {
     switch (online_presence_life_cycle_globals().manager.m_current_state) {
     case _life_cycle_state_matchmaking_find_and_assemble_match:
-    result = (&online_presence_life_cycle_globals().find_and_gather)->get_gather_party_properties(properties);
+    result = (&online_presence_life_cycle_globals().life_cycle_state_handler_matchmaking_find_and_assemble_match)->get_gather_party_properties(properties);
     break;
     case _life_cycle_state_matchmaking_assemble_match:
-    result = (&online_presence_life_cycle_globals().assemble)->get_gather_party_properties(properties);
+    result = (&online_presence_life_cycle_globals().life_cycle_state_handler_matchmaking_assemble_match)->get_gather_party_properties(properties);
     break;
     }
   }
@@ -1063,7 +1063,7 @@ void network_join_flush_our_join_from_join_queue(const s_transport_secure_addres
       for (long queue_index = 0; queue_index < join_data->join_queue_entry_count; queue_index++) {
         s_networking_join_queue_entry *entry = &join_data->join_queue[0];
         for (long peer_index = 0; peer_index < entry->joining_peer_count; peer_index++) {
-          if (transport_secure_address_compare(&entry->joining_peers[peer_index].address, host_we_are_joining)) {
+          if (transport_secure_address_compare(&entry->joining_peers[peer_index].secure_address, host_we_are_joining)) {
             if (our_join_nonce > entry->join_nonce) {
               session->acknowledge_join_request(&entry->address, _network_join_refuse_reason_session_boot);
               network_join_remove_join_from_queue_internal(entry);

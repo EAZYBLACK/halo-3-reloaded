@@ -138,10 +138,10 @@ extern "C" void sound_effect_manager_stop_all(void)
                 c_sound_playback_controller *controller_data = (c_sound_playback_controller *)controllers->data;
                 unsigned short datum_index = (unsigned short)controller_index;
                 c_sound_playback_controller *controller = &controller_data[datum_index];
-                controller->reference_count--;
-                if (controller->reference_count == 0)
+                controller->m_reference_count--;
+                if (controller->m_reference_count == 0)
                     controller->flags &= 253;
-                if (controller->reference_count == 0)
+                if (controller->m_reference_count == 0)
                     ::datum_delete(g_sound_playback_controller_data, controller_index);
                 effect->playback_controller_index = -1;
                 data = g_sound_effect_data;

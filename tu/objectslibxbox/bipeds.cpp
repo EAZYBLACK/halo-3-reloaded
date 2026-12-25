@@ -1849,7 +1849,7 @@ void biped_vehicle_speech(long biped_index, long vehicle_index)
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
     unit_definition *definition = (unit_definition *)tag_get('vehi', vehicle->object.definition_index);
     if ((bool)((definition->flags >> 6) & 1) && biped->unit.actor_index != NONE && manager->get_state_name() != 183
-        && game_time_get() - biped->unit.last_weapon_control_time > game_seconds_integer_to_ticks(4)
+        && game_time_get() - biped->unit.weapon_control_last_active_time > game_seconds_integer_to_ticks(4)
         && vehicle->vehicle.airborne_ticks > game_seconds_integer_to_ticks(1))
     {
         long now = game_time_get();
@@ -2007,8 +2007,8 @@ void biped_pill_clear_obstacle(long biped_index, long obstacle_index)
         if (!fixed && obstacle_index != NONE)
         {
             object_datum *seat = (object_datum *)object_get_and_verify_type(obstacle_index, _object_mask_all);
-            float seat_radius = seat->bounding_radius;
-            real_point3d seat_center = seat->bounding_center;
+            float seat_radius = seat->bounding_sphere_radius;
+            real_point3d seat_center = seat->bounding_sphere_center;
             fixed = biped_fix_position(biped_index, ignore_object_index, NULL, &seat_center, NULL, 0.0f, seat_radius, true, false);
         }
     }
@@ -2757,7 +2757,7 @@ void biped_adjust_node_matrices(long biped_index, long node_matrices_count, real
         target_matrices[1].position.z = MAX(foot.z, lowered1);
     }
 
-    float limit = definition->root_offset_max_scale * height;
+    float limit = definition->root_offset_max * height;
     root_offset.k -= foot_depth;
     if (fabsf(biped->biped.landing_recovery_offset) >= bipeds_turn_epsilon)
     {

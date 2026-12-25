@@ -138,7 +138,7 @@ void user_interface_messaging_post(class c_message const * message)
 // @address 0x4a54c8 ?apply_initial_state@c_scoreboard_load_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
 void c_scoreboard_load_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    static_cast<c_gui_screen_scoreboard *>(screen_widget)->m_interactive = m_interactive;
+    static_cast<c_gui_screen_scoreboard *>(screen_widget)->m_is_interactive = m_interactive;
 }
 
 
@@ -376,7 +376,7 @@ void c_gui_screen_scoreboard::set_scoreboard_mode(e_scoreboard_mode scoreboard_m
   }
  }
  if (data != 0) {
-  m_scoreboard_mode = scoreboard_mode;
+  m_current_scoreboard_mode = scoreboard_mode;
   ((c_gui_scoreboard_data *)data)->m_current_scoreboard_mode = scoreboard_mode;
  }
 }
@@ -403,7 +403,7 @@ extern "C" bool gui_screen_scoreboard_should_show_score(long mode) {
 extern "C" bool gui_screen_scoreboard_get_is_interactive(c_gui_screen_scoreboard *screen)
 {
     c_gui_screen_widget *node = (c_gui_screen_widget *)screen;
-    return screen->m_interactive && !node->transitioning_out();
+    return screen->m_is_interactive && !node->transitioning_out();
 }
 static __forceinline c_gui_screen_widget *scoreboard_table_last(c_window_manager *table, long kind)
 {
@@ -521,7 +521,7 @@ extern "C" void saved_film_manager_update_ui_screens(void)
 // @address 0x4a6c30 ?update_score_message@c_gui_screen_scoreboard@@AAAXXZ
 void c_gui_screen_scoreboard::update_score_message()
 {
-    if (!gui_screen_scoreboard_should_show_score(m_scoreboard_mode))
+    if (!gui_screen_scoreboard_should_show_score(m_current_scoreboard_mode))
         return;
 
     c_gui_widget *text_widget = this->get_child_widget(_gui_text, _scoreboard_string_message);
@@ -531,12 +531,12 @@ void c_gui_screen_scoreboard::update_score_message()
     int user_index;
     if (this->get_driving_controller() != k_any_controller) {
         long controller_index = this->get_any_responding_controller();
-        user_index = g_controller_globals.controllers[controller_index].m_user_index;
+        user_index = g_controller_globals.controller[controller_index].m_user_index;
         if (user_index == -1)
             return;
     } else {
         for (long controller = 0; controller < 4; controller++) {
-            user_index = g_controller_globals.controllers[controller].m_user_index;
+            user_index = g_controller_globals.controller[controller].m_user_index;
             if (user_index != -1)
                 break;
         }
@@ -555,13 +555,13 @@ void c_gui_screen_scoreboard::show_scoreboard(e_controller_index controller_inde
     if (is_scoreboard_displayed(controller_index)) {
         c_gui_screen_scoreboard *screen = get_scoreboard_screen(controller_index);
         if (screen != 0)
-            screen->m_interactive = is_interactive;
+            screen->m_is_interactive = is_interactive;
     } else {
         bool single_window = false;
         if (controller_index == k_any_controller) {
             single_window = true;
         } else {
-            short user_index = g_controller_globals.controllers[controller_index].m_user_index;
+            short user_index = g_controller_globals.controller[controller_index].m_user_index;
             if (user_index != -1) {
                 long window_count = 0;
                 long player_window_count = 0;
@@ -673,7 +673,7 @@ extern "C" bool gui_screen_scoreboard_should_show_round_score(c_gui_screen_score
 {
     bool show = gui_screen_scoreboard_has_multiple_rounds() && gui_screen_scoreboard_should_show_score(mode);
     if ((unsigned long)controller <= 3) {
-        short user_index = g_controller_globals.controllers[controller].m_user_index;
+        short user_index = g_controller_globals.controller[controller].m_user_index;
         if (user_index != -1) {
             long window_count = 0;
             long player_window_count = 0;
@@ -881,7 +881,7 @@ void c_gui_screen_scoreboard::update_player_list()
                 score->set_visible(score_visible != 0);
                 service_tag->set_visible(true);
                 bool show_rounds = (unsigned char)gui_screen_scoreboard_should_show_round_score(
-                                       this, this->get_driving_controller(), m_scoreboard_mode) != 0;
+                                       this, this->get_driving_controller(), m_current_scoreboard_mode) != 0;
                 c_gui_widget *rounds = item->get_child_widget(_gui_text, _scoreboard_column_round_score);
                 if (rounds)
                     rounds->set_visible(show_rounds);
@@ -948,14 +948,14 @@ bool c_gui_screen_scoreboard::handle_controller_input_message(const c_controller
     case _event_type_button_press:
         if (message->get_component() != _controller_component_button_x) {
             if ((unsigned long)(message->get_component() - 4) <= 1) {
-            if (m_scoreboard_mode == _scoreboard_mode_game_film || m_scoreboard_mode == _scoreboard_mode_session_film) {
-                set_scoreboard_mode((e_scoreboard_mode)(m_scoreboard_mode == _scoreboard_mode_game_film ? _scoreboard_mode_session_film : 2));
+            if (m_current_scoreboard_mode == _scoreboard_mode_game_film || m_current_scoreboard_mode == _scoreboard_mode_session_film) {
+                set_scoreboard_mode((e_scoreboard_mode)(m_current_scoreboard_mode == _scoreboard_mode_game_film ? _scoreboard_mode_session_film : 2));
                 handled = true;
             }
         }
         } else {
-            if (m_scoreboard_mode == _scoreboard_mode_game || m_scoreboard_mode == _scoreboard_mode_session ||
-                m_scoreboard_mode == _scoreboard_mode_session_film) {
+            if (m_current_scoreboard_mode == _scoreboard_mode_game || m_current_scoreboard_mode == _scoreboard_mode_session ||
+                m_current_scoreboard_mode == _scoreboard_mode_session_film) {
                 long local_player = ::user_interface_session_get_player_at_local_controller(message->get_controller());
                 c_gui_list_widget *list = (c_gui_list_widget *)this->get_child_widget(_gui_list, _string_id_scoreboard);
                 c_gui_data *data = list ? (list)->get_data() : 0;
@@ -1398,7 +1398,7 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
     update_player_list();
     update_button_key();
 
-    if (gui_screen_scoreboard_should_show_round_score(this, get_driving_controller(), m_scoreboard_mode))
+    if (gui_screen_scoreboard_should_show_round_score(this, get_driving_controller(), m_current_scoreboard_mode))
         gui_screen_widget_load_display_group_by_name(this, 0, _scoreboard_column_round_score);
     else
         gui_screen_widget_load_display_group_by_name(this, 0, _scoreboard_column_score);
@@ -1407,13 +1407,13 @@ void c_gui_screen_scoreboard::update(unsigned long current_milliseconds)
     if (list && !list->within_focus_chain())
         transfer_focus_to_list((c_gui_list_widget *)list, 0, false, false);
 
-    gui_screen_scoreboard_set_child_visible(this, _gui_text, _scoreboard_column_score, gui_screen_scoreboard_should_show_score(m_scoreboard_mode));
+    gui_screen_scoreboard_set_child_visible(this, _gui_text, _scoreboard_column_score, gui_screen_scoreboard_should_show_score(m_current_scoreboard_mode));
     gui_screen_scoreboard_set_child_visible(this, _gui_text, _scoreboard_column_round_score,
-        gui_screen_scoreboard_should_show_round_score(this, get_driving_controller(), m_scoreboard_mode));
-    gui_screen_scoreboard_set_child_visible(this, _gui_text, _scoreboard_string_message, gui_screen_scoreboard_should_show_score(m_scoreboard_mode));
+        gui_screen_scoreboard_should_show_round_score(this, get_driving_controller(), m_current_scoreboard_mode));
+    gui_screen_scoreboard_set_child_visible(this, _gui_text, _scoreboard_string_message, gui_screen_scoreboard_should_show_score(m_current_scoreboard_mode));
 
     long text_id;
-    long mode = m_scoreboard_mode;
+    long mode = m_current_scoreboard_mode;
     if (mode == 1)
         text_id = _scoreboard_string_game;
     else if (mode == 2)
@@ -1485,7 +1485,7 @@ void c_gui_screen_scoreboard::update_button_key()
                 bool guest = xuid != 0 && gui_screen_scoreboard_guest_account(xuid);
                 e_controller_index controller = widget->get_driving_controller();
                 long local_player_index = VALID_INDEX(controller, 4) && user_interface_session_get_player_at_local_controller(controller);
-                if (scoreboard_session_mode(screen->m_scoreboard_mode) &&
+                if (scoreboard_session_mode(screen->m_current_scoreboard_mode) &&
                     local_player_index != -1 && session_player_index != -1) {
                     bool same_player = local_player_index == session_player_index;
                     bool local_player = user_interface_session_is_local_player(session_player_index);
@@ -1504,7 +1504,7 @@ void c_gui_screen_scoreboard::update_button_key()
                     updated = true;
                 } else {
                     if (xuid != 0 && !guest && VALID_INDEX(controller, 4) &&
-                        ((c_controller_interface *)&g_controller_globals.controllers[controller])->is_signed_in_to_machine())
+                        ((c_controller_interface *)&g_controller_globals.controller[controller])->is_signed_in_to_machine())
                         gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_button_key_a_select);
                     else
                         gui_screen_widget_load_display_group_by_name(screen, 1, _scoreboard_string_button_key_empty);

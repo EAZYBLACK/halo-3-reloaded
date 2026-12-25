@@ -781,7 +781,7 @@ static __forceinline s_object_header *clump_state_datum_try_and_get(s_data_array
  if (index != -1)
  {
      long absolute_index = index & 0xffff;
-     if (absolute_index < data->first_unallocated)
+     if (absolute_index < data->count)
      {
          s_object_header *h = (s_object_header *)(data->data + data->size * absolute_index);
          long identifier = h->identifier;
@@ -1103,7 +1103,7 @@ float clump_consider_object(long object_index,long clump_index,long existing_pro
      else if(((unit_datum *)object)->unit.player_index!=-1) {
       team=datum_get<player_datum>(player_data, ((unit_datum *)object)->unit.player_index)->configuration.host.team_index;
       player=true;
-     } else team=((unit_datum *)object)->unit.team;
+     } else team=((unit_datum *)object)->unit.team_index;
      bool enemy;
      if(team==clump->team_index) enemy=false; else enemy=::game_team_is_enemy((e_game_team)team, (e_game_team)clump->team_index);
      if(dead) {
@@ -1120,7 +1120,7 @@ float clump_consider_object(long object_index,long clump_index,long existing_pro
      if(((creature_datum *)object)->creature.ai_state_type==0) {
       swarm_creature_state *state=(swarm_creature_state *)object_header_block_get(object, &((creature_datum
           *)object)->creature.ai_state_storage);
-      bool enemy=::game_team_is_enemy((e_game_team)((creature_datum *)object)->creature.team, (e_game_team)clump->team_index);
+      bool enemy=::game_team_is_enemy((e_game_team)((creature_datum *)object)->creature.team_index, (e_game_team)clump->team_index);
       if(enemy) {type=1;weight=3.0f;} else {type=2;weight=0.0f;}
       long swarm_index=state->swarm_index;
       if(swarm_index!=-1) {
@@ -1190,7 +1190,7 @@ void clump_new_prop_init(long clump_index,long prop_index,short type,float impor
  clump_init_set_ai_flag(&object->ai_flags,1,true);
  if((1<<object->type)&4099) {
   prop->actor_index=((unit_datum *)object)->unit.actor_index;
-  prop->team_index=(short)((unit_datum *)object)->unit.team;
+  prop->team_index=(short)((unit_datum *)object)->unit.team_index;
   bool enemy=::game_team_is_enemy((e_game_team)clump->team_index, (e_game_team)prop->team_index); prop->enemy=enemy;
   prop->ally=!enemy;
   prop->player=((unit_datum *)object)->unit.player_index!=-1;
@@ -1200,7 +1200,7 @@ void clump_new_prop_init(long clump_index,long prop_index,short type,float impor
    case 0: {
       swarm_creature_state *state=(swarm_creature_state *)object_header_block_get(object, &((creature_datum
         *)object)->creature.ai_state_storage);
-    prop->actor_index=state->actor_index; prop->team_index=((creature_datum *)object)->creature.team;
+    prop->actor_index=state->actor_index; prop->team_index=((creature_datum *)object)->creature.team_index;
     bool enemy=::game_team_is_enemy((e_game_team)clump->team_index, (e_game_team)prop->team_index); prop->enemy=enemy;
     prop->ally=!enemy; prop->player=false;
     prop->swarm=state->swarm_index!=-1;
@@ -1390,7 +1390,7 @@ void clump_perception_update(long clump_index)
             {
                 s_data_array *prop_data = (s_data_array *)::prop_data;
                 long absolute_index = existing_index & 0xffff;
-                if (absolute_index < prop_data->first_unallocated)
+                if (absolute_index < prop_data->count)
                 {
                     prop_datum *entry = (prop_datum *)(prop_data->data + absolute_index * prop_data->size);
                     if (entry->identifier != 0 && entry->identifier == (existing_index >> 16))
@@ -1408,7 +1408,7 @@ void clump_perception_update(long clump_index)
             {
                 s_data_array *prop_data = (s_data_array *)::prop_data;
                 long absolute_index = existing_index & 0xffff;
-                if (absolute_index < prop_data->first_unallocated)
+                if (absolute_index < prop_data->count)
                 {
                     prop_datum *entry = (prop_datum *)(prop_data->data + absolute_index * prop_data->size);
                     if (entry->identifier != 0 && entry->identifier == (existing_index >> 16))
@@ -1555,7 +1555,7 @@ static __forceinline void *clump_stale_object_try_and_get(long object_index) {
     void *result=0;
     if (object_index!=-1) {
         long absolute_index=object_index & 0xffff;
-        if (absolute_index<data->first_unallocated) {
+        if (absolute_index<data->count) {
             object_header_datum *header=(object_header_datum *)(data->data+data->size*absolute_index);
             long identifier=header->identifier;
             if (identifier!=0 && identifier==(object_index>>16) && (1<<header->object_type)!=0)
@@ -1861,7 +1861,7 @@ static __forceinline actor_datum *clump_dead_actor_try_get(long index)
 {
     s_data_array *data = actor_data;
     actor_datum *actor = 0;
-    if (index != -1 && (long)(index & 0xffff) < data->first_unallocated) {
+    if (index != -1 && (long)(index & 0xffff) < data->count) {
         actor_datum *datum = (actor_datum *)(data->data + data->size * (index & 0xffff));
         if (datum->identifier && (long)datum->identifier == (index >> 16))
             actor = datum;
@@ -2181,7 +2181,7 @@ static __forceinline swarm_creature_state *clump_absorb_block(creature_datum *ob
 static __forceinline prop_datum *clump_absorb_try_prop(s_data_array *data, long index)
 {
     prop_datum *result = 0;
-    if (index != -1 && (long)(index & 0xffff) < data->first_unallocated) {
+    if (index != -1 && (long)(index & 0xffff) < data->count) {
         prop_datum *prop = (prop_datum *)(data->data + (index & 0xffff) * data->size);
         if (prop->identifier != 0 && prop->identifier == (index >> 16))
             result = prop;

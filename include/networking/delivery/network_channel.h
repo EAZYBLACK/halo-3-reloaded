@@ -293,7 +293,7 @@ public:
     const s_channel_configuration *m_configuration;
     c_network_connection m_connection;
     c_network_message_queue m_message_queue;
-    c_network_channel_simulation_gatekeeper m_gatekeeper;
+    c_network_channel_simulation_gatekeeper m_simulation_gatekeeper;
     long m_client_count;
     s_network_channel_client_info m_clients[3];
     c_network_channel_simulation_interface *m_simulation_interface;

@@ -68,9 +68,9 @@ static s_bot_grenade_info bot_grenade_info(short slot)
     // Inspect material responses (3 = attach/stick, 4/5 = bounce/reflect, 0/1 = impact detonate).
     bool has_attach = false;
     bool has_bounce = false;
-    if (pd->responses.count > 0 && pd->responses.address) {
-        long rcount = pd->responses.count < 128 ? pd->responses.count : 128;
-        const unsigned char *base = (const unsigned char *)pd->responses.address;
+    if (pd->material_responses.count > 0 && pd->material_responses.address) {
+        long rcount = pd->material_responses.count < 128 ? pd->material_responses.count : 128;
+        const unsigned char *base = (const unsigned char *)pd->material_responses.address;
         for (long ri = 0; ri < rcount; ri++) {
             const s_projectile_material_response_definition *mr =
                 (const s_projectile_material_response_definition *)(base + ri * 64);
@@ -234,7 +234,7 @@ static bool find_equipment_worth_taking(int self_abs, int side, const real_point
         return false;
     float best_score = 0.0f;
     bool found = false;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);

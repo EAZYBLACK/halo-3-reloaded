@@ -114,7 +114,7 @@ static __forceinline bool hs_library_external_trigger_volume_test_object(long vo
 {
     bool result = false;
     if (object_index != -1) {
-        const real_point3d *position = &object_get(object_index)->bounding_center;
+        const real_point3d *position = &object_get(object_index)->bounding_sphere_center;
         if (scenario_trigger_volume_test_point(volume, position)) result = true;
     }
     return result;
@@ -160,7 +160,7 @@ extern "C" signed char hs_trigger_volume_test_objects(short trigger_volume_index
             if (object_index != -1) {
                 object_data = object_get(object_index);
                 if (((unsigned char)::scenario_trigger_volume_test_point(
-                        ((short)trigger_volume_index), &object_data->bounding_center)) != 0)
+                        ((short)trigger_volume_index), &object_data->bounding_sphere_center)) != 0)
                     object_in_volume = 1;
             }
             require_all_flag = ((unsigned char)require_all);
@@ -668,7 +668,7 @@ bool hs_objects_can_see_object(long object_list_index, long target_object_index,
                     if (object_try_and_get_and_verify_type(target_object_index, 0x1003))
                         unit_get_head_position(target_object_index, &target_position);
                     else
-                        target_position = object_get(target_object_index)->bounding_center;
+                        target_position = object_get(target_object_index)->bounding_sphere_center;
                     can_see = unit_can_see_point(object_index, &target_position, hs_library_external_angle_to_radians(degrees));
                 }
                 if (can_see != 0) {

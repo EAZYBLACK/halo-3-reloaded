@@ -137,8 +137,8 @@ struct s_king_globals;
 struct s_oddball_globals
 {
     c_static_array<long, 5> ball_spawn_timer;
-    c_static_array<real_point3d, 5> ball_positions;
-    c_static_array<short, 5> ball_timers;
+    c_static_array<real_point3d, 5> ball_spawn_position;
+    c_static_array<short, 5> ball_reset_timer;
     c_static_array<long, 5> ball_owner_player_index;
     c_static_array<signed char, 5> ball_second_timer;
     c_static_array<char, 5> ball_second_count;

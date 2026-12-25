@@ -46,7 +46,7 @@ class c_gui_difficulty_category_datasource;
 void c_gui_screen_campaign_select_difficulty::initialize()
 {
     c_gui_screen_widget::initialize();
-    set_initial_focus(626, m_initial_difficulty);
+    set_initial_focus(626, m_difficulty);
 }
 
 // @address 0x4db380 ?initialize_datasource@c_gui_screen_campaign_select_difficulty@@UAAXXZ
@@ -140,8 +140,8 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
             case 1:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
                 campaign_settings.difficulty = difficulty;
-                campaign_settings.campaign_id = m_campaign;
-                campaign_settings.map_id = m_map;
+                campaign_settings.campaign_id = m_campaign_id;
+                campaign_settings.map_id = m_map_id;
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
                 if (user_interface_networking_enter_pregame_location(0))

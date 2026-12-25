@@ -116,7 +116,7 @@ long object_early_mover_local_space_index(long moving_object_index)
     bool first = TEST_BIT(root->physics_flags, 1);
     bool second = TEST_BIT(root->physics_flags, 2);
     if (first || second) {
-        int owner = root->local_physics_object_index;
+        int owner = root->local_physics_space_object_index;
         s_object_early_movers_globals *table = object_early_movers_globals();
         for (int i = 0; i < table->object_index_count; i++) {
             if (table->object_indexes[i] == owner) {
@@ -384,13 +384,13 @@ void object_in_early_mover_join(long object_index, long joining_object_index)
 {
     object_datum *object = object_get(joining_object_index);
     int attachment = object_early_mover_local_space_index(object_index);
-    object->local_physics_object_index = -1;
+    object->local_physics_space_object_index = -1;
     flag_set(&object->physics_flags, 1, false);
     flag_set(&object->physics_flags, 2, false);
     flag_set(&object->physics_flags, 3, false);
     if (attachment != -1 && object_early_movers_globals()->object_indexes[attachment] != -1) {
         object_datum *source = object_get(object_index);
-        object->local_physics_object_index = source->local_physics_object_index;
+        object->local_physics_space_object_index = source->local_physics_space_object_index;
         flag_set(&object->physics_flags, 1, ((source->physics_flags >> 1) & 1) != 0);
         flag_set(&object->physics_flags, 2, ((source->physics_flags >> 2) & 1) != 0);
         flag_set(&object->physics_flags, 3, ((source->physics_flags >> 3) & 1) != 0);
@@ -412,7 +412,7 @@ void object_in_early_mover_detach(long object_index)
     }
     if (attachment != -1) {
         object_detach(object_index);
-        object->local_physics_object_index = attachment;
+        object->local_physics_space_object_index = attachment;
         flag_set(&object->physics_flags, 1, true);
         flag_set(&object->physics_flags, 2, true);
         flag_set(&object->physics_flags, 3, true);
@@ -456,11 +456,11 @@ void object_in_early_mover_physics_update(long object_index)
         for (c_havok_contact_point_iterator iterator(object_index, false); iterator.valid(); iterator.next()) {
             c_havok_contact_point *contact_point = iterator.get_contact_point();
             long contact_object_index = contact_point->get_contact_point_object_index();
-            if (contact_object_index == object->local_physics_object_index) {
+            if (contact_object_index == object->local_physics_space_object_index) {
                 matching_count++;
             } else if (contact_object_index != -1) {
                 object_datum *contact_object = object_get(contact_object_index);
-                if (object->local_physics_object_index != contact_object->local_physics_object_index)
+                if (object->local_physics_space_object_index != contact_object->local_physics_space_object_index)
                     matching_count++;
             }
             contact_count++;
@@ -665,8 +665,8 @@ void object_early_mover_notify_local_objects(long early_mover_object_index)
     bool obb_valid = false;
     long object_indices[1024];
     s_object_early_mover_obb obb;
-    long object_count = objects_in_sphere(0, 5231, &early_mover->location, &early_mover->bounding_center,
-                                          early_mover->bounding_radius, object_indices, 1024);
+    long object_count = objects_in_sphere(0, 5231, &early_mover->location, &early_mover->bounding_sphere_center,
+                                          early_mover->bounding_sphere_radius, object_indices, 1024);
     s_object_early_movers_globals *globals = object_early_movers_globals();
     for (long i = 0; i < globals->object_index_count; i++) {
         if (globals->object_indexes[i] == early_mover_object_index) {
@@ -680,15 +680,15 @@ void object_early_mover_notify_local_objects(long early_mover_object_index)
         if ((header->flags & 1) && !(header->flags & 16) && !(header->flags & 8)
             && !notify_physics_flag(header->datum, 2)) {
             object_datum *object = object_get(object_index);
-            real_point3d center = object->bounding_center;
+            real_point3d center = object->bounding_sphere_center;
             real_point3d local_center;
             if (!obb_valid || (matrix4x3_inverse_transform_point(&obb.transform, &center, &local_center),
                               point_in_rectangle3d(&local_center, &obb.aabb))) {
                 bool already_local = notify_physics_flag(object, 3) &&
-                                     early_mover_object_index == object->local_physics_object_index;
+                                     early_mover_object_index == object->local_physics_space_object_index;
                 notify_flag_set(&object->physics_flags, 3, already_local);
                 notify_flag_or(&object->physics_flags, 2);
-                object->local_physics_object_index = early_mover_object_index;
+                object->local_physics_space_object_index = early_mover_object_index;
                 object_wake(object_index);
                 if ((1 << header->object_type) & 32) {
                     object_set_requires_motion(object_index);
@@ -705,7 +705,7 @@ static __forceinline long object_early_mover_local_physics_object_get(long objec
     object_datum *object = object_get(object_index);
     long result = -1;
     if (flag32_test(&object->physics_flags, 1) || flag32_test(&object->physics_flags, 2))
-        result = object->local_physics_object_index;
+        result = object->local_physics_space_object_index;
     return result;
 }
 static __forceinline void object_early_mover_biped_notify_deleted(long object_index)
@@ -758,7 +758,7 @@ void object_early_mover_delete(long early_mover_object_index)
                     flag_set(&local_object->physics_flags, 1, false);
                     flag_set(&local_object->physics_flags, 2, false);
                     flag_set(&local_object->physics_flags, 3, false);
-                    local_object->local_physics_object_index = -1;
+                    local_object->local_physics_space_object_index = -1;
                 }
             }
         }
@@ -810,7 +810,7 @@ bool object_move_in_early_mover_local_space(long moving_object_index, real_vecto
     projectile_datum *object = (projectile_datum *)object_get(moving_object_index);
     bool moved_object = false;
     if (flag32_test(&object->object.physics_flags, 2)) {
-        long owner_index = object->object.local_physics_object_index;
+        long owner_index = object->object.local_physics_space_object_index;
         for (long mover_index=0; mover_index<g_object_early_movers_globals->object_index_count; ++mover_index) {
             if (g_object_early_movers_globals->object_indexes[mover_index] == owner_index) {
                 s_object_early_movers_globals::s_meta *mover = (s_object_early_movers_globals::s_meta *)&g_object_early_movers_globals->meta[mover_index];

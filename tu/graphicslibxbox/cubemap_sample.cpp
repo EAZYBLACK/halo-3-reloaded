@@ -67,19 +67,19 @@ bool c_dynamic_cubemap_sample::search_for_cubemap_sample_in_cluster(s_cluster_re
             {
                 structure_cluster *previous_cluster = (structure_cluster *)cubemap_sample_block_get(
                     &previous_bsp->clusters, m_current.m_cluster_reference.cluster_index, sizeof(structure_cluster));
-                if (m_current.m_cluster_cubemap_index < previous_cluster->cluster_cubemaps.count)
+                if (m_current.m_cluster_cubemap_index < previous_cluster->cubemaps.count)
                     previous_point = (s_structure_cluster_cubemap_info *)cubemap_sample_block_get(
-                        &previous_cluster->cluster_cubemaps, m_current.m_cluster_cubemap_index, sizeof(s_structure_cluster_cubemap_info));
+                        &previous_cluster->cubemaps, m_current.m_cluster_cubemap_index, sizeof(s_structure_cluster_cubemap_info));
             }
         }
 
         float best_distance_squared = 3.4028234663852886e+38f;
         s_structure_cluster_cubemap_info *best_point = 0;
         long best_index = -1;
-        for (long index = 0; index < cluster->cluster_cubemaps.count; index++)
+        for (long index = 0; index < cluster->cubemaps.count; index++)
         {
             s_structure_cluster_cubemap_info *candidate = (s_structure_cluster_cubemap_info *)cubemap_sample_block_get(
-                &cluster->cluster_cubemaps, index, sizeof(s_structure_cluster_cubemap_info));
+                &cluster->cubemaps, index, sizeof(s_structure_cluster_cubemap_info));
             float distance_squared = distance_squared3d(&candidate->position, current_position);
             if (distance_squared < best_distance_squared)
             {
@@ -132,10 +132,10 @@ long c_dynamic_cubemap_sample::get_cluster_cubemap_index(s_cluster_reference clu
         structure_bsp *bsp = cubemap_sample_bsp_get(cluster_reference.bsp_index);
         structure_cluster *cluster = (structure_cluster *)cubemap_sample_block_get(
             &bsp->clusters, cluster_reference.cluster_index, sizeof(structure_cluster));
-        if (cluster->cluster_cubemaps.count > 0)
+        if (cluster->cubemaps.count > 0)
         {
             s_structure_cluster_cubemap_info *sample = (s_structure_cluster_cubemap_info *)cubemap_sample_block_get(
-                &cluster->cluster_cubemaps, 0, sizeof(s_structure_cluster_cubemap_info));
+                &cluster->cubemaps, 0, sizeof(s_structure_cluster_cubemap_info));
             result = sample->cubemap_bitmap_index;
         }
     }

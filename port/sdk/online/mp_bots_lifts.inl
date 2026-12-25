@@ -185,7 +185,7 @@ static int bot_discover_teleporters(void)
     s_data_array *objs = tls_object_header_data();
     if (!objs || !objs->data)
         return 0;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit && count < 64; i++) {
@@ -279,7 +279,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
     float walk_k = (g_phys.walk_k > 0.3f) ? g_phys.walk_k : k_bot_steep;
     const float dt = 1.0f / 30.0f;
 
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit; i++) {
@@ -320,7 +320,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
         bool has_aabb = false;
         if (obj->havok_component_index != NONE && g_havok_component_data && g_havok_component_data->data) {
             long cidx = obj->havok_component_index & 0xFFFF;
-            if (cidx >= 0 && cidx < g_havok_component_data->first_unallocated) {
+            if (cidx >= 0 && cidx < g_havok_component_data->count) {
                 c_havok_component *comp = (c_havok_component *)((char *)g_havok_component_data->data +
                     cidx * g_havok_component_data->size);
                 if (comp && comp->get_object_index() == handle)
@@ -328,7 +328,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             }
         }
         if (!has_aabb) {
-            float r = clampf(obj->bounding_radius, 0.8f, 12.0f);
+            float r = clampf(obj->bounding_sphere_radius, 0.8f, 12.0f);
             aabb.x0 = obj->relative_position.x - r; aabb.x1 = obj->relative_position.x + r;
             aabb.y0 = obj->relative_position.y - r; aabb.y1 = obj->relative_position.y + r;
             aabb.z0 = obj->relative_position.z - r; aabb.z1 = obj->relative_position.z + r;

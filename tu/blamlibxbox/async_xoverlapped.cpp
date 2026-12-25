@@ -49,9 +49,9 @@ struct s_overlapped_dispose_globals {
 static __forceinline void async_xoverlapped_critical_section_enter(long index)
 {
     s_synchronization_globals *globals = (s_synchronization_globals *)(&g_synch_globals);
-    RtlEnterCriticalSection(&globals->critical_sections[index].critical_section);
-    _InterlockedExchange(&globals->critical_sections[index].locking_thread.value, get_current_thread_index());
-    _InterlockedIncrement(&globals->critical_sections[index].lock_count.value);
+    RtlEnterCriticalSection(&globals->critical_section[index].critical_section);
+    _InterlockedExchange(&globals->critical_section[index].locking_thread.value, get_current_thread_index());
+    _InterlockedIncrement(&globals->critical_section[index].lock_count.value);
 }
 }
 // @address 0x808d40 g_overlapped_globals
@@ -152,8 +152,8 @@ bool overlapped_task_start_internal(c_overlapped_task *task, const char *file, l
     c_async_xoverlapped_scope_lock lock;
     s_task_slot *slot = 0;
     for (unsigned long index = 0; index < 64; index++) {
-        if (!g_overlapped_globals.slots[index].task) {
-            slot = &g_overlapped_globals.slots[index];
+        if (!g_overlapped_globals.overlapped[index].task) {
+            slot = &g_overlapped_globals.overlapped[index];
             break;
         }
     }
@@ -188,7 +188,7 @@ void overlapped_task_wait_for_all_tasks_to_finish()
 {
     for (unsigned long slot_index = 0; slot_index < 64; slot_index++) {
         async_xoverlapped_critical_section_enter(24);
-        s_task_slot *slot = &g_overlapped_globals.slots[slot_index];
+        s_task_slot *slot = &g_overlapped_globals.overlapped[slot_index];
         if (slot->task && slot->task->get_task_state() == 2)
             task_block_until_finished(slot);
         internal_critical_section_leave(24);
@@ -258,7 +258,7 @@ extern "C" void task_now_finished(s_task_slot *task_slot,unsigned long return_re
 extern "C" s_task_slot *find_task_slot(c_overlapped_task *task) {
  s_task_slot *result=0;
  for(unsigned long slot_index=0;slot_index<64;slot_index++) {
-  if(g_overlapped_globals.slots[slot_index].task==task) result=&g_overlapped_globals.slots[slot_index];
+  if(g_overlapped_globals.overlapped[slot_index].task==task) result=&g_overlapped_globals.overlapped[slot_index];
  }
  return result;
 }
@@ -286,7 +286,7 @@ void overlapped_update()
             // CS 21 (saved_game), while async_main holds CS 21 in content_catalogue_retrieve_content_item_metadata_callback
             // and calls overlapped_task_start_internal (CS 24), causing an AB-BA deadlock at boot.
             async_xoverlapped_critical_section_enter(24);
-            s_task_slot *slot = &g_overlapped_globals.slots[slot_index];
+            s_task_slot *slot = &g_overlapped_globals.overlapped[slot_index];
             c_overlapped_task *update_task = 0;
             bool finished = false;
             unsigned long return_result = 0, calling_result = 0, overlapped_error = 0, overlapped_extended_error = 0;
@@ -318,11 +318,11 @@ void overlapped_update()
         }
         {
             async_xoverlapped_critical_section_enter(24);
-            s_task_slot *slot = &g_overlapped_globals.slots[slot_index];
+            s_task_slot *slot = &g_overlapped_globals.overlapped[slot_index];
             if (slot->task && slot->task->get_task_state() == 1) {
                 long pending_count = 0;
                 for (unsigned long index = 0; index < 64; index++) {
-                    if (g_overlapped_globals.slots[index].task && g_overlapped_globals.slots[index].task->get_task_state() == 2)
+                    if (g_overlapped_globals.overlapped[index].task && g_overlapped_globals.overlapped[index].task->get_task_state() == 2)
                         pending_count++;
                 }
                 if (pending_count < 3) {

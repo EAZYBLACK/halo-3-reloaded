@@ -15,11 +15,11 @@ struct s_infection_bitvector {
 
 struct s_infection_globals
 {
-    union { unsigned short zombies; s_infection_bitvector zombie_flags; };
-    union { unsigned short starting_zombies; s_infection_bitvector original_zombie_flags; };
-    long haven_timer;
-    union { unsigned short zombie_teams; s_infection_bitvector zombie_team_flags; };
-    union { unsigned short haven_players; s_infection_bitvector human_flags; };
+    union { unsigned short zombie_bitvector; s_infection_bitvector zombie_flags; };
+    union { unsigned short first_zombie_bitvector; s_infection_bitvector first_zombie_flags; };
+    long safe_haven_timer;
+    union { unsigned short zombie_team_bitvector; s_infection_bitvector zombie_team_flags; };
+    union { unsigned short players_in_safe_haven_bitvector; s_infection_bitvector players_in_safe_haven_flags; };
     c_area_set<c_area, 12> safe_havens;
     long infection_kills[16];
     long zombie_kills[16];

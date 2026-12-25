@@ -19,7 +19,7 @@
 
 typedef char difficulty_item_size[(sizeof(void *) != 4 || (sizeof(c_gui_difficulty_selected_item) == 0x198)) ? 1 : -1];
 typedef char difficulty_item_value_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_selected_item, m_difficulty) == 0x190)) ? 1 : -1];
-typedef char difficulty_items_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_selected_items) == 0x110)) ? 1 : -1];
+typedef char difficulty_items_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_difficulties) == 0x110)) ? 1 : -1];
 typedef char difficulty_item_count_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_difficulty_count) == 0x770)) ? 1 : -1];
 
 struct s_gui_selected_item_file_info
@@ -141,7 +141,7 @@ bool c_gui_difficulty_category_datasource::initialize(long name)
         {
             long index = m_difficulty_count;
             m_difficulty_count = index + 1;
-            m_selected_items[index] = c_gui_difficulty_selected_item(difficulty_title.get_string(),
+            m_difficulties[index] = c_gui_difficulty_selected_item(difficulty_title.get_string(),
                 difficulty_description.get_string(), static_cast<e_campaign_difficulty_level>(difficulty),
                 c_gui_selected_item::_special_item_type_none);
         }
@@ -173,13 +173,13 @@ bool c_gui_difficulty_category_datasource::get_integer_value(long element_handle
         {
             if (value_name == _string_id_image_index)
             {
-                *value = m_selected_items[element_handle].get_difficulty();
+                *value = m_difficulties[element_handle].get_difficulty();
                 result = true;
             }
         }
         else
         {
-            *value = m_selected_items[element_handle].get_difficulty();
+            *value = m_difficulties[element_handle].get_difficulty();
             result = true;
         }
     }
@@ -194,11 +194,11 @@ bool c_gui_difficulty_category_datasource::get_text_value(long element_handle, l
         switch (value_name)
         {
         case _string_id_title:
-            buffer->set(m_selected_items[element_handle].get_title());
+            buffer->set(m_difficulties[element_handle].get_title());
             found = true;
             break;
         case _string_id_description:
-            buffer->set(m_selected_items[element_handle].get_description());
+            buffer->set(m_difficulties[element_handle].get_description());
             found = true;
             break;
         }
@@ -218,5 +218,5 @@ bool c_gui_difficulty_category_datasource::get_string_id_value(long element_hand
 
 const c_gui_selected_item *c_gui_difficulty_category_datasource::get_gui_selected_item(long element_handle) const
 {
-    return &m_selected_items[element_handle];
+    return &m_difficulties[element_handle];
 }

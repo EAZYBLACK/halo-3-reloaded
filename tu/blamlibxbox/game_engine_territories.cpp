@@ -505,7 +505,7 @@ static __forceinline void *territories_area_datum_try_and_get(s_data_array *data
     if (handle == -1)
         return 0;
     long absolute_index = handle & 0xffff;
-    if (absolute_index >= data->first_unallocated)
+    if (absolute_index >= data->count)
         return 0;
     s_object_header *header = (s_object_header *)(data->data + data->size * absolute_index);
     long identifier = header->identifier;

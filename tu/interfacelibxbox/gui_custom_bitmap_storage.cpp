@@ -116,7 +116,7 @@ void c_gui_custom_bitmap_storage_manager::release_bitmap(unsigned long bitmap_st
 {
     internal_critical_section_enter(0x14);
     s_data_array *array = m_bitmap_storage_items;
-    if (bitmap_storage_index != 0xffffffff && (long)(bitmap_storage_index & 0xffff) < array->first_unallocated) {
+    if (bitmap_storage_index != 0xffffffff && (long)(bitmap_storage_index & 0xffff) < array->count) {
         s_bitmap_storage_handle_datum *slot = (s_bitmap_storage_handle_datum *)(array->data + array->size * (bitmap_storage_index & 0xffff));
         if (slot->identifier != 0 && (int)slot->identifier == (int)bitmap_storage_index >> 16)
             slot->reference_count = slot->reference_count - 1;
@@ -130,7 +130,7 @@ c_gui_custom_bitmap_storage_item *c_gui_custom_bitmap_storage_manager::get_bitma
     internal_critical_section_enter(0x14);
     s_data_array *array = m_bitmap_storage_items;
     c_gui_custom_bitmap_storage_item *result = 0;
-    if (bitmap_storage_index != 0xffffffff && (long)(bitmap_storage_index & 0xffff) < array->first_unallocated) {
+    if (bitmap_storage_index != 0xffffffff && (long)(bitmap_storage_index & 0xffff) < array->count) {
         s_bitmap_storage_handle_datum *slot = (s_bitmap_storage_handle_datum *)(array->data + array->size * (bitmap_storage_index & 0xffff));
         if (slot->identifier != 0 &&
             (int)slot->identifier == (int)bitmap_storage_index >> 16 &&
@@ -190,8 +190,8 @@ static __forceinline s_async_queue_element *gui_custom_bitmap_storage_free_list_
         }
         if (element)
             element->next = 0;
-        _InterlockedDecrement(&g_synch_globals.mutexes[0].lock_count.value);
-        ReleaseMutex(g_synch_globals.mutexes[0].handle);
+        _InterlockedDecrement(&g_synch_globals.mutex[0].lock_count.value);
+        ReleaseMutex(g_synch_globals.mutex[0].handle);
         if (!element)
         {
             if (!block)

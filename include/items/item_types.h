@@ -20,7 +20,7 @@ typedef item_datum s_item_datum;
 
 struct equipment_datum {
     item_datum item;
-    long creation_time;
+    long game_time_at_creation;
     long last_use_time;
     unsigned char charges_used;
     unsigned char proximity_triggered_counter;

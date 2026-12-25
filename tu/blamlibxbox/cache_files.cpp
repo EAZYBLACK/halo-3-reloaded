@@ -116,7 +116,7 @@ static __forceinline const cache_file_tag_instance *tag_instance_try_and_get(lon
     short index = (short)tag_index;
     const cache_file_tag_instance *instance = 0;
     if ((unsigned long)index < (unsigned long)g_cache_file_globals.tags_header->instance_count &&
-        salt == (short)global_tag_instances[index].salt)
+        salt == (short)global_tag_instances[index].tag_index_datum_header)
         instance = &global_tag_instances[index];
     return instance;
 }
@@ -194,25 +194,25 @@ extern "C" unsigned char cache_file_is_tag_address(unsigned int address)
 
 static __forceinline long tag_instance_get_tag_index(const cache_file_tag_instance *instance, long index)
 {
-    return index | ((long)instance->salt << 16);
+    return index | ((long)instance->tag_index_datum_header << 16);
 }
 // match: 0x1b1b18: iterator cannot alias the tag globals, so instance_count stays hoisted in r31 across the next_index++ store
 long tag_iterator_next(tag_iterator *__restrict iterator)
 {
     long result = -1;
-    while (iterator->next_index < g_cache_file_globals.tags_header->instance_count) {
-        long index = iterator->next_index;
+    while (iterator->absolute_index < g_cache_file_globals.tags_header->instance_count) {
+        long index = iterator->absolute_index;
         const cache_file_tag_instance *instance = &global_tag_instances[index];
-        iterator->next_index++;
-        if (instance && instance->salt != 0xffff && instance->group_index != -1) {
+        iterator->absolute_index++;
+        if (instance && instance->tag_index_datum_header != 0xffff && instance->group_index != -1) {
             bool group_matches;
-            if (iterator->group_tag == 0xffffffff)
+            if (iterator->key_group_tag == 0xffffffff)
                 group_matches = true;
             else {
                 const s_cache_file_tag_group *group = tag_instance_get_group(instance);
-                group_matches = iterator->group_tag == group->group_tags[0] ||
-                    iterator->group_tag == group->group_tags[1] ||
-                    iterator->group_tag == group->group_tags[2];
+                group_matches = iterator->key_group_tag == group->group_tags[0] ||
+                    iterator->key_group_tag == group->group_tags[1] ||
+                    iterator->key_group_tag == group->group_tags[2];
             }
             if (group_matches) {
                 long tag_index = tag_instance_get_tag_index(instance, index);

@@ -46,8 +46,8 @@ struct s_fullframe_codec_header : s_animation_codec_header
 
 struct s_keyframe_codec_header : s_animation_codec_header
 {
-    long translation_channels_offset;
-    long scale_channels_offset;
+    long translation_offset;
+    long scale_offset;
     long rotation_key_time_offset;
     long translation_key_time_offset;
     long scale_key_time_offset;

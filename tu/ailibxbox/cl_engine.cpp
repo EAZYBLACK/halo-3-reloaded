@@ -192,7 +192,7 @@ static __forceinline void cl_engine_actor_path_clear(long actor_index)
 bool actor_allow_vignette(long actor_index,long thread_index,short priority,bool *already_running_something)
 {
     bool result=true;
-    long index=datum_get<actor_datum>(tls_actor_data(), actor_index)->command_index;
+    long index=datum_get<actor_datum>(tls_actor_data(), actor_index)->first_command_script_index;
     while(index!=-1) {
         command_script_datum *s=datum_get<command_script_datum>(tls_command_script_data(), index);
         if(s->thread_index!=thread_index && s->priority<priority) {
@@ -508,7 +508,7 @@ extern "C" void cs_remove_command_script(long actor_index, long cs_index)
             action_submit(object_index, _action_stop_custom_animation);
     }
 
-    for (long *link = &owner->command_index; *link != -1; link = &command_script_get(*link)->next_cs)
+    for (long *link = &owner->first_command_script_index; *link != -1; link = &command_script_get(*link)->next_cs)
     {
         if (*link == cs_index)
         {
@@ -529,7 +529,7 @@ long cs_attach_command_script(long actor_index, short script_index, long thread_
     long new_script_index;
     if (global_script_context.current_actor_index != 0 && actor_index == ai_index_get_actor(global_script_context.current_actor_index))
     {
-        long index = actor->command_index;
+        long index = actor->first_command_script_index;
         while (index != -1)
         {
             command_script_datum *script = command_script_get(index);
@@ -543,9 +543,9 @@ long cs_attach_command_script(long actor_index, short script_index, long thread_
         new_script_index = command_script_new(actor_index, script_index, thread_index);
         if (new_script_index != -1)
         {
-            while (actor->command_index != -1)
-                cs_remove_command_script(actor_index, actor->command_index);
-            actor->command_index = new_script_index;
+            while (actor->first_command_script_index != -1)
+                cs_remove_command_script(actor_index, actor->first_command_script_index);
+            actor->first_command_script_index = new_script_index;
             actor->command_list_active = new_script_index;
             cs_helper(actor_index, 7, cs_control_clear, new_script_index);
             cl_engine_actor_path_clear(actor_index);
@@ -562,8 +562,8 @@ long cs_stack_command_script(long actor_index, short script_index, long thread_i
     if (new_script_index != -1)
     {
         command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), new_script_index);
-        script->next_cs = actor->command_index;
-        actor->command_index = new_script_index;
+        script->next_cs = actor->first_command_script_index;
+        actor->first_command_script_index = new_script_index;
         actor->command_list_active = new_script_index;
         cs_helper(actor_index, 7, cs_control_clear, new_script_index);
         cl_engine_actor_path_clear(actor_index);
@@ -578,7 +578,7 @@ long cs_queue_command_script(long actor_index, short script_index, long thread_i
     long new_script_index = command_script_new(actor_index, script_index, thread_index);
     if (new_script_index != -1)
     {
-        long *p_script = &actor->command_index;
+        long *p_script = &actor->first_command_script_index;
         while (*p_script != -1)
         {
             command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), *p_script);
@@ -594,7 +594,7 @@ namespace {
 static __forceinline bool cl_engine_reserve_allowed(long actor_index, long thread_index, short priority)
 {
     bool result = true;
-    long index = datum_get<actor_datum>(tls_actor_data(), actor_index)->command_index;
+    long index = datum_get<actor_datum>(tls_actor_data(), actor_index)->first_command_script_index;
     while (index != -1)
     {
         command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), index);
@@ -653,7 +653,7 @@ short cs_command_update(long actor_index,long object_index,cs_command *command,s
 void cs_handle_deleted_object(long actor_index, long deleted_object_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    long index = actor->command_index;
+    long index = actor->first_command_script_index;
     while (index != -1)
     {
         command_script_datum *script = command_script_get(index);
@@ -760,7 +760,7 @@ void cs_actor_update(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     actor->command_list_active = -1;
-    long index = actor->command_index;
+    long index = actor->first_command_script_index;
     while (index != -1)
     {
         command_script_datum *script = command_script_get(index);
@@ -823,15 +823,15 @@ void cs_actor_update(long actor_index)
             cs_remove_command_script(actor_index, index);
         index = next;
     }
-    if (actor->command_index != -1)
+    if (actor->first_command_script_index != -1)
     {
-        command_script_datum *first = command_script_get(actor->command_index);
+        command_script_datum *first = command_script_get(actor->first_command_script_index);
         if (actor->active != 0 && !first->enable_targeting)
         {
             actor_perception_set_target_inline(actor_index, -1);
         }
-        if (!first->enable_moving || ::cs_atom_executing(actor_index, actor->command_index, 7))
-            actor->command_list_active = actor->command_index;
+        if (!first->enable_moving || ::cs_atom_executing(actor_index, actor->first_command_script_index, 7))
+            actor->command_list_active = actor->first_command_script_index;
     }
 }
 
@@ -921,7 +921,7 @@ bool cs_blocked(long thread_index)
 long cs_index_from_thread(long actor_index, long thread_index, bool allow_creation)
 {
     long script_index = -1;
-    long index = datum_get<actor_datum>(tls_actor_data(), actor_index)->command_index;
+    long index = datum_get<actor_datum>(tls_actor_data(), actor_index)->first_command_script_index;
     while (index != -1)
     {
         command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), index);
@@ -1276,8 +1276,8 @@ static __forceinline void ai_globals_dialogue_suppress(float time)
 void cs_apply_persistent_state(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-    if (actor->command_index != -1) {
-        command_script_datum *script = command_script_get(actor->command_index);
+    if (actor->first_command_script_index != -1) {
+        command_script_datum *script = command_script_get(actor->first_command_script_index);
         if (script->shoot_at_target || script->enable_targeting) {
             actor->shoot_at_target = true;
             actor->raise_weapon = true;
@@ -1298,7 +1298,7 @@ void cs_apply_persistent_state(long actor_index)
             actor->use_secondary_trigger = true;
         bool aim_locked = false;
         bool look_locked = false;
-        if (actor->command_index == actor->command_list_active) {
+        if (actor->first_command_script_index == actor->command_list_active) {
             aim_locked = actor->look_type >= 2;
             look_locked = actor->aim_type >= 2;
         }
@@ -1424,7 +1424,7 @@ void cs_apply_persistent_state(long actor_index)
         actor->stationary_crouch = script->crouch;
         actor->moving_crouch = script->crouch;
         actor->walk |= script->walk;
-        if (!cs_atom_executing(actor_index, actor->command_index, 3))
+        if (!cs_atom_executing(actor_index, actor->first_command_script_index, 3))
             actor->allow_poses = true;
     }
 }

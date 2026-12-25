@@ -276,7 +276,7 @@ void ai_scripting_ignore(long object_list_index, unsigned char ignore)
             s_object_header *header = 0;
             if (current != -1) {
                 long absolute_index = current & 0xffff;
-                if (absolute_index < object_array->first_unallocated) {
+                if (absolute_index < object_array->count) {
                     s_object_header *candidate = (s_object_header *)(object_array->data + object_array->size * absolute_index);
                     long identifier = candidate->identifier;
                     if (identifier != 0 && identifier == (current >> 16))

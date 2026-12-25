@@ -47,7 +47,7 @@ void render_visibility_build_projection(const render_camera *render_camera, cons
         render_camera->z_near;
     visibility_projection->far_bounded_flag = true;
     visibility_projection->far_distance = render_camera->z_far;
-    visibility_projection->convex_hull_point_count = render_visibility_polygon2d_from_bounds(&render_projection->projection_bounds, 4, visibility_projection->polygon);
+    visibility_projection->convex_hull_point_count = render_visibility_polygon2d_from_bounds(&render_projection->projection_bounds, 4, visibility_projection->convex_hull_points);
     visibility_projection->volume_bounded_flag = true;
     // March asserts success here (render_visibility.cpp:176); the release build drops the assert.
     bool success = visibility_volume_build(visibility_projection, 0, &render_projection->projection_bounds, &visibility_projection->volume);

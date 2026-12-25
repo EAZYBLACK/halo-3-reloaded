@@ -69,8 +69,8 @@ struct s_read_position_overlapped_task
     c_synchronized_long *bytes_read;
     unsigned long total_bytes_read;
     s_async_read_context context;
-    s_simple_read_file_ex_overlapped_result completion;
-    bool pending;
+    s_simple_read_file_ex_overlapped_result overlapped_result;
+    bool in_progress;
 };
 
 struct s_write_buffer_to_file_task
@@ -505,13 +505,13 @@ extern "C" e_async_completion async_read_position_overlapped_callback(s_async_ta
     s_read_position_overlapped_task *read_task = (s_read_position_overlapped_task *)in_task;
     e_async_completion result = _async_completion_done;
     char *buffer = read_task->buffer + read_task->total_bytes_read;
-    if (!read_task->pending)
+    if (!read_task->in_progress)
     {
         unsigned long transfer_size = read_task->size - read_task->total_bytes_read;
         if (transfer_size > 0x20000UL)
             transfer_size = 0x20000UL;
         s_async_read_context *context = &read_task->context;
-        s_simple_read_file_ex_overlapped_result *completion = &read_task->completion;
+        s_simple_read_file_ex_overlapped_result *completion = &read_task->overlapped_result;
         context->offset = read_task->next_offset;
         context->completion = completion;
         context->offset_high = 0;
@@ -522,7 +522,7 @@ extern "C" e_async_completion async_read_position_overlapped_callback(s_async_ta
         async_helpers_report_io_error(success);
         if (success)
         {
-            read_task->pending = true;
+            read_task->in_progress = true;
             result = _async_completion_retry;
         }
         else
@@ -530,19 +530,19 @@ extern "C" e_async_completion async_read_position_overlapped_callback(s_async_ta
     }
     else
     {
-        if (!read_task->completion.done.peek())
+        if (!read_task->overlapped_result.done.peek())
             SleepEx(0, 1);
-        long completed = read_task->completion.done.peek();
-        if (completed && !read_task->completion.error_code)
+        long completed = read_task->overlapped_result.done.peek();
+        if (completed && !read_task->overlapped_result.error_code)
         {
-                read_task->total_bytes_read += read_task->completion.bytes_transferred;
-                read_task->next_offset += read_task->completion.bytes_transferred;
+                read_task->total_bytes_read += read_task->overlapped_result.bytes_transferred;
+                read_task->next_offset += read_task->overlapped_result.bytes_transferred;
                 if (read_task->bytes_read)
                     read_task->bytes_read->set(read_task->total_bytes_read);
                 if (read_task->total_bytes_read == read_task->size ||
-                    read_task->completion.bytes_requested != read_task->completion.bytes_transferred)
+                    read_task->overlapped_result.bytes_requested != read_task->overlapped_result.bytes_transferred)
                     return _async_completion_done;
-                read_task->pending = false;
+                read_task->in_progress = false;
                 result = _async_completion_retry;
         }
         else if (!completed)

@@ -25,7 +25,7 @@ struct s_variant_setting_edit_reference
 
 struct s_multiplayer_variant_settings_interface_definition
 {
-    long name;
+    long unused_name;
     s_tag_block game_engine_setting_blocks;
 };
 

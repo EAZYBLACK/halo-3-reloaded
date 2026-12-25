@@ -133,10 +133,10 @@ struct s_breakable_surface_set_table;
 
 struct s_breakable_surface_set;
 
-typedef char collisions_cluster_shape_offset[(offsetof(structure_cluster, collision_instanced_geometry)
+typedef char collisions_cluster_shape_offset[(offsetof(structure_cluster, collision_instanced_geometry_definition)
     + offsetof(s_collision_instanced_geometry_definition, m_mopp_shape) == 0x74) ? 1 : -1];
 
-typedef char collisions_cluster_mopp_codes_offset[(offsetof(structure_cluster, collision_instanced_geometry)
+typedef char collisions_cluster_mopp_codes_offset[(offsetof(structure_cluster, collision_instanced_geometry_definition)
     + offsetof(s_collision_instanced_geometry_definition, m_mopp_codes) == 0x90) ? 1 : -1];
 
 
@@ -371,10 +371,10 @@ extern "C" bool collision_test_cluster_instanced_geometry(const structure_contex
     bool hit = false;
     const structure_cluster *cluster =
         &((const struct structure_cluster *)context->structure_bsp->clusters.address)[cluster_reference.cluster_index];
-    if (cluster->collision_instanced_geometry.m_mopp_codes.count > 0) {
+    if (cluster->collision_instanced_geometry_definition.m_mopp_codes.count > 0) {
         phys_ray_input input;
         phys_motion_state motion;
-        const phys_shape *mopp_shape = collision_instanced_geometry_get_mopp_shape(&cluster->collision_instanced_geometry);
+        const phys_shape *mopp_shape = collision_instanced_geometry_get_mopp_shape(&cluster->collision_instanced_geometry_definition);
         phys_collider collidable(mopp_shape, &motion, 0);
         c_instanced_geometry_ray_hit_collector collector(context, flags, bsp_flags, point, vector, result);
         real_point3d end;

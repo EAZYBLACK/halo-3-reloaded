@@ -429,7 +429,7 @@ static __forceinline void *unit_damage_datum_try_and_get(const s_data_array *dat
     if (index != NONE) {
         long absolute_index = (unsigned short)index;
         long identifier = index >> 16;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             char *datum = data->data + absolute_index * data->size;
             short datum_identifier = *(short *)datum;
             if (datum_identifier != 0 && datum_identifier == identifier)
@@ -1300,10 +1300,10 @@ extern "C" void unit_respond_to_emp(long unit_index, bool applied_new_damage)
             simulation_action_object_update(unit_index, 0x10000);
         for (long index = 0; index < definition->powered_seats.count; index++)
             unit->unit.seat_power[index] = 0.0f;
-        if (old_stun_ticks == 0 && definition->emp_effect.index != NONE)
+        if (old_stun_ticks == 0 && definition->emp_disabled_effect.index != NONE)
         {
             long effect_storage;
-            c_tag_index *effect = new (&effect_storage) c_tag_index(definition->emp_effect.index);
+            c_tag_index *effect = new (&effect_storage) c_tag_index(definition->emp_disabled_effect.index);
             effect_new_from_object(*effect, damage_owner_unknown(), 0, unit_index, 0.0f, 0.0f, NULL, NULL, 1);
         }
         object_wake(unit_index);
@@ -1473,7 +1473,7 @@ bool unit_update_control(long unit_index)
                 gunner_updated = true;
             }
             if (unit->unit.control_flags & 0xfffc0000) {
-                unit->unit.last_weapon_control_time = game_time_get();
+                unit->unit.weapon_control_last_active_time = game_time_get();
                 result = true;
             }
             if (driver_updated || gunner_updated) {
@@ -1931,7 +1931,7 @@ void unit_record_damage(long unit_index, float damage, short damage_category, bo
     }
     if (!died || damage_owner_team_index == _game_team_none)
         return;
-    const e_game_team victim_team = unit->unit.team;
+    const e_game_team victim_team = unit->unit.team_index;
     if (game_team_is_enemy(victim_team, damage_owner_team_index)) {
         unit_datum *attacker = 0;
         long attacker_index = NONE;
@@ -1954,10 +1954,10 @@ void unit_record_damage(long unit_index, float damage, short damage_category, bo
             }
             if (!unit_damage_flag_test(attacker->object.damage_flags, 2)) {
                 long now = game_time_get();
-                if (attacker->unit.killing_spree_time == NONE || game_ticks_to_seconds((float)(now - attacker->unit.killing_spree_time)) > 4.0f)
+                if (attacker->unit.killing_spree_last_time == NONE || game_ticks_to_seconds((float)(now - attacker->unit.killing_spree_last_time)) > 4.0f)
                     attacker->unit.killing_spree_count = 0;
                 attacker->unit.killing_spree_count++;
-                attacker->unit.killing_spree_time = now;
+                attacker->unit.killing_spree_last_time = now;
                 if (unit_damage_ai_handle_killing_spree(attacker_index, attacker->unit.killing_spree_count))
                     attacker->unit.killing_spree_count = 0;
             }
@@ -2550,10 +2550,10 @@ void unit_apply_predicted_weapon_state(long unit_index, long inventory_index)
     {
         weapon_datum *weapon = (weapon_datum *)unit_get(weapon_index);
         struct weapon_definition *definition = (struct weapon_definition *)tag_get(0, weapon->definition_index);
-        units_weapon_set_age(weapon_index, unit->unit.predicted_weapon_states[inventory_index].age);
+        units_weapon_set_age(weapon_index, unit->unit.predicted_weapon_state[inventory_index].age);
         if (definition->magazines.count() > 0)
-            units_weapon_set_magazine_rounds(weapon_index, unit->unit.predicted_weapon_states[inventory_index].rounds_loaded,
-                unit->unit.predicted_weapon_states[inventory_index].rounds_inventory);
+            units_weapon_set_magazine_rounds(weapon_index, unit->unit.predicted_weapon_state[inventory_index].rounds_loaded,
+                unit->unit.predicted_weapon_state[inventory_index].rounds_inventory);
     }
 }
 
@@ -2614,7 +2614,7 @@ static __forceinline void units_simulation_request_player_detach(long unit_index
 }
 static __forceinline void units_simulation_request_actor_delete(const unit_datum *unit, long unit_index)
 {
-    if (unit->unit.simulation_actor_datum_index != NONE)
+    if (unit->unit.simulation_actor_index != NONE)
         simulation_action_actor_died(unit_index);
 }
 static __forceinline void units_simulation_request_player_attach(long unit_index, long player_index)
@@ -2634,7 +2634,7 @@ static __forceinline void units_simulation_request_actor_create(long unit_index,
     {
         if (((c_simulation_world *)simulation_get_world())->m_actors[actor_index].m_simulation_actor_index == NONE)
         {
-            unit->unit.simulation_actor_datum_index = simulation_get_world()->create_actor(actor_index, unit_index);
+            unit->unit.simulation_actor_index = simulation_get_world()->create_actor(actor_index, unit_index);
             unit_set_actively_controlled(unit_index, true);
         }
     }
@@ -2653,7 +2653,7 @@ void unit_update_predicted_controller(long unit_index)
             if (player_index != NONE && datum_try_and_get(player_data, player_index))
                 units_simulation_request_player_attach(unit_index, player_index);
         }
-        if (unit->unit.simulation_actor_datum_index != unit->unit.predicted_simulation_actor_index)
+        if (unit->unit.simulation_actor_index != unit->unit.predicted_simulation_actor_index)
         {
             units_simulation_request_actor_delete(unit, unit_index);
             long actor_index = unit->unit.predicted_simulation_actor_index;
@@ -2946,10 +2946,10 @@ bool unit_update_damage(long unit_index)
         changed = 1;
     }
 
-    if (unit->unit.damage_timer > 0) {
-        if (--unit->unit.damage_timer == 0) {
-            ai_handle_damage(unit_index, unit->unit.delayed_damage_owner_object_index, unit->unit.delayed_damage_category, 0, unit->unit.damage, 0, 1);
-            unit->unit.damage = 0.0f;
+    if (unit->unit.delayed_damage_timer > 0) {
+        if (--unit->unit.delayed_damage_timer == 0) {
+            ai_handle_damage(unit_index, unit->unit.delayed_damage_owner_object_index, unit->unit.delayed_damage_category, 0, unit->unit.delayed_damage_peak, 0, 1);
+            unit->unit.delayed_damage_peak = 0.0f;
             unit->unit.delayed_damage_category = 0;
             unit->unit.delayed_damage_owner_object_index = NONE;
         }
@@ -3043,13 +3043,13 @@ void unit_update_team_index(long unit_index)
         long player = unit->unit.player_index;
         if (player != NONE)
         {
-            unit->unit.team = (e_game_team)datum_get<player_datum>(player_data, player)->configuration.host.team_index;
+            unit->unit.team_index = (e_game_team)datum_get<player_datum>(player_data, player)->configuration.host.team_index;
             return;
         }
         long object = unit->unit.actor_index;
         if (object != NONE)
         {
-            unit->unit.team = (e_game_team)datum_get<actor_datum>(actor_data, object)->team_index;
+            unit->unit.team_index = (e_game_team)datum_get<actor_datum>(actor_data, object)->team_index;
             return;
         }
         else if (unit->object.object_type == 1)
@@ -3071,9 +3071,9 @@ void unit_update_team_index(long unit_index)
                         {
                             unit_definition *definition = (unit_definition *)tag_get(0, unit_get(parent)->object.definition_index);
                             if (flag_test(definition->seats[seat].flags, 11L))
-                                tr27 = passenger->unit.team;
+                                tr27 = passenger->unit.team_index;
                             else
-                                tr28 = passenger->unit.team;
+                                tr28 = passenger->unit.team_index;
                         }
                     }
                     if (!iterator.next())
@@ -3081,11 +3081,11 @@ void unit_update_team_index(long unit_index)
                 }
             }
             if (tr28 == NONE && tr27 == NONE)
-                unit->unit.team = (e_game_team)NONE;
+                unit->unit.team_index = (e_game_team)NONE;
             else if (tr28 != tr27 && tr27 != NONE)
-                unit->unit.team = (e_game_team)NONE;
+                unit->unit.team_index = (e_game_team)NONE;
             else
-                unit->unit.team = (e_game_team)tr28;
+                unit->unit.team_index = (e_game_team)tr28;
             return;
         }
         else
@@ -3219,7 +3219,7 @@ void unit_delete_current_equipment(long unit_index)
 void unit_set_actively_controlled(long unit_index, bool actively_controlled)
 {
     unit_datum *unit = unit_get(unit_index);
-    if (!(unit->unit.actor_index == NONE && unit->unit.simulation_actor_datum_index == NONE && unit->unit.player_index == NONE))
+    if (!(unit->unit.actor_index == NONE && unit->unit.simulation_actor_index == NONE && unit->unit.player_index == NONE))
         actively_controlled = true;
     if (flag_test(unit->object.damage_flags, 2L))
         actively_controlled = false;
@@ -3587,7 +3587,7 @@ bool unit_can_use_weapon_in_seat(long unit_index, long desired_seat, long weapon
     if (unit->unit.player_index != NONE && FLAG_TEST(definition->flags, 29))
         result = false;
     if (result && weapon->owner_team_index != NONE)
-        result = unit->unit.team - weapon->owner_team_index == 0;
+        result = unit->unit.team_index - weapon->owner_team_index == 0;
     return result;
 }
 
@@ -3787,9 +3787,9 @@ void unit_unzoom(long unit_index, bool unzoom_binoculars_only)
         unit_datum *zoom = unit;
         long user_index = NONE;
         long player_index;
-        was_zoomed = zoom->unit.zoom_level != NONE;
+        was_zoomed = zoom->unit.current_zoom_level != NONE;
         zoom->unit.integrated_night_vision_power = real_constant_pool_zero();
-        zoom->unit.zoom_level = NONE;
+        zoom->unit.current_zoom_level = NONE;
         zoom->unit.desired_zoom_level = NONE;
         player_index = unit_get(unit_index)->unit.player_index;
         for (;;) {
@@ -4198,7 +4198,7 @@ long unit_get_best_seat_entrance_animation(long unit_index, long parent_unit_ind
             {
                 real_matrix4x3 result;
                 matrix4x3_multiply(&marker.matrix, &seat_matrix, &result);
-                float distance = distance_squared3d(&actor_unit->object.bounding_center, &result.position);
+                float distance = distance_squared3d(&actor_unit->object.bounding_sphere_center, &result.position);
                 if (distance < best_distance || best == NONE)
                 {
                     best = unit_vehicle_enter_animation_names[state_index];
@@ -4381,7 +4381,7 @@ extern "C" void unit_play_random_ping(long unit_index)
         board = &((c_mixing_board_definition *)g_mixing_board_definition_list)[manager_type];
     c_animation_channel *channel = (c_animation_channel *)(((g_mixing_board_component_sizes[1] + 88) << 1) + board->m_component_data[1].offset + manager);
     unsigned char valid = (unsigned char)(channel->m_initialized != 0 && channel->m_graph_index != NONE
-        && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000);
+        && (unsigned short)channel->m_animation_id.m_index < 0x8000);
     if (valid == 0)
         return;
     if ((unsigned char)((const c_animation_channel *)channel)->playing() == 0)
@@ -4410,12 +4410,12 @@ bool unit_clip_vector_to_aiming_screen_bounds(long unit_index, real_vector3d *ve
     bool enabled;
     if (use_looking_screen)
     {
-        bounds = &animation->secondary_aiming_screen_bounds;
+        bounds = &animation->looking_screen_bounds;
         enabled = animation->flags.test(_unit_animation_looking_with_euler_screen_bit);
     }
     else
     {
-        bounds = &animation->primary_aiming_screen_bounds;
+        bounds = &animation->aiming_screen_bounds;
         enabled = animation->flags.test(_unit_animation_aiming_with_euler_screen_bit);
     }
     if (enabled)
@@ -4564,12 +4564,12 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
     unit->unit.desired_weapon_indices[0] = -1;
     unit->unit.current_grenade_index = -1;
     unit->unit.desired_grenade_index = -1;
-    unit->unit.zoom_level = -1;
+    unit->unit.current_zoom_level = -1;
     unit->unit.desired_zoom_level = -1;
     unit->unit.player_index = NONE;
     unit->unit.last_player_index = NONE;
     unit->unit.actor_index = NONE;
-    unit->unit.simulation_actor_datum_index = NONE;
+    unit->unit.simulation_actor_index = NONE;
     unit->unit.parent_seat_index = -1;
     unit->unit.motion_control_unit_index = NONE;
     unit->unit.weapon_control_unit_index = NONE;
@@ -4583,8 +4583,8 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
     unit->unit.control_context_identifier = 0;
     unit->unit.persistent_control_timer = 0;
     unit->unit.delayed_damage_category = 0;
-    unit->unit.damage_timer = 0;
-    unit->unit.damage = 0.0f;
+    unit->unit.delayed_damage_timer = 0;
+    unit->unit.delayed_damage_peak = 0.0f;
     unit->unit.delayed_damage_owner_object_index = NONE;
     unit->unit.time_of_death = NONE;
     unit->unit.last_vehicle_index = NONE;
@@ -4593,7 +4593,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
     unit->unit.fake_squad_index = -1;
     unit->unit.flaming_death_attacker_object_index = NONE;
     unit->unit.killing_spree_count = 0;
-    unit->unit.killing_spree_time = NONE;
+    unit->unit.killing_spree_last_time = NONE;
     unit->unit.left_eye_node = -1;
     unit->unit.right_eye_node = -1;
     unit->unit.boost_time = 0.0f;
@@ -4603,7 +4603,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
     unit->unit.last_in_soft_kill_volume_time = NONE;
     unit->unit.last_in_phantom_volume_time = NONE;
     unit->unit.active_camouflage_maximum = 1.0f;
-    unit->unit.seat_acceleration_reset_from_warping_time = NONE;
+    unit->unit.last_seat_acceleration_reset_from_warping_time = NONE;
     aim_assist_targeting_clear(&unit->unit.aim_assist_data);
     for (unsigned long i = 0; i < 4; ++i)
     {
@@ -4637,9 +4637,9 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
             if (definition->grenade_type >= 0 && definition->grenade_type < 4 && definition->grenade_count >= 0)
                 unit->unit.grenade_counts[definition->grenade_type] = (signed char)definition->grenade_count;
             units_object_flags_set(&unit->object.object_flags, 12, true);
-            unit->unit.team = (e_game_team)placement->creator_team_index;
-            if (game_is_campaign() && (unit->unit.team == 0 || unit->unit.team == NONE))
-                unit->unit.team = (e_game_team)definition->default_team;
+            unit->unit.team_index = (e_game_team)placement->creator_team_index;
+            if (game_is_campaign() && (unit->unit.team_index == 0 || unit->unit.team_index == NONE))
+                unit->unit.team_index = (e_game_team)definition->default_team;
             motor_animation_set_mode_weapons_and_state(unit_index, 1, 0xe2, 0xe2, 1, 0.0f, 2, 0x1d, false);
             unit->unit.left_eye_node = (signed char)model_find_node(definition->model.index, 0x101);
             unit->unit.right_eye_node = (signed char)model_find_node(definition->model.index, 0x102);
@@ -4772,14 +4772,14 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
         player_effect_start(unit_index, user_index, result_data->damage_definition_index, (const s_damage_owner *)&result_data->owner_player_index,
             &direction, result_data->scale, result_data->shake_scale, flags, false);
     }
-    float health = unit->object.body_damage + unit->object.shield_damage;
+    float health = unit->object.recent_body_damage + unit->object.recent_shield_damage;
     if (health > 0.0f) {
         unit->unit.delayed_damage_category = definition->damage.category;
         long timer_ticks = (long)((float)game_time_globals->tick_rate * 1.5f + 0.5f);
-        unit->unit.damage_timer = (short)timer_ticks;
-        if (unit->unit.damage > health)
-            health = unit->unit.damage;
-        unit->unit.damage = health;
+        unit->unit.delayed_damage_timer = (short)timer_ticks;
+        if (unit->unit.delayed_damage_peak > health)
+            health = unit->unit.delayed_damage_peak;
+        unit->unit.delayed_damage_peak = health;
         if (result_data->damage_owner_object_index != NONE)
             unit->unit.delayed_damage_owner_object_index = result_data->damage_owner_object_index;
     }
@@ -4928,18 +4928,18 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
 void unit_perform_detach_and_damage(long unit_index, long vehicle_index)
 {
     unit_definition *definition = (unit_definition *)tag_get(0, unit_get(vehicle_index)->object.definition_index);
-    if (definition->detached_weapon.index != NONE)
+    if (definition->exit_and_detach_weapon.index != NONE)
     {
         object_placement_data placement;
-        object_placement_data_new(&placement, definition->detached_weapon.index, unit_index, 0);
+        object_placement_data_new(&placement, definition->exit_and_detach_weapon.index, unit_index, 0);
         long weapon_index = object_new(&placement);
         if (weapon_index != NONE)
             unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_silently);
     }
-    if (definition->detachment_damage.index != NONE)
+    if (definition->exit_and_detach_damage.index != NONE)
     {
         s_damage_data damage_data;
-        damage_data_new(&damage_data, definition->detachment_damage.index);
+        damage_data_new(&damage_data, definition->exit_and_detach_damage.index);
         damage_compute_damage_owner_from_object_index(unit_index, &damage_data.damage_owner);
         object_cause_damage_simple(&damage_data, vehicle_index);
     }
@@ -4963,7 +4963,7 @@ void unit_cause_player_melee_damage(
     damage_data.location = unit->object.location;
     damage_data.damage_owner = *damage_owner;
     damage_data.origin = damage_target->impact_point;
-    damage_data.epicenter = unit->object.bounding_center;
+    damage_data.epicenter = unit->object.bounding_sphere_center;
     damage_data.direction = unit->unit.aiming_vector;
     damage_data.aoe_force_direction = unit->unit.aiming_vector;
     damage_data.scales[0] = damage_target->scale;
@@ -4985,7 +4985,7 @@ void unit_cause_player_melee_damage(
             {
                 unit_datum *attacker = unit_get(unit_index);
                 uber_dash = ((biped_datum *)attacker)->biped.physics.m_mode == 6
-                    && (*(unsigned long *)((biped_datum *)attacker)->biped.physics.m_storage & 1);
+                    && (*(unsigned long *)((biped_datum *)attacker)->biped.physics.m_character_physics_mode_datum_buffer & 1);
             }
             if (((biped_datum *)target)->biped.physics.m_mode == 3)
             {
@@ -5235,8 +5235,8 @@ void unit_seat_acceleration_update(long unit_index)
             unit->unit.m_unit_flags.set(_unit_acceleration_clear_bit, false);
         }
         game_globals_storage *game = game_globals;
-        if (game->options.game_mode == 2 && unit->unit.seat_acceleration_reset_from_warping_time != -1
-            && game_time_globals->time-unit->unit.seat_acceleration_reset_from_warping_time <= 30)
+        if (game->options.game_mode == 2 && unit->unit.last_seat_acceleration_reset_from_warping_time != -1
+            && game_time_globals->time-unit->unit.last_seat_acceleration_reset_from_warping_time <= 30)
             unit_seat_acceleration_clear(unit_index, &matrix.position);
         const real_point3d *old = &unit->unit.seat_acceleration_memory[cursor];
         const real_point3d *middle = &unit->unit.seat_acceleration_memory[(cursor+3)%6];
@@ -5878,7 +5878,7 @@ static __forceinline void units_weapon_update_zoom_sound(long unit_index, unit_d
     if (weapon_index != NONE && weapon_is_zoomable(weapon_index))
     {
         struct weapon_definition *weapon_definition = (struct weapon_definition *)tag_get(0, unit_get(weapon_index)->object.definition_index);
-        sound_index = unit->unit.zoom_level == NONE ? weapon_definition->zoom_out_sound : weapon_definition->zoom_in_sound;
+        sound_index = unit->unit.current_zoom_level == NONE ? weapon_definition->zoom_out_sound : weapon_definition->zoom_in_sound;
         zoom_level_count = weapon_definition->zoom_level_count;
     }
     else
@@ -5891,7 +5891,7 @@ static __forceinline void units_weapon_update_zoom_sound(long unit_index, unit_d
         {
             s_game_globals_player_representation *player_representation = &globals->player_representation[representation];
             s_game_globals_player_information *information = (s_game_globals_player_information *)globals->player_information.address;
-            if (unit->unit.zoom_level == NONE)
+            if (unit->unit.current_zoom_level == NONE)
                 sound_index = player_representation->binoculars_zoom_out_sound.index;
             else
                 sound_index = player_representation->binoculars_zoom_in_sound.index;
@@ -5903,8 +5903,8 @@ static __forceinline void units_weapon_update_zoom_sound(long unit_index, unit_d
     if (sound_index != NONE)
     {
         float scale = 1.0f;
-        if (unit->unit.zoom_level != NONE && zoom_level_count > 1)
-            scale = (float)unit->unit.zoom_level / (float)(zoom_level_count - 1);
+        if (unit->unit.current_zoom_level != NONE && zoom_level_count > 1)
+            scale = (float)unit->unit.current_zoom_level / (float)(zoom_level_count - 1);
         c_game_sound_impulse_parameters parameters(sound_index, scale);
         parameters.submit_unattached_object_sound(unit_index, 157);
     }
@@ -6059,10 +6059,10 @@ bool unit_update_weapons(long unit_index)
             }
         }
         short zoom_level = units_weapon_update_get_zoom_level(unit_index, unit);
-        if (unit->unit.zoom_level != zoom_level)
+        if (unit->unit.current_zoom_level != zoom_level)
         {
-            unit->unit.zoom_level = (signed char)zoom_level;
-            if (unit->unit.zoom_level == NONE)
+            unit->unit.current_zoom_level = (signed char)zoom_level;
+            if (unit->unit.current_zoom_level == NONE)
                 unit->unit.integrated_night_vision_power = 0.0f;
             units_weapon_update_zoom_sound(unit_index, unit);
         }
@@ -6123,7 +6123,7 @@ bool unit_update_weapons(long unit_index)
                 flags.set(_weapon_control_tertiary_weapon_bit, FLAG_TEST(control_flags, 31));
                 flags.set(_weapon_control_user_busy_bit, busy);
                 flags.set(_weapon_control_user_suppress_events_bit, autofire);
-                flags.set(_weapon_control_zoomed_bit, unit->unit.zoom_level != NONE);
+                flags.set(_weapon_control_zoomed_bit, unit->unit.current_zoom_level != NONE);
                 weapon_owner_update(weapon_index, flags, primary ? unit->unit.primary_trigger : unit->unit.secondary_trigger);
             }
         }
@@ -6220,7 +6220,7 @@ bool unit_update_aiming(long unit_index)
                 float angle = signed_angle_between_normals3d(&matrix.forward, &direction, &matrix.up);
                 unit_euler_aiming_update(&matrix, angle, &unit->unit.aiming_vector, &unit->unit.desired_aiming_vector,
                     game_time_globals->tick_length, &unit->unit.aiming_velocity,
-                    (const real_rectangle2d *)&animation->primary_aiming_screen_bounds,
+                    (const real_rectangle2d *)&animation->aiming_screen_bounds,
                     aim_max_velocity, aim_max_acceleration, &aim_angle);
             }
             else
@@ -6283,7 +6283,7 @@ bool unit_update_aiming(long unit_index)
                 matrix.position = *global_origin3d;
                 unit_euler_aiming_update(&matrix, aim_angle, &unit->unit.looking_vector, &unit->unit.desired_looking_vector,
                     game_time_globals->tick_length, &unit->unit.looking_velocity,
-                    (const real_rectangle2d *)&animation->secondary_aiming_screen_bounds,
+                    (const real_rectangle2d *)&animation->looking_screen_bounds,
                     look_max_velocity, look_max_acceleration, NULL);
             }
             else
@@ -6371,15 +6371,15 @@ bool unit_can_enter_seat(long unit_index, long parent_unit_index, short seat_ind
         }
         else if (linked && passenger->unit.parent_seat_index == linked_seat_index && iterator.m_passenger_parent_unit_index == parent_unit_index)
         {
-            enemy_in_linked = linked && game_team_is_enemy(unit->unit.team, passenger->unit.team);
+            enemy_in_linked = linked && game_team_is_enemy(unit->unit.team_index, passenger->unit.team_index);
             if (enemy_in_linked)
             {
                 linked_boarding = unit->unit.actor_index == NONE && unit_seat_is_being_boarded(parent_unit_index, (short)linked_seat_index);
                 linked_action = action_executing(passenger_index, _action_vehicle_exit);
             }
         }
-        else if ((unsigned short)passenger->unit.parent_seat_index != 0xffff && unit->unit.team != NONE &&
-            game_team_is_enemy(unit->unit.team, passenger->unit.team))
+        else if ((unsigned short)passenger->unit.parent_seat_index != 0xffff && unit->unit.team_index != NONE &&
+            game_team_is_enemy(unit->unit.team_index, passenger->unit.team_index))
             enemy_present = true;
     }
     }
@@ -6553,14 +6553,14 @@ void unit_consider_nearby_seats(long unit_index, long parent_unit_index, long *b
         real_point3d entry_b;
         if (unit_get_best_seat_entrance_animation(unit_index, seat_unit, seat_idx, &entry_a, &entry_b) != NONE)
         {
-            float dx = unit->object.bounding_center.x - entry_b.x;
-            float dz = unit->object.bounding_center.z - entry_b.z;
-            float dy = unit->object.bounding_center.y - entry_b.y;
+            float dx = unit->object.bounding_sphere_center.x - entry_b.x;
+            float dz = unit->object.bounding_sphere_center.z - entry_b.z;
+            float dy = unit->object.bounding_sphere_center.y - entry_b.y;
             best = sqrtf(dy * dy + (dz * dz + dx * dx));
         }
-        float dy = unit->object.bounding_center.y - entry_a.y;
-        float dz = unit->object.bounding_center.z - entry_a.z;
-        float dx = unit->object.bounding_center.x - entry_a.x;
+        float dy = unit->object.bounding_sphere_center.y - entry_a.y;
+        float dz = unit->object.bounding_sphere_center.z - entry_a.z;
+        float dx = unit->object.bounding_sphere_center.x - entry_a.x;
         float distance = sqrtf(dx * dx + (dz * dz + dy * dy));
         if (best > distance)
             best = distance;
@@ -6703,7 +6703,7 @@ void unit_died(long unit_index, long death_acceleration_node_index, const real_v
         object_set_garbage(unit_index, true, unit_died_seconds_to_ticks(10));
     if (unit->unit.player_index != -1)
         player_died(unit->unit.player_index);
-    if (unit->unit.simulation_actor_datum_index != -1)
+    if (unit->unit.simulation_actor_index != -1)
         simulation_action_actor_died(unit_index);
     if (unit->unit.actor_index != -1) {
         actor_datum *actors = (actor_datum *)actor_data->data;
@@ -7122,7 +7122,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
     {
         struct weapon_definition *weapon_definition = (struct weapon_definition *)tag_get(0, 
             unit_get(weapon_index)->object.definition_index);
-        reporting_info = units_melee_attack_damage_reporting_info_build(weapon_definition->reporting_type, 0);
+        reporting_info = units_melee_attack_damage_reporting_info_build(weapon_definition->melee_damage_reporting_type, 0);
         real_point3d camera_position;
         unit_get_camera_position(unit_index, &camera_position);
         const real_vector3d *bounds = &weapon_definition->melee_bounds;
@@ -7216,7 +7216,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
                         bool hit_allied = false;
                         if ((1 << object_header_get(hit_index)->object_type) & 0x1003)
                         {
-                            hit_allied = game_team_is_ally((e_game_team)hit_object->unit.team, (e_game_team)unit->unit.team);
+                            hit_allied = game_team_is_ally((e_game_team)hit_object->unit.team_index, (e_game_team)unit->unit.team_index);
                             if (hit_allied && (unit->unit.actor_index != NONE || horizontal != 0 || vertical != 0))
                                 ignore = true;
                         }
@@ -7279,7 +7279,7 @@ void unit_cause_player_melee_attack(long unit_index, long unit_action, short mel
             else
             {
                 effect_index = definition->boarding_melee_damage.index;
-                response_effect_index = definition->boarding_response.index;
+                response_effect_index = definition->boarding_melee_response.index;
                 target_index = unit->object.parent_object_index;
             }
             if (target_index != NONE)
@@ -7375,7 +7375,7 @@ void unit_cause_melee_damage_response(long unit_index, long damage_definition_in
     }
     else
     {
-        melee_position = unit->object.bounding_center;
+        melee_position = unit->object.bounding_sphere_center;
         // match: 0x342010: without this rotate the TLS base takes r28 and bounding_center.z moves to r25.
         target_object_index = (int)_rotl(target_object_index, 32);
     }
@@ -7425,7 +7425,7 @@ extern "C" void unit_create_reflexive_damage(long unit_index, long damage_effect
         damage_data_new(&damage_data, damage_effect_or_response_index);
         damage_data.flags |= 8;
         negate_vector3d(&unit->unit.aiming_vector, &damage_data.direction);
-        damage_data.epicenter = unit->object.bounding_center;
+        damage_data.epicenter = unit->object.bounding_sphere_center;
         damage_data.origin = damage_data.epicenter;
         damage_data.scales[0] = scale;
         object_cause_damage_simple(&damage_data, unit_index);
@@ -7469,7 +7469,7 @@ bool vehicle_update(long vehicle_index)
                     if (unit_seat_test_flag(passenger_index, passenger->unit.parent_seat_index, _unit_seat_is_driver_bit))
                         damage_index = definition->driver_boost_damage_effect_or_response.index;
                     else
-                        damage_index = definition->boost_rider_response.index;
+                        damage_index = definition->rider_boost_damage_effect_or_response.index;
                     if (damage_index != NONE)
                         unit_create_reflexive_damage(passenger_index, damage_index, boost);
                 }
@@ -7567,13 +7567,13 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
             collision.global_material_type.m_index = NONE;
             position = marker.matrix.position;
             forward = marker.matrix.forward;
-            if (collision_test_line(_collision_test_for_melee_obstruction_flags, &unit->object.bounding_center, &position, unit_index, NONE, &collision))
-                position = unit->object.bounding_center;
+            if (collision_test_line(_collision_test_for_melee_obstruction_flags, &unit->object.bounding_sphere_center, &position, unit_index, NONE, &collision))
+                position = unit->object.bounding_sphere_center;
             break;
         }
     }
     default:
-        position = unit->object.bounding_center;
+        position = unit->object.bounding_sphere_center;
         break;
     }
 
@@ -7586,7 +7586,7 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
     damage.damage_reporting_info = 12;
     damage_compute_damage_owner_from_object_index(unit_index, &damage.damage_owner);
     damage.origin = position;
-    damage.epicenter = unit->object.bounding_center;
+    damage.epicenter = unit->object.bounding_sphere_center;
     damage.damage_creating_object_index = unit_index;
     damage.area_of_effect_forward = forward;
     damage.melee_damage_unique_identifier = (attack_time & 0xffff) | (unit_index & 0xffff0000);
@@ -8062,7 +8062,7 @@ static __forceinline long units_toss_accepted_physics_object(long object_index)
     unit_datum *object = unit_get(object_index);
     unsigned long flags = object->object.physics_flags;
     if ((bool)((flags >> 3) & 1) && ((bool)((flags >> 1) & 1) || (bool)((flags >> 2) & 1)))
-        result = object->object.local_physics_object_index;
+        result = object->object.local_physics_space_object_index;
     return result;
 }
 

@@ -24,9 +24,9 @@ typedef char network_mode_item_metadata_offset[(sizeof(void *) != 4 || ((offseto
 typedef char network_mode_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_network_mode_selected_item) == 0x198))) ? 1 : -1];
 typedef char network_mode_category_names_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_network_mode_category_datasource, m_network_mode_text) == 0x10c) )) ? 1 : -1];
 typedef char network_mode_category_items_offset[
-    (sizeof(void *) != 4 || offsetof(c_gui_network_mode_category_datasource, m_selected_items) == 0x230) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_gui_network_mode_category_datasource, m_network_mode_selected_items) == 0x230) ? 1 : -1];
 typedef char network_mode_subitem_items_offset[
-    (sizeof(void *) != 4 || offsetof(c_gui_network_mode_subitem_selectable_item_datasource, m_selected_items) == 0x230) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_gui_network_mode_subitem_selectable_item_datasource, m_subitem_modes) == 0x230) ? 1 : -1];
 typedef char network_mode_category_count_offset[
     (sizeof(void *) != 4 || offsetof(c_gui_network_mode_category_datasource, m_network_mode_count) == 0x6f8) ? 1 : -1];
 typedef char network_mode_subitem_size[(sizeof(void *) != 4 || sizeof(c_gui_network_mode_subitem_selectable_item_datasource) == 0x700) ? 1 : -1];
@@ -74,13 +74,13 @@ bool c_gui_network_mode_category_datasource::get_integer_value(long element_hand
         {
             if (value_name == _string_id_image_index)
             {
-                *value = m_selected_items[element_handle].get_network_mode();
+                *value = m_network_mode_selected_items[element_handle].get_network_mode();
                 result = true;
             }
         }
         else
         {
-            *value = m_selected_items[element_handle].get_network_mode();
+            *value = m_network_mode_selected_items[element_handle].get_network_mode();
             result = true;
         }
     }
@@ -97,7 +97,7 @@ void c_gui_network_mode_category_datasource::add_category(
         ustrnzcpy(m_network_mode_text[m_network_mode_count], name.m_string, 48);
         c_gui_network_mode_selected_item item(L" ", description.m_string, category, k_network_mode_choice_count,
             (c_gui_selected_item::e_special_item_type)(is_category ? 2 : -1));
-        m_selected_items[m_network_mode_count] = item;
+        m_network_mode_selected_items[m_network_mode_count] = item;
         m_network_mode_count++;
     }
 }
@@ -141,7 +141,7 @@ void c_gui_network_mode_subitem_selectable_item_datasource::add_subitem(
         ustrnzcpy(m_network_mode_text[m_subitem_count], name.m_string, 48);
         long index = m_subitem_count++;
         c_gui_network_mode_selected_item item(name.m_string, description.m_string, category, choice, c_gui_selected_item::_special_item_type_none);
-        m_selected_items[index] = item;
+        m_subitem_modes[index] = item;
     }
 }
 
@@ -149,7 +149,7 @@ const c_gui_selected_item *c_gui_network_mode_subitem_selectable_item_datasource
 {
     const c_gui_network_mode_selected_item *result =
         element_handle >= 0 && element_handle < m_subitem_count
-            ? &m_selected_items[element_handle] : 0;
+            ? &m_subitem_modes[element_handle] : 0;
     return (const c_gui_selected_item *)result;
 }
 
@@ -171,7 +171,7 @@ bool c_gui_network_mode_subitem_selectable_item_datasource::get_integer_value(lo
     {
         if (value_name == _string_id_category)
         {
-            *value = m_selected_items[element_handle].get_network_mode();
+            *value = m_subitem_modes[element_handle].get_network_mode();
             found = true;
         }
     }
@@ -190,7 +190,7 @@ bool c_gui_network_mode_subitem_selectable_item_datasource::get_text_value(long 
             found = true;
             break;
         case _string_id_description:
-            buffer->set(m_selected_items[element_handle].get_description());
+            buffer->set(m_subitem_modes[element_handle].get_description());
             found = true;
             break;
         }
@@ -237,7 +237,7 @@ bool c_gui_network_mode_category_datasource::get_text_value(long element_handle,
             found = true;
             break;
         case _string_id_description:
-            buffer->set(m_selected_items[element_handle].get_description());
+            buffer->set(m_network_mode_selected_items[element_handle].get_description());
             found = true;
             break;
         }
@@ -250,7 +250,7 @@ const c_gui_selected_item *c_gui_network_mode_category_datasource::get_gui_selec
 {
     const c_gui_network_mode_selected_item *result =
         element_handle >= 0 && element_handle < m_network_mode_count
-            ? &m_selected_items[element_handle] : 0;
+            ? &m_network_mode_selected_items[element_handle] : 0;
     return (const c_gui_selected_item *)result;
 }
 

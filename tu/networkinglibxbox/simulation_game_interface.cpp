@@ -532,7 +532,7 @@ extern "C" void simulation_game_build_motion_data_from_action(const player_actio
     if (unit_index != -1)
     {
         unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
-        motion->zoom_level = unit->unit.zoom_level;
+        motion->zoom_level = unit->unit.current_zoom_level;
         *simulation_game_motion_weapon(motion) = unit->unit.current_weapon_set;
         motion->player_velocity_exceeds_motion_sensor_threshold = object_velocity_exceeds_threshold(unit_index);
     }

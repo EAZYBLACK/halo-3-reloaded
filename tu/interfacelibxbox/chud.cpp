@@ -413,7 +413,7 @@ void c_chud_update_user_data::study_autoaim(long unit_index)
             long type_bit = 1 << target->object.object_type;
             if ((type_bit & 4099) != 0)
             {
-                if (game_team_is_friendly((e_game_team)unit->unit.team, (e_game_team)target->unit.team))
+                if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)target->unit.team_index))
                     autoaim_flags |= 1;
                 if (target->unit.player_index != -1)
                     immune_to_headshot = chud_player_is_immune_to_headshot(target->unit.player_index);
@@ -427,12 +427,12 @@ void c_chud_update_user_data::study_autoaim(long unit_index)
             }
             else if ((type_bit & (1 << 11)) != 0)
             {
-                if (game_team_is_friendly((e_game_team)unit->unit.team, (e_game_team)((creature_datum *)target)->creature.team))
+                if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)((creature_datum *)target)->creature.team_index))
                     autoaim_flags |= 1;
             }
             else if ((type_bit & (1 << 3)) != 0)
             {
-                if (game_team_is_friendly((e_game_team)unit->unit.team, (e_game_team)((equipment_datum *)target)->creator_damage_owner.damage_owner_team_index))
+                if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)((equipment_datum *)target)->creator_damage_owner.damage_owner_team_index))
                     autoaim_flags |= 1;
             }
             if (definition->model.index != -1)
@@ -606,7 +606,7 @@ static const state *chud_first_widget_state(const c_typed_tag_block<state> &stat
 static bool chud_widget_active(long user_index, s_chud_widget_base *widget, s_chud_widget_collection *collection,
     const s_chud_definition_weapon_state *weapon, const s_chud_widget_conditions &conditions)
 {
-    return conditions.matches(chud_first_widget_state(collection->states), weapon) &&
+    return conditions.matches(chud_first_widget_state(collection->state_data), weapon) &&
         conditions.matches(chud_first_widget_state(widget->state_data), weapon) &&
         c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(widget->scripting_class, user_index) &&
         c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(collection->scripting_class, user_index);
@@ -623,7 +623,7 @@ bool c_chud_update_user_data::widget_definition_should_be_active(
 static bool chud_widget_flashing(s_chud_widget_base *widget, s_chud_widget_collection *collection,
     const s_chud_definition_weapon_state *weapon, long flashing)
 {
-    const state *states[] = { chud_first_widget_state(collection->states), chud_first_widget_state(widget->state_data) };
+    const state *states[] = { chud_first_widget_state(collection->state_data), chud_first_widget_state(widget->state_data) };
     for (long i = 0; i < NUMBEROF(states); ++i) {
         const state *candidate = states[i];
         if (candidate && ((candidate->flashing & flashing) || (weapon && (candidate->weaponFlashing & weapon->flash_flags))))
@@ -641,7 +641,7 @@ bool c_chud_update_user_data::widget_definition_should_be_flashing(
 
 static bool chud_widget_hidden(s_chud_widget_base *widget, s_chud_widget_collection *collection, unsigned short flags)
 {
-    const state *parent = chud_first_widget_state(collection->states);
+    const state *parent = chud_first_widget_state(collection->state_data);
     const state *child = chud_first_widget_state(widget->state_data);
     return (parent && (parent->hide & flags)) || (child && (child->hide & flags));
 }
@@ -692,7 +692,7 @@ bool c_chud_update_user_data::widget_definition_should_be_impulse(
     long user_index, s_chud_widget_base *widget_definition, s_chud_widget_collection *widget_collection, long weapon_index, long *impulse_value)
 {
     state *widget_state = widget_definition->state_data.count() ? widget_definition->state_data.begin() : 0;
-    state *collection_state = widget_collection->states.count() ? widget_collection->states.begin() : 0;
+    state *collection_state = widget_collection->state_data.count() ? widget_collection->state_data.begin() : 0;
     bool impulse = false;
     if (widget_state || collection_state) {
         for (long i = 0; i < 2; ++i) {
@@ -2326,7 +2326,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
             {
                 anchor = widget_definition->sort_layer;
                 if (anchor == 6)
-                    anchor = collection->anchor;
+                    anchor = collection->sort_layer;
             }
 
             long impulse_count;
@@ -2399,7 +2399,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
             s_chud_widget_collection *collection = &(definition->widget_collections)[collection_index];
             // Existing widgets have already advanced their exit animations. A new
             // widget cannot enter while its parent collection is inactive.
-            if (!conditions.matches(chud_first_widget_state(collection->states), weapon) ||
+            if (!conditions.matches(chud_first_widget_state(collection->state_data), weapon) ||
                 !c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(collection->scripting_class, update_data.user_index))
                 continue;
             long widget_count = collection->get_widget_count();
@@ -2442,7 +2442,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
                         {
                             anchor = widget_definition->sort_layer;
                             if (anchor == 6)
-                                anchor = widget_collection->anchor;
+                                anchor = widget_collection->sort_layer;
                         }
 
                         long new_widget_index = datum_new((s_data_array *)g_chud_widget_data[user_index]);
@@ -3124,9 +3124,9 @@ static __forceinline long chud11_persistent_user_data_get_widget_anchor_type(s_c
             result = element->anchor;
             if ((unsigned long)result == 12)
             {
-                if (collection->placement.count != 0)
+                if (collection->placement_data.count != 0)
                 {
-                    s_chud_widget_placement_data *collection_element = (s_chud_widget_placement_data *)collection->placement.address;
+                    s_chud_widget_placement_data *collection_element = (s_chud_widget_placement_data *)collection->placement_data.address;
                     if (collection_element != 0)
                         result = collection_element->anchor;
                 }
@@ -3506,7 +3506,7 @@ long c_chud_update_user_data::compute_actual_widget_state(
         }
     }
     if (result == 2) {
-        if ((base && (base->base_flags & 1)) || (collection && (collection->flags & 1))) result = 0;
+        if ((base && (base->base_flags & 1)) || (collection && (collection->base_flags & 1))) result = 0;
     }
     return result;
 }
@@ -4093,7 +4093,7 @@ extern "C" bool chud_user_zoomed_with_binoculars(long user_index)
     if (player_index == -1 || ((s_director_globals *)g_director_globals)->director_info[user_index].perspective != 0)
         return false;
     const long unit_index = player_get(player_index)->unit_index;
-    if (unit_index == -1 || OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->unit.zoom_level == -1)
+    if (unit_index == -1 || OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->unit.current_zoom_level == -1)
         return false;
     const long weapon_index = unit_get_current_weapon_verified(unit_index);
     return weapon_index == -1 || !weapon_is_zoomable(weapon_index);
@@ -4140,7 +4140,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         is_dual_wielding = interface_state.is_dual_wielding;
         long zoom_level;
         if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
-            zoom_level = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.zoom_level;
+            zoom_level = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.current_zoom_level;
         else
             zoom_level = -1;
         this->zoom_level = zoom_level;
@@ -4163,7 +4163,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         if (equipment_index != -1 && verified_equipment_remaining_charges(equipment_index) == 0)
             equipment_index = -1;
         unit_definition *definition = (unit_definition *)tag_get('unit', unit->object.definition_index);
-        m_incoming_definition_infos[5].chud_definition_index = chud_hud_interface_index(&definition->hud_interfaces);
+        m_incoming_definition_infos[5].chud_definition_index = chud_hud_interface_index(&definition->huds);
         m_incoming_definition_infos[5].weapon_index = -1;
         c_chud_scripting *chud_scripting = &c_chud_manager::x_persistent_global_data->m_chud_scripting_globals;
         if (!chud_scripting->scripting_class_is_active(7, user_index) && grenade_counts[2] > 0)

@@ -346,7 +346,7 @@ static __forceinline void simulation_game_internal_set_acceleration(unit_datum *
     real_vector3d *acceleration = &object->unit.seat_acceleration;
     simulation_game_internal_flag_set_long(&object->unit.unit_flags, 26, true);
     *acceleration = *source;
-    object->unit.seat_acceleration_reset_from_warping_time = game_time;
+    object->unit.last_seat_acceleration_reset_from_warping_time = game_time;
 }
 // 0x40ed08
 // @address 0x425810 ?simulation_warp_object@@YAXJPBTreal_point3d@@PBTreal_vector3d@@111@Z
@@ -540,8 +540,8 @@ static __forceinline bool simulation_game_internal_is_predicted()
 static __forceinline unsigned short *simulation_game_internal_try_interpolation(long object_index)
 {
     unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(object_index, ~0UL);
-    if (object && object->object.multiplayer_properties.offset != -1)
-        return (unsigned short *)((char *)object + object->object.multiplayer_properties.offset);
+    if (object && object->object.multiplayer.offset != -1)
+        return (unsigned short *)((char *)object + object->object.multiplayer.offset);
     return 0;
 }
 

@@ -41,7 +41,7 @@ bool c_area::is_selected() const
 static __forceinline signed char game_engine_area_set_key_byte(const object_datum *object)
 {
     const s_multiplayer_object_properties *multiplayer = (const s_multiplayer_object_properties *)
-        object_header_block_get(object, &object->multiplayer_properties);
+        object_header_block_get(object, &object->multiplayer);
     return multiplayer->spawn_order;
 }
 

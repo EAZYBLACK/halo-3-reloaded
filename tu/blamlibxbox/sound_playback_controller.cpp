@@ -43,10 +43,10 @@ void sound_playback_controller_release_reference(long controller_index)
     if (controller_index == -1) return;
     s_data_array *data = g_sound_playback_controller_data;
     c_sound_playback_controller *controller = datum_get<c_sound_playback_controller>(data, controller_index);
-    controller->reference_count--;
-    if (controller->reference_count == 0)
+    controller->m_reference_count--;
+    if (controller->m_reference_count == 0)
         controller->flags &= 0xfd;
-    if (controller->reference_count == 0)
+    if (controller->m_reference_count == 0)
         ::datum_delete(g_sound_playback_controller_data, controller_index);
 }
 
@@ -73,7 +73,7 @@ static __forceinline void sound_playback_controller3_default_controller_initiali
 {
     controller->m_controller_identifier = controller_identifier;
     controller->random_seed = starting_seed;
-    controller->flag_a = !flip_flop;
+    controller->m_flip_flop = !flip_flop;
     controller->flags = 1;
     memset(controller->sources, 0, sizeof(controller->sources));
 }
@@ -123,7 +123,7 @@ static __forceinline long sound_playback_controller_first_active_user()
 // @address 0x139cc8 ?update_controller_source@c_sound_playback_controller@@QAAXPBUs_sound_source@@_N@Z
 void c_sound_playback_controller::update_controller_source(const s_sound_source *source, bool flip_flop)
 {
-    if (m_controller_identifier != NONE && flag_a != flip_flop)
+    if (m_controller_identifier != NONE && m_flip_flop != flip_flop)
     {
         if ((source->spatialization & 0xf0) == 0x10)
         {
@@ -136,7 +136,7 @@ void c_sound_playback_controller::update_controller_source(const s_sound_source 
         {
             memset(sources, 0, sizeof(sources));
         }
-        flag_a = flip_flop;
+        m_flip_flop = flip_flop;
     }
 }
 
@@ -194,8 +194,8 @@ long sound_playback_controller_find_or_create(long controller_identifier)
         if (index != NONE)
         {
             c_sound_playback_controller *controller = sound_playback_controller_get(index);
-            controller->reference_count++;
-            if (controller->reference_count == 1)
+            controller->m_reference_count++;
+            if (controller->m_reference_count == 1)
                 controller->initialize(controller_identifier, generate_random_seed(), manager->flip_flop);
         }
     }
@@ -212,7 +212,7 @@ long sound_playback_controller_find_add_reference(long controller_identifier)
         if (index != NONE)
         {
             c_sound_playback_controller *controller = sound_playback_controller_get(index);
-            controller->reference_count++;
+            controller->m_reference_count++;
         }
     }
     return index;

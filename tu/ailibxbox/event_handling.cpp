@@ -139,7 +139,7 @@ bool actor_handle_speech(long actor_index, long source_actor_index, ai_informati
      handled = true;
      break;
     case _ai_information_death_scream:
-     actor_stimulus_prop_just_killed(actor_index, comm->prop_ref_index, source_actor_index);
+     actor_stimulus_prop_just_killed(actor_index, comm->pref_index, source_actor_index);
      handled = true;
      break;
    }

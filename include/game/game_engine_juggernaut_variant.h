@@ -45,7 +45,7 @@ public:
     {
         if (score_to_win_round < 0 || score_to_win_round > 500)
             score_to_win_round = 15;
-        m_score_to_win = score_to_win_round;
+        m_score_to_win_round = score_to_win_round;
     }
 
     __forceinline e_juggernaut_initial_juggernaut_settings get_initial_juggernaut() const
@@ -185,7 +185,7 @@ public:
     }
 
     char m_base_padding[4];
-    short m_score_to_win;
+    short m_score_to_win_round;
     short m_pad1b2;
     c_enum<e_juggernaut_initial_juggernaut_settings, unsigned char, 0, 3> m_initial_juggernaut;
     c_enum<e_juggernaut_next_juggernaut_settings, unsigned char, 0, 4> m_next_juggernaut;

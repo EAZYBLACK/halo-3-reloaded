@@ -397,8 +397,8 @@ void leaf_system_update(float delta)
 static __forceinline void leaf_system_new_get_bounding_sphere(long object_index, real_point3d *center, float *radius)
 {
     object_datum *object = object_get(object_index);
-    *center = object->bounding_center;
-    *radius = object->bounding_radius;
+    *center = object->bounding_sphere_center;
+    *radius = object->bounding_sphere_radius;
 }
 // @address 0x380078 ?leaf_system_new@@YAJJJPAUreal_matrix4x3@@@Z
 long leaf_system_new(long leaf_system_definition_index, long object_index, real_matrix4x3 *unattached_matrix)

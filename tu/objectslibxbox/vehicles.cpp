@@ -346,7 +346,7 @@ bool vehicle_about_to_detonate_near_any_player(long * dangerous_object_index)
         player_datum *player = player_iterator.get_datum();
         if (player->unit_index != -1) {
             player_units[player_count] = player->unit_index;
-            player_positions[player_count] = object_get(player->unit_index)->bounding_center;
+            player_positions[player_count] = object_get(player->unit_index)->bounding_sphere_center;
             player_count++;
         }
     }
@@ -358,7 +358,7 @@ bool vehicle_about_to_detonate_near_any_player(long * dangerous_object_index)
             for (short i = 0; i < player_count; i++) {
                 object_datum *unit = object_get(player_units[i]);
                 if (unit->parent_object_index != vehicles.get_index() &&
-                    vehicles_distance_squared(&player_positions[i], &vehicle->bounding_center) < 100.0f &&
+                    vehicles_distance_squared(&player_positions[i], &vehicle->bounding_sphere_center) < 100.0f &&
                     (unsigned char)((vehicle->damage_flags >> 2) & 1)) {
                     long section_count = (unsigned long)vehicle->damage_sections.size / sizeof(object_damage_section);
                     object_damage_section *sections = (object_damage_section *)((char *)vehicle + vehicle->damage_sections.offset);
@@ -619,7 +619,7 @@ bool vehicle_moving_near_any_player(long *dangerous_object_index)
         player_datum *player = player_iterator.get_datum();
         if (player->unit_index != -1 && vehicles_get(player->unit_index)->object.parent_object_index == -1) {
             player_units[player_count] = player->unit_index;
-            player_positions[player_count] = vehicles_get(player->unit_index)->object.bounding_center;
+            player_positions[player_count] = vehicles_get(player->unit_index)->object.bounding_sphere_center;
             player_count++;
         }
     }
@@ -644,7 +644,7 @@ bool vehicle_moving_near_any_player(long *dangerous_object_index)
                         float velocity_i = velocity.i;
                         vehicle_datum *unit = vehicles_get(player_units[i]);
                         if (unit->object.parent_object_index != vehicles.get_index() &&
-                            vehicles_distance_squared(&player_positions[i], &vehicle->object.bounding_center) < max_distance_squared &&
+                            vehicles_distance_squared(&player_positions[i], &vehicle->object.bounding_sphere_center) < max_distance_squared &&
                             velocity_i * velocity_i + (velocity_j * velocity_j + velocity_k * velocity_k) >= min_speed_squared) {
                             *dangerous_object_index = vehicles.get_index();
                             return true;

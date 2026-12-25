@@ -45,8 +45,8 @@ struct s_network_message_time_synchronize
 struct s_network_message_host_handoff
 {
     s_transport_secure_identifier session_id;
-    s_transport_secure_address host_address;
-    short host_peer_index;
+    s_transport_secure_address new_host_address;
+    short new_host_peer_index;
 };
 
 struct s_network_message_host_reestablish
@@ -74,7 +74,7 @@ struct s_network_message_host_decline
     bool peer_exists;
     bool host_exists;
     unsigned char pad_0b;
-    s_transport_secure_address host_address;
+    s_transport_secure_address host_secure_address;
 };
 
 class c_network_message_session_boot
@@ -118,7 +118,7 @@ typedef char network_message_time_synchronize_size[(sizeof(s_network_message_tim
 typedef char network_message_host_handoff_size[(sizeof(s_network_message_host_handoff) == 46) ? 1 : -1];
 typedef char network_message_host_reestablish_size[(sizeof(s_network_message_host_reestablish) == 72) ? 1 : -1];
 typedef char network_message_host_decline_size[(sizeof(s_network_message_host_decline) == 48) ? 1 : -1];
-typedef char network_message_host_decline_address_offset[(offsetof(s_network_message_host_decline, host_address) == 12) ? 1 : -1];
+typedef char network_message_host_decline_address_offset[(offsetof(s_network_message_host_decline, host_secure_address) == 12) ? 1 : -1];
 
 void network_message_types_register_session_protocol(c_network_message_type_collection *message_collection);
 

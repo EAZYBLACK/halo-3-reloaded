@@ -5,7 +5,7 @@
 
 struct s_transport_qos_target
 {
-    s_transport_secure_identifier session_id;
+    s_transport_secure_identifier id;
     s_transport_secure_key key;
     s_transport_secure_address address;
 };

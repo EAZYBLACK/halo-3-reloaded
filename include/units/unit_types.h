@@ -59,14 +59,14 @@ struct _unit_datum {
         };
     };
     long actor_index;
-    long simulation_actor_datum_index;
+    long simulation_actor_index;
     union {
         unsigned long unit_flags;
         unsigned short unit_flags_words[2];
         unsigned char unit_flags_bytes[4];
         c_flags_no_init<e_unit_flags, unsigned long, 31> m_unit_flags;
     };
-    e_game_team team;
+    e_game_team team_index;
     long player_index;
     long last_player_index;
     long game_time_at_last_unit_effect;
@@ -146,11 +146,11 @@ struct _unit_datum {
     signed char current_grenade_index;
     signed char desired_grenade_index;
     signed char grenade_counts[4];
-    signed char zoom_level;
+    signed char current_zoom_level;
     signed char desired_zoom_level;
     char seat_acceleration_update_countdown;
     unsigned char aiming_change;
-    long last_weapon_control_time;
+    long weapon_control_last_active_time;
     long motion_control_unit_index;
     long weapon_control_unit_index;
     long last_vehicle_index;
@@ -172,7 +172,7 @@ struct _unit_datum {
     real_vector3d seat_acceleration;
     real_point3d seat_acceleration_memory[6];
     short seat_acceleration_memory_index;
-    long seat_acceleration_reset_from_warping_time;
+    long last_seat_acceleration_reset_from_warping_time;
     union {
         short predicted_seat_index;
         short predicted_vehicle_seat_index;
@@ -184,19 +184,19 @@ struct _unit_datum {
     union { long predicted_simulation_actor_squad_index; long simulation_actor_squad_index; };
     long predicted_simulation_actor_fire_team_index;
     union { long predicted_simulation_actor_starting_location_index; long simulation_actor_starting_location_index; };
-    unit_predicted_weapon_state predicted_weapon_states[4];
+    unit_predicted_weapon_state predicted_weapon_state[4];
     union { float active_camouflage; float active_camo_regrowth; };
     union { float active_camouflage_maximum; float active_camo_maximum; };
     float active_camouflage_super_amount;
     float active_camouflage_regrowth;
-    c_flags_no_init<e_unit_map_editor_helper_flags, unsigned char, 1> map_editor_flags;
+    c_flags_no_init<e_unit_map_editor_helper_flags, unsigned char, 1> map_editor_helper_flags;
     short emp_timer;
     short emp_campaign_metagame_timer;
     short pad36e;
     union { float crouch_amount; float crouch; };                        // (motor_system_biped)
     unsigned short delayed_damage_category;
-    short damage_timer;
-    float damage;
+    short delayed_damage_timer;
+    float delayed_damage_peak;
     long delayed_damage_owner_object_index;
     long flaming_death_attacker_object_index;
     float run_blindly_angle;
@@ -205,7 +205,7 @@ struct _unit_datum {
     float movement_stun;
     short movement_stun_ticks;
     short killing_spree_count;
-    long killing_spree_time;
+    long killing_spree_last_time;
     unit_attacker attackers[4];
     unsigned char attacker_damage_reporting_infos[4];
     float boost_time;
@@ -256,14 +256,14 @@ typedef char unit_types_offset_player_index[(offsetof(unit_datum, unit.player_in
 typedef char unit_types_offset_seat_acceleration[(offsetof(unit_datum, unit.seat_acceleration) == 0x2c0) ? 1 : -1];
 typedef char unit_types_offset_acceleration_history[(offsetof(unit_datum, unit.seat_acceleration_memory) == 0x2cc) ? 1 : -1];
 typedef char unit_types_offset_acceleration_cursor[(offsetof(unit_datum, unit.seat_acceleration_memory_index) == 0x314) ? 1 : -1];
-typedef char unit_types_offset_acceleration_reset[(offsetof(unit_datum, unit.seat_acceleration_reset_from_warping_time) == 0x318) ? 1 : -1];
+typedef char unit_types_offset_acceleration_reset[(offsetof(unit_datum, unit.last_seat_acceleration_reset_from_warping_time) == 0x318) ? 1 : -1];
 typedef char unit_types_offset_motor_state[(offsetof(unit_datum, unit.motor_state) == 0x164) ? 1 : -1];
 typedef char unit_types_offset_action[(offsetof(unit_datum, unit.action) == 0x168) ? 1 : -1];
 typedef char unit_types_offset_mouth_aperture[(offsetof(unit_datum, unit.mouth_aperture) == 0x250) ? 1 : -1];
 typedef char unit_types_offset_ambient_illumination[(offsetof(unit_datum, unit.ambient_illumination) == 0x248) ? 1 : -1];
 typedef char unit_types_offset_self_illumination[(offsetof(unit_datum, unit.self_illumination) == 0x24c) ? 1 : -1];
 typedef char unit_types_offset_mouth_time[(offsetof(unit_datum, unit.mouth_time) == 0x254) ? 1 : -1];
-typedef char unit_types_offset_map_editor_flags[(offsetof(unit_datum, unit.map_editor_flags) == 0x368) ? 1 : -1];
+typedef char unit_types_offset_map_editor_helper_flags[(offsetof(unit_datum, unit.map_editor_helper_flags) == 0x368) ? 1 : -1];
 typedef char unit_types_offset_emp_timer[(offsetof(unit_datum, unit.emp_timer) == 0x36a) ? 1 : -1];
 typedef char unit_types_offset_flaming_death_attacker[(offsetof(unit_datum, unit.flaming_death_attacker_object_index) == 0x380) ? 1 : -1];
 typedef char unit_types_offset_time_of_death[(offsetof(unit_datum, unit.time_of_death) == 0x38c) ? 1 : -1];

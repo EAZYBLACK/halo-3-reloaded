@@ -1324,7 +1324,7 @@ static __forceinline void game_engine_ctf_item_get_position_even_if_in_inventory
     if (item->inventory_state)
         unit_get_head_position(item->inventory_unit_index, position);
     else
-        *position = item->object.bounding_center;
+        *position = item->object.bounding_sphere_center;
 }
 
 // @address 0x2fc5a0 ?ctf_engine_build_flag_nav_point@@YA_NPAUs_chud_navpoint@@J_N11@Z

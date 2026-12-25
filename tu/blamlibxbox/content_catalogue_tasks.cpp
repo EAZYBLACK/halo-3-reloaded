@@ -123,8 +123,8 @@ unsigned long c_content_item_overlapped_task::start(void *platform_handle)
         result = -1;
         break;
     }
-    _InterlockedDecrement(&g_synch_globals.critical_sections[21].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_sections[21].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[21].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[21].critical_section);
     return result;
 }
 // @address 0x30d060 ?success@c_content_item_overlapped_task@@UAAXK@Z
@@ -349,7 +349,7 @@ void c_content_enumeration_overlapped_task::complete()
         m_xcontent_data_array = 0;
         m_enumeration_handle = 0;
         reset();
-        g_level_globals.enumerate_dlc_files = true;
+        g_level_globals.need_to_enumerate_dlc = true;
     }
 }
 // @address 0x596a00 ??1c_online_marketplace_enumerate_assets_task@@UAA@XZ

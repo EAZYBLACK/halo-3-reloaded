@@ -660,7 +660,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
             }
             progress_out->hopper_is_ranked_value = hopper->is_ranked;
             progress_out->hopper_is_team_value = hopper->team_game;
-            progress_out->squad_player_count = squad_session->get_session_membership()->get_player_count();
+            progress_out->current_squad_player_count = squad_session->get_session_membership()->get_player_count();
             long established_count = 0;
             for (long player_index = group_membership->get_first_player(); player_index != -1;
                  player_index = group_membership->get_next_player(player_index)) {

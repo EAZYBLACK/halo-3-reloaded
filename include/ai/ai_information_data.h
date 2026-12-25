@@ -36,7 +36,7 @@ struct ai_information_target_knowledge_data
 struct ai_information_data
 {
     long information_type; // e_ai_information_type
-    long prop_ref_index;
+    long pref_index;
     union
     {
         invitation_data invitation;

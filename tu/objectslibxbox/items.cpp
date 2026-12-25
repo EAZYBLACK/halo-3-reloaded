@@ -128,7 +128,7 @@ void item_adjust_gravity(long item_index, real_vector3d *gravity_acceleration)
 {
     item_datum *item = items_gravity_item_get(item_index);
     _item_definition *definition = (_item_definition *)items_tag_definition_get(item->object.definition_index);
-    if (item->object.havok_component_index != -1 && definition->linear_damping != 0.0f) {
+    if (item->object.havok_component_index != -1 && definition->grounded_linear_damping != 0.0f) {
         float threshold = (item->inventory_flags & 4) ? 0.72f : k_damping_slope;
         float maximum = -3.402823466e+38f;
         real_vector3d normal;
@@ -143,7 +143,7 @@ void item_adjust_gravity(long item_index, real_vector3d *gravity_acceleration)
         if (maximum > threshold) {
             float dot = dot_product3d(&normal, gravity_acceleration);
             float fraction = (maximum - threshold) / (1.0f - threshold);
-            float damping = fraction * TLS_GAME_TIME_GLOBALS->tick_length * definition->linear_damping;
+            float damping = fraction * TLS_GAME_TIME_GLOBALS->tick_length * definition->grounded_linear_damping;
             damping = (damping > 0.0f ? damping : 0.0f) < 1.0f ? (damping > 0.0f ? damping : 0.0f) : 1.0f;
             real_vector3d parallel, perpendicular;
             scale_vector3d(gravity_acceleration, -dot, &parallel);
@@ -163,7 +163,7 @@ static __forceinline long items_scale_parent_get(const item_datum *item)
 {
     long parent_index = -1;
     if (item->object.m_physics_flags.test(_object_was_in_local_physics_bit) || item->object.m_physics_flags.test(_object_in_local_physics_bit)) {
-        parent_index = item->object.local_physics_object_index;
+        parent_index = item->object.local_physics_space_object_index;
     }
     return parent_index;
 }
@@ -521,8 +521,8 @@ bool item_update(long item_index)
     if (!item->object.m_physics_flags.test(_object_at_rest_bit))
         item->object.last_motion_time = TLS_GAME_TIME_GLOBALS->time;
     if (item->object.havok_component_index != -1 && !item->object.m_physics_flags.test(_object_at_rest_bit)) {
-        float angular_damping = definition->angular_damping;
-        float linear_damping = definition->linear_damping;
+        float angular_damping = definition->grounded_angular_damping;
+        float linear_damping = definition->grounded_linear_damping;
         float threshold = k_damping_slope;
         if ((item->inventory_flags & 4) != 0) {
             angular_damping = MAX(angular_damping, 11.0f);

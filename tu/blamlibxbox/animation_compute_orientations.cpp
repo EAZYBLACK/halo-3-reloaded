@@ -256,7 +256,7 @@ struct c_keyframe_codec
  static __forceinline void decompress_translation(const header_type *header, long node, long frame0, long frame1,
   real w0, real w1, real_orientation *out)
  {
-  unsigned long channel_info = *(unsigned long *)((char *)header + header->translation_channels_offset + node * 4);
+  unsigned long channel_info = *(unsigned long *)((char *)header + header->translation_offset + node * 4);
   long count = channel_info & 0xfff;
   unsigned long first = channel_info >> 12;
   t_key *times = animation_compute_orientations_keyframe_times(header, header->translation_key_time_offset, first, (t_key *)0);
@@ -281,7 +281,7 @@ struct c_keyframe_codec
  static __forceinline void decompress_scale(const header_type *header, long node, long frame0, long frame1,
   real w0, real w1, real_orientation *out)
  {
-  unsigned long channel_info = *(unsigned long *)((char *)header + header->scale_channels_offset + node * 4);
+  unsigned long channel_info = *(unsigned long *)((char *)header + header->scale_offset + node * 4);
   long count = channel_info & 0xfff;
   unsigned long first = channel_info >> 12;
   t_key *times = animation_compute_orientations_scale_times<t_key>(header, first);
@@ -322,7 +322,7 @@ struct c_interpolated_keyframe_codec : c_keyframe_codec<t_key, true>
   long animation_compute_orientations_symbol_pad10 = frame0 * 12;
   long animation_compute_orientations_symbol_pad11 = frame0 * 13;
   long animation_compute_orientations_symbol_pad12 = frame0 * 14;
-  unsigned long channel_info = *(unsigned long *)((char *)header + header->scale_channels_offset + node * 4);
+  unsigned long channel_info = *(unsigned long *)((char *)header + header->scale_offset + node * 4);
   long count = channel_info & 0xfff;
   unsigned long first = channel_info >> 12;
   t_key *times = animation_compute_orientations_keyframe_times(header, header->scale_key_time_offset, first, (t_key *)0);
@@ -983,7 +983,7 @@ static bool animation_pose_data_valid(long graph_index, c_animation_id id, const
             char message[256];
             csnzprintf(message, sizeof(message),
                 "animation:reject:pose graph=%08x animation=%d group=%d member=%d frames=%d section=%s codec=%u bytes=%u field=%s value=%08x disc_layout=%d\n",
-                (unsigned)graph_index, (int)id.m_animation_index, (int)animation->resource_group_index,
+                (unsigned)graph_index, (int)id.m_index, (int)animation->resource_group_index,
                 (int)animation->resource_group_member_index, (int)data.m_frame_count, i ? "animated" : "static",
                 (unsigned)section.data[0], section.bytes, error.field, error.value,
                 (int)section.validate(data.m_frame_count, other));
@@ -1043,9 +1043,9 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
 
  long has_inheritance = 0;
  const s_animation_inheritence *child = 0;
- if (animation_id.m_animation_index >= 0)
+ if (animation_id.m_index >= 0)
  {
-  short child_index = animation_id.m_graph_index;
+  short child_index = animation_id.m_subgraph;
   if (child_index >= 0 && child_index < definition->m_inheritance_block.count)
    child = &((const s_animation_inheritence *)definition->m_inheritance_block.address)[child_index];
  }

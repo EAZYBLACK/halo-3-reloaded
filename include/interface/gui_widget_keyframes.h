@@ -12,7 +12,7 @@ class c_function_definition;
 // own function.
 struct s_color_keyframe_block
 {
-    long time;
+    long time_offset_milliseconds;
     real_argb_color color;
     long transition_type;
     TAG_POINTER(const c_function_definition) transition_function;
@@ -20,7 +20,7 @@ struct s_color_keyframe_block
 
 struct s_position_keyframe_block
 {
-    long time;
+    long time_offset_milliseconds;
     real_point3d position;
     long transition_type;
     TAG_POINTER(const c_function_definition) transition_function;
@@ -28,7 +28,7 @@ struct s_position_keyframe_block
 
 struct s_scale_keyframe_block
 {
-    long time;
+    long time_offset_milliseconds;
     short coordinate_system_positioning;
     real_point2d local_scale_origin;
     real_vector2d scale;
@@ -38,7 +38,7 @@ struct s_scale_keyframe_block
 
 struct s_rotation_keyframe_block
 {
-    long time;
+    long time_offset_milliseconds;
     short coordinate_system_positioning;
     real_point2d local_rotation_origin;
     float screenspace_rotation_degrees;
@@ -48,7 +48,7 @@ struct s_rotation_keyframe_block
 
 struct s_texture_coordinate_keyframe_block
 {
-    long time;
+    long time_offset_milliseconds;
     real_point2d texture_uv;
     long transition_type;
     TAG_POINTER(const c_function_definition) transition_function;
@@ -56,7 +56,7 @@ struct s_texture_coordinate_keyframe_block
 
 struct s_sprite_keyframe_block
 {
-    long time;
+    long time_offset_milliseconds;
     short sequence;
     short frame;
     long transition_type;

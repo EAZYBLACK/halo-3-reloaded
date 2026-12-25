@@ -400,7 +400,7 @@ static __forceinline long actions_unit_team_index(long object_index)
 {
     unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
     long team = -1;
-    if (unit) team = unit->unit.team;
+    if (unit) team = unit->unit.team_index;
     return team;
 }
 // 0x378fc8
@@ -1452,7 +1452,7 @@ bool unit_action_vehicle_board_update(long unit_index, e_action action_type)
                     {
                         if (iterator.passenger_seat_index == seat->boarding_seat)
                         {
-                            if (game_team_is_enemy(unit->unit.team, passenger->unit.team))
+                            if (game_team_is_enemy(unit->unit.team_index, passenger->unit.team_index))
                                 board_allowed = true;
                             break;
                         }
@@ -1584,7 +1584,7 @@ static __forceinline bool actions_weapon_disables_dash(long weapon_index)
 static __forceinline const c_model_animation *actions_channel_get_animation(const c_animation_channel *channel)
 {
     const c_model_animation *animation = 0;
-    if (channel->m_animation_id.m_animation_index >= 0)
+    if (channel->m_animation_id.m_index >= 0)
     {
         animation = ((const c_model_animation_graph *)tag_get(0, channel->m_graph_index))->get_animation(channel->m_animation_id);
     }
@@ -2444,7 +2444,7 @@ bool unit_action_smash_update(long unit_index, e_action action_type)
 {
     mover_datum *unit = actions_smash_object_get(unit_index);
     struct unit_definition *unit_definition = actions_smash_tag_get(unit->object.definition_index);
-    s_action_state *state = (s_action_state *)((char *)unit + unit->action.offset);
+    s_action_state *state = (s_action_state *)((char *)unit + unit->action_state_storage.offset);
     state->smash_object_ticks--;
     if (state->smash_object_ticks != 0 || state->smash_object_index == -1)
         return true;
@@ -2746,7 +2746,7 @@ bool unit_action_ping_submit(long unit_index, const action_request *request)
         c_motor_task *task = actions_ping_motor_task_get(unit_index, _motor_resource_state);
         if (task && task->valid() && task->task == 33)
         {
-            float hard_ping_time = definition->hard_ping_time;
+            float hard_ping_time = definition->hard_ping_minimum_interrupt_time;
             if (unit->unit.actor_index != -1)
             {
                 actor_datum *actor = datum_get_typed<actor_datum>(actor_data, unit->unit.actor_index);
@@ -2786,7 +2786,7 @@ bool unit_action_ping_submit(long unit_index, const action_request *request)
             if (task && task->valid() && task->task == 33)
             {
             c_animation_channel *channel = motor_animation_resource_get_channel(unit_index, _motor_resource_overlay);
-                result = channel->valid() && channel->m_frame_position * 0.033333335f >= definition->soft_ping_time;
+                result = channel->valid() && channel->m_frame_position * 0.033333335f >= definition->soft_ping_minimum_interrupt_time;
             }
         }
     }

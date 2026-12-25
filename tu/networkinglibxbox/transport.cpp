@@ -63,7 +63,7 @@ void transport_reset()
 static __forceinline void transport_initialize_qos(void)
 {
     transport_qos_globals.initialized_storage = 0;
-    transport_qos_globals.data = 0;
+    transport_qos_globals.qos_attempt_data = 0;
     s_data_array *data = g_transport_qos_data_storage;
     const char *name = "transport qos attempts";
     c_allocation_base *allocator = &g_runtime_state_allocation;
@@ -72,9 +72,9 @@ static __forceinline void transport_initialize_qos(void)
         g_transport_qos_data_storage = data;
     }
     memset(data, 0, data_allocation_size(32, sizeof(s_transport_qos_attempt), 0));
-    transport_qos_globals.data = data;
+    transport_qos_globals.qos_attempt_data = data;
     data_initialize(data, name, 32, sizeof(s_transport_qos_attempt), 0, allocator);
-    transport_qos_globals.data->flags |= 4;
+    transport_qos_globals.qos_attempt_data->flags |= 4;
 }
 
 // @address 0x3bd770 ?transport_initialize@@YAXXZ
@@ -95,8 +95,8 @@ void transport_dispose(void)
     if (transport_globals.initialized) {
         transport_shutdown();
         transport_qos_shutdown();
-        if (transport_qos_globals.data) {
-            transport_qos_globals.data = 0;
+        if (transport_qos_globals.qos_attempt_data) {
+            transport_qos_globals.qos_attempt_data = 0;
         }
         transport_globals.transition_function_count = 0;
         transport_globals.initialized = false;
@@ -162,8 +162,8 @@ static __forceinline void transport_startup_security_init(void)
 static __forceinline void transport_startup_qos_init(void)
 {
     if (!transport_qos_globals.initialized) {
-        transport_qos_globals.data->valid = true;
-        data_delete_all(transport_qos_globals.data);
+        transport_qos_globals.qos_attempt_data->valid = true;
+        data_delete_all(transport_qos_globals.qos_attempt_data);
         transport_qos_globals.initialized = true;
     }
 }

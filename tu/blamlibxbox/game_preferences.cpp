@@ -230,8 +230,8 @@ c_global_preferences_scope_lock::~c_global_preferences_scope_lock()
     if (this->m_master_lock) {
         global_preferences_thread_storage() = 0;
         s_synchronization_globals *globals = &g_synch_globals;
-        _InterlockedDecrement(&globals->critical_sections[57].lock_count.value);
-        RtlLeaveCriticalSection(&globals->critical_sections[57].critical_section);
+        _InterlockedDecrement(&globals->critical_section[57].lock_count.value);
+        RtlLeaveCriticalSection(&globals->critical_section[57].critical_section);
         this->m_master_lock = false;
     }
 }

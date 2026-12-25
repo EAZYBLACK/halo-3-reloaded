@@ -13,7 +13,7 @@ class c_gui_screen_campaign_select_difficulty : public c_gui_screen_widget
 {
 public:
     __forceinline c_gui_screen_campaign_select_difficulty(long name) :
-        c_gui_screen_widget(name), m_campaign_setup_mode(0), m_campaign(-1), m_map(-1) {}
+        c_gui_screen_widget(name), m_campaign_setup_mode(0), m_campaign_id(-1), m_map_id(-1) {}
     virtual void initialize();
     virtual void initialize_datasource();
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
@@ -24,9 +24,9 @@ private:
 public:
 
     unsigned long m_campaign_setup_mode;      // use: 0 new campaign, 1 chosen level, 2 pregame lobby (difficulty_chosen_immediate)
-    long m_campaign;
-    long m_map;
-    long m_initial_difficulty;
+    long m_campaign_id;
+    long m_map_id;
+    long m_difficulty;
 };
 
 typedef char campaign_select_difficulty_size[(sizeof(void *) != 4 || ((sizeof(c_gui_screen_campaign_select_difficulty) == 0x1a98))) ? 1 : -1];

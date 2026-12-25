@@ -130,7 +130,7 @@ static __forceinline bool network_search_recruiting_search_begin(long controller
     bool success = false;
     bool unused = false;
     g.matchmaking_quality.initialize();
-    success = g.seeker.search_begin( (e_controller_index)controller, flags,
+    success = g.recruiting_seeker.search_begin( (e_controller_index)controller, flags,
         unused, &g.matchmaking_quality);
     if (success)
     {
@@ -185,16 +185,16 @@ extern "C" bool network_search_begin(long controller_index)
 static __forceinline void network_search_recruiting_search_end()
 {
   s_network_recruiting_search_globals &g = g_recruiting_search_globals;
-  long start = g.seeker.m_search_start_time;
+  long start = g.recruiting_seeker.m_search_start_time;
   long now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
   g.matchmaking_quality.m_search_time = (now - start) / 1000;
   // match: 0x419ad0: direct flag-byte access preserves the elapsed-time/flag-test schedule.
-  if (g.seeker.flags.m_storage & 4)
-    g.seeker.flags.m_storage &= ~4;
+  if (g.recruiting_seeker.flags.m_storage & 4)
+    g.recruiting_seeker.flags.m_storage &= ~4;
   session_tracker_globals.session_tracker.release_storage();
-  g.seeker.flags.m_storage &= ~1;
+  g.recruiting_seeker.flags.m_storage &= ~1;
   // match: 0x419ad0: spelled `= false`, the zero is hoisted into nonvolatile r28 and the frame grows 112->128B
-  g.search_active = (bool)(_rotl(g.seeker.flags.m_storage & ~1u, 32) & 1);
+  g.search_active = (bool)(_rotl(g.recruiting_seeker.flags.m_storage & ~1u, 32) & 1);
 }
 
 void network_search_end()

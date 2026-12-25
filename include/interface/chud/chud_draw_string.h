@@ -13,8 +13,8 @@ public:
     virtual bool precache_character(c_font_cache_base *, e_font_id, utf32, const s_font_character **);
 private:
     virtual void draw_character(c_font_cache_base *, e_font_id, utf32, unsigned long, unsigned long, float, float, float, float, float, float);
-    s_widget_geometry *m_geometry;
-    float m_scale;
-    real_rectangle2d m_clip;
+    s_widget_geometry *m_widget_geometry;
+    float m_character_scale;
+    real_rectangle2d m_pixel_clip;
 };
 #endif

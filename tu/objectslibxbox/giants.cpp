@@ -666,8 +666,8 @@ void setup_buckling_globals(long giant_index, long x_step_count, long y_step_cou
     float x_min, float y_min, float x_stride, float y_stride)
 {
     giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
-    giant->buckling_map.width = (short)x_step_count;
-    giant->buckling_map.height = (short)y_step_count;
+    giant->buckle_workspace.width = (short)x_step_count;
+    giant->buckle_workspace.height = (short)y_step_count;
     memcpy(&giant->bottom_center, world_center_matrix, sizeof(real_matrix4x3));
     giant->maxima = world_center_matrix->position;
     giant->minima = world_center_matrix->position;
@@ -689,7 +689,7 @@ void setup_buckling_globals(long giant_index, long x_step_count, long y_step_cou
             local_point.z = 0.0f;
             real_point3d world_point;
             giants_buckling_transform_point(world_center_matrix, &local_point, &world_point);
-            real_point3d *point = &giant->buckling_map.points[y][x];
+            real_point3d *point = &giant->buckle_workspace.points[y][x];
             *point = world_point;
             if (::giant_find_ground_point(giant_index, &world_point, 0,
                     0, &ground))
@@ -1034,7 +1034,7 @@ void giant_setup_buckling_parameters(long giant_index)
         pitch_maximum = pitch_minimum;
     if (roll_minimum > roll_maximum)
         roll_maximum = roll_minimum;
-    const s_buckling_workspace *map = &giant->buckling_map;
+    const s_buckling_workspace *map = &giant->buckle_workspace;
     float best_score = compute_score_of_buckle_angles(map, 0.0f, 0.0f, &max_depth_matrix, &best_matrix);
     float pitch_step = MAX((pitch_maximum - pitch_minimum) * 0.1f, 0.01f);
     float roll_step = MAX((roll_maximum - roll_minimum) * 0.1f, 0.01f);
@@ -1089,7 +1089,7 @@ class c_model_animation_graph;
 
 static __forceinline bool giant_animation_channel_active(const c_animation_channel *channel)
 {
-    return channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+    return channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;
 }
 
 static __forceinline bool giant_object_flag_test(unsigned long flags, long bit)
@@ -1107,7 +1107,7 @@ static __forceinline const c_model_animation *giants_get_active_animation(const 
     const c_animation_channel *channel = &motion->m_state_channel;
     if (giant_animation_channel_active(&motion->m_transition_channel))
         channel = &motion->m_transition_channel;
-    if ((unsigned short)channel->m_animation_id.m_animation_index < 0x8000)
+    if ((unsigned short)channel->m_animation_id.m_index < 0x8000)
         return ((const c_model_animation_graph *)tag_get('jmad', channel->m_graph_index))->get_animation(channel->m_animation_id);
     return 0;
 }

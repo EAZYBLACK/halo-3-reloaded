@@ -201,7 +201,7 @@ long c_game_engine_slayer_variant::get_score_to_win_round() const
 // March game_options.obj: direct score-field load, same bytes as the slayer twin above.
 long c_game_engine_juggernaut_variant::get_score_to_win_round() const
 {
-    return m_score_to_win;
+    return m_score_to_win_round;
 }
 
 // March game_options.obj: direct score-field load, same bytes as the slayer twin above.
@@ -630,7 +630,7 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
         auto &slayer = game_options_blf_mode<c_game_engine_slayer_variant>(variant);
         game_options_blf_swap(slayer.m_score_to_win);
         game_options_blf_swap(slayer.m_kill_points);
-        game_options_blf_swap_traits(slayer.m_leader_traits);
+        game_options_blf_swap_traits(slayer.m_leader_player_traits);
         break;
     }
     case _game_engine_type_oddball:
@@ -641,7 +641,7 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
         game_options_blf_swap(oddball.m_carrying_points);
         game_options_blf_swap(oddball.m_ball_spawn_delay);
         game_options_blf_swap(oddball.m_ball_inactive_respawn_delay);
-        game_options_blf_swap_traits(oddball.m_carrier_traits);
+        game_options_blf_swap_traits(oddball.m_carrier_player_traits);
         break;
     }
     case _game_engine_type_king:
@@ -673,7 +673,7 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
     case _game_engine_type_juggernaut:
     {
         auto &juggernaut = game_options_blf_mode<c_game_engine_juggernaut_variant>(variant);
-        game_options_blf_swap(juggernaut.m_score_to_win);
+        game_options_blf_swap(juggernaut.m_score_to_win_round);
         game_options_blf_swap_traits(juggernaut.m_juggernaut_traits);
         break;
     }
@@ -700,8 +700,8 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
         game_options_blf_swap(assault.m_bomb_arming_time);
         game_options_blf_swap(assault.m_bomb_disarming_time);
         game_options_blf_swap(assault.m_bomb_fuse_time);
-        game_options_blf_swap_traits(assault.m_carrier_traits);
-        game_options_blf_swap_traits(assault.m_arming_traits);
+        game_options_blf_swap_traits(assault.m_carrier_player_traits);
+        game_options_blf_swap_traits(assault.m_arming_player_traits);
         break;
     }
     case _game_engine_type_infection:

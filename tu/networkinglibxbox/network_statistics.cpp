@@ -79,8 +79,8 @@ void c_network_time_statistics::check_interval_rollover()
                 elapsed -= m_interval_duration_msec;
             }
         }
-        _InterlockedDecrement(&g_synch_globals.critical_sections[55].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[55].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[55].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[55].critical_section);
     }
 }
 

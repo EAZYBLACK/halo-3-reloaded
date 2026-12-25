@@ -176,7 +176,7 @@ void c_gui_screen_matchmaking_advanced_options::update(unsigned long current_mil
     else
         set_text_widget_string_id(_string_id_description, _string_id_search_preference_value_description);
     update_histogram();
-    ::user_interface_matchmaking_update_hopper_statistics_for_screen(&m_statistics_downloader, &m_current_hopper_id, &m_hopper_statistics);
+    ::user_interface_matchmaking_update_hopper_statistics_for_screen(&m_hopper_stats_downloader, &m_current_hopper_id, &m_statistics_current_statistics);
     c_gui_screen_widget::update(current_milliseconds);
 }
 
@@ -249,7 +249,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         return;
     if (m_current_hopper_id != 0xffff && m_current_hopper_id != hopper)
     {
-        m_histogram_downloader.reset();
+        m_downloader.reset();
         m_current_hopper_id = hopper;
     }
     if (hopper != 0xffff)
@@ -270,8 +270,8 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
             }
         }
         online_url_make_matchmaking_histogram(&url, network_squad_session_get_hopper(), user_hopper_skill);
-        m_histogram_downloader.set_url(&url);
-        if (m_histogram_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
+        m_downloader.set_url(&url);
+        if (m_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
         {
             if (!m_histogram_download_completed)
             {
@@ -284,8 +284,8 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         {
             m_histogram_download_completed = false;
         }
-        set_child_visible(_gui_group, _string_id_in_progress, m_histogram_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
-        long status = m_histogram_downloader.get_download_status();
+        set_child_visible(_gui_group, _string_id_in_progress, m_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
+        long status = m_downloader.get_download_status();
         set_child_visible(_gui_bitmap, _string_id_failed, status == 3 || status == 4);
     }
     else

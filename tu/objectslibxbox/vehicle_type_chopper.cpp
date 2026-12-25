@@ -323,29 +323,29 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                 rotation.v.j = 0.0f;
                 rotation.v.k = sin_half_angle;
                 rotation.w = cos_half_angle;
-                matrix3x3_rotation_from_quaternion(&instance->friction_points[point_index].matrix.rotation, &rotation);
-                instance->friction_points[point_index].matrix.position.x = 0.0f;
-                instance->friction_points[point_index].matrix.position.y = 0.0f;
-                instance->friction_points[point_index].matrix.position.z = 0.0f;
-                instance->friction_points[point_index].matrix.scale = 1.0f;
-                matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].matrix,
-                    &instance->friction_points[point_index].matrix);
+                matrix3x3_rotation_from_quaternion(&instance->friction_points[point_index].rotation_matrix.rotation, &rotation);
+                instance->friction_points[point_index].rotation_matrix.position.x = 0.0f;
+                instance->friction_points[point_index].rotation_matrix.position.y = 0.0f;
+                instance->friction_points[point_index].rotation_matrix.position.z = 0.0f;
+                instance->friction_points[point_index].rotation_matrix.scale = 1.0f;
+                matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].rotation_matrix,
+                    &instance->friction_points[point_index].rotation_matrix);
             }
             else if (turns_reverse) {
                 rotation.v.i = 0.0f;
                 rotation.v.j = 0.0f;
                 rotation.v.k = -sin_half_angle;
                 rotation.w = cos_half_angle;
-                matrix3x3_rotation_from_quaternion(&instance->friction_points[point_index].matrix.rotation, &rotation);
-                instance->friction_points[point_index].matrix.position.x = 0.0f;
-                instance->friction_points[point_index].matrix.position.y = 0.0f;
-                instance->friction_points[point_index].matrix.position.z = 0.0f;
-                instance->friction_points[point_index].matrix.scale = 1.0f;
-                matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].matrix,
-                    &instance->friction_points[point_index].matrix);
+                matrix3x3_rotation_from_quaternion(&instance->friction_points[point_index].rotation_matrix.rotation, &rotation);
+                instance->friction_points[point_index].rotation_matrix.position.x = 0.0f;
+                instance->friction_points[point_index].rotation_matrix.position.y = 0.0f;
+                instance->friction_points[point_index].rotation_matrix.position.z = 0.0f;
+                instance->friction_points[point_index].rotation_matrix.scale = 1.0f;
+                matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].rotation_matrix,
+                    &instance->friction_points[point_index].rotation_matrix);
             }
             else {
-                instance->friction_points[point_index].matrix.rotation = instance->world_matrix.rotation;
+                instance->friction_points[point_index].rotation_matrix.rotation = instance->world_matrix.rotation;
             }
         }
     for (long wheel_index = 0; wheel_index < instance->physics->anti_gravity_points.count; wheel_index++)

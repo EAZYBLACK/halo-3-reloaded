@@ -136,23 +136,23 @@ extern "C" void levels_initialize()
     g_level_globals.main_menu.map_id = 0x10231971;
     g_maps_directory = "d:\\maps\\";
     csnzprintf(g_level_globals.main_menu.scenario_file, 256, "%s%s", "d:\\maps\\", "mainmenu");
-    g_level_globals.enabled = 1;
-    g_level_globals.enumerate_info_files = 1;
+    g_level_globals.initialized = 1;
+    g_level_globals.need_to_enumerate_dvd = 1;
 }
 
 
 
 static __forceinline bool levels_enumeration_in_progress()
 {
-    return g_level_globals.enumeration_task != -1 && g_level_globals.enumeration_complete.peek() == 0;
+    return g_level_globals.enumeration_task != -1 && g_level_globals.finished.peek() == 0;
 }
 
 // @address 0x1f5070 levels_dispose
 extern "C" void levels_dispose()
 {
     if (levels_enumeration_in_progress())
-        internal_async_yield_until_done(&g_level_globals.enumeration_complete, simple_yield_function, 0, 0, 0, 0);
-    g_level_globals.enabled = 0;
+        internal_async_yield_until_done(&g_level_globals.finished, simple_yield_function, 0, 0, 0, 0);
+    g_level_globals.initialized = 0;
     g_level_globals.campaigns->valid = 0;
     g_level_globals.campaign_levels->valid = 0;
     g_level_globals.campaign_insertions->valid = 0;
@@ -182,7 +182,7 @@ void levels_initialize_for_new_map(void)
 extern "C" bool levels_try_and_get_campaign_insertion(long map_id, s_level_insertion_datum *insertion)
 {
     bool found = false;
-    if (g_level_globals.enabled && map_id != -1) {
+    if (g_level_globals.initialized && map_id != -1) {
         internal_critical_section_enter(22);
         c_data_iterator<s_level_insertion_datum> iterator;
         iterator.begin(g_level_globals.campaign_insertions);
@@ -202,7 +202,7 @@ extern "C" bool levels_try_and_get_campaign_insertion(long map_id, s_level_inser
 extern "C" long levels_get_campaign_id_from_path(const char *path)
 {
     long campaign_id = -1;
-    if (g_level_globals.enabled) {
+    if (g_level_globals.initialized) {
         internal_critical_section_enter(22);
         c_data_iterator<s_campaign_datum> iterator;
         iterator.begin(g_level_globals.campaigns);
@@ -226,7 +226,7 @@ extern "C" long levels_get_campaign_id_from_path(const char *path)
 extern "C" short levels_get_campaign_level_index(long campaign_id, long map_id)
 {
     short result = -1;
-    if (g_level_globals.enabled && map_id != -1) {
+    if (g_level_globals.initialized && map_id != -1) {
         internal_critical_section_enter(22);
         c_data_iterator<s_campaign_datum> iterator;
         iterator.begin(g_level_globals.campaigns);
@@ -252,7 +252,7 @@ extern "C" short levels_get_campaign_level_index(long campaign_id, long map_id)
 extern "C" long levels_get_campaign_level_count()
 {
     long map_count = 0;
-    if (g_level_globals.enabled) {
+    if (g_level_globals.initialized) {
         internal_critical_section_enter(22);
         c_data_iterator<s_campaign_datum> iterator;
         iterator.begin(g_level_globals.campaigns);
@@ -277,7 +277,7 @@ extern "C" long levels_get_campaign_level_count()
 extern "C" long levels_get_default_multiplayer_map_id(void)
 {
     long smallest_map_id = -1;
-    if (g_level_globals.enabled)
+    if (g_level_globals.initialized)
     {
         internal_critical_section_enter(22);
         c_data_iterator<s_level_datum> level_iterator;
@@ -310,7 +310,7 @@ extern "C" bool levels_get_multiplayer_map_is_allowed(long map_id)
 extern "C" void levels_get_multiplayer_map_ids(long *out_map_ids, long *in_out_count)
 {
     long written = 0;
-    if (g_level_globals.enabled) {
+    if (g_level_globals.initialized) {
         internal_critical_section_enter(22);
         long capacity = *in_out_count;
         memset(out_map_ids, -1, capacity * sizeof(long));
@@ -479,7 +479,7 @@ extern "C" char *levels_path_find_dlc_level_datum(const char *original_dlc_path,
 extern "C" bool levels_try_and_get_by_map_id(s_data_array *data_array, int map_id, s_level_datum *level)
 {
     bool found = false;
-    if (g_level_globals.enabled && map_id != -1) {
+    if (g_level_globals.initialized && map_id != -1) {
         internal_critical_section_enter(22);
         c_data_iterator<s_level_datum> iterator;
         iterator.begin(data_array);
@@ -499,7 +499,7 @@ extern "C" bool levels_try_and_get_by_map_id(s_data_array *data_array, int map_i
 e_map_id levels_get_campaign_next_map_id(e_campaign_id campaign_id, e_map_id map_id)
 {
     long next_map_id = -1;
-    if (g_level_globals.enabled && campaign_id != -1 && map_id != -1) {
+    if (g_level_globals.initialized && campaign_id != -1 && map_id != -1) {
         internal_critical_section_enter(22);
         c_data_iterator<s_campaign_datum> iterator;
         iterator.begin(g_level_globals.campaigns);
@@ -570,7 +570,7 @@ extern "C" bool parse_xml_level(long unused, wchar_t *name, long name_size)
 
 static __forceinline unsigned char levels_campaign_map_list_busy()
 {
-    unsigned char busy = g_level_globals.enumeration_task != -1 && g_level_globals.enumeration_complete.peek() == 0;
+    unsigned char busy = g_level_globals.enumeration_task != -1 && g_level_globals.finished.peek() == 0;
     return busy;
 }
 
@@ -578,7 +578,7 @@ static __forceinline unsigned char levels_campaign_map_list_busy()
 extern "C" void levels_get_campaign_map_ids(long campaign_id, long *out_map_ids, long *in_out_count)
 {
     long map_count = 0;
-    if (g_level_globals.enabled) {
+    if (g_level_globals.initialized) {
         if (!levels_campaign_map_list_busy() && campaign_id != -1) {
             c_data_iterator<s_campaign_datum> iterator;
             iterator.begin(g_level_globals.campaigns);
@@ -614,35 +614,35 @@ extern "C" void levels_update(void)
     s_async_task task;
     unsigned char busy;
     unsigned char blocked;
-    if (g_level_globals.enumerate_info_files == 0 || main_globals.startup_sequence_performed == 0)
+    if (g_level_globals.need_to_enumerate_dvd == 0 || main_globals.startup_sequence_performed == 0)
     {
         handle = g_level_globals.enumeration_task;
     }
     else
     {
         handle = g_level_globals.enumeration_task;
-        busy = handle != -1 && g_level_globals.enumeration_complete.peek() == 0;
+        busy = handle != -1 && g_level_globals.finished.peek() == 0;
         if (!busy)
         {
             blocked = bink_globals.initialized != 0 && bink_globals.playing != 0;
             if (!blocked)
             {
                 task.enumerate_levels.stage = 0;
-                task.enumerate_levels.enumeration_data = &g_level_globals.enumeration_file_data;
+                task.enumerate_levels.enumeration_data = &g_level_globals.find_files_data;
                 handle = async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_saved_games,
                     reinterpret_cast<e_async_completion (*)(s_async_task *)>(levels_dvd_enumeration_callback),
-                    &g_level_globals.enumeration_complete, true);
+                    &g_level_globals.finished, true);
                 g_level_globals.enumeration_task = handle;
                 if (handle == -1)
                 {
                     levels_begin_dlc_enumeration();
                     return;
                 }
-                g_level_globals.enumerate_info_files = 0;
+                g_level_globals.need_to_enumerate_dvd = 0;
             }
         }
     }
-    if (handle != -1 && g_level_globals.enumeration_complete.peek() == 1)
+    if (handle != -1 && g_level_globals.finished.peek() == 1)
         g_level_globals.enumeration_task = -1;
     levels_begin_dlc_enumeration();
 }
@@ -744,7 +744,7 @@ extern "C" void levels_add_level_from_configuration_file(const s_blf_chunk_scena
         {
             long map_id = must_byte_swap ? byte_swap_long(level_data->map_id) : level_data->map_id;
             s_level_datum existing_map;
-            add_map = !(g_level_globals.enabled &&
+            add_map = !(g_level_globals.initialized &&
                 (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &existing_map) ||
                  levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &existing_map)));
         }

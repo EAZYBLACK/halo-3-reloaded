@@ -113,7 +113,7 @@ static __forceinline bool logic_recruiting_seeker_online_search_get_results(s_on
 }
 static __forceinline const s_transport_secure_address *logic_recruiting_seeker_transport_address_get_safe()
 {
-    return &g_transport_security_globals.secure_address;
+    return &g_transport_security_globals.local_secure_address;
 }
 static __forceinline void logic_recruiting_seeker_wchar_to_ascii(const wchar_t *source, char *destination, long count, long *written)
 {
@@ -149,7 +149,7 @@ void c_recruiting_seeker::update_online_session_search()
     if (search_complete) {
         s_online_session_search_results results;
         results.result_count = 0;
-        memset(results.entries, 0, sizeof(results.entries));
+        memset(results.results, 0, sizeof(results.results));
         if (!logic_recruiting_seeker_online_search_get_results(&results)) {
             failed = true;
         } else {
@@ -160,10 +160,10 @@ void c_recruiting_seeker::update_online_session_search()
             m_total_sessions_found += results.result_count;
             const s_transport_secure_address *local_address = logic_recruiting_seeker_transport_address_get_safe();
             for (long index = 0; index < (long)results.result_count; index++) {
-                s_online_session_search_result *result = &results.entries[index];
+                s_online_session_search_result *result = &results.results[index];
                 csstrnzcpy(buffer.name, "UNKNOWN", 16);
                 logic_recruiting_seeker_wchar_to_ascii(result->session_name, buffer.name, 16, 0);
-                if (!transport_secure_address_compare(local_address, &result->description.secure_address)) {
+                if (!transport_secure_address_compare(local_address, &result->description.host_address)) {
                     session_tracker_globals.session_tracker.add_session(buffer.name, &result->description);
                 }
             }

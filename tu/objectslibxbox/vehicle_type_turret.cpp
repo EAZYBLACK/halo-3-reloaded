@@ -67,7 +67,7 @@ void c_vehicle_auto_turret::update_auto_target(long vehicle_index)
         if (game_time_get() - m_lost_time <
             (long)(k_turret_target_lost_timeout_seconds * (float)tls_game_time_globals()->tick_rate + rounding_half)) {
             object_datum *target = (object_datum *)object_get_and_verify_type(m_target_index, NONE);
-            const real_point3d *target_position = &target->bounding_center;
+            const real_point3d *target_position = &target->bounding_sphere_center;
             if (m_volume_index == NONE || ::scenario_trigger_volume_test_point(m_volume_index, target_position))
                 best_target_index = m_target_index;
         }
@@ -88,20 +88,20 @@ float c_vehicle_auto_turret::score_target(long vehicle_index, long target_unit_i
     float result = 0.0f;
     object_datum *vehicle = (object_datum *)object_get_and_verify_type(vehicle_index, NONE);
     object_datum *target = (object_datum *)object_get_and_verify_type(target_unit_index, NONE);
-    const real_point3d *point = &target->bounding_center;
+    const real_point3d *point = &target->bounding_sphere_center;
     if (handle == -1) {
         float dz = 0.0f;
-        float dx = vehicle->bounding_center.x - point->x;
-        dz = vehicle->bounding_center.z - point->z;
-        float dy = vehicle->bounding_center.y - point->y;
+        float dx = vehicle->bounding_sphere_center.x - point->x;
+        dz = vehicle->bounding_sphere_center.z - point->z;
+        float dy = vehicle->bounding_sphere_center.y - point->y;
         float distance = dy * dy + (dx * dx + dz * dz);
         if (distance < 100.0f)
             result = 100.0f - distance;
     } else if (::scenario_trigger_volume_test_point((int)handle, point)) {
         float dz = 0.0f;
-        float dx = vehicle->bounding_center.x - point->x;
-        dz = vehicle->bounding_center.z - point->z;
-        float dy = vehicle->bounding_center.y - point->y;
+        float dx = vehicle->bounding_sphere_center.x - point->x;
+        dz = vehicle->bounding_sphere_center.z - point->z;
+        float dy = vehicle->bounding_sphere_center.y - point->y;
         result = dy * dy + (dx * dx + dz * dz);
     }
     return result;
@@ -123,7 +123,7 @@ void c_vehicle_auto_turret::track_auto_target(long vehicle_index)
 
     if (m_target_index != NONE) {
         object_datum *target = (object_datum *)object_get_and_verify_type(m_target_index, NONE);
-        real_point3d target_position = target->bounding_center;
+        real_point3d target_position = target->bounding_sphere_center;
         real_point3d aim_position;
         unit_get_aim_position(vehicle_index, &aim_position);
         real_vector3d aim_vector;

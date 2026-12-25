@@ -281,7 +281,7 @@ void s_bot_now::act()
             (reaction_ready || !bot_reflex_on(player_absolute_index))) {
             short z1 = unit_rotate_zoom_level(me->unit_index, -1);
             if (z1 >= 0) {
-                if (my_unit->unit.zoom_level < 0)
+                if (my_unit->unit.current_zoom_level < 0)
                     sense_late((int)player_absolute_index, _late_zoom,
                         now_tick - g_sense_faces[player_absolute_index & 15][best_enemy_handle & 15].since, now_tick);
                 desired_zoom = z1;
@@ -715,7 +715,7 @@ void s_bot_now::act()
         real_euler_angles2d facing;
         facing.yaw = brain.yaw;
         facing.pitch = brain.pitch;
-        bot_aim_assist(my_player_index, me, &facing, (short)my_unit->unit.zoom_level, best_enemy_unit_index,
+        bot_aim_assist(my_player_index, me, &facing, (short)my_unit->unit.current_zoom_level, best_enemy_unit_index,
             &action->aim_assist_data);
     }
 }

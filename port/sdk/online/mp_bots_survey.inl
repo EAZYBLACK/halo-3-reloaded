@@ -613,7 +613,7 @@ static void sv_begin(long now_tick)
     }
     s_data_array *objs = tls_object_header_data();
     if (objs && objs->data) {
-        long limit = objs->first_unallocated;
+        long limit = objs->count;
         if (limit > 2048)
             limit = 2048;
         for (long i = 0; i < limit; i++) {
@@ -633,7 +633,7 @@ static void sv_begin(long now_tick)
             if (hdr->object_type == _object_type_biped)
                 continue; // (players come in once there are some: sv_add_player_seeds)
             const s_multiplayer_object_properties *mp = (obj->multiplayer_data_offset != NONE) ?
-                (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer_properties.offset) : 0;
+                (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer.offset) : 0;
             if (mp && mp->type >= _player_spawn_location &&
                 mp->type <= _juggernaut_destination_zone)
             {
@@ -650,7 +650,7 @@ static void sv_add_player_seeds(void)
     s_data_array *objs = tls_object_header_data();
     if (!objs || !objs->data)
         return;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit; i++) {

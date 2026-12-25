@@ -27,13 +27,13 @@ long bsp3d_test_point(const bsp3d *bsp, long node_index, const real_point3d *poi
     (void)unused_address;
     do {
         bsp3d_node node = nodes[BSP3D_CHILD_INDEX(child)];
-        int back = (int)node.back_child;
-        int front = (int)node.front_child;
+        int back = (int)node.below_child_index;
+        int front = (int)node.above_child_index;
         __dcbt(BSP3D_CHILD_INDEX(back) * sizeof(bsp3d_node), nodes);
         __dcbt(BSP3D_CHILD_INDEX(front) * sizeof(bsp3d_node), nodes);
 // match: 0xab9f0: keeps the plane-distance call at 0x9bc78 inside the node loop.
 #pragma inline_depth(0)
-        child = plane3d_distance_to_point(&planes[node.plane], point) < 0.0f ? back : front;
+        child = plane3d_distance_to_point(&planes[node.plane_index], point) < 0.0f ? back : front;
     } while (!BSP3D_CHILD_IS_LEAF(child));
     return child != -1 ? BSP3D_CHILD_INDEX(child) : -1;
 }

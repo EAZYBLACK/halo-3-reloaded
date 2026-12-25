@@ -62,11 +62,11 @@ static __forceinline bool collision_bsp_surface_is_extant(const collision_bsp *b
 }
 static __forceinline long collision_bsp_bsp3d_node_get_child_index(const bsp3d_node *node, long child)
 {
-    return (long)(child ? node->front_child : node->back_child);
+    return (long)(child ? node->above_child_index : node->below_child_index);
 }
 static __forceinline long collision_bsp_bsp3d_node_get_plane(const bsp3d_node *node)
 {
-    return (short)node->plane;
+    return (short)node->plane_index;
 }
 static __forceinline void collision_bsp_test_sphere_result_add(long *count, long *indices, long *planes, long index, long plane_index)
 {
@@ -306,7 +306,7 @@ bool collision_bsp_test_vector_recursive(test_vector_data *data, long child_inde
     while (!(child_index & (1 << 23)))
     {
         const bsp3d_node *node = &((const bsp3d_node *)data->bsp->bsp3d_nodes.address)[child_index & 0x7fffff];
-        const real_plane3d *plane = &((const real_plane3d *)data->bsp->planes.address)[(short)node->plane];
+        const real_plane3d *plane = &((const real_plane3d *)data->bsp->planes.address)[(short)node->plane_index];
 // match: 0x2c8890: keeps the plane-distance call at 0x2b2fac before the two segment distances.
 #pragma inline_depth(0)
         float distance = plane3d_distance_to_point(plane, data->point);
@@ -327,7 +327,7 @@ bool collision_bsp_test_vector_recursive(test_vector_data *data, long child_inde
             if (data->result->t <= t)
                 return false;
 
-            data->last_plane_index = (short)node->plane;
+            data->last_plane_index = (short)node->plane_index;
             child_index = collision_bsp_bsp3d_node_get_child_index(node, front);
             t0 = t;
         }

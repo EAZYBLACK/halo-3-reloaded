@@ -11,8 +11,8 @@ static __forceinline void read_write_lock_leave_section(long section)
 {
     if (section != -1)
     {
-        _InterlockedDecrement(&g_synch_globals.critical_sections[section].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[section].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[section].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[section].critical_section);
     }
 }
 

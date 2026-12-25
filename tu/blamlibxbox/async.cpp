@@ -50,8 +50,8 @@ static __forceinline bool async_test_completion_flag(c_synchronized_long *comple
 
 static __forceinline void internal_mutex_release(long mutex_id)
 {
-    _InterlockedDecrement(&g_synch_globals.mutexes[mutex_id].lock_count.value);
-    ReleaseMutex(g_synch_globals.mutexes[mutex_id].handle);
+    _InterlockedDecrement(&g_synch_globals.mutex[mutex_id].lock_count.value);
+    ReleaseMutex(g_synch_globals.mutex[mutex_id].handle);
 }
 static __forceinline long async_tasks_in_queue()
 {
@@ -177,14 +177,14 @@ static __forceinline void async_task_buffer_initialize()
 void async_initialize(void)
 {
     s_async_globals *pool = &async_globals;
-    memset(pool->elements, 0, sizeof(pool->elements));
+    memset(pool->free_list_blocks, 0, sizeof(pool->free_list_blocks));
     for (long i = 0; i < 25; i++)
     {
-        pool->elements[i].next = &pool->elements[i + 1];
-        pool->elements[i].id = -1;
+        pool->free_list_blocks[i].next = &pool->free_list_blocks[i + 1];
+        pool->free_list_blocks[i].id = -1;
     }
-    pool->elements[24].next = 0;
-    pool->free_list = pool->elements;
+    pool->free_list_blocks[24].next = 0;
+    pool->free_list = pool->free_list_blocks;
     pool->work_list = 0;
     async_task_buffer_initialize();
     ::start_thread(3);
@@ -198,7 +198,7 @@ long work_list_add(s_async_queue_element *async_queue_element)
     s_async_globals *pool = &async_globals;
     internal_mutex_take(1);
     work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(async_queue_element);
-    long task_index = async_queue_element - async_globals.elements;
+    long task_index = async_queue_element - async_globals.free_list_blocks;
     async_queue_element->id = task_index;
     async_queue_element->id = (pool->global_id << 8) | task_index;
     pool->global_id = pool->global_id + 1;
@@ -235,8 +235,8 @@ void async_work_function(void)
             internal_mutex_take(1);
             s_async_queue_element *tr30;
             tr30 = async_globals.work_list;
-            _InterlockedDecrement(&synchronization->mutexes[1].lock_count.value);
-            ReleaseMutex(synchronization->mutexes[1].handle);
+            _InterlockedDecrement(&synchronization->mutex[1].lock_count.value);
+            ReleaseMutex(synchronization->mutex[1].handle);
             async_globals.current_thread = tr30;
             if (tr30 != 0) {
                 tr3 = tr30->callback(&tr30->work);
@@ -253,8 +253,8 @@ void async_work_function(void)
                     internal_mutex_take(0);
                     tr30->next = async_globals.free_list;
                     async_globals.free_list = tr30;
-                    _InterlockedDecrement(&synchronization->mutexes[0].lock_count.value);
-                    ReleaseMutex(synchronization->mutexes[0].handle);
+                    _InterlockedDecrement(&synchronization->mutex[0].lock_count.value);
+                    ReleaseMutex(synchronization->mutex[0].handle);
                 } else {
                     internal_semaphore_release(0);
                     Sleep(0);
@@ -272,7 +272,7 @@ bool async_task_change_priority(long task_id, e_async_priority new_priority)
     internal_mutex_take(1);
     long task_index = (unsigned char)task_id;
     if (task_index >= 0 && (unsigned long)task_index < 25) {
-        s_async_queue_element *async_queue_element = &pool->elements[task_index];
+        s_async_queue_element *async_queue_element = &pool->free_list_blocks[task_index];
         if (async_queue_element->id == task_id) {
             async_work_list_remove(async_queue_element);
             async_queue_element->priority = new_priority;

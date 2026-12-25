@@ -1063,7 +1063,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
                             weapon_class = 486;
                         if (unit_animation_test_weapon(unit_index, 226, weapon_class, definition->weapon_name, must_be_readied))
                         {
-                            if (distance_squared3d(&unit->object.bounding_center, &weapon->object.bounding_center) < 2.0f * 2.0f)
+                            if (distance_squared3d(&unit->object.bounding_sphere_center, &weapon->object.bounding_sphere_center) < 2.0f * 2.0f)
                             {
                                 action_request request;
                                 memset(&request, 0, sizeof(request));

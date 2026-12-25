@@ -188,7 +188,7 @@ void s_bot_now::avoid()
                     // Dynamic parked vehicles & solid crates on our floor (g_surf is static geometry only!).
                     s_data_array *objs_av = tls_object_header_data();
                     if (objs_av && objs_av->data) {
-                        long olimit = objs_av->first_unallocated;
+                        long olimit = objs_av->count;
                         if (olimit > 1024) olimit = 1024;
                         for (long oi = 0; oi < olimit; oi++) {
                             const s_object_header *oh = (const s_object_header *)((const unsigned char *)objs_av->data + oi * objs_av->size);
@@ -199,7 +199,7 @@ void s_bot_now::avoid()
                             const object_datum *od = (const object_datum *)oh->datum;
                             if (od->parent_object_index != NONE || fabsf(od->relative_position.z - my_pos.z) > 1.4f)
                                 continue;
-                            float orad = clampf(od->bounding_radius, 0.45f, 3.2f) + 0.85f;
+                            float orad = clampf(od->bounding_sphere_radius, 0.45f, 3.2f) + 0.85f;
                             float dx = my_pos.x - od->relative_position.x, dy = my_pos.y - od->relative_position.y;
                             float d2 = dx * dx + dy * dy;
                             if (d2 >= orad * orad || d2 < 0.01f)

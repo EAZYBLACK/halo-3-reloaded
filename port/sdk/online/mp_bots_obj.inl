@@ -411,7 +411,7 @@ static bool bot_infection_stronghold(const s_infection_globals &inf, long now_ti
     bool has_human = false;
     for (int p = 0; p < 16; p++) {
         const s_obj_player &o = g_obj_players[p];
-        if (!o.present || !o.alive || (inf.zombies & (1 << p)) != 0)
+        if (!o.present || !o.alive || (inf.zombie_bitvector & (1 << p)) != 0)
             continue;
         if (!o.bot && !has_human) {
             anchor = o.pos;

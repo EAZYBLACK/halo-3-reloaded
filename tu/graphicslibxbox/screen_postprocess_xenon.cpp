@@ -1204,7 +1204,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
     {
         real_vector3d delta;
         delta.j = 0.0f;
-        vector_from_points3d(&camera->position, &player_view->last_position, &delta);
+        vector_from_points3d(&camera->position, &player_view->m_last_eye_position, &delta);
         if (dot_product3d(&player_view->last_forward, &camera->forward) < 0.5f ||
             player_view->last_up.i * camera->up.i + player_view->last_up.j * camera->up.j + player_view->last_up.k * camera->up.k < 0.5f ||
             sqrtf(magnitude_squared3d(&delta)) > 5.0f)
@@ -1249,5 +1249,5 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
     XMemCpy(&player_view->last_view_matrix, &projection->world_to_view, sizeof(player_view->last_view_matrix));
     player_view->last_forward = camera->forward;
     player_view->last_up = camera->up;
-    player_view->last_position = camera->position;
+    player_view->m_last_eye_position = camera->position;
 }

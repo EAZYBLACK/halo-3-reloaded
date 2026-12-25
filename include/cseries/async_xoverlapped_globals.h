@@ -14,7 +14,7 @@ struct s_task_slot
 
 struct s_overlapped_globals
 {
-    s_task_slot slots[64];
+    s_task_slot overlapped[64];
     long last_task_launching_time;
     unsigned long last_task_polling_time;
     bool launched_task_this_frame;

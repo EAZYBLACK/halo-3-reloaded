@@ -8,7 +8,7 @@ static __forceinline void *datum_try_and_get_absolute(const s_data_array *data, 
     void *result = 0;
     if (absolute_index != -1)
     {
-        if (absolute_index >= 0 && absolute_index < data->first_unallocated)
+        if (absolute_index >= 0 && absolute_index < data->count)
         {
             s_datum_header *datum = (s_datum_header *)(data->data + absolute_index * data->size);
             if (datum->identifier != 0)

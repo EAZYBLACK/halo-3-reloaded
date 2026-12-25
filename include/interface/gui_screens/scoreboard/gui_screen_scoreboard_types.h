@@ -66,9 +66,9 @@ class c_gui_screen_scoreboard;
 class c_gui_screen_scoreboard : public c_gui_screen_widget
 {
 public:
- __forceinline c_gui_screen_scoreboard(long name) : c_gui_screen_widget(name), m_scoreboard_mode(0)
+ __forceinline c_gui_screen_scoreboard(long name) : c_gui_screen_widget(name), m_current_scoreboard_mode(0)
  {
-  m_interactive = false;
+  m_is_interactive = false;
   m_render_in_screenshot = true;
  }
  virtual ~c_gui_screen_scoreboard() {}
@@ -106,10 +106,10 @@ private:
  void translate_widget_recursive(c_gui_widget *gui_widget, long x, long y);
  bool select_player_in_scoreboard(e_controller_index controller_index, const s_player_identifier *target_player_identifier);
 public:
- long m_scoreboard_mode;
- bool m_interactive;
+ long m_current_scoreboard_mode;
+ bool m_is_interactive;
  __forceinline bool screen_transitioning_out() { return transitioning_out(); }
- __forceinline bool get_is_interactive() { return m_interactive && !screen_transitioning_out(); }
+ __forceinline bool get_is_interactive() { return m_is_interactive && !screen_transitioning_out(); }
 protected:
  virtual e_render_data_size get_render_data_size() { return k_render_data_size_large; }
 public:

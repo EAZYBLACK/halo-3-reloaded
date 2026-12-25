@@ -285,13 +285,13 @@ void actor_dynamic_firing_set_support_object(long actor_index, long object_index
 {
     actor_datum *actor =
         datum_get<actor_datum>(tls_actor_data(), actor_index);
-    if (actor->support_object_index != object_index)
+    if (actor->dynamic_firing_set_support_object_index != object_index)
     {
         if (actor->dynamic_firing_set_index != -1)
         {
             dynamic_firing_set_discard(actor_index);
         }
-        actor->support_object_index = object_index;
+        actor->dynamic_firing_set_support_object_index = object_index;
         actor->dynamic_firing_set_support_object_inaccessible_ticks = 0;
     }
 }
@@ -346,7 +346,7 @@ long dynamic_firing_set_new_automatic(long support_object_index)
         dynamic_firing_set_datum *firing_set = datum_get<dynamic_firing_set_datum>(dynamic_firing_set_data,
             firing_set_index);
         object_datum *object = object_get(support_object_index);
-        float radius = object->bounding_radius;
+        float radius = object->bounding_sphere_radius;
         c_sector_ref sector = firing_set->sector_ref;
         _object_definition *definition = (_object_definition *)tag_get(
             'obje', object->definition_index);
@@ -417,7 +417,7 @@ bool support_object_accessible(long actor_index, long support_object_index, bool
     object_get_velocities(support_object_index, &velocity, 0);
     if (ignore_velocity || magnitude_squared3d(&velocity) < 0.1f * 0.1f)
     {
-        real_point3d position = object->bounding_center;
+        real_point3d position = object->bounding_sphere_center;
         if (distance3d(&position, &actor->position.body_position) < 15.0f)
         {
             result = true;
@@ -605,7 +605,7 @@ extern "C" bool dynamic_firing_positions_find(
                             if (consider)
                             {
                                 real_vector3d offset;
-                                vector_from_points3d(&unit_object->bounding_center, &object->bounding_center, &offset);
+                                vector_from_points3d(&unit_object->bounding_sphere_center, &object->bounding_sphere_center, &offset);
                                 // match: 0x5744f8: the j term leads the sum; distance_squared3d sums i first.
                                 float distance = offset.j * offset.j + offset.i * offset.i + offset.k * offset.k;
                                 if (distance < best_distance)
@@ -706,12 +706,12 @@ void actor_dynamic_firing_positions_update(long actor_index)
     if (actor->root_vehicle_index == -1
         && actor->attached_vehicle_index != -1
         && actor->attachment_status >= 2
-        && actor->support_object_index != actor->attached_vehicle_index)
+        && actor->dynamic_firing_set_support_object_index != actor->attached_vehicle_index)
     {
         actor_dynamic_firing_set_support_object(actor_index, actor->attached_vehicle_index);
     }
 
-    if (actor->support_object_index != -1)
+    if (actor->dynamic_firing_set_support_object_index != -1)
     {
         if (actor->root_vehicle_index != -1)
         {
@@ -719,21 +719,21 @@ void actor_dynamic_firing_positions_update(long actor_index)
         }
         else
         {
-            bool valid = support_object_accessible(actor_index, actor->support_object_index,
+            bool valid = support_object_accessible(actor_index, actor->dynamic_firing_set_support_object_index,
                 actor->dynamic_firing_set_index != -1);
             if (valid)
             {
                 actor->dynamic_firing_set_support_object_inaccessible_ticks = 0;
                 if (actor->dynamic_firing_set_index == -1)
                 {
-                    long firing_set_index = dynamic_firing_set_find(actor->support_object_index, 0);
+                    long firing_set_index = dynamic_firing_set_find(actor->dynamic_firing_set_support_object_index, 0);
                     if (firing_set_index != -1)
                     {
                         dynamic_firing_set_attach(actor_index, firing_set_index);
                     }
                     else
                     {
-                        firing_set_index = dynamic_firing_set_new_automatic(actor->support_object_index);
+                        firing_set_index = dynamic_firing_set_new_automatic(actor->dynamic_firing_set_support_object_index);
                         if (firing_set_index != -1)
                             dynamic_firing_set_attach(actor_index, firing_set_index);
                     }
@@ -762,7 +762,7 @@ void actor_dynamic_firing_positions_update(long actor_index)
                 if (actor->dynamic_firing_set_index != -1)
                     dynamic_firing_set_discard(actor_index);
 
-                if (actor->support_object_index != actor->attached_vehicle_index)
+                if (actor->dynamic_firing_set_support_object_index != actor->attached_vehicle_index)
                 {
                     actor->dynamic_firing_set_support_object_inaccessible_ticks++;
                     if (game_ticks_to_seconds(actor->dynamic_firing_set_support_object_inaccessible_ticks) > 5.0f)

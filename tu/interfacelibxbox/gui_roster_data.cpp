@@ -384,7 +384,7 @@ void c_gui_roster_data::update_matchmaking_slots(void)
     if (!network_life_cycle_in_matchmaking()) return;
     network_life_cycle_get_matchmaking_progress(&progress);
     g_user_interface_matchmaking_progress = progress;
-    lo = progress.squad_player_count;
+    lo = progress.current_squad_player_count;
     hi = (progress.current_group_player_count > lo) ? progress.current_group_player_count : lo;
     kind = progress.type;
     a = 0;

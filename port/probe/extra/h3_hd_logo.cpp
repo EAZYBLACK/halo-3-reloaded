@@ -150,7 +150,7 @@ bool scan_mainmenu_for_logo_tags()
             for (int s = 0; s < k_logo_slot_count; ++s) {
                 auto &slot = g_logo_slots[s];
                 if (slot.tag_index == -1 && strcmp(name, slot.tag_name) == 0) {
-                    long idx = ((long)global_tag_instances[i].salt << 16) | (long)i;
+                    long idx = ((long)global_tag_instances[i].tag_index_datum_header << 16) | (long)i;
                     if (tag_try_and_get_unsafe('bitm', idx)) {
                         slot.tag_index = idx;
                         ++found;

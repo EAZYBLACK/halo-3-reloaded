@@ -1032,7 +1032,7 @@ bool c_gui_game_details::handle_controller_input_message(const c_controller_inpu
         break;
     case _event_type_button_press:
         if (input->get_component() == 0 && parent == players) {
-            void *controller = &g_controller_globals.controllers[input->get_controller()];
+            void *controller = &g_controller_globals.controller[input->get_controller()];
             if (controller) {
                 const s_player_identifier *identifier = &details->players[(players)->get_focused_element_handle()].identifier;
                 const s_player_configuration *configuration = &details->players[(players)->get_focused_element_handle()].configuration_data;
@@ -1106,7 +1106,7 @@ bool c_gui_game_details::handle_list_item_chosen(const c_controller_input_messag
             case _game_details_string_option_message: {
                 long controller = message->get_controller();
                 unsigned __int64 target = xuid;
-                if (g_controller_globals.controllers[controller].is_signed_in_to_live())
+                if (g_controller_globals.controller[controller].is_signed_in_to_live())
                     XShowMessageComposeUI(controller, &target, 1, 0);
                 handled = 1;
                 break;

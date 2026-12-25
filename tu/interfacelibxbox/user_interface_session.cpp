@@ -137,7 +137,7 @@ bool user_interface_session_get_player_profile_summary(e_controller_index contro
       if (player_data && player_data->host.global_stats_valid)
       {
         bool skill_available = false;
-        int user_index = g_controller_globals.controllers[controller_index].m_user_index;
+        int user_index = g_controller_globals.controller[controller_index].m_user_index;
         if ((unsigned int)user_index <= 3)
         {
           s_network_leaderboard_query_user_statistics *user = &network_leaderboard_globals.query_user_stats[user_index];
@@ -1103,7 +1103,7 @@ bool user_interface_session_can_new_user_join(long user_index)
     {
       if (input_has_gamepad((short)controller_index))
       {
-        if (g_controller_globals.controllers[controller_index].m_user_index == user_index)
+        if (g_controller_globals.controller[controller_index].m_user_index == user_index)
           break;
         local_player_count++;
         if (local_player_count > g_network_configuration.maximum_multiplayer_split_screen)
@@ -1124,7 +1124,7 @@ bool user_interface_session_can_new_user_join(long user_index)
 
 static __forceinline long user_interface_session_controller_user_index(e_controller_index controller_index)
 {
-  return (short)g_controller_globals.controllers[controller_index].m_user_index;
+  return (short)g_controller_globals.controller[controller_index].m_user_index;
 }
 
 bool user_interface_squad_start_countdown_timer(e_controller_index controller_index, long countdown_timer,
@@ -1756,7 +1756,7 @@ bool user_interface_remote_squad_contains_local_peer(const s_network_squad_statu
             for (e_controller_index index = first_controller(); index != k_no_controller && !result;
                 index = next_controller(index))
             {
-                const c_controller_interface *controller = (const c_controller_interface *)&g_controller_globals.controllers[index];
+                const c_controller_interface *controller = (const c_controller_interface *)&g_controller_globals.controller[index];
                 if (controller_in_use(controller))
                 {
                     s_player_identifier identifier;

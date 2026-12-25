@@ -36,10 +36,10 @@ struct biped_definition
     float lock_on_distance;
     short runtime_physics_control_node_index;
     float runtime_cosine_stationary_turning_threshold;               // biped_update_turning: flying turn rate when not overridden
-    float crouch_velocity;
+    float runtime_crouch_transition_velocity;
     short runtime_pelvis_node_index;
     short runtime_head_node_index;
-    float head_shot_acceleration_scale;
+    float head_shot_death_acceleration_scale;
     s_tag_reference area_damage_effect;
     s_character_physics_definition physics;       // biped_update_turning passes &physics.flying (+0x410)
     s_tag_block contact_points;                   // bipeds.cpp s_biped_definition
@@ -50,8 +50,8 @@ struct biped_definition
     unsigned long leap_flags;
     float interpolation_scale;
     float leap_roll_delay;
-    float cannonball_offaxis_scale;
-    float cannonball_offtrack_scale;
+    float cannonball_off_axis_scale;
+    float cannonball_off_track_scale;
     float cannonball_roll_lower;
     float cannonball_roll_upper;
     float anticipation_lower;
@@ -60,7 +60,7 @@ struct biped_definition
     float leap_recovery_upper;
     float leap_arc_value;                    // leap ballistic aim time bound
     float ground_normal_dampening;
-    float root_offset_max_scale;
+    float root_offset_max;
     float root_offset_dampening;
     float root_offset_camera_scale;
     float root_leaning_scale;
@@ -97,8 +97,8 @@ typedef char biped_leap_leap_arc_value_offset[(offsetof(biped_definition, leap_a
 
 typedef char biped_autoaim_flags_offset[(offsetof(biped_definition, autoaim_flags) == 0x360) ? 1 : -1];
 typedef char biped_lock_on_distance_offset[(offsetof(biped_definition, lock_on_distance) == 0x364) ? 1 : -1];
-typedef char biped_crouch_velocity_offset[(offsetof(biped_definition, crouch_velocity) == 0x370) ? 1 : -1];
-typedef char biped_head_shot_acceleration_offset[(offsetof(biped_definition, head_shot_acceleration_scale) == 0x378) ? 1 : -1];
+typedef char biped_runtime_crouch_transition_velocity_offset[(offsetof(biped_definition, runtime_crouch_transition_velocity) == 0x370) ? 1 : -1];
+typedef char biped_head_shot_acceleration_offset[(offsetof(biped_definition, head_shot_death_acceleration_scale) == 0x378) ? 1 : -1];
 typedef char biped_death_spawn_character_offset[(offsetof(biped_definition, death_spawn_character.index) == 0x478) ? 1 : -1];
 typedef char biped_death_spawn_count_offset[(offsetof(biped_definition, death_spawn_count) == 0x47c) ? 1 : -1];
 typedef char biped_stationary_turning_offset[(offsetof(biped_definition, stationary_turning_threshold) == 0x314) ? 1 : -1];

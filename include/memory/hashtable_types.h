@@ -19,7 +19,7 @@ struct s_hash_table
     c_static_string<32> name;
     unsigned long number_of_buckets;            /* buckets */
     int maximum_elements;
-    int entry_size;
+    int user_data_size;
     unsigned long (*hash_function)(void *);
     unsigned char (*compare_function)(void *, void *);
     c_allocation_base *allocation;

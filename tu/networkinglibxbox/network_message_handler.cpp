@@ -167,7 +167,7 @@ extern "C" bool port_bots_follow_host_change(const void *network_session);
 extern "C" unsigned long port_virtual_bot_peer_mask(const void *network_session);
 extern "C" void port_bots_note_host_change(const void *network_session, unsigned long bot_peer_mask);
 #endif
-typedef char network_message_handler_reply_status_offset[(offsetof(s_network_message_broadcast_reply, status) == 16) ? 1 : -1];
+typedef char network_message_handler_reply_status_data_offset[(offsetof(s_network_message_broadcast_reply, status_data) == 16) ? 1 : -1];
 static __forceinline bool network_broadcast_search_active(unsigned __int64 *search_nonce)
 {
     if (g_broadcast_search_globals.search_active)
@@ -226,7 +226,7 @@ void c_network_message_handler::handle_broadcast_search(const transport_address 
             memset(&reply, 0, sizeof(reply));
             reply.protocol_version = 7;
             reply.search_nonce = message->search_nonce;
-            reply.status = status;
+            reply.status_data = status;
             m_message_gateway->send_message_broadcast(_network_message_broadcast_reply, sizeof(reply), &reply);
         }
     }
@@ -818,7 +818,7 @@ void c_network_message_handler::handle_channel_message(
         if (!view)
             return;
         const s_network_message_view_establishment *message = (const s_network_message_view_establishment *)&g_network_message_decode_buffer;
-        const void *gamestate_data = message->data;
+        const void *gamestate_data = message->signature_data;
         if (!message->signature_exists)
             gamestate_data = 0;
         if (message->signature_exists)
@@ -915,7 +915,7 @@ void c_network_message_handler::handle_channel_message(
         const s_network_message_distributed_game_results *message = (const s_network_message_distributed_game_results *)&g_network_message_decode_buffer;
         long establishment_identifier = message->establishment_identifier;
         long update_number = message->update_number;
-        if (establishment_identifier != view->m_establishment_identifier)
+        if (establishment_identifier != view->m_view_establishment_identifier)
             return;
         c_game_results_replicator *replicator = &((c_simulation_distributed_view *)view->m_distributed_view)->m_game_results_replicator;
         if (!replicator->m_receiving_updates)

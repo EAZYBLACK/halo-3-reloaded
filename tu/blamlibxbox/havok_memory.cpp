@@ -124,11 +124,11 @@ static __forceinline phys_memory *havok_memory_initialize_overflow_pool(char *bu
 // @address 0xdc2d8 havok_memory_dispose_overflow_pool
 extern "C" void havok_memory_dispose_overflow_pool(void)
 {
-    if (g_havok_memory_globals.overflow_pool)
+    if (g_havok_memory_globals.overflow_pool_memory)
     {
-        g_havok_memory_globals.overflow_pool->~phys_memory();
+        g_havok_memory_globals.overflow_pool_memory->~phys_memory();
         g_havok_memory_globals.overflow_allocated_memory = 0;
-        g_havok_memory_globals.overflow_pool = 0;
+        g_havok_memory_globals.overflow_pool_memory = 0;
     }
 }
 
@@ -154,14 +154,14 @@ extern "C" int havok_get_memory_condition_type(int)
     int havok_memory_condition_type;
     int worst_condition;
     second_overflow_condition = 0;
-    backup_overflow_pool = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.second_overflow_pool);
+    backup_overflow_pool = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.second_overflow_pool_memory);
     if (backup_overflow_pool != 0 && backup_overflow_pool->m_current_allocation_count > 0)
         second_overflow_condition = 3;
     overflow_condition = 0;
-    primary_overflow_pool = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.overflow_pool);
+    primary_overflow_pool = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.overflow_pool_memory);
     if (primary_overflow_pool != 0 && primary_overflow_pool->m_current_allocation_count > 0)
         overflow_condition = 3;
-    active_runtime_pool = g_havok_memory_globals.runtime_pool;
+    active_runtime_pool = g_havok_memory_globals.runtime_pool_memory;
     if (active_runtime_pool != 0) {
         runtime_condition = 3;
         runtime_fraction = havok_memory_runtime_pool_memory_fraction((phys_memory *)active_runtime_pool);
@@ -189,10 +189,10 @@ extern "C" int havok_get_memory_condition_type(int)
 bool havok_memory_has_oversize_allocations(void)
 {
     bool result = false;
-    if (g_havok_memory_globals.second_overflow_pool)
-        result |= static_cast<c_havok_memory_pool *>(g_havok_memory_globals.second_overflow_pool)->calculate_maximum_allocation_size() > k_runtime_pool_max_chunk_size;
-    if (g_havok_memory_globals.overflow_pool)
-        result |= static_cast<c_havok_memory_pool *>(g_havok_memory_globals.overflow_pool)->calculate_maximum_allocation_size() > k_runtime_pool_max_chunk_size;
+    if (g_havok_memory_globals.second_overflow_pool_memory)
+        result |= static_cast<c_havok_memory_pool *>(g_havok_memory_globals.second_overflow_pool_memory)->calculate_maximum_allocation_size() > k_runtime_pool_max_chunk_size;
+    if (g_havok_memory_globals.overflow_pool_memory)
+        result |= static_cast<c_havok_memory_pool *>(g_havok_memory_globals.overflow_pool_memory)->calculate_maximum_allocation_size() > k_runtime_pool_max_chunk_size;
     return result;
 }
 // @address 0x1c3400 ?havok_override_thread_memory_stack_allocations@@YA_NXZ
@@ -212,17 +212,17 @@ void c_havok_memory::allocate_chunk_batch(void **blocks, int count, int size)
     {
         if (havok_get_active_memory_allocator() != _memory_allocator_type_startup)
         {
-            g_havok_memory_globals.runtime_pool->allocate_chunk_batch(blocks, count, size);
+            g_havok_memory_globals.runtime_pool_memory->allocate_chunk_batch(blocks, count, size);
             if (!blocks[0])
             {
-                g_havok_memory_globals.overflow_pool->allocate_chunk_batch(blocks, count, size);
+                g_havok_memory_globals.overflow_pool_memory->allocate_chunk_batch(blocks, count, size);
                 if (!blocks[0])
                     havok_get_2nd_overflow_pool()->allocate_chunk_batch(blocks, count, size);
             }
         }
         else
         {
-            g_havok_memory_globals.startup_pool->allocate_chunk_batch(blocks, count, size);
+            g_havok_memory_globals.startup_pool_memory->allocate_chunk_batch(blocks, count, size);
         }
     }
 }
@@ -230,15 +230,15 @@ void c_havok_memory::allocate_chunk_batch(void **blocks, int count, int size)
 // @address 0x114478 ?havok_available_memory_get@@YAHXZ
 int havok_available_memory_get(void)
 {
-    return !havok_memory_is_runtime_pool_full(static_cast<c_runtime_pool *>(g_havok_memory_globals.runtime_pool)) ? 0x1000000 : 0;
+    return !havok_memory_is_runtime_pool_full(static_cast<c_runtime_pool *>(g_havok_memory_globals.runtime_pool_memory)) ? 0x1000000 : 0;
 }
 
 void havok_memory_initialize(void)
 {
     g_havok_memory_globals.active_memory_allocator_type = _memory_allocator_type_startup;
     g_havok_memory_globals.initialized = true;
-    g_havok_memory_globals.startup_pool = havok_memory_initialize_startup_pool(g_havok_memory_globals.memory_allocator_buffer);
-    g_havok_memory_globals.runtime_pool = havok_memory_initialize_runtime_pool(g_havok_memory_globals.memory_allocator_buffer + k_startup_pool_size);
+    g_havok_memory_globals.startup_pool_memory = havok_memory_initialize_startup_pool(g_havok_memory_globals.memory_allocator_buffer);
+    g_havok_memory_globals.runtime_pool_memory = havok_memory_initialize_runtime_pool(g_havok_memory_globals.memory_allocator_buffer + k_startup_pool_size);
     csmemset(&g_havok_memory, 0, sizeof(g_havok_memory));
     new (&g_havok_memory) c_havok_memory();
     g_havok_memory.add_object_reference();
@@ -249,11 +249,11 @@ void havok_memory_update_initialize(void)
     long alignment_adjustment = 0;
     if (!g_havok_memory_globals.overflow_allocated_memory)
     {
-        g_havok_memory_globals.overflow_pool_memory_size = sizeof(g_havok_memory_globals.overflow_pool_default_memory);
+        g_havok_memory_globals.overflow_memory_size = sizeof(g_havok_memory_globals.overflow_pool_default_memory);
         g_havok_memory_globals.overflow_allocated_memory = g_havok_memory_globals.overflow_pool_default_memory;
     }
     char *overflow_memory_buffer = g_havok_memory_globals.overflow_allocated_memory;
-    long overflow_memory_size = g_havok_memory_globals.overflow_pool_memory_size;
+    long overflow_memory_size = g_havok_memory_globals.overflow_memory_size;
     char *aligned_overflow_memory_buffer = overflow_memory_buffer;
     long aligned_overflow_memory_size = overflow_memory_size;
     if (((intptr_t)overflow_memory_buffer & 15) != 0)
@@ -262,7 +262,7 @@ void havok_memory_update_initialize(void)
         aligned_overflow_memory_buffer = alignment_adjustment + overflow_memory_buffer;
         aligned_overflow_memory_size = overflow_memory_size - alignment_adjustment;
     }
-    g_havok_memory_globals.overflow_pool = havok_memory_initialize_overflow_pool(
+    g_havok_memory_globals.overflow_pool_memory = havok_memory_initialize_overflow_pool(
         g_havok_memory_globals.memory_allocator_buffer + k_startup_pool_size + k_runtime_pool_size,
         aligned_overflow_memory_buffer, aligned_overflow_memory_size);
 }
@@ -318,11 +318,11 @@ void havok_memory_garbage_collect(void)
 // @address 0x26fd98 ?havok_memory_garbage_collect_reset_allocated_state@@YAXXZ
 void havok_memory_garbage_collect_reset_allocated_state(void)
 {
-    bool had_overflow_pool = g_havok_memory_globals.overflow_pool != 0;
+    bool had_overflow_pool = g_havok_memory_globals.overflow_pool_memory != 0;
     havok_dispose_from_old_structure_bsp_internal(g_active_structure_bsp_mask);
     havok_initialize_all_allocated_state(false);
     havok_memory_task_times()[1] = tls_game_time_globals()->time;
-    if (had_overflow_pool && g_havok_memory_globals.overflow_pool == 0)
+    if (had_overflow_pool && g_havok_memory_globals.overflow_pool_memory == 0)
         havok_memory_update_initialize();
 }
 
@@ -334,7 +334,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *havok_memory_usage)
     {
         {
             s_2nd_overflow_pool_memory_usage *out = &havok_memory_usage->second_overflow_pool_memory_usage;
-            c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.second_overflow_pool);
+            c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.second_overflow_pool_memory);
             if (memory)
             {
 #ifdef HALO3_64BIT
@@ -354,7 +354,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *havok_memory_usage)
         }
         {
             s_startup_pool_memory_usage *out = &havok_memory_usage->overflow_pool_memory_usage;
-            c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.overflow_pool);
+            c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.overflow_pool_memory);
             if (memory)
             {
 #ifdef HALO3_64BIT
@@ -375,7 +375,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *havok_memory_usage)
         }
         {
             s_runtime_pool_memory_usage *out = &havok_memory_usage->runtime_pool_memory_usage;
-            phys_memory *memory = g_havok_memory_globals.runtime_pool;
+            phys_memory *memory = g_havok_memory_globals.runtime_pool_memory;
             c_runtime_pool *runtime_memory = static_cast<c_runtime_pool *>(memory);
             out->runtime_memory = k_runtime_pool_size;
             out->total_pages = k_runtime_pool_page_count;
@@ -389,7 +389,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *havok_memory_usage)
         }
         {
             s_startup_pool_memory_usage *out = &havok_memory_usage->startup_pool_memory_usage;
-            c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.startup_pool);
+            c_havok_memory_pool *memory = static_cast<c_havok_memory_pool *>(g_havok_memory_globals.startup_pool_memory);
             out->memory_total = k_startup_pool_size;
             int count = memory->m_current_allocation_count;
             out->memory_in_use = 0;
@@ -411,17 +411,17 @@ void *c_havok_memory::allocate_chunk(int size, phys_memory_class memory_class)
     void *result;
     if (havok_get_active_memory_allocator() != _memory_allocator_type_startup)
     {
-        result = g_havok_memory_globals.runtime_pool->allocate_chunk(size, memory_class);
+        result = g_havok_memory_globals.runtime_pool_memory->allocate_chunk(size, memory_class);
         if (!result)
         {
-            result = g_havok_memory_globals.overflow_pool->allocate_chunk(size, memory_class);
+            result = g_havok_memory_globals.overflow_pool_memory->allocate_chunk(size, memory_class);
             if (!result)
                 result = havok_get_2nd_overflow_pool()->allocate_chunk(size, memory_class);
         }
     }
     else
     {
-        result = g_havok_memory_globals.startup_pool->allocate_chunk(size, memory_class);
+        result = g_havok_memory_globals.startup_pool_memory->allocate_chunk(size, memory_class);
     }
     return result;
 }
@@ -431,12 +431,12 @@ void c_havok_memory::free_chunk(void *block, int size, phys_memory_class memory_
 {
     if (block)
     {
-        if (havok_memory_is_runtime_pool_memory_address(block, g_havok_memory_globals.runtime_pool))
-            g_havok_memory_globals.runtime_pool->free_chunk(block, size, memory_class);
-        else if (havok_memory_is_startup_pool_memory_address(block, g_havok_memory_globals.startup_pool))
-            g_havok_memory_globals.startup_pool->free_chunk(block, size, memory_class);
-        else if (havok_memory_is_overflow_pool_memory_address(block, g_havok_memory_globals.overflow_pool))
-            g_havok_memory_globals.overflow_pool->free_chunk(block, size, memory_class);
+        if (havok_memory_is_runtime_pool_memory_address(block, g_havok_memory_globals.runtime_pool_memory))
+            g_havok_memory_globals.runtime_pool_memory->free_chunk(block, size, memory_class);
+        else if (havok_memory_is_startup_pool_memory_address(block, g_havok_memory_globals.startup_pool_memory))
+            g_havok_memory_globals.startup_pool_memory->free_chunk(block, size, memory_class);
+        else if (havok_memory_is_overflow_pool_memory_address(block, g_havok_memory_globals.overflow_pool_memory))
+            g_havok_memory_globals.overflow_pool_memory->free_chunk(block, size, memory_class);
         else
             havok_get_2nd_overflow_pool()->free_chunk(block, size, memory_class);
     }
@@ -445,12 +445,12 @@ void c_havok_memory::free_chunk(void *block, int size, phys_memory_class memory_
 // @address 0x2702d8 ?allocate_runtime_block@c_havok_memory@@UAAPAXHW4phys_memory_class@@@Z
 void *c_havok_memory::allocate_runtime_block(int size, phys_memory_class memory_class)
 {
-    return g_havok_memory_globals.overflow_pool->allocate_chunk(size, memory_class);
+    return g_havok_memory_globals.overflow_pool_memory->allocate_chunk(size, memory_class);
 }
 // @address 0x270300 ?free_runtime_block@c_havok_memory@@UAAXPAXHW4phys_memory_class@@@Z
 void c_havok_memory::free_runtime_block(void *block, int size, phys_memory_class memory_class)
 {
-    g_havok_memory_globals.overflow_pool->free_chunk(block, size, memory_class);
+    g_havok_memory_globals.overflow_pool_memory->free_chunk(block, size, memory_class);
 }
 void havok_thread_memory_deallocate_chunk(void *block, int nbytes, phys_memory_class memory_class)
 {

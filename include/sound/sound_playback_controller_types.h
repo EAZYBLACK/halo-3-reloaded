@@ -8,8 +8,8 @@ struct s_sound_source;
 class c_sound_playback_controller {
 public:
     short identifier;
-    unsigned char reference_count : 6;
-    unsigned char flag_a : 1;
+    unsigned char m_reference_count : 6;
+    unsigned char m_flip_flop : 1;
     unsigned char flag_b : 1;
     union
     {
@@ -39,7 +39,7 @@ public:
     {
         m_controller_identifier = controller_identifier;
         random_seed = starting_seed;
-        flag_a = ~flip_flop;
+        m_flip_flop = ~flip_flop;
         flags &= 3;
         flags |= 1;
         flags &= ~2;

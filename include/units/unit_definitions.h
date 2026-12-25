@@ -35,28 +35,28 @@ struct unit_definition : _object_definition
         c_flags_no_init<e_unit_definition_flags, unsigned long, 29> m_flags;
     };
     short default_team;
-    short constant_sound_volume;
-    s_tag_block campaign_metagame;
-    s_tag_reference integrated_light_toggle;
+    short constant_sound;
+    s_tag_block campaign_metagame_bucket_block;
+    s_tag_reference integrated_light_toggle_effect;
     float camera_field_of_view;
-    float camera_stiffness;
+    float camera_impulse_stiffness;
     s_unit_camera camera;
     unit_seat_acceleration acceleration;
     float soft_ping_threshold;
-    float soft_ping_time;                    // actions.cpp ping recovery
+    float soft_ping_minimum_interrupt_time;                    // actions.cpp ping recovery
 
     float hard_ping_threshold;
-    float hard_ping_time;
+    float hard_ping_minimum_interrupt_time;
     float hard_death_threshold;
     float feign_death_threshold;
     float feign_death_time;
     float dive_distance;
     float stunned_movement_threshold;
     float feign_death_chance;
-    float feign_repeat_chance;
+    float feign_death_repeat_chance;
     s_tag_reference automatic_spawn_character;
-    short spawned_actor_count_lower;
-    short spawned_actor_count_upper;
+    short spawn_actor_lower_bound;
+    short spawn_actor_upper_bound;
     float spawn_throw_velocity;
     float aiming_velocity_maximum;
     float aiming_acceleration_maximum;
@@ -67,7 +67,7 @@ struct unit_definition : _object_definition
     long preferred_gun_node;
     s_tag_reference melee_damage;
     s_tag_reference boarding_melee_damage;
-    s_tag_reference boarding_response;
+    s_tag_reference boarding_melee_response;
     s_tag_reference eviction_melee_damage;
     s_tag_reference eviction_melee_response;
     s_tag_reference landing_melee_damage;
@@ -76,7 +76,7 @@ struct unit_definition : _object_definition
     short blip_type;
     short item_owner_size; // item_adjust_scale selects its inventory size pair from +0x25a
     s_tag_block postures;
-    c_typed_tag_block<s_tag_reference> hud_interfaces;
+    c_typed_tag_block<s_tag_reference> huds;
     s_tag_block dialogue_variants;
     float grenade_velocity;
     short grenade_type;
@@ -85,7 +85,7 @@ struct unit_definition : _object_definition
     s_tag_block initial_weapons;
     c_typed_tag_block<unit_seat> seats;
     float emp_disabled_time;
-    s_tag_reference emp_effect;
+    s_tag_reference emp_disabled_effect;
     s_tag_reference boost_collision_damage;
     float boost_peak_power;
     float boost_rise_time;
@@ -94,8 +94,8 @@ struct unit_definition : _object_definition
     float boost_dead_time;
     float lipsync_interpolation_weight;
     float lipsync_decay_weight;
-    s_tag_reference detachment_damage;
-    s_tag_reference detached_weapon;
+    s_tag_reference exit_and_detach_damage;
+    s_tag_reference exit_and_detach_weapon;
 };
 
 typedef char unit_definition_camera_offset[(offsetof(unit_definition, camera) == 0x124) ? 1 : -1];
@@ -106,7 +106,7 @@ typedef char unit_definition_offset_acceleration[(offsetof(unit_definition, acce
 typedef char unit_definition_offset_hand_markers[(offsetof(unit_definition, hand_markers) == 0x1cc) ? 1 : -1];
 typedef char unit_definition_offset_melee_damage[(offsetof(unit_definition, melee_damage.index) == 0x1e4) ? 1 : -1];
 typedef char unit_definition_offset_eviction_melee_response[(offsetof(unit_definition, eviction_melee_response.index) == 0x224) ? 1 : -1];
-typedef char unit_definition_offset_hud_interfaces[(offsetof(unit_definition, hud_interfaces) == 0x268) ? 1 : -1];
+typedef char unit_definition_offset_huds[(offsetof(unit_definition, huds) == 0x268) ? 1 : -1];
 typedef char unit_definition_offset_grenade_velocity[(offsetof(unit_definition, grenade_velocity) == 0x280) ? 1 : -1];
 typedef char unit_definition_offset_grenade_type[(offsetof(unit_definition, grenade_type) == 0x284) ? 1 : -1];
 typedef char unit_definition_offset_seats[(offsetof(unit_definition, seats) == 0x2a0) ? 1 : -1];
@@ -119,8 +119,8 @@ typedef char unit_definition_object_flags_offset[(offsetof(unit_definition, obje
 
 typedef char unit_definition_gunner_character_offset[(offsetof(unit_definition, automatic_spawn_character.index) == 0x1ac) ? 1 : -1];
 
-typedef char unit_definition_soft_ping_time_offset[(offsetof(unit_definition, soft_ping_time) == 0x178) ? 1 : -1];
-typedef char unit_definition_hard_ping_time_offset[(offsetof(unit_definition, hard_ping_time) == 0x180) ? 1 : -1];
+typedef char unit_definition_soft_ping_minimum_interrupt_time_offset[(offsetof(unit_definition, soft_ping_minimum_interrupt_time) == 0x178) ? 1 : -1];
+typedef char unit_definition_hard_ping_minimum_interrupt_time_offset[(offsetof(unit_definition, hard_ping_minimum_interrupt_time) == 0x180) ? 1 : -1];
 
 typedef char unit_definition_blip_size_offset[(offsetof(unit_definition, blip_type) == 0x258) ? 1 : -1];
 
@@ -128,20 +128,20 @@ typedef char unit_sweetener_offset[(offsetof(unit_definition, sweetener_size) ==
 typedef char unit_material_effects_offset[(offsetof(unit_definition, material_effects.index) == 0x8c) ? 1 : -1];
 typedef char unit_smash_damage_offset[(offsetof(unit_definition, obstacle_smash_damage.index) == 0x254) ? 1 : -1];
 
-typedef char unit_definition_metagame_offset[(offsetof(unit_definition, campaign_metagame) == 0x100) ? 1 : -1];
+typedef char unit_definition_metagame_offset[(offsetof(unit_definition, campaign_metagame_bucket_block) == 0x100) ? 1 : -1];
 
 typedef char unit_dive_distance_offset[(offsetof(unit_definition, dive_distance) == 0x190) ? 1 : -1];
 
 typedef char unit_definition_boarding_melee_damage_index_offset[(offsetof(unit_definition, boarding_melee_damage.index) == 0x1f4) ? 1 : -1];
-typedef char unit_definition_boarding_response_index_offset[(offsetof(unit_definition, boarding_response.index) == 0x204) ? 1 : -1];
+typedef char unit_definition_boarding_melee_response_index_offset[(offsetof(unit_definition, boarding_melee_response.index) == 0x204) ? 1 : -1];
 typedef char unit_definition_eviction_melee_damage_index_offset[(offsetof(unit_definition, eviction_melee_damage.index) == 0x214) ? 1 : -1];
 typedef char unit_definition_landing_melee_damage_index_offset[(offsetof(unit_definition, landing_melee_damage.index) == 0x234) ? 1 : -1];
 typedef char unit_definition_flurry_melee_damage_index_offset[(offsetof(unit_definition, flurry_melee_damage.index) == 0x244) ? 1 : -1];
-typedef char unit_definition_emp_effect_index_offset[(offsetof(unit_definition, emp_effect.index) == 0x2bc) ? 1 : -1];
-typedef char unit_definition_detachment_damage_index_offset[(offsetof(unit_definition, detachment_damage.index) == 0x2f8) ? 1 : -1];
-typedef char unit_definition_detached_weapon_index_offset[(offsetof(unit_definition, detached_weapon.index) == 0x308) ? 1 : -1];
+typedef char unit_definition_emp_disabled_effect_index_offset[(offsetof(unit_definition, emp_disabled_effect.index) == 0x2bc) ? 1 : -1];
+typedef char unit_definition_exit_and_detach_damage_index_offset[(offsetof(unit_definition, exit_and_detach_damage.index) == 0x2f8) ? 1 : -1];
+typedef char unit_definition_exit_and_detach_weapon_index_offset[(offsetof(unit_definition, exit_and_detach_weapon.index) == 0x308) ? 1 : -1];
 typedef char unit_definition_size[(sizeof(unit_definition) == 0x30c) ? 1 : -1];
-typedef char unit_definition_integrated_light_offset[(offsetof(unit_definition, integrated_light_toggle) == 0x10c) ? 1 : -1];
+typedef char unit_definition_integrated_light_offset[(offsetof(unit_definition, integrated_light_toggle_effect) == 0x10c) ? 1 : -1];
 typedef char unit_definition_feign_death_offset[(offsetof(unit_definition, feign_death_threshold) == 0x188) ? 1 : -1];
 typedef char unit_definition_spawn_throw_velocity_offset[(offsetof(unit_definition, spawn_throw_velocity) == 0x1b4) ? 1 : -1];
 typedef char unit_definition_postures_offset[(offsetof(unit_definition, postures) == 0x25c) ? 1 : -1];

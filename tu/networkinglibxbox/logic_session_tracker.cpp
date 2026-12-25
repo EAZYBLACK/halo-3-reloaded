@@ -69,7 +69,7 @@ namespace {
 __forceinline void session_tracker_qos_delete(long qos_index)
 {
     if (transport_qos_globals.initialized) {
-        s_transport_qos_attempt *attempt = (s_transport_qos_attempt *)datum_try_and_get_inline(transport_qos_globals.data, qos_index);
+        s_transport_qos_attempt *attempt = (s_transport_qos_attempt *)datum_try_and_get_inline(transport_qos_globals.qos_attempt_data, qos_index);
         if (attempt) {
             if (XNetQosRelease(attempt->qos) == 0)
                 attempt->qos = 0;
@@ -221,9 +221,9 @@ bool c_session_tracker::get_session_data(long tracked_session_index, s_network_s
         s_session_tracker_session_data *session = &m_session_storage[tracked_session_index];
         csstrnzcpy(session_data_out->name, session->name, sizeof(session_data_out->name));
         session_data_out->description = session->description;
-        session_data_out->qos_status = session->qos_status;
-        session_data_out->qos_data = session->qos_data;
-        session_data_out->quality = session->desirability;
+        session_data_out->qos_result = session->qos_result;
+        session_data_out->status_data = session->qos_data;
+        session_data_out->desirability = session->desirability;
         result = true;
     }
     return result;
@@ -290,7 +290,7 @@ bool c_session_tracker::add_session(const char *session_name, const s_transport_
         tracked_session->qos_attempt_index = -1;
         tracked_session->qos_attempt_target_index = -1;
         tracked_session->flags.set(_session_tracker_session_unsuitable_bit,
-            session_is_unsuitable(&session_description->secure_identifier));
+            session_is_unsuitable(&session_description->id));
         if (tracked_session->flags.test(_session_tracker_session_unsuitable_bit)) {
             tracked_session->unsuitable_reason = _session_unsuitable_previously_marked_unsuitable;
         }
@@ -406,9 +406,9 @@ void c_session_tracker::update_qos_send(long qos_attempt_index)
             for (long target_index = 0; target_index < qos_target_count; ++target_index) {
                 long qos_target_index = qos_target_indices[target_index];
                 s_session_tracker_session_data *session = &m_session_storage[qos_target_index];
-                qos_targets[target_index].session_id = session->description.secure_identifier;
-                memcpy(&qos_targets[target_index].key, &session->description.secure_key, sizeof(qos_targets[target_index].key));
-                memcpy(&qos_targets[target_index].address, &session->description.secure_address, sizeof(qos_targets[target_index].address));
+                qos_targets[target_index].id = session->description.id;
+                memcpy(&qos_targets[target_index].key, &session->description.key, sizeof(qos_targets[target_index].key));
+                memcpy(&qos_targets[target_index].address, &session->description.host_address, sizeof(qos_targets[target_index].address));
             }
             qos_attempt->qos_index = transport_qos_target_new(qos_type, qos_target_count, qos_targets,
                 g_network_configuration.qos_bps);
@@ -445,7 +445,7 @@ void c_matchmaking_quality::add_qos_result(
 {
     if (m_qos_sample_count < m_qos_samples.get_count()) {
         s_matchmaking_quality_qos_sample *sample = &m_qos_samples[m_qos_sample_count];
-        set_matchmaking_quality_address_from_secure_address(&session_description->secure_address, &sample->address);
+        set_matchmaking_quality_address_from_secure_address(&session_description->host_address, &sample->address);
         sample->qos_result = *qos_result;
         ++m_qos_sample_count;
     }
@@ -482,15 +482,15 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                     case _transport_qos_target_status_succeeded: {
                         bool got_result = transport_qos_get_result(
                             qos_attempt->qos_index, tracked_session->qos_attempt_target_index,
-                            &tracked_session->qos_status);
+                            &tracked_session->qos_result);
                         if (!got_result) {
                             mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_failed_to_get_result);
-                        } else if (tracked_session->qos_status.data_block_size == 0) {
+                        } else if (tracked_session->qos_result.data_block_size == 0) {
                             mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_payload_empty);
                         } else {
                             s_network_squad_status_data status_data;
-                            if (network_session_qos_status_decode_from_block(tracked_session->qos_status.data_block_size,
-                                    tracked_session->qos_status.data_block, &status_data)) {
+                            if (network_session_qos_status_decode_from_block(tracked_session->qos_result.data_block_size,
+                                    tracked_session->qos_result.data_block, &status_data)) {
                                 if (network_build_is_compatible(
                                         status_data.header.executable_type, status_data.header.executable_version,
                                         status_data.header.compatible_version)) {
@@ -500,7 +500,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                                             && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_refresh_bit))) {
                                             m_matchmaking_quality->add_qos_result(
                                                 &tracked_session->description,
-                                                &tracked_session->qos_status);
+                                                &tracked_session->qos_result);
                                         }
                                         memcpy(&tracked_session->qos_data, &status_data, sizeof(tracked_session->qos_data));
                                         tracked_session->flags.set(_session_tracker_session_refresh_bit, false);
@@ -518,8 +518,8 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                                 mark_tracked_session_unsuitable(tracked_session,
                                     _session_unsuitable_qos_payload_failed_to_decode);
                             }
-                            tracked_session->qos_status.data_block_size = 0;
-                            tracked_session->qos_status.data_block = 0;
+                            tracked_session->qos_result.data_block_size = 0;
+                            tracked_session->qos_result.data_block = 0;
                             m_flags.set(_session_tracker_sort_required_bit, true);
                         }
                         break;
@@ -608,11 +608,11 @@ bool c_session_tracker::update_sort_by_desirability()
         int mode = g_network_life_cycle_globals.manager.m_current_state;
         if (mode != 9) {
             if (mode == 10) {
-                have_search_properties = g_network_life_cycle_globals.find_and_gather
+                have_search_properties = g_network_life_cycle_globals.life_cycle_state_handler_matchmaking_find_and_assemble_match
                     .get_search_party_properties(&search_party_properties);
             }
         } else {
-            have_search_properties = g_network_life_cycle_globals.matchmaking_find_match
+            have_search_properties = g_network_life_cycle_globals.life_cycle_state_handler_matchmaking_find_match
                 .get_search_party_properties(&search_party_properties);
         }
     }
@@ -629,7 +629,7 @@ bool c_session_tracker::update_sort_by_desirability()
                 computed_desirability[0] = 0;
                 connection_latency = 0;
                 if (type == 3) {
-                    connection_latency = session->qos_status.ping_msec_median;
+                    connection_latency = session->qos_result.ping_msec_median;
                 }
                 search_party_properties.connection_latency_ms = connection_latency;
                 if (network_matchmaking_compute_session_desirability(

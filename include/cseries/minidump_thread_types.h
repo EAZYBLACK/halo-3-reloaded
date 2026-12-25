@@ -5,7 +5,7 @@
 
 struct s_secure_memory_region
 {
-    unsigned long base;
+    unsigned long offset;
     unsigned long size;
 };
 

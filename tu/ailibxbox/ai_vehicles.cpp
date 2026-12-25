@@ -143,7 +143,7 @@ bool ai_vehicle_occupied_by_enemy(long vehicle_index, e_game_team team_index)
     while (iterator.next()) {
         vehicle_datum *passenger = ai_vehicle_unit_get(iterator.m_passenger_unit_index);
         if ((passenger->unit.actor_index != -1 || passenger->unit.player_index != -1)
-            && (unsigned char)game_team_is_enemy((e_game_team)passenger->unit.team, team_index)) {
+            && (unsigned char)game_team_is_enemy((e_game_team)passenger->unit.team_index, team_index)) {
             short seat_index = passenger->unit.parent_seat_index;
             vehicle_datum *parent = ai_vehicle_unit_get(iterator.m_passenger_parent_unit_index);
             const unit_definition *definition = ai_vehicle_definition_get(parent->object.definition_index);
@@ -401,7 +401,7 @@ void ai_handle_driver_change(long parent_unit_index)
                     if (vehicle->unit.motion_control_unit_index != -1) {
                         vehicle_datum *controller = ai_vehicle_unit_get(vehicle->unit.motion_control_unit_index);
                         if (child->unit.actor_index != -1
-                            && datum_get<actor_datum>(tls_actor_data(), child->unit.actor_index)->team_index != controller->unit.team)
+                            && datum_get<actor_datum>(tls_actor_data(), child->unit.actor_index)->team_index != controller->unit.team_index)
                             ::actor_delete(child->unit.actor_index, false);
                         if (child->unit.actor_index == -1) {
                             short squad_index = -1;
@@ -410,7 +410,7 @@ void ai_handle_driver_change(long parent_unit_index)
                             long actor_index = ::actor_create(child_index, definition->automatic_spawn_character.index, (short)squad_index, false);
                             if (actor_index != -1) {
                                 actor_set_active(actor_index, true);
-                                actor_set_team(actor_index, (short)controller->unit.team);
+                                actor_set_team(actor_index, (short)controller->unit.team_index);
                             }
                         }
                     } else if (child->unit.actor_index != -1) {
@@ -476,7 +476,7 @@ void actor_attach_to_vehicle(long actor_index, long vehicle_index, bool scripted
         short old_seat_index = (short &)actor->attached_seat_index_unsigned;
 
         ai_vehicle_cancel_reservation(actor_index);
-        if (actor->support_object_index == actor->attached_vehicle_index)
+        if (actor->dynamic_firing_set_support_object_index == actor->attached_vehicle_index)
             actor_dynamic_firing_set_support_object(actor_index, -1);
 
         actor->attachment_recent_ticks = 0;
@@ -979,7 +979,7 @@ bool actor_handle_seat_attach(long actor_index, long parent_unit_index, short pa
                     if (driver_index != -1) {
                         vehicle_datum *driver = ai_vehicle_unit_get(driver_index);
                         if (driver->unit.player_index != -1
-                            && !(unsigned char)game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)driver->unit.team)) {
+                            && !(unsigned char)game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)driver->unit.team_index)) {
                             compatible = true;
                             other_flag = true;
                         }

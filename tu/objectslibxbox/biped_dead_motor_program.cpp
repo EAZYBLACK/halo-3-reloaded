@@ -529,7 +529,7 @@ void biped_initialize_head_shot_death(long biped_index, long best_parent_rigid_b
             projection.k = axis.k * dot;
             subtract_vectors3d(death_node_acceleration, &projection, &tangent);
             if (normalize3d(&tangent) != 0.0f) {
-                scale_vector3d(&tangent, MIN(definition->head_shot_acceleration_scale, maximum_definition_scale) * acceleration, &tangent);
+                scale_vector3d(&tangent, MIN(definition->head_shot_death_acceleration_scale, maximum_definition_scale) * acceleration, &tangent);
 
                 float maximum_distance = 0.0f;
                 for (long i = 0; i < biped_dead_get_rigid_body_count(component); i++) {
@@ -716,7 +716,7 @@ void biped_keyframe_ragdoll_motors_to_nodes(long object_index)
 static __forceinline bool biped_dead_channel_valid(const c_animation_manager *channel)
 {
     return channel->m_state_channel.m_initialized != 0 && channel->m_state_channel.m_graph_index != -1 &&
-        channel->m_state_channel.m_animation_id.m_animation_index >= 0;
+        channel->m_state_channel.m_animation_id.m_index >= 0;
 }
 
 static __forceinline void biped_dead_channel_set_position(c_animation_manager *channel, float position)
@@ -1350,13 +1350,13 @@ bool biped_dead_update_animation(long biped_index, s_animation_control_data *ani
                 switch (mode_holder->m_mode - 1)
                 {
                 case 0:
-                    ((c_character_physics_mode_ground_datum *)mode_holder->m_storage)->snap_facing(forward, up, physics_input);
+                    ((c_character_physics_mode_ground_datum *)mode_holder->m_character_physics_mode_datum_buffer)->snap_facing(forward, up, physics_input);
                     break;
                 case 1:
-                    ((c_character_physics_mode_flying_datum *)mode_holder->m_storage)->snap_facing(forward, up, physics_input);
+                    ((c_character_physics_mode_flying_datum *)mode_holder->m_character_physics_mode_datum_buffer)->snap_facing(forward, up, physics_input);
                     break;
                 case 2:
-                    ((c_character_physics_mode_dead_datum *)mode_holder->m_storage)->snap_facing(forward, up, physics_input);
+                    ((c_character_physics_mode_dead_datum *)mode_holder->m_character_physics_mode_datum_buffer)->snap_facing(forward, up, physics_input);
                     break;
                 case 3:
                 case 4:
@@ -1596,7 +1596,7 @@ bool biped_dead_update(long object_index, s_animation_control_data *animation_co
         c_animation_manager *channel = (c_animation_manager *)object_header_block_get(biped, &biped->object.animation);
         bool valid = channel->m_state_channel.m_initialized != 0 &&
             channel->m_state_channel.m_graph_index != NONE &&
-            (unsigned short)channel->m_state_channel.m_animation_id.m_animation_index < 0x8000;
+            (unsigned short)channel->m_state_channel.m_animation_id.m_index < 0x8000;
         if (!valid || settings->goal.state != _string_id_landing_dead || (bool)(((unsigned long)requested.goal_flags >> 3) & 1))
             result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default,
                 _action_none, settings, 1, control.state_is_urgent)) | result;

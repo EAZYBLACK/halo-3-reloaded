@@ -78,7 +78,7 @@ class c_model_animation;
 class c_animation_manager;
 static __forceinline bool operator==(const c_animation_id &a, const c_animation_id &b)
 {
-    return a.m_graph_index == b.m_graph_index && a.m_animation_index == b.m_animation_index;
+    return a.m_subgraph == b.m_subgraph && a.m_index == b.m_index;
 }
 class c_animation_channel;
 union real_vector3d;
@@ -433,14 +433,14 @@ void c_animation_channel::reset()
   c_animation_channel *state = this;
   state->m_graph_index = -1;
   state->m_impulse_name = -1;
-  state->m_animation_id.m_graph_index = -1;
-  state->m_animation_id.m_animation_index = -1;
+  state->m_animation_id.m_subgraph = -1;
+  state->m_animation_id.m_index = -1;
   state->m_playback_flags.clear();
   state->m_graph_location = _animation_graph_unknown_location;
   for (unsigned int i = 0; i < 2; i++) {
     c_animation_id *pair = &state->m_additional_id[i];
-    pair->m_graph_index = -1;
-    pair->m_animation_index = -1;
+    pair->m_subgraph = -1;
+    pair->m_index = -1;
     state->m_additional_blend_weight[i].m_value = 0;
   }
   state->m_event_flags.clear();
@@ -484,12 +484,12 @@ c_animation_id c_animation_channel::get_dominant_animation_id() const
   short remaining = 0x2000;
   short best = 0;
   c_animation_id out = m_animation_id;
-  if ((unsigned short)m_additional_id[0].m_animation_index < 0x8000 && greater(source->m_additional_blend_weight[0].m_value, best)) {
+  if ((unsigned short)m_additional_id[0].m_index < 0x8000 && greater(source->m_additional_blend_weight[0].m_value, best)) {
     best = source->m_additional_blend_weight[0].m_value;
     remaining -= best;
     out = m_additional_id[0];
   }
-  if ((unsigned short)m_additional_id[1].m_animation_index < 0x8000 && greater(source->m_additional_blend_weight[1].m_value, best)) {
+  if ((unsigned short)m_additional_id[1].m_index < 0x8000 && greater(source->m_additional_blend_weight[1].m_value, best)) {
     best = source->m_additional_blend_weight[1].m_value;
     remaining -= best;
     out = m_additional_id[1];
@@ -611,14 +611,14 @@ static __forceinline void animation_channel_clear(c_animation_channel *state)
 {
     state->m_graph_index = -1;
     state->m_impulse_name = -1;
-    state->m_animation_id.m_graph_index = -1;
-    state->m_animation_id.m_animation_index = -1;
+    state->m_animation_id.m_subgraph = -1;
+    state->m_animation_id.m_index = -1;
     state->m_playback_flags.clear();
     state->m_graph_location = _animation_graph_unknown_location;
     for (int i = 0; i < 2; i++) {
         c_animation_id *pair = &state->m_additional_id[i];
-        pair->m_graph_index = -1;
-        pair->m_animation_index = -1;
+        pair->m_subgraph = -1;
+        pair->m_index = -1;
         state->m_additional_blend_weight[i].m_value = 0;
     }
 }
@@ -705,13 +705,13 @@ static __forceinline short animation_channel_weight_value(const short *weight) {
 extern "C" void animation_channel_compute_base_weight(short *__restrict output, const c_animation_channel *input)
 {
  *output = 8192;
- if ((unsigned short)input->m_additional_id[0].m_animation_index < 0x8000) {
+ if ((unsigned short)input->m_additional_id[0].m_index < 0x8000) {
    unsigned int weight = (unsigned short)input->m_additional_blend_weight[0].m_value;
    bool positive = (short)weight > 0;
    if ((unsigned int)positive != 0)
      *output = 8192 - animation_channel_weight_value(&input->m_additional_blend_weight[0].m_value);
  }
- if ((unsigned short)input->m_additional_id[1].m_animation_index < 0x8000) {
+ if ((unsigned short)input->m_additional_id[1].m_index < 0x8000) {
    unsigned int weight = (unsigned short)input->m_additional_blend_weight[1].m_value;
    bool positive = (short)weight > 0;
    if ((unsigned int)positive != 0)
@@ -917,7 +917,7 @@ void c_animation_channel::get_motion_data(real_vector3d *velocity, float *__rest
 {
     *velocity = *global_zero_vector3d;
     *yaw_rate = 0.0f;
-    bool valid_channel = m_initialized != 0 && m_graph_index != -1 && (unsigned short)m_animation_id.m_animation_index < 0x8000;
+    bool valid_channel = m_initialized != 0 && m_graph_index != -1 && (unsigned short)m_animation_id.m_index < 0x8000;
     if (valid_channel) {
         float scale = m_playback_speed * 30.0f;
         real_point3d direction;

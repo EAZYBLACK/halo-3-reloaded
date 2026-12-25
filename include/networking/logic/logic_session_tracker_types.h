@@ -21,9 +21,9 @@ enum e_session_tracker_session_flags {
 struct s_network_session_tracker_session_data {
     char name[16];
     s_transport_session_description description;
-    s_transport_qos_result qos_status;
-    s_network_squad_status_data qos_data;
-    long quality;
+    s_transport_qos_result qos_result;
+    s_network_squad_status_data status_data;
+    long desirability;
 };
 struct s_session_tracker_session_data {
     c_flags_no_init<e_session_tracker_session_flags,unsigned char,4> flags;
@@ -39,7 +39,7 @@ struct s_session_tracker_session_data {
     long qos_attempt_index;
     long qos_attempt_target_index;
     long qos_target_status;
-    s_transport_qos_result qos_status;
+    s_transport_qos_result qos_result;
     s_network_squad_status_data qos_data;
     unsigned long status_data_timestamp;
     bool desirability_valid;
@@ -55,8 +55,8 @@ struct s_session_tracker_qos_attempt {
 typedef char session_tracker_qos_status_size[(sizeof(void *) != 4 || ((sizeof(s_transport_qos_result) == 0x20))) ? 1 : -1];
 typedef char session_tracker_qos_attempt_size[(sizeof(s_session_tracker_qos_attempt) == 0x10) ? 1 : -1];
 
-typedef char network_tracker_qos_offset[(sizeof(void *) != 4 || ((offsetof(s_network_session_tracker_session_data, qos_data) == 0x70))) ? 1 : -1];
-typedef char network_tracker_quality_offset[(sizeof(void *) != 4 || ((offsetof(s_network_session_tracker_session_data, quality) == 0x1438))) ? 1 : -1];
+typedef char network_tracker_qos_offset[(sizeof(void *) != 4 || ((offsetof(s_network_session_tracker_session_data, status_data) == 0x70))) ? 1 : -1];
+typedef char network_tracker_desirability_offset[(sizeof(void *) != 4 || ((offsetof(s_network_session_tracker_session_data, desirability) == 0x1438))) ? 1 : -1];
 typedef char network_tracker_data_size[(sizeof(void *) != 4 || ((sizeof(s_network_session_tracker_session_data) == 0x1440))) ? 1 : -1];
 typedef char tracker_insertion_index_offset[(offsetof(s_session_tracker_session_data, insertion_index) == 0x14) ? 1 : -1];
 typedef char tracker_qos_attempt_index_offset[(offsetof(s_session_tracker_session_data, qos_attempt_index) == 0x60) ? 1 : -1];

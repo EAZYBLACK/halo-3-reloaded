@@ -202,8 +202,8 @@ bool sound_xaudio_xenon_run_source_update_loop(void)
 {
     while (!sound_xaudio_xenon_current_thread_should_exit())
     {
-        if (g_synch_globals.events[5].handle)
-            WaitForSingleObjectEx(g_synch_globals.events[5].handle, INFINITE, FALSE);
+        if (g_synch_globals.sync_event[5].handle)
+            WaitForSingleObjectEx(g_synch_globals.sync_event[5].handle, INFINITE, FALSE);
 #if !defined(_XBOX) || defined(__clang__)
         if (sound_xaudio_xenon_current_thread_should_exit())
             break;
@@ -212,7 +212,7 @@ bool sound_xaudio_xenon_run_source_update_loop(void)
         long source_count = sound_xaudio_xenon_source_count();
         for (long source_index = 0; source_index < source_count; source_index++)
             g_xaudio_mix_master.update_source_hardware_output(&g_xaudio_source_manager, &g_xaudio_voice_manager, source_index);
-        SetEvent(g_synch_globals.events[6].handle);
+        SetEvent(g_synch_globals.sync_event[6].handle);
     }
     return true;
 }

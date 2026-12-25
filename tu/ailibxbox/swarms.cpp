@@ -137,7 +137,7 @@ static __forceinline creature_datum *swarms_creature_iterator_next_inline(swarm_
 static __forceinline void creature_control(long creature_index, const s_creature_control_data *control)
 {
     creature_datum *creature = (creature_datum *)object_get(creature_index);
-    creature->creature.control = *control;
+    creature->creature.control_data = *control;
 }
 }
 void swarms_dispose_from_old_map()
@@ -327,7 +327,7 @@ void swarm_creature_control(long creature_index)
             control.animation_state = state->animation_state_name;
             state->animation_request = false;
         }
-        ((creature_datum *)object_get(creature_index))->creature.control = control;
+        ((creature_datum *)object_get(creature_index))->creature.control_data = control;
     }
 }
 
@@ -436,7 +436,7 @@ bool swarm_target_get_info(short target_type, long target_index, long * __restri
       creature_datum *datum = (creature_datum *)object_get(target_index);
       *object_index = target_index;
       object_get_origin(target_index, origin);
-      *head_position = datum->object.bounding_center;
+      *head_position = datum->object.bounding_sphere_center;
       result = true;
       break;
   }
@@ -752,7 +752,7 @@ void swarm_freeze(long swarm_index)
         control.forward = k_real_math_identity_matrix_storage.forward;
         control.up = k_real_math_identity_matrix_storage.up;
         ::object_get_orientation(iterator.creature_index, &control.forward, &control.up);
-        swarm_object_get(iterator.creature_index)->creature.control = control;
+        swarm_object_get(iterator.creature_index)->creature.control_data = control;
         swarm_object_get(iterator.creature_index)->creature.flags &= ~1;
     }
 }
@@ -1156,7 +1156,7 @@ void swarm_creature_handle_action_finished(long creature_index, long, long)
     }
     if (!(bool)((unit->damage_flags >> 2) & 1))
         return;
-    long actor_index = actor_resurrect(parent_index, creature->creature.team, link->infection_target_type, squad_index);
+    long actor_index = actor_resurrect(parent_index, creature->creature.team_index, link->infection_target_type, squad_index);
     if (actor)
     {
         if (actor->clump_index != -1 && actor_index != -1)

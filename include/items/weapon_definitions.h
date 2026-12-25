@@ -211,7 +211,7 @@ struct weapon_definition {
     long ready_damage_effect_name_length;
     long ready_damage_effect; // tag-reference index
     float heat_recovery_threshold;
-    float overheated_threshold;
+    float heat_overheated_threshold;
     float heat_detonation_threshold;
     float overheated_explosion_fraction;
     float heat_loss_per_second;
@@ -241,11 +241,11 @@ struct weapon_definition {
     TAG_POINTER(const char) clang_effect_name;
     long clang_effect_name_length;
     long clang_effect;
-    unsigned char reporting_type;
+    unsigned char melee_damage_reporting_type;
     short zoom_level_count;
     float zoom_magnification_minimum;
     float zoom_magnification_maximum;
-    float autoaim_angle;
+    float primary_autoaim_angle;
     float primary_autoaim_distance;
     float primary_autoaim_falloff_distance;
     float magnetism_angle;
@@ -255,11 +255,11 @@ struct weapon_definition {
     // Reserved bytes in the serialized aim-assist parameters.
     char spare_after_deviation_angle[0x378 - 0x364];
     short movement_penalty_mode;
-    float movement_penalty_forward;
-    float movement_penalty_sideways;
+    float forward_movement_penalty;
+    float sideways_movement_penalty;
     float scariness;
-    float power_on_time;
-    float power_off_time;
+    float weapon_power_on_time;
+    float weapon_power_off_time;
     unsigned long turn_on_effect_group_tag;
     TAG_POINTER(const char) turn_on_effect_name;
     long turn_on_effect_name_length;
@@ -270,8 +270,8 @@ struct weapon_definition {
     long turn_off_effect; // tag-reference index
     float age_heat_recovery_penalty;
     float age_rate_of_fire_penalty;
-    float misfire_start;
-    float misfire_chance;
+    float age_misfire_start;
+    float age_misfire_chance;
     unsigned long pickup_sound_group_tag;
     TAG_POINTER(const char) pickup_sound_name;
     long pickup_sound_name_length;
@@ -291,9 +291,9 @@ struct weapon_definition {
     long weapon_name;
     short multiplayer_weapon_type;
     short weapon_type;
-    short tracking_type;
-    s_tag_reference shared_interface;
-    s_tag_block first_person_interfaces;
+    short weapon_tracking_type;
+    s_tag_reference interface_definition;
+    s_tag_block first_person;
     s_tag_reference chud_interface;
     s_tag_block predicted_resources;
     c_typed_tag_block<weapon_magazine_definition> magazines;
@@ -310,9 +310,9 @@ struct weapon_definition {
     long barrel_definition;
     float runtime_weapon_power_on_velocity;
     float runtime_weapon_power_off_velocity;
-    float movement_acceleration;
+    float first_person_movement_max_acceleration;
     float first_person_movement_max_velocity;
-    float turning_acceleration;
+    float first_person_turning_max_acceleration;
     float first_person_turning_max_velocity;
     unsigned long deployed_vehicle_group_tag;
     TAG_POINTER(const char) deployed_vehicle_name;
@@ -340,7 +340,7 @@ struct weapon_definition {
     real_vector2d first_person_scope_size;
     real_bounds support_third_person_camera_bounds;
     float weapon_zoom_time_seconds;
-    float ready_for_use_time;
+    float weapon_ready_for_use_time_seconds;
     long unit_stow_anchor_name;
 };
 
@@ -348,11 +348,11 @@ typedef char weapon_definition_flags_offset[(offsetof(weapon_definition, flags) 
 typedef char weapon_definition_magazines_offset[(offsetof(weapon_definition, magazines) == 0x444) ? 1 : -1];
 typedef char weapon_definition_triggers_offset[(offsetof(weapon_definition, trigger_count) == 0x450) ? 1 : -1];
 typedef char weapon_definition_picked_up_message_offset[(offsetof(weapon_definition, item.picked_up_message) == 0x118) ? 1 : -1];
-typedef char weapon_definition_reporting_offset[(offsetof(weapon_definition, reporting_type) == 0x33c) ? 1 : -1];
+typedef char weapon_definition_reporting_offset[(offsetof(weapon_definition, melee_damage_reporting_type) == 0x33c) ? 1 : -1];
 typedef char weapon_definition_zoom_offset[(offsetof(weapon_definition, zoom_level_count) == 0x33e) ? 1 : -1];
 typedef char weapon_definition_fov_offset[(offsetof(weapon_definition, weapon_zoom_time_seconds) == 0x4f4) ? 1 : -1];
 typedef char weapon_definition_reload_interrupt_offset[(offsetof(weapon_definition, weapon_type) == 0x406) ? 1 : -1];
-typedef char weapon_definition_tracking_offset[(offsetof(weapon_definition, tracking_type) == 0x408) ? 1 : -1];
+typedef char weapon_definition_tracking_offset[(offsetof(weapon_definition, weapon_tracking_type) == 0x408) ? 1 : -1];
 struct weapon_first_person_interface_definition;
 
 const weapon_first_person_interface_definition *weapon_definition_get_first_person_interface_by_character(
@@ -365,7 +365,7 @@ typedef char weapon_definition_melee_bounds_offset[(offsetof(weapon_definition, 
 typedef char weapon_definition_melee_parameters_offset[(offsetof(weapon_definition, melee_damage_parameters) == 0x26c) ? 1 : -1];
 typedef char weapon_definition_zoom_levels_offset[(offsetof(weapon_definition, zoom_level_count) == 0x33e) ? 1 : -1];
 typedef char weapon_definition_zoom_out_offset[(offsetof(weapon_definition, zoom_out_sound) == 0x3ec) ? 1 : -1];
-typedef char weapon_definition_first_person_interfaces_offset[(offsetof(weapon_definition, first_person_interfaces) == 0x41c) ? 1 : -1];
+typedef char weapon_definition_first_person_offset[(offsetof(weapon_definition, first_person) == 0x41c) ? 1 : -1];
 typedef char weapon_definition_full_age_effects_offset[(offsetof(weapon_definition, full_age_material_effects) == 0x4cc) ? 1 : -1];
 
 typedef char weapon_external_aging_amount_offset[(offsetof(weapon_definition, external_aging_amount) == 0x4d0) ? 1 : -1];
@@ -375,7 +375,7 @@ typedef char weapon_fov_change_time_offset[(sizeof(void *) != 4 || (offsetof(wea
 typedef char weapon_secondary_flags_offset[(offsetof(weapon_definition, secondary_flags) == 0x1b0) ? 1 : -1];
 typedef char weapon_deployed_vehicle_offset[(offsetof(weapon_definition, deployed_vehicle) == 0x48c) ? 1 : -1];
 
-typedef char weapon_autoaim_offset[(offsetof(weapon_definition, autoaim_angle) == 0x348) ? 1 : -1];
+typedef char weapon_autoaim_offset[(offsetof(weapon_definition, primary_autoaim_angle) == 0x348) ? 1 : -1];
 typedef char weapon_deviation_offset[(offsetof(weapon_definition, deviation_angle) == 0x360) ? 1 : -1];
 typedef char weapon_trigger_behavior_offset[(offsetof(weapon_trigger_definition, behavior) == 6) ? 1 : -1];
 typedef char weapon_trigger_prediction_offset[(offsetof(weapon_trigger_definition, trigger_prediction_type) == 0xc) ? 1 : -1];
@@ -396,7 +396,7 @@ typedef char weapon_barrel_acceleration_offset[(offsetof(weapon_barrel_definitio
 typedef char weapon_barrel_projectile_group_offset[(offsetof(weapon_barrel_definition, projectile_group_tag) == 0x98) ? 1 : -1];
 typedef char weapon_barrel_overload_offset[(offsetof(weapon_barrel_definition, overloading_time) == 0xf0) ? 1 : -1];
 typedef char weapon_barrel_runtime_angle_change_acceleration_rate_offset[(offsetof(weapon_barrel_definition, runtime_angle_change_acceleration_rate) == 0x108) ? 1 : -1];
-typedef char weapon_movement_penalty_offset[(offsetof(weapon_definition, movement_penalty_forward) == 0x37c) ? 1 : -1];
+typedef char weapon_movement_penalty_offset[(offsetof(weapon_definition, forward_movement_penalty) == 0x37c) ? 1 : -1];
 typedef char weapon_trigger_autofire_offset[(offsetof(weapon_trigger_definition, autofire_time) == 0x10) ? 1 : -1];
 typedef char weapon_trigger_secondary_action_offset[(offsetof(weapon_trigger_definition, secondary_action) == 0x18) ? 1 : -1];
 typedef char weapon_trigger_illumination_offset[(offsetof(weapon_trigger_definition, charged_illumination) == 0x28) ? 1 : -1];

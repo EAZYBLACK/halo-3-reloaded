@@ -142,7 +142,7 @@ static void bot_hazards_update(long now)
         hazard.pos = vehicle->object.relative_position;
         hazard.pos.x += v.i * 0.5f;
         hazard.pos.y += v.j * 0.5f;
-        hazard.radius = clampf(vehicle->object.bounding_radius + 1.0f, 2.0f, 6.0f);
+        hazard.radius = clampf(vehicle->object.bounding_sphere_radius + 1.0f, 2.0f, 6.0f);
         hazard.object_index = vehicles.get_index();
         hazard.vehicle = true;
     }

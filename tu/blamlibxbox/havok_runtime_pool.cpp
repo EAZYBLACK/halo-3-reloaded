@@ -281,14 +281,14 @@ void c_havok_memory::free_chunk_batch(void **blocks, int count, int size)
 {
     if (count > 0 && size > 0)
     {
-        phys_memory *heap = g_havok_memory_globals.runtime_pool;
+        phys_memory *heap = g_havok_memory_globals.runtime_pool_memory;
 #ifdef HALO3_64BIT
         if (static_cast<c_runtime_pool *>(heap)->contains(blocks[0]))
         {
             heap->free_chunk_batch(blocks, count, size);
             return;
         }
-        heap = g_havok_memory_globals.startup_pool;
+        heap = g_havok_memory_globals.startup_pool_memory;
         if (static_cast<c_havok_memory_pool *>(heap)->contains(blocks[0]))
             heap->free_chunk_batch(blocks, count, size);
 #else

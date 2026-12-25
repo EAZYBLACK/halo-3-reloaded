@@ -272,7 +272,7 @@ struct s_behavior_arguments;
 struct vehicle_avoid_state : public c_behavior_state {  short timer; };
 struct c_obey_state_data { char base[0x29]; bool finished; bool child_running; };
 struct c_postcombat_state_data : c_behavior_state { long look_prop_index; short wait_ticks; short timeout; bool post_combat_vocalized; bool path_begun; bool arrived; bool
-    finished; c_ai_point3d point; c_sector_ref sector; };
+    finished; c_ai_point3d point; c_sector_ref sector_ref; };
 struct c_retreat_data : public c_behavior_state {  bool initialized; long retreat_prop_index; short dialogue_type; };
 struct c_presearch_data : public c_joint_behavior_data { long start_time, cached_target_prop_index; short min_presearch_time, max_presearch_time; };
 struct c_actor_surprise_data { char base[0x34]; long timer; };
@@ -1026,7 +1026,7 @@ short behavior_enter_vehicle_get_desire(long actor_index, const s_behavior_input
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     short desire = 0;
-    if (actor->attachment_status == 3 && actor->command_index == NONE &&
+    if (actor->attachment_status == 3 && actor->first_command_script_index == NONE &&
         actor->attached_seat_unit_index != NONE && actor->attached_vehicle_index != NONE &&
         actor->attached_seat_index_unsigned != (unsigned short)NONE && actor->root_vehicle_index == NONE && actor->isolation_count == 0)
         desire = 3;
@@ -3410,7 +3410,7 @@ short behavior_follow_get_desire(long actor_index, const s_behavior_input *input
             && objective_get_task(squad->objective_index, squad->task_index)->follow_mode != 0
             && squad->follow_target_unit_index != NONE) {
             unit_datum *target = (unit_datum *)object_get_and_verify_type(squad->follow_target_unit_index, 8195);
-            if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)target->unit.team)) {
+            if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)target->unit.team_index)) {
                 float range;
                 real_point3d origin;
                 actor_get_desired_follow_range(actor_index, squad->follow_target_unit_index, 0, &range);
@@ -4165,7 +4165,7 @@ short behavior_postcombat_get_desire(long actor_index, const s_behavior_input *i
 void postcombat_flush_structure_indices(long actor_index, c_behavior_state *data)
 {
     c_postcombat_state_data *postcombat = (c_postcombat_state_data *)data;
-    postcombat->sector.clear();
+    postcombat->sector_ref.clear();
     return;
 }
 
@@ -5055,7 +5055,7 @@ short damage_vehicle_cover_get_impulse(long actor_index, c_behavior_state *new_d
             object_datum *vehicle = (object_datum *)object_get_and_verify_type(actor->root_vehicle_index, 2);
             character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, vehicle->definition_index);
             if (!(actor->covered_flags & 1) && properties && properties->ai_cover_damage_threshold > 0.0f &&
-                vehicle->body_damage > properties->ai_cover_damage_threshold)
+                vehicle->recent_body_damage > properties->ai_cover_damage_threshold)
             {
                 behavior_self_preservation_setup(112, new_data);
                 result = 66;
@@ -5063,7 +5063,7 @@ short damage_vehicle_cover_get_impulse(long actor_index, c_behavior_state *new_d
             break;
         }
         unit_datum *passenger = (unit_datum *)object_get_and_verify_type(iterator.m_passenger_unit_index, 8195);
-        if (passenger->unit.player_index != NONE && !(unsigned char)game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)passenger->unit.team))
+        if (passenger->unit.player_index != NONE && !(unsigned char)game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)passenger->unit.team_index))
             break;
     }
     return result;
@@ -5095,7 +5095,7 @@ short player_endangered_cover_get_impulse(long actor_index, c_behavior_state *ne
         iterator.begin(actor->root_vehicle_index);
         while (iterator.next()) {
             unit_datum *unit = (unit_datum *)object_get_and_verify_type(iterator.m_passenger_unit_index, 8195);
-            if (unit->unit.player_index != NONE && !(unsigned char)game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)unit->unit.team)) {
+            if (unit->unit.player_index != NONE && !(unsigned char)game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)unit->unit.team_index)) {
                 float threshold = 0.25f;
                 if (unit->object.shield_vitality < threshold) {
                     endangered = true;
@@ -5400,7 +5400,7 @@ short vehicle_turtle_get_impulse(long actor_index, c_behavior_state *new_data)
                         turtle = false;
                 }
             }
-        } else if (vehicle->body_damage > properties->turtling_recent_damage_threshold) {
+        } else if (vehicle->recent_body_damage > properties->turtling_recent_damage_threshold) {
             turtle = true;
             actor->vehicle_turtling_time = game_time_globals->time;
         }
@@ -5927,7 +5927,7 @@ void behavior_destroy_obstacle_control(long actor_index, c_behavior_state *state
             actor->shoot_at_target = true;
             actor->disregard_visibility = true;
             actor->move_target_type = 2;
-            actor->move_target_point.set(&object->bounding_center);
+            actor->move_target_point.set(&object->bounding_sphere_center);
             actor->aim_type = 4;
             actor->aim_direction.to_object(actor->path.ignorable_object_index);
         }
@@ -5953,8 +5953,8 @@ short behavior_destroy_cover_get_desire(long actor_index, const s_behavior_input
 {
     short desire = 0;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    if (actor->target_prop_index != NONE && actor->target_object_index != NONE) {
-        object_datum *object = (object_datum *)object_get_and_verify_type(actor->target_object_index, 0xffffffff);
+    if (actor->target_prop_index != NONE && actor->target_occluding_object_index != NONE) {
+        object_datum *object = (object_datum *)object_get_and_verify_type(actor->target_occluding_object_index, 0xffffffff);
         _object_definition *definition =
             (_object_definition *)tag_get('obje', object->definition_index);
         if (definition->ai_properties.count > 0) {
@@ -7091,8 +7091,8 @@ static __forceinline bool behavior_activity_command_allows(long actor_index)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     bool result = true;
-    if (actor->command_index != NONE)
-        result = !BEHAVIOR_DATUM_GET(command_script_data, command_script_datum, actor->command_index)->suppress_activity_termination;
+    if (actor->first_command_script_index != NONE)
+        result = !BEHAVIOR_DATUM_GET(command_script_data, command_script_datum, actor->first_command_script_index)->suppress_activity_termination;
     return result;
 }
 static __forceinline void behavior_activity_reset(long actor_index)
@@ -7952,8 +7952,8 @@ void generate_style_vector(long actor_index)
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     bool style_overridden = false;
     bool vehicle_style = false;
-    if (actor->command_index != NONE) {
-        command_script_datum *command = BEHAVIOR_DATUM_GET(command_script_data, command_script_datum, actor->command_index);
+    if (actor->first_command_script_index != NONE) {
+        command_script_datum *command = BEHAVIOR_DATUM_GET(command_script_data, command_script_datum, actor->first_command_script_index);
         if (command->style_index_valid) {
             behavior2_style_definition *style =
                 (behavior2_style_definition *)tag_get('styl', command->style_index);
@@ -8328,7 +8328,7 @@ static __forceinline float behavior_vehicle_exit_separation_squared(const real_p
 short vehicle_exit_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    if (actor->command_index != -1)
+    if (actor->first_command_script_index != -1)
         return -1;
     if (actor->root_vehicle_index == -1 || actor->boarding != 0)
         return -1;
@@ -8487,7 +8487,7 @@ short danger_vehicle_exit_get_impulse(long actor_index, c_behavior_state *new_da
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     bool exit = false;
-    if (actor->command_index == NONE && actor->root_vehicle_index != NONE && !actor->boarding) {
+    if (actor->first_command_script_index == NONE && actor->root_vehicle_index != NONE && !actor->boarding) {
         unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(actor->root_vehicle_index, 2);
         if (vehicle->unit.motion_control_unit_index == NONE && vehicle->unit.actor_index == NONE && actor->danger_zone.danger_type == 3
             && BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->danger_zone.pref_index)->status >= 1) {
@@ -8556,8 +8556,8 @@ bool leap_on_cover_object_get_target_point(long actor_index, long object_index, 
         speed = movement->pathfinding_radius;
     object_marker marker;
     if (!ai_hint_find_mount_marker(actor_index, object_index, speed, &marker, target_point)) {
-        *target_point = cover_object->bounding_center;
-        target_point->z = target_point->z + cover_object->bounding_radius;
+        *target_point = cover_object->bounding_sphere_center;
+        target_point->z = target_point->z + cover_object->bounding_sphere_radius;
     }
     return true;
 }
@@ -8570,7 +8570,7 @@ void behavior_leap_on_cover_control(long actor_index, c_behavior_state *state)
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     long object_index = data->object_index;
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(actor->unit_index, 8195);
-    if ((actor->target_object_index == object_index || data->forced) && !data->leaping && !unit->object.object_type && object_index != NONE) {
+    if ((actor->target_occluding_object_index == object_index || data->forced) && !data->leaping && !unit->object.object_type && object_index != NONE) {
         real_point3d point;
         actor->aim_type = 3;
         actor->aim_direction.to_object(data->object_index);
@@ -8902,7 +8902,7 @@ short behavior_leap_on_cover_next(long actor_index, c_behavior_state *data, c_be
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     c_leap_on_cover_data *leap = (c_leap_on_cover_data *)data;
     if (actor->target_prop_index != NONE && leap->object_index != NONE
-        && (actor->target_object_index == leap->object_index || leap->airborne)) {
+        && (actor->target_occluding_object_index == leap->object_index || leap->airborne)) {
         real_vector3d velocity;
         object_get_velocities(leap->object_index, &velocity, 0);
         float speed_squared = velocity.i * velocity.i + velocity.k * velocity.k + velocity.j * velocity.j;
@@ -8933,7 +8933,7 @@ bool behavior_leap_on_cover_perform(long actor_index, c_behavior_state *data)
     c_leap_on_cover_data *leap = (c_leap_on_cover_data *)data;
     if (leap->object_index != NONE)
     {
-        if (actor->target_object_index == leap->object_index || leap->airborne)
+        if (actor->target_occluding_object_index == leap->object_index || leap->airborne)
         {
             if (leap->jumped)
             {
@@ -9219,7 +9219,7 @@ static __forceinline bool behavior13_vehicle_seat_count_test(long vehicle_index,
 short vehicle_enter_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    if (actor->command_index == NONE && (actor->attached_vehicle_index == NONE || ((short)actor->vehicle_flags & 2) != 0)) {
+    if (actor->first_command_script_index == NONE && (actor->attached_vehicle_index == NONE || ((short)actor->vehicle_flags & 2) != 0)) {
         long squad_index = actor->squad_index;
         long vehicle_index = NONE;
         float distance = 15.0f;
@@ -10190,7 +10190,7 @@ bool vehicle_charge_range_valid(long actor_index, float *out_predicted_travel_di
     character_vehicle_properties *properties = (character_vehicle_properties *)character_vehicle_properties_get(actor_index, vehicle->definition_index);
     prop_ref_datum *reference = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, prop_ref_index);
     prop_state *target = prop_state_from_view_or_prop(reference);
-    float radius = vehicle->bounding_radius;
+    float radius = vehicle->bounding_sphere_radius;
     float scale = 1.0f;
     long target_actor_index = BEHAVIOR_DATUM_GET(prop_data, prop_datum, reference->prop_index)->actor_index;
     actor_datum *target_actor;
@@ -10203,7 +10203,7 @@ bool vehicle_charge_range_valid(long actor_index, float *out_predicted_travel_di
         target_vehicle_index = target_actor->unit_index;
     if (target_vehicle_index != NONE) {
         object_datum *target_vehicle = (object_datum *)object_get_and_verify_type(target_vehicle_index, 8195);
-        radius = radius + target_vehicle->bounding_radius;
+        radius = radius + target_vehicle->bounding_sphere_radius;
     }
     real_vector3d velocity;
     object_get_velocities(vehicle_index, &velocity, 0);
@@ -10987,7 +10987,7 @@ short vehicle_entry_engage_get_impulse(long actor_index, c_behavior_state *new_d
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
-    if (actor->command_index != NONE || actor->attached_vehicle_index != NONE)
+    if (actor->first_command_script_index != NONE || actor->attached_vehicle_index != NONE)
         return NONE;
     if (actor->target_prop_index == NONE || movement == NULL || !actor->pathfinding_timeslice)
         return NONE;
@@ -11191,7 +11191,7 @@ bool actor_assess_danger(long actor_index, float buffer_radius, bool *destinatio
                     *seconds_to_intersection_ref = t;
                 switch (actor->danger_zone.danger_type) {
                 case 3:
-                    if (t <= 0.0f && actor->danger_zone.ticks != NONE && natural_game_ticks_to_seconds((float)actor->danger_zone.ticks) < literal_0_66f)
+                    if (t <= 0.0f && actor->danger_zone.time_until_explosion != NONE && natural_game_ticks_to_seconds((float)actor->danger_zone.time_until_explosion) < literal_0_66f)
                         p5_result = true;
                     break;
                 case 2:
@@ -11203,7 +11203,7 @@ bool actor_assess_danger(long actor_index, float buffer_radius, bool *destinatio
                         p5_result = true;
                     break;
                 case 1:
-                    if (t <= 0.0f && actor->danger_zone.ticks != NONE && natural_game_ticks_to_seconds((float)actor->danger_zone.ticks) < 1.0f)
+                    if (t <= 0.0f && actor->danger_zone.time_until_explosion != NONE && natural_game_ticks_to_seconds((float)actor->danger_zone.time_until_explosion) < 1.0f)
                         p5_result = true;
                     break;
                 }
@@ -11635,12 +11635,12 @@ void behavior_destroy_cover_control(long actor_index, c_behavior_state *data)
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     if (actor->flags & 1)
         actor_move_halt(actor_index);
-    if (actor->target_prop_index != NONE && actor->target_object_index != NONE) {
-        object_datum *object = (object_datum *)object_get_and_verify_type(actor->target_object_index, NONE);
+    if (actor->target_prop_index != NONE && actor->target_occluding_object_index != NONE) {
+        object_datum *object = (object_datum *)object_get_and_verify_type(actor->target_occluding_object_index, NONE);
         actor->shoot_at_target = true;
         actor->disregard_visibility = true;
         actor->move_target_type = 2;
-        actor->move_target_point.set(&object->bounding_center);
+        actor->move_target_point.set(&object->bounding_sphere_center);
     }
 }
 
@@ -12053,12 +12053,12 @@ bool behavior_leap_on_cover_activate(long actor_index, class c_behavior_state *d
     bool result = false;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     c_leap_on_cover_data *leap_state = (c_leap_on_cover_data *)data;
-    if (actor->target_prop_index != NONE && actor->target_object_index != NONE)
+    if (actor->target_prop_index != NONE && actor->target_occluding_object_index != NONE)
     {
-        object_get_pathfinding_location(actor->target_object_index, &leap_state->sector_ref, &leap_state->point);
+        object_get_pathfinding_location(actor->target_occluding_object_index, &leap_state->sector_ref, &leap_state->point);
         if (leap_state->sector_ref.valid())
         {
-            leap_state->object_index = actor->target_object_index;
+            leap_state->object_index = actor->target_occluding_object_index;
             behavior_actor_path_clear(actor_index);
             result = true;
         }
@@ -12135,7 +12135,7 @@ short last_man_berserk_get_impulse(long actor_index, class c_behavior_state *new
 short vehicle_enter_friendly_get_impulse(long actor_index, class c_behavior_state *new_data)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    if (actor->command_index != NONE || actor->berserk)
+    if (actor->first_command_script_index != NONE || actor->berserk)
         return NONE;
     if (actor->attached_vehicle_index != NONE && ((short)actor->vehicle_flags & (1 << 2)) != 0)
         return NONE;
@@ -12873,17 +12873,17 @@ short behavior_leap_on_cover_get_desire(long actor_index, const s_behavior_input
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     short result = 0;
     if (actor->target_prop_index != NONE) {
-        if (actor->target_object_index != NONE) {
+        if (actor->target_occluding_object_index != NONE) {
             object_datum *unit = (object_datum *)object_get_and_verify_type(actor->unit_index, 8195);
             if (unit->type == 0) {
                 real_point3d origin;
-                object_get_origin(actor->target_object_index, &origin);
+                object_get_origin(actor->target_occluding_object_index, &origin);
                 if (leap_cover_distance_squared3d(&origin, &actor->position.body_position) < 4.0f * 4.0f) {
                     real_point3d target_point;
-                    if (leap_on_cover_object_get_target_point(actor_index, actor->target_object_index, &target_point)) {
-                        object_datum *object = (object_datum *)object_get_and_verify_type(actor->target_object_index, NONE);
+                    if (leap_on_cover_object_get_target_point(actor_index, actor->target_occluding_object_index, &target_point)) {
+                        object_datum *object = (object_datum *)object_get_and_verify_type(actor->target_occluding_object_index, NONE);
                         real_point3d start_point = target_point;
-                        start_point.x = start_point.x - object->bounding_radius;
+                        start_point.x = start_point.x - object->bounding_sphere_radius;
                         start_point.z = actor->position.body_position.z;
                         if (actor_test_jump(actor_index, &start_point, &target_point))
                             result = 3;
@@ -13968,7 +13968,7 @@ bool postcombat_behavior_perform(long actor_index, c_behavior_state *state)
     c_postcombat_state_data *data = (c_postcombat_state_data *)state;
     if (actor->pathfinding_timeslice && !data->arrived)
     {
-        if (data->sector.valid())
+        if (data->sector_ref.valid())
         {
             c_destination_orders orders;
             orders.m_flags.clear();
@@ -13976,7 +13976,7 @@ bool postcombat_behavior_perform(long actor_index, c_behavior_state *state)
             memset(&orders.m_destination_action, 0, sizeof(orders.m_destination_action));
             memset(&orders, 0, sizeof(orders));
             result = false;
-            orders.to_point(&data->point, &data->sector);
+            orders.to_point(&data->point, &data->sector_ref);
             orders.m_destination_tolerance = 1.0f;
             if (actor_move(actor_index, &orders, 0))
             {
@@ -14110,7 +14110,7 @@ bool vehicle_find_destination(long actor_index, long vehicle_index, real_point3d
         if (vehicle_get_type(vehicle_index) != _vehicle_type_human_plane)
         {
             object_datum *object = (object_datum *)BEHAVIOR_DATUM_GET(object_header_data, s_object_header, vehicle_index)->datum;
-            real_point3d center = object->bounding_center;
+            real_point3d center = object->bounding_sphere_center;
             direction.i = entry_point->x - center.x;
             direction.j = entry_point->y - center.y;
             float dx = entry_point->x - actor->position.body_position.x;
@@ -14120,7 +14120,7 @@ bool vehicle_find_destination(long actor_index, long vehicle_index, real_point3d
             {
                 if (dx * direction.i + dy * direction.j > 0.0f)
                 {
-                    float radius = object->bounding_radius * 1.1f;
+                    float radius = object->bounding_sphere_radius * 1.1f;
                     found = true;
                     destination.x = radius * direction.i + center.x;
                     destination.y = radius * direction.j + center.y;

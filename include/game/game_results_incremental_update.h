@@ -14,7 +14,7 @@ struct s_game_results_incremental_update
     s_game_results_player_data_update players[16];
     s_game_results_team_data_update teams[16];
     s_game_results_player_statistics_update player_statistics[16];
-    s_game_results_player_vs_player_statistics_update player_vs_player_statistics[16][16];
+    s_game_results_player_vs_player_statistics_update player_vs_player[16][16];
     s_game_results_team_statistics_update team_statistics[16];
     s_game_results_machine_data_update machines[16];
 };

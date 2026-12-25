@@ -1481,9 +1481,9 @@ void c_decal_system::change_pvs(const s_game_cluster_bit_vectors *old_cluster_ac
 __forceinline bool s_render_method_postprocess_definition::query_bitmap_reference(const s_render_method_postprocess_texture **reference) const
 {
     bool result = false;
-    if (query_constants[1] != NONE)
+    if (m_runtime_queryable_properties[1] != NONE)
     {
-        *reference = &((s_render_method_postprocess_texture *)m_textures.address)[query_constants[1]];
+        *reference = &((s_render_method_postprocess_texture *)m_textures.address)[m_runtime_queryable_properties[1]];
         result = true;
     }
     return result;

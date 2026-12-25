@@ -158,7 +158,7 @@ static __forceinline player_datum *game_engine_util_try_player(const s_data_arra
     player_datum *result = 0;
     if (player_index != -1) {
         long absolute_index = (unsigned short)player_index;
-        if (absolute_index < array->first_unallocated) {
+        if (absolute_index < array->count) {
             player_datum *player = (player_datum *)((char *)array->data + absolute_index * array->size);
             if (player->identifier != 0 && player->identifier == (player_index >> 16))
                 result = player;

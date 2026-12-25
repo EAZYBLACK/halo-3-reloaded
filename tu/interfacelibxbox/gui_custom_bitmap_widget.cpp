@@ -151,7 +151,7 @@ static __forceinline void gui_custom_bitmap_widget_add_reference(int handle)
     if (handle != -1)
     {
         s_data_array *array = g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items;
-        if ((handle & 0xffff) < array->first_unallocated)
+        if ((handle & 0xffff) < array->count)
         {
             c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum *datum =
                 (c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum *)(array->data + array->size * (handle & 0xffff));
@@ -359,8 +359,8 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                                 s_load_image_from_file_task file_load;
                             } task;
                             task.file_load.state = 0;
-                            task.file_load.file = &m_file_reference;
-                            file_reference_create_from_path(&m_file_reference, m_current_async_file_to_display, false);
+                            task.file_load.file = &m_async_file;
+                            file_reference_create_from_path(&m_async_file, m_current_async_file_to_display, false);
                             task.file_load.file_size = 0;
                             task.file_load.storage_item_index = m_storage_item_index;
                             task.file_load.load_buffer_length = 0xc000;
@@ -392,7 +392,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                             if (storage_handle != -1)
                             {
                                 s_data_array *array = g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items;
-                                if ((storage_handle & 0xffff) < array->first_unallocated)
+                                if ((storage_handle & 0xffff) < array->count)
                                 {
                                     c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum *datum =
                                         (c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum *)(array->data + array->size * (storage_handle & 0xffff));

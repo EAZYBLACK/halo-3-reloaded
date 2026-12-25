@@ -366,7 +366,7 @@ static __forceinline bool page_is_always_locked(const s_tag_resource_page_datum 
 static __forceinline void tag_resource_cache_paging_block_until_async_requests_done(
     c_tag_resource_page_table *table, c_tag_resource_page_table_io_listener *page_io_listener)
 {
-    while (table->m_pending_resource_requests->first_unallocated > 0)
+    while (table->m_pending_resource_requests->count > 0)
         table->update_async_requests(page_io_listener);
 }
 

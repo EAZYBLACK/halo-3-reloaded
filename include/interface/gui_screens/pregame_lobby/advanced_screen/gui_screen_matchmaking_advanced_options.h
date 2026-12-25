@@ -18,8 +18,8 @@ class c_gui_screen_matchmaking_advanced_options : public c_gui_screen_widget
 public:
     __forceinline c_gui_screen_matchmaking_advanced_options(long name) :
         c_gui_screen_widget(name),
-        m_histogram_downloader(),
-        m_statistics_downloader(),
+        m_downloader(),
+        m_hopper_stats_downloader(),
         m_current_hopper_id(NONE),
         m_histogram_download_completed(false)
     {
@@ -35,15 +35,15 @@ public:
     {
         const s_matchmaking_single_hopper_statistics *statistics = 0;
         if (m_statistics_current_hopper_id != 0xffff && m_statistics_current_hopper_id == network_squad_session_get_hopper())
-            statistics = &m_hopper_statistics;
+            statistics = &m_statistics_current_statistics;
         return statistics;
     }
 
-    c_http_stored_buffer_downloader<0x19000> m_histogram_downloader;
-    c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_statistics_downloader;
+    c_http_stored_buffer_downloader<0x19000> m_downloader;
+    c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_hopper_stats_downloader;
     unsigned short m_statistics_current_hopper_id;
 
-    s_matchmaking_single_hopper_statistics m_hopper_statistics;
+    s_matchmaking_single_hopper_statistics m_statistics_current_statistics;
     unsigned short m_current_hopper_id;
     bool m_histogram_download_completed;
 private:
@@ -52,7 +52,7 @@ private:
 };
 
 typedef char advanced_options_statistics_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_advanced_options, m_statistics_downloader) == 0x1b118))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_advanced_options, m_hopper_stats_downloader) == 0x1b118))) ? 1 : -1];
 typedef char advanced_options_hopper_offset[
     (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_advanced_options, m_statistics_current_hopper_id) == 0x1c158))) ? 1 : -1];
 typedef char advanced_options_histogram_hopper_offset[

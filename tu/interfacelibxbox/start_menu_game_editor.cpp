@@ -448,7 +448,7 @@ void c_start_menu_game_editor::initialize_datasource()
     {
         bool in_edit_mode = false;
         data->clear_disabled_elements();
-        c_controller_interface *controller = &g_controller_globals.controllers[get_any_responding_controller()];
+        c_controller_interface *controller = &g_controller_globals.controller[get_any_responding_controller()];
         if (!is_change_teams_allowed(get_any_responding_controller()))
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_change_teams);
         short user_index = controller->m_user_index;
@@ -507,7 +507,7 @@ void c_start_menu_game_editor::initialize_datasource()
         e_controller_index controller_index = get_any_responding_controller();
         if (controller_index != k_no_controller)
         {
-            controller = &g_controller_globals.controllers[controller_index];
+            controller = &g_controller_globals.controller[controller_index];
             if (((c_controller_interface *)controller)->is_guest() || controller->is_unsigned_in_user())
             {
                 data->set_disabled_element(_start_menu_string_name, _start_menu_string_save_map);
@@ -611,7 +611,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
             break;
         case _start_menu_string_in_game_forge_reset_map:
             if (dialog_result_message->get_dialog_result() == 0) {
-                c_controller_interface *controller = &g_controller_globals.controllers[dialog_result_message->get_controller()];
+                c_controller_interface *controller = &g_controller_globals.controller[dialog_result_message->get_controller()];
                 if (controller && (short)controller->m_user_index != -1) {
                     int player_index = player_mapping_get_player_for_user((short)controller->m_user_index);
                     if (player_index != -1) {
@@ -625,7 +625,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
                         action.properties.boundary_negative_height = k_real_zero_storage;
                         action.properties.boundary_positive_height = k_real_zero_storage;
                         action.properties.boundary_box_length = k_real_zero_storage;
-                        action.properties.boundary_width = k_real_zero_storage;
+                        action.properties.boundary_width_or_radius = k_real_zero_storage;
                         action.properties.team_affiliation = _map_variant_team_designator_invalid;
                         __int64 *p = (__int64 *)&action;
                         unsigned int count = 8;
@@ -791,7 +791,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                 // sandbox variant's edit mode is "leader only" a non-leader may not toggle it.
                 if (!game_in_progress() || !game_engine_is_sandbox())
                     break;
-                c_controller_interface *controller = &g_controller_globals.controllers[message->get_controller()];
+                c_controller_interface *controller = &g_controller_globals.controller[message->get_controller()];
                 if (controller)
                 {
                     short user_index = (short)controller->m_user_index;
@@ -817,7 +817,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                             action.properties.boundary_negative_height = k_real_zero_storage;
                             action.properties.boundary_positive_height = k_real_zero_storage;
                             action.properties.boundary_box_length = k_real_zero_storage;
-                            action.properties.boundary_width = k_real_zero_storage;
+                            action.properties.boundary_width_or_radius = k_real_zero_storage;
                             action.properties.team_affiliation = _map_variant_team_designator_invalid;
                             memset(&action, 0, sizeof(action));
                             action.type = 2;
@@ -856,7 +856,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
         long gametype;
         if (datasource->get_integer_value(list_item_widget->get_element_handle(), _start_menu_string_name, &gametype))
         {
-            c_controller_interface *controller = &g_controller_globals.controllers[message->get_controller()];
+            c_controller_interface *controller = &g_controller_globals.controller[message->get_controller()];
             if (controller)
             {
                 short user_index = (short)controller->m_user_index;
@@ -875,7 +875,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                         action.properties.boundary_negative_height = k_real_zero_storage;
                         action.properties.boundary_positive_height = k_real_zero_storage;
                         action.properties.boundary_box_length = k_real_zero_storage;
-                        action.properties.boundary_width = k_real_zero_storage;
+                        action.properties.boundary_width_or_radius = k_real_zero_storage;
                         action.properties.team_affiliation = _map_variant_team_designator_invalid;
                         memset(&action, 0, sizeof(action));
                         action.type = 7;
@@ -980,7 +980,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     context.zero8 = 0;
     context.zero12 = 0;
     context.handle = -1;
-    short user_index = g_controller_globals.controllers[controller_index].m_user_index;
+    short user_index = g_controller_globals.controller[controller_index].m_user_index;
     context.index = user_index;
 #ifdef HALO3_64BIT
     // context mirrors s_saved_game_file_text_parser_input's 32-bit layout (index, first, second, third, difficulty); with
@@ -1100,7 +1100,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
             {
                 c_content_catalogue *catalogue = start_menu_game_editor_catalogue(
                     ((const c_gui_widget *)screen)->get_any_responding_controller());
-                ((c_static_wchar_string<256> *)name)->set(screen->m_keyboard_task->m_result_text);
+                ((c_static_wchar_string<256> *)name)->set(screen->m_keyboard_task->m_result_text_buffer);
                 content_catalogue_trim_whitespace((unsigned short *)name);
                 if (content_catalogue_has_storage_device(catalogue))
                 {
@@ -1157,7 +1157,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
             {
                 if (screen->m_content_item_index.peek() != -1)
                 {
-                    const wchar_t *name = screen->m_keyboard_task->m_result_text;
+                    const wchar_t *name = screen->m_keyboard_task->m_result_text_buffer;
                     const c_map_variant *variant = start_menu_game_editor_game_variant();
                     utf8_string_to_wchar_string((const utf8 *)variant->m_metadata.description, description, 128, 0);
                     s_blffile_map_variant *file = &screen->m_variant_on_disk;

@@ -265,7 +265,7 @@ void biped_update_perch_animation(long object_index, e_animation_state animation
 
 static __forceinline bool biped_perch_transition_underway(const c_animation_channel *channel)
 {
-    return channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+    return channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;
 }
 
 e_motor_result biped_bunker_close_submit(long unit_index, const c_motor_request *request)
@@ -344,7 +344,7 @@ bool biped_bunker_transition_update(long object_index, c_motor_task *)
     c_animation_manager *animation_manager = (c_animation_manager *)((char *)object + object->animation.offset);
     return animation_manager->m_transition_channel.m_initialized &&
            animation_manager->m_transition_channel.m_graph_index != -1 &&
-           (unsigned short)animation_manager->m_transition_channel.m_animation_id.m_animation_index < 0x8000;
+           (unsigned short)animation_manager->m_transition_channel.m_animation_id.m_index < 0x8000;
 }
 
 e_motor_program biped_bunker_move(long biped_index, c_motor_request *new_program_motor_request)

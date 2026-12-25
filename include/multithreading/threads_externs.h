@@ -20,7 +20,7 @@ struct s_thread_name_info {
 };
 
 struct s_exception_information {
-    c_synchronized_long state;
+    c_synchronized_long ready;
     unsigned long thread_id;
     CONTEXT context;
     unsigned long exception_code;

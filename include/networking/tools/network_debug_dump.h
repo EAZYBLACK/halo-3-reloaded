@@ -29,7 +29,7 @@ struct s_netdebug_globals {
     char system_name[160];
     char sessionid[128];
     char system_version[256];
-    char xdk_version[260];
+    char xtl_version[260];
     c_http_post_stream upload_input_stream;
     c_http_client upload_client;
     short current_task_fail_count;

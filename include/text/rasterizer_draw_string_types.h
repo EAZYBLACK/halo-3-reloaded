@@ -24,20 +24,20 @@ private:
     __forceinline bool render_glyph_drop_shadows(c_font_cache_base *font_cache)
     {
         real_vector2d offset = { 1.0f, 1.0f };
-        return render_glyphs_with_color_and_offset(font_cache, m_glyph_group_render_data.shadow_color, &offset);
+        return render_glyphs_with_color_and_offset(font_cache, m_glyph_cache.shadow_color, &offset);
     }
     __forceinline bool render_glyph_outline_shadows(c_font_cache_base *font_cache)
     {
         real_vector2d offsets[4] = { { 1.0f, 1.0f }, { -1.0f, 1.0f }, { -1.0f, -1.0f }, { 1.0f, -1.0f } };
         bool success = true;
         for (long i = 0; success && (unsigned long)i < 4; ++i)
-            success &= render_glyphs_with_color_and_offset(font_cache, m_glyph_group_render_data.shadow_color, &offsets[i]);
+            success &= render_glyphs_with_color_and_offset(font_cache, m_glyph_cache.shadow_color, &offsets[i]);
         return success;
     }
     __forceinline bool render_glyphs(c_font_cache_base *font_cache)
     {
         real_vector2d offset = { 0.0f, 0.0f };
-        return render_glyphs_with_color_and_offset(font_cache, m_glyph_group_render_data.color, &offset);
+        return render_glyphs_with_color_and_offset(font_cache, m_glyph_cache.color, &offset);
     }
     virtual void draw_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color,
         unsigned long shadow_color, float screen_left, float screen_top, float bitmap_xoffset, float bitmap_yoffset, float bitmap_width, float bitmap_height);
@@ -90,7 +90,7 @@ public:
     float m_sine_rotation_angle;
     float m_cosine_rotation_angle;
     bool m_use_shader_system;
-    s_glyph_group_render_data m_glyph_group_render_data;
+    s_glyph_group_render_data m_glyph_cache;
 };
 
 #endif // TEXT_RASTERIZER_DRAW_STRING_TYPES_H

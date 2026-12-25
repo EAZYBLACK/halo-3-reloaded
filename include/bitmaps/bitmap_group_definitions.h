@@ -36,15 +36,15 @@ struct bitmap_group
         _using_interop_resource_bit = 4,
     };
 
-    long usage;
+    long usage_index;
     short flags;
     short sprite_spacing;
-    real bump_map_height;
-    real fade_factor;
-    char curve_mode;
-    char max_mipmap_level;
+    real bump_height;
+    real detail_fade_factor;
+    char curve_override;
+    char mipmap_limit;
     short max_resolution;
-    s_tag_block usage_overrides;
+    s_tag_block usage_override;
     s_tag_block manual_sequences;
     s_tag_data source_data;
     s_tag_data processed_pixel_data;

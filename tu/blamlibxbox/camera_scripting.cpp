@@ -213,7 +213,7 @@ void scripted_camera_set_animation_relative_with_speed_loop_offset(long animatio
     if (animation_graph_index != -1) {
         const c_model_animation_graph *graph = camera_scripting_get_animation_graph(animation_graph_index);
         c_animation_id animation_id = graph->find_animation(animation_name_id);
-        const long &animation_index = animation_id.m_animation_index;
+        const long &animation_index = animation_id.m_index;
         if (animation_index >= 0) {
             const c_model_animation *animation = graph->get_animation(animation_id);
             if (animation) {
@@ -464,7 +464,7 @@ void cinematic_camera_set_easing_out(float easing_out_time)
     state->duration = (float)game_seconds_to_ticks_round(easing_out_time);
     state->easing = _easing_type_out;
     g_camera_script_globals->camera_track.previous_frame = 0;
-    g_camera_script_globals->field_of_view_time = 0.0f;
+    g_camera_script_globals->field_of_view_time_elapsed = 0.0f;
 }
 
 // @address 0x2a46d0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_camera_script_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
@@ -683,7 +683,7 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ou
     const c_model_animation_graph *graph = camera_scripting_get_animation_graph(animation_state->animation_graph_index);
     if (graph) {
         c_animation_id animation_id = graph->find_animation(animation_state->animation_name_id);
-        const long &animation_index = animation_id.m_animation_index;
+        const long &animation_index = animation_id.m_index;
         if (animation_index >= 0) {
             const c_model_animation *animation = graph->get_animation(animation_id);
             long object_index = g_camera_script_globals->relative_object_index;
@@ -762,13 +762,13 @@ float scripted_camera_get_field_of_view(void)
     bool in_progress = false;
     if (cinematic_globals)
         in_progress = cinematic_globals->cinematic_in_progress;
-    if (in_progress && g_camera_script_globals->field_of_view_target != 0.0f) {
-        if (g_camera_script_globals->field_of_view_time >= g_camera_script_globals->field_of_view_duration) {
-            field_of_view = g_camera_script_globals->field_of_view_target;
+    if (in_progress && g_camera_script_globals->field_of_view_end != 0.0f) {
+        if (g_camera_script_globals->field_of_view_time_elapsed >= g_camera_script_globals->field_of_view_time_total) {
+            field_of_view = g_camera_script_globals->field_of_view_end;
         } else {
-            float t = g_camera_script_globals->field_of_view_time / g_camera_script_globals->field_of_view_duration;
+            float t = g_camera_script_globals->field_of_view_time_elapsed / g_camera_script_globals->field_of_view_time_total;
             t = CAMERA_PIN(t, 0.0f, 1.0f);
-            field_of_view = interpolate_linear(g_camera_script_globals->field_of_view_start, g_camera_script_globals->field_of_view_target, t);
+            field_of_view = interpolate_linear(g_camera_script_globals->field_of_view_start, g_camera_script_globals->field_of_view_end, t);
         }
     }
     return field_of_view;
@@ -789,11 +789,11 @@ void scripted_camera_set_field_of_view(float fov, short hs_tick_count)
     if (g_camera_script_globals->field_of_view_start == 0.0f)
         g_camera_script_globals->field_of_view_start = suggested;
     g_camera_script_globals->field_of_view_start = scripted_camera_get_field_of_view();
-    g_camera_script_globals->field_of_view_time = 0.0f;
-    g_camera_script_globals->field_of_view_duration = hs_ticks_to_seconds(hs_tick_count);
-    g_camera_script_globals->field_of_view_target = fov * k_camera_scripting_degrees_to_radians;
-    if (!camera_scripting_valid_field_of_view(g_camera_script_globals->field_of_view_target))
-        memset(&g_camera_script_globals->field_of_view_time, 0, 4 * sizeof(float));
+    g_camera_script_globals->field_of_view_time_elapsed = 0.0f;
+    g_camera_script_globals->field_of_view_time_total = hs_ticks_to_seconds(hs_tick_count);
+    g_camera_script_globals->field_of_view_end = fov * k_camera_scripting_degrees_to_radians;
+    if (!camera_scripting_valid_field_of_view(g_camera_script_globals->field_of_view_end))
+        memset(&g_camera_script_globals->field_of_view_time_elapsed, 0, 4 * sizeof(float));
 }
 
 // @address 0x2a2f08 ?cinematic_camera_update_texture_camera@@YAXPAUs_camera_frame@@@Z
@@ -813,7 +813,7 @@ void cinematic_camera_update_texture_camera(s_camera_frame *frame)
 void scripted_camera_game_tick(void)
 {
     g_camera_script_globals->game_tick_timer = g_camera_script_globals->game_tick_timer - 1 >= 0 ? g_camera_script_globals->game_tick_timer - 1 : 0;
-    g_camera_script_globals->field_of_view_time += game_ticks_to_seconds(1.0f);
+    g_camera_script_globals->field_of_view_time_elapsed += game_ticks_to_seconds(1.0f);
     if (g_camera_script_globals->mode == 5) {
         ++g_camera_script_globals->camera_track.total_ticks;
         if (g_camera_script_globals->camera_track.easing != 2) {

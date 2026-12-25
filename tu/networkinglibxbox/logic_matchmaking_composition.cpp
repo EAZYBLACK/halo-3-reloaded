@@ -86,7 +86,7 @@ extern "C" long network_session_matchmaking_composition_build_guest_statistics(
             }
         }
     }
-    if (composition_out->guest_count > 0 && !hopper_configuration->m_configuration.guests_allowed)
+    if (composition_out->guest_count > 0 && !hopper_configuration->m_universal.guests_allowed)
         result = _network_session_matchmaking_composition_build_result_invalid_guests_not_allowed;
     return result;
 }
@@ -106,14 +106,14 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
                 composition_out->session_properties.composition_flags |= 2;
                 party->flags |= 2;
             }
-            if (party->player_count <= hopper_configuration->m_configuration.quitter_filter_maximum_party_size) {
+            if (party->player_count <= hopper_configuration->m_universal.quitter_filter_maximum_party_size) {
                 const s_network_session_player *player = session_membership->get_player(player_index);
                 long percentage = 0;
                 if (player->player_data.client.hopper_statistics.games_played > 0)
                     percentage = (long)(100.0f -
                         (float)player->player_data.client.hopper_statistics.games_completed /
                             (float)player->player_data.client.hopper_statistics.games_played * 100.0f);
-                if (percentage > hopper_configuration->m_configuration.quitter_filter_percentage) {
+                if (percentage > hopper_configuration->m_universal.quitter_filter_percentage) {
                     composition_out->session_properties.composition_flags |= 1;
                     party->flags |= 1;
                 }
@@ -398,8 +398,8 @@ static __forceinline long logic_matchmaking_composition_team_count(const c_hoppe
 {
     long result = 0;
     switch (hopper->get_hopper_type()) {
-    case 0: case 1: result = hopper->m_configuration.team_configuration.minimum_team_size; break;
-    case 2: case 3: result = hopper->m_configuration.team_configuration.team_count; break;
+    case 0: case 1: result = hopper->m_universal.team_configuration.minimum_team_size; break;
+    case 2: case 3: result = hopper->m_universal.team_configuration.team_count; break;
     }
     return result;
 }
@@ -407,8 +407,8 @@ static __forceinline long logic_matchmaking_composition_team_size(const c_hopper
 {
     long result = 1;
     switch (hopper->get_hopper_type()) {
-    case 2: result = hopper->m_configuration.team_configuration.maximum_team_size; break;
-    case 3: result = hopper->m_configuration.team_configuration.maximum_team_size; break;
+    case 2: result = hopper->m_universal.team_configuration.maximum_team_size; break;
+    case 3: result = hopper->m_universal.team_configuration.maximum_team_size; break;
     }
     return result;
 }
@@ -416,21 +416,21 @@ static __forceinline long logic_matchmaking_composition_team_imbalance(const c_h
 {
     long result = 0;
     switch (hopper->get_hopper_type()) {
-    case 2: if (hopper->m_configuration.team_configuration.configuration.unranked.allow_uneven_teams) result = 15; break;
-    case 3: result = hopper->m_configuration.team_configuration.configuration.ranked.maximum_team_imbalance; break;
+    case 2: if (hopper->m_universal.team_configuration.configuration.unranked.allow_uneven_teams) result = 15; break;
+    case 3: result = hopper->m_universal.team_configuration.configuration.ranked.maximum_team_imbalance; break;
     }
     return result;
 }
 static __forceinline long logic_matchmaking_composition_big_squad_imbalance(const c_hopper_configuration *hopper)
 {
     long result = 0;
-    if (hopper->get_hopper_type() == 3) result = hopper->m_configuration.team_configuration.configuration.ranked.maximum_big_squad_imbalance;
+    if (hopper->get_hopper_type() == 3) result = hopper->m_universal.team_configuration.configuration.ranked.maximum_big_squad_imbalance;
     return result;
 }
 static __forceinline bool logic_matchmaking_composition_big_squad_mixed_skill(const c_hopper_configuration *hopper)
 {
     bool result = false;
-    if (hopper->get_hopper_type() == 3) result = hopper->m_configuration.team_configuration.configuration.ranked.enable_big_squad_mixed_skill_restrictions;
+    if (hopper->get_hopper_type() == 3) result = hopper->m_universal.team_configuration.configuration.ranked.enable_big_squad_mixed_skill_restrictions;
     return result;
 }
 static __forceinline bool logic_matchmaking_composition_has_teams(const c_hopper_configuration *hopper)
@@ -456,7 +456,7 @@ static __forceinline long logic_matchmaking_composition_multiply(long a, long b)
 }
 static __forceinline long logic_matchmaking_composition_volatile_players(const c_hopper_configuration *hopper)
 {
-    return *(const long *)&hopper->m_configuration.team_configuration.team_count;
+    return *(const long *)&hopper->m_universal.team_configuration.team_count;
 }
 static __forceinline const c_hopper_configuration *logic_matchmaking_composition_hopper_alias(const c_hopper_configuration *hopper)
 {
@@ -466,14 +466,14 @@ static __forceinline long logic_matchmaking_composition_maximum_players(const c_
 {
     long result = 0;
     switch (hopper->get_hopper_type()) {
-    case 0: case 1: result = hopper->m_configuration.team_configuration.minimum_team_size; if (result >= 16) result = 16; break;
+    case 0: case 1: result = hopper->m_universal.team_configuration.minimum_team_size; if (result >= 16) result = 16; break;
     case 2:
-    result = hopper->m_configuration.team_configuration.team_count * hopper->m_configuration.team_configuration.maximum_team_size;
+    result = hopper->m_universal.team_configuration.team_count * hopper->m_universal.team_configuration.maximum_team_size;
     if (result >= 16)
         result = 16;
     break;
     case 3:
-    result = hopper->m_configuration.team_configuration.team_count * hopper->m_configuration.team_configuration.maximum_team_size;
+    result = hopper->m_universal.team_configuration.team_count * hopper->m_universal.team_configuration.maximum_team_size;
     if (result >= 16)
         result = 16;
     break;
@@ -483,7 +483,7 @@ static __forceinline long logic_matchmaking_composition_maximum_players(const c_
 static __forceinline long logic_matchmaking_composition_big_squad_threshold(const c_hopper_configuration *hopper)
 {
     long result = 16;
-    if (hopper->get_hopper_type() == 3) result = hopper->m_configuration.team_configuration.configuration.ranked.big_squad_size_threshold;
+    if (hopper->get_hopper_type() == 3) result = hopper->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold;
     return result;
 }
 static __forceinline void logic_matchmaking_composition_add_party_size(c_flags_no_init<long, unsigned long, 32> *mask, long party_size)
@@ -497,7 +497,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
 {
     e_network_session_matchmaking_composition_build_result result = _network_session_matchmaking_composition_build_result_success;
     bool big_squads_only = false;
-    if (hopper_configuration->get_hopper_type() == 3 && hopper_configuration->m_configuration.team_configuration.configuration.ranked.big_squad_size_threshold != 16) {
+    if (hopper_configuration->get_hopper_type() == 3 && hopper_configuration->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold != 16) {
         long maximum_big_squad_size = 0;
         long minimum_big_squad_size = 16;
         for (long party_index = 0; party_index < composition_out->party_count; party_index++) {
@@ -563,8 +563,8 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
                 long party_size = hopper_configuration->get_minimum_party_size();
                 long maximum_party_size = hopper_configuration->get_maximum_party_size();
                 if (hopper_configuration->get_hopper_type() == 3
-                    && hopper_configuration->m_configuration.team_configuration.configuration.ranked.big_squad_size_threshold != 16)
-                    maximum_party_size = hopper_configuration->m_configuration.team_configuration.configuration.ranked.big_squad_size_threshold - 1;
+                    && hopper_configuration->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold != 16)
+                    maximum_party_size = hopper_configuration->m_universal.team_configuration.configuration.ranked.big_squad_size_threshold - 1;
                 for (; party_size <= maximum_party_size; party_size++) {
                     if (party_size <= player_space_available) {
                         bool can_add = network_team_picker_can_add_whole_squad(party_size, hopper_configuration->get_team_count(), hopper_configuration->get_maximum_team_size(),
@@ -581,7 +581,7 @@ inline long c_hopper_configuration::get_big_squad_size_threshold() const
 {
     long threshold = 16;
     if (get_hopper_type() == 3)
-        threshold = m_configuration.team_configuration.configuration.ranked.big_squad_size_threshold;
+        threshold = m_universal.team_configuration.configuration.ranked.big_squad_size_threshold;
     return threshold;
 }
 

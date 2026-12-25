@@ -92,7 +92,7 @@ void c_start_menu_settings_appearance_emblem::update_render_state(unsigned long 
     e_controller_index controller_index = get_any_responding_controller();
     c_controller_interface *controller = controller_get(controller_index);
     // match: 0x4d4638: retain the existing field-first indexed load; profile-pointer access shrinks this body by 4 bytes (check 3).
-    long color = *(int *)((char *)g_controller_globals.controllers + offsetof(c_controller_interface, m_player_profile) +
+    long color = *(int *)((char *)g_controller_globals.controller + offsetof(c_controller_interface, m_player_profile) +
         offsetof(c_player_profile_interface, m_appearance.primary_change_color) + controller_index * sizeof(s_controller));
     c_gui_widget::update_render_state(current_milliseconds);
     c_gui_widget *child = get_child_widget(_gui_bitmap, _start_menu_string_base_color);

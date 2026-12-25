@@ -97,7 +97,7 @@ struct s_render_method_postprocess_definition
     long m_blend_mode;
     long m_flags;
     unsigned long : 32;
-    short query_constants[6];
+    short m_runtime_queryable_properties[6];
 };
 
 typedef char render_method_postprocess_size[(sizeof(s_render_method_postprocess_definition) == 0x80) ? 1 : -1];

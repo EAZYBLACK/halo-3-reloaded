@@ -47,13 +47,13 @@ const char *c_network_session_parameter_base::get_session_description() const
         long managed_index = session->managed_session_index();
         bool has_managed_session = false;
         if (managed_index != -1) {
-            if (((unsigned char)(online_session_manager_globals.sessions[managed_index].flags >> 4) & 1) != 0)
+            if (((unsigned char)(online_session_manager_globals.managed_sessions[managed_index].flags >> 4) & 1) != 0)
                 has_managed_session = true;
         }
         if (has_managed_session) {
             if (managed_index != -1)
                 return transport_secure_identifier_get_string(
-                    &online_session_manager_globals.sessions[managed_index].actual.description.secure_identifier);
+                    &online_session_manager_globals.managed_sessions[managed_index].actual_online_session_state.session_description.id);
             result = "00:00:00:00:00:00:00:00";
         }
     }

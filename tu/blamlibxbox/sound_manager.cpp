@@ -200,8 +200,8 @@ float normalize_and_clamp_linear(float lower, float upper, float value, bool rev
 extern "C" void sound_manager_reset_promotion_timers(void)
 {
     tag_iterator iterator;
-    iterator.next_index = 0;
-    iterator.group_tag = 'snd!';
+    iterator.absolute_index = 0;
+    iterator.key_group_tag = 'snd!';
     for (long tag_index = tag_iterator_next(&iterator); tag_index != -1; tag_index = tag_iterator_next(&iterator)) {
         const s_cache_file_sound_definition *definition =
             (const s_cache_file_sound_definition *)global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(tag_index)].definition;
@@ -1540,7 +1540,7 @@ void sound_stop_impulse(long sound_index)
         return;
     s_data_array *data = sound_manager_sound_data_array();
     long index = DATUM_INDEX_TO_ABSOLUTE_INDEX(sound_index);
-    if (index >= data->first_unallocated)
+    if (index >= data->count)
         return;
     sound_datum *datum = (sound_datum *)(data->data + index * data->size);
     if (datum->identifier == 0 || datum->identifier != sound_index >> 16)
@@ -2550,7 +2550,7 @@ long sound_impulse_new_internal(long definition_index, long listener_index, cons
             sound->playback_flags = (unsigned short)impulse_definition->sound_playback_flags;
             sound->listener_index = (signed char)listener_index;
             sound->pitch = sound_definition_random_pitch(definition);
-            sound->gain = gain;
+            sound->gain_db = gain;
             sound->random_seed = *get_local_random_seed_address();
             sound->flags.set_unsafe((unsigned short)((impulse_definition->valid_flags & (1 << 1)) ? impulse_definition->sound_internal_flags : 0));
             sound->source_identifier = (impulse_definition->valid_flags & (1 << 3)) ? impulse_definition->source_identifier : -1;
@@ -3100,7 +3100,7 @@ void sound_idle(void)
             if (!latched) {
                 globals->recursion_lock = true;
                 if (sound_manager_sound_is_active()) {
-                    void *wait_handle = g_synch_globals.events[6].handle;
+                    void *wait_handle = g_synch_globals.sync_event[6].handle;
                     if (wait_handle)
                         WaitForSingleObjectEx(wait_handle, (unsigned long)-1, 0);
                     g_resource_runtime_manager.m_live_object->pump_io();
@@ -3121,7 +3121,7 @@ void sound_idle(void)
                     sound_xaudio_xenon_process_events();
                     g_xaudio_source_manager.end_scene();
                     XAudioSynchStart();
-                    SetEvent(g_synch_globals.events[5].handle);
+                    SetEvent(g_synch_globals.sync_event[5].handle);
                 }
                 lruv_idle((s_lruv_cache *)xbox_sound_cache_globals.cache);
                 globals = sound_manager_globals_view_get();
@@ -3145,8 +3145,8 @@ void sound_render(void)
         return;
 
     s_synchronization_globals *synchronization = &g_synch_globals;
-    if (synchronization->events[6].handle != 0)
-        WaitForSingleObjectEx(synchronization->events[6].handle, -1, 0);
+    if (synchronization->sync_event[6].handle != 0)
+        WaitForSingleObjectEx(synchronization->sync_event[6].handle, -1, 0);
     sound_manager_globals_view_get()->recursion_lock = true;
     sound_xaudio_xenon_process_events();
     c_xenon_audio_source_manager *source_manager = &g_xaudio_source_manager;
@@ -3254,7 +3254,7 @@ void sound_render(void)
             sound_manager_globals_view_get()->recursion_lock = false;
         }
     lruv_idle((s_lruv_cache *)xbox_sound_cache_globals.cache);
-    SetEvent(synchronization->events[5].handle);
+    SetEvent(synchronization->sync_event[5].handle);
 }
 
 static __forceinline bool sound_manager_impulse_flag_test(const sound_datum *sound, e_sound_manager_impulse_flag_bits bit)
@@ -3561,7 +3561,7 @@ void update_channel_for_impulse_sound(short channel_index, real_decibel fade_db,
         properties.playback.use_3d_radio = true;
     float fraction = sound->source.scale;
     float pitch = sound_manager_definition_map_pitch(definition, sound->pitch, fraction);
-    real_decibel gain_db = sound_definition_map_gain_db(definition, fade_db + sound->gain + sound->source.gain, fraction);
+    real_decibel gain_db = sound_definition_map_gain_db(definition, fade_db + sound->gain_db + sound->source.gain, fraction);
     channel_properties_initialize_from_sound(channel_index, (const sound_datum *)sound, channel_output_parameters, &properties);
     s_cache_file_sound_pitch_range *pitch_range = sound_manager_definition_get_pitch_range_block(definition, sound->pitch_range_index);
     s_cache_file_sound_permutation *permutation = sound_manager_pitch_range_get_permutation_block(pitch_range, sound->permutation_index);
@@ -4082,7 +4082,7 @@ void sound_initialize()
                     channel_type = channel_type_value = (short)(channel_type + 1);
                 } while (channel_type < 5);
 
-                short voice_count = preferences->voice_count;
+                short voice_count = preferences->physical_3d_voice_count;
                 globals->fully_initialized = true;
                 globals->voice_count = voice_count;
             }

@@ -51,8 +51,8 @@ public:
     long controller_index;
     s_file_reference file_reference;
     unsigned __int64 m_sort_order;
-    e_saved_film_category m_saved_film_category;
-    e_saved_film_category get_saved_film_category() const { return m_saved_film_category; }
+    e_saved_film_category m_category;
+    e_saved_film_category get_saved_film_category() const { return m_category; }
     bool get_film_details(struct game_options *options, long *out_length_in_ticks, long *out_start_tick) const;
 };
 struct c_gui_saved_film_subitem_datasource;

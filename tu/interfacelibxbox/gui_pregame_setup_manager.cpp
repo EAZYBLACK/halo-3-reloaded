@@ -125,13 +125,13 @@ typedef char pregame_selected_item_map_offset[(sizeof(void *) != 4 || ((offsetof
 
 typedef char pregame_selected_item_insertion_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_insertion_point) == 0x19a))) ? 1 : -1];
 
-typedef char pregame_selected_item_choice_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_network_mode_selected_item, m_choice) == 0x194))) ? 1 : -1];
+typedef char pregame_selected_item_choice_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_network_mode_selected_item, m_network_choice) == 0x194))) ? 1 : -1];
 
 typedef char pregame_selected_item_hopper_offset[
     (sizeof(void *) != 4 || ((offsetof(c_gui_hopper_selected_item, m_information) + offsetof(s_hopper_information, hopper_identifier) == 0x1d0))) ? 1 : -1];
 
 typedef char pregame_selected_item_film_category_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_saved_film_selected_item, m_saved_film_category) == 0x2b0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_saved_film_selected_item, m_category) == 0x2b0))) ? 1 : -1];
 
 typedef char pregame_manager_size[(sizeof(c_gui_pregame_setup_manager) == 0xfa54) ? 1 : -1];
 
@@ -940,7 +940,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
     case _gui_selection_type_network_mode:
     {
         e_network_session_class session_class = network_squad_session_get_session_class();
-        switch (((const c_gui_network_mode_selected_item *)selected_item)->m_choice)
+        switch (((const c_gui_network_mode_selected_item *)selected_item)->m_network_choice)
         {
         case _network_mode_choice_xbox_live_advertise_public:
             if (gui_pregame_setup_manager_any_online_user() && !online_is_connected_to_live())

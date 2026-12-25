@@ -124,18 +124,18 @@ struct s_hopper_universal_configuration
 // c_hopper_configuration methods, so the table holds configurations, not bare entries.
 class c_hopper_configuration {
 public:
-  s_hopper_universal_configuration m_configuration;
+  s_hopper_universal_configuration m_universal;
   long get_minimum_player_count() const
   {
     int result = 0;
-    switch (m_configuration.hopper_type) {
+    switch (m_universal.hopper_type) {
     case 0:
     case 1:
-      result = m_configuration.team_configuration.team_count;
+      result = m_universal.team_configuration.team_count;
       break;
     case 2:
     case 3:
-      result = m_configuration.team_configuration.minimum_team_size * m_configuration.team_configuration.team_count;
+      result = m_universal.team_configuration.minimum_team_size * m_universal.team_configuration.team_count;
       break;
     }
     if (result >= 16)
@@ -143,58 +143,58 @@ public:
     return result;
   }
   long get_maximum_player_count() const;
-  __forceinline const s_hopper_universal_configuration *get_hopper_configuration() const { return &m_configuration; }
+  __forceinline const s_hopper_universal_configuration *get_hopper_configuration() const { return &m_universal; }
   __forceinline float get_trueskill_beta_performance_variation() const
   {
-      return m_configuration.runtime_beta_performance_variation;
+      return m_universal.runtime_beta_performance_variation;
   }
-  __forceinline float get_trueskill_sigma_multiplier() const { return m_configuration.runtime_sigma_multiplier; }
-  __forceinline unsigned short get_hopper_identifier() const { return m_configuration.hopper_identifier; }
-  __forceinline long get_trueskill_hillclimb_w0() const { return m_configuration.trueskill_hillclimb_w0; }
-  __forceinline long get_trueskill_hillclimb_w50() const { return m_configuration.trueskill_hillclimb_w50; }
-  __forceinline long get_trueskill_hillclimb_w100() const { return m_configuration.trueskill_hillclimb_w100; }
-  __forceinline long get_trueskill_hillclimb_w150() const { return m_configuration.trueskill_hillclimb_w150; }
-  __forceinline long get_skill_update_weight_s0() const { return m_configuration.skill_update_weight_s0; }
-  __forceinline long get_skill_update_weight_s10() const { return m_configuration.skill_update_weight_s10; }
-  __forceinline long get_skill_update_weight_s20() const { return m_configuration.skill_update_weight_s20; }
-  __forceinline long get_skill_update_weight_s30() const { return m_configuration.skill_update_weight_s30; }
-  __forceinline long get_skill_update_weight_s40() const { return m_configuration.skill_update_weight_s40; }
-  __forceinline long get_skill_update_weight_s50() const { return m_configuration.skill_update_weight_s50; }
-  __forceinline long get_game_quality_update_weight_q0() const { return m_configuration.quality_update_weight_q0; }
-  __forceinline long get_game_quality_update_weight_q25() const { return m_configuration.quality_update_weight_q25; }
-  __forceinline long get_game_quality_update_weight_q50() const { return m_configuration.quality_update_weight_q50; }
-  __forceinline long get_game_quality_update_weight_q75() const { return m_configuration.quality_update_weight_q75; }
-  __forceinline long get_game_quality_update_weight_q100() const { return m_configuration.quality_update_weight_q100; }
-  __forceinline long get_hopper_type() const { return m_configuration.hopper_type; }
+  __forceinline float get_trueskill_sigma_multiplier() const { return m_universal.runtime_sigma_multiplier; }
+  __forceinline unsigned short get_hopper_identifier() const { return m_universal.hopper_identifier; }
+  __forceinline long get_trueskill_hillclimb_w0() const { return m_universal.trueskill_hillclimb_w0; }
+  __forceinline long get_trueskill_hillclimb_w50() const { return m_universal.trueskill_hillclimb_w50; }
+  __forceinline long get_trueskill_hillclimb_w100() const { return m_universal.trueskill_hillclimb_w100; }
+  __forceinline long get_trueskill_hillclimb_w150() const { return m_universal.trueskill_hillclimb_w150; }
+  __forceinline long get_skill_update_weight_s0() const { return m_universal.skill_update_weight_s0; }
+  __forceinline long get_skill_update_weight_s10() const { return m_universal.skill_update_weight_s10; }
+  __forceinline long get_skill_update_weight_s20() const { return m_universal.skill_update_weight_s20; }
+  __forceinline long get_skill_update_weight_s30() const { return m_universal.skill_update_weight_s30; }
+  __forceinline long get_skill_update_weight_s40() const { return m_universal.skill_update_weight_s40; }
+  __forceinline long get_skill_update_weight_s50() const { return m_universal.skill_update_weight_s50; }
+  __forceinline long get_game_quality_update_weight_q0() const { return m_universal.quality_update_weight_q0; }
+  __forceinline long get_game_quality_update_weight_q25() const { return m_universal.quality_update_weight_q25; }
+  __forceinline long get_game_quality_update_weight_q50() const { return m_universal.quality_update_weight_q50; }
+  __forceinline long get_game_quality_update_weight_q75() const { return m_universal.quality_update_weight_q75; }
+  __forceinline long get_game_quality_update_weight_q100() const { return m_universal.quality_update_weight_q100; }
+  __forceinline long get_hopper_type() const { return m_universal.hopper_type; }
   __forceinline long get_maximum_skill_level_match_delta(long skill_level) const
   {
-    return m_configuration.maximum_skill_level_match_delta[skill_level - 1 < 0 ? 0 : skill_level - 1];
+    return m_universal.maximum_skill_level_match_delta[skill_level - 1 < 0 ? 0 : skill_level - 1];
   }
-  __forceinline long get_minimum_party_size() const { return m_configuration.minimum_party_size; }
-  __forceinline long get_maximum_party_size() const { return m_configuration.maximum_party_size; }
-  __forceinline long get_gather_start_game_early_seconds() const { return m_configuration.gather_start_game_early_seconds; }
-  __forceinline long get_gather_give_up_seconds() const { return m_configuration.gather_give_up_seconds; }
-  __forceinline long get_hopper_category() const { return m_configuration.hopper_category; }
-  __forceinline long get_image_index() const { return m_configuration.image_index; }
-  __forceinline long get_xlast_index() const { return m_configuration.xlast_index; }
-  __forceinline unsigned char get_rich_presence_context_id() const { return m_configuration.rich_presence_context_id; }
-  __forceinline long get_rematch_countdown_timer() const { return m_configuration.rematch_countdown_timer; }
-  __forceinline long get_rematch_group_formation() const { return m_configuration.rematch_group_formation; }
-  __forceinline long get_repeated_opponents_to_consider_for_penalty() const { return m_configuration.repeated_opponents_to_consider_for_penalty; }
-  __forceinline long get_repeated_opponents_experience_threshold() const { return m_configuration.repeated_opponents_experience_threshold; }
-  __forceinline long get_repeated_opponents_skill_throttle_start() const { return m_configuration.repeated_opponents_skill_throttle_start; }
-  __forceinline long get_repeated_opponents_skill_throttle_stop() const { return m_configuration.repeated_opponents_skill_throttle_stop; }
-  __forceinline long get_experience_points_per_win() const { return m_configuration.experience_points_per_win; }
-  __forceinline long get_experience_penalty_per_drop() const { return m_configuration.experience_penalty_per_drop; }
-  __forceinline long get_trueskill_draw_probability() const { return m_configuration.trueskill_draw_probability; }
-  __forceinline const char *get_name() const { return (const char *)m_configuration.name; }
-  __forceinline const utf8 *get_hopper_name() const { return m_configuration.name; }
-  __forceinline bool is_ranked() const { return m_configuration.hopper_type == 1 || m_configuration.hopper_type == 3; }
-  __forceinline bool is_team_based() const { return m_configuration.hopper_type == 2 || m_configuration.hopper_type == 3; }
-  __forceinline bool is_veto_enabled() const { return m_configuration.veto_enabled; }
-  __forceinline bool require_hosts_on_multiple_teams() const { return m_configuration.require_hosts_on_multiple_teams; }
-  __forceinline float get_scaled_trueskill_beta_performance_variation() const { return m_configuration.runtime_beta_performance_variation / 8.3333f; }
-  __forceinline float get_scaled_trueskill_tau_dynamics_factor() const { return m_configuration.runtime_tau_dynamics_factor / 8.3333f; }
+  __forceinline long get_minimum_party_size() const { return m_universal.minimum_party_size; }
+  __forceinline long get_maximum_party_size() const { return m_universal.maximum_party_size; }
+  __forceinline long get_gather_start_game_early_seconds() const { return m_universal.gather_start_game_early_seconds; }
+  __forceinline long get_gather_give_up_seconds() const { return m_universal.gather_give_up_seconds; }
+  __forceinline long get_hopper_category() const { return m_universal.hopper_category; }
+  __forceinline long get_image_index() const { return m_universal.image_index; }
+  __forceinline long get_xlast_index() const { return m_universal.xlast_index; }
+  __forceinline unsigned char get_rich_presence_context_id() const { return m_universal.rich_presence_context_id; }
+  __forceinline long get_rematch_countdown_timer() const { return m_universal.rematch_countdown_timer; }
+  __forceinline long get_rematch_group_formation() const { return m_universal.rematch_group_formation; }
+  __forceinline long get_repeated_opponents_to_consider_for_penalty() const { return m_universal.repeated_opponents_to_consider_for_penalty; }
+  __forceinline long get_repeated_opponents_experience_threshold() const { return m_universal.repeated_opponents_experience_threshold; }
+  __forceinline long get_repeated_opponents_skill_throttle_start() const { return m_universal.repeated_opponents_skill_throttle_start; }
+  __forceinline long get_repeated_opponents_skill_throttle_stop() const { return m_universal.repeated_opponents_skill_throttle_stop; }
+  __forceinline long get_experience_points_per_win() const { return m_universal.experience_points_per_win; }
+  __forceinline long get_experience_penalty_per_drop() const { return m_universal.experience_penalty_per_drop; }
+  __forceinline long get_trueskill_draw_probability() const { return m_universal.trueskill_draw_probability; }
+  __forceinline const char *get_name() const { return (const char *)m_universal.name; }
+  __forceinline const utf8 *get_hopper_name() const { return m_universal.name; }
+  __forceinline bool is_ranked() const { return m_universal.hopper_type == 1 || m_universal.hopper_type == 3; }
+  __forceinline bool is_team_based() const { return m_universal.hopper_type == 2 || m_universal.hopper_type == 3; }
+  __forceinline bool is_veto_enabled() const { return m_universal.veto_enabled; }
+  __forceinline bool require_hosts_on_multiple_teams() const { return m_universal.require_hosts_on_multiple_teams; }
+  __forceinline float get_scaled_trueskill_beta_performance_variation() const { return m_universal.runtime_beta_performance_variation / 8.3333f; }
+  __forceinline float get_scaled_trueskill_tau_dynamics_factor() const { return m_universal.runtime_tau_dynamics_factor / 8.3333f; }
   long get_maximum_team_imbalance() const;
   long get_team_count() const;
   long get_maximum_team_size() const;

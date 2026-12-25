@@ -102,10 +102,10 @@ public:
         m_ball_inactive_respawn_delay = ball_inactive_respawn_delay;
     }
 
-    __forceinline const c_player_traits *get_carrier_traits() const { return &m_carrier_traits; }
+    __forceinline const c_player_traits *get_carrier_traits() const { return &m_carrier_player_traits; }
     __forceinline void set_carrier_traits(const c_player_traits *traits, bool force)
     {
-        m_carrier_traits.set(traits, force);
+        m_carrier_player_traits.set(traits, force);
     }
 
 #ifdef HALO3_64BIT
@@ -122,7 +122,7 @@ public:
     char m_ball_count;
     short m_ball_spawn_delay;
     short m_ball_inactive_respawn_delay;
-    c_player_traits m_carrier_traits;
+    c_player_traits m_carrier_player_traits;
 };
 
 #endif

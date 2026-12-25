@@ -17,10 +17,10 @@ struct s_network_session_parameter_matchmaking_rematch_team_data
 struct s_network_session_parameter_matchmaking_rematch_data
 {
     unsigned long team_valid_mask;
-    s_network_session_parameter_matchmaking_rematch_team_data teams[16];
+    s_network_session_parameter_matchmaking_rematch_team_data team_data[16];
 };
 typedef char network_session_parameter_matchmaking_rematch_data_size_check[(sizeof(s_network_session_parameter_matchmaking_rematch_data) == 1156) ? 1 : -1];
-typedef char network_session_parameter_matchmaking_rematch_teams_offset[(offsetof(s_network_session_parameter_matchmaking_rematch_data, teams) == 4) ? 1 : -1];
+typedef char network_session_parameter_matchmaking_rematch_team_data_offset[(offsetof(s_network_session_parameter_matchmaking_rematch_data, team_data) == 4) ? 1 : -1];
 
 struct s_network_session_matchmaking_hopper_custom_category
 {

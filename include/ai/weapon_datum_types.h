@@ -68,8 +68,8 @@ struct weapon_datum
     unsigned char primary_trigger;
     unsigned char last_primary_trigger;
     unsigned char last_hill_or_valley;
-    signed char trigger_direction;
-    signed char trigger_ticks;
+    signed char primary_trigger_direction;
+    signed char primary_trigger_down_ticks;
     unsigned char barrel_spin;
     signed char tracked_model_target_index;
     // PC port: predicted_delay_timer holds multi-tick counts (>1); bool triggers Clang !range !{0, 2} truncation on even ticks.
@@ -96,9 +96,9 @@ struct weapon_datum
     weapon_magazine magazines[2];
     long overheated_effect_index;
     long game_time_last_fired;
-    long target_time;
+    long tracked_object_last_target_acquisition_time;
     weapon_first_person_emulation first_person_emulation;
-    long first_person_sound_index;
+    long current_sound_index;
     long current_sound_state;
 };
 

@@ -298,7 +298,7 @@ void c_player_view::get_player_render_camera_orientation(real_matrix4x3 *camera)
 // @address 0x163b38 ?lights_prepare_for_window@@YAXJ@Z
 void lights_prepare_for_window(long player_window_index)
 {
-    long light_count = light_data->first_unallocated;
+    long light_count = light_data->count;
     real_matrix4x3 camera;
     c_player_view::get_player_render_camera_orientation(&camera);
     float scale = rasterizer_camera_get_fov_scale() * 2.0f;
@@ -1307,7 +1307,7 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
                         position_marker_valid = true;
                         add_points3d(&globals->position_offset_point, &position_marker.matrix.position, &out_camera->position);
                     } else {
-                        add_points3d(&position_object->bounding_center, &globals->position_offset_point, &out_camera->position);
+                        add_points3d(&position_object->bounding_sphere_center, &globals->position_offset_point, &out_camera->position);
                     }
                 } else {
                     render_player_view_texture_camera_off();
@@ -1329,7 +1329,7 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
                         target_point = &target_marker.matrix.position;
                         target_marker_valid = true;
                     } else {
-                        target_point = &target_object->bounding_center;
+                        target_point = &target_object->bounding_sphere_center;
                     }
                 } else {
                     render_player_view_texture_camera_off();
@@ -1398,8 +1398,8 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
                     break;
                 case 1:
                     if (target_point && target_object) {
-                        float radius = target_object->bounding_radius * globals->vertical_fov_radians;
-                        float distance = render_player_view_distance3d(&out_camera->position, &target_object->bounding_center);
+                        float radius = target_object->bounding_sphere_radius * globals->vertical_fov_radians;
+                        float distance = render_player_view_distance3d(&out_camera->position, &target_object->bounding_sphere_center);
                         out_camera->vertical_field_of_view = (float)atan2(radius, MAX(distance, 0.01f)) * 2.0f;
                     } else {
                         out_camera->vertical_field_of_view = 1.5707964f;

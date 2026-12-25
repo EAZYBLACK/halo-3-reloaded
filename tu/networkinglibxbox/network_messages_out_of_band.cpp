@@ -10,7 +10,7 @@ struct s_network_squad_status_data;
 
 #include "networking/messages/network_message_broadcast_reply.h"
 #include "networking/network_globals.h"
-typedef char network_messages_out_of_band_reply_status_offset[(offsetof(s_network_message_broadcast_reply, status) == 16) ? 1 : -1];
+typedef char network_messages_out_of_band_reply_status_data_offset[(offsetof(s_network_message_broadcast_reply, status_data) == 16) ? 1 : -1];
 
 class c_network_message_broadcast_reply
 {
@@ -78,7 +78,7 @@ void c_network_message_broadcast_reply::encode(c_bitstream *packet, long message
     const s_network_message_broadcast_reply *message = (const s_network_message_broadcast_reply *)message_storage;
     packet->write_integer("protocol", message->protocol_version, 16);
     packet->write_raw_data("search-nonce", &message->search_nonce, 64);
-    squad_status_encode(packet, (const s_network_squad_status_data *)&message->status);
+    squad_status_encode(packet, (const s_network_squad_status_data *)&message->status_data);
 }
 
 bool c_network_message_broadcast_reply::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
@@ -87,7 +87,7 @@ bool c_network_message_broadcast_reply::decode(c_bitstream *packet, long message
     bool success = true;
     message->protocol_version = (unsigned short)packet->read_integer("protocol", 16);
     packet->read_raw_data("search-nonce", &message->search_nonce, 64);
-    success = success && squad_status_decode(packet, (s_network_squad_status_data *)&message->status);
+    success = success && squad_status_decode(packet, (s_network_squad_status_data *)&message->status_data);
     success = success && !packet->error_occurred();
     return success;
 }

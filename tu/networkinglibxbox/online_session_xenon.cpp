@@ -127,7 +127,7 @@ void c_managed_session_overlapped_task::process_remove_players(long managed_sess
     void (*completion_routine)(long, bool, unsigned long), s_online_session *session,
     const unsigned __int64 *player_xuids, const bool *online_enabled, long player_count)
 {
-    m_task_type = 5;
+    m_overlapped_task = 5;
     m_session = session;
     m_managed_session_index = managed_session_index;
     m_completion_routine = managed_session_players_remove_complete;
@@ -174,7 +174,7 @@ unsigned long build_xsession_flags_from_online_session_flags(c_flags_no_init<e_o
 unsigned long c_managed_session_overlapped_task::start(void *platform_handle)
 {
     unsigned long result;
-    switch (m_task_type)
+    switch (m_overlapped_task)
     {
     case 0:
     {
@@ -183,7 +183,7 @@ unsigned long c_managed_session_overlapped_task::start(void *platform_handle)
         if (controller_get((e_controller_index)m_session->controller_index)->is_signed_in_to_machine())
             result = XSessionCreate(build_xsession_flags_from_online_session_flags(flags), m_session->controller_index,
                 m_session->public_slot_count, m_session->private_slot_count, &m_session->nonce,
-                (XSESSION_INFO *)&m_session->description, (PXOVERLAPPED)platform_handle,
+                (XSESSION_INFO *)&m_session->session_description, (PXOVERLAPPED)platform_handle,
                 &m_session->handle);
         else
             result = 0x80004005;

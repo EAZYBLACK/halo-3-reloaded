@@ -1571,7 +1571,7 @@ extern "C" unsigned char game_state_header_prepare_to_load(game_state_header *he
     unsigned char result = true;
     if (!allow_networking) {
         if ((*network_life_cycle_globals_get()).manager.get_current_state() == 3)
-            (*network_life_cycle_globals_get()).in_game.get_flags().bits |= 2;
+            (*network_life_cycle_globals_get()).life_cycle_state_handler_in_game.get_flags().bits |= 2;
         network_life_cycle_end();
     }
     header->options.game_simulation = 1;

@@ -589,7 +589,7 @@ extern "C" bool saved_game_files_controller_can_persist(long controller_index)
 {
     if ((unsigned long)controller_index >= 4)
         return false;
-    c_controller_interface *controller = (c_controller_interface *)&controller_globals().controllers[controller_index];
+    c_controller_interface *controller = (c_controller_interface *)&controller_globals().controller[controller_index];
     return controller->is_signed_in_to_machine()
         && !controller->is_unsigned_in_user()
         && !controller->is_guest()
@@ -1063,7 +1063,7 @@ bool saved_game_files_get_default_film_save_name(long controller_index, unsigned
     context.game_variant_name = second_string;
     context.campaign_map_name = first_string;
     context.difficulty = campaign_difficulty;
-    short user_index = controller_globals().controllers[controller_index].m_user_index;
+    short user_index = controller_globals().controller[controller_index].m_user_index;
     context.user_index = user_index;
     saved_game_files_register_text_parsers(&context);
 
@@ -1100,7 +1100,7 @@ bool saved_game_files_get_default_film_save_description(long controller_index, u
     context.game_variant_name = game_variant_name;
     context.campaign_map_name = map_name;
     context.difficulty = campaign_difficulty;
-    short user_index = controller_globals().controllers[controller_index].m_user_index;
+    short user_index = controller_globals().controller[controller_index].m_user_index;
     context.user_index = user_index;
     saved_game_files_register_text_parsers(&context);
 
@@ -1154,7 +1154,7 @@ void saved_game_item_metadata_initialize(s_saved_game_item_metadata *out, unsign
     wchar_t buffer[1024];
 
     memset(out, 0, sizeof(*out));
-    s_controller *player = controller_index <= 3 ? &controller_globals().controllers[controller_index] : 0;
+    s_controller *player = controller_index <= 3 ? &controller_globals().controller[controller_index] : 0;
     buffer[0] = 0;
     const wchar_t *short_name = (const wchar_t *)L"";
     unsigned __int64 author_id = 0;
@@ -1445,7 +1445,7 @@ long saved_game_files_get_personal_storage_content_item(e_controller_index contr
     long result = -1;
 
     if (saved_game_files_controller_can_persist((long)controller_index)) {
-        c_controller_interface *controller = (c_controller_interface *)&controller_globals().controllers[controller_index];
+        c_controller_interface *controller = (c_controller_interface *)&controller_globals().controller[controller_index];
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
         const wchar_t *display_name = controller->get_display_name();
         result = catalogue->content_item_try_and_get_personal_storage_item(display_name);
@@ -2242,7 +2242,7 @@ static long saved_game_files_get_active_player_count(void)
     }
     long active_controllers = 0;
     for (long controller_index = 0; controller_index < 4; ++controller_index) {
-        c_controller_interface *controller = (c_controller_interface *)&controller_globals().controllers[controller_index];
+        c_controller_interface *controller = (c_controller_interface *)&controller_globals().controller[controller_index];
         if (controller->is_signed_in_to_machine() || controller->is_unsigned_in_user())
             ++active_controllers;
     }
@@ -2458,7 +2458,7 @@ static long saved_game_files_collect_autosave_targets(
         if (!saved_game_files_controller_can_persist(controller_index))
             continue;
 
-        s_controller *controller = &controller_globals().controllers[controller_index];
+        s_controller *controller = &controller_globals().controller[controller_index];
         s_player_identifier identifier_storage;
         const s_player_identifier *identifier = ((c_controller_interface *)controller)->get_player_identifier(&identifier_storage);
         bool matches = false;
@@ -2510,7 +2510,7 @@ static void saved_game_files_finalize_autosave_targets(
         if (target.succeeded) {
             content_catalogue_content_item_flush(catalogue, target.content_item, true);
             if (saved_game_files_controller_can_persist(target.controller_index)) {
-                s_controller *controller = &controller_globals().controllers[target.controller_index];
+                s_controller *controller = &controller_globals().controller[target.controller_index];
                 c_player_profile_interface *profile = controller->get_player_profile_interface();
                 if (profile) {
                     profile->set_last_campaign_played_time((e_campaign_game_mode)cooperative, played_time, false);
@@ -2734,7 +2734,7 @@ extern "C" void saved_game_files_delete_campaign_session_saved_game_state(const 
     for (long controller_index = 0; controller_index < 4; ++controller_index) {
         if (!saved_game_files_controller_can_persist(controller_index))
             continue;
-        s_controller *controller = &controller_globals().controllers[controller_index];
+        s_controller *controller = &controller_globals().controller[controller_index];
         s_player_identifier identifier_storage;
         const s_player_identifier *identifier = ((c_controller_interface *)controller)->get_player_identifier(&identifier_storage);
         bool matches = false;
@@ -3696,8 +3696,8 @@ extern "C" long saved_game_files_create_content_item_and_copy_file(
     c_synchronized_long *done, long *content_item_index_out)
 {
     long result = -1;
-    s_controller *controller = &controller_globals().controllers[controller_index];
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controllers];
+    s_controller *controller = &controller_globals().controller[controller_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controller];
     unsigned long size = 0x10000;
     void *buffer = ::overlapped_malloc_tracked(size, (char const *)(0), 0);
     while (buffer == 0 && size >= 0x1000) {

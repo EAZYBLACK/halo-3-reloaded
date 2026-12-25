@@ -350,7 +350,7 @@ void c_oddball_engine::submit_nav_points(long user_index, long named_player_inde
             if (object->inventory_state) unit_get_head_position(object->inventory_unit_index, &navpoint.position_worldspace);
             else
             {
-                const long *src = (const long *)&object->object.bounding_center;
+                const long *src = (const long *)&object->object.bounding_sphere_center;
                 long *dst = (long *)&navpoint.position_worldspace;
                 *dst++ = *src++;
                 long y = *src++;
@@ -440,11 +440,11 @@ void c_oddball_engine::build_simulation_update(unsigned long *update_mask, long 
     {
         for (long ball_index = 0; ball_index < 5; ++ball_index)
         {
-            if (!(fabs(state->ball_spawn_position[ball_index].x - get_oddball_globals()->ball_positions[ball_index].x) < 0.0001f &&
-                  fabs(state->ball_spawn_position[ball_index].y - get_oddball_globals()->ball_positions[ball_index].y) < 0.0001f &&
-                  fabs(state->ball_spawn_position[ball_index].z - get_oddball_globals()->ball_positions[ball_index].z) < 0.0001f))
+            if (!(fabs(state->ball_spawn_position[ball_index].x - get_oddball_globals()->ball_spawn_position[ball_index].x) < 0.0001f &&
+                  fabs(state->ball_spawn_position[ball_index].y - get_oddball_globals()->ball_spawn_position[ball_index].y) < 0.0001f &&
+                  fabs(state->ball_spawn_position[ball_index].z - get_oddball_globals()->ball_spawn_position[ball_index].z) < 0.0001f))
             {
-                state->ball_spawn_position[ball_index] = get_oddball_globals()->ball_positions[ball_index];
+                state->ball_spawn_position[ball_index] = get_oddball_globals()->ball_spawn_position[ball_index];
                 changed |= 128;
             }
         }
@@ -453,9 +453,9 @@ void c_oddball_engine::build_simulation_update(unsigned long *update_mask, long 
     {
         for (long ball_index = 0; ball_index < 5; ++ball_index)
         {
-            if (state->ball_reset_timer[ball_index] != get_oddball_globals()->ball_timers[ball_index])
+            if (state->ball_reset_timer[ball_index] != get_oddball_globals()->ball_reset_timer[ball_index])
             {
-                state->ball_reset_timer[ball_index] = get_oddball_globals()->ball_timers[ball_index];
+                state->ball_reset_timer[ball_index] = get_oddball_globals()->ball_reset_timer[ball_index];
                 changed |= 256;
             }
         }
@@ -499,12 +499,12 @@ bool c_oddball_engine::apply_simulation_update(unsigned long update_mask, long s
     if (update_mask & 128)
     {
         for (long ball_index = 0; ball_index < 5; ++ball_index)
-            get_oddball_globals()->ball_positions[ball_index] = state->ball_spawn_position[ball_index];
+            get_oddball_globals()->ball_spawn_position[ball_index] = state->ball_spawn_position[ball_index];
     }
     if (update_mask & 256)
     {
         for (long ball_index = 0; ball_index < 5; ++ball_index)
-            get_oddball_globals()->ball_timers[ball_index] = state->ball_reset_timer[ball_index];
+            get_oddball_globals()->ball_reset_timer[ball_index] = state->ball_reset_timer[ball_index];
     }
     if (update_mask & 512)
     {
@@ -529,7 +529,7 @@ bool oddball_ball_is_away_from_spawn_position(long ball_index)
     if (entry != 0 && entry->weapon_index != -1 && entry->owner_unit_index == -1) {
         real_point3d pos;
         object_get_origin(entry->weapon_index, &pos);
-        real_point3d *ref = &get_oddball_globals()->ball_positions[ball_index];
+        real_point3d *ref = &get_oddball_globals()->ball_spawn_position[ball_index];
         float dx = ref->x - pos.x;
         float dz = ref->z - pos.z;
         float dy = ref->y - pos.y;
@@ -556,8 +556,8 @@ bool oddball_reset_ball(long ball_index)
             object_attach_to_marker(parent_index, _string_id_spawn, weapon->weapon_index, _string_id_spawn);
             ::simulation_action_object_update(weapon->weapon_index, 2048);
             s_game_engine_globals *globals = tls_game_engine_globals();
-            globals->oddball.ball_timers[ball_index] = 0;
-            globals->oddball.ball_positions[ball_index] = position;
+            globals->oddball.ball_reset_timer[ball_index] = 0;
+            globals->oddball.ball_spawn_position[ball_index] = position;
             simulation_action_game_engine_globals_update(384);
             result = true;
         }
@@ -644,13 +644,13 @@ void oddball_update_ball(long ball_index)
         if (carrier_player_index == -1 && oddball_ball_is_away_from_spawn_position(ball_index))
         {
             long return_ticks = game_tick_rate() * oddball_variant->m_ball_inactive_respawn_delay;
-            short *timer = &get_oddball_globals()->ball_timers[ball_index];
+            short *timer = &get_oddball_globals()->ball_reset_timer[ball_index];
             long ticks = *timer + 1;
             if (ticks > return_ticks)
                 ticks = return_ticks;
             *timer = (short)ticks;
             simulation_action_game_engine_globals_update(256);
-            if (get_oddball_globals()->ball_timers[ball_index] >= return_ticks &&
+            if (get_oddball_globals()->ball_reset_timer[ball_index] >= return_ticks &&
                 ball->item.object.parent_object_index == -1 &&
                 (unsigned char)((ball->item.object.flags >> 8) & 1) &&
                 oddball_reset_ball(ball_index))
@@ -671,7 +671,7 @@ void oddball_update_ball(long ball_index)
         }
         else
         {
-            get_oddball_globals()->ball_timers[ball_index] = 0;
+            get_oddball_globals()->ball_reset_timer[ball_index] = 0;
             simulation_action_game_engine_globals_update(256);
         }
 
@@ -729,9 +729,9 @@ bool oddball_find_ball_spawn_position(long ball_index, real_point3d *point, long
     while (iterator.next()) {
         long index = iterator.get_index();
         object_datum *object = (object_datum *)object_try_and_get_and_verify_type(index, 0xffffffff);
-        if (!object || object->multiplayer_properties.offset == -1) continue;
+        if (!object || object->multiplayer.offset == -1) continue;
         s_multiplayer_object_properties *properties = (s_multiplayer_object_properties *)((char *)object +
-            object->multiplayer_properties.offset);
+            object->multiplayer.offset);
         if (!properties || properties->type != 14) continue;
         long object_priority = properties->spawn_order;
         if (object_priority > priority) continue;
@@ -741,7 +741,7 @@ bool oddball_find_ball_spawn_position(long ball_index, real_point3d *point, long
         for (long ball = 0; ball < 5; ball++) {
             const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)ball);
             if (tracker && tracker->weapon_index != -1 && tracker->owner_unit_index == -1) {
-                const real_point3d *spawn = &get_oddball_globals()->ball_positions[ball];
+                const real_point3d *spawn = &get_oddball_globals()->ball_spawn_position[ball];
                 real_point3d ball_origin;
                 object_get_origin(tracker->weapon_index, &ball_origin);
                 if (oddball_spawn_distance_squared(*spawn, ball_origin) < 0.25f && oddball_spawn_distance_squared(*spawn,
@@ -782,8 +782,8 @@ void oddball_reset_all(void)
     if (predicted == 0) {
         game_engine_multiplayer_weapons_delete_all();
         get_oddball_globals()->ball_spawn_timer.set_all(0);
-        get_oddball_globals()->ball_positions.set_all(*global_origin3d);
-        get_oddball_globals()->ball_timers.set_all(0);
+        get_oddball_globals()->ball_spawn_position.set_all(*global_origin3d);
+        get_oddball_globals()->ball_reset_timer.set_all(0);
         get_oddball_globals()->ball_owner_player_index.set_all(-1);
         get_oddball_globals()->ball_second_timer.set_all(0);
         get_oddball_globals()->ball_second_count.set_all(0);
@@ -846,8 +846,8 @@ void oddball_create_ball(long ball_index)
             placement.position = position;
             long object_index = object_new(&placement);
             if (object_index != -1) {
-                get_oddball_globals()->ball_timers[ball_index] = 0;
-                get_oddball_globals()->ball_positions[ball_index] = position;
+                get_oddball_globals()->ball_reset_timer[ball_index] = 0;
+                get_oddball_globals()->ball_spawn_position[ball_index] = position;
                 simulation_action_game_engine_globals_update(384);
                 game_engine_multiplayer_weapon_register(object_index, (short)ball_index);
                 object_attach_to_marker(parent_index, _string_id_spawn, object_index, _string_id_spawn);

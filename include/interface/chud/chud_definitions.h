@@ -97,8 +97,8 @@ struct s_chud_widget_text
     long input_string;
 };
 struct s_chud_widget_collection {
- string_id name; short scripting_class; unsigned char flags; unsigned char anchor; c_typed_tag_block<state> states;
- s_tag_block placement; s_tag_block animations; s_tag_block render_data;
+ string_id artist_name; short scripting_class; unsigned char base_flags; unsigned char sort_layer; c_typed_tag_block<state> state_data;
+ s_tag_block placement_data; s_tag_block animation_data; s_tag_block render_data;
  long bitmap_widget_count; TAG_POINTER(s_chud_widget_bitmap) bitmap_widgets; long bitmap_widget_definition;
  long text_widget_count; TAG_POINTER(s_chud_widget_text) text_widgets; long text_widget_definition;
  __forceinline s_chud_widget_base *get_widget_by_index(long index) {

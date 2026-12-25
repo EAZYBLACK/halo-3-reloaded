@@ -667,7 +667,7 @@ s_transformed_portal *s_transformed_portal_cache::transform_portal(s_portal_refe
                     transformed_portal->nearest_z = (float)(transformed_portal->nearest_z <= 0.015625 ? transformed_portal->nearest_z : 0.015625);
                     transformed_portal->hull.bounds = projection->volume.frustum_bounds;
                     transformed_portal->hull.point_count = (short)projection->convex_hull_point_count;
-                    memcpy(transformed_portal->hull.points, projection->polygon, projection->convex_hull_point_count * sizeof(real_point2d));
+                    memcpy(transformed_portal->hull.points, projection->convex_hull_points, projection->convex_hull_point_count * sizeof(real_point2d));
                 }
                 else
                 {
@@ -944,7 +944,7 @@ static __forceinline short build_working_portal_stack_add_projection(
     portal->hull.bounds = projection->volume.frustum_bounds;
     portal->hull.points = stack->vertices.allocate(projection->convex_hull_point_count);
     const unsigned long &point_bytes = projection->convex_hull_point_count * sizeof(real_point2d);
-    memcpy(portal->hull.points, projection->polygon, point_bytes);
+    memcpy(portal->hull.points, projection->convex_hull_points, point_bytes);
     portal->hull.point_count = (short)projection->convex_hull_point_count;
     portal->nearest_z = 0.0f;
     portal->do_not_traverse = 0;

@@ -777,14 +777,14 @@ void c_gui_custom_bitmap_storage_manager::dispose_from_old_map()
           item->m_bitmap_pixel_buffer_allocation = 0;
         }
         item->m_bitmap_initialized = false;
-        _InterlockedDecrement(&g_synch_globals.critical_sections[20].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[20].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[20].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[20].critical_section);
         ::datum_delete(m_bitmap_storage_items, iterator.get_index());
       }
       freed = true;
     }
-    _InterlockedDecrement(&g_synch_globals.critical_sections[20].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_sections[20].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[20].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[20].critical_section);
     if (freed)
       SwitchToThread();
   } while (freed);

@@ -300,7 +300,7 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
             real_point3d object_center;
             real_vector3d camera_forward;
         };
-        object_center = object_get(object_index)->bounding_center;
+        object_center = object_get(object_index)->bounding_sphere_center;
 
         real_vector3d camera_offset;
         {

@@ -624,7 +624,7 @@ void simulation_world_synchronous_authority_dispatch_update(c_simulation_world *
     s_simulation_world_view_iterator iterator;
     world->iterator_begin(&iterator, 4);
     while (world->iterator_next(&iterator, &view)) {
-        if (view->m_establishment_mode == _simulation_view_establishment_mode_active) {
+        if (view->m_view_establishment_mode == _simulation_view_establishment_mode_active) {
             s_network_message_synchronous_update message;
             csmemset(&message, 0, sizeof(message));
             message.update = *update;
@@ -1764,9 +1764,9 @@ void network_session_interface_get_game_network_quality(long *game_quality)
 // @address 0x3d5268 simulation_world_update_establishing_view
 extern "C" void simulation_world_update_establishing_view(c_simulation_world *world, c_simulation_view *view)
 {
-    if (view->m_establishment_mode != _simulation_view_establishment_mode_established) {
+    if (view->m_view_establishment_mode != _simulation_view_establishment_mode_established) {
         bool allocate;
-        if (view->m_establishment_mode == _simulation_view_establishment_mode_connected
+        if (view->m_view_establishment_mode == _simulation_view_establishment_mode_connected
             && view->m_remote_establishment_mode == _simulation_view_establishment_mode_connected)
             allocate = true;
         else
@@ -1780,19 +1780,19 @@ extern "C" void simulation_world_update_establishing_view(c_simulation_world *wo
                 view->kill_view(_simulation_view_reason_mode_error);
                 return;
             }
-            if (view->m_establishment_mode == _simulation_view_establishment_mode_established
-                && view->m_establishment_identifier == identifier)
+            if (view->m_view_establishment_mode == _simulation_view_establishment_mode_established
+                && view->m_view_establishment_identifier == identifier)
                 return;
             mode = _simulation_view_establishment_mode_established;
             id_value = identifier;
         } else {
-            if (view->m_establishment_mode == _simulation_view_establishment_mode_connected)
+            if (view->m_view_establishment_mode == _simulation_view_establishment_mode_connected)
                 return;
             id_value = -1;
             mode = _simulation_view_establishment_mode_connected;
         }
-        view->m_establishment_mode = mode;
-        view->m_establishment_identifier = id_value;
+        view->m_view_establishment_mode = mode;
+        view->m_view_establishment_identifier = id_value;
         simulation_view_send_establishment_message(view);
         view->update_view_activation_state();
     }
@@ -1815,8 +1815,8 @@ extern "C" void simulation_world_update_authority_handoff(c_simulation_world *wo
                     if (view->get_view_establishment_mode() == _simulation_view_establishment_mode_established
                         && view->get_view_establishment_identifier() == identifier)
                         continue;
-                    view->m_establishment_mode = _simulation_view_establishment_mode_established;
-                    view->m_establishment_identifier = identifier;
+                    view->m_view_establishment_mode = _simulation_view_establishment_mode_established;
+                    view->m_view_establishment_identifier = identifier;
                     simulation_view_send_establishment_message(view);
                     view->update_view_activation_state();
                 }
@@ -1835,8 +1835,8 @@ void c_simulation_world::update_authority_handoff()
         if (m_watcher->get_session() != 0 && m_watcher->get_session()->current_local_state() == 4) {
             if (view->get_view_establishment_mode() != _simulation_view_establishment_mode_connected
                 || view->get_view_establishment_identifier() != -1) {
-                view->m_establishment_mode = _simulation_view_establishment_mode_connected;
-                view->m_establishment_identifier = -1;
+                view->m_view_establishment_mode = _simulation_view_establishment_mode_connected;
+                view->m_view_establishment_identifier = -1;
                 simulation_view_send_establishment_message(view);
                 view->update_view_activation_state();
             }
@@ -2089,13 +2089,13 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
         iterator.next_world_view_index = 0;
         while (world->iterator_next(&iterator, &view))
         {
-            if (view->m_death_reason != 0)
+            if (view->m_view_death_reason != 0)
                 continue;
             if (view->m_simulation_active)
             {
                 local_machine_mask |= 1 << view->m_remote_machine_index;
             }
-            else if (view->m_establishment_mode != _simulation_view_establishment_mode_active)
+            else if (view->m_view_establishment_mode != _simulation_view_establishment_mode_active)
             {
                 if (view->established())
                 {
@@ -2382,7 +2382,7 @@ static __forceinline void simulation_queue_entity_update_apply(const s_simulatio
             c_simulation_entity_definition *definition =
                 simulation_world_get_type_collection()->get_entity_definition(update_data.entity_type);
             definition->update_game_entity(update_data.gamestate_index, update_data.update_mask,
-                update_data.state_data_size, update_data.state_data);
+                update_data.update_data_payload_size, update_data.update_data_payload);
         }
     }
 }
@@ -2441,21 +2441,21 @@ static __forceinline void set_joining_view_establishment(
         valid_transition = establishment_identifier == -1;
     else if (establishment_mode == _simulation_view_establishment_mode_established)
         valid_transition = establishment_identifier >= 0;
-    else if (view->m_establishment_mode == _simulation_view_establishment_mode_active
+    else if (view->m_view_establishment_mode == _simulation_view_establishment_mode_active
         && establishment_mode == _simulation_view_establishment_mode_joining)
         valid_transition = establishment_identifier >= 0;
     else
-        valid_transition = establishment_identifier == view->m_establishment_identifier
-            && establishment_mode == view->m_establishment_mode + 1;
+        valid_transition = establishment_identifier == view->m_view_establishment_identifier
+            && establishment_mode == view->m_view_establishment_mode + 1;
     if (!valid_transition)
     {
         view->kill_view(_simulation_view_reason_mode_error);
     }
-    else if (view->m_establishment_mode != establishment_mode
-        || view->m_establishment_identifier != establishment_identifier)
+    else if (view->m_view_establishment_mode != establishment_mode
+        || view->m_view_establishment_identifier != establishment_identifier)
     {
-        view->m_establishment_mode = establishment_mode;
-        view->m_establishment_identifier = establishment_identifier;
+        view->m_view_establishment_mode = establishment_mode;
+        view->m_view_establishment_identifier = establishment_identifier;
         simulation_view_send_establishment_message(view);
         view->update_view_activation_state();
     }

@@ -119,14 +119,14 @@ bool mover_new(long mover_index, object_placement_data *placement, bool *out_of_
     bool success = true;
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_tasks), (short)(data->m_num_tasks * sizeof(c_motor_task)), 2);
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_state), data->allocation_size, data->alignment_bits);
-    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, action), sizeof(s_action_state), 2);
+    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, action_state_storage), sizeof(s_action_state), 2);
     if (success) {
         c_motor_program_state *program = (c_motor_program_state *)object_header_block_get(mover, &mover->motor_state);
         c_motor_task *tasks = (c_motor_task *)object_header_block_get(mover, &mover->motor_tasks);
         program->initialize();
         for (short i = 0; i < definition->mover_definition->m_num_tasks; ++i)
             tasks[i].clear();
-        s_action_state *state = (s_action_state *)object_header_block_get(mover, &mover->action);
+        s_action_state *state = (s_action_state *)object_header_block_get(mover, &mover->action_state_storage);
         memset(state, 0, sizeof(*state));
         state->throw_object_index = -1;
         state->throw_type_index = -1;
@@ -213,7 +213,7 @@ static __forceinline c_motor_task *mover_update_task_get(long object_index, long
 }
 static __forceinline bool mover_channel_valid(const c_animation_channel *channel)
 {
-    return channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+    return channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;
 }
 static __forceinline mover_datum *mover_update_object_get(long object_index)
 {

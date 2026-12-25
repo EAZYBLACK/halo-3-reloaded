@@ -58,13 +58,13 @@ public:
 
     __forceinline c_character_physics_mode_ground_datum *get_mode_ground()
     {
-        return reinterpret_cast<c_character_physics_mode_ground_datum *>(m_storage);
+        return reinterpret_cast<c_character_physics_mode_ground_datum *>(m_character_physics_mode_datum_buffer);
     }
     __forceinline c_character_physics_mode_flying_datum *get_mode_flying() { return &m_flying; }
     __forceinline c_character_physics_mode_dead_datum *get_mode_dead() { return &m_dead; }
     __forceinline c_character_physics_mode_sentinel_datum *get_mode_sentinel()
     {
-        return reinterpret_cast<c_character_physics_mode_sentinel_datum *>(m_storage);
+        return reinterpret_cast<c_character_physics_mode_sentinel_datum *>(m_character_physics_mode_datum_buffer);
     }
     __forceinline c_character_physics_mode_melee_datum *get_mode_melee() { return &m_melee; }
 
@@ -85,7 +85,7 @@ public:
         c_character_physics_mode_dead_datum m_dead;
         c_character_physics_mode_melee_datum m_melee;
         // Ground and sentinel need raw storage: their datums have non-trivial constructors.
-        char m_storage[0x7c - 0x08];
+        char m_character_physics_mode_datum_buffer[0x7c - 0x08];
     };
 };
 

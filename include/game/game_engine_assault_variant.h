@@ -46,16 +46,16 @@ public:
     __forceinline void set_bomb_fuse_time(short value) { if (value >= 0 && value <= 30) m_bomb_fuse_time = value; else m_bomb_fuse_time = 5; }
     __forceinline void set_bomb_reset_time(short value) { if (value < 0 || value > 60) value = 30; m_bomb_reset_time = value; }
 
-    __forceinline const c_player_traits *get_carrier_traits() const { return &m_carrier_traits; }
+    __forceinline const c_player_traits *get_carrier_traits() const { return &m_carrier_player_traits; }
     __forceinline void set_carrier_traits(const c_player_traits *traits, bool force)
     {
-        m_carrier_traits.set(traits, force);
+        m_carrier_player_traits.set(traits, force);
     }
 
-    __forceinline const c_player_traits *get_arming_traits() const { return &m_arming_traits; }
+    __forceinline const c_player_traits *get_arming_traits() const { return &m_arming_player_traits; }
     __forceinline void set_arming_traits(const c_player_traits *traits, bool force)
     {
-        m_arming_traits.set(traits, force);
+        m_arming_player_traits.set(traits, force);
     }
 
 private:
@@ -75,8 +75,8 @@ public:
     short m_bomb_arming_time;
     short m_bomb_disarming_time;
     short m_bomb_fuse_time;
-    c_player_traits m_carrier_traits;
-    c_player_traits m_arming_traits;
+    c_player_traits m_carrier_player_traits;
+    c_player_traits m_arming_player_traits;
 };
 
 #endif

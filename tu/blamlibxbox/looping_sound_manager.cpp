@@ -262,7 +262,7 @@ static __forceinline void *looping_sound_datum_try_and_get(const s_data_array *a
     if (index != -1)
     {
         long absolute = index & 65535;
-        if (absolute < array->first_unallocated)
+        if (absolute < array->count)
         {
             void *datum = array->data + array->size * absolute;
             short identifier = *(short *)datum;
@@ -809,10 +809,10 @@ static __forceinline void looping_sound_manager_release_controller(long index)
     if (index == -1) return;
     s_data_array *data = g_sound_playback_controller_data;
     c_sound_playback_controller *controller = datum_get<c_sound_playback_controller>(data, index);
-    controller->reference_count--;
-    if (controller->reference_count == 0)
+    controller->m_reference_count--;
+    if (controller->m_reference_count == 0)
         controller->flags &= 0xfd;
-    if (controller->reference_count == 0)
+    if (controller->m_reference_count == 0)
         ::datum_delete(g_sound_playback_controller_data, index);
 }
 
@@ -1307,7 +1307,7 @@ long looping_sound_new_sound(long looping_sound_index, long sound_definition_ind
                 sound->listener_index = (signed char)listener;
                 sound->flags.m_flags = 0;
                 sound->pitch = looping_sound_new_random_delay(in_out_random_seed, (float)playback->pitch_lower, (float)playback->pitch_lower);
-                sound->gain = track_definition->gain_db;
+                sound->gain_db = track_definition->gain_db;
                 sound->random_seed = *in_out_random_seed;
                 sound->source_identifier = looping_sound_index;
                 memcpy(&sound->source, source, sizeof(s_sound_source));
@@ -1996,13 +1996,13 @@ void process_looping_sounds(bool game_sound_updated_this_frame)
                             if (range == r)
                                 track->primary_sound_index = new_sound;
                             range_sounds[r] = new_sound;
-                            looping_sound_get_sound(new_sound)->gain = k_looping_sound_minimum_gain_db.gain_db;
+                            looping_sound_get_sound(new_sound)->gain_db = k_looping_sound_minimum_gain_db.gain_db;
                         }
                     }
                     if (range_sounds[r] != -1)
                     {
                         sound_datum *range_sound = looping_sound_get_sound(range_sounds[r]);
-                        range_sound->gain = gain_map[r] + track_definition->gain_db;
+                        range_sound->gain_db = gain_map[r] + track_definition->gain_db;
                         s_looping_sound_component_track_data *range_track = (s_looping_sound_component_track_data *)range_sound->track_data;
                         range_track->interpolate_on_playing_sound_count = -1;
                     }
@@ -2106,7 +2106,7 @@ static __forceinline void *looping_sound_channel_loop_try_get(const s_data_array
     if (index != -1)
     {
         int absolute_index = index & 0xffff;
-        if (absolute_index < data->first_unallocated)
+        if (absolute_index < data->count)
         {
             short *datum = (short *)(data->data + data->size * absolute_index);
             int identifier = *datum;
@@ -2289,7 +2289,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel fade_db,
         c_sound_playback_controller *controller = looping_sound_channel_controller_get(loop->playback_controller_index);
         float scale = sound->source.scale;
         float pitch = looping_sound_channel_map_pitch(definition, sound->pitch, track->pitch_scale);
-        real_decibel gain = sound->gain;
+        real_decibel gain = sound->gain_db;
         bool main_sound = track->primary_sound_index == sound_index;
         s_sound_channel_properties properties = {0};
         properties.source.gain_db = sound_definition_map_gain_db(definition, fade_db + gain + sound->source.gain, scale);

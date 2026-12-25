@@ -24,16 +24,16 @@ public:
     void set_description_text(const wchar_t *description_text);
     __forceinline void set_controller_index(e_controller_index controller_index) { m_controller_index = controller_index; }
     __forceinline e_controller_index get_controller_index() const { return m_controller_index; }
-    __forceinline const wchar_t *get_keyboard_results() const { return m_result_text; }
+    __forceinline const wchar_t *get_keyboard_results() const { return m_result_text_buffer; }
     __forceinline void set_character_flags(unsigned long character_flags) { m_character_flags = character_flags; }
     __forceinline void set_maximum_input_characters(unsigned long maximum_input_characters) { m_maximum_input_characters = maximum_input_characters; }
 
     e_controller_index m_controller_index;
     unsigned long m_character_flags;
-    wchar_t m_result_text[256];
-    wchar_t m_default_text[256];
-    wchar_t m_title_text[64];
-    wchar_t m_description_text[256];
+    wchar_t m_result_text_buffer[256];
+    wchar_t m_default_text_buffer[256];
+    wchar_t m_title_text_buffer[64];
+    wchar_t m_description_text_buffer[256];
     unsigned long m_maximum_input_characters;
 };
 

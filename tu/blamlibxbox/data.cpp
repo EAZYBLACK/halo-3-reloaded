@@ -61,11 +61,11 @@ void datum_delete(s_data_array *data, datum_index index)
     *datum = 0;
     if (absolute_index < data->first_possibly_free_absolute_index)
         data->first_possibly_free_absolute_index = absolute_index;
-    if (absolute_index + 1 == data->first_unallocated) {
+    if (absolute_index + 1 == data->count) {
         do {
-            data->first_unallocated--;
+            data->count--;
             datum = (short *)((char *)datum - data->size);
-        } while (data->first_unallocated > 0 && *datum == 0);
+        } while (data->count > 0 && *datum == 0);
     }
     data->actual_count--;
 }
@@ -75,9 +75,9 @@ long datum_new(s_data_array *data)
     int result = -1;
     int absolute_index = -1;
     int index;
-    int first_unallocated = data->first_unallocated;
+    int first_unallocated = data->count;
 
-    for (index = data->first_possibly_free_absolute_index; index < data->first_unallocated; index++) {
+    for (index = data->first_possibly_free_absolute_index; index < data->count; index++) {
         if (!(((unsigned int *)data->in_use_bit_vector)[index >> 5] & (1 << (index & 31)))) {
             absolute_index = index;
             break;
@@ -91,8 +91,8 @@ long datum_new(s_data_array *data)
         ((unsigned int *)data->in_use_bit_vector)[absolute_index >> 5] |= 1 << (absolute_index & 31);
         data->actual_count++;
         data->first_possibly_free_absolute_index = absolute_index + 1;
-        if (data->first_unallocated <= absolute_index)
-            data->first_unallocated = absolute_index + 1;
+        if (data->count <= absolute_index)
+            data->count = absolute_index + 1;
         memset(datum, 0, data->size);
         if ((unsigned short)data->next_identifier == 0xffff)
             data->next_identifier = 0x8000;
@@ -108,7 +108,7 @@ void *datum_try_and_get(const s_data_array *data, long datum_index)
     void *result = 0;
     if (datum_index != -1) {
         int absolute_index = datum_index & 0xffff;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             short *datum = (short *)(data->data + data->size * absolute_index);
             int identifier = *datum;
             if (identifier != 0 && identifier == (datum_index >> 16))
@@ -134,7 +134,7 @@ static __forceinline long data_next_index_with_flags(s_data_array *data, long in
         return result;
     long size = 0;
     char *field = 0;
-    long first_unallocated = data->first_unallocated;
+    long first_unallocated = data->count;
     if (index < first_unallocated) {
         size = data->size;
         long element_offset = size * index;
@@ -184,8 +184,8 @@ long datum_new_at_index(s_data_array *data, long requested_index)
         if ((unsigned short)datum->identifier == 0) {
             ((unsigned int *)data->in_use_bit_vector)[absolute_index >> 5] |= 1 << (absolute_index & 31);
             data->actual_count++;
-            if (absolute_index >= data->first_unallocated)
-                data->first_unallocated = absolute_index + 1;
+            if (absolute_index >= data->count)
+                data->count = absolute_index + 1;
             datum_initialize(data, datum);
             datum->identifier = (short)identifier;
             return ((unsigned long)datum->identifier << 16) | absolute_index;
@@ -254,7 +254,7 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
     data->offset_to_data = (char *)datums - (char *)data;
     data->data = (char *)datums;
     data->valid = 1;
-    data->first_unallocated = 0;
+    data->count = 0;
     data->actual_count = 0;
     data->first_possibly_free_absolute_index = data->maximum_count;
     strncpy((char *)&data->next_identifier, data->name, 2);
@@ -277,7 +277,7 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
             ((unsigned int *)data->in_use_bit_vector)[i >> 5] &= ~(1UL << (i & 31));
         if (in_use)
         {
-            data->first_unallocated = i + 1;
+            data->count = i + 1;
             data->actual_count++;
         }
         else if (i < data->first_possibly_free_absolute_index)
@@ -287,7 +287,7 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
 
 void data_delete_all(s_data_array *data)
 {
-    data->first_unallocated = 0;
+    data->count = 0;
     data->actual_count = 0;
     data->first_possibly_free_absolute_index = 0;
     strncpy((char *)&data->next_identifier, data->name, 2);
@@ -309,8 +309,8 @@ long datum_new_at_absolute_index(s_data_array *data, long absolute_index)
         if ((unsigned short)datum->identifier == 0) {
             ((unsigned int *)data->in_use_bit_vector)[absolute_index >> 5] |= 1 << (absolute_index & 31);
             data->actual_count++;
-            if (absolute_index >= data->first_unallocated)
-                data->first_unallocated = absolute_index + 1;
+            if (absolute_index >= data->count)
+                data->count = absolute_index + 1;
             datum_initialize(data, datum);
             return ((unsigned long)(unsigned short)datum->identifier << 16) | absolute_index;
         }
@@ -357,7 +357,7 @@ static __forceinline bool data_in_use_bit_test(const unsigned long *vector, long
 long data_next_absolute_index(const s_data_array *data, long absolute_index)
 {
     long result = -1;
-    if (absolute_index >= 0 && absolute_index < data->first_unallocated) {
+    if (absolute_index >= 0 && absolute_index < data->count) {
         unsigned long *in_use = (unsigned long *)data->in_use_bit_vector;
         char *elements = data->data;
         do {
@@ -367,7 +367,7 @@ long data_next_absolute_index(const s_data_array *data, long absolute_index)
                 break;
             }
             absolute_index++;
-        } while (absolute_index < data->first_unallocated);
+        } while (absolute_index < data->count);
     }
     return result;
 }

@@ -101,8 +101,8 @@ struct s_player_training_user     // 532 bytes (March 460)
     unsigned char : 8;
     unsigned char rear_melee_activation_count;
     unsigned char training_is_dirty_and_should_be_saved_to_disk_on_map_dispose;
-    s_player_training_look_state look;
-    s_player_training_move_state move;
+    s_player_training_look_state look_stick;
+    s_player_training_move_state move_stick;
     s_player_training_zoom_state zoom;
 };
 #pragma pack(pop)
@@ -114,8 +114,8 @@ typedef char player_training_actions_offset[(offsetof(s_player_training_user, re
 
 typedef char player_training_grenade_pickup_offset[(offsetof(s_player_training_user, recent_grenade_pickup_timer) == 0x1e4) ? 1 : -1];
 typedef char player_training_equipment_pickup_offset[(offsetof(s_player_training_user, recent_equipment_pickup_timer) == 0x1e5) ? 1 : -1];
-typedef char player_training_look_offset[(offsetof(s_player_training_user, look) == 0x1ec) ? 1 : -1];
-typedef char player_training_move_offset[(offsetof(s_player_training_user, move) == 0x1fc) ? 1 : -1];
+typedef char player_training_look_stick_offset[(offsetof(s_player_training_user, look_stick) == 0x1ec) ? 1 : -1];
+typedef char player_training_move_stick_offset[(offsetof(s_player_training_user, move_stick) == 0x1fc) ? 1 : -1];
 typedef char player_training_zoom_offset[(offsetof(s_player_training_user, zoom) == 0x20c) ? 1 : -1];
 
 #endif

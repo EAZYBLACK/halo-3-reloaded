@@ -815,7 +815,7 @@ static void bot_telemetry_tick(const player_action *actions, unsigned long valid
 
     float shield = my_unit->object.shield_vitality;
     bool firing = my_unit->unit.primary_trigger > 0.1f;
-    bool zoomed = my_unit->unit.zoom_level >= 0;
+    bool zoomed = my_unit->unit.current_zoom_level >= 0;
     bool crouched = (!in_vehicle && my_unit->unit.crouch_amount > 0.5f);
     bool melee_btn = false;
     float move_y = 0.0f;

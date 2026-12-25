@@ -137,7 +137,7 @@ public:
  bool widget_definition_should_be_hidden(s_chud_widget_base*,s_chud_widget_collection*,long);
  __forceinline bool widget_definition_type_is_impulse(s_chud_widget_base *widget_definition, s_chud_widget_collection *widget_collection, long weapon_index) {
   state *widget_state = widget_definition->state_data.count() ? widget_definition->state_data.begin() : 0;
-  state *collection_state = widget_collection->states.count() ? widget_collection->states.begin() : 0;
+  state *collection_state = widget_collection->state_data.count() ? widget_collection->state_data.begin() : 0;
   bool impulse = false;
   if (widget_state || collection_state) {
    for (long i = 0; i < 2; ++i) {

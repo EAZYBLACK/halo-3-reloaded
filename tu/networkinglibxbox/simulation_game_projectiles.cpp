@@ -742,7 +742,7 @@ static __forceinline player_datum *simulation_game_projectiles_player_try_and_ge
     const s_data_array *array, long absolute_index)
 {
     player_datum *result = 0;
-    if (absolute_index != -1 && absolute_index >= 0 && absolute_index < array->first_unallocated)
+    if (absolute_index != -1 && absolute_index >= 0 && absolute_index < array->count)
     {
         player_datum *player = (player_datum *)(array->data + absolute_index * array->size);
         if (player->identifier != 0)

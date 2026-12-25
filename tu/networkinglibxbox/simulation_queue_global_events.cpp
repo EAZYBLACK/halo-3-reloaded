@@ -455,7 +455,7 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
             packet.write_integer("placement-flags", event_data->properties.flags, 8);
             packet.write_integer("teleporter-channel", event_data->properties.cached_object_type, 8);
             packet.write_integer("boundary-shape", event_data->properties.shape, 8);
-            packet.write_raw_data("boundary", &event_data->properties.boundary_width, 128);
+            packet.write_raw_data("boundary", &event_data->properties.boundary_width_or_radius, 128);
             break;
         }
         packet.finish_writing(0);
@@ -532,7 +532,7 @@ static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *pac
         action->properties.flags = (unsigned char)packet->read_integer("placement-flags", 8);
         action->properties.cached_object_type = (signed char)packet->read_integer("teleporter-channel", 8);
         action->properties.shape = (e_multiplayer_object_boundary_shape)packet->read_integer("boundary-shape", 8);
-        packet->read_raw_data("boundary", &action->properties.boundary_width, 128);
+        packet->read_raw_data("boundary", &action->properties.boundary_width_or_radius, 128);
         break;
     }
 }

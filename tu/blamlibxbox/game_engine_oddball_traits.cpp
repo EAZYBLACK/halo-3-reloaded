@@ -92,7 +92,7 @@ void c_game_engine_oddball_variant::initialize()
     m_ball_count = 1;
     m_ball_spawn_delay = 5;
     m_ball_inactive_respawn_delay = 30;
-    c_player_traits *carrier_traits = &m_carrier_traits;
+    c_player_traits *carrier_traits = &m_carrier_player_traits;
     game_engine_oddball_traits_clear_player_traits(carrier_traits);
 }
 
@@ -173,21 +173,21 @@ void c_game_engine_oddball_variant::validate()
 void c_game_engine_slayer_variant::set(const s_game_engine_slayer_variant_definition *definition)
 {
     game_engine_base_variant_set(this, &definition->base, _game_engine_type_slayer);
-    long team_scoring = definition->team_scoring;
+    long team_scoring = definition->team_scoring_setting;
     m_team_scoring_method = (unsigned long)team_scoring <= 3 ? (short)team_scoring : 0;
     set_score_to_win(definition->score_to_win);
-    set_kill_points(definition->kill);
-    set_assist_points(definition->assist);
-    set_death_points(definition->death);
-    set_suicide_points(definition->suicide);
-    set_betrayal_points(definition->betrayal);
-    set_leader_killed_points(definition->leader_killed);
-    set_elimination_points(definition->elimination);
+    set_kill_points(definition->kill_points);
+    set_assist_points(definition->assist_points);
+    set_death_points(definition->death_points);
+    set_suicide_points(definition->suicide_points);
+    set_betrayal_points(definition->betrayal_points);
+    set_leader_killed_points(definition->leader_killed_points);
+    set_elimination_points(definition->elimination_points);
     set_assassination_points(definition->assassination_bonus_points);
     set_headshot_points(definition->headshot_bonus_points);
     set_melee_points(definition->melee_bonus_points);
     set_sticky_points(definition->sticky_bonus_points);
     set_splatter_points(definition->splatter_bonus_points);
     set_killing_spree_points(definition->killing_spree_bonus_points);
-    m_leader_traits.set(game_engine_settings_player_traits_get_by_name(definition->leader_traits), true);
+    m_leader_player_traits.set(game_engine_settings_player_traits_get_by_name(definition->leader_player_traits), true);
 }

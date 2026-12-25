@@ -30,9 +30,9 @@
 // @address 0x8e649c g_user_interface_emblem_info
 extern "C" { s_emblem_info g_user_interface_emblem_info; }
 struct fRGBA {
-    float red, green, blue, alpha;
+    float r, g, b, a;
     __forceinline fRGBA() {}
-    __forceinline fRGBA(real_rgb_color color, float a) : red(color.red), green(color.green), blue(color.blue), alpha(a) {}
+    __forceinline fRGBA(real_rgb_color color, float a) : r(color.red), g(color.green), b(color.blue), a(a) {}
 };
 
 
@@ -41,7 +41,7 @@ static __forceinline real_rgb_color emblems_player_color(long index) {
     return *player_profile_get_rgb_color(&color, index);
 }
 static __forceinline void emblems_to_vector(const fRGBA *color, real_vector4d *vector) {
-    vector->i = color->red; vector->j = color->green; vector->k = color->blue; vector->w = color->alpha;
+    vector->i = color->r; vector->j = color->g; vector->k = color->b; vector->w = color->a;
 }
 static __forceinline bool emblems_test(const unsigned char *flags, long bit) {
     bool result = (*flags & (1 << bit)) != 0;

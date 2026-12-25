@@ -131,7 +131,7 @@ static void rasterizer_dynamic_render_targets_allocate_for_size(long width, long
     s_data_array *targets = c_dynamic_render_targets::target_data();
     if (targets && targets->valid && targets->data) {
         s_dynamic_render_target *entries = (s_dynamic_render_target *)targets->data;
-        for (long i = 0; i < targets->first_unallocated; i++) {
+        for (long i = 0; i < targets->count; i++) {
             if (entries[i].identifier != 0) {
                 entries[i].accumulation_texture = g_rasterizer_accumulation_texture;
                 entries[i].albedo_texture = g_rasterizer_albedo_texture;

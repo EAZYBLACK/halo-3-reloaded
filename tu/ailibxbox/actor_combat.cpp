@@ -436,8 +436,8 @@ bool actor_combat_check_collateral_damage(long actor_index, float enemy_radius, 
    if (object_index != -1) {
     player_actor_team = actor->team_index;
     object = datum_get<s_object_header>(object_header_data, object_index)->datum;
-    object_team = ((unit_datum *)object)->unit.team;
-    vector_from_points3d(target_point, &object->bounding_center, &vector);
+    object_team = ((unit_datum *)object)->unit.team_index;
+    vector_from_points3d(target_point, &object->bounding_sphere_center, &vector);
     object_distance_squared = magnitude_squared3d(&vector);
     if (actor->team_index != object_team && game_team_is_enemy((e_game_team)player_actor_team, (e_game_team)object_team)) {
      if (!(object_distance_squared >= radius_squared)) {
@@ -1972,7 +1972,7 @@ fire_decided:
         if (occupant_index != -1)
         {
          unit_datum *occupant = actor_combat_update_object_get(occupant_index);
-         if (actor->team_index == occupant->unit.team || game_team_is_ally((e_game_team)actor->team_index, (e_game_team)occupant->unit.team))
+         if (actor->team_index == occupant->unit.team_index || game_team_is_ally((e_game_team)actor->team_index, (e_game_team)occupant->unit.team_index))
          {
           should_fire = false;
           break;

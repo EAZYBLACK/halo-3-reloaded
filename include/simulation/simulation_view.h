@@ -42,9 +42,9 @@ public:
     long m_remote_machine_index;
     c_network_observer *m_observer;
     long m_observer_channel_index;
-    long m_death_reason;
-    e_simulation_view_establishment_mode m_establishment_mode;
-    long m_establishment_identifier;
+    long m_view_death_reason;
+    e_simulation_view_establishment_mode m_view_establishment_mode;
+    long m_view_establishment_identifier;
     long m_remote_establishment_mode;
     long m_remote_establishment_identifier;
     c_network_channel *m_channel;
@@ -80,7 +80,7 @@ public:
     bool established() const { bool result = false; if (m_channel) result = m_channel_interface.established(); return result; }
     bool is_distributed() const { return m_view_type == 3 || m_view_type == 4; }
     bool is_client_view() const { return ((1 << m_view_type) & 20U) != 0; }
-    bool is_dead(long *death_reason = 0) const { if (death_reason) *death_reason = m_death_reason; return m_death_reason != 0; }
+    bool is_dead(long *death_reason = 0) const { if (death_reason) *death_reason = m_view_death_reason; return m_view_death_reason != 0; }
     c_simulation_world *get_world() const { return m_world; }
     long get_world_view_index() const { return m_world_view_index; }
     long get_machine_index() const { return m_remote_machine_index; }
@@ -88,8 +88,8 @@ public:
     c_network_channel *get_channel() const { return m_channel; }
     long get_observer_channel() const { return m_observer_channel_index; }
     unsigned long get_connection_identifier() const { return m_channel_connection_identifier; }
-    e_simulation_view_establishment_mode get_view_establishment_mode() const { return m_establishment_mode; }
-    long get_view_establishment_identifier() const { return m_establishment_identifier; }
+    e_simulation_view_establishment_mode get_view_establishment_mode() const { return m_view_establishment_mode; }
+    long get_view_establishment_identifier() const { return m_view_establishment_identifier; }
     bool synchronous_catchup_in_progress() const { return m_synchronous_catchup_buffer_offset != -1; }
     unsigned long get_acknowledged_player_mask() const { return m_simulation_player_acknowledged_mask; }
     void force_unacknowledge_player(long player_index) { m_simulation_player_acknowledged_mask &= ~(1 << player_index); }
@@ -97,9 +97,9 @@ public:
     {
         bool result;
         if (m_view_type == 2)
-            result = m_establishment_mode >= 5;
+            result = m_view_establishment_mode >= 5;
         else
-            result = m_establishment_mode >= 3;
+            result = m_view_establishment_mode >= 3;
         return result;
     }
     void notify_closed() { kill_view(_simulation_view_reason_channel_disconnect); detach_observer_channel(); }

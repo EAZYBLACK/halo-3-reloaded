@@ -51,7 +51,7 @@ struct s_multiplayer_constants
     c_typed_tag_block<s_weapon_spawn_influence> weapon_selections;
     c_typed_tag_block<s_vehicle_spawn_influence> vehicle_selections;
     c_typed_tag_block<s_projectile_spawn_influence> projectile_selections;
-    c_typed_tag_block<s_equipment_spawn_influence> equipment_selections;
+    c_typed_tag_block<s_equipment_spawn_influence> equipment_spawn_influencers;
     s_netgame_goal_spawn_influence netgame_goal_influences[8];
     float spawn_random_max;
     float teleporter_recharge_time;

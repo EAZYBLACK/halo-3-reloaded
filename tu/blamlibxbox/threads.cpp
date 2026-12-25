@@ -156,7 +156,7 @@ extern "C" void build_exception_information(_EXCEPTION_POINTERS *exception_point
                 exception_information->parameter_count = count;
                 memcpy(exception_information->parameters, exception_pointers->ExceptionRecord->ExceptionInformation, count * sizeof(ULONG_PTR));
             }
-            exception_information->state.set(1);
+            exception_information->ready.set(1);
         }
     }
 }
@@ -166,11 +166,11 @@ extern "C" void cache_exception_information(_EXCEPTION_POINTERS *exception_infor
 {
     if (g_exception_caching_in_progress.set(1) == 0)
     {
-        long state = g_exception_information.state.peek();
+        long state = g_exception_information.ready.peek();
         if (state == 0)
         {
             build_exception_information(exception_information, &g_exception_information);
-            g_exception_information.state.set(1);
+            g_exception_information.ready.set(1);
             g_exception_time = GetTickCount();
         }
     }

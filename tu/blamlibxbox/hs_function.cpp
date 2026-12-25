@@ -983,7 +983,7 @@ static __forceinline long vehicle_count_bipeds_killed(long vehicle_index)
 }
 static __forceinline void input_feedback_suppress(bool suppress)
 {
-    input_globals.rumble_suppressed = suppress;
+    input_globals.feedback_suppressed = suppress;
 }
 static __forceinline void render_autoexposure_instant(long frames)
 {
@@ -1121,12 +1121,12 @@ namespace {
 static __forceinline long hs_function_bink_time_left()
 {
     long result = 0;
-    if (bink_globals.runtime.bink) {
-        unsigned long frames_left = bink_globals.runtime.bink->frame_count - bink_globals.runtime.bink->current_frame;
+    if (bink_globals.bink_runtime.bink) {
+        unsigned long frames_left = bink_globals.bink_runtime.bink->frame_count - bink_globals.bink_runtime.bink->current_frame;
         unsigned long total_milliseconds =
-            bink_globals.runtime.bink->frame_count * bink_globals.runtime.bink->frame_rate * 1000 / bink_globals.runtime.bink->frame_rate_divisor;
+            bink_globals.bink_runtime.bink->frame_count * bink_globals.bink_runtime.bink->frame_rate * 1000 / bink_globals.bink_runtime.bink->frame_rate_divisor;
         long milliseconds_left =
-            total_milliseconds * frames_left / (bink_globals.runtime.bink->frame_count > 1 ? bink_globals.runtime.bink->frame_count : 1);
+            total_milliseconds * frames_left / (bink_globals.bink_runtime.bink->frame_count > 1 ? bink_globals.bink_runtime.bink->frame_count : 1);
         result = (long)((float)milliseconds_left / 1000.0f * 30.0f + 0.5f);
         result = result > 0 ? result : 0;
     }
@@ -1410,7 +1410,7 @@ static __forceinline bool scenario_trigger_volume_test_players(long trigger_volu
     while (player_iterator_next(&iterator)) {
         if (iterator.m_datum->unit_index != -1) {
             object_datum *unit = object_get(iterator.m_datum->unit_index);
-            if (::scenario_trigger_volume_test_point(trigger_volume_index, &unit->bounding_center)) {
+            if (::scenario_trigger_volume_test_point(trigger_volume_index, &unit->bounding_sphere_center)) {
                 result = true;
                 break;
             }
@@ -3234,7 +3234,7 @@ static __forceinline short unit_get_team_index(long unit_index)
     unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
     long team_index = -1;
     if (unit)
-        team_index = unit->unit.team;
+        team_index = unit->unit.team_index;
     return (short)team_index;
 }
 }
@@ -4323,7 +4323,7 @@ static __forceinline void device_animate_overlay(long device_index, float target
         _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
         if (device && (device->device_flags & 0x10)) {
             device->device_flags &= ~0x40;
-            setup_device_animation_control(&device->power_and_overlay_track, target_pos, travel_time, acceleration_time, deceleration_time,
+            setup_device_animation_control(&device->overlay_track, target_pos, travel_time, acceleration_time, deceleration_time,
                 0.0f, 0.0f);
             object_wake(device_index);
         }
@@ -4719,7 +4719,7 @@ static __forceinline void ai_scripting_prefer_target_team(long ai_index, short t
     ai_index_actor_iterator_new(ai_index, &iterator);
     actor_datum *actor;
     while ((actor = ai_index_actor_iterator_next(&iterator)) != 0)
-        actor->prefer_target_team = team_index;
+        actor->preferred_target_team_index = team_index;
 }
 static __forceinline void ai_scripting_prefer_target_ai(long ai_index, long target_ai_index, bool active)
 {
@@ -6534,7 +6534,7 @@ static __forceinline bool cs_command_script_queued(long ai_index, short script_i
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            long command_script_index = actor->command_index;
+            long command_script_index = actor->first_command_script_index;
             while (command_script_index != -1) {
                 command_script_datum *command_script = datum_get<command_script_datum>(command_script_data, command_script_index);
                 if (command_script->script_index == script_index) {
@@ -6572,7 +6572,7 @@ static __forceinline short cs_number_queued(long ai_index)
     if (type == 3 || type == 4) {
         long actor_index = ai_index_get_actor(ai_index);
         if (actor_index != -1) {
-            long command_script_index = datum_get<actor_datum>(actor_data, actor_index)->command_index;
+            long command_script_index = datum_get<actor_datum>(actor_data, actor_index)->first_command_script_index;
             while (command_script_index != -1) {
                 queued_count++;
                 command_script_index = datum_get<command_script_datum>(command_script_data, command_script_index)->next_cs;
@@ -12179,7 +12179,7 @@ extern "C" void game_insertion_point_lock_evaluate(short function_index, long th
         if (difficulty >= 0 && difficulty < 4 && game_globals->options.game_mode == 1 && !game_is_playback()) {
             long map = levels_get_campaign_level_index(game_globals->options.campaign_id, game_globals->options.map_id);
             for (long controller_index = 0; controller_index != -1;) {
-                s_controller *controller = &g_controller_globals.controllers[controller_index];
+                s_controller *controller = &g_controller_globals.controller[controller_index];
                 if (controller->in_use())
                     controller->get_player_profile_interface()->player_campaign_progress_set_insertion_point(map, difficulty, false, true);
                 long next_index = -1;
@@ -13027,7 +13027,7 @@ static __forceinline void player0_controller_set_look_invert(bool invert)
         long player = player_mapping_globals->input_user_player_mapping[user];
         long controller = player_mapping_globals->player_input_controller_mapping[datum_index_to_absolute_index(player)];
         if (controller != -1)
-            g_controller_globals.controllers[controller].get_player_profile_interface()->set_controller_look_inverted(invert, true);
+            g_controller_globals.controller[controller].get_player_profile_interface()->set_controller_look_inverted(invert, true);
     }
 }
 }
@@ -13054,7 +13054,7 @@ void player0_controller_get_look_invert_evaluate(short function_index, long thre
         long player = player_mapping_globals->input_user_player_mapping[user];
         long controller = player_mapping_globals->player_input_controller_mapping[datum_index_to_absolute_index(player)];
         if (controller != -1)
-            inverted = (g_controller_globals.controllers[controller].get_player_profile_interface()->m_flags & 1) != 0;
+            inverted = (g_controller_globals.controller[controller].get_player_profile_interface()->m_flags & 1) != 0;
     }
     result.boolean_value = inverted;
     hs_return(thread_index, result.long_value);
@@ -15892,7 +15892,7 @@ static __forceinline void hs_function_bink_play_credits(unsigned long flags)
     path.print("d:\\bink\\%s_%d.bik", "credits", 60);
     if (predict_bink_movie_fullpath(path.m_string, -1, flags)) {
         bink_prediction_update();
-        bink_globals.runtime.bink_playback_start = 1;
+        bink_globals.bink_runtime.bink_playback_start = 1;
         bink_playback_start_internal(flags);
     }
     bink_globals.should_be_playing_deterministic_bink = true;

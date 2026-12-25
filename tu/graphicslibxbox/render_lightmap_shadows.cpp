@@ -116,17 +116,17 @@ void render_lightmap_shadow_calculate_radius(long object_index, const real_point
         float projected = 0.0f;
         float frustum = 0.0f;
 
-        vector_from_points3d(position, &object->bounding_center, &to_object);
+        vector_from_points3d(position, &object->bounding_sphere_center, &to_object);
         float dot = dot_product3d(&to_object, forward);
         scale_vector3d(forward, dot, &along);
         subtract_vectors3d(&to_object, &along, &to_object);
         frustum = magnitude3d(&to_object);
         projected = magnitude3d(&along);
 
-        if (frustum + object->bounding_radius > *frustum_radius)
-            *frustum_radius = frustum + object->bounding_radius;
-        if (projected + object->bounding_radius > *projected_radius)
-            *projected_radius = projected + object->bounding_radius;
+        if (frustum + object->bounding_sphere_radius > *frustum_radius)
+            *frustum_radius = frustum + object->bounding_sphere_radius;
+        if (projected + object->bounding_sphere_radius > *projected_radius)
+            *projected_radius = projected + object->bounding_sphere_radius;
 
         if (include_siblings && object->next_object_index != -1)
             render_lightmap_shadow_calculate_radius(object->next_object_index, position, forward, frustum_radius, projected_radius, include_children, include_siblings);
@@ -284,7 +284,7 @@ void render_objects_prepare_for_window(long user_index)
         object_datum *object = object_get(g_object_to_use_special_alpha_on);
         long local_physics_object_index = -1;
         if ((unsigned char)((object->physics_flags >> 1) & 1) || (unsigned char)((object->physics_flags >> 2) & 1))
-            local_physics_object_index = object->local_physics_object_index;
+            local_physics_object_index = object->local_physics_space_object_index;
         g_physics_object_to_use_special_alpha_on = local_physics_object_index;
         if (g_physics_object_to_use_special_alpha_on != -1 &&
             (unsigned char)((object_get(g_physics_object_to_use_special_alpha_on)->physics_flags >> 9) & 1))
@@ -1209,7 +1209,7 @@ void c_lightmap_shadows_view::render(long ignore_object_index)
                     {
                         long pixels = (long)render_projection_sphere_diameter_in_pixels(
                             (const render_projection *)&c_player_view::get_global_player_view()->m_render_projection,
-                            &object->bounding_center, object->scale * object->bounding_radius);
+                            &object->bounding_sphere_center, object->scale * object->bounding_sphere_radius);
 #if !defined(_XBOX) || defined(__clang__)
                         scale = (float)pixels * c_performance_throttles::m_current_throttles.shadow_quality_lod / 512.0f;
                         if (scale > 1.0f)

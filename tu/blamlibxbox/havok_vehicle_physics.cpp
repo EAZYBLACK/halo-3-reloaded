@@ -129,8 +129,8 @@ void compute_ground_plane(s_havok_vehicle_physics_instance *instance, const s_ha
         float depth = radius - sphere->distance;
         point->ground_depth = MIN(MAX(depth, 0.001f), radius);
         point->plane_object_index = -1;
-        point->flag = sphere->is_moving_surface;
-        point->contact_velocity = sphere->moving_surface_velocity;
+        point->moving_surface = sphere->is_moving_surface;
+        point->surface_velocity = sphere->moving_surface_velocity;
         point->object_index = sphere->object_index;
         point->ground_position = sphere->collision_point;
     }
@@ -448,8 +448,8 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                 (s_anti_gravity_point_definition *)tag_block_get_element_with_size(
                     &physics->anti_gravity_points, index, sizeof(s_anti_gravity_point_definition));
             vector_from_points3d(&instance->world_center_of_mass, anti_gravity_point_force_position ? anti_gravity_point_force_position : &point->marker_position,
-                &point->position_offset);
-            havok_vehicle_physics_cross_product3d(&angular_velocity, &point->position_offset, &point->velocity);
+                &point->radius);
+            havok_vehicle_physics_cross_product3d(&angular_velocity, &point->radius, &point->velocity);
             add_vectors3d(&point->velocity, &linear_velocity, &point->velocity);
             float offset = definition->radius;
             float height = definition->antigrav_height;
@@ -470,7 +470,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
             if (point->valid && havok_ray_cast_in_aabb_phantom(object->object.havok_component, &ray_test))
             {
                 float distance = (offset + height) * ray_test.t - offset;
-                float slope_fraction = havok_vehicle_physics_pin_fraction(point->matrix.up.k, definition->antigrav_normal_k0,
+                float slope_fraction = havok_vehicle_physics_pin_fraction(point->rotation_matrix.up.k, definition->antigrav_normal_k0,
                     definition->antigrav_normal_k1);
                 float compression = distance > 0.0f ? 1.0f - distance / height : 1.0f;
                 float normal_velocity = havok_vehicle_physics_contact_dot_product3d(&point->velocity, &ray_test.collision_normal);
@@ -491,7 +491,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                 point->antigrav_height_fraction = compression;
             }
             add_vectors3d(&point->force, &point->powered_force, &point->force);
-            cross_product3d(&point->position_offset, &point->force, &point->torque);
+            cross_product3d(&point->radius, &point->force, &point->torque);
             havok_vehicle_physics_accumulate_anti_gravity_force(total_force, &point->force, &total_force->k);
             // match: 0x591f08: keep the vertical torque address as an inline parameter after unifying gravity.
             havok_vehicle_physics_accumulate_anti_gravity_force(total_torque, &point->torque, &total_torque->k);
@@ -523,13 +523,13 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
             real_vector3d friction_force = *global_zero_vector3d;
             s_havok_sphere_test *test = &tests[index];
             active_count++;
-            vector_from_points3d(&instance->world_center_of_mass, &point->marker_position, &point->position_offset);
-            cross_product3d(&angular_velocity, &point->position_offset, &point->velocity);
+            vector_from_points3d(&instance->world_center_of_mass, &point->marker_position, &point->radius);
+            cross_product3d(&angular_velocity, &point->radius, &point->velocity);
             add_vectors3d(&point->velocity, &linear_velocity, &point->velocity);
             compute_ground_plane(instance, test, index);
-            if (point->flag)
+            if (point->moving_surface)
             {
-                subtract_vectors3d(&point->velocity, &point->contact_velocity, &point->velocity);
+                subtract_vectors3d(&point->velocity, &point->surface_velocity, &point->velocity);
                 on_moving_object = true;
             }
             if (point->ground_depth > k_real_epsilon && definition->radius > k_real_epsilon)
@@ -575,8 +575,8 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                 {
                     real_vector3d normal_component;
                     real_vector3d forward;
-                    scale_vector3d(&point->ground_plane, dot_product3d(&point->matrix.forward, &point->ground_plane), &normal_component);
-                    subtract_vectors3d(&point->matrix.forward, &normal_component, &forward);
+                    scale_vector3d(&point->ground_plane, dot_product3d(&point->rotation_matrix.forward, &point->ground_plane), &normal_component);
+                    subtract_vectors3d(&point->rotation_matrix.forward, &normal_component, &forward);
                     float forward_magnitude = normalize3d(&forward);
                     if (forward_magnitude != 0.0f)
                     {
@@ -679,16 +679,16 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
             }
             add_vectors3d(&point->force, &point->normal_force, &point->force);
             add_vectors3d(&point->force, &friction_force, &point->force);
-            cross_product3d(&point->position_offset, &point->force, &point->torque);
+            cross_product3d(&point->radius, &point->force, &point->torque);
             add_vectors3d(total_force, &point->force, total_force);
             add_vectors3d(&point->torque, total_torque, total_torque);
             if (powered && point->on_ground)
             {
                 real_vector3d parallel;
                 real_vector3d perpendicular;
-                component_vectors_from_normal3d(&friction_force, &point->matrix.forward, &parallel, &perpendicular);
+                component_vectors_from_normal3d(&friction_force, &point->rotation_matrix.forward, &parallel, &perpendicular);
                 float magnitude = (float)sqrt((double)havok_vehicle_physics_friction_magnitude_squared(&parallel));
-                if (dot_product3d(&friction_force, &point->matrix.forward) > 0.0f)
+                if (dot_product3d(&friction_force, &point->rotation_matrix.forward) > 0.0f)
                     instance->wheel_total_frictional_torque -= magnitude;
                 else
                     havok_vehicle_physics_add_friction_rpm(&instance->wheel_total_frictional_torque, magnitude);

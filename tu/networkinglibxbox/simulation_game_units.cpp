@@ -546,7 +546,7 @@ void c_simulation_unit_entity_definition::build_object_creation_data(long unit_i
             unit_creation->variant_name = 0;
         }
     }
-    unit_creation->team_index = unit->unit.team;
+    unit_creation->team_index = unit->unit.team_index;
 }
 
 // 0x42ea58
@@ -631,7 +631,7 @@ static __forceinline void simulation_unit_promote_detach(long object_index)
 bool c_simulation_unit_entity_definition::promote_object_to_authority(long unit_index)
 {
     unit_datum *unit = simulation_unit_promote_datum(unit_index);
-    if (unit->unit.simulation_actor_datum_index != -1)
+    if (unit->unit.simulation_actor_index != -1)
     {
         long actor_index = -1;
         long character_index = -1;
@@ -1007,7 +1007,7 @@ bool c_simulation_vehicle_flip_event_definition::apply_game_event(long reference
         object_datum *unit = (object_datum *)object_get(unit_index);
         if (!vehicle->m_damage_flags.test(_object_dead_bit) &&
             !unit->m_damage_flags.test(_object_dead_bit)) {
-            if (distance_squared3d(&vehicle->bounding_center, &unit->bounding_center) <= 16.0f) {
+            if (distance_squared3d(&vehicle->bounding_sphere_center, &unit->bounding_sphere_center) <= 16.0f) {
                 action_request request;
                 memset(&request, 0, sizeof(request));
                 request.vehicle_flip.flipper_unit_index = vehicle_index;
@@ -1282,7 +1282,7 @@ bool c_simulation_unit_enter_vehicle_event_definition::apply_game_event(long ref
             if (event_data->parent_seat_index >= 0 &&
                 event_data->parent_seat_index < parent_definition->seats.count() &&
                 unit_can_enter_seat(unit_index, parent_index, (short)event_data->parent_seat_index, &occupant_index, &can_enter, 0)) {
-                if (distance_squared3d(&unit->object.bounding_center, &parent->object.bounding_center) < 16.0f) {
+                if (distance_squared3d(&unit->object.bounding_sphere_center, &parent->object.bounding_sphere_center) < 16.0f) {
                     action_request request;
                     memset(&request, 0, sizeof(request));
                     memset(&request, 0, sizeof(request));
@@ -2019,8 +2019,8 @@ bool c_simulation_unit_throw_release_event_definition::event_payload_decode(long
     }
     return success;
 }
-typedef char simulation_unit_actor_datum_offset[(offsetof(unit_datum, unit.simulation_actor_datum_index) == 0x170) ? 1 : -1];
-typedef char simulation_unit_map_editor_offset[(offsetof(unit_datum, unit.map_editor_flags) == 0x368) ? 1 : -1];
+typedef char simulation_unit_actor_datum_offset[(offsetof(unit_datum, unit.simulation_actor_index) == 0x170) ? 1 : -1];
+typedef char simulation_unit_map_editor_offset[(offsetof(unit_datum, unit.map_editor_helper_flags) == 0x368) ? 1 : -1];
 typedef char simulation_unit_context_offset[(offsetof(unit_datum, unit.control_context) == 0x208) ? 1 : -1];
 typedef char simulation_unit_camo_level_offset[(offsetof(unit_datum, unit.active_camouflage_regrowth) == 0x364) ? 1 : -1];
 
@@ -2045,7 +2045,7 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
     if (TEST_BIT(update_mask, 14))
     {
         short player_absolute_index = -1;
-        short simulation_actor_index = (short)object->unit.simulation_actor_datum_index;
+        short simulation_actor_index = (short)object->unit.simulation_actor_index;
         short animation_state = -1;
         short weapon_mode = -1;
         short aiming_mode = -1;
@@ -2235,9 +2235,9 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
     }
     if (TEST_BIT(update_mask, 30))
     {
-        if (state->map_editor_helper_flags != object->unit.map_editor_flags.get_unsafe())
+        if (state->map_editor_helper_flags != object->unit.map_editor_helper_flags.get_unsafe())
         {
-            state->map_editor_helper_flags = object->unit.map_editor_flags.get_unsafe();
+            state->map_editor_helper_flags = object->unit.map_editor_helper_flags.get_unsafe();
             SET_BIT(result, 30, true);
         }
     }
@@ -2318,9 +2318,9 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                 if (clang_damage_definition_index == -1 || tag_try_and_get_unsafe('jpt!', clang_damage_definition_index) != 0) {
                     do {
                     if (target_index != -1) {
-                        float reach = target->object.bounding_radius + 2.0f;
+                        float reach = target->object.bounding_sphere_radius + 2.0f;
                         real_vector3d vector;
-                        vector_from_points3d(&unit->object.bounding_center, &target->object.bounding_center, &vector);
+                        vector_from_points3d(&unit->object.bounding_sphere_center, &target->object.bounding_sphere_center, &vector);
                         // c2 sorts this sum by scalarized field id, which follows first direct reference: keep i, k, j
                         if (vector.i * vector.i + vector.k * vector.k + vector.j * vector.j > reach * reach)
                             break;
@@ -2360,7 +2360,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
                                 memset(&damage_target, 0, sizeof(damage_target));
                                 s_damage_owner owner;
                                 if (unit->unit.player_index == -1 && unit->unit.last_player_index != -1) {
-                                    owner.set(unit_index, unit->unit.last_player_index, unit->unit.team);
+                                    owner.set(unit_index, unit->unit.last_player_index, unit->unit.team_index);
                                 } else {
                                     damage_compute_damage_owner_from_object_index(unit_index, &owner);
                                 }
@@ -2409,7 +2409,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
 static __forceinline const s_datum_header *simulation_game_units_player_try_and_get_absolute(const s_data_array *players, long absolute_index)
 {
     if (absolute_index != -1) {
-        if (absolute_index >= 0 && absolute_index < players->first_unallocated) {
+        if (absolute_index >= 0 && absolute_index < players->count) {
             s_datum_header *player = (s_datum_header *)(players->data + absolute_index * players->size);
             if (player->identifier != 0)
                 return player;
@@ -2452,7 +2452,7 @@ long c_simulation_unit_entity_definition::create_object(long creation_data_size,
             unit_delete_all_weapons(object_index);
             unit_datum *unit = (unit_datum *)object_get_and_verify_type(object_index, 8195);
             if (unit->unit.player_index == -1)
-                unit->unit.team = (e_game_team)creation->team_index;
+                unit->unit.team_index = (e_game_team)creation->team_index;
         }
     }
     return object_index;
@@ -2508,9 +2508,9 @@ static inline void simulation_game_units_set_weapon_state(long unit_index, long 
     unit_datum *unit = (unit_datum *)object_get(unit_index);
     if (unit_index != -1)
     {
-        unit->unit.predicted_weapon_states[weapon_index].rounds_loaded = (short)rounds_loaded;
-        unit->unit.predicted_weapon_states[weapon_index].rounds_inventory = (short)rounds_inventory;
-        unit->unit.predicted_weapon_states[weapon_index].age = age;
+        unit->unit.predicted_weapon_state[weapon_index].rounds_loaded = (short)rounds_loaded;
+        unit->unit.predicted_weapon_state[weapon_index].rounds_inventory = (short)rounds_inventory;
+        unit->unit.predicted_weapon_state[weapon_index].age = age;
         unit_apply_predicted_weapon_state(unit_index, weapon_index);
     }
 }
@@ -2693,7 +2693,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
         flags_valid = flags_valid && map_editor_flags.valid();
         if (flags_valid)
         {
-            if (object->unit.map_editor_flags.test(_unit_map_editor_detached_from_world) != map_editor_flags.test(_unit_map_editor_detached_from_world))
+            if (object->unit.map_editor_helper_flags.test(_unit_map_editor_detached_from_world) != map_editor_flags.test(_unit_map_editor_detached_from_world))
             {
                 long parent_index = unit_index;
                 if (parent_index != -1)
@@ -2722,7 +2722,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
                         object_disconnect_from_physics(unit_index);
                 }
             }
-            object->unit.map_editor_flags = map_editor_flags;
+            object->unit.map_editor_helper_flags = map_editor_flags;
         }
     }
     if (TEST_BIT(update_mask, 31))

@@ -563,7 +563,7 @@ static __forceinline bool havok_collision_damage_objects_are_friends(long object
       ((1 << havok_collision_damage_get_object_type(object_index_b)) & 0x1003) != 0) {
     unit_datum *unit = (unit_datum *)havok_collision_damage_get_object_datum(object_index_a);
     unit_datum *other_unit = (unit_datum *)havok_collision_damage_get_object_datum(object_index_b);
-    result = game_team_is_ally(unit->unit.team, other_unit->unit.team);
+    result = game_team_is_ally(unit->unit.team_index, other_unit->unit.team_index);
   }
   return result;
 }

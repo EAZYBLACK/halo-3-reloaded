@@ -59,7 +59,7 @@ bool s_render_method_postprocess_definition::query_texture_transform(
 {
     bool result = false;
     real_vector4d local = { 1.0f, 1.0f, 0.0f, 0.0f };
-    short texture_index = query_constants[property];
+    short texture_index = m_runtime_queryable_properties[property];
     if (texture_index != -1)
     {
         const s_render_method_postprocess_texture *t = (const s_render_method_postprocess_texture *)tag_block_get_element_with_size(

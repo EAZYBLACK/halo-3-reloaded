@@ -17,7 +17,7 @@ struct s_data_array {
     unsigned long signature;
     c_allocation_base *allocation;
     long first_possibly_free_absolute_index;
-    long first_unallocated;
+    long count;
     long actual_count;
     short next_identifier;
     short isolated_next_identifier;

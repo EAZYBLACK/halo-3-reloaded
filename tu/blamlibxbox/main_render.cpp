@@ -677,9 +677,9 @@ extern "C" void predicted_resources_add_resources_from_cluster_decorators(c_tag_
     const scenario_structure_bsp_reference *reference
         = &((const scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[cluster_reference.bsp_index];
     if (reference->cubemap_bitmap_group_reference.index != -1) {
-        for (long section_index = 0; section_index < cluster->cluster_cubemaps.count; section_index++)
+        for (long section_index = 0; section_index < cluster->cubemaps.count; section_index++)
             predicted_resources_add_resources_from_specific_bitmap(resource_collector, reference->cubemap_bitmap_group_reference.index,
-                ((const s_structure_cluster_cubemap_info *)cluster->cluster_cubemaps.address)[section_index].cubemap_bitmap_index);
+                ((const s_structure_cluster_cubemap_info *)cluster->cubemaps.address)[section_index].cubemap_bitmap_index);
     }
 }
 
@@ -1455,7 +1455,7 @@ extern "C" void tag_resource_cache_controller_demand_resource_list(c_tag_resourc
 {
     c_wrapped_flags requested_flags = *demanded_resources;
     c_wrapped_flags loaded_flags = controller->m_potentially_active_resources;
-    unsigned long word_count = (unsigned long)(controller->m_resource_control_data->first_unallocated + 31) >> 5;
+    unsigned long word_count = (unsigned long)(controller->m_resource_control_data->count + 31) >> 5;
     long resource_index = 0;
     long word_index = -1;
     unsigned long word = 0;

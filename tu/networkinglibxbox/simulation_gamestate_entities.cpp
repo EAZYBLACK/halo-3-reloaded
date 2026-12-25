@@ -150,7 +150,7 @@ long simulation_gamestate_entity_get_object_index(long gamestate_index)
     s_data_array *data = tls_simulation_gamestate_entity_data();
     if (gamestate_index != -1) {
         int absolute_index = gamestate_index & 0xffff;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             short *entry = (short *)(data->data + data->size * absolute_index);
             int identifier = *entry;
             if (identifier != 0 && identifier == (gamestate_index >> 16))

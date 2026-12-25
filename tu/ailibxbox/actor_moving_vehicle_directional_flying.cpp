@@ -71,7 +71,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
         normalize2d(&facing2d);
         real_vector2d right2d = { -facing2d.j, facing2d.i };
         float half_boost_distance = properties->ai_decel_distance / 2.0;
-        float radius = properties->ai_pathfinding_radius > 0.0f ? properties->ai_pathfinding_radius : object->bounding_radius;
+        float radius = properties->ai_pathfinding_radius > 0.0f ? properties->ai_pathfinding_radius : object->bounding_sphere_radius;
 
         float throttle_scale = 1.0f;
         float avoidance_urgency;

@@ -5,7 +5,7 @@ enum e_managed_session_creation_flags { _managed_session_creation_master_session
 extern s_online_session_manager_globals online_session_manager_globals;
 static __forceinline s_online_managed_session *online_session_get(long index)
 {
-    return &online_session_manager_globals.sessions[index];
+    return &online_session_manager_globals.managed_sessions[index];
 }
 // Preserve the shift-and-extract form used by the managed-session callers.
 static __forceinline bool online_managed_session_test_bit(unsigned long flags, long bit)
@@ -17,7 +17,7 @@ static __forceinline bool online_managed_session_test_bit(unsigned long flags, l
 static __forceinline bool managed_session_is_master_session(long managed_session_index)
 {
     bool result = false;
-    if (managed_session_index != -1 && online_managed_session_test_bit(online_session_manager_globals.sessions[managed_session_index].flags, 1))
+    if (managed_session_index != -1 && online_managed_session_test_bit(online_session_manager_globals.managed_sessions[managed_session_index].flags, 1))
         result = true;
     return result;
 }

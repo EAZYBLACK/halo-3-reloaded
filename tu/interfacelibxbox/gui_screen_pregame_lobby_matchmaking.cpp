@@ -186,7 +186,7 @@ c_gui_screen_pregame_lobby_matchmaking::get_hopper_statistics(void)
     if (hopper_id != 0xffff) {
         unsigned short current_hopper = network_squad_session_get_hopper();
         if (hopper_id == current_hopper)
-            result = &m_hopper_statistics;
+            result = &m_statistics_current_statistics;
     }
     return result;
 }
@@ -349,7 +349,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
     user_interface_matchmaking_update_hopper_statistics_for_screen(
         &m_hopper_statistics_downloader,
         &m_statistics_current_hopper_id,
-        &m_hopper_statistics);
+        &m_statistics_current_statistics);
     statistics = get_hopper_statistics();
     total_population_valid = (unsigned char)(statistics && statistics->total_online_population > 0);
     hopper_population_valid = (unsigned char)(statistics && statistics->current_hopper_population > 0);

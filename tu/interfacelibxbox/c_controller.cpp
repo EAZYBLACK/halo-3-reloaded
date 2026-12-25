@@ -141,10 +141,10 @@ extern "C" void controllers_update(unsigned long current_milliseconds)
         game_active = true;
 
     controllers_process_messages();
-    for (long controller_index = 0; controller_index < sizeof(controller_globals().controllers)
-        / sizeof(controller_globals().controllers[0]); ++controller_index)
+    for (long controller_index = 0; controller_index < sizeof(controller_globals().controller)
+        / sizeof(controller_globals().controller[0]); ++controller_index)
     {
-        ((c_controller_interface *)&controller_globals().controllers[controller_index])->update(current_milliseconds);
+        ((c_controller_interface *)&controller_globals().controller[controller_index])->update(current_milliseconds);
         controller_globals().in_use_controller_game_window_indices[controller_index] = 4;
     }
 
@@ -156,7 +156,7 @@ extern "C" void controllers_update(unsigned long current_milliseconds)
             long controller_index = controller_index_from_user_index(user_index);
             if (controller_index != -1)
             {
-                c_controller_interface *controller = (c_controller_interface *)&controller_globals().controllers[controller_index];
+                c_controller_interface *controller = (c_controller_interface *)&controller_globals().controller[controller_index];
                 bool in_use = controller->is_signed_in_to_machine() ||
                     TEST_BIT16(((const c_controller_interface *)controller)->m_state_flags, 2);
                 controller_globals().in_use_controller_game_window_indices[controller_index] = in_use ? controller_window_value((e_window_index)window_index++) : 4;
@@ -195,7 +195,7 @@ bool c_controller_interface::is_signed_in_to_machine() const
   bool signed_in = controller->m_user_index >= 0 && controller->m_user_index < 4 &&
                    (long)g_network_session_interface_local_users[controller->m_user_index].state == 1 &&
                    !TEST_BIT16(controller->m_state_flags, 2);
-  long state = XUserGetSigninState(controller - controller_globals().controllers);
+  long state = XUserGetSigninState(controller - controller_globals().controller);
   bool connected = state == 1 || state == 2;
   return signed_in & connected;
 }
@@ -217,7 +217,7 @@ bool c_controller_interface::is_guest() const
     bool result = false;
     if (get_user_index() >= 0 && get_user_index() < 4)
         result = online_xuid_is_guest_account(network_session_interface_get_local_user_xuid(get_user_index()));
-    const long controller_index = (long)(this - controller_globals().controllers);
+    const long controller_index = (long)(this - controller_globals().controller);
     if (!result && (unsigned long)controller_index < 4)
         result = port_profile_user_is_guest((unsigned int)controller_index) != 0;
     return result;
@@ -269,7 +269,7 @@ bool c_signed_in_users_watcher::have_users_changed()
     bool changed = false;
     long index = 0;
     do {
-        const c_controller_interface *controller = (const c_controller_interface *)&controller_globals().controllers[index];
+        const c_controller_interface *controller = (const c_controller_interface *)&controller_globals().controller[index];
         s_player_identifier identifier;
         memset(&identifier, 0, sizeof(identifier));
         if (watched_state != 1 || controller->is_signed_in_to_live())
@@ -355,7 +355,7 @@ extern "C" short controller_interface_get_or_create_user_index(c_controller_inte
         long controller_index = 0;
         do
         {
-            c_controller_interface *other = &controller_globals().controllers[controller_index];
+            c_controller_interface *other = &controller_globals().controller[controller_index];
             if (other->m_user_index != -1)
                 used[other->m_user_index] = true;
         } while (++controller_index < 4);
@@ -491,7 +491,7 @@ void c_controller_interface::generate_random_display_name()
         {
             for (unsigned long index = 0; index < 4; ++index)
             {
-                const c_controller_interface *display = (const c_controller_interface *)&controller_globals().controllers[index];
+                const c_controller_interface *display = (const c_controller_interface *)&controller_globals().controller[index];
                 if (wcsncmp(name, display->m_display_name, 16) == 0)
                 {
                     unique = false;
@@ -655,7 +655,7 @@ extern "C" void controllers_process_messages()
                     if (((1 << index) & controllers) != 0)
                     {
                         enumeration_pending[index] = true;
-                        controller_globals().controllers[index].m_player_profile.mark_for_update_from_storage();
+                        controller_globals().controller[index].m_player_profile.mark_for_update_from_storage();
                     }
                 }
                 handled = true;

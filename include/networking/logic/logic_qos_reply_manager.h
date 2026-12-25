@@ -76,8 +76,8 @@ struct s_logic_qos_reply_manager_globals
 {
     bool initialized;
     c_live_service_qos_manager live_service_qos;
-    c_squad_session_qos_reply_manager squad_session_qos_reply;
-    c_group_session_qos_reply_manager group_session_qos_reply;
+    c_squad_session_qos_reply_manager squad_qos_reply_manager;
+    c_group_session_qos_reply_manager group_qos_reply_manager;
 };
 
 extern s_logic_qos_reply_manager_globals g_logic_qos_reply_manager_globals;

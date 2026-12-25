@@ -167,7 +167,7 @@ static __forceinline void unit_dialogue_information_packet_new(ai_information_pa
     memset(packet, 0, sizeof(*packet));
     packet->dialogue_index = -1;
     packet->listener_object_index = -1;
-    packet->information_data.prop_ref_index = -1;
+    packet->information_data.pref_index = -1;
     packet->information_data.information_type = _ai_information_none;
 }
 
@@ -255,7 +255,7 @@ static inline void unit_dialogue_ai_queue_finished(long unit_index, unit_speech_
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
     if (item.vocalization_record_index != -1) {
-        team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
+        team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team_index);
         if (queue_remove_record(team, item.vocalization_record_index))
             record_delete(item.vocalization_record_index);
     }
@@ -344,7 +344,7 @@ void unit_dialogue_update(long unit_index)
 static __forceinline s_vocalization_record *unit_dialogue_next_vocalization_for_unit(long unit_index)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, -1);
-    team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
+    team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team_index);
     s_vocalization_record *vocalization = 0;
     for (long index = team->first_record_index; index != -1; ) {
         s_vocalization_record *record = datum_get<s_vocalization_record>(vocalization_record_data, index);
@@ -402,7 +402,7 @@ bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index
         if (actor_index != -1) {
             const actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             alive = actor->combat_status >= 5;
-        } else if (unit->object.body_damage > body_damage + 0.2f) {
+        } else if (unit->object.recent_body_damage > body_damage + 0.2f) {
             alive = true;
         }
         if (forced)
@@ -418,7 +418,7 @@ bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index
         else
             involuntary = died_instantly ? 4 : 0;
     } else if (state->damage_major_timer == 0) {
-        bool alive = unit->object.body_damage > 0.0f;
+        bool alive = unit->object.recent_body_damage > 0.0f;
         long ping;
         unit_check_ping_thresholds(unit_index, shield_damage, body_damage, &ping);
         major = ping == 2;

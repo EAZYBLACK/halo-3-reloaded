@@ -484,7 +484,7 @@ static __forceinline bool user_interface_controller_in_use(const c_controller_in
 // 0x483d68
 extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_controller_index controller_index, long parent_screen_name, long parent_screen_index)
 {
-    const c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
+    const c_controller_interface *controller = &g_controller_globals.controller[controller_index];
     if (user_interface_controller_in_use(controller))
     {
         if (controller->is_signed_in_to_machine() && !controller->is_guest() && !controller->is_unsigned_in_user())
@@ -805,13 +805,13 @@ extern "C" void user_interface_build_local_machine_and_players(
     memset(local_players, 0, 16 * sizeof(game_player_options));
     long controller_index = 0;
     do {
-        c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
+        c_controller_interface *controller = &g_controller_globals.controller[controller_index];
         unsigned char profile_valid = user_interface_controller_in_use(controller);
         if (profile_valid) {
             game_player_options *player = &local_players[player_count++];
             player->valid = true;
             memcpy(&player->machine_identifier, local_machine_identifier, sizeof(s_machine_identifier));
-            player->user_index = (short)(unsigned short)g_controller_globals.controllers[controller_index].m_user_index;
+            player->user_index = (short)(unsigned short)g_controller_globals.controller[controller_index].m_user_index;
             player->controller_index = controller_index;
             ::user_interface_controller_get_player_configuration((e_controller_index)controller_index,
                 &player->player_identifier, &player->configuration_data);

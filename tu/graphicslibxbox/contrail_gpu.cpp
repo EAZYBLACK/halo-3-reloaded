@@ -492,7 +492,7 @@ static __forceinline c_contrail_gpu::s_row *contrail_gpu_strip_datum_try_and_get
     if (index == -1)
         return 0;
     long absolute_index = (unsigned short)index;
-    if (absolute_index >= data->first_unallocated)
+    if (absolute_index >= data->count)
         return 0;
     c_contrail_gpu::s_row *datum = (c_contrail_gpu::s_row *)(data->data + data->size * absolute_index);
     if (datum->identifier == 0 || datum->identifier != (index >> 16))
@@ -637,7 +637,7 @@ extern "C" inline void *contrail_gpu_row_try_and_get(long handle)
     void *result = 0;
     if (handle != -1) {
         long absolute_index = (unsigned short)handle;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             short *datum = (short *)(data->data + data->size * absolute_index);
             long identifier = *datum;
             if (identifier != 0 && identifier == (handle >> 16))
@@ -1164,7 +1164,7 @@ static __forceinline void light_volume_gpu_frame_set_memexport()
 // @address 0x47a9b8 ?frame_advance_all@c_light_volume_gpu@@SAXM@Z
 void c_light_volume_gpu::frame_advance_all(float delta_time)
 {
-    if (g_light_volume_gpu_data->first_unallocated > 0) {
+    if (g_light_volume_gpu_data->count > 0) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);

@@ -57,7 +57,7 @@ struct giant_datum
     _unit_datum unit;
     s_giant_foot_data foot_data[4];
     char contact_points[0x55c - 0x538];
-    s_buckling_workspace buckling_map;
+    s_buckling_workspace buckle_workspace;
     real_matrix4x3 bottom_center;
     real_point3d maxima;
     real_point3d minima;
@@ -88,7 +88,7 @@ struct giant_datum
     real_point3d pathfinding_point;
 };
 typedef char giant_foot_data_offset[(offsetof(giant_datum, foot_data) == 0x448) ? 1 : -1];
-typedef char giant_buckling_map_offset[(offsetof(giant_datum, buckling_map) == 0x55c) ? 1 : -1];
+typedef char giant_buckle_workspace_offset[(offsetof(giant_datum, buckle_workspace) == 0x55c) ? 1 : -1];
 typedef char giant_buckling_target_offset[(offsetof(giant_datum, buckling_target) == 0x35f4) ? 1 : -1];
 typedef char giant_datum_size[(sizeof(giant_datum) == 0x3650) ? 1 : -1];
 

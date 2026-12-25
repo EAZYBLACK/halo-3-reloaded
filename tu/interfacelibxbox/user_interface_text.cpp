@@ -299,7 +299,7 @@ void parse_controller_display_name_string(long, e_utf32 character, c_static_wcha
     // match: 0x4aaad0: __assume(0) tells c2 the default is dead so it emits no default path
     default: __assume(0);
     }
-    string->set(g_controller_globals.controllers[controller_index].m_display_name);
+    string->set(g_controller_globals.controller[controller_index].m_display_name);
 }
 
 // 0x493858

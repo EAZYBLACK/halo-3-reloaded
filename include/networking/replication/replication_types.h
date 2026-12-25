@@ -11,11 +11,11 @@ class c_replication_outgoing_event;
 // Pointer-sized: the event view passes an event pointer through this slot.
 struct s_replication_outgoing_request
 {
-    long priority;
+    long fixed_point_priority;
     long minimum_bits_required;
     union
     {
-        LONG_PTR identifier;
+        LONG_PTR request_identifier;
         c_replication_outgoing_event *event;
     };
     short client_index;

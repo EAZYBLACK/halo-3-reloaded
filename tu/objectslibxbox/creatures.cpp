@@ -86,13 +86,13 @@ bool creature_new(long creature_index, object_placement_data *placement, bool *o
   creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
   _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
   bool success = true;
-  creature->creature.team = -1;
+  creature->creature.team_index = -1;
   creature->creature.bank = 0.0f;
   creature->creature.physics.initialize(creature_index);
   creature->creature.m_flags.clear();
   creature->creature.lifetime_ticks = 0;
   creature->creature.destroy_after_death_timer = 0;
-  creature_control_clear(&creature->creature.control);
+  creature_control_clear(&creature->creature.control_data);
   success = success && object_has_animation_manager(creature_index);
   if (success) {
     if (placement->ai_state_type != -1) {
@@ -103,9 +103,9 @@ bool creature_new(long creature_index, object_placement_data *placement, bool *o
       creature->creature.ai_state_type = -1;
     }
     if (success) {
-      creature->creature.team = (short)placement->creator_team_index;
-      if (game_is_campaign() && (creature->creature.team == 0 || creature->creature.team == -1))
-        creature->creature.team = definition->default_team;
+      creature->creature.team_index = (short)placement->creator_team_index;
+      if (game_is_campaign() && (creature->creature.team_index == 0 || creature->creature.team_index == -1))
+        creature->creature.team_index = definition->default_team;
       c_motor_program_state *motor = (c_motor_program_state *)((char *)creature + creature->creature.motor_state.offset);
       if (creatures_character_physics_flag_test(definition->physics.flags, 4))
         motor->set_program(creature_index, _motor_program_creature_flying);
@@ -128,7 +128,7 @@ bool creature_compute_function_value(long creature_index, long function_name, lo
   if (function_name != _string_id_shooting) {
     result = false;
   }
-  else if ((((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.control.control_flags & 32) != 0) {
+  else if ((((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.control_data.control_flags & 32) != 0) {
     function_value = one;
   } else {
     function_value = zero;
@@ -157,7 +157,7 @@ extern "C" void creature_cause_attached_damage(long creature_index)
         s_damage_data damage_data;
         damage_data_new(&damage_data, damage_effect_index);
         damage_compute_damage_owner_from_object_index(creature_index, &damage_data.damage_owner);
-        damage_data.epicenter = creature->object.bounding_center;
+        damage_data.epicenter = creature->object.bounding_sphere_center;
         damage_data.origin = damage_data.epicenter;
         object_cause_damage(&damage_data, creature->object.parent_object_index, -1, -1, -1, 0);
         const s_damage_effect_definition *damage_effect = TAG_GET('jpt!', const s_damage_effect_definition, damage_effect_index);
@@ -165,7 +165,7 @@ extern "C" void creature_cause_attached_damage(long creature_index)
         {
             real_vector3d up;
             object_get_orientation(creature_index, 0, &up);
-            object_impulse_sound_new(creature_index, damage_effect->sound.index, -1, &creature->object.bounding_center, &up, 1.0f);
+            object_impulse_sound_new(creature_index, damage_effect->sound.index, -1, &creature->object.bounding_sphere_center, &up, 1.0f);
         }
     }
 }
@@ -238,9 +238,9 @@ bool creature_update(long creature_index)
     }
     else
     {
-      creature_control_clear(&creature->creature.control);
-      creature->creature.control.forward = creature->object.forward;
-      creature->creature.control.up = creature->object.up;
+      creature_control_clear(&creature->creature.control_data);
+      creature->creature.control_data.forward = creature->object.forward;
+      creature->creature.control_data.up = creature->object.up;
     }
     long parent_index = creature_index;
     long root_index = NONE;
@@ -322,7 +322,7 @@ bool creature_try_to_impact(long creature_index)
   float speed = sqrtf(velocity_i * velocity_i + (velocity_k * velocity_k + velocity_j * velocity_j));
   if (speed > 0.0001f)
   {
-    float radius = creature->object.bounding_radius + 0.1f;
+    float radius = creature->object.bounding_sphere_radius + 0.1f;
     scale = radius / speed;
     test_vector.i = velocity.i * scale;
     test_vector.j = velocity.j * scale;
@@ -340,7 +340,7 @@ bool creature_try_to_impact(long creature_index)
       swarm_creature_state *state = (swarm_creature_state *)object_header_block_get(creature, &creature->creature.ai_state_storage);
       if (state && state->actor_index != -1)
         object_count = actor_get_enemies_in_sphere(
-            state->actor_index, &creature->object.bounding_center, creature->object.bounding_radius + 0.1f, object_indices, 16);
+            state->actor_index, &creature->object.bounding_sphere_center, creature->object.bounding_sphere_radius + 0.1f, object_indices, 16);
     }
     for (long object = 0; object < object_count; ++object)
     {
@@ -349,11 +349,11 @@ bool creature_try_to_impact(long creature_index)
       if ((1 << header->object_type) & 0x1003)
       {
         unit_datum *unit = (unit_datum *)header->datum;
-        if (!(bool)TEST_BIT(unit->object.damage_flags, 2) && game_team_is_enemy((e_game_team)creature->creature.team, unit->unit.team))
+        if (!(bool)TEST_BIT(unit->object.damage_flags, 2) && game_team_is_enemy((e_game_team)creature->creature.team_index, unit->unit.team_index))
         {
           collision_result collision;
           s_collision_test_flags flags = { 0x1800, 7 };
-          if (object_test_vector(object_index, flags, &creature->object.bounding_center, &test_vector, -1, -1, &collision) && collision.type == 4)
+          if (object_test_vector(object_index, flags, &creature->object.bounding_sphere_center, &test_vector, -1, -1, &collision) && collision.type == 4)
           {
             if (object_header_get(collision.object_index)->object_type == 0 && collision.fraction < closest_fraction)
             {
@@ -392,7 +392,7 @@ bool creature_try_to_impact(long creature_index)
       damage_compute_damage_owner_from_object_index(creature_index, &damage.damage_owner);
       damage.location = impact_location;
       damage.origin = impact_point;
-      damage.epicenter = creature->object.bounding_center;
+      damage.epicenter = creature->object.bounding_sphere_center;
       object_cause_damage(&damage, impact_object_index, impact_node_index, impact_region_index, impact_material_index, &impact_normal);
     }
     if (destroy)

@@ -1105,14 +1105,14 @@ void c_start_menu_settings_camera::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
     unsigned int controller = get_any_responding_controller();
-    if (controller <= 3 && ((c_controller_interface *)&controller_globals().controllers[controller])->in_use()) {
+    if (controller <= 3 && ((c_controller_interface *)&controller_globals().controller[controller])->in_use()) {
         long index = -1;
         c_gui_data *widget = get_data(_start_menu_string_sidebar_items, &index);
         if (widget != 0) {
             void *memory = user_interface_malloc_tracked(sizeof(c_settings_camera_sidebar_items_datasource), 0, 0);
             if (memory != 0) {
                 c_settings_camera_sidebar_items_datasource *datasource = new (memory) c_settings_camera_sidebar_items_datasource(
-                    widget, controller_globals().controllers[controller].get_player_profile_interface(), this);
+                    widget, controller_globals().controller[controller].get_player_profile_interface(), this);
                 if (datasource->initialize()) {
                     add_datasource(datasource);
                     return;
@@ -1278,14 +1278,14 @@ void c_start_menu_settings_display::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
     unsigned int controller = get_any_responding_controller();
-    if (controller <= 3 && ((c_controller_interface *)&controller_globals().controllers[controller])->in_use()) {
+    if (controller <= 3 && ((c_controller_interface *)&controller_globals().controller[controller])->in_use()) {
         long index = -1;
         c_gui_data *widget = get_data(_start_menu_string_sidebar_items, &index);
         if (widget != 0) {
             void *memory = user_interface_malloc_tracked(sizeof(c_alternate_controller_datasource), 0, 0);
             if (memory != 0) {
                 c_alternate_controller_datasource *datasource = new (memory) c_alternate_controller_datasource(
-                    widget, controller_globals().controllers[controller].get_player_profile_interface(), this);
+                    widget, controller_globals().controller[controller].get_player_profile_interface(), this);
                 if (datasource->initialize()) {
                     add_datasource(datasource);
                     return;

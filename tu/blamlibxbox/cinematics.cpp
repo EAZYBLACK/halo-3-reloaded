@@ -361,7 +361,7 @@ extern "C" void cinematic_stop(void)
     cinematic->cinematic_in_progress = false;
     cinematic->cinematic_fade_out_in_progress = false;
     s_scripted_camera_globals *director = g_camera_script_globals;
-    memset(&director->field_of_view_time, 0, 4 * sizeof(float));
+    memset(&director->field_of_view_time_elapsed, 0, 4 * sizeof(float));
     director->mode = 1;
     director->first_update = true;
     g_render_texture_camera_globals->active = false;
@@ -865,7 +865,7 @@ bool subtitle_should_render(void)
     do {
         if (should_render)
             break;
-        controller_entry = &g_controller_globals.controllers[controller_slot];
+        controller_entry = &g_controller_globals.controller[controller_slot];
         controller_in_use = controller_entry->is_signed_in_to_machine() || TEST_BIT16((unsigned short)controller_entry->m_state_flags, 2);
         if (!((((unsigned char)controller_in_use) == 0))) {
             subtitle_setting = global_preferences_get_subtitle_setting(&controller_entry->m_player_profile);

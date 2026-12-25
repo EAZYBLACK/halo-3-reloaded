@@ -70,7 +70,7 @@ void c_game_engine_slayer_variant::initialize()
     m_sticky_points = 0;
     m_splatter_points = 0;
     m_killing_spree_points = 0;
-    game_engine_slayer_traits_initialize_player_traits(&m_leader_traits);
+    game_engine_slayer_traits_initialize_player_traits(&m_leader_player_traits);
 }
 
 // @address 0x278e18 ?validate@c_game_engine_slayer_variant@@UAAXXZ
@@ -119,7 +119,7 @@ void c_game_engine_slayer_variant::encode(c_bitstream *packet) const
     packet->write_integer("slayer-sticky-points", m_sticky_points & 0x1f, 5);
     packet->write_integer("slayer-splatter-points", m_splatter_points & 0x1f, 5);
     packet->write_integer("slayer-killing-spree-points", m_killing_spree_points & 0x1f, 5);
-    m_leader_traits.encode(packet);
+    m_leader_player_traits.encode(packet);
 }
 
 // @address 0x279448 ?decode@c_game_engine_slayer_variant@@UAAXPAVc_bitstream@@@Z
@@ -141,5 +141,5 @@ void c_game_engine_slayer_variant::decode(c_bitstream *packet)
     set_sticky_points((signed char)packet->read_signed_integer("slayer-sticky-points", 5));
     set_splatter_points((signed char)packet->read_signed_integer("slayer-splatter-points", 5));
     set_killing_spree_points((signed char)packet->read_signed_integer("slayer-killing-spree-points", 5));
-    m_leader_traits.decode(packet);
+    m_leader_player_traits.decode(packet);
 }

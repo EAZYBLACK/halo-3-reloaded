@@ -62,7 +62,7 @@ static __forceinline bool levels_enumeration_busy(s_level_globals *levels)
     long enumeration_task_id = levels->enumeration_task;
     if (enumeration_task_id != -1)
     {
-        long value = gui_selected_items_level_load_acquire(&levels->enumeration_complete.value);
+        long value = gui_selected_items_level_load_acquire(&levels->finished.value);
         if (value == 0)
             return true;
     }
@@ -72,7 +72,7 @@ static __forceinline bool levels_enumeration_busy(s_level_globals *levels)
 static __forceinline long gui_selected_items_level_campaign_count(s_level_globals *levels)
 {
     long count;
-    unsigned long enabled = levels->enabled;
+    unsigned long enabled = levels->initialized;
     if (enabled && !levels_enumeration_busy(levels))
         count = levels->campaigns->actual_count;
     else

@@ -362,7 +362,7 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
                 valid = ((~(((biped_datum *)header->object)->biped.flags >> 4)) & 1) != 0;
             if (valid)
             {
-                position = header->object->bounding_center;
+                position = header->object->bounding_sphere_center;
                 float dy = original_y - position.y;
                 float dx = original_x - position.x;
                 float dz = original_z - position.z;
@@ -402,7 +402,7 @@ extern "C" void get_good_near_object_camera_position(int best_unit_index, real_p
     }
     s_object_header *header = observer_director_object_header(root_object_index);
     object_datum *object = header->object;
-    float scale = object->bounding_radius;
+    float scale = object->bounding_sphere_radius;
     const real_matrix4x3 *root_node = (const real_matrix4x3 *)((char *)object + object->node_matrices_offset);
     real_vector3d forward = root_node->forward;
     if (header->object_type == 0)

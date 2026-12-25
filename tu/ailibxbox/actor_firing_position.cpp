@@ -167,7 +167,7 @@ firing_position_definition *firing_position_ref_get_definition(firing_position_r
       s_data_array *data = dynamic_firing_set_data;
       long block_index = ref.source_index & 0x7fff;
       long index = ref.firing_position_index;
-      if (block_index != -1 && block_index >= 0 && block_index < data->first_unallocated) {
+      if (block_index != -1 && block_index >= 0 && block_index < data->count) {
         dynamic_firing_set_datum *block = (dynamic_firing_set_datum *)(data->data + data->size * block_index);
         if (block->identifier != 0 && index >= 0 && index < block->position_count &&
             ((1 << (index & 31)) & block->initialized.get_bits_direct()[index >> 5]))
@@ -277,7 +277,7 @@ extern "C" bool hash_table_insert(s_hash_table *table, void *key, void *value)
     table->free_list = node->next;
     node->key = key;
     node->hash = hash;
-    memcpy(node + 1, value, table->entry_size);
+    memcpy(node + 1, value, table->user_data_size);
     node->next = table->buckets[index];
     table->buckets[index] = node;
     result = true;
@@ -347,14 +347,14 @@ extern "C" void actor_set_current_firing_position(int actor_index, int fpindex)
         s_hash_table *table = g_actor_firing_position_hash;
         char *entry = (char *)((s_hash_table_bucket *)::hash_table_find_internal((s_hash_table *)table, (const void *)(uintptr_t)fpindex));
         if (entry && out.ptr - 1 != 0)
-            memcpy(out.ptr - 1, entry + 12, table->entry_size);
+            memcpy(out.ptr - 1, entry + 12, table->user_data_size);
         if (prev_owner_index[0] != -1) {
             actor_datum *prev_owner = firing_position_current_actor_get(prev_owner_index[0]);
             prev_owner->current_position_index = FP_REF_NONE;
             table = g_actor_firing_position_hash;
             entry = (char *)((s_hash_table_bucket *)::hash_table_find_internal((s_hash_table *)table, (const void *)(uintptr_t)fpindex));
             if (entry)
-                memcpy(entry + 12, &actor_index, table->entry_size);
+                memcpy(entry + 12, &actor_index, table->user_data_size);
         } else {
             hash_table_insert(g_actor_firing_position_hash, (void *)(uintptr_t)fpindex, (void *)&actor_index);
         }
@@ -372,7 +372,7 @@ int firing_position_get_owner(int fp_ref)
   out.ptr = &local[1];
   char *entry = (char *)((s_hash_table_bucket *)::hash_table_find_internal((s_hash_table *)state, (const void *)(uintptr_t)fp_ref));
   if (entry != 0 && out.ptr - 1 != 0) {
-    memcpy(out.ptr - 1, entry + 12, state->entry_size);
+    memcpy(out.ptr - 1, entry + 12, state->user_data_size);
     result = local[0];
   }
   return result;
@@ -751,8 +751,8 @@ void pre_evaluator_hide(long actor_index,firing_position_evaluation_context *eva
    }
   }
  }
- if(actor->support_object_index!=-1 && ((s_object_header
-     *)object_header_data->data)[datum_index_to_absolute_index(actor->support_object_index)].object_type==3) {
+ if(actor->dynamic_firing_set_support_object_index!=-1 && ((s_object_header
+     *)object_header_data->data)[datum_index_to_absolute_index(actor->dynamic_firing_set_support_object_index)].object_type==3) {
   firing_position *position=firing_positions;
   for(short i=0;i<firing_position_count;i++,position++) {
    if(position->valid && (position->source_index&0x8000) && !fp_ref_equals(position->original_index, FP_REF_CURRENT)) position->preference+=10.0f;
@@ -1342,7 +1342,7 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
       squad->follow_target_unit_index != -1)
   {
    unit_datum *object = (unit_datum *)datum_get<s_object_header>(object_header_data, squad->follow_target_unit_index)->datum;
-   if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->unit.team)) {
+   if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->unit.team_index)) {
     float minimum_squared, maximum_squared;
     actor_get_desired_follow_range(actor_index, squad->follow_target_unit_index, &minimum_squared, &maximum_squared);
     float minimum = square_root(minimum_squared);
@@ -1635,7 +1635,7 @@ extern "C" bool actor_bring_forward(long actor_index)
  float best_distance_squared = actor_firing_position_relocate_maximum_distance_squared;
  short best_index = -1;
  unit_datum *unit = actor_firing_position_relocate_object_get(actor->unit_index);
- float radius = unit->object.bounding_radius;
+ float radius = unit->object.bounding_sphere_radius;
  actor_dynamic_firing_set_support_object(actor_index, -1);
  firing_position positions[512];
  short position_count = 0;
@@ -2196,7 +2196,7 @@ static const void *actor_firing_position_select_hash_table_find(s_hash_table *ta
     s_hash_table_bucket *node = (s_hash_table_bucket *)hash_table_find_internal((s_hash_table *)table, key);
     if (node) {
         if (output.ptr - 1)
-            memcpy(output.ptr - 1, node + 1, table->entry_size);
+            memcpy(output.ptr - 1, node + 1, table->user_data_size);
         result = node->key;
     }
     return result;

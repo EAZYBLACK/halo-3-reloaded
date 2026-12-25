@@ -211,7 +211,7 @@ void actor_perception_find_target_data(long object_index, struct actor_position_
         if (internal_object_get_markers_by_string_id(object_index, 157, &marker, 1, false) > 0)
             target_data->head_position = marker.matrix.position;
         else
-            target_data->head_position = object_get(object_index)->bounding_center;
+            target_data->head_position = object_get(object_index)->bounding_sphere_center;
     } else {
         target_data->head_position = target_data->body_position;
     }
@@ -586,7 +586,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
                 vehicle_player_occupant(actor->root_vehicle_index, &occupant_index, false);
                 if (occupant_index != -1) {
                     unit_datum *occupant = (unit_datum *)headers[datum_index_to_absolute_index(occupant_index)].datum;
-                    if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)occupant->unit.team)) {
+                    if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)occupant->unit.team_index)) {
                         if (view)
                             direction = view->actor_to_prop;
                         else {
@@ -602,7 +602,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
                     }
                 }
             }
-            if (actor->prefer_target_team != -1 && prop->team_index == actor->prefer_target_team)
+            if (actor->preferred_target_team_index != -1 && prop->team_index == actor->preferred_target_team_index)
                 preference_bonus = MAX(preference_bonus, half);
 #if defined(_XBOX) && !defined(__clang__)
             preference_bonus *= constants[-4899];
@@ -898,7 +898,7 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
                 parent_index = object->damage_owner.damage_owner_object_index;
                 if (actor->unit_index != -1 && parent_index == actor->unit_index)
                     actor->danger_zone.hostility = 2;
-                else if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)parent->unit.team))
+                else if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)parent->unit.team_index))
                     actor->danger_zone.hostility = 1;
             }
         }
@@ -983,7 +983,7 @@ bool actor_perception_assess_vehicle_danger(long actor_index, long prop_ref_inde
             actor->danger_zone.pref_index = prop_ref_index;
             if (actor->danger_zone.owner_unit_index != -1) {
                 unit_datum *driver = (unit_datum *)(*datum_get_typed<object_header_datum>(object_header_data, actor->danger_zone.owner_unit_index)).datum;
-                if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)driver->unit.team)) actor->danger_zone.hostility = 1;
+                if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)driver->unit.team_index)) actor->danger_zone.hostility = 1;
             }
             actor_stimulus_switched_danger_zone(actor_index, reference->object_index);
             result = true;
@@ -1785,9 +1785,9 @@ void actor_combat_status_update(long actor_index)
     else
         actor->combat_status_timer = 0;
 
-    if (actor->command_index != -1)
+    if (actor->first_command_script_index != -1)
     {
-        command_script_datum *script = datum_get_typed<command_script_datum>(tls_command_script_data(), actor->command_index);
+        command_script_datum *script = datum_get_typed<command_script_datum>(tls_command_script_data(), actor->first_command_script_index);
         if (script->forced_combat_status > status)
         {
             status = script->forced_combat_status;
@@ -1942,7 +1942,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
         } else {
             node = prop_status_get_root_object(headers_los, prop_ref->object_index);
         }
-        long *hit_object = same_target ? &actor->target_object_index : 0;
+        long *hit_object = same_target ? &actor->target_occluding_object_index : 0;
         long ignore_b = actor->unit_index;
         if (ignore_b != -1) {
             long root_b = ignore_b;
@@ -1980,7 +1980,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
             if (view && prop_ref->status >= 3) {
                 prop_state *state = prop_state_get(prop_ref);
                 if (!(view->flags & 0x40)) {
-                    long *hit_object2 = same_target ? &actor->target_object_index : 0;
+                    long *hit_object2 = same_target ? &actor->target_occluding_object_index : 0;
                     long ignore_b2 = actor->unit_index;
                     if (ignore_b2 != -1) {
                         s_data_array *header_array2 = object_header_data;
@@ -2004,7 +2004,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
                 } else {
                     view->orphan_visibility = 3;
                     if (same_target)
-                        actor->target_object_index = -1;
+                        actor->target_occluding_object_index = -1;
                 }
             }
             short audibility = prop_get_audibility(actor_index, prop_ref->object_index, sense_position, &target->body_position, (s_location *)&target->body_location, los);
@@ -2319,7 +2319,7 @@ void actor_perception_refresh_danger_zone(long actor_index)
                     // match: 0x57d0d0: unreachable hint omits dead branch check
                     __assume(0);
                 }
-                actor->danger_zone.ticks = ticks;
+                actor->danger_zone.time_until_explosion = ticks;
                 break;
             }
             case 4: {
@@ -2349,7 +2349,7 @@ void actor_perception_refresh_danger_zone(long actor_index)
                 {
                     float duration;
                     float time = motor_animation_get_animation_time(actor->danger_zone.object_index, &duration);
-                    actor->danger_zone.ticks = (short)game_seconds_to_ticks_round(duration - time);
+                    actor->danger_zone.time_until_explosion = (short)game_seconds_to_ticks_round(duration - time);
                 } else {
                     actor->danger_zone.danger_type = 0;
                 }

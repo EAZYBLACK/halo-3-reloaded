@@ -59,7 +59,7 @@ void damage_compute_damage_owner_from_object_index(long object_index, s_damage_o
             }
             else if (object->unit.actor_index != -1 || object->unit.player_index != -1)
             {
-                damage_owner->set(object_index, object->unit.player_index, object->unit.team);
+                damage_owner->set(object_index, object->unit.player_index, object->unit.team_index);
                 handled = true;
             }
         }

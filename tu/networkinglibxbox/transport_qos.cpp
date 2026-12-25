@@ -39,7 +39,7 @@ void transport_qos_shutdown(void)
     s_transport_qos_attempt_iterator iterator;
     if (transport_qos_get_globals().initialized == 0)
         return;
-    iterator.iterator.data = transport_qos_get_globals().data;
+    iterator.iterator.data = transport_qos_get_globals().qos_attempt_data;
     iterator.iterator.absolute_index = -1;
     iterator.iterator.index = -1;
     attempt = data_iterator_next(&iterator.iterator);
@@ -48,16 +48,16 @@ void transport_qos_shutdown(void)
         if (transport_qos_get_globals().initialized != 0) {
             index = (int)iterator.iterator.index;
             if (index != -1) {
-                data = transport_qos_get_globals().data;
+                data = transport_qos_get_globals().qos_attempt_data;
                 index16 = datum_index_to_absolute_index(index);
-                if (index16 < data->first_unallocated) {
+                if (index16 < data->count) {
                     datum = (s_transport_qos_attempt *)(data->data + data->size * index16);
                     identifier = datum->identifier;
                     if (identifier != 0 && identifier == (index >> 16)) {
                         handle = datum->qos;
                         if (XNetQosRelease(handle) == 0)
                             datum->qos = 0;
-                        ::datum_delete(transport_qos_get_globals().data, index);
+                        ::datum_delete(transport_qos_get_globals().qos_attempt_data, index);
                     }
                 }
             }
@@ -70,7 +70,7 @@ void transport_qos_shutdown(void)
     // match: 0x3ebb10: integer-derived address preserves reloads across calls.
     (*(s_data_array **)((int)&transport_qos_get_globals() + 4))->valid = 0;
 #else
-    transport_qos_globals.data->valid = 0;
+    transport_qos_globals.qos_attempt_data->valid = 0;
 #endif
     transport_qos_get_globals().initialized = 0;
     return;
@@ -92,14 +92,14 @@ long transport_qos_target_new(e_transport_qos_type qos_type, long target_count, 
             bps = g_network_configuration.qos_probe_bps[qos_type];
         target_count = target_count > 64 ? 64 : target_count;
         for (long i = 0; i < target_count; i++) {
-            qos_kid[i] = &targets[i].session_id;
+            qos_kid[i] = &targets[i].id;
             qos_key[i] = &targets[i].key;
             qos_xnaddr[i] = &targets[i].address;
         }
         if (XNetQosLookup(target_count, qos_xnaddr, qos_kid, qos_key, 0, 0, 0, probes, bps, 0, 0, &qos) == 0) {
-            result = ::datum_new(transport_qos_get_globals().data);
+            result = ::datum_new(transport_qos_get_globals().qos_attempt_data);
             if (result != -1) {
-                s_transport_qos_attempt *datum = &((s_transport_qos_attempt *)transport_qos_get_globals().data->data)[datum_index_to_absolute_index(result)];
+                s_transport_qos_attempt *datum = &((s_transport_qos_attempt *)transport_qos_get_globals().qos_attempt_data->data)[datum_index_to_absolute_index(result)];
                 datum->active = 1;
                 datum->qos = qos;
             } else {
@@ -115,11 +115,11 @@ long transport_qos_target_new(e_transport_qos_type qos_type, long target_count, 
 void transport_qos_delete(long qos_index)
 {
     if (transport_qos_get_globals().initialized) {
-        s_transport_qos_attempt *datum = (s_transport_qos_attempt *)datum_try_and_get(transport_qos_get_globals().data, qos_index);
+        s_transport_qos_attempt *datum = (s_transport_qos_attempt *)datum_try_and_get(transport_qos_get_globals().qos_attempt_data, qos_index);
         if (datum) {
             if (XNetQosRelease(datum->qos) == 0)
                 datum->qos = 0;
-            ::datum_delete(transport_qos_get_globals().data, qos_index);
+            ::datum_delete(transport_qos_get_globals().qos_attempt_data, qos_index);
         }
     }
 }
@@ -130,7 +130,7 @@ bool transport_qos_is_complete(long qos_index)
 {
     bool result = true;
     if (transport_qos_get_globals().initialized) {
-        s_transport_qos_attempt *attempt = (s_transport_qos_attempt *)datum_try_and_get(transport_qos_get_globals().data, qos_index);
+        s_transport_qos_attempt *attempt = (s_transport_qos_attempt *)datum_try_and_get(transport_qos_get_globals().qos_attempt_data, qos_index);
         if (attempt)
             result = attempt->qos->unresolved == 0;
     }
@@ -143,7 +143,7 @@ e_transport_qos_target_status transport_qos_get_target_status(long qos_index, lo
 {
     e_transport_qos_target_status result = _transport_qos_target_status_unreachable;
     if (transport_qos_get_globals().initialized) {
-        s_transport_qos_attempt *attempt = (s_transport_qos_attempt *)datum_try_and_get(transport_qos_get_globals().data, qos_index);
+        s_transport_qos_attempt *attempt = (s_transport_qos_attempt *)datum_try_and_get(transport_qos_get_globals().qos_attempt_data, qos_index);
         if (attempt) {
             s_transport_qos_target_state *target = &attempt->qos->targets[target_index];
             if (target->flags & 1) {
@@ -169,7 +169,7 @@ bool transport_qos_get_result(long qos_index, long target_index, s_transport_qos
 {
     bool result = false;
     if (transport_qos_get_globals().initialized) {
-        s_transport_qos_attempt *attempt = (s_transport_qos_attempt *)datum_try_and_get(transport_qos_get_globals().data, qos_index);
+        s_transport_qos_attempt *attempt = (s_transport_qos_attempt *)datum_try_and_get(transport_qos_get_globals().qos_attempt_data, qos_index);
         if (attempt) {
             s_transport_qos_target_state *target = &attempt->qos->targets[target_index];
             if ((target->flags & 2) && ((target->flags & 16) || (target->flags & 1))) {

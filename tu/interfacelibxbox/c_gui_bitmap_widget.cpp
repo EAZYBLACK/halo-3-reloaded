@@ -453,7 +453,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
         if (inactive)
             bitmap_render_data->flags |= k_inactive_palette;
         const float ratio = (float)k_extended_swatch_pitch / k_retail_swatch_pitch;
-        real_point2d *points = bitmap_render_data->corners;
+        real_point2d *points = bitmap_render_data->vertex;
         for (int i = 0; i < 4; i += 2)
             points[i + 1].y = points[i].y + (points[i + 1].y - points[i].y) * ratio;
     }
@@ -491,7 +491,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
         bounds.x1 = (float)window_bounds->x1;
         bounds.y0 = (float)window_bounds->y0;
         bounds.y1 = (float)window_bounds->y1;
-        c_gui_bitmap_widget_clip_points_to_bounds(bitmap_render_data->corners, &bounds);
+        c_gui_bitmap_widget_clip_points_to_bounds(bitmap_render_data->vertex, &bounds);
     }
 }
 

@@ -79,15 +79,15 @@ void c_network_message_join_request::encode(c_bitstream *packet, long message_st
     packet->write_integer("joining-peer-count", message->joining_peer_count, 5);
     for (long peer_index = 0; peer_index < message->joining_peer_count; peer_index++)
     {
-        write_secure_address(packet, "joining-peer-address", &message->joining_peers[peer_index].address);
-        packet->write_integer("joining-network-version-number", (unsigned short)message->joining_peers[peer_index].network_version, 16);
+        write_secure_address(packet, "joining-peer-address", &message->joining_peers[peer_index].secure_address);
+        packet->write_integer("joining-network-version-number", (unsigned short)message->joining_peers[peer_index].network_version_number, 16);
         for (long player_index = 0; player_index < 4; player_index++)
         {
-            bool player_valid = message->joining_peers[peer_index].player_indices[player_index] + 1 != 0;
+            bool player_valid = message->joining_peers[peer_index].user_player_indices[player_index] + 1 != 0;
             packet->write_bool("joining-peer-player-valid", player_valid);
             if (player_valid)
             {
-                packet->write_integer("user-player-index", message->joining_peers[peer_index].player_indices[player_index], 4);
+                packet->write_integer("user-player-index", message->joining_peers[peer_index].user_player_indices[player_index], 4);
             }
         }
     }
@@ -154,18 +154,18 @@ bool c_network_message_join_request::decode(c_bitstream *packet, long message_st
     message->joining_peer_count = packet->read_integer("joining-peer-count", 5);
     for (long peer_index = 0; peer_index < message->joining_peer_count; peer_index++)
     {
-        read_secure_address(packet, "joining-peer-address", &message->joining_peers[peer_index].address);
-        message->joining_peers[peer_index].network_version = (short)packet->read_integer("joining-network-version-number", 16);
+        read_secure_address(packet, "joining-peer-address", &message->joining_peers[peer_index].secure_address);
+        message->joining_peers[peer_index].network_version_number = (short)packet->read_integer("joining-network-version-number", 16);
         for (long player_index = 0; player_index < 4; player_index++)
         {
             bool player_valid = packet->read_bool("joining-peer-player-valid");
             if (player_valid)
             {
-                message->joining_peers[peer_index].player_indices[player_index] = packet->read_integer("user-player-index", 4);
+                message->joining_peers[peer_index].user_player_indices[player_index] = packet->read_integer("user-player-index", 4);
             }
             else
             {
-                message->joining_peers[peer_index].player_indices[player_index] = -1;
+                message->joining_peers[peer_index].user_player_indices[player_index] = -1;
             }
         }
     }
@@ -282,8 +282,8 @@ bool c_network_message_host_handoff::decode(c_bitstream *packet, long message_st
     s_network_message_host_handoff *message = (s_network_message_host_handoff *)message_storage;
     bool success = true;
     packet->read_raw_data("session-id", &message->session_id, 64);
-    message->host_peer_index = (short)packet->read_integer("host-peer-index", 4);
-    read_secure_address(packet, "host-address", &message->host_address);
+    message->new_host_peer_index = (short)packet->read_integer("host-peer-index", 4);
+    read_secure_address(packet, "host-address", &message->new_host_address);
     success = success && !packet->error_occurred();
     return success;
 }
@@ -293,8 +293,8 @@ void c_network_message_host_handoff::encode(c_bitstream *packet, long message_st
 {
     const s_network_message_host_handoff *message = (const s_network_message_host_handoff *)message_storage;
     packet->write_raw_data("session-id", &message->session_id, 64);
-    packet->write_integer("host-peer-index", message->host_peer_index, 4);
-    write_secure_address(packet, "host-address", &message->host_address);
+    packet->write_integer("host-peer-index", message->new_host_peer_index, 4);
+    write_secure_address(packet, "host-address", &message->new_host_address);
 }
 
 // @address 0x408f48 ?encode@c_network_message_host_reestablish@@SAXPAVc_bitstream@@JPBX@Z
@@ -334,7 +334,7 @@ void c_network_message_host_decline::encode(c_bitstream *packet, long message_st
         packet->write_bool("host-exists", message->host_exists);
         if ((signed char)message->host_exists)
         {
-            write_secure_address(packet, "host-address", &message->host_address);
+            write_secure_address(packet, "host-address", &message->host_secure_address);
         }
     }
 }
@@ -352,7 +352,7 @@ bool c_network_message_host_decline::decode(c_bitstream *packet, long message_st
         message->host_exists = packet->read_bool("host-exists");
         if (message->host_exists)
         {
-            read_secure_address(packet, "host-address", &message->host_address);
+            read_secure_address(packet, "host-address", &message->host_secure_address);
         }
     }
     success = success && !packet->error_occurred();

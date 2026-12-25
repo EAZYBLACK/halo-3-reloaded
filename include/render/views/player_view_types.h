@@ -45,7 +45,7 @@ public:
     float m_render_exposure, m_illum_render_scale;
     s_observer_depth_of_field m_observer_depth_of_field;
     c_patchy_fog m_patchy_fog;
-    real_point3d last_position;
+    real_point3d m_last_eye_position;
     real_vector3d last_forward;
     real_vector3d last_up;
     unsigned long : 32;
@@ -99,7 +99,7 @@ typedef char verified_exposure_range[
     (sizeof(void *) != 4 || ((offsetof(c_player_view, m_lights_view) + offsetof(c_lights_view, exposure) == 0x2168))) ? 1 : -1];
 
 typedef char verified_m_window_game_state[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_window_game_state) == 0x298))) ? 1 : -1];
-typedef char verified_last_position[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_position) == 0x60c))) ? 1 : -1];
+typedef char verified_m_last_eye_position[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_last_eye_position) == 0x60c))) ? 1 : -1];
 typedef char verified_view_matrix[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_view_matrix) == 0x634))) ? 1 : -1];
 typedef char verified_last_projection[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_projection_matrix) == 0x668))) ? 1 : -1];
 

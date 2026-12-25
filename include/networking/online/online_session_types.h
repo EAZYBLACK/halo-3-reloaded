@@ -43,7 +43,7 @@ struct s_online_session
     c_flags_no_init<e_online_session_flags, unsigned short, 9> flags;
     long public_slot_count;
     long private_slot_count;
-    s_transport_session_description description;
+    s_transport_session_description session_description;
     unsigned __int64 nonce;
     void *handle;
     s_online_session_player players[16];

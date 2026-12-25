@@ -105,7 +105,7 @@ bool scenario_trigger_volume_test_object(long trigger_volume_index, long object_
 {
     bool result = false;
     if (object_index != -1) {
-    const real_point3d *position = &((object_datum *)object_get_and_verify_type(object_index, NONE))->bounding_center;
+    const real_point3d *position = &((object_datum *)object_get_and_verify_type(object_index, NONE))->bounding_sphere_center;
         if (scenario_trigger_volume_test_point(trigger_volume_index, position))
             result = true;
     }
@@ -127,7 +127,7 @@ bool scenario_trigger_volume_test_players_all(long trigger_volume_index)
     while (players.next()) {
         player_datum *player = players.get_datum();
         if (player->unit_index != -1) {
-            const real_point3d *position = &((object_datum *)object_get_and_verify_type(player->unit_index, NONE))->bounding_center;
+            const real_point3d *position = &((object_datum *)object_get_and_verify_type(player->unit_index, NONE))->bounding_sphere_center;
             found_player = true;
             if (!scenario_trigger_volume_test_point(trigger_volume_index, position)) {
                 result = false;

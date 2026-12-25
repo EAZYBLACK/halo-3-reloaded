@@ -788,7 +788,7 @@ extern "C" bool detach_biped_from_player(long player_index)
       action_submit(unit_index, _action_vehicle_exit_immediate);
       if (unit->object.parent_object_index != -1)
         object_detach(unit_index);
-      unit->unit.map_editor_flags.m_storage |= 1;
+      unit->unit.map_editor_helper_flags.m_storage |= 1;
       simulation_action_object_update(unit_index, 0x40000000);
       object_deactivate(unit_index, false);
       object_disconnect_from_physics(unit_index);
@@ -1224,7 +1224,7 @@ void game_engine_sandbox_variant_properties_change_enqueue(long player_index, lo
     action.properties.cached_object_type = 0;
     action.properties.boundary_positive_height = k_real_zero_storage;
     action.properties.boundary_box_length = k_real_zero_storage;
-    action.properties.boundary_width = k_real_zero_storage;
+    action.properties.boundary_width_or_radius = k_real_zero_storage;
     action.properties.team_affiliation = _map_variant_team_designator_invalid;
     __int64 *p = (__int64 *)&action;
     unsigned int count = 8;
@@ -1435,7 +1435,7 @@ void player_drop_object(long object_index, float throw_force)
   action.properties.shape = _shape_unused;
   action.properties.boundary_box_length = k_real_zero_storage;
   action.properties.spawn_time_in_seconds = 0;
-  action.properties.boundary_width = k_real_zero_storage;
+  action.properties.boundary_width_or_radius = k_real_zero_storage;
   action.properties.shared_storage = 0;
   action.properties.flags = 12;
   action.properties.cached_object_type = 0;
@@ -1659,7 +1659,7 @@ static __forceinline long game_engine_sandbox_object_get_early_mover(const objec
 {
   long result = -1;
   if (game_engine_sandbox_physics_flag_test(object, 1) || game_engine_sandbox_physics_flag_test(object, 2))
-    result = object->local_physics_object_index;
+    result = object->local_physics_space_object_index;
   return result;
 }
 // @address 0x2800b0 ?player_lock_object_for_edit@c_sandbox_engine@@SAXJJ@Z
@@ -2451,8 +2451,8 @@ void c_sandbox_engine::player_update(long player_index) const
           object_detach(object_index);
       }
       object_datum *object = object_get(object_index);
-      if (((unsigned char)((unit_datum *)object_get(object_index))->unit.map_editor_flags.m_storage & 1) == 0) {
-        ((unit_datum *)object)->unit.map_editor_flags.m_storage |= 1;
+      if (((unsigned char)((unit_datum *)object_get(object_index))->unit.map_editor_helper_flags.m_storage & 1) == 0) {
+        ((unit_datum *)object)->unit.map_editor_helper_flags.m_storage |= 1;
         simulation_action_object_update(object_index, 0x40000000);
       }
       if ((object->flags & 1) == 0)

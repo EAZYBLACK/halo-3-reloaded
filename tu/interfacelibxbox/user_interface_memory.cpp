@@ -36,7 +36,7 @@ public:
     __forceinline c_ui_memory_scope_lock() { internal_critical_section_enter(19); }
     __forceinline ~c_ui_memory_scope_lock()
     {
-        c_critical_section_data *section = &g_synch_globals.critical_sections[19];
+        c_critical_section_data *section = &g_synch_globals.critical_section[19];
         _InterlockedDecrement(&section->lock_count.value);
         RtlLeaveCriticalSection(&section->critical_section);
     }

@@ -106,7 +106,7 @@ void c_network_channel::allocate(unsigned long flags, const char *remote_address
     queue->m_message_types = message_types;
     register_base_client(25, (c_network_channel_client *)queue);
     if (m_channel_flags & 8)
-        register_base_client(1, (c_network_channel_client *)&m_gatekeeper);
+        register_base_client(1, (c_network_channel_client *)&m_simulation_gatekeeper);
 }
 
 // @address 0x42eac8 ?open@c_network_channel@@QAAXPBUtransport_address@@_NK@Z
@@ -425,12 +425,12 @@ void c_network_channel::send_packet(c_bitstream *packet, bool sequenced_packet, 
         unsigned long client_flags;
         if (m_simulation_interface && m_simulation_interface->m_established)
         {
-            m_gatekeeper.m_write_simulation_data_available = true;
+            m_simulation_gatekeeper.m_write_simulation_data_available = true;
             client_flags = 0;
         }
         else
         {
-            m_gatekeeper.m_write_simulation_data_available = false;
+            m_simulation_gatekeeper.m_write_simulation_data_available = false;
             client_flags = 1;
         }
         s_client_iterator iterator;
@@ -523,12 +523,12 @@ bool c_network_channel::receive_packet(c_bitstream *packet, long packet_size_on_
     unsigned long client_flags;
     if (m_simulation_interface && m_simulation_interface->m_established)
     {
-        m_gatekeeper.m_read_simulation_data_expected = true;
+        m_simulation_gatekeeper.m_read_simulation_data_expected = true;
         client_flags = 0;
     }
     else
     {
-        m_gatekeeper.m_read_simulation_data_expected = false;
+        m_simulation_gatekeeper.m_read_simulation_data_expected = false;
         client_flags = 1;
     }
     s_client_iterator iterator;

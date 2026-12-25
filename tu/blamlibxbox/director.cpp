@@ -916,7 +916,7 @@ extern "C" void director_initialize_for_saved_game(void)
             if (player_index != -1) {
                 s_data_array *players = *(s_data_array **)&player_data;
                 long absolute_index = player_index & 0xffff;
-                if (absolute_index < players->first_unallocated) {
+                if (absolute_index < players->count) {
                     player_datum *player = (player_datum *)(players->data + players->size * absolute_index);
                     if (player->identifier != 0 && player->identifier == (player_index >> 16) && (player->flags & 2) == 0)
                         director_set_watched_player(director, player_index);
@@ -1015,7 +1015,7 @@ extern "C" bool get_saved_film_recorder_player_index(long user_index, long *out_
         bool got_identifier = false;
         long controller_index = controller_index_from_user_index(user_index);
         if (controller_index != DIRECTOR_NONE) {
-            c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
+            c_controller_interface *controller = &g_controller_globals.controller[controller_index];
             ((const c_controller_interface *)controller)->get_player_identifier((s_player_identifier *)&identifier);
             got_identifier = true;
         }

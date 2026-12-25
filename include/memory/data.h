@@ -54,7 +54,7 @@ static __forceinline void *inl_datum_try_and_get(const s_data_array *data, long 
     void *result = 0;
     if (datum_index != -1) {
         int absolute_index = datum_index & 0xffff;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             short *datum = (short *)(data->data + data->size * absolute_index);
             int identifier = *datum;
             if (identifier != 0 && identifier == (datum_index >> 16))

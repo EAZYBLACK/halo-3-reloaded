@@ -184,7 +184,7 @@ long unit_animation_get_action_name(long unit_index)
     c_animation_channel *action = animation->get_mixing_board_animation_channel(0);
     unsigned long result = 0xffffffff;
     bool action_valid = action->m_initialized != 0 && action->m_graph_index != -1 &&
-        (unsigned short)action->m_animation_id.m_animation_index < 32768;
+        (unsigned short)action->m_animation_id.m_index < 32768;
     if (action_valid)
         result = action->m_impulse_name;
     return result;
@@ -503,10 +503,10 @@ extern "C" void giant_locate_auxilary_animations(long giant_index)
 e_unit_animation_key_frame_status unit_animation_get_key_frame_status(long unit_index, const c_animation_channel *animation_channel, bool primary)
 {
     e_unit_animation_key_frame_status result = _unit_animation_key_frame_status_none;
-    bool valid = animation_channel->m_initialized && animation_channel->m_graph_index != -1 && animation_channel->m_animation_id.m_animation_index >= 0;
+    bool valid = animation_channel->m_initialized && animation_channel->m_graph_index != -1 && animation_channel->m_animation_id.m_index >= 0;
     if (valid) {
         const c_model_animation *part = 0;
-        if (animation_channel->m_animation_id.m_animation_index >= 0)
+        if (animation_channel->m_animation_id.m_index >= 0)
             part = ((const c_model_animation_graph *)tag_get(0, animation_channel->m_graph_index))
                 ->get_animation(animation_channel->m_animation_id);
         short value;
@@ -590,7 +590,7 @@ bool unit_animation_set_animation_time(long unit_index, float time)
     if (animation->valid())
     {
         const c_animation_channel *channel = &animation->m_state_channel;
-        bool playing = channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+        bool playing = channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;
         if (playing)
             animation->m_state_channel.set_frame_position(time * 30.0f);
         result = true;
@@ -611,7 +611,7 @@ unsigned char unit_animation_is_running_damage_overlay(unsigned int overlay_unit
     c_animation_channel *channel =
         (c_animation_channel *)((char *)animation + mixing_board->m_component_data[1].offset + ((unsigned long)g_mixing_board_component_sizes[1] + 0x58) * 2);
     bool valid = channel->m_initialized != 0 && channel->m_graph_index != -1 &&
-        (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+        (unsigned short)channel->m_animation_id.m_index < 0x8000;
     if (valid && channel->playing()) {
         unsigned char flag = (((s_unit_animation *)((char *)unit + unit_animation_offset))->flags.get_unsafe() >> 9) & 1;
         if (flag) damage_overlay_running = true;

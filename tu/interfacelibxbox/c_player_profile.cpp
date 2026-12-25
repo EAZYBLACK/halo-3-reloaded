@@ -759,7 +759,7 @@ void c_player_profile_interface::dirty_or(bool force)
     int update = (((m_flags >> 5) & 1) | force) & 0xff;
     if (update) {
         if (m_controller_index >= 0 && m_controller_index < 4) {
-            c_controller_interface *controller = &g_controller_globals.controllers[m_controller_index];
+            c_controller_interface *controller = &g_controller_globals.controller[m_controller_index];
             if (controller->is_signed_in_to_machine())
                 m_flags |= 0x20;
             if (controller->in_use())
@@ -866,7 +866,7 @@ void c_player_profile_interface::initialize_to_default_settings()
 // 0x8a6f0
 void c_player_profile_interface::update_service_tag()
 {
-    c_controller_interface *profile_controller = &g_controller_globals.controllers[m_controller_index];
+    c_controller_interface *profile_controller = &g_controller_globals.controller[m_controller_index];
     c_controller_interface *controller = (c_controller_interface *)profile_controller;
     bool in_use;
     in_use = controller->is_signed_in_to_machine() || profile_controller->is_unsigned_in_user();
@@ -916,7 +916,7 @@ void c_player_profile_interface::update_service_tag()
 // 0x8a590
 void c_player_profile_interface::update(e_controller_index controller_index)
 {
-    c_controller_interface *profile_controller = &g_controller_globals.controllers[this->m_controller_index];
+    c_controller_interface *profile_controller = &g_controller_globals.controller[this->m_controller_index];
     c_controller_interface *controller = (c_controller_interface *)profile_controller;
     if (controller->is_signed_in_to_machine() && !controller->is_guest()) {
         unsigned int profile_flags = m_flags;

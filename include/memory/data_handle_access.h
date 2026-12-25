@@ -7,7 +7,7 @@ static __forceinline void *datum_try_and_get_inline(const s_data_array *data, lo
     void *result = 0;
     if (datum_index != -1) {
         long absolute_index = datum_index & 0xffff;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             void *datum = data->data + data->size * absolute_index;
             short identifier = *(short *)datum;
             if (identifier != 0 && identifier == (datum_index >> 16))

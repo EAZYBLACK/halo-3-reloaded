@@ -94,7 +94,7 @@ void c_gui_screen_boot_betrayer::initialize()
 // @address 0x4a8650 ?dispose@c_gui_screen_boot_betrayer@@UAAXXZ
 void c_gui_screen_boot_betrayer::dispose()
 {
-    if (!m_player_booted && !game_is_playback())
+    if (!m_player_was_booted && !game_is_playback())
         game_grief_globals.time_of_last_forgiveness_ms = GetTickCount();
     e_controller_index controller = get_any_responding_controller();
     if (!game_is_playback())
@@ -172,7 +172,7 @@ static __forceinline player_datum *gui_screen_boot_betrayer_try_get_player(long 
     if (absolute_index != -1) {
         s_data_array *data = tls_player_data();
         player_datum *entry = 0;
-        if (absolute_index >= 0 && absolute_index < data->first_unallocated) {
+        if (absolute_index >= 0 && absolute_index < data->count) {
             player_datum *candidate = static_cast<player_datum *>(datum_get_absolute(data, absolute_index));
             if (candidate->identifier != 0)
                 entry = candidate;
@@ -214,8 +214,8 @@ static __forceinline bool gui_screen_boot_betrayer_is_distributed(c_simulation_w
 // @address 0x4a8858 ?boot_player@c_gui_screen_boot_betrayer@@AAAXXZ
 void c_gui_screen_boot_betrayer::boot_player()
 {
-    long current_absolute = user_interface_session_player_get_player_index(&m_current_player);
-    long target_absolute = user_interface_session_player_get_player_index(&m_target_player);
+    long current_absolute = user_interface_session_player_get_player_index(&m_current_player_id);
+    long target_absolute = user_interface_session_player_get_player_index(&m_target_player_id);
     player_datum *current = gui_screen_boot_betrayer_try_get_player(current_absolute);
     player_datum *target = gui_screen_boot_betrayer_try_get_player(target_absolute);
     long current_index = gui_screen_boot_betrayer_player_index(current, current_absolute);
@@ -236,6 +236,6 @@ void c_gui_screen_boot_betrayer::boot_player()
         } else {
             game_engine_boot_player(target_index);
         }
-        m_player_booted = true;
+        m_player_was_booted = true;
     }
 }

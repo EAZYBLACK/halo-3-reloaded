@@ -120,7 +120,7 @@ void c_simulation_view_telemetry_provider::calculate_control_relevance(long cont
   if (control_index < 16)
   {
     s_data_array *players = tls_player_data();
-    if (control_index != -1 && control_index >= 0 && control_index < players->first_unallocated)
+    if (control_index != -1 && control_index >= 0 && control_index < players->count)
     {
       player_datum *datum = (player_datum *)(players->data + players->size * control_index);
       if (datum->identifier != 0)

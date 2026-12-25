@@ -29,7 +29,7 @@ struct sound_datum
 #endif
     long start_time;
     float pitch;
-    real_decibel gain;
+    real_decibel gain_db;
     unsigned long random_seed;
     signed char pitch_range_index;
     signed char permutation_index;

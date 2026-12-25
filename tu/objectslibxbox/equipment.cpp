@@ -141,7 +141,7 @@ bool equipment_compute_function_value(long object_index, long function_type, lon
     else
     {
         game_time_globals_definition *game_time = game_time_globals;
-        float elapsed = (float)(double)(game_time->time - equipment->creation_time) * game_time->tick_length;
+        float elapsed = (float)(double)(game_time->time - equipment->game_time_at_creation) * game_time->tick_length;
         value = elapsed / 5.0f;
         handled = true;
     }
@@ -219,8 +219,8 @@ bool equipment_new(long equipment_index, object_placement_data *, bool *)
 {
     equipment_datum *datum = (equipment_datum *)object_get_and_verify_type(equipment_index, NONE);
     equipment_definition *definition = (equipment_definition *)tag_get(0, datum->item.object.definition_index);
-    datum->creation_time = game_time_get();
-    datum->last_use_time = definition->charges != 0 ? -1 : datum->creation_time;
+    datum->game_time_at_creation = game_time_get();
+    datum->last_use_time = definition->charges != 0 ? -1 : datum->game_time_at_creation;
     s_equipment_datum *equipment = (s_equipment_datum *)datum;
     const s_damage_owner &owner = *damage_owner_unknown();
     equipment->creator_damage_owner = owner;

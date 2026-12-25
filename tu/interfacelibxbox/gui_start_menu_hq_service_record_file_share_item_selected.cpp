@@ -98,7 +98,7 @@ typedef char gui_file_share_description_offset[(offsetof(s_file_share_slot, desc
 typedef char gui_file_share_request_offset[(offsetof(c_online_files_deleter, m_request_cookie) == 0x38) ? 1 : -1];
 
 typedef char gui_file_share_overlapped_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_service_record_file_share_item_selected, m_find_friend_task) == 0x2074) )
+    (sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_service_record_file_share_item_selected, m_friends_enumerator) == 0x2074) )
     ) ? 1 : -1];
 
 static __forceinline void append_column_name(long *names, long *count, long name)
@@ -231,11 +231,11 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::dispose()
         deleter->m_slot_index = -1;
         deleter->m_request_result = 3;
     }
-    if (m_keyboard->busy()) {
-        overlapped_task_terminate(m_keyboard);
-        overlapped_task_block_until_finished(m_keyboard);
+    if (m_keyboard_task->busy()) {
+        overlapped_task_terminate(m_keyboard_task);
+        overlapped_task_block_until_finished(m_keyboard_task);
     }
-    c_overlapped_task *task = &m_find_friend_task;
+    c_overlapped_task *task = &m_friends_enumerator;
     if (task->busy()) {
         overlapped_task_terminate(task);
         overlapped_task_block_until_finished(task);
@@ -276,16 +276,16 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
             description_text[0] = 0;
             get_string_by_string_id(_start_menu_string_rename_file, (c_static_wchar_string<1024> *)title);
             get_string_by_string_id(_start_menu_string_rename_file_description, (c_static_wchar_string<1024> *)description_text);
-            m_keyboard->m_controller_index = message->get_controller();
-            m_keyboard->set_default_text(m_requested_display_name);
-            m_keyboard->set_title_text(title);
-            m_keyboard->set_description_text(description_text);
-            m_keyboard->m_maximum_input_characters = 16;
-            m_keyboard->m_character_flags = 0x4001;
-            if (overlapped_task_start_internal(m_keyboard, k_file_share_keyboard_task_name, 364))
+            m_keyboard_task->m_controller_index = message->get_controller();
+            m_keyboard_task->set_default_text(m_requested_display_name);
+            m_keyboard_task->set_title_text(title);
+            m_keyboard_task->set_description_text(description_text);
+            m_keyboard_task->m_maximum_input_characters = 16;
+            m_keyboard_task->m_character_flags = 0x4001;
+            if (overlapped_task_start_internal(m_keyboard_task, k_file_share_keyboard_task_name, 364))
                 m_prepare_to_download_state = 6;
             else
-                m_keyboard->reset();
+                m_keyboard_task->reset();
             break;
         }
         case _gui_dialog_choice_second: {
@@ -647,15 +647,15 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update
     {
     case 6:
     {
-        if (!screen->m_keyboard || screen->m_keyboard->busy()) return;
-        if (screen->m_keyboard->get_task_state() == 4)
+        if (!screen->m_keyboard_task || screen->m_keyboard_task->busy()) return;
+        if (screen->m_keyboard_task->get_task_state() == 4)
         {
-            file_share_item_selected_ustrncpy(screen->m_requested_display_name, screen->m_keyboard->m_result_text, 16);
+            file_share_item_selected_ustrncpy(screen->m_requested_display_name, screen->m_keyboard_task->m_result_text_buffer, 16);
             screen->m_prepare_to_download_state = 3;
         }
         else screen->m_prepare_to_download_state = 0;
-        screen->m_keyboard->reset();
-        screen->m_keyboard->m_controller_index = k_no_controller;
+        screen->m_keyboard_task->reset();
+        screen->m_keyboard_task->m_controller_index = k_no_controller;
         return;
     }
     case 4:
@@ -759,25 +759,25 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
     }
 
     long state = m_prepare_to_download_state;
-    if ((state == 1 || state == 2) && !m_find_friend_task.busy())
+    if ((state == 1 || state == 2) && !m_friends_enumerator.busy())
     {
         bool was_upload = state == 2;
         m_prepare_to_download_state = 0;
         c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen, _start_menu_string_in_progress));
         if (child)
             child->transition_out_with_transition_type(0, _screen_transition_type_normal);
-        if (m_find_friend_task.get_task_state() != _overlapped_task_state_succeeded)
+        if (m_friends_enumerator.get_task_state() != _overlapped_task_state_succeeded)
         {
-            g_gui_error_manager.post_error_with_custom_message(_string_id_content_download_friends_check_failed, 0, 0, m_find_friend_task.get_controller_index(), false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_content_download_friends_check_failed, 0, 0, m_friends_enumerator.get_controller_index(), false, true);
         }
         else
         {
             bool found = false;
             XONLINE_FRIEND record;
-            unsigned long count = m_find_friend_task.get_friends_count();
+            unsigned long count = m_friends_enumerator.get_friends_count();
             for (unsigned long index = 0; index < count; ++index)
             {
-                record = *m_find_friend_task.get_friend(index);
+                record = *m_friends_enumerator.get_friend(index);
                 // skip pending friend requests
                 bool sent_request = (record.dwFriendState & XONLINE_FRIENDSTATE_FLAG_SENTREQUEST) != 0;
                 bool received_request = (record.dwFriendState & XONLINE_FRIENDSTATE_FLAG_RECEIVEDREQUEST) != 0;
@@ -795,10 +795,10 @@ void c_gui_start_menu_hq_service_record_file_share_item_selected::update(unsigne
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(_string_id_content_download_restricted_to_friends, 0, 0, m_find_friend_task.get_controller_index(), false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_content_download_restricted_to_friends, 0, 0, m_friends_enumerator.get_controller_index(), false, true);
             }
         }
-        m_find_friend_task.reset();
+        m_friends_enumerator.reset();
     }
 
     gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download(this);

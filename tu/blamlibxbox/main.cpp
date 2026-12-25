@@ -775,8 +775,8 @@ struct s_synchronization_globals;
 
 static __forceinline void main_m1_critical_section_leave(int lock)
 {
-    _InterlockedDecrement(&g_synch_globals.critical_sections[lock].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_sections[lock].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[lock].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[lock].critical_section);
 }
 
 #if defined(PORT_MACOS)
@@ -2105,7 +2105,7 @@ bool c_spartan_program_handler::update_player_state(e_controller_index controlle
     if (hopper == 0)
         return false;
     bool skill_valid = false;
-    long user_index = g_controller_globals.controllers[controller_index].m_user_index;
+    long user_index = g_controller_globals.controller[controller_index].m_user_index;
     if ((unsigned long)user_index <= 3) {
         const s_network_leaderboard_query_user_statistics *user = &network_leaderboard_globals.query_user_stats[user_index];
         if (user->valid && (user->highest_skill_update_state == _network_leaderboard_user_highest_skill_update_ready || user->highest_skill_update_state == _network_leaderboard_user_highest_skill_update_uploading)) {
@@ -2155,7 +2155,7 @@ void c_spartan_program_handler::update_player_states()
     long controller_index = 0;
     long next_controller_index;
     do {
-        c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
+        c_controller_interface *controller = &g_controller_globals.controller[controller_index];
         bool valid = false;
         if (controller != 0 && controller->is_signed_in_to_machine() && !controller->is_guest() &&
             !controller->is_unsigned_in_user())
@@ -2180,7 +2180,7 @@ void c_spartan_program_handler::update_ranks()
     do {
         s_player_state *entry = &m_player_state[controller_index];
         if (entry->valid) {
-            c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
+            c_player_profile_interface *player_profile = g_controller_globals.controller[controller_index].get_player_profile_interface();
             long rank_grade = (entry->player_stats.rank << 2) | entry->player_stats.grade;
             const s_hopper_best_rank *saved = &player_profile->m_multiplayer.spartan_program_best_rank[entry->xlast_index];
             long saved_rank_grade = saved->best_rank_index;
@@ -2220,7 +2220,7 @@ void c_spartan_program_handler::update_milestones()
     do {
         s_player_state *entry = &m_player_state[controller_index];
         if (entry->valid) {
-            c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
+            c_player_profile_interface *player_profile = g_controller_globals.controller[controller_index].get_player_profile_interface();
             if (entry->milestone > player_profile->m_multiplayer.spartan_program_best_milestone &&
                 !is_rank_or_milestone_dialog_showing()) {
                 void *message_storage = user_interface_malloc_tracked(sizeof(c_load_spartan_milestone_screen_message), 0, 0);
@@ -2670,7 +2670,7 @@ void main_loop_exit()
     // The title's voice-update thread is separate from the host mixer.
     // Stop it while the current map and voice managers are still valid.
     g_exit_thread_signal[5].set(1);
-    SetEvent(g_synch_globals.events[5].handle);
+    SetEvent(g_synch_globals.sync_event[5].handle);
     wait_for_thread_to_exit(5, 0xffffffff);
 #endif
     main_game_unload_and_prepare_for_next_game(NULL);
@@ -2771,7 +2771,7 @@ extern "C" void main_loop_pregame()
             }
             sound_idle();
             if (bink_globals.initialized && main_bink_playback_enabled() &&
-                bink_globals.runtime.bink_signal_movie_finished != 0) {
+                bink_globals.bink_runtime.bink_signal_movie_finished != 0) {
                 bink_playback_stop();
             }
             main_globals.main_loop_pregame_entered = main_globals.main_loop_pregame_entered - 1;
@@ -3104,7 +3104,7 @@ static __forceinline bool main_loop_render_thread_requested()
 }
 static __forceinline void *main_loop_event_handle()
 {
-    return g_synch_globals.events[3].handle;
+    return g_synch_globals.sync_event[3].handle;
 }
 static __forceinline __int64 main_loop_rasterizer_frame()
 {
@@ -4051,7 +4051,7 @@ static __forceinline void main_exception_screenshot(bool release_sections)
 extern "C" long exceptions_update(void)
 {
     long result = 0;
-    if (g_exception_information.state.peek())
+    if (g_exception_information.ready.peek())
     {
         main_loop_pregame_disable(true);
         unsigned long exception_code = g_exception_information.exception_code;
@@ -4122,7 +4122,7 @@ extern "C" long exceptions_update(void)
         }
         else
             result = 0;
-        g_exception_information.state.set(0);
+        g_exception_information.ready.set(0);
         main_loop_pregame_disable(false);
     }
     else

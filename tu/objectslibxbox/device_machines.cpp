@@ -232,7 +232,7 @@ bool device_update(long device_index)
     {
         if ((machine->device_flags & 0x40) == 0)
         {
-            bool finished = update_device_animation_control(device_index, &machine->power_and_overlay_track, manager,
+            bool finished = update_device_animation_control(device_index, &machine->overlay_track, manager,
                 &machine->power_and_overlay_track_channel, zero, 0);
             if (finished)
                 machine->device_flags |= 0x40;
@@ -418,11 +418,11 @@ bool machine_door_test_object(long machine_index, long *object_indices, short ob
                     object_marker marker;
                     if (internal_object_get_markers_by_string_id(machine_index, 674, &marker, 1, false) <= 0)
                     {
-                        marker.matrix.position = machine->bounding_center;
+                        marker.matrix.position = machine->bounding_sphere_center;
                         object_get_orientation(machine_index, &marker.matrix.forward, 0);
                     }
                     real_vector3d direction;
-                    vector_from_points3d(&marker.matrix.position, &unit->object.bounding_center, &direction);
+                    vector_from_points3d(&marker.matrix.position, &unit->object.bounding_sphere_center, &direction);
                     if (dot_product3d(&marker.matrix.forward, &direction) > 0.0f)
                         opens = false;
                 }

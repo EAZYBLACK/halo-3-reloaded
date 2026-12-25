@@ -36,7 +36,7 @@ void achievements_exit_flush()
             achievements[count].dwAchievementId = k_online_achievement_ids[achievement];
             count++;
         }
-        if (count != 0 && g_controller_globals.controllers[controller].is_signed_in_to_machine())
+        if (count != 0 && g_controller_globals.controller[controller].is_signed_in_to_machine())
             XUserWriteAchievements(count, achievements, 0);
     }
 }

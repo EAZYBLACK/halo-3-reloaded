@@ -602,9 +602,9 @@ void record_objects(s_tick_record *record)
         entry->node_count = (short)node_count;
         entry->first_node = record->node_count;
         entry->position = object->relative_position;
-        entry->bounding_center = object->bounding_center;
+        entry->bounding_center = object->bounding_sphere_center;
         entry->bounding_sphere_center = object->attached_bounds_center;
-        entry->dynamic_light_sphere_center = object->dynamic_light_sphere_center;
+        entry->dynamic_light_sphere_center = object->dynamic_light_bounding_sphere_center;
         entry->root_valid = object_root_transform(object, &entry->root);
         entry->render_animated = false;
         if (node_count > 0) {
@@ -789,11 +789,11 @@ bool build_object_blend_cache(const s_tick_record *previous, const s_tick_record
         unsigned char pos_mask = 0;
         if (!same_point3d(&entry->position, &object->relative_position))
             pos_mask |= 1u;
-        if (!same_point3d(&entry->bounding_center, &object->bounding_center))
+        if (!same_point3d(&entry->bounding_center, &object->bounding_sphere_center))
             pos_mask |= 2u;
         if (!same_point3d(&entry->bounding_sphere_center, &object->attached_bounds_center))
             pos_mask |= 4u;
-        if (!same_point3d(&entry->dynamic_light_sphere_center, &object->dynamic_light_sphere_center))
+        if (!same_point3d(&entry->dynamic_light_sphere_center, &object->dynamic_light_bounding_sphere_center))
             pos_mask |= 8u;
 
         const bool render_animated = current->objects[absolute_index].identifier == header->identifier &&
@@ -906,12 +906,12 @@ void blend_objects_cached(const s_tick_record *previous, const s_tick_record *cu
             if (co->pos_mask & 1u)
                 point_lerp(&entry->position, &object->relative_position, t, &object->relative_position);
             if (co->pos_mask & 2u)
-                point_lerp(&entry->bounding_center, &object->bounding_center, t, &object->bounding_center);
+                point_lerp(&entry->bounding_center, &object->bounding_sphere_center, t, &object->bounding_sphere_center);
             if (co->pos_mask & 4u)
                 point_lerp(&entry->bounding_sphere_center, &object->attached_bounds_center, t, &object->attached_bounds_center);
             if (co->pos_mask & 8u)
-                point_lerp(&entry->dynamic_light_sphere_center, &object->dynamic_light_sphere_center, t,
-                           &object->dynamic_light_sphere_center);
+                point_lerp(&entry->dynamic_light_sphere_center, &object->dynamic_light_bounding_sphere_center, t,
+                           &object->dynamic_light_bounding_sphere_center);
         }
     }
     counts->objects = g->object_cache_total_objects;
@@ -1020,10 +1020,10 @@ void blend_objects(const s_tick_record *previous, const s_tick_record *current, 
             entry->root_valid)
             continue;
         point_lerp(&entry->position, &object->relative_position, t, &object->relative_position);
-        point_lerp(&entry->bounding_center, &object->bounding_center, t, &object->bounding_center);
+        point_lerp(&entry->bounding_center, &object->bounding_sphere_center, t, &object->bounding_sphere_center);
         point_lerp(&entry->bounding_sphere_center, &object->attached_bounds_center, t, &object->attached_bounds_center);
-        point_lerp(&entry->dynamic_light_sphere_center, &object->dynamic_light_sphere_center, t,
-                   &object->dynamic_light_sphere_center);
+        point_lerp(&entry->dynamic_light_sphere_center, &object->dynamic_light_bounding_sphere_center, t,
+                   &object->dynamic_light_bounding_sphere_center);
     }
 }
 
@@ -1499,7 +1499,7 @@ void record_lights(s_tick_record *record)
     const s_data_array *array = light_data;
     if (array == 0 || !array->valid || array->data == 0)
         return;
-    const long limit = array->first_unallocated < k_light_capacity ? array->first_unallocated : k_light_capacity;
+    const long limit = array->count < k_light_capacity ? array->count : k_light_capacity;
     const light_datum *lights = (const light_datum *)array->data;
     for (long i = 0; i < limit; i++) {
         const light_datum *light = &lights[i];
@@ -1523,7 +1523,7 @@ void blend_lights(const s_tick_record *previous, float t)
     const s_data_array *array = light_data;
     if (array == 0 || !array->valid || array->data == 0)
         return;
-    const long limit = array->first_unallocated < k_light_capacity ? array->first_unallocated : k_light_capacity;
+    const long limit = array->count < k_light_capacity ? array->count : k_light_capacity;
     light_datum *lights = (light_datum *)array->data;
     const float max_d2 = k_teleport_distance * k_teleport_distance;
     for (long i = 0; i < limit; i++) {

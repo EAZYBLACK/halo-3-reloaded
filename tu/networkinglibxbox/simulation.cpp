@@ -689,9 +689,9 @@ void simulation_add_view_to_world(int view_type, const unsigned char *remote_mac
         view->m_world_view_index = -1;
         view->m_observer = 0;
         view->m_observer_channel_index = -1;
-        view->m_death_reason = 0;
-        view->m_establishment_mode = _simulation_view_establishment_mode_none;
-        view->m_establishment_identifier = -1;
+        view->m_view_death_reason = 0;
+        view->m_view_establishment_mode = _simulation_view_establishment_mode_none;
+        view->m_view_establishment_identifier = -1;
         view->m_remote_establishment_mode = 0;
         view->m_remote_establishment_identifier = -1;
         view->m_synchronous_catchup_attempt_count = 0;
@@ -800,7 +800,7 @@ void simulation_initialize_for_saved_game(long game_state_proc_flags)
 {
   if (game_state_proc_flags & 2) {
     if (network_life_cycle_globals_get()->manager.get_current_state() == _life_cycle_state_in_game)
-      network_life_cycle_globals_get()->in_game.get_flags().bits |= 2;
+      network_life_cycle_globals_get()->life_cycle_state_handler_in_game.get_flags().bits |= 2;
     network_life_cycle_end();
     if (simulation_game_simulation_type_get() == 1 && ((c_simulation_world *)g_simulation_globals.world)->is_local()) {
       ((c_simulation_world *)g_simulation_globals.world)->disconnect();

@@ -7,7 +7,7 @@
 // Returns the controller interface for the given index without a bounds check.
 __forceinline c_controller_interface *controller_get(e_controller_index controller_index)
 {
-    return &g_controller_globals.controllers[controller_index];
+    return &g_controller_globals.controller[controller_index];
 }
 
 static __forceinline e_controller_index first_controller()

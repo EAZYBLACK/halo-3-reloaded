@@ -264,7 +264,7 @@ bool c_simulation_device_touch_event_definition::apply_game_event(long reference
         bool dead = ((unit->damage_flags >> 2) & 1) != 0;
         if (!dead) {
             object_datum *device = (object_datum *)object_get_and_verify_type(device_index, NONE);
-            if (distance_squared3d(&unit->bounding_center, &device->bounding_center) < 4.0f)
+            if (distance_squared3d(&unit->bounding_sphere_center, &device->bounding_sphere_center) < 4.0f)
                 device_touched(device_index, unit_index);
         }
     }

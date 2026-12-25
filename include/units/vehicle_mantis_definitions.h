@@ -10,7 +10,7 @@ struct s_vehicle_mantis_definition
     s_vehicle_turning_control_definition turning;
     physics_variable_speed speed;
     physics_variable_speed slide;
-    s_walker_physics_definition walker_physics;
+    s_walker_physics_definition walker_physics_definition;
     short stable_planted_legs_count;
     float time_with_out_plant_buffer;
     float not_along_up_gravity_scale;

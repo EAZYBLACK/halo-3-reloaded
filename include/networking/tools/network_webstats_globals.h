@@ -21,7 +21,7 @@ struct s_webstats_upload_buffer
 // never read or written in either build.
 #pragma pack(push, 1)
 struct s_webstats_globals {
-    bool upload_queued;
+    bool disabled;
     __declspec(align(4)) c_http_post_stream upload_input_stream;
     __declspec(align(8)) c_http_client http_client;
     s_webstats_upload_buffer upload_buffer;

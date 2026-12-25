@@ -1324,8 +1324,8 @@ bool c_online_files_active_transfer_tracker::get_transfer_status(long transfer_i
 
 static __forceinline void online_files_critical_section_leave(long index)
 {
-    _InterlockedDecrement(&g_synch_globals.critical_sections[index].lock_count.value);
-    RtlLeaveCriticalSection((_RTL_CRITICAL_SECTION *)&g_synch_globals.critical_sections[index].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[index].lock_count.value);
+    RtlLeaveCriticalSection((_RTL_CRITICAL_SECTION *)&g_synch_globals.critical_section[index].critical_section);
 }
 bool c_online_files_active_transfer_tracker::get_transfer_status_by_slot(unsigned __int64 share_identifier, long slot_index,
     s_queued_work_item_status *out_transfer_status) const
@@ -1512,7 +1512,7 @@ void add_http_xbox_upload_info_headers(c_http_post_stream *text_owner, const s_n
     text->append_print("%s: \"%s\"\r\n", "platform",
         "xenon");
     text->append_print("%s: \"%s\"\r\n", "flash", g_netdebug_globals.system_version);
-    text->append_print("%s: \"%s\"\r\n", "xdk", g_netdebug_globals.xdk_version);
+    text->append_print("%s: \"%s\"\r\n", "xdk", g_netdebug_globals.xtl_version);
     for (long controller_index = _controller0; controller_index < k_number_of_controllers; controller_index++) {
         controller = controller_get((e_controller_index)controller_index);
         if (controller && controller->is_signed_in_to_machine()) {

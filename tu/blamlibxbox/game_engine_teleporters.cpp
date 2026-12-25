@@ -256,7 +256,7 @@ static __forceinline s_multiplayer_object_properties *teleporter_try_multiplayer
     s_multiplayer_object_properties *result = 0;
     if (object_index != -1) {
         int absolute_index = (unsigned short)object_index;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             s_object_header *header = (s_object_header *)((char *)data->data + data->size * absolute_index);
             int identifier = header->identifier;
             if (identifier != 0 && identifier == (object_index >> 16)
@@ -278,7 +278,7 @@ extern "C" bool attach_biped_to_player(long player_index)
     if (sender_object != -1)
     {
         unit_datum *sender_datum = teleporter_get_object_datum(sender_object);
-        sender_datum->unit.map_editor_flags.set(_unit_map_editor_detached_from_world, false);
+        sender_datum->unit.map_editor_helper_flags.set(_unit_map_editor_detached_from_world, false);
         simulation_action_object_update(sender_object, 0x40000000);
         object_activate(sender_object);
         object_set_hidden(sender_object, false);
@@ -913,7 +913,7 @@ static __forceinline void *teleporter_slot_datum_try_and_get(s_data_array *data,
     if (handle == -1)
         return 0;
     int absolute_index = datum_index_to_absolute_index(handle);
-    if (absolute_index >= data->first_unallocated)
+    if (absolute_index >= data->count)
         return 0;
     short *datum = (short *)((char *)data->data + data->size * absolute_index);
     int identifier = *datum;

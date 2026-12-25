@@ -41,7 +41,7 @@ static __forceinline s_hash_table *hash_table_new(const char *name, unsigned int
         table->hash_function = hash_function;
         table->compare_function = compare_function;
         table->allocation = allocation;
-        table->entry_size = user_data_size;
+        table->user_data_size = user_data_size;
         hash_table_reset(table);
     }
     return table;

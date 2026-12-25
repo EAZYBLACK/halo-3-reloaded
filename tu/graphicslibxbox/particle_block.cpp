@@ -385,7 +385,7 @@ static __forceinline c_light_volume_gpu::s_row *light_volume_gpu_row_try_get(s_d
     if (index == -1)
         return 0;
     long absolute_index = index & 0xffff;
-    if (absolute_index >= array->first_unallocated)
+    if (absolute_index >= array->count)
         return 0;
     c_light_volume_gpu::s_row *link = (c_light_volume_gpu::s_row *)(array->data + array->size * absolute_index);
     if (link->identifier == 0 || link->identifier != (index >> 16))
@@ -606,7 +606,7 @@ class c_contrail_gpu;
 // @address 0x15e1a8 ?frame_advance_all@c_contrail_gpu@@SAXM@Z
 void c_contrail_gpu::frame_advance_all(float delta_time)
 {
-    if (((s_data_array *)g_contrail_gpu_data)->first_unallocated > 0) {
+    if (((s_data_array *)g_contrail_gpu_data)->count > 0) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
@@ -864,7 +864,7 @@ static __forceinline s_particle_block_element *particle_block_element_try_get(lo
 {
     s_particle_block_element *result = 0;
     s_data_array *elements = (s_data_array *)g_particle_emitter_gpu_data;
-    if (particle != -1 && (unsigned short)particle < elements->first_unallocated) {
+    if (particle != -1 && (unsigned short)particle < elements->count) {
         s_particle_block_element *element = (s_particle_block_element *)(elements->data + (unsigned short)particle * elements->size);
         if (element->identifier != 0 && element->identifier == (particle >> 16))
             result = element;
@@ -1215,7 +1215,7 @@ static __forceinline void particle_block_upload_vertex_shader_constant(
 static __forceinline c_contrail_gpu::s_row *particle_block_try_get_row(long index) {
     c_contrail_gpu::s_row *result = 0;
     s_data_array *a = (s_data_array *)g_contrail_gpu_row_data;
-    if (index != -1 && (unsigned short)index < a->first_unallocated) {
+    if (index != -1 && (unsigned short)index < a->count) {
         c_contrail_gpu::s_row *r = (c_contrail_gpu::s_row *)(a->data + (unsigned short)index * a->size);
         if (r->identifier != 0 && r->identifier == (index >> 16)) result = r;
     }
@@ -1342,7 +1342,7 @@ common_gpu_vertex_buffer c_particle_emitter_gpu::x_overall_storage = { 0x10, 0x1
 // @address 0x1602f8 particle_block_frame_advance_all
 extern "C" void c_particle_emitter_gpu::frame_advance_all(float delta_time)
 {
-    if (g_particle_emitter_gpu_proxy_data->first_unallocated > 0) {
+    if (g_particle_emitter_gpu_proxy_data->count > 0) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);

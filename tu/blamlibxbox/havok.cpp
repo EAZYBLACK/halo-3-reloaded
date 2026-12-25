@@ -812,10 +812,10 @@ static __forceinline void havok_dispose_pool_dispose(phys_memory **pool)
 }
 static __forceinline void havok_dispose_memory_dispose_fast()
 {
-    if (g_havok_memory_globals.overflow_pool != 0)
+    if (g_havok_memory_globals.overflow_pool_memory != 0)
         havok_memory_dispose_overflow_pool();
-    havok_dispose_pool_dispose(&g_havok_memory_globals.startup_pool);
-    havok_dispose_pool_dispose(&g_havok_memory_globals.runtime_pool);
+    havok_dispose_pool_dispose(&g_havok_memory_globals.startup_pool_memory);
+    havok_dispose_pool_dispose(&g_havok_memory_globals.runtime_pool_memory);
     g_havok_memory_globals.active_memory_allocator_type = _memory_allocator_type_none;
     g_havok_memory_globals.initialized = false;
 }
@@ -1335,7 +1335,7 @@ extern "C" void havok_memory_garbage_collect_locked(void)
     do
     {
         havok_memory_garbage_collect();
-        if (havok_memory_is_runtime_pool_full((const c_runtime_pool *)g_havok_memory_globals.runtime_pool))
+        if (havok_memory_is_runtime_pool_full((const c_runtime_pool *)g_havok_memory_globals.runtime_pool_memory))
         {
             havok_memory_garbage_collect_reset_allocated_state();
             collected = 1;
@@ -1966,7 +1966,7 @@ extern "C" void havok_cleanup_large_simulation_islands()
                         object_datum *object = header->datum;
                         if (damage_globals->object_culling_cleanup_effect.index != -1)
                         {
-                            effect_new_from_point_vector(damage_globals->object_culling_cleanup_effect.index, &object->bounding_center,
+                            effect_new_from_point_vector(damage_globals->object_culling_cleanup_effect.index, &object->bounding_sphere_center,
                                 &object->forward, global_up3d, 0, 1, NULL, NULL);
                         }
                         object_disconnect_from_physics(best_object_index);
@@ -2047,7 +2047,7 @@ void havok_initialize_for_new_structure_bsp_internal(unsigned long /*structure_b
         structure_bsp_index = havok_next_active_structure_bsp(structure_bsp_index))
         havok_build_environment_surface_mopp(structure_bsp_index);
     ((phys_thread_memory *)&g_havok_globals.base_system_object)->verify_cached_memory();
-    if (g_havok_memory_globals.overflow_pool == 0)
+    if (g_havok_memory_globals.overflow_pool_memory == 0)
         havok_memory_update_initialize();
     phys_rigid_body **body = g_havok_globals.environment_bodies;
 #if defined(__clang__)
@@ -2118,7 +2118,7 @@ void havok_update(void)
         phys_world_op_queue *operation_queue = g_havok_world->m_pending_ops;
         phys_array<phys_world_op::biggest_op> &pending_operations = operation_queue->m_pending_ops;
         bool pending_in_pool =
-            ((c_havok_memory_pool *)g_havok_memory_globals.overflow_pool)->contains(pending_operations.m_data);
+            ((c_havok_memory_pool *)g_havok_memory_globals.overflow_pool_memory)->contains(pending_operations.m_data);
         if (pending_in_pool)
         {
             if ((pending_operations.m_capacity_and_flags & (int)0x80000000) == 0)

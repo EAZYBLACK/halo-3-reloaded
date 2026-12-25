@@ -522,8 +522,8 @@ bool c_window_manager::is_screen_queued_to_be_loaded(long screen_name, e_window_
 static __forceinline void window_manager_critical_section_enter(long index)
 {
     long volatile *owner_thread;
-    RtlEnterCriticalSection(&g_synch_globals.critical_sections[index].critical_section);
-    owner_thread = &g_synch_globals.critical_sections[index].locking_thread.value;
+    RtlEnterCriticalSection(&g_synch_globals.critical_section[index].critical_section);
+    owner_thread = &g_synch_globals.critical_section[index].locking_thread.value;
     _InterlockedExchange(owner_thread, get_current_thread_index());
     _InterlockedIncrement(owner_thread + 1);
 }
@@ -531,8 +531,8 @@ static __forceinline void window_manager_critical_section_enter(long index)
 static __forceinline void window_manager_critical_section_leave(long index)
 {
     if (index != -1) {
-        _InterlockedDecrement(&g_synch_globals.critical_sections[index].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[index].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[index].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[index].critical_section);
     }
 }
 
@@ -614,11 +614,11 @@ void user_interface_controller_initialize()
     window_manager_critical_section_leave(21);
     for (e_controller_index controller_index = _controller0; controller_index != k_no_controller;
          controller_index = window_manager_controller_next(controller_index)) {
-        c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
-        long index = (long)(controller - g_controller_globals.controllers);
+        c_controller_interface *controller = &g_controller_globals.controller[controller_index];
+        long index = (long)(controller - g_controller_globals.controller);
         c_player_marketplace *marketplace = &g_player_marketplace[index];
         controller->m_marketplace = marketplace;
-        g_controller_globals.controllers[controller_index].m_player_profile.m_controller_index = controller_index;
+        g_controller_globals.controller[controller_index].m_player_profile.m_controller_index = controller_index;
         marketplace->m_controller_index = (e_controller_index)index;
         g_controller_globals.in_use_controller_game_window_indices[controller_index] = 4;
     }
@@ -708,7 +708,7 @@ static __forceinline int window_manager_read_count(volatile long *count)
 extern "C" bool window_manager_non_dead_cam_ui_active_for_game_player_controller(c_window_manager *window_manager, e_controller_index controller_index)
 {
     bool found = false;
-    c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
+    c_controller_interface *controller = &g_controller_globals.controller[controller_index];
     bool eligible = controller->is_signed_in_to_machine() || (_rotl(controller->m_state_flags, 30) & 1) != 0;
     if (eligible && controller->m_user_index != -1) {
         long window_index = 0;
@@ -1774,7 +1774,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
     e_window_index window_index;
     c_gui_screen_widget *screen = g_window_manager.get_responding_screen(event->controller, &window_index);
     long screen_name = screen ? screen->m_name : -1;
-    c_controller_interface *controller = &g_controller_globals.controllers[event->controller];
+    c_controller_interface *controller = &g_controller_globals.controller[event->controller];
     window_manager_update_last_input_time();
     if (game_in_progress() && window_game_is_ui_shell() && user_interface_networking_globals.start_game_when_ready)
     {

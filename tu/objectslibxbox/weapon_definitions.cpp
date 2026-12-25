@@ -25,13 +25,13 @@ const weapon_first_person_interface_definition *weapon_definition_get_first_pers
         break;
     }
 
-    if (interface_index >= 0 && interface_index < definition->first_person_interfaces.count)
+    if (interface_index >= 0 && interface_index < definition->first_person.count)
         result = (const weapon_first_person_interface_definition *)tag_block_get_element_with_size(
-            &definition->first_person_interfaces, interface_index,
+            &definition->first_person, interface_index,
             sizeof(weapon_first_person_interface_definition));
-    else if (definition->first_person_interfaces.count > 0)
+    else if (definition->first_person.count > 0)
         result = (const weapon_first_person_interface_definition *)tag_block_get_element_with_size(
-            &definition->first_person_interfaces, 0,
+            &definition->first_person, 0,
             sizeof(weapon_first_person_interface_definition));
     return result;
 }

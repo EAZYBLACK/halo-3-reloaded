@@ -46,10 +46,10 @@ struct s_scripted_camera_globals {
     unsigned short mode;
     c_enum_no_init<e_camera_script_mode, short, 0, 6> scripted_mode;
   };
-  float field_of_view_time;
-  float field_of_view_duration;
+  float field_of_view_time_elapsed;
+  float field_of_view_time_total;
   float field_of_view_start;
-  float field_of_view_target;
+  float field_of_view_end;
   long game_tick_timer;
   union {
     real_point3d point;

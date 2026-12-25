@@ -598,10 +598,10 @@ void c_life_cycle_state_handler_pre_game::matchmaking_host_update()
             hopper_data.repeated_opponents_experience_threshold = hopper->get_repeated_opponents_experience_threshold();
             hopper_data.repeated_opponents_skill_throttle_start = hopper->get_repeated_opponents_skill_throttle_start();
             hopper_data.repeated_opponents_skill_throttle_stop = hopper->get_repeated_opponents_skill_throttle_stop();
-            hopper_data.pre_match_voice_configuration = hopper->m_configuration.pre_match_voice_configuration;
-            hopper_data.in_match_voice_configuration = hopper->m_configuration.in_match_voice_configuration;
-            hopper_data.post_match_voice_configuration = hopper->m_configuration.post_match_voice_configuration;
-            hopper_data.restrict_open_channel = hopper->m_configuration.restrict_open_channel;
+            hopper_data.pre_match_voice_configuration = hopper->m_universal.pre_match_voice_configuration;
+            hopper_data.in_match_voice_configuration = hopper->m_universal.in_match_voice_configuration;
+            hopper_data.post_match_voice_configuration = hopper->m_universal.post_match_voice_configuration;
+            hopper_data.restrict_open_channel = hopper->m_universal.restrict_open_channel;
         }
         else
         {

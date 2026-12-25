@@ -34,8 +34,8 @@ private:
     unsigned char : 8;
     unsigned char : 8;
     unsigned char : 8;
-    c_matchmaking_seeker m_seeker;
-    s_suitable_matchmaking_session m_session;
+    c_matchmaking_seeker m_matchmaking_seeker;
+    s_suitable_matchmaking_session m_current_session_join_attempt;
     long m_desperation_start_time;
 };
 #endif

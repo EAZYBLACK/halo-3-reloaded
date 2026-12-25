@@ -30,7 +30,7 @@ struct path_debug_storage
     bool debug_use_stored_obstacles;
     unsigned short stored_obstacle_step_count;
     struct obstacles path_obstacles[4];
-    obstacle_path paths[4];
+    obstacle_path path_obstacle_paths[4];
 };
 
 typedef char path_debug_storage_valid_offset[(offsetof(path_debug_storage, valid) == 0xc) ? 1 : -1];

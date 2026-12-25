@@ -25,8 +25,8 @@ static __forceinline void *object_get_and_verify_type(datum_index object_index, 
 
 static __forceinline void object_get_bounding_sphere(datum_index object_index, real_point3d *center, float *radius) {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 0xffffffff);
-    *center = object->bounding_center;
-    *radius = object->bounding_radius;
+    *center = object->bounding_sphere_center;
+    *radius = object->bounding_sphere_radius;
 }
 
 // The object a handle names when its header is live and its type is in the mask, else null.
@@ -36,7 +36,7 @@ static __forceinline void *object_try_and_get_and_verify_type_inline(datum_index
     void *result = 0;
     if (object_index != -1) {
         long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index);
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             s_object_header *header = (s_object_header *)(data->data + data->size * absolute_index);
             short identifier = header->identifier;
             if (identifier != 0 && identifier == (object_index >> 16) && ((1 << header->object_type) & type_mask) != 0)

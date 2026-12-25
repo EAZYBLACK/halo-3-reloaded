@@ -1291,8 +1291,8 @@ short move_towards_update(long actor_index, long object_index, cs_command *comma
                 {
                     long root = ai_atoms_approach_object_root(simple_control->object_index);
                     object_datum *target_object = ai_atoms_approach_object_get(root);
-                    float radius = unit->bounding_radius;
-                    float target_radius = target_object->bounding_radius;
+                    float radius = unit->bounding_sphere_radius;
+                    float target_radius = target_object->bounding_sphere_radius;
                     if (((1 << unit->object_type) & 1) != 0)
                         radius = TAG_GET('bipd', biped_definition, unit->definition_index)->physics.collision_radius;
                     if (((1 << target_object->object_type) & 1) != 0)

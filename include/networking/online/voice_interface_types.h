@@ -59,11 +59,11 @@ struct s_voice_player_speaker_state { IXAudioVoice *voice; bool enabled; };
 struct s_voice_interface_globals
 {
     long repeater_peer_index;
-    long repeater_usage;
+    long repeater_use;
     // Outgoing channel counts for game and lobby voice.
     // voice_get_outgoing_channel_count distinguishes game and lobby limits.
-    long game_channel_count;
-    long lobby_channel_count;
+    long outgoing_channel_count_in_game;
+    long outgoing_channel_count_out_of_game;
     e_voice_lifecycle lifecycle;
     long matchmaking_state;
     long local_peer_index;
@@ -81,8 +81,8 @@ struct s_voice_interface_globals
 extern s_voice_interface_globals g_voice_interface_globals;
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char voice_interface_game_channels_offset[(offsetof(s_voice_interface_globals, game_channel_count) == 8) ? 1 : -1];
-typedef char voice_interface_lobby_channels_offset[(offsetof(s_voice_interface_globals, lobby_channel_count) == 12) ? 1 : -1];
+typedef char voice_interface_game_channels_offset[(offsetof(s_voice_interface_globals, outgoing_channel_count_in_game) == 8) ? 1 : -1];
+typedef char voice_interface_lobby_channels_offset[(offsetof(s_voice_interface_globals, outgoing_channel_count_out_of_game) == 12) ? 1 : -1];
 typedef char voice_player_state_size[(sizeof(void *) != 4 || (sizeof(s_voice_player_state) == 36)) ? 1 : -1];
 typedef char voice_player_identifier_offset[(offsetof(s_voice_player_state, identifier) == 0) ? 1 : -1];
 typedef char voice_player_session_peer_offset[(offsetof(s_voice_player_state, session_peer_index) == 0xc) ? 1 : -1];

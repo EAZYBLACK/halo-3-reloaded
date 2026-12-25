@@ -231,7 +231,7 @@ extern "C" int network_debug_dump_update_upload_queue()
                 if (g_netdebug_globals.current_task.active)
                     compute_task_file_upload_signatures(&g_netdebug_globals.current_task);
             }
-            c_critical_section_data *lock = &g_synch_globals.critical_sections[4];
+            c_critical_section_data *lock = &g_synch_globals.critical_section[4];
             _InterlockedDecrement(&lock->lock_count.value);
             RtlLeaveCriticalSection(&lock->critical_section);
         }

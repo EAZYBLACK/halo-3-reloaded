@@ -667,7 +667,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             if (state->debug)
             {
                 obstacle_list = &state->debug->path_obstacles[point_index];
-                path = &state->debug->paths[point_index];
+                path = &state->debug->path_obstacle_paths[point_index];
             }
             real_vector3d direction;
             ai_vector_from_points3d(&start_point, &point->point, &direction);

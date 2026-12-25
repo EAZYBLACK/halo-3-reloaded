@@ -186,7 +186,7 @@ static void bot_control_discover_pads(long now_tick)
     if (now_tick - g_world.round_start_tick < 120) {
         s_data_array *objs = tls_object_header_data();
         if (objs && objs->data) {
-            long limit = objs->first_unallocated;
+            long limit = objs->count;
             if (limit > 2048) limit = 2048;
             for (long i = 0; i < limit; i++) {
                 const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
@@ -225,7 +225,7 @@ static bool bot_pad_item_present(const s_bot_power_pad &pad)
     s_data_array *objs = tls_object_header_data();
     if (!objs || !objs->data)
         return false;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);

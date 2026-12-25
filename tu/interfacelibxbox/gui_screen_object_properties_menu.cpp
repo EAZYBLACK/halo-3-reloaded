@@ -162,7 +162,7 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                     break;
                 case _object_properties_string_shape_radius:
                 case _object_properties_string_shape_width:
-                    buffer->print(L"%.2f", (double)properties->boundary_width);
+                    buffer->print(L"%.2f", (double)properties->boundary_width_or_radius);
                     break;
                 case _object_properties_string_shape_top:
                     buffer->print(L"%.2f", (double)properties->boundary_positive_height);
@@ -630,7 +630,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
                 }
                 case _object_properties_string_shape_radius:
                 case _object_properties_string_shape_width:
-                    value_index = map_variant_value_pair_get_value_index(property_name, properties->boundary_width);
+                    value_index = map_variant_value_pair_get_value_index(property_name, properties->boundary_width_or_radius);
                     break;
                 case _object_properties_string_shape_top:
                     value_index = map_variant_value_pair_get_value_index(property_name, properties->boundary_positive_height);
@@ -696,23 +696,23 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
             break;
         case _object_properties_string_shape_type:
             properties->shape = (e_multiplayer_object_boundary_shape)map_variant_value_pair_get_integer(name, value_index);
-            memset(&properties->boundary_width, 0, 4 * sizeof(float));
+            memset(&properties->boundary_width_or_radius, 0, 4 * sizeof(float));
             switch (properties->shape)
             {
             case _shape_sphere:
-                properties->boundary_width = 1.0f;
+                properties->boundary_width_or_radius = 1.0f;
                 break;
             case _shape_cylinder:
-                properties->boundary_positive_height = properties->boundary_width = 1.0f;
+                properties->boundary_positive_height = properties->boundary_width_or_radius = 1.0f;
                 break;
             case _shape_box:
-                properties->boundary_box_length = properties->boundary_positive_height = properties->boundary_width = 1.0f;
+                properties->boundary_box_length = properties->boundary_positive_height = properties->boundary_width_or_radius = 1.0f;
                 break;
             }
             show_only_necessary_fields(&object);
             break;
         case _object_properties_string_shape_radius:
-        case _object_properties_string_shape_width: properties->boundary_width = map_variant_value_pair_get_real(name, value_index); break;
+        case _object_properties_string_shape_width: properties->boundary_width_or_radius = map_variant_value_pair_get_real(name, value_index); break;
         case _object_properties_string_shape_top: properties->boundary_positive_height = map_variant_value_pair_get_real(name, value_index); break;
         case _object_properties_string_shape_bottom: properties->boundary_negative_height = map_variant_value_pair_get_real(name, value_index); break;
         case _object_properties_string_shape_depth: properties->boundary_box_length = map_variant_value_pair_get_real(name, value_index); break;

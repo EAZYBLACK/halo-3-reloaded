@@ -111,16 +111,16 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
   if(braking) instance->friction_points[point_index].braking=true;
   if(positive_rotation) {
    quaternion.v.i=0.0f; quaternion.v.j=0.0f; quaternion.v.k=sine; quaternion.w=cosine;
-   human_jeep_matrix4x3_rotation_from_quaternion(&instance->friction_points[point_index].matrix,&quaternion);
-   matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].matrix,
-       &instance->friction_points[point_index].matrix);
+   human_jeep_matrix4x3_rotation_from_quaternion(&instance->friction_points[point_index].rotation_matrix,&quaternion);
+   matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].rotation_matrix,
+       &instance->friction_points[point_index].rotation_matrix);
   } else if(negative_rotation) {
    quaternion.v.i=0.0f; quaternion.v.j=0.0f; quaternion.v.k=-sine; quaternion.w=cosine;
-   human_jeep_matrix4x3_rotation_from_quaternion(&instance->friction_points[point_index].matrix,&quaternion);
-   matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].matrix,
-       &instance->friction_points[point_index].matrix);
+   human_jeep_matrix4x3_rotation_from_quaternion(&instance->friction_points[point_index].rotation_matrix,&quaternion);
+   matrix4x3_multiply(&instance->world_matrix, &instance->friction_points[point_index].rotation_matrix,
+       &instance->friction_points[point_index].rotation_matrix);
   } else {
-   instance->friction_points[point_index].matrix.rotation=instance->world_matrix.rotation;
+   instance->friction_points[point_index].rotation_matrix.rotation=instance->world_matrix.rotation;
   }
  }
  for(long wheel_index=0;wheel_index<instance->physics->anti_gravity_points.count;wheel_index++)

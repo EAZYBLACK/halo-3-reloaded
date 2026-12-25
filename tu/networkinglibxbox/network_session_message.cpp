@@ -218,11 +218,11 @@ bool c_network_session::handle_host_handoff(const s_network_message_host_handoff
     const s_network_message_host_handoff *message = network_message_host_handoff;
     bool result = false;
     const s_transport_secure_address *peer_address;
-    if (m_session_membership.m_shared_network_membership.peer_valid_flags.test(message->host_peer_index)) {
-        const s_transport_secure_address *address = &message->host_address;
-        peer_address = &m_session_membership.m_shared_network_membership.peers[message->host_peer_index].secure_address;
+    if (m_session_membership.m_shared_network_membership.peer_valid_flags.test(message->new_host_peer_index)) {
+        const s_transport_secure_address *address = &message->new_host_address;
+        peer_address = &m_session_membership.m_shared_network_membership.peers[message->new_host_peer_index].secure_address;
         if (transport_secure_address_compare(address, peer_address)) {
-            int peer = message->host_peer_index;
+            int peer = message->new_host_peer_index;
             int host = m_session_membership.m_shared_network_membership.host_peer_index;
             if (peer != host) {
                 bool accept = true;
@@ -238,8 +238,8 @@ bool c_network_session::handle_host_handoff(const s_network_message_host_handoff
                     m_session_membership.m_host_transition_peer_index = peer;
                     memset(&response, 0, sizeof(response));
                     managed_session_get_id(m_managed_session_index, (s_transport_secure_identifier *)&response);
-                    response.host_peer_index = network_message_host_handoff->host_peer_index;
-                    memcpy(&response.host_address, (void *)address, sizeof(s_transport_secure_address));
+                    response.new_host_peer_index = network_message_host_handoff->new_host_peer_index;
+                    memcpy(&response.new_host_address, (void *)address, sizeof(s_transport_secure_address));
                     channel = m_session_membership.m_local_peer_state[host].observer_channel_index;
                     if (channel != -1)
                         m_observer
@@ -268,12 +268,12 @@ bool c_network_session::handle_peer_handoff(c_network_channel *channel, const s_
         observer_channel = m_observer->observer_channel_find_by_network_channel((e_network_observer_owner)m_session_index, channel);
         peer = (int)m_session_membership.get_peer_from_observer_channel(observer_channel);
         if (peer != -1 && peer != m_session_membership.m_local_peer_index && peer != m_session_membership.m_shared_network_membership.host_peer_index) {
-            index = ((const s_network_message_host_handoff *)message)->host_peer_index;
+            index = ((const s_network_message_host_handoff *)message)->new_host_peer_index;
             if (index >= 0) {
                 one = 1;
                 if (m_session_membership.m_shared_network_membership.peer_valid_flags.test(index)
                     && index == m_local_state_data.host_handoff.handoff_peer_index
-                    && transport_secure_address_compare(&((const s_network_message_host_handoff *)message)->host_address,
+                    && transport_secure_address_compare(&((const s_network_message_host_handoff *)message)->new_host_address,
                         &m_session_membership.m_shared_network_membership.peers[index].secure_address)) {
                     m_local_state_data.host_handoff.handoff_initiate_acknowledged_peer_flags = (one << peer) | m_local_state_data.host_handoff.handoff_initiate_acknowledged_peer_flags;
                     result = one;
@@ -570,7 +570,7 @@ bool c_network_session::handle_election(const transport_address *incoming_addres
                 }
             }
             for (long peer = 0; peer < election->peer_count; ++peer)
-                if (transport_secure_address_compare(&g_transport_security_globals.secure_address, &election->peers[peer]))
+                if (transport_secure_address_compare(&g_transport_security_globals.local_secure_address, &election->peers[peer]))
                 {
                     local_peer = peer;
                     break;
@@ -583,7 +583,7 @@ bool c_network_session::handle_election(const transport_address *incoming_addres
         s_transport_secure_address address;
         e_transport_platform platform;
         bool valid = false;
-        s_online_managed_session *managed = &online_session_manager_globals.sessions[m_managed_session_index];
+        s_online_managed_session *managed = &online_session_manager_globals.managed_sessions[m_managed_session_index];
         if (m_managed_session_index != -1 && network_session_message_election_flag_test(managed->flags, 4))
         {
             platform = (e_transport_platform)managed->secure_key_platform;
@@ -670,7 +670,7 @@ bool c_network_session::handle_election_refuse(const transport_address *transpor
     bool result = false;
     s_network_session_message_election *election = &((s_network_session_message_election &)m_local_state_data);
     long session_index = m_managed_session_index;
-    s_online_managed_session *session = &online_session_manager_globals.sessions[session_index];
+    s_online_managed_session *session = &online_session_manager_globals.managed_sessions[session_index];
     bool valid = false;
     e_transport_platform platform;
     s_transport_secure_address address;

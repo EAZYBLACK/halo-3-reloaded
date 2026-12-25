@@ -30,7 +30,7 @@ protected:
     void filter_local_users(long player_count, const unsigned __int64 *player_xuids, const bool *online_enabled,
         const bool *player_private_slots);
 public:
-    long m_task_type;
+    long m_overlapped_task;
     s_online_session *m_session;
     s_online_session *m_desired_session;
     s_online_session *m_actual_session;

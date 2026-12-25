@@ -399,10 +399,10 @@ extern "C" c_animation_id animation_manager_choose_random_variation(const c_anim
    char resolve_buffer[16];
    bool deterministic = ((manager->m_flags >> 1) & 1) != 0;
    const c_animation_id *resolved = model_animation_graph_choose_random_permutation((c_animation_id *)resolve_buffer, definition, animation_id, deterministic);
-   unsigned short graph_index = (unsigned short)resolved->m_graph_index;
-   unsigned short animation_index = (unsigned short)resolved->m_animation_index;
-   result.m_graph_index = graph_index;
-   result.m_animation_index = animation_index;
+   unsigned short graph_index = (unsigned short)resolved->m_subgraph;
+   unsigned short animation_index = (unsigned short)resolved->m_index;
+   result.m_subgraph = graph_index;
+   result.m_index = animation_index;
   }
  }
  return result;
@@ -695,7 +695,7 @@ bool c_aiming_channel::setup_channel(const c_aiming_channel_settings *settings)
    this->m_target_pitch = pitch;
   }
  }
- return this->m_initialized && this->m_graph_index != -1 && (unsigned short)this->m_animation_id.m_animation_index < 0x8000;
+ return this->m_initialized && this->m_graph_index != -1 && (unsigned short)this->m_animation_id.m_index < 0x8000;
 }
 
 // @address 0x1320d8 ?setup_animation_channel_by_parallel_impulse@c_animation_manager@@QBA_NPAVc_animation_channel@@JJJK@Z
@@ -920,7 +920,7 @@ static __forceinline void animation_manager_auxilary_clear(c_auxilary_channel *c
 bool c_animation_manager::internal_setup_auxilary_channel(c_auxilary_channel *aux_channel, c_auxilary_channel_settings *settings) const
 {
  bool result = false;
- if (m_graph_tag_index != -1 && (unsigned short)settings->m_primary_animation_id.m_animation_index < 0x8000)
+ if (m_graph_tag_index != -1 && (unsigned short)settings->m_primary_animation_id.m_index < 0x8000)
  {
   if (settings->m_playback_flags.test(_animation_playback_allow_random_variation))
    settings->m_primary_animation_id = animation_manager_choose_random_variation(this, settings->m_primary_animation_id);
@@ -1176,8 +1176,8 @@ extern "C" short *find_acceleration_axis_animation(short *__restrict out, const 
   return out;
  c_animation_id found = definition->find_overlay(request->m_goal_settings.mode, request->m_goal_settings.weapon_class,
      request->m_goal_settings.weapon_type, action, 0, 0, 0);
- out[0] = found.m_graph_index;
- out[1] = found.m_animation_index;
+ out[0] = found.m_subgraph;
+ out[1] = found.m_index;
 #endif
  return out;
 }
@@ -1668,7 +1668,7 @@ bool c_animation_manager::internal_validate_goal_state(long input_mode_name, lon
 // @address 0x1205f8 ?apply_transition_delta@c_animation_manager@@AAAXMPAUreal_orientation@@@Z
 static __forceinline bool transition_channel_valid(const c_channel_base *channel)
 {
-    return channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+    return channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;
 }
 
 static __forceinline void animation_manager_apply_root_delta(const real_vector3d *translation, float ratio, float scale, real_orientation
@@ -1724,18 +1724,18 @@ void c_animation_manager::get_node_orientations(const render_model_definition *r
 
 static __forceinline void animation_manager_set_id_components(c_animation_id *destination, short graph_index, short animation_index)
 {
- destination->m_animation_index = animation_index;
- destination->m_graph_index = graph_index;
+ destination->m_index = animation_index;
+ destination->m_subgraph = graph_index;
 }
 
 static __forceinline void animation_manager_assign_blend_id(c_animation_channel_settings *settings, long blend_index, const c_animation_id &source)
 {
- animation_manager_set_id_components(&settings->m_blended_animation_id[blend_index], source.m_graph_index, source.m_animation_index);
+ animation_manager_set_id_components(&settings->m_blended_animation_id[blend_index], source.m_subgraph, source.m_index);
 }
 
 static __forceinline bool animation_manager_channel_valid_on_graph_change(const c_animation_channel *channel)
 {
- return channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+ return channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;
 }
 
 // @address 0x310818 ?set_frame_position_from_playback_ratio@c_animation_channel@@QAAXM@Z
@@ -1774,7 +1774,7 @@ bool c_animation_manager::update_animation_channel_on_graph_change(c_animation_c
       (e_animation_graph_location)(signed char)settings.m_graph_location.m_value, weapon_class_name, weapon_type_name);
   for (long blend_index = 0; blend_index < 2; ++blend_index)
   {
-   short &animation_index = settings.m_blended_animation_id[blend_index].m_animation_index;
+   short &animation_index = settings.m_blended_animation_id[blend_index].m_index;
    if ((unsigned short)animation_index < 0x8000)
    {
     animation_manager_assign_blend_id(&settings, blend_index,
@@ -2062,7 +2062,7 @@ static __forceinline bool animation_manager_next_object_overlay(const c_animatio
 }
 static __forceinline bool animation_manager_id_valid(const c_animation_id *id)
 {
- return id->m_animation_index >= 0;
+ return id->m_index >= 0;
 }
 static __forceinline const c_model_animation *animation_manager_overlay_animation(const c_animation_channel *channel)
 {

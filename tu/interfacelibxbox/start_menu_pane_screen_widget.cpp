@@ -130,8 +130,8 @@ bool c_start_menu_pane_screen_widget::controller_event_should_go_to_parent(const
                 bool handle = false;
                 long event = message->m_event_type;
                 long component = message->m_component;
-                if (parent->m_pane != -1) {
-                    c_gui_widget *child = parent->get_child_widget(_gui_screen, parent->m_pane);
+                if (parent->m_requested_pane != -1) {
+                    c_gui_widget *child = parent->get_child_widget(_gui_screen, parent->m_requested_pane);
 #if defined(_XBOX) && !defined(__clang__)
                     // match: 0x502718: the slot-50 call leaves r4 as it is; passing message adds
                     // `mr r4,r30` before the bctrl and a sixth saved register (__savegprlr_27).

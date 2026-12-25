@@ -821,7 +821,7 @@ void c_game_results::fixup_player_machine_references(void)
     signed char *machine_index = &this->players[0].machine_index;
     do {
         s_data_array *array = player_data;
-        if (player_index != 0xffffffff && 0 <= (int)player_index && (int)player_index < array->first_unallocated) {
+        if (player_index != 0xffffffff && 0 <= (int)player_index && (int)player_index < array->count) {
             player_datum *reference = (player_datum *)(array->data + array->size * player_index);
             if (reference->identifier != 0 && reference->machine_index != NONE && *machine_index == NONE) {
                 signed char result = (signed char)this->get_machine_index(&machines[reference->machine_index]);
@@ -943,7 +943,7 @@ extern "C" void game_results_respond_to_single_achievement_update(long game_resu
                 game_player_options *options_player = &tls_game_globals()->options.players[index];
                 if (options_player->valid && options_player->controller_index >= 0 && options_player->controller_index < 4) {
                     if (memcmp(options_player->machine_identifier.data,
-                        &g_transport_security_globals.local_machine_identifier, sizeof(options_player->machine_identifier.data)) == 0)
+                        &g_transport_security_globals.local_unique_identifier, sizeof(options_player->machine_identifier.data)) == 0)
                         game_grant_achievement_to_local_player((e_controller_index)options_player->controller_index, achievement, false);
                 }
             }
@@ -1423,7 +1423,7 @@ extern "C" bool game_results_incremental_update_decode(c_bitstream *bitstream, s
     {
         for (long opponent_index = 0; opponent_index < 16; ++opponent_index)
         {
-            s_game_results_player_vs_player_statistics_update *statistics = &incremental_update->player_vs_player_statistics[player_index][opponent_index];
+            s_game_results_player_vs_player_statistics_update *statistics = &incremental_update->player_vs_player[player_index][opponent_index];
             statistics->valid = bitstream->read_bool("valid");
             if (statistics->valid)
                 success = success &&
@@ -1700,7 +1700,7 @@ void game_results_apply_incremental_update(s_game_results_incremental *current_s
     {
         for (long opponent = 0; opponent < 16; ++opponent)
         {
-            const s_game_results_player_vs_player_statistics_update *player_update = &incremental_update->player_vs_player_statistics[index][opponent];
+            const s_game_results_player_vs_player_statistics_update *player_update = &incremental_update->player_vs_player[index][opponent];
             if (player_update->valid)
                 for (long statistic_index = 0; statistic_index < 2; ++statistic_index)
                     game_results_apply_statistic_update(player_update->statistics, 2, current_state->statistics.player_vs_player[index][opponent], 2);
@@ -1857,10 +1857,10 @@ bool game_results_calculate_incremental_update(const s_game_results_incremental 
                 game_results->statistics.player_vs_player[player_index][opponent_index],
                 previous_state->statistics.player_vs_player[player_index][opponent_index],
                 2,
-                &incremental_update->player_vs_player_statistics[player_index][opponent_index].valid,
-                incremental_update->player_vs_player_statistics[player_index][opponent_index].statistics,
+                &incremental_update->player_vs_player[player_index][opponent_index].valid,
+                incremental_update->player_vs_player[player_index][opponent_index].statistics,
                 2);
-            update_needed |= incremental_update->player_vs_player_statistics[player_index][opponent_index].valid;
+            update_needed |= incremental_update->player_vs_player[player_index][opponent_index].valid;
         }
     }
 
@@ -2117,7 +2117,7 @@ void game_results_update()
         results->fixup_player_machine_references();
         s_simulation_globals *simulation_globals = &g_simulation_globals;
         long view_statistics[5];
-        const s_machine_identifier *local_machine_identifier = &g_transport_security_globals.local_machine_identifier;
+        const s_machine_identifier *local_machine_identifier = &g_transport_security_globals.local_unique_identifier;
         for (long machine_index = 0; machine_index < 16; ++machine_index)
         {
             s_entry *entry = &results->entries[machine_index];

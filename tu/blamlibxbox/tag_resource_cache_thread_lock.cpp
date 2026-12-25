@@ -22,7 +22,7 @@ void c_tag_resource_cache_thread_lock_lock_freeish::release_unlocked_access_cach
 {
     c_synchronized_access_cache *owned = get_owned_access_cache(access_cache);
     owned->reset();
-    queue_access_cache(owned, &m_available_caches);
+    queue_access_cache(owned, &m_available_cache_list);
     --m_reference_count;
 }
 
@@ -158,8 +158,8 @@ __forceinline void c_tag_resource_cache_file_access_cache::initialize(unsigned l
 // @address 0x2c0120 ?initialize_for_new_map@c_tag_resource_cache_thread_lock_lock_freeish@@QAAXKPAVc_allocation_base@@@Z
 void c_tag_resource_cache_thread_lock_lock_freeish::initialize_for_new_map(unsigned long maximum_resource_count, c_allocation_base *allocator)
 {
-    m_available_caches.reset();
-    m_on_release_events.reset();
+    m_available_cache_list.reset();
+    m_released_cache_list.reset();
     for (long index = 0; index < 3; index++)
     {
         c_synchronized_access_cache *cache = &m_access_cache_storage[index];

@@ -10,7 +10,7 @@
 struct s_network_recruiting_search_globals
 {
     bool initialized;
-    __declspec(align(8)) c_recruiting_seeker seeker;
+    __declspec(align(8)) c_recruiting_seeker recruiting_seeker;
     c_matchmaking_quality matchmaking_quality;
     char quality_storage_tail[4];
     bool search_active;

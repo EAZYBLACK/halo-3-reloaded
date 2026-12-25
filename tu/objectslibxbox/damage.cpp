@@ -291,7 +291,7 @@ float object_get_maximum_shield_vitality(long object_index, bool ignore_difficul
     s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0u);
     float maximum_shield_vitality = object->maximum_shield_vitality;
     if (!ignore_difficulty && ((1 << object->object_type) & 0x1003))
-        return ::game_difficulty_get_team_value(2, (e_game_team)object->unit.team) * maximum_shield_vitality;
+        return ::game_difficulty_get_team_value(2, (e_game_team)object->unit.team_index) * maximum_shield_vitality;
     return maximum_shield_vitality;
 }
 
@@ -301,7 +301,7 @@ float object_get_maximum_body_vitality(long object_index, bool ignore_difficulty
     s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0u);
     float maximum_body_vitality = object->maximum_body_vitality;
     if (!ignore_difficulty && ((1 << object->object_type) & 0x1003))
-        return ::game_difficulty_get_team_value(1, (e_game_team)object->unit.team) * maximum_body_vitality;
+        return ::game_difficulty_get_team_value(1, (e_game_team)object->unit.team_index) * maximum_body_vitality;
     return maximum_body_vitality;
 }
 
@@ -1254,7 +1254,7 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
     if (object_index != -1) {
         value = game_globals->options.game_mode;
         if (value == 1) {
-            team = object->unit.team;
+            team = object->unit.team_index;
         } else if (value == 2) {
             source_index = object->unit.player_index;
             if (source_index != -1) {
@@ -1268,7 +1268,7 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
     int datum_index;
     datum_index = player_index & 65535;
     s_data_array *players = player_data;
-    if (datum_index < players->first_unallocated) {
+    if (datum_index < players->count) {
         player_datum *player;
         player = (player_datum *)(players->data + players->size * datum_index);
         value = player->identifier;
@@ -1420,7 +1420,7 @@ static __forceinline e_game_team damage_object_team(long object_index)
     if (object_index != -1) {
         const s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0u);
         if (game_globals->options.game_mode == 1)
-            team = (e_game_team)object->unit.team;
+            team = (e_game_team)object->unit.team_index;
         else if (game_globals->options.game_mode == 2) {
             if (object->unit.player_index != -1)
                 team = (e_game_team)game_get_player_team(object->unit.player_index);
@@ -1692,7 +1692,7 @@ bool area_effect_damage_consider_object(long object_index, const s_damage_data *
     const s_damage_effect_definition *effect = (const s_damage_effect_definition *)tag_get('jpt!', damage_data->definition_index);
     const s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0u);
     bool result = false;
-    if ((!damage_data->melee_damage_unique_identifier || damage_data->melee_damage_unique_identifier != object->damage_identifier) && !object_has_hidden_flag(object_index)) {
+    if ((!damage_data->melee_damage_unique_identifier || damage_data->melee_damage_unique_identifier != object->melee_damage_unique_identifier) && !object_has_hidden_flag(object_index)) {
         if (effect->flags & 2) {
             result = damage_player_index_from_unit(object_index) != -1;
         } else {
@@ -1701,7 +1701,7 @@ bool area_effect_damage_consider_object(long object_index, const s_damage_data *
                 (!((1 << header->object_type) & 64) || !(((const _scenery_datum *)header->datum)->flags & 4)) &&
                 (!((1 << object->object_type) & 0x1003) ||
                  ((!(effect->damage.flags & 0x8000) || game_globals->options.game_mode != 1 || object->unit.player_index == -1) &&
-                  (!(effect->damage.flags & 8) || game_team_is_enemy((e_game_team)object->unit.team, (e_game_team)damage_data->damage_owner.damage_owner_team_index)))))
+                  (!(effect->damage.flags & 8) || game_team_is_enemy((e_game_team)object->unit.team_index, (e_game_team)damage_data->damage_owner.damage_owner_team_index)))))
                 result = true;
         }
     }
@@ -1745,7 +1745,7 @@ extern "C" float compute_total_damage(s_damage_data *damage_data, const s_damage
                 s_damage_object_datum *object = (s_damage_object_datum *)object_header_get(object_index)->datum;
                 if (owner->unit.weapon_control_unit_index != -1) owner = (unit_datum *)object_header_get(owner->unit.weapon_control_unit_index)->datum;
                 unit_datum *unit = (unit_datum *)object;
-                if (((1 << object->object_type) & 0x1003) && (bool)((unit->unit.unit_flags >> 29) & 1) && owner->unit.team != 1)
+                if (((1 << object->object_type) & 0x1003) && (bool)((unit->unit.unit_flags >> 29) & 1) && owner->unit.team_index != 1)
                     damage = 0.0f;
             }
         }
@@ -1971,7 +1971,7 @@ void damage_effect_new_on_weapon(long weapon_index, long damage_response_or_effe
             damage_data_new(&damage_data, damage_response_or_effect_index);
             damage_data.flags |= 8;
             damage_data.direction = direction;
-            damage_data.epicenter = unit->bounding_center;
+            damage_data.epicenter = unit->bounding_sphere_center;
             damage_data.origin = damage_data.epicenter;
             object_cause_damage(&damage_data, unit_index, -1, -1, -1, 0);
         }
@@ -2159,7 +2159,7 @@ extern "C" void area_of_effect_cause_damage_to_object(s_damage_data *damage_data
                     if ((effect_definition->flags & 0x10000) == 0) {
                         object_cause_damage(damage_data, object_index, -1, -1, -1, 0);
                         if (damage_data->melee_damage_unique_identifier != 0)
-                            object->damage_identifier = damage_data->melee_damage_unique_identifier;
+                            object->melee_damage_unique_identifier = damage_data->melee_damage_unique_identifier;
                     }
                     if (infected)
                         damage_data->flags |= 64;
@@ -2255,7 +2255,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
 
     if (body_damage > k_damage_cone_epsilon)
     {
-        object->body_damage = (object->body_damage + body_damage > 1.0f) ? 1.0f : object->body_damage + body_damage;
+        object->recent_body_damage = (object->recent_body_damage + body_damage > 1.0f) ? 1.0f : object->recent_body_damage + body_damage;
         object->current_body_damage = (object->current_body_damage + body_damage > 1.0f) ? 1.0f : object->current_body_damage + body_damage;
         object->body_damage_decay_timer = 0;
     }
@@ -2297,7 +2297,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
                         {
                             if (object->unit.actor_index != -1)
                             {
-                                long team = object->unit.team;
+                                long team = object->unit.team_index;
                                 if (team != -1 && game_team_is_enemy((e_game_team)team, _campaign_team_player))
                                     is_enemy = true;
                             }
@@ -2319,7 +2319,7 @@ void object_apply_damage_aftermath(long object_index, const s_damage_aftermath_r
 
     if (shield_damage_value > k_damage_cone_epsilon)
     {
-        object->shield_damage = (object->shield_damage + shield_damage_value > 1.0f) ? 1.0f : object->shield_damage + shield_damage_value;
+        object->recent_shield_damage = (object->recent_shield_damage + shield_damage_value > 1.0f) ? 1.0f : object->recent_shield_damage + shield_damage_value;
         object->current_shield_damage =
             (object->current_shield_damage + shield_damage_value > 1.0f) ? 1.0f : object->current_shield_damage + shield_damage_value;
         object->shield_damage_decay_timer = 0;
@@ -2557,7 +2557,7 @@ static __forceinline void *try_get_object_of_type(long object_index, unsigned lo
     void *result = 0;
     if (object_index != -1) {
         long absolute_index = object_index & 0xffff;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             s_object_header *header = (s_object_header *)(data->data + data->size * absolute_index);
             long identifier = header->identifier;
             if (identifier != 0 && identifier == (object_index >> 16) && ((1 << header->object_type) & type_mask) != 0)
@@ -2608,9 +2608,9 @@ long area_of_effect_cause_damage(s_damage_data *damage_data, long collision_obje
                 long object_index = inl_object_get_ultimate_parent(player->unit_index);
                 s_damage_object_datum *object = OBJECT_GET(object_index, s_damage_object_datum, ~0u);
                 if (object_count < maximum_object_count) {
-                    float bounding_radius = object->bounding_radius;
-                    if (!damage_area_point_in_sphere(&damage_data->origin, &object->bounding_center, bounding_radius + radius)
-                        && damage_area_point_in_sphere(&damage_data->origin, &object->bounding_center, definition->shake_radius + bounding_radius)) {
+                    float bounding_radius = object->bounding_sphere_radius;
+                    if (!damage_area_point_in_sphere(&damage_data->origin, &object->bounding_sphere_center, bounding_radius + radius)
+                        && damage_area_point_in_sphere(&damage_data->origin, &object->bounding_sphere_center, definition->shake_radius + bounding_radius)) {
                         long i;
                         for (i = initial_count; i < object_count; i++) {
                             if (object_indices[i] == object_index)
@@ -2930,10 +2930,10 @@ void handle_vehicle_damage_transfer(s_damage_data *damage_data, long vehicle_ind
     while (unit_passenger_iterator_next(&iterator)) {
         long passenger_index = iterator.passenger_unit_index;
         s_damage_object_datum *passenger = OBJECT_GET(passenger_index, s_damage_object_datum, 0x1003);
-        float distance_squared = distance_squared3d(&damage_data->epicenter, &passenger->bounding_center);
+        float distance_squared = distance_squared3d(&damage_data->epicenter, &passenger->bounding_sphere_center);
         if ((unsigned short)passenger->unit.parent_seat_index != 0xffff && passenger_index != damage_data->damage_creating_object_index
             && (!(effect->damage.flags & 1) || passenger_index != damage_data->damage_owner.damage_owner_object_index)
-            && (!(effect->damage.flags & 8) || game_team_is_enemy((e_game_team)passenger->unit.team, (e_game_team)damage_data->damage_owner.damage_owner_team_index))) {
+            && (!(effect->damage.flags & 8) || game_team_is_enemy((e_game_team)passenger->unit.team_index, (e_game_team)damage_data->damage_owner.damage_owner_team_index))) {
             const unit_seat *seat = &((unit_seat *)definition->seats.address)[passenger->unit.parent_seat_index];
             for (long seat_index = 0; seat_index < info->damage_seat_infos.count; seat_index++) {
                 s_damage_seat_info *damage_seat = TAG_BLOCK_GET_ELEMENT(&info->damage_seat_infos, seat_index, s_damage_seat_info);
@@ -2942,7 +2942,7 @@ void handle_vehicle_damage_transfer(s_damage_data *damage_data, long vehicle_ind
                     damage_seat_get_transfer_info(vehicle_index, damage_seat, &settings);
                     if (damage_data->optional_batchifier) {
                         real_point3d nearest_point;
-                        damage_data->optional_batchifier->get_closest_instance(&passenger->bounding_center, &nearest_point, &transferred.multiplier);
+                        damage_data->optional_batchifier->get_closest_instance(&passenger->bounding_sphere_center, &nearest_point, &transferred.multiplier);
                     } else {
                         float multiplier;
                         if (!(effect->damage.flags & (1 << 11)) || (info->flags & (1 << 14))) {
@@ -3979,7 +3979,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
                 if (difficulty_scaled)
                     response.being_damaged_flags |= FLAG(5);
                 if (damage_data->damage_owner.damage_owner_team_index != NONE && ((1 << object->object_type) & 0x1003) != 0 &&
-                    game_team_is_friendly((e_game_team)object->unit.team, (e_game_team)damage_data->damage_owner.damage_owner_team_index))
+                    game_team_is_friendly((e_game_team)object->unit.team_index, (e_game_team)damage_data->damage_owner.damage_owner_team_index))
                 {
                     response.being_damaged_flags |= FLAG(4);
                 }
@@ -3994,7 +3994,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
                     const s_object_header *header = object_header_get(damaged_object_index);
                     if (!(((1 << header->object_type) & 0x1003) != 0 &&
                           game_team_is_friendly((e_game_team)damage_data->damage_owner.damage_owner_team_index,
-                              (e_game_team)((const unit_datum *)header->datum)->unit.team)))
+                              (e_game_team)((const unit_datum *)header->datum)->unit.team_index)))
                     {
                         killed_instantly = true;
                         damage_data->damage_reporting_info = (damage_data->damage_reporting_info & ~3) | 2;
@@ -4353,7 +4353,7 @@ bool object_damage_update(long object_index)
                     game_time_globals_definition *const &time_globals = damage_update_get_game_time();
                     float recharge = recharge_rate * time_globals->tick_length;
                     if (FLAG(object_type) & 0x1003)
-                        recharge *= game_difficulty_get_team_value(3, (e_game_team)object->unit.team);
+                        recharge *= game_difficulty_get_team_value(3, (e_game_team)object->unit.team_index);
                     if (recharge > 0.0f)
                     {
                         damage_update_restore_shield(object_index);
@@ -4428,7 +4428,7 @@ bool object_damage_update(long object_index)
                     float recharge = game_time_globals->tick_length * recharge_rate;
                     if (FLAG(object->object_type) & 0x1003)
                     {
-                        e_game_team team = (e_game_team)object->unit.team;
+                        e_game_team team = (e_game_team)object->unit.team_index;
                         recharge *= game_difficulty_get_team_value(3, team);
                     }
                     object->m_damage_flags.set(_object_body_charging_bit, true);
@@ -4482,19 +4482,19 @@ bool object_damage_update(long object_index)
             }
         }
         update |= object_damage_update_decay(vitality, object->m_damage_flags.test(_object_dead_bit), &object->current_body_damage,
-            &object->body_damage, (char *)&object->body_damage_decay_timer);
+            &object->recent_body_damage, (char *)&object->body_damage_decay_timer);
         if (object->m_damage_flags.test(_object_shield_damage_scripted_bit))
         {
             if (object->shield_decay_timer > 0)
             {
-                object->current_shield_damage += object->shield_damage;
+                object->current_shield_damage += object->recent_shield_damage;
                 --object->shield_decay_timer;
             }
             update = true;
         }
         else
             update |= object_damage_update_decay(vitality, object->m_damage_flags.test(_object_shield_depleted_bit),
-                &object->current_shield_damage, &object->shield_damage, (char *)&object->shield_damage_decay_timer);
+                &object->current_shield_damage, &object->recent_shield_damage, (char *)&object->shield_damage_decay_timer);
     }
     return update;
 }

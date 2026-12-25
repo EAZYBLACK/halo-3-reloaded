@@ -204,7 +204,7 @@ static __forceinline bool object_has_hidden_flags(long index)
 static __forceinline bool aim_assist_object_in_cone(long index,const real_point3d *point,const real_vector3d *direction,float range,float sine,float cosine)
 {
     object_datum *object=(object_datum *)object_get_and_verify_type(index, _object_mask_all);
-    return sphere_intersects_cone3d(&object->bounding_center,object->bounding_radius,point,direction,range,sine,cosine);
+    return sphere_intersects_cone3d(&object->bounding_sphere_center,object->bounding_sphere_radius,point,direction,range,sine,cosine);
 }
 
 
@@ -389,7 +389,7 @@ bool aim_assist_object_should_be_aimed_at(long object_index,long localized_physi
         {
             unit_datum *unit=(unit_datum *)object_get_and_verify_type(object_index,0x1003);
             unit_definition *definition=(unit_definition *)tag_get('unit',unit->object.definition_index);
-            long object_team=unit->unit.team;
+            long object_team=unit->unit.team_index;
             result=result && !flags_test(unit->object.damage_flags,2);
             result=result && !flags_test(definition->flags,21);
             result=result && unit->unit.active_camouflage<0.9f;
@@ -402,7 +402,7 @@ bool aim_assist_object_should_be_aimed_at(long object_index,long localized_physi
         {
             creature_datum *object=(creature_datum *)object_get_and_verify_type(object_index,0x800);
             result=result && !flags_test(object->object.damage_flags,2);
-            *friendly_target=game_team_is_friendly(ignore_team_index,(e_game_team)object->creature.team);
+            *friendly_target=game_team_is_friendly(ignore_team_index,(e_game_team)object->creature.team_index);
         }
     }
     return result;
@@ -454,7 +454,7 @@ extern "C" bool aim_assist_teamless_vehicle_has_passenger(long vehicle_index,lon
  while(::unit_passenger_iterator_next(&iterator)!=0) {
   unit_datum *passenger=(unit_datum *)object_get_and_verify_type(iterator.passenger_unit_index,8195);
   if(iterator.passenger_seat_index!=-1) {
-   if(game_team_is_friendly(ignore_team_index,passenger->unit.team) && iterator.passenger_seat_index!=-1) {
+   if(game_team_is_friendly(ignore_team_index,passenger->unit.team_index) && iterator.passenger_seat_index!=-1) {
     unit_seat *s=(unit_seat*)tag_block_get_element_with_size(&vehicle_definition->seats,iterator.passenger_seat_index,sizeof(unit_seat));
     if(!aim_assist_seat_flag_test(s, 11)) { result=true; *has_friendly_passenger=true; break; }
    } else result=true;
@@ -923,7 +923,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     if (zoom_level == -1 && flags_test(definition->flags, 5) && !flags.test(_aim_assist_compute_only_for_target_lead_vector_bit))
         break;
     float magnification = weapon_get_zoom_magnification(primary_weapon_index, zoom_level);
-    float autoaim_angle = definition->autoaim_angle;
+    float autoaim_angle = definition->primary_autoaim_angle;
     float inverse_magnification = 1.0f / magnification;
     query->primary_autoaim_angle = autoaim_angle * inverse_magnification;
     query->primary_autoaim_distance = definition->primary_autoaim_distance * magnification;
@@ -939,7 +939,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     }
     float deviation_angle = definition->deviation_angle;
     if (!flags_test(definition->flags, 31))
-        deviation_angle = MAX(deviation_angle, definition->autoaim_angle);
+        deviation_angle = MAX(deviation_angle, definition->primary_autoaim_angle);
     query->deviation_angle = deviation_angle * inverse_magnification;
     if (flags_test(definition->flags, 31))
         query->weapon_flags |= 0x40;
@@ -953,7 +953,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     }
     if (aim_assist_weapon_is_looking_for_tracking_target(primary_weapon_index))
     {
-        if (definition->tracking_type == 1)
+        if (definition->weapon_tracking_type == 1)
         {
             query->weapon_flags |= 0x20;
             query->lock_on_distance = query->primary_autoaim_distance;
@@ -961,7 +961,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     }
     else if (weapon_is_tracking(primary_weapon_index))
     {
-        short tracking_type = (short)definition->tracking_type;
+        short tracking_type = (short)definition->weapon_tracking_type;
         if (tracking_type == 1)
         {
             query->weapon_flags |= 8;
@@ -981,7 +981,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
         weapon_definition *secondary_definition = (weapon_definition *)tag_get('weap', secondary_weapon->definition_index);
         float secondary_magnification = weapon_get_zoom_magnification(secondary_weapon_index, zoom_level);
         float secondary_inverse_magnification = 1.0f / secondary_magnification;
-        query->secondary_autoaim_angle = secondary_definition->autoaim_angle;
+        query->secondary_autoaim_angle = secondary_definition->primary_autoaim_angle;
         query->secondary_autoaim_distance = secondary_definition->primary_autoaim_distance;
         query->secondary_autoaim_falloff_distance = secondary_definition->primary_autoaim_falloff_distance;
         query->magnetism_angle = MAX(query->magnetism_angle,
@@ -1000,7 +1000,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
             query->deviation_angle = secondary_definition->deviation_angle * secondary_inverse_magnification;
         else
             query->deviation_angle = MAX(query->deviation_angle,
-                MAX(secondary_definition->deviation_angle, secondary_definition->autoaim_angle) * secondary_inverse_magnification);
+                MAX(secondary_definition->deviation_angle, secondary_definition->primary_autoaim_angle) * secondary_inverse_magnification);
     }
     success = true;
     } while (false);
@@ -1033,7 +1033,7 @@ static __forceinline float aim_assist_projectile_get_autoaim_max_lead_time(long 
 {
     const void *tag_definition = tag_get('proj', definition_index);
     const projectile_definition *definition = (const projectile_definition *)tag_definition;
-    return definition->autoaim_leading_max_lead_time;
+    return definition->autoaim_leading_max_time;
 }
 static __forceinline void aim_assist_flags_set(unsigned long *flags, long bit, bool enable)
 {
@@ -1091,7 +1091,7 @@ static __forceinline void *inl_object_get_and_verify(long object_index, unsigned
 static __forceinline short unit_zoom_level(long unit_index)
 {
     const unit_datum *unit = (const unit_datum *)inl_object_get_and_verify(unit_index, 8195);
-    return unit->unit.zoom_level;
+    return unit->unit.current_zoom_level;
 }
 static __forceinline bool aim_assist_player_is_seated(long player_index)
 {
@@ -1448,7 +1448,7 @@ extern "C" bool aim_assist_build_target(const aim_assist_parameters *query, long
             else
                 target->lock_on_flags |= 2;
             target->lock_on_distance = definition->lock_on_distance;
-            target->radius = object->bounding_radius;
+            target->radius = object->bounding_sphere_radius;
             target->cone_angle = 0.0f;
             result = true;
         }

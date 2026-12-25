@@ -352,7 +352,7 @@ extern "C" void vehicle_create_ground_effects(long vehicle_index, float hover_fr
     object_datum *vehicle = (object_datum *)object_get_and_verify_type(vehicle_index, 2);
     const vehicle_definition *tag_definition =
         TAG_GET('vehi', vehicle_definition, vehicle->definition_index);
-    if (tag_definition->effect.index != -1)
+    if (tag_definition->special_effect.index != -1)
     {
         object_marker markers[16];
         short first_count = internal_object_get_markers_by_string_id(vehicle_index, 175, markers, 15, false);
@@ -381,7 +381,7 @@ extern "C" void vehicle_create_ground_effects(long vehicle_index, float hover_fr
                     s_effect_vector effect_vectors[7];
                     build_common_effect_vectors(&collision.point, &forward, &collision.plane.normal, effect_vectors);
                     vehicle_type_human_plane_create_effect(
-                        c_tag_index(tag_definition->effect.index), effect_vectors, &vehicle->location, 1.0f - collision.fraction);
+                        c_tag_index(tag_definition->special_effect.index), effect_vectors, &vehicle->location, 1.0f - collision.fraction);
                 }
                 ++marker_index;
             } while (marker_index < first_count + second_count);

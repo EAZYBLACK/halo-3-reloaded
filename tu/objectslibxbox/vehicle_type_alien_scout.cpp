@@ -65,7 +65,7 @@ void c_vehicle_type_alien_scout::process_animation_channels(long vehicle_index, 
 
   if (find_animations)
     m_turn_animation_id = attachments->find_parallel_impulse_animation_id(226, 226, 124);
-  if ((unsigned short)m_turn_animation_id.m_animation_index < 0x8000 &&
+  if ((unsigned short)m_turn_animation_id.m_index < 0x8000 &&
       attachments->setup_animation_channel_by_index((c_animation_channel *)channel, m_turn_animation_id, 0))
     vehicle_impulse_channel_node_preprocess_callback(vehicle_index, effect, (vehicles_animation_channel *)channel, m_turn_animation_position, 0.0f, 1.0f, user);
 }
@@ -185,7 +185,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
 {
   unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(vehicle_index, 2);
   const vehicle_definition *definition = (const vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
-  if (definition->effect.index != -1 && vehicle->unit.seat_power[0] > 0.0f)
+  if (definition->special_effect.index != -1 && vehicle->unit.seat_power[0] > 0.0f)
   {
     object_marker markers[16];
     long marker_count = internal_object_get_markers_by_string_id(vehicle_index, 175, markers, 16, false);
@@ -218,7 +218,7 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
           vectors[7].name = 174;
           vectors[7].position = midpoint;
           vehicle_type_alien_scout_reflect_components(&forward, &collision.plane.n, &vectors[7].forward);
-          vehicle_type_alien_scout_create_effect(c_tag_index(definition->effect.index), 0, 0, 0, 8, vectors, scale,
+          vehicle_type_alien_scout_create_effect(c_tag_index(definition->special_effect.index), 0, 0, 0, 8, vectors, scale,
               &vehicle->object.location, boost, 0, &objects_get_default_argb_white()[2].rgb, &field, 0);
         }
       }

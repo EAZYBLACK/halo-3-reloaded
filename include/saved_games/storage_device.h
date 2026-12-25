@@ -42,9 +42,9 @@ public:
     unsigned long m_device_id;
 private:
     e_controller_index m_controller_index;
-    c_storage_device_selector_overlapped_task m_task;
+    c_storage_device_selector_overlapped_task m_device_selector_task;
 public:
-    __forceinline c_storage_device() : m_flags(0), m_device_id(0xcacacaca), m_controller_index(k_no_controller), m_task(__FILE__, __LINE__) {}
+    __forceinline c_storage_device() : m_flags(0), m_device_id(0xcacacaca), m_controller_index(k_no_controller), m_device_selector_task(__FILE__, __LINE__) {}
     __forceinline ~c_storage_device() {}
     __forceinline unsigned long device_id() const { return m_device_id; }
     __forceinline unsigned long get_device_id() const { return m_device_id; }
@@ -56,7 +56,7 @@ public:
         if (cancelled) m_flags |= 2;
         else m_flags &= ~2;
     }
-    __forceinline bool is_being_selected() const { return m_task.busy(); }
+    __forceinline bool is_being_selected() const { return m_device_selector_task.busy(); }
     __forceinline void release() { m_flags &= ~1; m_device_id = 0xcacacaca; }
     __forceinline void storage_device_selection_cancelled() { unsigned long flags = m_flags; m_device_id = 0xcacacaca; m_flags = (flags & ~3) | 2; }
     __forceinline e_controller_index get_controller_index() const { return m_controller_index; }

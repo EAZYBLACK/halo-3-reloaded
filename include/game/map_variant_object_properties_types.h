@@ -39,7 +39,7 @@ struct s_variant_multiplayer_object_properties_definition {
         boundary_negative_height = 0.0f;
         boundary_positive_height = 0.0f;
         boundary_box_length = 0.0f;
-        boundary_width = 0.0f;
+        boundary_width_or_radius = 0.0f;
         shared_storage = 0;
         team_affiliation = _map_variant_team_designator_invalid;
         cached_object_type = 0;
@@ -52,7 +52,7 @@ struct s_variant_multiplayer_object_properties_definition {
     unsigned char spawn_time_in_seconds;
     char cached_object_type;                    // signed teleporter channel; known values include 14, 18, 19, 20, 23
     c_enum<e_multiplayer_object_boundary_shape, char, 0, k_multiplayer_object_boundary_count> shape;
-    float boundary_width;
+    float boundary_width_or_radius;
     float boundary_box_length;
     float boundary_positive_height;
     float boundary_negative_height;
@@ -60,6 +60,6 @@ struct s_variant_multiplayer_object_properties_definition {
 
 typedef char variant_multiplayer_properties_size[(sizeof(s_variant_multiplayer_object_properties_definition) == 0x18) ? 1 : -1];
 typedef char variant_multiplayer_properties_channel_offset[(offsetof(s_variant_multiplayer_object_properties_definition, cached_object_type) == 6) ? 1 : -1];
-typedef char variant_multiplayer_properties_boundary_offset[(offsetof(s_variant_multiplayer_object_properties_definition, boundary_width) == 8) ? 1 : -1];
+typedef char variant_multiplayer_properties_boundary_offset[(offsetof(s_variant_multiplayer_object_properties_definition, boundary_width_or_radius) == 8) ? 1 : -1];
 
 #endif // GAME_MAP_VARIANT_OBJECT_PROPERTIES_TYPES_H

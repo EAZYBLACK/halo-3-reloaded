@@ -14,7 +14,7 @@ public:
     virtual unsigned long start(void *platform_handle);
 
     unsigned char m_registration_result[4096];
-    void *m_session;
+    void *m_session_handle;
     unsigned __int64 m_session_nonce;
 };
 
@@ -39,7 +39,7 @@ struct s_arbitration_registration_result
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
-typedef char online_arbitration_task_session_offset[(sizeof(void *) != 4 || offsetof(c_arbitration_overlapped_task, m_session) == 0x1008) ? 1 : -1];
+typedef char online_arbitration_task_session_offset[(sizeof(void *) != 4 || offsetof(c_arbitration_overlapped_task, m_session_handle) == 0x1008) ? 1 : -1];
 typedef char online_arbitration_task_nonce_offset[(sizeof(void *) != 4 || offsetof(c_arbitration_overlapped_task, m_session_nonce) == 0x1010) ? 1 : -1];
 typedef char online_arbitration_globals_size[(sizeof(void *) != 4 || sizeof(s_online_arbitration_globals) == 8) ? 1 : -1];
 typedef char online_arbitration_registrant_size[(sizeof(s_arbitration_registrant) == 24) ? 1 : -1];

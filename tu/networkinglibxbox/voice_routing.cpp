@@ -107,13 +107,13 @@ static __forceinline long voice_routing_get_outgoing_channel_count()
         if (!voice_routing_lifecycle_outside_lobby(lifecycle))
             in_lobby = true;
         if (in_lobby)
-            result = g_voice_interface_globals.lobby_channel_count;
+            result = g_voice_interface_globals.outgoing_channel_count_out_of_game;
         else {
             bool in_game = false;
             if (!voice_routing_lifecycle_outside_game(lifecycle))
                 in_game = true;
             if (in_game)
-                result = g_voice_interface_globals.game_channel_count;
+                result = g_voice_interface_globals.outgoing_channel_count_in_game;
             else
                 result = 0;
         }
@@ -147,7 +147,7 @@ static __forceinline long voice_routing_get_repeater_usage()
 {
     long result = 0;
     if (g_voice_interface_globals.initialized)
-        result = g_voice_interface_globals.repeater_usage;
+        result = g_voice_interface_globals.repeater_use;
     return result;
 }
 static __forceinline unsigned long voice_routing_get_local_peer_connectivity_mask()

@@ -563,7 +563,7 @@ long actor_resurrect(long biped_index, short team_index, short resurrection_type
     long actor_index = -1;
     biped_datum *unit = (biped_datum *)object_get(biped_index);
     long character_index;
-    if (unit->biped.character_definition_index != -1 && ai_actions_teams_are_friendly((e_game_team)unit->unit.team, (e_game_team)team_index))
+    if (unit->biped.character_definition_index != -1 && ai_actions_teams_are_friendly((e_game_team)unit->unit.team_index, (e_game_team)team_index))
         character_index = unit->biped.character_definition_index;
     else
         character_index =

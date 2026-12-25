@@ -40,8 +40,8 @@ public:
     __forceinline ~c_online_lsp_update_scope()
     {
         // match: volatile pointer cast preserves memory access order
-        _InterlockedDecrement(&g_synch_globals.critical_sections[28].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[28].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[28].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[28].critical_section);
     }
 };
 }

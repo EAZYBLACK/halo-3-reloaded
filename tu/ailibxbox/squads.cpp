@@ -1686,7 +1686,7 @@ void actor_update_squad_status(long actor_index)
                 if (squad != a->squad_index) {
                     actor_change_squad(actor_index, (short)squad);
                     actor_attach_to_vehicle(actor_index, -1, false);
-                    if (a->support_object_index != -1)
+                    if (a->dynamic_firing_set_support_object_index != -1)
                         actor_dynamic_firing_set_support_object(actor_index, -1);
                 }
                 a->squad_limbo = false;
@@ -2365,7 +2365,7 @@ short fire_team_create(long squad_index, short fire_team_index, short scripted_s
                                 if (team != 0)
                                     squad->team_index = (signed char)team;
                             } else {
-                                vehicle->unit.team = static_cast<e_game_team>(squad->team_index);
+                                vehicle->unit.team_index = static_cast<e_game_team>(squad->team_index);
                             }
                             simulation_action_object_create(vehicle_index);
                             if (location->seat_preference != 6) {
@@ -2418,7 +2418,7 @@ short fire_team_create(long squad_index, short fire_team_index, short scripted_s
                             if (action_submit(actor->unit_index, &request)) {
                                 vehicle_datum *vehicle = ((vehicle_datum *)object_get_and_verify_type(vehicle_index, 2));
                                 long root_vehicle_index = ai_get_root_vehicle(vehicle_index);
-                                vehicle->unit.team = static_cast<e_game_team>(actor->team_index);
+                                vehicle->unit.team_index = static_cast<e_game_team>(actor->team_index);
                                 actor_attach_to_vehicle(actor_index, root_vehicle_index, true);
                                 actor_attach_to_seat(actor_index, vehicle_index, vehicle_seat_index, 0.0f, true);
                             }

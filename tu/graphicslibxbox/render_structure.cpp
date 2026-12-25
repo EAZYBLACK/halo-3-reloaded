@@ -1750,9 +1750,9 @@ static bool render_structure_piece_by_its_reflection(long bsp_index, const struc
     for (long c = 0; c < bsp->clusters.count; c++)
     {
         const structure_cluster *cluster = &((const structure_cluster *)bsp->clusters.address)[c];
-        for (long i = 0; i < cluster->cluster_cubemaps.count; i++)
+        for (long i = 0; i < cluster->cubemaps.count; i++)
         {
-            const s_structure_cluster_cubemap_info *info = &((const s_structure_cluster_cubemap_info *)cluster->cluster_cubemaps.address)[i];
+            const s_structure_cluster_cubemap_info *info = &((const s_structure_cluster_cubemap_info *)cluster->cubemaps.address)[i];
             float gap = distance3d(&info->position, center) - instance->world_bounding_sphere_radius;
             if (gap < 0.0f)
                 gap = 0.0f;

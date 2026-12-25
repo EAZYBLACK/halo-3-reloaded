@@ -192,7 +192,7 @@ extern "C" bool minidump_writer_write_thread_information(s_minidump_writer *writ
             if (writer->stream_format == 0)
             {
                 s_secure_memory_region range;
-                range.base = thread->stack.base;
+                range.offset = thread->stack.base;
                 range.size = thread->stack.size;
                 result = result && minidump_writer_add_memory_range(writer, &range);
             }

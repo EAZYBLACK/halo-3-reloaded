@@ -156,7 +156,7 @@ struct c_keyframe_codec_template
         real w0, real w1, real_orientation *__restrict out)
     {
         unsigned long channel_info =
-            *(unsigned long *)((char *)header + header->translation_channels_offset + node * 4);
+            *(unsigned long *)((char *)header + header->translation_offset + node * 4);
         long count = channel_info & 0xfff;
         unsigned long first = channel_info >> 12;
         K *times = animation_codecs_keyframe_times(header, header->translation_key_time_offset, first, (K *)0);
@@ -181,7 +181,7 @@ struct c_keyframe_codec_template
     static __forceinline void decompress_scale(const header_type *header, long node, long frame0, long frame1,
         real w0, real w1, real_orientation *out)
     {
-        unsigned long channel_info = *(unsigned long *)((char *)header + header->scale_channels_offset + node * 4);
+        unsigned long channel_info = *(unsigned long *)((char *)header + header->scale_offset + node * 4);
         long count = channel_info & 0xfff;
         unsigned long first = channel_info >> 12;
         K *times = animation_codecs_keyframe_times(header, header->scale_key_time_offset, first, (K *)0);

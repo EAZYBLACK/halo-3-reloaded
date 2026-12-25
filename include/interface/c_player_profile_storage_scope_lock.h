@@ -14,7 +14,7 @@ public:
     __forceinline c_player_profile_storage_scope_lock() { internal_critical_section_enter(24); }
     __forceinline ~c_player_profile_storage_scope_lock()
     {
-        c_critical_section_data *section = &g_synch_globals.critical_sections[24];
+        c_critical_section_data *section = &g_synch_globals.critical_section[24];
         section->lock_count.decrement();
         RtlLeaveCriticalSection(&section->critical_section);
     }
@@ -24,14 +24,14 @@ class c_player_profile_storage_inline_scope_lock {
 public:
     __forceinline c_player_profile_storage_inline_scope_lock()
     {
-        c_critical_section_data *section = &g_synch_globals.critical_sections[24];
+        c_critical_section_data *section = &g_synch_globals.critical_section[24];
         RtlEnterCriticalSection(&section->critical_section);
         section->locking_thread.set(get_current_thread_index());
         section->lock_count.increment();
     }
     __forceinline ~c_player_profile_storage_inline_scope_lock()
     {
-        c_critical_section_data *section = &g_synch_globals.critical_sections[24];
+        c_critical_section_data *section = &g_synch_globals.critical_section[24];
         section->lock_count.decrement();
         RtlLeaveCriticalSection(&section->critical_section);
     }

@@ -48,7 +48,7 @@ static __forceinline player_datum *authored_camera_player_try_and_get_absolute(l
     if (absolute_index != -1)
     {
         s_data_array *array = tls_player_data();
-        if (absolute_index >= 0 && absolute_index < array->first_unallocated)
+        if (absolute_index >= 0 && absolute_index < array->count)
         {
             player_datum *player = (player_datum *)(array->data + absolute_index * array->size);
             if (player->identifier != 0)

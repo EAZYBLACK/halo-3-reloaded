@@ -47,8 +47,8 @@ class c_gui_selected_item;
 static __forceinline long data_previous_index(s_data_array *data, long index)
 {
     long result = -1;
-    long absolute_index = (index == -1 ? data->first_unallocated : (unsigned short)index) - 1;
-    if (absolute_index >= 0 && absolute_index < data->first_unallocated)
+    long absolute_index = (index == -1 ? data->count : (unsigned short)index) - 1;
+    if (absolute_index >= 0 && absolute_index < data->count)
     {
         short *datum = (short *)(data->data + absolute_index * data->size);
         do
@@ -244,8 +244,8 @@ bool c_gui_data_array_test::initialize(long name)
 {
     internal_critical_section_enter(19);
     s_data_array *data = data_new("test data array", 101, 4, 0, get_user_interface_allocation());
-    _InterlockedDecrement(&g_synch_globals.critical_sections[19].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_sections[19].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[19].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[19].critical_section);
     m_list_data = data;
     if (data)
         return c_gui_data_array::initialize(name);

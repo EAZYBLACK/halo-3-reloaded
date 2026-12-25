@@ -95,7 +95,7 @@ static __forceinline long character_physics_object_local_physics_get(long index)
     long result = -1;
     object_datum *object = OBJECT_GET(index, object_datum, NONE);
     if (character_physics_test_flags(object->physics_flags, 1) || character_physics_test_flags(object->physics_flags, 2))
-        result = object->local_physics_object_index;
+        result = object->local_physics_space_object_index;
     return result;
 }
 static __forceinline long character_physics_object_accepted_physics_get(long index) {
@@ -103,7 +103,7 @@ static __forceinline long character_physics_object_accepted_physics_get(long ind
     object_datum *object = OBJECT_GET(index, object_datum, NONE);
     if (character_physics_test_flags(object->physics_flags, 3) &&
         (character_physics_test_flags(object->physics_flags, 1) || character_physics_test_flags(object->physics_flags, 2)))
-        result = object->local_physics_object_index;
+        result = object->local_physics_space_object_index;
     return result;
 }
 #define character_physics_flags_set(flags, bit, value) ((value) ? (*(flags) |= (1 << (bit))) : (*(flags) &= ~(1 << (bit))))
@@ -385,14 +385,14 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
 void c_character_physics_component::set_mode(e_mode new_mode) {
     e_mode previous_mode = (e_mode)m_mode;
     bool melee_rebuild;
-    if (m_mode == _mode_melee && ((c_character_physics_mode_melee_datum *)m_storage)->is_running_invisible_crouched_uber_melee()) melee_rebuild = true;
+    if (m_mode == _mode_melee && ((c_character_physics_mode_melee_datum *)m_character_physics_mode_datum_buffer)->is_running_invisible_crouched_uber_melee()) melee_rebuild = true;
     else melee_rebuild = false;
     if (m_mode != _mode_none) {
         switch ((e_mode)m_mode) {
         case _mode_ground: get_mode_ground()->dispose(); break;
         case _mode_flying: get_mode_flying()->dispose(); break;
         case _mode_dead: get_mode_dead()->dispose(); break;
-        case _mode_melee: character_physics_mode_melee_datum_dispose((const s_melee_clamp_data *)m_storage, m_object_index); break;
+        case _mode_melee: character_physics_mode_melee_datum_dispose((const s_melee_clamp_data *)m_character_physics_mode_datum_buffer, m_object_index); break;
         case _mode_sentinel: case _mode_climbing: get_mode_sentinel()->dispose(m_object_index); break;
         // match: 0x2c6f50: unreachable hint omits dead branch check
         default: __assume(0);
@@ -403,7 +403,7 @@ void c_character_physics_component::set_mode(e_mode new_mode) {
     case _mode_ground: get_mode_ground()->initialize(); break;
     case _mode_flying: get_mode_flying()->initialize(); break;
     case _mode_dead: get_mode_dead()->initialize(); break;
-    case _mode_melee: ((c_character_physics_mode_melee_datum *)m_storage)->initialize(); break;
+    case _mode_melee: ((c_character_physics_mode_melee_datum *)m_character_physics_mode_datum_buffer)->initialize(); break;
     case _mode_sentinel: case _mode_climbing: {
         real_point3d origin;
         object_get_origin(m_object_index, &origin);
@@ -456,7 +456,7 @@ static __forceinline long character_physics_accepted_local_physics_object_get(lo
     bool accepted = character_physics_physics_flag_test(&object->physics_flags, 3);
     bool bit1 = character_physics_physics_flag_test(&object->physics_flags, 1);
     bool bit2 = character_physics_physics_flag_test(&object->physics_flags, 2);
-    if (accepted && (bit1 || bit2)) result = object->local_physics_object_index;
+    if (accepted && (bit1 || bit2)) result = object->local_physics_space_object_index;
     return result;
 }
 static __forceinline long character_physics_local_physics_object_get(long object_index) {
@@ -464,7 +464,7 @@ static __forceinline long character_physics_local_physics_object_get(long object
     long result = -1;
     bool bit1 = character_physics_physics_flag_test(&object->physics_flags, 1);
     bool bit2 = character_physics_physics_flag_test(&object->physics_flags, 2);
-    if (bit1 || bit2) result = object->local_physics_object_index;
+    if (bit1 || bit2) result = object->local_physics_space_object_index;
     return result;
 }
 static __forceinline float character_physics_dot_product(const real_vector3d *a, const real_vector3d *b) {

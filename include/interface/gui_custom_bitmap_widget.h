@@ -32,7 +32,7 @@ struct c_gui_custom_bitmap_widget : c_gui_bitmap_widget
     c_synchronized_long m_async_task_signal;
     c_synchronized_long m_async_task_cancelled;
     c_synchronized_long m_async_task_success;
-    s_file_reference m_file_reference;
+    s_file_reference m_async_file;
     bool m_use_compressed_format;
     int m_desired_aspect_ratio;
     char m_desired_async_file_to_display[256];        // requested by set_map_image
@@ -62,7 +62,7 @@ private:
 typedef char gui_custom_bitmap_widget_size[(sizeof(void *) != 4 || sizeof(c_gui_custom_bitmap_widget) == 0x458) ? 1 : -1];
 typedef char gui_custom_bitmap_widget_storage_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_storage_item_index) == 0x120) ? 1 : -1];
 typedef char gui_custom_bitmap_widget_task_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_async_task_id) == 0x12c) ? 1 : -1];
-typedef char gui_custom_bitmap_widget_file_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_file_reference) == 0x13c) ? 1 : -1];
+typedef char gui_custom_bitmap_widget_file_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_async_file) == 0x13c) ? 1 : -1];
 typedef char gui_custom_bitmap_widget_map_image_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_desired_async_file_to_display) == 0x254) ? 1 : -1];
 typedef char gui_custom_bitmap_widget_loaded_image_offset[(sizeof(void *) != 4 || offsetof(c_gui_custom_bitmap_widget, m_current_async_file_to_display) == 0x354) ? 1 : -1];
 

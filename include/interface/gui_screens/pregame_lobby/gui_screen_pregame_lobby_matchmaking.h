@@ -37,7 +37,7 @@ public:
     bool m_nightmap_download_completed;
     long m_last_hopper_catalog_load_status;
     unsigned short m_statistics_current_hopper_id;
-    s_matchmaking_single_hopper_statistics m_hopper_statistics;
+    s_matchmaking_single_hopper_statistics m_statistics_current_statistics;
     const s_matchmaking_single_hopper_statistics *get_hopper_statistics(void);
 private:
     void update_population();

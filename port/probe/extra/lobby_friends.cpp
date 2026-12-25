@@ -305,7 +305,7 @@ void bounds_of(const s_render &render, float out[4])
     out[0] = out[1] = 1e9f;
     out[2] = out[3] = -1e9f;
     for (int i = 0; i < 4; i++) {
-        const real_point2d &p = render.base.corners[i];
+        const real_point2d &p = render.base.vertex[i];
         out[0] = p.x < out[0] ? p.x : out[0];
         out[1] = p.y < out[1] ? p.y : out[1];
         out[2] = p.x > out[2] ? p.x : out[2];
@@ -316,8 +316,8 @@ void bounds_of(const s_render &render, float out[4])
 void move(s_render *render, float dx, float dy)
 {
     for (int i = 0; i < 4; i++) {
-        render->base.corners[i].x += dx;
-        render->base.corners[i].y += dy;
+        render->base.vertex[i].x += dx;
+        render->base.vertex[i].y += dy;
     }
     if (render->base.type == _gui_text) {
         render->text.bounds_rect.x0 += dx;
@@ -359,10 +359,10 @@ void set_text(s_render *render, const char *utf8, float x0, float y0, float x1, 
     render->text.bounds_rect.x1 = x1;
     render->text.bounds_rect.y1 = y1;
     render->text.clip_rect = render->text.bounds_rect;
-    render->base.corners[0].x = render->base.corners[1].x = x0;
-    render->base.corners[2].x = render->base.corners[3].x = x1;
-    render->base.corners[0].y = render->base.corners[2].y = y0;
-    render->base.corners[1].y = render->base.corners[3].y = y1;
+    render->base.vertex[0].x = render->base.vertex[1].x = x0;
+    render->base.vertex[2].x = render->base.vertex[3].x = x1;
+    render->base.vertex[0].y = render->base.vertex[2].y = y0;
+    render->base.vertex[1].y = render->base.vertex[3].y = y1;
     render->text.justification = justification;
     if (color != 0)
         render->text.color = color;
@@ -458,10 +458,10 @@ void sprite_from_look(s_render *sprite, const short look[6], const float plate[4
     sprite->bitmap.source.frame_index = look[1];
     const float x0 = plate[0] + look[2] * h / 1000.0f, y0 = plate[1] + look[3] * h / 1000.0f;
     const float x1 = plate[0] + look[4] * h / 1000.0f, y1 = plate[1] + look[5] * h / 1000.0f;
-    sprite->base.corners[0].x = sprite->base.corners[1].x = x0;
-    sprite->base.corners[2].x = sprite->base.corners[3].x = x1;
-    sprite->base.corners[0].y = sprite->base.corners[2].y = y0;
-    sprite->base.corners[1].y = sprite->base.corners[3].y = y1;
+    sprite->base.vertex[0].x = sprite->base.vertex[1].x = x0;
+    sprite->base.vertex[2].x = sprite->base.vertex[3].x = x1;
+    sprite->base.vertex[0].y = sprite->base.vertex[2].y = y0;
+    sprite->base.vertex[1].y = sprite->base.vertex[3].y = y1;
 }
 
 // ---- the roster ----

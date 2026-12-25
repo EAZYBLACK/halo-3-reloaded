@@ -144,8 +144,8 @@ static __forceinline bool crouch_cs_get_modifier(int actor_index, float *modifie
 {
     actor_datum *actor = crouch_actor_get(actor_index);
     bool has_modifier = false;
-    if (actor->command_index != -1 && actor->swarm == 0) {
-        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), actor->command_index);
+    if (actor->first_command_script_index != -1 && actor->swarm == 0) {
+        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), actor->first_command_script_index);
         if (script->crouch_speed > 0.0f) {
             *modifier = script->crouch_speed;
             has_modifier = true;
@@ -170,7 +170,7 @@ static __forceinline bool crouch_actor_get_velocity(int actor_index, float *velo
 {
     actor_datum *actor = crouch_actor_get(actor_index);
     bool has_velocity = false;
-    if (actor->command_index != -1) {
+    if (actor->first_command_script_index != -1) {
         has_velocity = crouch_cs_get_modifier(actor_index, velocity);
     }
     return has_velocity;
@@ -285,7 +285,7 @@ float biped_calculate_crouch_delta(long biped_index)
 {
     biped_datum *biped = ((biped_datum *)object_get_and_verify_type(biped_index, 1));
     biped_definition *definition = ((biped_definition *)tag_get(1651077220, biped->object.definition_index));
-    float crouch_velocity = definition->crouch_velocity;
+    float crouch_velocity = definition->runtime_crouch_transition_velocity;
     if (biped->unit.actor_index != -1) {
         crouch_actor_get_velocity(biped->unit.actor_index, &crouch_velocity);
     }
@@ -1042,7 +1042,7 @@ static __forceinline void motor_system_biped_input_snap_facing(c_character_physi
 static __forceinline bool motor_system_biped_transition_channel_valid_inline(const c_animation_channel *channel)
 {
     return channel->m_initialized && motor_system_biped_update_input_word<36>(channel->m_graph_index) != -1
-        && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+        && (unsigned short)channel->m_animation_id.m_index < 0x8000;
 }
 static __forceinline const c_animation_channel *motor_system_biped_choose_active_channel(
     const c_animation_channel *channel, const c_animation_channel *transition)
@@ -1289,8 +1289,8 @@ static __forceinline c_character_physics_component::e_mode motor_system_biped_ph
 
 static __forceinline void motor_system_biped_melee_bounding_sphere(const object_datum *object, real_point3d *center, float *radius)
 {
-    *center = object->bounding_center;
-    *radius = object->bounding_radius;
+    *center = object->bounding_sphere_center;
+    *radius = object->bounding_sphere_radius;
 }
 
 

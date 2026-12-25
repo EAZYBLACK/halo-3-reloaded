@@ -24,8 +24,8 @@ struct s_unit_animation {
     c_flags_no_init<e_unit_animation_flags, unsigned short, 9> flags;
     short pad2;
     long blink_countdown;
-    union { float aim_bounds[4]; unit_aiming_screen_bounds primary_aiming_screen_bounds; };
-    union { float look_bounds[4]; unit_aiming_screen_bounds secondary_aiming_screen_bounds; };
+    union { float aim_bounds[4]; unit_aiming_screen_bounds aiming_screen_bounds; };
+    union { float look_bounds[4]; unit_aiming_screen_bounds looking_screen_bounds; };
     long external_animation_graph_index;
     long animation_relative_object_index;
     long forced_animation_mode_name;
@@ -43,6 +43,6 @@ typedef char unit_animation_root_offset[(offsetof(s_unit_animation, animation_re
 typedef char unit_animation_aim_bounds_offset[(offsetof(s_unit_animation, aim_bounds) == 8) ? 1 : -1];
 typedef char unit_animation_look_bounds_offset[(offsetof(s_unit_animation, look_bounds) == 24) ? 1 : -1];
 
-typedef char unit_animation_secondary_bounds_offset[(offsetof(s_unit_animation, secondary_aiming_screen_bounds) == 0x18) ? 1 : -1];
+typedef char unit_animation_secondary_bounds_offset[(offsetof(s_unit_animation, looking_screen_bounds) == 0x18) ? 1 : -1];
 
 #endif // UNITS_UNIT_ANIMATION_TYPES_H

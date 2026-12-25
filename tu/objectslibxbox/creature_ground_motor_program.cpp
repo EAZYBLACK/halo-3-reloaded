@@ -259,7 +259,7 @@ bool creature_move_update_jumping(long creature_index)
   bool result = false;
   creature_datum *creature = creature_ground_motor_program_get(creature_index);
   real_vector3d velocity;
-  if ((creature->creature.control.control_flags & 16) != 0 && !creature_ground_motor_program_airborne(creature) &&
+  if ((creature->creature.control_data.control_flags & 16) != 0 && !creature_ground_motor_program_airborne(creature) &&
       creature->creature.ai_state_type != -1 &&
       (unsigned char)creature_ground_motor_program_ai_creature_aim_jump(creature_index, &velocity) != 0)
   {
@@ -320,20 +320,20 @@ void creature_update_turning(long creature_index)
   {
     float velocity = definition->turning_velocity_maximum;
     float acceleration = definition->turning_acceleration_maximum;
-    if (creature->creature.control.turning_speed == 1) {
+    if (creature->creature.control_data.turning_speed == 1) {
       velocity *= definition->casual_turning_modifier;
       acceleration *= definition->casual_turning_modifier;
     }
     real_vector3d facing;
     real_vector3d angular_velocity;
     if (velocity == 0.0f && acceleration == 0.0f) {
-      facing = creature->creature.control.forward;
+      facing = creature->creature.control_data.forward;
       angular_velocity = *global_zero_vector3d;
     } else {
       object_get_orientation(creature_index, &facing, 0);
       angular_velocity = creature->creature.turning_velocity;
       angular_accelerate_to_position(
-          &facing, &creature->creature.control.forward, game_tick_length(), &angular_velocity, velocity, acceleration);
+          &facing, &creature->creature.control_data.forward, game_tick_length(), &angular_velocity, velocity, acceleration);
     }
     real_vector3d forward, left, up;
     {
@@ -342,7 +342,7 @@ void creature_update_turning(long creature_index)
       object_get_orientation(creature_index, 0, &up);
       {
         real_vector3d desired_left;
-        real_vector3d_build_axes_from_vectors(&facing, &creature->creature.control.up, &forward, &desired_left, &desired_up);
+        real_vector3d_build_axes_from_vectors(&facing, &creature->creature.control_data.up, &forward, &desired_left, &desired_up);
       }
       {
         real_vector3d up_forward;
@@ -430,16 +430,16 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
   bool dead = (creature->object.damage_flags >> 2) & 1;
   if (!dead)
   {
-    animation_control->mode_desired = creature->creature.control.animation_mode;
-    animation_control->state_desired = creature->creature.control.animation_state;
-    if (creature->creature.control.control_flags & 1)
+    animation_control->mode_desired = creature->creature.control_data.animation_mode;
+    animation_control->state_desired = creature->creature.control_data.animation_state;
+    if (creature->creature.control_data.control_flags & 1)
     {
       creature->creature.flags |= 2;
     }
     else
     {
       bool marker_active = (creature->creature.flags >> 1) & 1;
-      if (marker_active && (creature->creature.control.control_flags & 4) == 0)
+      if (marker_active && (creature->creature.control_data.control_flags & 4) == 0)
         animation_control->state_desired = animation->get_state_name();
       else
         motor_state->allow_movement_animation = true;

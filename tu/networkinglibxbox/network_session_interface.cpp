@@ -1857,7 +1857,7 @@ static __forceinline void network_session_interface_set_desired_team_index(long 
 // 0x46f8f8
 extern "C" void network_session_interface_set_controller_desired_team(long controller_index, long desired_team_index)
 {
-  c_controller_interface *controller = &controller_globals().controllers[controller_index];
+  c_controller_interface *controller = &controller_globals().controller[controller_index];
   if (controller->m_user_index != -1)
     network_session_interface_set_desired_team_index(controller->m_user_index, desired_team_index);
 }

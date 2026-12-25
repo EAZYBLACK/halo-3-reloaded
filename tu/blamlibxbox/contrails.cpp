@@ -754,7 +754,7 @@ void *particle_emitter_gpu_try_and_get(int handle)
     void *result = 0;
     if (handle != -1) {
         int absolute_index = handle & 0xffff;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             short *datum = (short *)(data->data + data->size * absolute_index);
             int identifier = *datum;
             if (identifier != 0 && identifier == (handle >> 16))

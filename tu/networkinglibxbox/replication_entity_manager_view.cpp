@@ -689,7 +689,7 @@ static __forceinline long replication_entity_manager_view_update_requirements(co
 static __forceinline void replication_entity_manager_view_initialize_request(
     s_replication_outgoing_request *request, long absolute_index, long request_type, long view_index)
 {
-    request->identifier = absolute_index;
+    request->request_identifier = absolute_index;
     request->request_type = (e_replication_entity_request_type)request_type;
     request->client_index = (short)view_index;
 }
@@ -726,7 +726,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *tele
                                 c_simulation_entity_database *database =
                                     (c_simulation_entity_database *)m_entity_manager->get_client();
                                 if (replication_entity_manager_view_deletion_requirements(
-                                        &database->m_entity_data[entity_slot], &request->priority)) {
+                                        &database->m_entity_data[entity_slot], &request->fixed_point_priority)) {
                                     request->minimum_bits_required = 17;
                                     ++count; ++request;
                                 }
@@ -739,7 +739,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *tele
                                 c_simulation_entity_definition *const update_definition = update_database->get_entity_definition(update_entity->entity_type);
                                 long size = replication_entity_manager_view_update_requirements(update_entity, update_definition,
                                     m_entity_data[absolute_index].update_mask, m_entity_data[absolute_index].update_timestamp,
-                                    (const s_simulation_view_telemetry_data *)telemetry_data, &request->priority);
+                                    (const s_simulation_view_telemetry_data *)telemetry_data, &request->fixed_point_priority);
                                 if (size != -1) {
                                     request->minimum_bits_required = size + 17;
                                     ++count; ++request;
@@ -750,7 +750,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *tele
                             replication_entity_manager_view_initialize_request(
                                 request, absolute_index, 1, m_client_index);
                             long size = m_entity_manager->get_client()->c_simulation_entity_database::calculate_creation_requirements(
-                                creation_entity_index, m_entity_data[absolute_index].update_mask, telemetry_data, &request->priority);
+                                creation_entity_index, m_entity_data[absolute_index].update_mask, telemetry_data, &request->fixed_point_priority);
                             if (size != -1) {
                                 request->minimum_bits_required = size + 17;
                                 ++count; ++request;

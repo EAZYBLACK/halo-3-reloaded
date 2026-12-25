@@ -10,9 +10,9 @@
 // its header: kept beside the session that holds it in m_local_state_data (location dispute). 0x878 bytes.
 struct s_network_session_join_request_peer                  // 0x38
 {
-    s_transport_secure_address address;                     // "joining-peer-address"
-    long network_version;                                   // "joining-network-version-number"
-    long player_indices[4];                                 // "user-player-index" per controller; NONE: "joining-peer-player-valid" false
+    s_transport_secure_address secure_address;                     // "joining-peer-address"
+    long network_version_number;                                   // "joining-network-version-number"
+    long user_player_indices[4];                                 // "user-player-index" per controller; NONE: "joining-peer-player-valid" false
 };
 struct s_network_session_join_request_player                // 0x40
 {

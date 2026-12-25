@@ -39,7 +39,7 @@ struct s_render_texture_interleaved_descriptor
 {
     s_tag_data base_pixel_data;
     s_tag_data high_res_pixel_data;
-    s_render_texture_format formats[2];
+    s_render_texture_format interleaved_texture_formats[2];
 };
 struct s_tag_d3d_texture_interleaved
 {
@@ -159,13 +159,13 @@ extern "C" bool tag_d3d_texture_interleaved_fixup(s_tag_interop *texture_interle
         (c_typed_tag_interop<s_render_texture_interleaved_descriptor, s_tag_d3d_texture_interleaved> *)texture_interleaved_interop;
     s_render_texture_interleaved_descriptor *descriptor = typed_interop->get_descriptor();
     s_tag_d3d_texture_interleaved *tag_texture_interleaved = typed_interop->get();
-    const s_render_texture_format *format0 = &descriptor->formats[0];
-    const s_render_texture_format *format1 = &descriptor->formats[1];
+    const s_render_texture_format *format0 = &descriptor->interleaved_texture_formats[0];
+    const s_render_texture_format *format1 = &descriptor->interleaved_texture_formats[1];
     initialize_xenon_texture_interleaved_header_internal(format0, &tag_texture_interleaved->hardware_format[0], descriptor->high_res_pixel_data.address != 0,
         format1, &tag_texture_interleaved->hardware_format[1], descriptor->high_res_pixel_data.address != 0, 0);
     for (long texture_index = 0; texture_index < 2; texture_index++)
     {
-        const s_render_texture_format *format = &descriptor->formats[texture_index];
+        const s_render_texture_format *format = &descriptor->interleaved_texture_formats[texture_index];
         D3DBaseTexture *texture = &tag_texture_interleaved->hardware_format[texture_index];
         if (format->is_high_res_bitmap)
             XGOffsetBaseTextureAddress(texture, descriptor->high_res_pixel_data.address, descriptor->base_pixel_data.address);

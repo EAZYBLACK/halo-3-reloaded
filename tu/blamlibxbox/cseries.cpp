@@ -142,13 +142,13 @@ void cseries_dispose(void)
 
     g_synch_globals.initialized = false;
     for (long mutex_index = 0; mutex_index < 3; ++mutex_index) {
-        CloseHandle(g_synch_globals.mutexes[mutex_index].handle);
+        CloseHandle(g_synch_globals.mutex[mutex_index].handle);
     }
     for (long event_index = 0; event_index < 7; ++event_index) {
-        CloseHandle(g_synch_globals.events[event_index].handle);
+        CloseHandle(g_synch_globals.sync_event[event_index].handle);
     }
     for (long semaphore_index = 0; semaphore_index < 5; ++semaphore_index) {
-        CloseHandle(g_synch_globals.semaphores[semaphore_index].handle);
+        CloseHandle(g_synch_globals.semaphore[semaphore_index].handle);
     }
 }
 

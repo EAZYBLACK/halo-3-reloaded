@@ -1530,7 +1530,7 @@ void boid_update(long flock_index, long creature_index)
   ai_flocks_boid_set_control(state->perched, &throttle, &velocity, &control);
   generate_up_vector3d(&velocity, &control.up);
   creature_set_actively_controlled(creature_index, true);
-  ((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.control = control;
+  ((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.control_data = control;
 }
 
 extern "C" {

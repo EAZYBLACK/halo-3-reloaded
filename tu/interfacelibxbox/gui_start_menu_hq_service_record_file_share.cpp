@@ -884,7 +884,7 @@ static bool parse_xml_bnet_pro_button(void *context, wchar_t *buffer, long buffe
 {
     unsigned int controller_index = ((c_gui_widget *)context)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && g_controller_globals.controllers[controller_index].in_use())
+    if (controller_index <= 3 && g_controller_globals.controller[controller_index].in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
@@ -903,7 +903,7 @@ static bool parse_xml_bnet_pro_message(void *context, wchar_t *buffer, long buff
 {
     unsigned int controller_index = ((c_gui_widget *)context)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && g_controller_globals.controllers[controller_index].in_use())
+    if (controller_index <= 3 && g_controller_globals.controller[controller_index].in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
@@ -922,7 +922,7 @@ static bool parse_xml_file_share_user_name(void *context, wchar_t *buffer, long 
 {
     unsigned int controller_index = ((c_gui_widget *)context)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && g_controller_globals.controllers[controller_index].in_use())
+    if (controller_index <= 3 && g_controller_globals.controller[controller_index].in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
@@ -982,8 +982,8 @@ void c_gui_start_menu_hq_service_record_file_share::update_info_pane()
 
 static __forceinline void gui_start_menu_hq_service_record_file_share_critical_section_leave(long index)
 {
-    _InterlockedDecrement(&g_synch_globals.critical_sections[index].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_sections[index].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[index].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[index].critical_section);
 }
 
 static __forceinline long gui_start_menu_hq_service_record_file_share_find_transfer(

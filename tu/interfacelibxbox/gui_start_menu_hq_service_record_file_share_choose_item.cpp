@@ -633,7 +633,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_choose_item_update_r
             }
             c_static_string<256> path;
             path.m_string[0] = 0;
-            c_static_wchar_string<256> text(screen->m_keyboard_task->m_result_text);
+            c_static_wchar_string<256> text(screen->m_keyboard_task->m_result_text_buffer);
             content_catalogue_trim_whitespace((unsigned short *)text.m_string);
             path.set_wchar(filename.m_string);
             if (screen->m_preparing_to_upload_state == 2)

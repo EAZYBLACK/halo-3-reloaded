@@ -23,10 +23,10 @@ struct s_simulation_queue_decoded_creation_data
     long entity_type;
     long gamestate_index;
     long initial_update_mask;
-    unsigned char creation_data[1024];
-    long creation_data_size;
-    unsigned char state_data[1024];
-    long state_data_size;
+    unsigned char creation_data_payload[1024];
+    long creation_data_payload_size;
+    unsigned char update_data_payload[1024];
+    long update_data_payload_size;
 };
 
 struct s_simulation_queue_decoded_update_data
@@ -34,8 +34,8 @@ struct s_simulation_queue_decoded_update_data
     long entity_type;
     long gamestate_index;
     unsigned long update_mask;
-    unsigned char state_data[1024];
-    long state_data_size;
+    unsigned char update_data_payload[1024];
+    long update_data_payload_size;
 };
 
 typedef char simulation_queue_entity_data_size[(sizeof(void *) != 4 || ((sizeof(s_simulation_queue_entity_data) == 0x18) )) ? 1 : -1];
@@ -44,12 +44,12 @@ typedef char simulation_queue_decoded_update_data_size[(sizeof(s_simulation_queu
 typedef char simulation_queue_entity_creation_data_offset[(sizeof(void *) != 4
     || ((offsetof(s_simulation_queue_entity_data, creation_data) == 0xc) )) ? 1 : -1];
 typedef char simulation_queue_entity_state_data_offset[(sizeof(void *) != 4 || ((offsetof(s_simulation_queue_entity_data, state_data) == 0x14) )) ? 1 : -1];
-typedef char simulation_queue_decoded_creation_payload_offset[(offsetof(s_simulation_queue_decoded_creation_data, creation_data) == 0xc) ? 1 : -1];
-typedef char simulation_queue_decoded_creation_size_offset[(offsetof(s_simulation_queue_decoded_creation_data, creation_data_size) == 0x40c) ? 1 : -1];
-typedef char simulation_queue_decoded_creation_state_offset[(offsetof(s_simulation_queue_decoded_creation_data, state_data) == 0x410) ? 1 : -1];
-typedef char simulation_queue_decoded_creation_state_size_offset[(offsetof(s_simulation_queue_decoded_creation_data, state_data_size) == 0x810) ? 1 : -1];
-typedef char simulation_queue_decoded_update_state_offset[(offsetof(s_simulation_queue_decoded_update_data, state_data) == 0xc) ? 1 : -1];
-typedef char simulation_queue_decoded_update_state_size_offset[(offsetof(s_simulation_queue_decoded_update_data, state_data_size) == 0x40c) ? 1 : -1];
+typedef char simulation_queue_decoded_creation_payload_offset[(offsetof(s_simulation_queue_decoded_creation_data, creation_data_payload) == 0xc) ? 1 : -1];
+typedef char simulation_queue_decoded_creation_size_offset[(offsetof(s_simulation_queue_decoded_creation_data, creation_data_payload_size) == 0x40c) ? 1 : -1];
+typedef char simulation_queue_decoded_creation_state_offset[(offsetof(s_simulation_queue_decoded_creation_data, update_data_payload) == 0x410) ? 1 : -1];
+typedef char simulation_queue_decoded_creation_state_size_offset[(offsetof(s_simulation_queue_decoded_creation_data, update_data_payload_size) == 0x810) ? 1 : -1];
+typedef char simulation_queue_decoded_update_state_offset[(offsetof(s_simulation_queue_decoded_update_data, update_data_payload) == 0xc) ? 1 : -1];
+typedef char simulation_queue_decoded_update_state_size_offset[(offsetof(s_simulation_queue_decoded_update_data, update_data_payload_size) == 0x40c) ? 1 : -1];
 
 bool simulation_queue_entity_creation_allocate(s_simulation_queue_entity_data *entity_data, unsigned long initial_update_mask,
     s_simulation_queue_element **simulation_queue_element_out, long *gamestate_index_out);

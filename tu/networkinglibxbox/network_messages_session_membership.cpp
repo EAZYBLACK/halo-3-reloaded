@@ -93,8 +93,8 @@ static __forceinline bool bitstream_overflowed(c_bitstream *stream)
     return overflowed;
 }
 
-typedef char membership_decode_peer_peer_name_offset[(offsetof(s_network_message_membership_update_peer, properties.peer_name) == 0x5a) ? 1 : -1];
-typedef char membership_decode_peer_peer_game_instance_offset[(offsetof(s_network_message_membership_update_peer, properties.peer_game_instance) == 0xe0) ? 1 : -1];
+typedef char membership_decode_peer_peer_name_offset[(offsetof(s_network_message_membership_update_peer, properties_update.peer_name) == 0x5a) ? 1 : -1];
+typedef char membership_decode_peer_peer_game_instance_offset[(offsetof(s_network_message_membership_update_peer, properties_update.peer_game_instance) == 0xe0) ? 1 : -1];
 
 typedef char membership_decode_player_number_offset[(offsetof(s_network_message_membership_update_player, player_sequence_number) == 0x18) ? 1 : -1];
 
@@ -120,7 +120,7 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
     {
         for (long peer_index = 0; peer_index < message->peer_update_count; peer_index++)
         {
-            s_network_message_membership_update_peer *peer = &message->peers[peer_index];
+            s_network_message_membership_update_peer *peer = &message->peer_updates[peer_index];
             peer->peer_index = packet->read_integer("peer-index", 4);
             peer->peer_update_type = packet->read_integer("peer-update-type", 1);
             valid = valid && peer->peer_index >= 0 && peer->peer_index < 16;
@@ -132,87 +132,87 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
                 peer->peer_info_updated = packet->read_bool("peer-info-updated");
                 if (peer->peer_info_updated)
                 {
-                    packet->read_raw_data("peer-address", &peer->address, 288);
+                    packet->read_raw_data("peer-address", &peer->peer_address, 288);
                     packet->read_raw_data("peer-party-nonce", &peer->party_nonce, 64);
                     packet->read_raw_data("peer-join-nonce", &peer->join_nonce, 64);
                     peer->network_version_number = packet->read_integer("network-version-number", 32);
                     peer->creation_timestamp = packet->read_integer("peer-creation-timestamp", 32);
                 }
-                peer->properties_updated = packet->read_bool("peer-properties-updated");
-                if (peer->properties_updated)
+                peer->peer_properties_updated = packet->read_bool("peer-properties-updated");
+                if (peer->peer_properties_updated)
                 {
-                    peer->properties.peer_properties_name_updated = packet->read_bool("peer-name-updated");
-                    if (peer->properties.peer_properties_name_updated)
+                    peer->properties_update.peer_properties_name_updated = packet->read_bool("peer-name-updated");
+                    if (peer->properties_update.peer_properties_name_updated)
                     {
-                        packet->read_string_wchar("peer-name", peer->properties.peer_name, 16);
-                        packet->read_string_wchar("peer-session-name", peer->properties.peer_session_name, 32);
+                        packet->read_string_wchar("peer-name", peer->properties_update.peer_name, 16);
+                        packet->read_string_wchar("peer-session-name", peer->properties_update.peer_session_name, 32);
                     }
-                    peer->properties.has_hard_drive = packet->read_bool("has-hard-drive");
-                    peer->properties.ready_hopper_identifier = (unsigned short)packet->read_integer("ready-hopper-id", 16);
-                    peer->properties.game_start_error = packet->read_integer("game-start-error", 6);
-                    peer->properties.peer_map_id_updated = packet->read_bool("peer-map-id-updated");
-                    if (peer->properties.peer_map_id_updated)
-                        peer->properties.peer_map_id = packet->read_integer("peer-map-id", 32);
-                    peer->properties.peer_properties_map_updated = packet->read_bool("peer-map-updated");
-                    if (peer->properties.peer_properties_map_updated)
+                    peer->properties_update.has_hard_drive = packet->read_bool("has-hard-drive");
+                    peer->properties_update.ready_hopper_identifier = (unsigned short)packet->read_integer("ready-hopper-id", 16);
+                    peer->properties_update.game_start_error = packet->read_integer("game-start-error", 6);
+                    peer->properties_update.peer_map_id_updated = packet->read_bool("peer-map-id-updated");
+                    if (peer->properties_update.peer_map_id_updated)
+                        peer->properties_update.peer_map_id = packet->read_integer("peer-map-id", 32);
+                    peer->properties_update.peer_properties_map_updated = packet->read_bool("peer-map-updated");
+                    if (peer->properties_update.peer_properties_map_updated)
                     {
-                        peer->properties.peer_map_status = packet->read_integer("peer-map-status", 3);
-                        peer->properties.peer_map_progress_percentage = packet->read_integer("peer-map-progress-percentage", 7);
-                        valid = valid && peer->properties.peer_map_status >= 0 && peer->properties.peer_map_status < 5;
-                        valid = valid && peer->properties.peer_map_progress_percentage >= 0 && peer->properties.peer_map_progress_percentage <= 100;
+                        peer->properties_update.peer_map_status = packet->read_integer("peer-map-status", 3);
+                        peer->properties_update.peer_map_progress_percentage = packet->read_integer("peer-map-progress-percentage", 7);
+                        valid = valid && peer->properties_update.peer_map_status >= 0 && peer->properties_update.peer_map_status < 5;
+                        valid = valid && peer->properties_update.peer_map_progress_percentage >= 0 && peer->properties_update.peer_map_progress_percentage <= 100;
                     }
-                    peer->properties.peer_game_instance_updated = packet->read_bool("peer-game-instance-updated");
-                    if (peer->properties.peer_game_instance_updated)
+                    peer->properties_update.peer_game_instance_updated = packet->read_bool("peer-game-instance-updated");
+                    if (peer->properties_update.peer_game_instance_updated)
                     {
                         if (packet->read_bool("estimated-bandwidth-present"))
-                            packet->read_raw_data("peer-game-instance", &peer->properties.peer_game_instance, 64);
+                            packet->read_raw_data("peer-game-instance", &peer->properties_update.peer_game_instance, 64);
                         else
-                            peer->properties.peer_game_instance = -1;
+                            peer->properties_update.peer_game_instance = -1;
                     }
-                    peer->properties.available_multiplayer_map_mask_updated = packet->read_bool("available-multiplayer-map-mask-updated");
-                    if (peer->properties.available_multiplayer_map_mask_updated)
-                        peer->properties.available_multiplayer_map_mask = packet->read_integer("available-multiplayer-map-mask", 32);
-                    peer->properties.peer_properties_connection_updated = packet->read_bool("peer-properties-connection-updated");
-                    if (peer->properties.peer_properties_connection_updated)
+                    peer->properties_update.available_multiplayer_map_mask_updated = packet->read_bool("available-multiplayer-map-mask-updated");
+                    if (peer->properties_update.available_multiplayer_map_mask_updated)
+                        peer->properties_update.available_multiplayer_map_mask = packet->read_integer("available-multiplayer-map-mask", 32);
+                    peer->properties_update.peer_properties_connection_updated = packet->read_bool("peer-properties-connection-updated");
+                    if (peer->properties_update.peer_properties_connection_updated)
                     {
-                        read_bytes32(packet, peer->properties.peer_estimated_downstream_bandwidth_bps.bytes);
-                        read_bytes32(packet, peer->properties.peer_estimated_upstream_bandwidth_bps.bytes);
-                        peer->properties.peer_upstream_estimate_is_reliable = packet->read_bool("peer-upstream-estimate-is-reliable");
-                        peer->properties.peer_nat_type = packet->read_integer("nat-type", 2);
-                        peer->properties.connectivity_badness_rating = packet->read_integer("connectivity-badness-rating", 7);
-                        peer->properties.host_badness_rating = packet->read_integer("host-badness-rating", 7);
-                        peer->properties.client_badness_rating = packet->read_integer("client-badness-rating", 7);
-                        peer->properties.peer_language = packet->read_integer("language", 4);
-                        valid = valid && peer->properties.connectivity_badness_rating >= 0 && peer->properties.connectivity_badness_rating <= 100;
-                        valid = valid && peer->properties.host_badness_rating >= 0 && peer->properties.host_badness_rating <= 100;
-                        valid = valid && peer->properties.client_badness_rating >= 0 && peer->properties.client_badness_rating <= 100;
-                        peer->properties.peer_to_peer_connectivity_mask = (unsigned short)packet->read_integer("peer-connectivity-mask", 16);
-                        peer->properties.peer_to_peer_probed_mask = (unsigned short)packet->read_integer("peer-to-peer-probed-mask", 16);
-                        peer->properties.latency_minimum_msec = packet->read_integer("peer-latency-min", 11);
-                        peer->properties.latency_estimate_msec = packet->read_integer("peer-latency-est", 11);
-                        peer->properties.latency_maximum_msec = packet->read_integer("peer-latency-max", 11);
-                        valid = valid && peer->properties.latency_minimum_msec >= 0 && peer->properties.latency_minimum_msec <= 2000;
-                        valid = valid && peer->properties.latency_estimate_msec >= 0 && peer->properties.latency_estimate_msec <= 2000;
-                        valid = valid && peer->properties.latency_maximum_msec >= 0 && peer->properties.latency_maximum_msec <= 2000;
+                        read_bytes32(packet, peer->properties_update.peer_estimated_downstream_bandwidth_bps.bytes);
+                        read_bytes32(packet, peer->properties_update.peer_estimated_upstream_bandwidth_bps.bytes);
+                        peer->properties_update.peer_upstream_estimate_is_reliable = packet->read_bool("peer-upstream-estimate-is-reliable");
+                        peer->properties_update.peer_nat_type = packet->read_integer("nat-type", 2);
+                        peer->properties_update.connectivity_badness_rating = packet->read_integer("connectivity-badness-rating", 7);
+                        peer->properties_update.host_badness_rating = packet->read_integer("host-badness-rating", 7);
+                        peer->properties_update.client_badness_rating = packet->read_integer("client-badness-rating", 7);
+                        peer->properties_update.peer_language = packet->read_integer("language", 4);
+                        valid = valid && peer->properties_update.connectivity_badness_rating >= 0 && peer->properties_update.connectivity_badness_rating <= 100;
+                        valid = valid && peer->properties_update.host_badness_rating >= 0 && peer->properties_update.host_badness_rating <= 100;
+                        valid = valid && peer->properties_update.client_badness_rating >= 0 && peer->properties_update.client_badness_rating <= 100;
+                        peer->properties_update.peer_to_peer_connectivity_mask = (unsigned short)packet->read_integer("peer-connectivity-mask", 16);
+                        peer->properties_update.peer_to_peer_probed_mask = (unsigned short)packet->read_integer("peer-to-peer-probed-mask", 16);
+                        peer->properties_update.latency_minimum_msec = packet->read_integer("peer-latency-min", 11);
+                        peer->properties_update.latency_estimate_msec = packet->read_integer("peer-latency-est", 11);
+                        peer->properties_update.latency_maximum_msec = packet->read_integer("peer-latency-max", 11);
+                        valid = valid && peer->properties_update.latency_minimum_msec >= 0 && peer->properties_update.latency_minimum_msec <= 2000;
+                        valid = valid && peer->properties_update.latency_estimate_msec >= 0 && peer->properties_update.latency_estimate_msec <= 2000;
+                        valid = valid && peer->properties_update.latency_maximum_msec >= 0 && peer->properties_update.latency_maximum_msec <= 2000;
                     }
-                    peer->properties.peer_properties_version_updated = packet->read_bool("peer-properties-version-updated");
-                    if (peer->properties.peer_properties_version_updated)
+                    peer->properties_update.peer_properties_version_updated = packet->read_bool("peer-properties-version-updated");
+                    if (peer->properties_update.peer_properties_version_updated)
                     {
-                        peer->properties.determinism_version = packet->read_integer("determinism-version", 8);
-                        peer->properties.determinism_compatible_version = packet->read_integer("determinism-compatible-version", 8);
+                        peer->properties_update.determinism_version = packet->read_integer("determinism-version", 8);
+                        peer->properties_update.determinism_compatible_version = packet->read_integer("determinism-compatible-version", 8);
                     }
-                    peer->properties.flags_updated = packet->read_bool("flags-updated");
-                    if (peer->properties.flags_updated)
+                    peer->properties_update.flags_updated = packet->read_bool("flags-updated");
+                    if (peer->properties_update.flags_updated)
                     {
-                        peer->properties.flags = packet->read_integer("flags", 17);
-                        valid = valid && (((peer->properties.flags & ~0x1ffff) == 0) & 1u);
+                        peer->properties_update.flags = packet->read_integer("flags", 17);
+                        valid = valid && (((peer->properties_update.flags & ~0x1ffff) == 0) & 1u);
                     }
                 }
             }
         }
         for (long player_index = 0; player_index < message->player_update_count; player_index++)
         {
-            s_network_message_membership_update_player *player = &message->players[player_index];
+            s_network_message_membership_update_player *player = &message->player_updates[player_index];
             player->player_index = packet->read_integer("player-index", 4);
             player->player_update_type = packet->read_integer("update-type", 1);
             valid = valid && player->player_index >= 0 && player->player_index < 16;
@@ -457,7 +457,7 @@ void c_network_message_membership_update::encode(c_bitstream *packet, long messa
     packet->write_integer("player-count", message->player_update_count, 5);
     for (long peer_index = 0; peer_index < message->peer_update_count; peer_index++)
     {
-        const s_network_message_membership_update_peer *peer = &message->peers[peer_index];
+        const s_network_message_membership_update_peer *peer = &message->peer_updates[peer_index];
         packet->write_integer("peer-index", peer->peer_index, 4);
         packet->write_integer("peer-update-type", peer->peer_update_type, 1);
         if (peer->peer_update_type == 1)
@@ -466,75 +466,75 @@ void c_network_message_membership_update::encode(c_bitstream *packet, long messa
             packet->write_bool("peer-info-updated", peer->peer_info_updated);
             if (peer->peer_info_updated)
             {
-                packet->write_raw_data("peer-address", &peer->address, 288);
+                packet->write_raw_data("peer-address", &peer->peer_address, 288);
                 packet->write_raw_data("peer-party-nonce", &peer->party_nonce, 64);
                 packet->write_raw_data("peer-join-nonce", &peer->join_nonce, 64);
                 packet->write_integer("network-version-number", peer->network_version_number, 32);
                 packet->write_integer("peer-creation-timestamp", peer->creation_timestamp, 32);
             }
-            packet->write_bool("peer-properties-updated", peer->properties_updated);
-            if (peer->properties_updated)
+            packet->write_bool("peer-properties-updated", peer->peer_properties_updated);
+            if (peer->peer_properties_updated)
             {
-                packet->write_bool("peer-name-updated", peer->properties.peer_properties_name_updated);
-                if (peer->properties.peer_properties_name_updated)
+                packet->write_bool("peer-name-updated", peer->properties_update.peer_properties_name_updated);
+                if (peer->properties_update.peer_properties_name_updated)
                 {
-                    packet->write_string_wchar("peer-name", peer->properties.peer_name, 16);
-                    packet->write_string_wchar("peer-session-name", peer->properties.peer_session_name, 32);
+                    packet->write_string_wchar("peer-name", peer->properties_update.peer_name, 16);
+                    packet->write_string_wchar("peer-session-name", peer->properties_update.peer_session_name, 32);
                 }
-                packet->write_bool("has-hard-drive", peer->properties.has_hard_drive);
-                packet->write_integer("ready-hopper-id", peer->properties.ready_hopper_identifier, 16);
-                packet->write_integer("game-start-error", peer->properties.game_start_error, 6);
-                packet->write_bool("peer-map-id-updated", peer->properties.peer_map_id_updated);
-                if (peer->properties.peer_map_id_updated)
-                    packet->write_integer("peer-map-id", peer->properties.peer_map_id, 32);
-                packet->write_bool("peer-map-updated", peer->properties.peer_properties_map_updated);
-                if (peer->properties.peer_properties_map_updated)
+                packet->write_bool("has-hard-drive", peer->properties_update.has_hard_drive);
+                packet->write_integer("ready-hopper-id", peer->properties_update.ready_hopper_identifier, 16);
+                packet->write_integer("game-start-error", peer->properties_update.game_start_error, 6);
+                packet->write_bool("peer-map-id-updated", peer->properties_update.peer_map_id_updated);
+                if (peer->properties_update.peer_map_id_updated)
+                    packet->write_integer("peer-map-id", peer->properties_update.peer_map_id, 32);
+                packet->write_bool("peer-map-updated", peer->properties_update.peer_properties_map_updated);
+                if (peer->properties_update.peer_properties_map_updated)
                 {
-                    packet->write_integer("peer-map-status", peer->properties.peer_map_status, 3);
-                    packet->write_integer("peer-map-progress-percentage", peer->properties.peer_map_progress_percentage, 7);
+                    packet->write_integer("peer-map-status", peer->properties_update.peer_map_status, 3);
+                    packet->write_integer("peer-map-progress-percentage", peer->properties_update.peer_map_progress_percentage, 7);
                 }
-                packet->write_bool("peer-game-instance-updated", peer->properties.peer_game_instance_updated);
-                if (peer->properties.peer_game_instance_updated)
+                packet->write_bool("peer-game-instance-updated", peer->properties_update.peer_game_instance_updated);
+                if (peer->properties_update.peer_game_instance_updated)
                 {
-                    packet->write_bool("peer-game-instance", peer->properties.peer_game_instance != -1);
-                    if (peer->properties.peer_game_instance != -1)
-                        packet->write_raw_data("peer-game-instance", &peer->properties.peer_game_instance, 64);
+                    packet->write_bool("peer-game-instance", peer->properties_update.peer_game_instance != -1);
+                    if (peer->properties_update.peer_game_instance != -1)
+                        packet->write_raw_data("peer-game-instance", &peer->properties_update.peer_game_instance, 64);
                 }
-                packet->write_bool("available-multiplayer-map-mask-updated", peer->properties.available_multiplayer_map_mask_updated);
-                if (peer->properties.available_multiplayer_map_mask_updated)
-                    packet->write_integer("available-multiplayer-map-mask", peer->properties.available_multiplayer_map_mask, 32);
-                packet->write_bool("peer-properties-connection-updated", peer->properties.peer_properties_connection_updated);
-                if (peer->properties.peer_properties_connection_updated)
+                packet->write_bool("available-multiplayer-map-mask-updated", peer->properties_update.available_multiplayer_map_mask_updated);
+                if (peer->properties_update.available_multiplayer_map_mask_updated)
+                    packet->write_integer("available-multiplayer-map-mask", peer->properties_update.available_multiplayer_map_mask, 32);
+                packet->write_bool("peer-properties-connection-updated", peer->properties_update.peer_properties_connection_updated);
+                if (peer->properties_update.peer_properties_connection_updated)
                 {
-                    packet->write_raw_data("data", &peer->properties.peer_estimated_downstream_bandwidth_bps, 32);
-                    packet->write_raw_data("data", &peer->properties.peer_estimated_upstream_bandwidth_bps, 32);
-                    packet->write_bool("peer-upstream-estimate-is-reliable", peer->properties.peer_upstream_estimate_is_reliable);
-                    packet->write_integer("nat-type", peer->properties.peer_nat_type, 2);
-                    packet->write_integer("connectivity-badness-rating", peer->properties.connectivity_badness_rating, 7);
-                    packet->write_integer("host-badness-rating", peer->properties.host_badness_rating, 7);
-                    packet->write_integer("client-badness-rating", peer->properties.client_badness_rating, 7);
-                    packet->write_integer("language", peer->properties.peer_language, 4);
-                    packet->write_integer("peer-connectivity-mask", peer->properties.peer_to_peer_connectivity_mask, 16);
-                    packet->write_integer("peer-to-peer-probed-mask", peer->properties.peer_to_peer_probed_mask, 16);
-                    packet->write_integer("peer-latency-min", peer->properties.latency_minimum_msec, 11);
-                    packet->write_integer("peer-latency-est", peer->properties.latency_estimate_msec, 11);
-                    packet->write_integer("peer-latency-max", peer->properties.latency_maximum_msec, 11);
+                    packet->write_raw_data("data", &peer->properties_update.peer_estimated_downstream_bandwidth_bps, 32);
+                    packet->write_raw_data("data", &peer->properties_update.peer_estimated_upstream_bandwidth_bps, 32);
+                    packet->write_bool("peer-upstream-estimate-is-reliable", peer->properties_update.peer_upstream_estimate_is_reliable);
+                    packet->write_integer("nat-type", peer->properties_update.peer_nat_type, 2);
+                    packet->write_integer("connectivity-badness-rating", peer->properties_update.connectivity_badness_rating, 7);
+                    packet->write_integer("host-badness-rating", peer->properties_update.host_badness_rating, 7);
+                    packet->write_integer("client-badness-rating", peer->properties_update.client_badness_rating, 7);
+                    packet->write_integer("language", peer->properties_update.peer_language, 4);
+                    packet->write_integer("peer-connectivity-mask", peer->properties_update.peer_to_peer_connectivity_mask, 16);
+                    packet->write_integer("peer-to-peer-probed-mask", peer->properties_update.peer_to_peer_probed_mask, 16);
+                    packet->write_integer("peer-latency-min", peer->properties_update.latency_minimum_msec, 11);
+                    packet->write_integer("peer-latency-est", peer->properties_update.latency_estimate_msec, 11);
+                    packet->write_integer("peer-latency-max", peer->properties_update.latency_maximum_msec, 11);
                 }
-                packet->write_bool("peer-properties-version-updated", peer->properties.peer_properties_version_updated);
-                if (peer->properties.peer_properties_version_updated)
+                packet->write_bool("peer-properties-version-updated", peer->properties_update.peer_properties_version_updated);
+                if (peer->properties_update.peer_properties_version_updated)
                 {
-                    packet->write_integer("determinism-version", peer->properties.determinism_version, 8);
-                    packet->write_integer("determinism-compatible-version", peer->properties.determinism_compatible_version, 8);
+                    packet->write_integer("determinism-version", peer->properties_update.determinism_version, 8);
+                    packet->write_integer("determinism-compatible-version", peer->properties_update.determinism_compatible_version, 8);
                 }
-                packet->write_bool("flags-updated", peer->properties.flags_updated);
-                if (peer->properties.flags_updated)
-                    packet->write_integer("flags", peer->properties.flags, 17);
+                packet->write_bool("flags-updated", peer->properties_update.flags_updated);
+                if (peer->properties_update.flags_updated)
+                    packet->write_integer("flags", peer->properties_update.flags, 17);
             }
         }
     }
     for (long player_index = 0; player_index < message->player_update_count; player_index++)
     {
-        const s_network_message_membership_update_player *player = &message->players[player_index];
+        const s_network_message_membership_update_player *player = &message->player_updates[player_index];
         packet->write_integer("player-index", player->player_index, 4);
         packet->write_integer("update-type", player->player_update_type, 1);
         if (player->player_update_type == 1)

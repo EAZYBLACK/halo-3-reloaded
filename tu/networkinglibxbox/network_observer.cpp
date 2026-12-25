@@ -271,7 +271,7 @@ namespace
     static __forceinline void network_observer_voice_set_repeater_use(e_voice_repeater_usage usage)
     {
         if (g_voice_interface_globals.initialized)
-            g_voice_interface_globals.repeater_usage = usage;
+            g_voice_interface_globals.repeater_use = usage;
     }
 }
 
@@ -312,7 +312,7 @@ __forceinline void c_network_observer::stream_dispose(long observer_index, bool 
 
 static __forceinline const s_online_managed_session *network_observer_managed_session_get(long session_index)
 {
-  return &online_session_manager_globals.sessions[session_index];
+  return &online_session_manager_globals.managed_sessions[session_index];
 }
 
 namespace
@@ -336,8 +336,8 @@ namespace
   {
     if (g_voice_interface_globals.initialized)
     {
-      g_voice_interface_globals.game_channel_count = channel_count;
-      g_voice_interface_globals.lobby_channel_count = voice_channel_count;
+      g_voice_interface_globals.outgoing_channel_count_in_game = channel_count;
+      g_voice_interface_globals.outgoing_channel_count_out_of_game = voice_channel_count;
     }
   }
 }
@@ -2581,7 +2581,7 @@ static __forceinline void *observer_datum_try_and_get(const s_data_array *data, 
     {
         long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
         long identifier = DATUM_INDEX_TO_IDENTIFIER(index);
-        if (absolute_index < data->first_unallocated)
+        if (absolute_index < data->count)
         {
             s_datum_header *header = (s_datum_header *)(data->data + absolute_index * data->size);
             if (header->identifier != 0 && header->identifier == identifier)
@@ -2597,7 +2597,7 @@ static __forceinline bool observer_qos_attempt_is_complete(long qos_index)
     bool complete = true;
     if (transport_qos_globals.initialized)
     {
-        s_transport_qos_attempt *qos = (s_transport_qos_attempt *)observer_datum_try_and_get(transport_qos_globals.data, qos_index);
+        s_transport_qos_attempt *qos = (s_transport_qos_attempt *)observer_datum_try_and_get(transport_qos_globals.qos_attempt_data, qos_index);
         assert(qos->qos);
         if (qos)
             complete = qos->qos->unresolved == 0;
@@ -2642,8 +2642,8 @@ void c_network_observer::update_observer_qos(long observer_index)
                 if (TEST_BIT(observer->owner_flags, owner_index) && m_owners[owner_index].managed_session_index != -1 &&
                     ::managed_session_get_security_information(m_owners[owner_index].managed_session_index, false, &description, 0))
                 {
-                    target.session_id = description.secure_identifier;
-                    memcpy(&target.key, &description.secure_key, sizeof(target.key));
+                    target.id = description.id;
+                    memcpy(&target.key, &description.key, sizeof(target.key));
                     memcpy(&target.address, &observer->remote_secure_address, sizeof(target.address));
                     target_found = true;
                     break;
@@ -3326,8 +3326,8 @@ long network_observer_stream_balance_all_stream_bandwidth(c_network_observer *ob
         }
         if (g_voice_interface_globals.initialized)
         {
-            g_voice_interface_globals.game_channel_count = voice_channel_count;
-            g_voice_interface_globals.lobby_channel_count = voice_channel_count;
+            g_voice_interface_globals.outgoing_channel_count_in_game = voice_channel_count;
+            g_voice_interface_globals.outgoing_channel_count_out_of_game = voice_channel_count;
         }
         if (streams_wants_to_grow != 0 && !observer->m_prioritize_upload_bandwidth)
         {

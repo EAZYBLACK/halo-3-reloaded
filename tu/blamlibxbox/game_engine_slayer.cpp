@@ -200,6 +200,6 @@ void c_slayer_engine::apply_game_engine_traits_for_player(long player_index, c_p
             team_leader = game_engine_get_team_place(player->configuration.host.team_index) == 0;
         }
         if (team_leader || player_leader)
-            player_traits->set(&slayer_variant->m_leader_traits, false);
+            player_traits->set(&slayer_variant->m_leader_player_traits, false);
     }
 }

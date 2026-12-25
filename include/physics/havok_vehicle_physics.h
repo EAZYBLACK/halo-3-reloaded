@@ -93,9 +93,9 @@ struct s_havok_vehicle_physics_definition
 
 struct s_anti_gravity_vehicle_physics_point_datum
 {
-    real_matrix4x3 matrix;
+    real_matrix4x3 rotation_matrix;
     real_point3d marker_position;
-    real_vector3d position_offset;
+    real_vector3d radius;
     real_vector3d velocity;
     real_vector3d force;
     real_vector3d torque;
@@ -112,14 +112,14 @@ struct s_anti_gravity_vehicle_physics_point_datum
 
 struct s_friction_vehicle_physics_point_datum
 {
-    real_matrix4x3 matrix;
+    real_matrix4x3 rotation_matrix;
     real_point3d marker_position;
-    real_vector3d position_offset;
+    real_vector3d radius;
     real_vector3d velocity;
     real_vector3d force;
     real_vector3d torque;
-    unsigned char flag;
-    real_vector3d contact_velocity;
+    unsigned char moving_surface;
+    real_vector3d surface_velocity;
     long object_index;
     bool on_ground;
     bool sliding;
@@ -201,7 +201,7 @@ typedef char havok_vehicle_anti_gravity_local_physics_object_offset[
 typedef char havok_vehicle_anti_gravity_node_position_offset[
     (offsetof(s_anti_gravity_vehicle_physics_point_datum, local_offset) == 0x88) ? 1 : -1];
 typedef char havok_vehicle_friction_contact_velocity_offset[
-    (offsetof(s_friction_vehicle_physics_point_datum, contact_velocity) == 0x74) ? 1 : -1];
+    (offsetof(s_friction_vehicle_physics_point_datum, surface_velocity) == 0x74) ? 1 : -1];
 typedef char havok_vehicle_physics_previous_active_count_offset[
     (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, anti_gravity_points_on_slip_surface_count) == 0x88)
         ? 1 : -1];

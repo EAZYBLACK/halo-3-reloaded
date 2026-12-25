@@ -287,10 +287,10 @@ extern "C" void levels_begin_dlc_enumeration(void)
     unsigned char idle;
     unsigned long query[4];
     s_autosave_queue_level_enumeration_task task;
-    if ((signed char)g_level_globals.enumerate_info_files != 0 ||
-        (signed char)g_level_globals.enumerate_dlc_files == 0)
+    if ((signed char)g_level_globals.need_to_enumerate_dvd != 0 ||
+        (signed char)g_level_globals.need_to_enumerate_dlc == 0)
         return;
-    if (g_level_globals.enumeration_task == -1 || g_level_globals.enumeration_complete.peek() != 0)
+    if (g_level_globals.enumeration_task == -1 || g_level_globals.finished.peek() != 0)
         idle = 0;
     else
         idle = 1;
@@ -300,12 +300,12 @@ extern "C" void levels_begin_dlc_enumeration(void)
     task.enumeration.controller_index = 0;
     task.enumeration.stage = 0;
     task.enumeration.content_item_index = -1;
-    task.enumeration.enumeration_data = &g_level_globals.enumeration_file_data;
+    task.enumeration.enumeration_data = &g_level_globals.find_files_data;
     g_level_globals.enumeration_task = async_task_add_ex(_async_priority_important_non_blocking,
         &task.async_task, _async_category_saved_games,
         reinterpret_cast<e_async_completion (*)(s_async_task *)>(levels_dlc_enumeration_callback),
-        &g_level_globals.enumeration_complete, true);
-    g_level_globals.enumerate_dlc_files = 0;
+        &g_level_globals.finished, true);
+    g_level_globals.need_to_enumerate_dlc = 0;
 }
 
 // @address 0x1f60f0 levels_dvd_enumeration_callback
@@ -463,7 +463,7 @@ e_async_completion levels_dlc_enumeration_callback(s_autosave_queue_enumeration_
         task->controller_index = autosave_queue_next_controller_index(task->controller_index);
         while (task->controller_index != -1)
         {
-            c_controller_interface *controller = (c_controller_interface *)&controller_globals().controllers[task->controller_index];
+            c_controller_interface *controller = (c_controller_interface *)&controller_globals().controller[task->controller_index];
             if (controller->in_use() && !controller->is_guest())
                 break;
             task->controller_index = autosave_queue_next_controller_index(task->controller_index);
@@ -533,10 +533,10 @@ long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * qu
     long result = 0;
     if (!queue->m_screenshots_handler_task) {
         if (queue->m_screenshot_async_task == -1) {
-            s_controller *controller = &controller_globals().controllers[queue->m_controller_index];
+            s_controller *controller = &controller_globals().controller[queue->m_controller_index];
             if (((c_controller_interface *)controller)->in_use()) {
                 c_content_catalogue *catalogue =
-                    (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controllers];
+                    (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controller];
                 if (content_catalogue_has_storage_device(catalogue)) {
                     c_gui_saved_screenshot_selected_item *entry = &queue->m_saved_screenshots[((long)screenshot_index)];
                     if (!entry->get_corrupt()) {
@@ -589,10 +589,10 @@ extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handle
 {
     bool result = false;
     if (!queue->m_screenshots_handler_task) {
-        s_controller *controller = &controller_globals().controllers[queue->m_controller_index];
+        s_controller *controller = &controller_globals().controller[queue->m_controller_index];
         if (((c_controller_interface *)controller)->in_use()) {
             c_content_catalogue *catalogue =
-                (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controllers];
+                (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controller];
             if (content_catalogue_has_storage_device(catalogue)) {
                 long content_item = content_catalogue_content_item_try_and_get_from_file_reference(
                     catalogue, (const s_file_reference *)&queue->m_saved_screenshots[screenshot_index].m_file_reference);
@@ -620,9 +620,9 @@ extern "C" bool screenshots_handler_begin_screenshot_change_title_description(c_
         long controller_index = queue->m_controller_index;
         queue->m_screenshot_name_renamed = false;
         queue->m_screenshot_description_renamed = false;
-        s_controller *controller = &controller_globals().controllers[controller_index];
+        s_controller *controller = &controller_globals().controller[controller_index];
         if (((c_controller_interface *)controller)->in_use()) {
-            c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controllers];
+            c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controller];
             if (content_catalogue_has_storage_device(catalogue)) {
                 const wchar_t *name_arg = 0;
                 const wchar_t *description_arg = 0;

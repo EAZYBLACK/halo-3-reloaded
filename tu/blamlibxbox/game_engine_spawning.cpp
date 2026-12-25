@@ -205,7 +205,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
         long object_index = indices[i];
         s_object_header *header = object_header_get(object_index);
         s_multiplayer_object_properties *multiplayer =
-            (s_multiplayer_object_properties *)((char *)header->datum + header->datum->multiplayer_properties.offset);
+            (s_multiplayer_object_properties *)((char *)header->datum + header->datum->multiplayer.offset);
         const bool &unbounded = multiplayer->type == _player_spawn_location && (_rotl(multiplayer->flags.get_unsafe(), 31) & 1) != 0;
         object_get_origin(object_index, &origin);
         scores[i] = game_engine_calculate_cumulative_spawn_location_weight(&origin, flag, unbounded,
@@ -384,16 +384,16 @@ void game_engine_find_available_spawn_location_objects(
         break;
       long object_index = iterator.get_index();
       s_data_array *headers = tls_object_header_data();
-      if (object_index != -1 && (object_index & 0xffff) < headers->first_unallocated)
+      if (object_index != -1 && (object_index & 0xffff) < headers->count)
       {
         object_header_datum *header = (object_header_datum *)(headers->data + headers->size * (object_index & 0xffff));
         if (header->identifier != 0 && header->identifier == (object_index >> 16) && (1 << header->object_type) != 0)
         {
           object_datum *datum = header->datum;
-          if (datum && datum->multiplayer_properties.offset != -1)
+          if (datum && datum->multiplayer.offset != -1)
           {
             s_multiplayer_object_properties *multiplayer =
-                (s_multiplayer_object_properties *)((char *)datum + datum->multiplayer_properties.offset);
+                (s_multiplayer_object_properties *)((char *)datum + datum->multiplayer.offset);
             if (multiplayer)
             {
               long engine_team = game_engine_spawning_engine_team_for_player(player_index);

@@ -191,14 +191,14 @@ void device_unplace(long device_index)
     device->position_track.cruise_velocity = 0.0f;
     device->position_track.exit_velocity = 0.0f;
     device->position_track.exit_pos = 0.0f;
-    device->power_and_overlay_track.current_position = 0.0f;
-    device->power_and_overlay_track.current_velocity = 0.0f;
-    device->power_and_overlay_track.time_remaining = 0.0f;
-    device->power_and_overlay_track.cruise_start_time = 0.0f;
-    device->power_and_overlay_track.cruise_end_time = 0.0f;
-    device->power_and_overlay_track.cruise_velocity = 0.0f;
-    device->power_and_overlay_track.exit_velocity = 0.0f;
-    device->power_and_overlay_track.exit_pos = 0.0f;
+    device->overlay_track.current_position = 0.0f;
+    device->overlay_track.current_velocity = 0.0f;
+    device->overlay_track.time_remaining = 0.0f;
+    device->overlay_track.cruise_start_time = 0.0f;
+    device->overlay_track.cruise_end_time = 0.0f;
+    device->overlay_track.cruise_velocity = 0.0f;
+    device->overlay_track.exit_velocity = 0.0f;
+    device->overlay_track.exit_pos = 0.0f;
 }
 
 // @address 0x36e5b0 ?device_delete@@YAXJ@Z
@@ -430,14 +430,14 @@ bool device_new(long device_index, object_placement_data *placement, bool *out_o
     device->position_track.cruise_velocity = 0.0f;
     device->position_track.exit_velocity = 0.0f;
     device->position_track.exit_pos = 0.0f;
-    device->power_and_overlay_track.current_position = 0.0f;
-    device->power_and_overlay_track.current_velocity = 0.0f;
-    device->power_and_overlay_track.time_remaining = 0.0f;
-    device->power_and_overlay_track.cruise_start_time = 0.0f;
-    device->power_and_overlay_track.cruise_end_time = 0.0f;
-    device->power_and_overlay_track.cruise_velocity = 0.0f;
-    device->power_and_overlay_track.exit_velocity = 0.0f;
-    device->power_and_overlay_track.exit_pos = 0.0f;
+    device->overlay_track.current_position = 0.0f;
+    device->overlay_track.current_velocity = 0.0f;
+    device->overlay_track.time_remaining = 0.0f;
+    device->overlay_track.cruise_start_time = 0.0f;
+    device->overlay_track.cruise_end_time = 0.0f;
+    device->overlay_track.cruise_velocity = 0.0f;
+    device->overlay_track.exit_velocity = 0.0f;
+    device->overlay_track.exit_pos = 0.0f;
     return true;
 }
 
@@ -476,14 +476,14 @@ bool device_set_overlay_track(long device_index, long animation_name)
         {
             unsigned char ok;
             float zero = k_real_zero_storage;
-            state->power_and_overlay_track.current_position = zero;
-            state->power_and_overlay_track.current_velocity = zero;
-            state->power_and_overlay_track.time_remaining = zero;
-            state->power_and_overlay_track.cruise_start_time = zero;
-            state->power_and_overlay_track.cruise_end_time = zero;
-            state->power_and_overlay_track.cruise_velocity = zero;
-            state->power_and_overlay_track.exit_velocity = zero;
-            state->power_and_overlay_track.exit_pos = zero;
+            state->overlay_track.current_position = zero;
+            state->overlay_track.current_velocity = zero;
+            state->overlay_track.time_remaining = zero;
+            state->overlay_track.cruise_start_time = zero;
+            state->overlay_track.cruise_end_time = zero;
+            state->overlay_track.cruise_velocity = zero;
+            state->overlay_track.exit_velocity = zero;
+            state->overlay_track.exit_pos = zero;
             result = device_setup_power_and_overlay_track_animation_channel(device_index, animation_name);
             ok = (unsigned char)result;
             if (ok == 0)
@@ -1150,9 +1150,9 @@ bool machine_update(long machine_index)
         {
             float radius = definition->automatic_activation_radius;
             if (radius < devices_position_track_epsilon)
-                radius = device->bounding_radius;
+                radius = device->bounding_sphere_radius;
             long object_indices[16];
-            long count = objects_in_sphere(1, 3, &device->location, &device->bounding_center, radius, object_indices, 16);
+            long count = objects_in_sphere(1, 3, &device->location, &device->bounding_sphere_center, radius, object_indices, 16);
             door_tested = machine_door_test_object(machine_index, object_indices, (short)count);
             if (door_tested)
             {

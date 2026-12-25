@@ -1012,11 +1012,11 @@ static __forceinline const s_model_skinning_matrix *render_objects_skinning_regi
     const s_model_skinning *skinning, long region_index, long *matrix_count)
 {
   *matrix_count = skinning->regions[region_index].matrix_count;
-  return &skinning->base_node_matrices[(short)skinning->regions[region_index].first_matrix_index];
+  return &skinning->matrices[(short)skinning->regions[region_index].first_matrix_index];
 }
 static __forceinline const s_model_skinning_matrix *render_objects_skinning_rigid_matrix(const s_model_skinning *skinning, long region_index)
 {
-  return &skinning->base_node_matrices[(short)skinning->regions[region_index].first_matrix_index];
+  return &skinning->matrices[(short)skinning->regions[region_index].first_matrix_index];
 }
 
 // @address 0x480b80 ?setup_shared_state_for_mesh_part@c_object_renderer@@SAXPAUs_context_mesh_part@@_N@Z
@@ -1835,7 +1835,7 @@ void c_object_renderer::submit_object_hierarchy_for_special_traits_recursive(lon
                     render_context->shader_extern_info = object_info->render_info;
                     render_context->use_special_alpha_constant = use_special_alpha(visibility_object->object_index);
                     if (parent_origin == 0)
-                        parent_origin = &object_get(visibility_object->object_index)->bounding_center;
+                        parent_origin = &object_get(visibility_object->object_index)->bounding_sphere_center;
                     c_transparency_renderer::add_element(parent_origin, 0, 0.0f, _transparent_sort_layer_normal,
                         render_active_camo_object_context,
                         reinterpret_cast<const void *>(static_cast<intptr_t>(context_index)), active_camo_amount, 0.0f);

@@ -20,7 +20,7 @@ void c_network_message_view_establishment::encode(c_bitstream *packet, long mess
         packet->write_integer("data-size", message->signature_size_bytes, 7);
         if (message->signature_size_bytes > 0)
         {
-            packet->write_raw_data("data", message->data, message->signature_size_bytes * 8);
+            packet->write_raw_data("data", message->signature_data, message->signature_size_bytes * 8);
         }
     }
 }
@@ -40,7 +40,7 @@ bool c_network_message_view_establishment::decode(c_bitstream *packet, long mess
     {
         message->signature_size_bytes = packet->read_integer("data-size", 7);
         if (message->signature_size_bytes > 0 && message->signature_size_bytes <= 60U)
-            packet->read_raw_data("data", message->data, message->signature_size_bytes * 8);
+            packet->read_raw_data("data", message->signature_data, message->signature_size_bytes * 8);
     }
     success = success && !packet->error_occurred();
     success = success && message->establishment_mode >= 0 && message->establishment_mode < 6;

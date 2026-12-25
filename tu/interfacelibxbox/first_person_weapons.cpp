@@ -2363,7 +2363,7 @@ static __forceinline bool first_person_weapons_camera_channel_valid(const c_anim
     // match: 0x48bf68: u64 ref pins the r27/r28 colors in the channel-valid check; a plain value swaps them
     const unsigned __int64 &wide_enabled = (unsigned char)channel->m_initialized;
     const unsigned long enabled = (unsigned long)wide_enabled;
-    return enabled != 0 && channel->m_graph_index != NONE && channel->m_animation_id.m_animation_index >= 0;
+    return enabled != 0 && channel->m_graph_index != NONE && channel->m_animation_id.m_index >= 0;
 }
 
 // @rdata 0x8202b4d4
@@ -2390,12 +2390,12 @@ void first_person_weapon_update(long user_index)
                 (const weapon_datum *)object_get_and_verify_type(
                     primary_weapon->attachment[2], 4);
             const weapon_definition *definition = TAG_GET('weap', const weapon_definition, weapon->definition_index);
-            if (definition->movement_acceleration != 0.0f)
-                movement_acceleration = definition->movement_acceleration;
+            if (definition->first_person_movement_max_acceleration != 0.0f)
+                movement_acceleration = definition->first_person_movement_max_acceleration;
             if (definition->first_person_movement_max_velocity != 0.0f)
                 movement_deceleration = definition->first_person_movement_max_velocity;
-            if (definition->turning_acceleration != 0.0f)
-                turning_acceleration = definition->turning_acceleration;
+            if (definition->first_person_turning_max_acceleration != 0.0f)
+                turning_acceleration = definition->first_person_turning_max_acceleration;
             if (definition->first_person_turning_max_velocity != 0.0f)
                 turning_deceleration = definition->first_person_turning_max_velocity;
         }

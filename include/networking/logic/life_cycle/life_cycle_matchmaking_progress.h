@@ -22,7 +22,7 @@ struct s_life_cycle_matchmaking_progress
 {
     union { long type; e_life_cycle_matchmaking_progress_type progress_type; };
     union { wchar_t hopper_name_wide[32]; unsigned short hopper_name[32]; };
-    long squad_player_count;
+    long current_squad_player_count;
     long current_group_player_count;
     union { bool hopper_is_ranked; unsigned char hopper_is_ranked_value; };
     unsigned char hopper_is_team_value;

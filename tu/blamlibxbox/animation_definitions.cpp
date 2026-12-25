@@ -165,10 +165,10 @@ void c_model_animation_graph::get_graph_and_animation(
 {
   const c_model_animation *part = 0;
   const c_model_animation_graph *child = 0;
-  if (animation_id.m_animation_index >= 0) {
-    child = definition_get_child(this, animation_id.m_graph_index);
+  if (animation_id.m_index >= 0) {
+    child = definition_get_child(this, animation_id.m_subgraph);
     if (child)
-      part = definition_get_part(child, animation_id.m_animation_index);
+      part = definition_get_part(child, animation_id.m_index);
   }
   if (graph_out)
     *graph_out = child;
@@ -479,9 +479,9 @@ const animation_aiming_screen_bounds *c_model_animation_graph::get_blend_screen_
     const animation_aiming_screen_bounds *result = 0;
     const c_model_animation_graph *graph = this;
     if (animation_id.valid()) {
-        if (animation_id.m_graph_index != -1)
-            graph = get_inherited_graph(animation_id.m_graph_index);
-        const c_model_animation *animation = graph->get_local_animation(animation_id.m_animation_index);
+        if (animation_id.m_subgraph != -1)
+            graph = get_inherited_graph(animation_id.m_subgraph);
+        const c_model_animation *animation = graph->get_local_animation(animation_id.m_index);
         if (animation->blend_screen_index != -1)
             result = graph->get_local_blend_screen_bounds(animation->blend_screen_index);
     }
@@ -516,7 +516,7 @@ static __forceinline c_animation_id animation_definitions_find_top_of_variation_
     if (model_animation_graph_animation_is_part_of_a_variation_chain(definition, input)) {
         const c_model_animation *animation = (const c_model_animation *)definition->get_animation(input);
         if (animation->runtime_parent_animation_index != 0xffff)
-            input.m_animation_index = (short)animation->runtime_parent_animation_index;
+            input.m_index = (short)animation->runtime_parent_animation_index;
     }
     return input;
 }
@@ -527,10 +527,10 @@ c_animation_id *model_animation_graph_choose_random_permutation(
     if (reference.valid()) {
         if (model_animation_graph_animation_is_part_of_a_variation_chain(definition, reference)) {
             const c_model_animation_graph *local_graph = definition;
-            if (reference.m_graph_index != -1)
-                local_graph = definition->get_inherited_graph(reference.m_graph_index);
+            if (reference.m_subgraph != -1)
+                local_graph = definition->get_inherited_graph(reference.m_subgraph);
             reference = animation_definitions_find_top_of_variation_chain(definition, reference);
-            const c_model_animation *animation = (const c_model_animation *)local_graph->get_local_animation(reference.m_animation_index);
+            const c_model_animation *animation = (const c_model_animation *)local_graph->get_local_animation(reference.m_index);
             if (animation->weight < 1.0f) {
                 float random;
                 if (deterministic)
@@ -540,7 +540,7 @@ c_animation_id *model_animation_graph_choose_random_permutation(
                 while (animation->next_animation_index != 0xffff) {
                     if (random <= animation->weight)
                         break;
-                    reference.m_animation_index = (short)animation->next_animation_index;
+                    reference.m_index = (short)animation->next_animation_index;
                     animation = (const c_model_animation *)local_graph->get_local_animation((short)animation->next_animation_index);
                 }
             }
@@ -811,8 +811,8 @@ c_animation_id c_model_animation_graph::find_animation(long name) const
         for (long index = 0; index < graph->m_animations.count; ++index) {
             const c_model_animation *animation = graph->get_local_animation(index);
             if (animation->name == name) {
-                result.m_graph_index = (short)graph_index;
-                result.m_animation_index = (short)index;
+                result.m_subgraph = (short)graph_index;
+                result.m_index = (short)index;
                 break;
             }
         }

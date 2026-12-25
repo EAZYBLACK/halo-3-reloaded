@@ -159,17 +159,17 @@ bool wait_for_single_object_internal(void *handle, unsigned long timeout_in_mill
 // @address 0x91638 ?internal_mutex_take@@YAXJ@Z
 void internal_mutex_take(long mutex_id)
 {
-    bool result = wait_for_single_object_internal_helper(synchronization_globals().mutexes[mutex_id].handle, ~0UL);
+    bool result = wait_for_single_object_internal_helper(synchronization_globals().mutex[mutex_id].handle, ~0UL);
     if (result)
-        synchronization_globals().mutexes[mutex_id].increment_lock_count(get_current_thread_index());
+        synchronization_globals().mutex[mutex_id].increment_lock_count(get_current_thread_index());
 }
 
 // @address 0x946a8 ?internal_critical_section_enter@@YAXJ@Z
 void internal_critical_section_enter(long critical_section_id)
 {
     volatile long *owner_thread;
-    RtlEnterCriticalSection(&g_synch_globals.critical_sections[critical_section_id].critical_section);
-    owner_thread = &g_synch_globals.critical_sections[critical_section_id].locking_thread.value;
+    RtlEnterCriticalSection(&g_synch_globals.critical_section[critical_section_id].critical_section);
+    owner_thread = &g_synch_globals.critical_section[critical_section_id].locking_thread.value;
     _InterlockedExchange(owner_thread, get_current_thread_index());
     _InterlockedIncrement(owner_thread + 1);
 }
@@ -177,9 +177,9 @@ void internal_critical_section_enter(long critical_section_id)
 long internal_semaphore_release(long semaphore_id)
 {
     long previous_count = 0;
-    int result = ReleaseSemaphore(synchronization_globals().semaphores[semaphore_id].handle, 1, &previous_count);
+    int result = ReleaseSemaphore(synchronization_globals().semaphore[semaphore_id].handle, 1, &previous_count);
     if (result) {
-        synchronization_globals().semaphores[semaphore_id].remove_thread_reference(
+        synchronization_globals().semaphore[semaphore_id].remove_thread_reference(
             synchronization_semaphore_uses_single_thread_reference(semaphore_id) ? 0 : get_current_thread_index());
     }
     return previous_count;
@@ -190,9 +190,9 @@ bool internal_critical_section_try_and_enter(long critical_section_id)
 {
     long result = 1;
     if (critical_section_id != -1) {
-        result = RtlTryEnterCriticalSection(&synchronization_globals().critical_sections[critical_section_id].critical_section);
+        result = RtlTryEnterCriticalSection(&synchronization_globals().critical_section[critical_section_id].critical_section);
         if (result)
-            synchronization_globals().critical_sections[critical_section_id].increment_lock_count(get_current_thread_index());
+            synchronization_globals().critical_section[critical_section_id].increment_lock_count(get_current_thread_index());
     }
     return result != 0;
 }
@@ -212,9 +212,9 @@ static __forceinline void synchronization_set_lock_count(c_synchronization_objec
 // @address 0x1d1c08 ?internal_semaphore_take@@YAXJ@Z
 void internal_semaphore_take(long semaphore_id)
 {
-    bool result = wait_for_single_object_internal_helper(synchronization_globals().semaphores[semaphore_id].handle, ~0UL);
+    bool result = wait_for_single_object_internal_helper(synchronization_globals().semaphore[semaphore_id].handle, ~0UL);
     if (result) {
-        synchronization_globals().semaphores[semaphore_id].add_thread_reference(
+        synchronization_globals().semaphore[semaphore_id].add_thread_reference(
             synchronization_semaphore_uses_single_thread_reference(semaphore_id) ? 0 : get_current_thread_index());
     }
 }
@@ -222,11 +222,11 @@ void internal_semaphore_take(long semaphore_id)
 // @address 0x1d1cc8 ?internal_critical_section_leave@@YAXJJ@Z
 void internal_critical_section_leave(long thread_index, long critical_section_id)
 {
-    if (g_synch_globals.critical_sections[critical_section_id].get_locking_thread() == thread_index) {
-        while (g_synch_globals.critical_sections[critical_section_id].lock_count.value != 0) {
+    if (g_synch_globals.critical_section[critical_section_id].get_locking_thread() == thread_index) {
+        while (g_synch_globals.critical_section[critical_section_id].lock_count.value != 0) {
             if (critical_section_id != -1) {
-                _InterlockedDecrement(&g_synch_globals.critical_sections[critical_section_id].lock_count.value);
-                RtlLeaveCriticalSection(&g_synch_globals.critical_sections[critical_section_id].critical_section);
+                _InterlockedDecrement(&g_synch_globals.critical_section[critical_section_id].lock_count.value);
+                RtlLeaveCriticalSection(&g_synch_globals.critical_section[critical_section_id].critical_section);
             }
         }
     }
@@ -237,7 +237,7 @@ static __forceinline void synchronization_release_thread_semaphores()
         long thread_index = get_current_thread_index();
         for (long semaphore_id = 0; semaphore_id < 5; ++semaphore_id) {
             long reference_index = synchronization_semaphore_uses_single_thread_reference(semaphore_id) ? 0 : thread_index;
-            while (synchronization_globals().semaphores[semaphore_id].thread_reference_count[reference_index] != 0) {
+            while (synchronization_globals().semaphore[semaphore_id].thread_reference_count[reference_index] != 0) {
                 if (internal_semaphore_release(semaphore_id) == 0)
                     break;
             }
@@ -249,11 +249,11 @@ static __forceinline void synchronization_release_thread_mutexes()
     if (synchronization_globals().initialized) {
         long thread_index = get_current_thread_index();
         for (long mutex_id = 0; mutex_id < 3; ++mutex_id) {
-            long owner = synchronization_globals().mutexes[mutex_id].get_locking_thread();
+            long owner = synchronization_globals().mutex[mutex_id].get_locking_thread();
             if (owner == thread_index) {
-                while (synchronization_globals().mutexes[mutex_id].lock_count != 0) {
-                    _InterlockedDecrement(&synchronization_globals().mutexes[mutex_id].lock_count.value);
-                    ReleaseMutex(synchronization_globals().mutexes[mutex_id].handle);
+                while (synchronization_globals().mutex[mutex_id].lock_count != 0) {
+                    _InterlockedDecrement(&synchronization_globals().mutex[mutex_id].lock_count.value);
+                    ReleaseMutex(synchronization_globals().mutex[mutex_id].handle);
                 }
             }
         }
@@ -327,29 +327,29 @@ void initialize_synchronization_objects()
     s_synchronization_globals &globals = synchronization_globals();
     const s_critical_section_definition *critical_section_definitions = g_critical_section_definition;
     for (long critical_section_id = 0; critical_section_id < 58; ++critical_section_id) {
-        RtlInitializeCriticalSectionAndSpinCount(&globals.critical_sections[critical_section_id].critical_section,
+        RtlInitializeCriticalSectionAndSpinCount(&globals.critical_section[critical_section_id].critical_section,
             critical_section_definitions[critical_section_id].spin_count);
-        globals.critical_sections[critical_section_id].reset();
+        globals.critical_section[critical_section_id].reset();
     }
     const s_mutex_definition *mutex_definitions = g_mutex_definition;
     for (long mutex_id = 0; mutex_id < 3; ++mutex_id) {
-        globals.mutexes[mutex_id].handle
+        globals.mutex[mutex_id].handle
             = CreateMutexA(0, mutex_definitions[mutex_id].owned_by_main_thread, 0);
-        globals.mutexes[mutex_id].reset();
-        synchronization_set_lock_count(&globals.mutexes[mutex_id],
+        globals.mutex[mutex_id].reset();
+        synchronization_set_lock_count(&globals.mutex[mutex_id],
             get_current_thread_index(), mutex_definitions[mutex_id].owned_by_main_thread != 0);
     }
     const s_event_definition *event_definitions = g_event_definition;
     for (long event_id = 0; event_id < 7; ++event_id) {
-        globals.events[event_id].handle
+        globals.sync_event[event_id].handle
             = CreateEventA(0, event_definitions[event_id].manual_reset, event_definitions[event_id].initial_state, 0);
-        globals.events[event_id].reset();
+        globals.sync_event[event_id].reset();
     }
     const s_semaphore_definition *semaphore_definitions = g_semaphore_definition;
     for (long semaphore_id = 0; semaphore_id < 5; ++semaphore_id) {
-        globals.semaphores[semaphore_id].handle = CreateSemaphoreA(0,
+        globals.semaphore[semaphore_id].handle = CreateSemaphoreA(0,
             semaphore_definitions[semaphore_id].initial_count, semaphore_definitions[semaphore_id].maximum_count, 0);
-        globals.semaphores[semaphore_id].reset();
+        globals.semaphore[semaphore_id].reset();
     }
     globals.initialized = true;
 }

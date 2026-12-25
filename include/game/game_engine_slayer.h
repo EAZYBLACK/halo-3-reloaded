@@ -150,10 +150,10 @@ public:
             m_killing_spree_points = 0;
     }
 
-    __forceinline const c_player_traits *get_leader_traits() const { return &m_leader_traits; }
+    __forceinline const c_player_traits *get_leader_traits() const { return &m_leader_player_traits; }
     __forceinline void set_leader_traits(const c_player_traits *traits, bool force)
     {
-        m_leader_traits.set(traits, force);
+        m_leader_player_traits.set(traits, force);
     }
 
 #ifdef HALO3_64BIT
@@ -175,13 +175,13 @@ public:
     char m_sticky_points;
     char m_splatter_points;
     char m_killing_spree_points;
-    c_player_traits m_leader_traits;
+    c_player_traits m_leader_player_traits;
 };
 
 #ifdef HALO3_64BIT
 typedef char game_engine_slayer_variant_size[(sizeof(c_game_engine_slayer_variant) == 0x1e0) ? 1 : -1];
 typedef char game_engine_slayer_variant_off_score[(offsetof(c_game_engine_slayer_variant, m_score_to_win) == 0x1b4) ? 1 : -1];
-typedef char game_engine_slayer_variant_off_leader_traits[(offsetof(c_game_engine_slayer_variant, m_leader_traits) == 0x1c4) ? 1 : -1];
+typedef char game_engine_slayer_variant_off_leader_traits[(offsetof(c_game_engine_slayer_variant, m_leader_player_traits) == 0x1c4) ? 1 : -1];
 #else
 typedef char game_engine_slayer_variant_size[(sizeof(c_game_engine_slayer_variant) == 0x1dc) ? 1 : -1];
 typedef char game_engine_slayer_variant_off_score[(offsetof(c_game_engine_slayer_variant, m_score_to_win) == 0x1b0) ? 1 : -1];

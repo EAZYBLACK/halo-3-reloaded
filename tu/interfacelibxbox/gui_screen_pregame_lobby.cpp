@@ -822,7 +822,7 @@ bool c_gui_screen_pregame_lobby::handle_dialog_result(const c_dialog_result_mess
         if (dialog_result_message->m_dialog_result == _gui_dialog_choice_first) {
             user_interface_leave_squad(true);
         } else if (dialog_result_message->m_dialog_result == _gui_dialog_choice_second) {
-            g_controller_globals.controllers[dialog_result_message->m_controller].set_as_unsigned_in_user(false);
+            g_controller_globals.controller[dialog_result_message->m_controller].set_as_unsigned_in_user(false);
         }
         handled = true;
         break;
@@ -848,7 +848,7 @@ bool c_gui_screen_pregame_lobby::handle_back_out(e_controller_index controller_i
 {
     long dialog_name = -1;
     if (::user_interface_squad_get_local_player_count() > 1) {
-        dialog_name = g_controller_globals.controllers[controller_index].is_signed_in_to_machine()
+        dialog_name = g_controller_globals.controller[controller_index].is_signed_in_to_machine()
             ? _pregame_lobby_string_back_out_lobby_local_players_with_profile
             : _pregame_lobby_string_back_out_lobby_local_players_no_profile;
 #if !defined(_XBOX) || defined(__clang__)

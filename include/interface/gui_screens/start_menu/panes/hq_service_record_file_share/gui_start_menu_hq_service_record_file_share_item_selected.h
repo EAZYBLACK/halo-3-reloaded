@@ -29,8 +29,8 @@ public:
         c_gui_screen_widget(name),
         m_deleter(),
         m_deletion_running(false),
-        m_find_friend_task(),
-        m_keyboard(c_virtual_keyboard_task::get_instance(k_file_share_keyboard_task_name, 135,
+        m_friends_enumerator(),
+        m_keyboard_task(c_virtual_keyboard_task::get_instance(k_file_share_keyboard_task_name, 135,
             k_no_controller, 0, 0, 0, 256, 0)),
         m_prepare_to_download_state(0)
     {
@@ -54,8 +54,8 @@ public:
     } m_identity;
     c_online_files_deleter m_deleter;
     bool m_deletion_running;
-    c_online_find_friend_task m_find_friend_task;
-    c_virtual_keyboard_task *m_keyboard;
+    c_online_find_friend_task m_friends_enumerator;
+    c_virtual_keyboard_task *m_keyboard_task;
     long m_prepare_to_download_state;
     wchar_t m_requested_display_name[16];
 };
@@ -69,9 +69,9 @@ typedef char file_share_screen_owner_check[(sizeof(void *) != 4
 typedef char file_share_screen_identity_check[(sizeof(void *) != 4
     || offsetof(c_gui_start_menu_hq_service_record_file_share_item_selected, m_identity) == 0x1bd0) ? 1 : -1];
 typedef char file_share_screen_find_friend_task_check[(sizeof(void *) != 4
-    || offsetof(c_gui_start_menu_hq_service_record_file_share_item_selected, m_find_friend_task) == 0x2074) ? 1 : -1];
+    || offsetof(c_gui_start_menu_hq_service_record_file_share_item_selected, m_friends_enumerator) == 0x2074) ? 1 : -1];
 typedef char file_share_screen_keyboard_check[(sizeof(void *) != 4
-    || offsetof(c_gui_start_menu_hq_service_record_file_share_item_selected, m_keyboard) == 0x6d18) ? 1 : -1];
+    || offsetof(c_gui_start_menu_hq_service_record_file_share_item_selected, m_keyboard_task) == 0x6d18) ? 1 : -1];
 typedef char file_share_screen_size_check[(sizeof(void *) != 4
     || sizeof(c_gui_start_menu_hq_service_record_file_share_item_selected) == 0x6d40) ? 1 : -1];
 

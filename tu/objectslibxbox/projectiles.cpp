@@ -297,13 +297,13 @@ struct s_projectile_material_response_definition const *projectile_definition_fi
     struct projectile_definition *definition, class c_global_material_type root_global_material_type)
 {
     const s_projectile_material_response_definition *result=0;
-    long count=definition->responses.count;
+    long count=definition->material_responses.count;
     c_global_material_type current=root_global_material_type;
     while(!result && projectile_global_get_material(current)) {
         s_global_material_definition *global_material=projectile_global_get_material(current);
         for(long i=0;i<count;i++) {
             s_projectile_material_response_definition *response = (s_projectile_material_response_definition *)projectile_tag_block_element(
-                &definition->responses, i, 64);
+                &definition->material_responses, i, 64);
             if(response->material_type==current) {result=response; break;}
         }
         current=global_material->parent_type;
@@ -1136,11 +1136,11 @@ extern "C" void projectile_detonation_effect(long projectile_definition_index, c
     vectors[0] = *override_forward_vector;
   long effect_tag_index;
   if (super_detonation)
-    effect_tag_index = definition->super_detonation.index;
+    effect_tag_index = definition->super_detonation_effect.index;
   else if (airborne)
-    effect_tag_index = definition->detonation_effect_airborne.index;
+    effect_tag_index = definition->airborne_detonation_effect.index;
   else
-    effect_tag_index = definition->detonation_effect_ground.index;
+    effect_tag_index = definition->ground_detonation_effect.index;
   effect_new_unattached_from_markers_lite(effect_tag_index, damage_owner, damage_reporting_info, 5, vectors, 0, location, _effect_deterministic);
 }
 
@@ -1325,7 +1325,7 @@ extern "C" void projectile_impact_detonation_effect(long projectile_definition_i
             generated_from_impact ? _material_effect_impact : _material_effect_attach, _small_sweetener, effect_indices);
     }
     if (detonation_timer_started) {
-        long effect_definition_index = definition->detonation_started.index;
+        long effect_definition_index = definition->detonation_timer_started.index;
         if (effect_definition_index != -1) {
             creation_data.m_flags.set(_effect_creation_create_deterministic_bit, true);
             creation_data.definition_index = effect_definition_index;
@@ -1345,7 +1345,7 @@ extern "C" void projectile_impact_detonation_effect(long projectile_definition_i
     if (collision_type_is_object)
         effect_definition_index = definition->object_impact_effect.index;
     if (effect_definition_index == NONE)
-        effect_definition_index = definition->impact_effect.index;
+        effect_definition_index = definition->stationary_impact_effect.index;
     creation_data.definition_index = effect_definition_index;
     if (effect_definition_index != -1)
         effect_new_from_creation_data(&creation_data);
@@ -1379,7 +1379,7 @@ void projectile_get_target_point(long projectile_index, real_point3d *target_poi
     real_point3d target;
     projectile_targeting_data_get_ideal_point(&projectile->targeting_data, &target);
     real_vector3d direction;
-    vector_from_points3d(&projectile->bounding_center, &target, &direction);
+    vector_from_points3d(&projectile->bounding_sphere_center, &target, &direction);
     float distance = normalize3d(&direction);
     float radius = 0.0f;
     if (definition->leading_fraction > radius) {
@@ -1410,7 +1410,7 @@ void projectile_get_target_point(long projectile_index, real_point3d *target_poi
         target_point->z = target.z + perpendicular.k;
     } else if (!projectile_flag_test(definition->targeting_flags, 7)) {
         float error = definition->guided_projectile_outer_range_error_radius;
-        float target_distance = projectiles_target_distance(&target, &projectile->bounding_center);
+        float target_distance = projectiles_target_distance(&target, &projectile->bounding_sphere_center);
         float radius;
         if (target_distance > 10.0f)
             radius = error;
@@ -1588,7 +1588,7 @@ bool projectile_new(long projectile_index, object_placement_data *placement_data
     datum->flags.set(_projectile_disable_deceleration_bit, false);
     s_water_physics_test_sphere_result water_result;
     water_result.material_type.m_index = -1;
-    if (water_physics_test_sphere(true, &datum->bounding_center, 0.0f, &water_result))
+    if (water_physics_test_sphere(true, &datum->bounding_sphere_center, 0.0f, &water_result))
         datum->object_flags |= 8;
     else
         datum->object_flags &= ~8;
@@ -1613,8 +1613,8 @@ static __forceinline long projectile_ultimate_parent_get(long object_index)
 static __forceinline void projectile_bounding_sphere_get(long object_index, real_point3d *center, float *radius)
 {
     const object_datum *object = (const object_datum *)projectile_object_get_datum(object_index);
-    *center = object->bounding_center;
-    *radius = object->bounding_radius;
+    *center = object->bounding_sphere_center;
+    *radius = object->bounding_sphere_radius;
 }
 
 
@@ -2037,7 +2037,7 @@ static __forceinline long projectiles_collision_local_physics_object(long object
     s_projectile_object_datum *object = (s_projectile_object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
     long result = -1;
     if (object->m_physics_flags.test(_object_was_in_local_physics_bit) || object->m_physics_flags.test(_object_in_local_physics_bit))
-        result = object->local_physics_object_index;
+        result = object->local_physics_space_object_index;
     return result;
 }
 static __forceinline void projectiles_collision_apply_velocity_noise(const s_projectile_material_response_definition *response, real_vector3d *velocity)
@@ -2437,7 +2437,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                     if (collision->object_index != -1)
                         effect_index = definition->object_impact_effect.index;
                     if (effect_index == -1)
-                        effect_index = definition->impact_effect.index;
+                        effect_index = definition->stationary_impact_effect.index;
                     if (effect_index != -1) {
                         projectile_effect_new(projectile_index, effect_index, collision->object_index, (short)collision->node_index,
                             &creation_data, _effect_deterministic);
@@ -2461,9 +2461,9 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                 if (effect_created && !projectile_supercombine_game_is_predicted() && projectile->gamestate_index != -1 && (impact || attached))
                     simulation_action_projectile_impact(detonation, projectile_index, effect_scale, shield_vitality, &effect_direction, collision, impact);
             }
-            if (definition->detonation_started.index != -1 && !projectile->flags.test(_projectile_counting_down_bit) &&
+            if (definition->detonation_timer_started.index != -1 && !projectile->flags.test(_projectile_counting_down_bit) &&
                 (projectile->flags.test(_projectile_stopped_after_collision_bit) || response_type == 3))
-                projectile_effect_new(projectile_index, definition->detonation_started.index, collision->object_index, (short)collision->node_index,
+                projectile_effect_new(projectile_index, definition->detonation_timer_started.index, collision->object_index, (short)collision->node_index,
                     &creation_data, _effect_deterministic);
         }
     }
@@ -2662,11 +2662,11 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
             air_detonation = false;
         }
         if (super_detonation)
-            effect_index = definition->super_detonation.index;
+            effect_index = definition->super_detonation_effect.index;
         else if (air_detonation)
-            effect_index = definition->detonation_effect_airborne.index;
+            effect_index = definition->airborne_detonation_effect.index;
         else
-            effect_index = definition->detonation_effect_ground.index;
+            effect_index = definition->ground_detonation_effect.index;
 
         s_damage_owner damage_owner;
         projectiles_detonate_owner_get(projectile_index, &damage_owner);
@@ -2806,7 +2806,7 @@ static __forceinline void *projectiles_translate_effect_try_and_get(long effect_
     const s_data_array *effects = effect_data;
     if (effect_index != -1) {
         long absolute_index = effect_index & 0xffff;
-        if (absolute_index < effects->first_unallocated) {
+        if (absolute_index < effects->count) {
             s_datum_header *datum = (s_datum_header *)(effects->data + absolute_index * effects->size);
             if (datum->identifier != 0 && datum->identifier == effect_index >> 16)
                 result = datum;

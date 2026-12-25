@@ -75,7 +75,7 @@ struct actor_danger_zone {
     float current_distance_from_center;
     float bounding_sphere_radius;
     real_point3d bounding_sphere_center;
-    short ticks;
+    short time_until_explosion;
 };
 
 
@@ -293,12 +293,12 @@ struct actor_datum {
     actor_morph_data morph;
     actor_situation situation;
     union { short target_flags; unsigned short targeting_flags; };
-    short prefer_target_team;                     // ai_scripting_prefer_target_team
+    short preferred_target_team_index;                     // ai_scripting_prefer_target_team
     long preferred_ai_index;                   // an ai_index set by script (hs_function 0x2c5da0); perception matches prop owners against it
     union { long target_prop_index; long combat_target_prop_index; };
     union { long target_marker_name; long targeting_marker; };
     union { unsigned long retreat_target_prop_index_unsigned; long retreat_target_prop_index; };
-    long target_object_index;
+    long target_occluding_object_index;
     long since_any_target_visible_timer;                              // ticks: perception counts it up, reset on a new target
     union {
         unsigned short target_group_unsigned;           // perception compares the unsigned identifier
@@ -364,7 +364,7 @@ struct actor_datum {
         bool current_position_is_goal;
         short goal_status;
         long dynamic_firing_set_index;
-        long support_object_index;
+        long dynamic_firing_set_support_object_index;
         short dynamic_firing_set_support_object_inaccessible_ticks;
         short current_discarded_firing_positions_entry;
         actor_discarded_firing_position firing_positions[4];
@@ -562,7 +562,7 @@ struct actor_datum {
     real_vector3d output_aiming_vector;
     real_vector3d output_looking_vector;
     real_point3d output_gaze_position;
-    long command_index;
+    long first_command_script_index;
     long command_list_active;
     short command_list_layer;
 };
@@ -767,6 +767,6 @@ typedef char actor_datum_movement_target_layout[
 typedef char actor_path_start_point_layout[
     (offsetof(actor_path, start_point) == 4) ? 1 : -1];
 typedef char actor_danger_zone_ticks_layout[
-    (offsetof(actor_danger_zone, ticks) == 0x54) ? 1 : -1];
+    (offsetof(actor_danger_zone, time_until_explosion) == 0x54) ? 1 : -1];
 
 #endif // AI_ACTOR_DATUM_H

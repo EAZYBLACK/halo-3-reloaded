@@ -23,17 +23,17 @@ struct s_transport_secure_key
 };
 struct s_transport_session_description
 {
-    s_transport_secure_identifier secure_identifier;
-    s_transport_secure_address secure_address;
-    s_transport_secure_key secure_key;
+    s_transport_secure_identifier id;
+    s_transport_secure_address host_address;
+    s_transport_secure_key key;
 };
 
 typedef char transport_secure_identifier_size[(sizeof(s_transport_secure_identifier) == 8) ? 1 : -1];
 typedef char transport_secure_identifier_alignment[(__alignof(s_transport_secure_identifier) == 1) ? 1 : -1];
 typedef char transport_secure_key_size[(sizeof(s_transport_secure_key) == 16) ? 1 : -1];
 typedef char transport_secure_key_alignment[(__alignof(s_transport_secure_key) == 1) ? 1 : -1];
-typedef char transport_session_description_address[(offsetof(s_transport_session_description, secure_address) == 8) ? 1 : -1];
-typedef char transport_session_description_key[(offsetof(s_transport_session_description, secure_key) == 44) ? 1 : -1];
+typedef char transport_session_description_address[(offsetof(s_transport_session_description, host_address) == 8) ? 1 : -1];
+typedef char transport_session_description_key[(offsetof(s_transport_session_description, key) == 44) ? 1 : -1];
 typedef char transport_session_description_size[(sizeof(s_transport_session_description) == 60) ? 1 : -1];
 
 #endif // NETWORKING_TRANSPORT_TRANSPORT_SECURITY_TYPES_H

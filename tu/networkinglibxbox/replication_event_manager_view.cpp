@@ -155,7 +155,7 @@ long c_replication_event_manager_view::build_outgoing_requests(const void *telem
                         out_request->request_type = -1;
                         out_request->minimum_bits_required = total_bits;
                         out_request->client_index = m_client_index;
-                        out_request->priority = (long)(priority * 65536.0f);
+                        out_request->fixed_point_priority = (long)(priority * 65536.0f);
 #ifdef ITEMS_SHOT_DELIVERY_TRACE_H
                         shot_delivery::attempt(event);
 #endif

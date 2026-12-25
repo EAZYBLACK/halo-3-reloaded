@@ -251,7 +251,7 @@ void c_matchmaking_seeker::update_tracked_sessions(void)
         s_matchmaking_session_search &search = m_session_searches[m_current_session_search_index];
         if (!(bool)(_rotl(search.query.query_flags.m_storage, 26) & 1))
         {
-            if (session_data.qos_status.ping_msec_median > search.query.connection_threshold_ms)
+            if (session_data.qos_result.ping_msec_median > search.query.connection_threshold_ms)
             {
 #if !defined(_XBOX) || defined(__clang__)
                 // While the undesirable flag is clear, remember one pending latency confirmation.
@@ -538,7 +538,7 @@ void c_matchmaking_seeker::update_tracked_session_statistics()
 // Returns the local secure address; a unit-prefixed
 // `static __forceinline` helper with the same body keeps the inline
 // boundary.
-static __forceinline const void *logic_matchmaking_seeker_inl_address_get() { return &g_transport_security_globals.secure_address; }
+static __forceinline const void *logic_matchmaking_seeker_inl_address_get() { return &g_transport_security_globals.local_secure_address; }
 
 // @address 0x456018 ?update_online_session_search@c_matchmaking_seeker@@AAAXXZ
 void c_matchmaking_seeker::update_online_session_search()
@@ -565,7 +565,7 @@ void c_matchmaking_seeker::update_online_session_search()
     if (search_complete) {
         s_online_session_search_results results;
         results.result_count = 0;
-        memset(results.entries, 0, sizeof(results.entries));
+        memset(results.results, 0, sizeof(results.results));
         if (!online_session_build_search_result_from_results_buffer((const char *)online_session_search_globals.session_search_overlapped_task + 8,
             &results)) {
             failed = true;
@@ -577,7 +577,7 @@ void c_matchmaking_seeker::update_online_session_search()
             m_total_sessions_found += results.result_count;
             const void *local_address = logic_matchmaking_seeker_inl_address_get();
             for (long index = 0; index < (long)results.result_count; ++index) {
-                s_online_session_search_result *result = &results.entries[index];
+                s_online_session_search_result *result = &results.results[index];
                 strncpy(buffer.name, "UNKNOWN", 16);
                 buffer.name[15] = 0;
                 const wchar_t *input = result->session_name;
@@ -594,7 +594,7 @@ void c_matchmaking_seeker::update_online_session_search()
                     --remaining;
                 } while (character && remaining > 0);
                 if (!transport_secure_address_compare(
-                        (const s_transport_secure_address *)local_address, &result->description.secure_address))
+                        (const s_transport_secure_address *)local_address, &result->description.host_address))
                     session_tracker_globals.session_tracker.add_session(buffer.name, &result->description);
             }
             long session_count = session_tracker_globals.session_tracker.get_session_count();

@@ -89,7 +89,7 @@ enum e_network_session_privacy;
 enum e_session_game_start_status;
 enum e_session_game_start_error;
 typedef char uinet_joining_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, joining) +
+    (sizeof(void *) != 4 || ((offsetof(s_network_life_cycle_globals, life_cycle_state_handler_joining) +
     offsetof(c_life_cycle_state_handler_joining, m_previous_state) == 0x9a70))) ? 1 : -1];
 typedef char uinet_globals_last_game_was_started_from_main_menu_mode_offset[(offsetof(s_user_interface_networking_globals, last_game_was_started_from_main_menu_mode) == 0x14) ? 1 : -1];
 typedef char uinet_globals_current_error_controller_index_offset[(offsetof(s_user_interface_networking_globals, current_error_controller_index) == 0x28) ? 1 : -1];
@@ -418,10 +418,10 @@ static __forceinline bool user_interface_networking_join_is_silent()
     if (g_network_life_cycle_globals.initialized) {
         switch (g_network_life_cycle_globals.manager.m_current_state) {
         case _life_cycle_state_joining:
-            result = g_network_life_cycle_globals.joining.m_previous_state == _life_cycle_state_post_match;
+            result = g_network_life_cycle_globals.life_cycle_state_handler_joining.m_previous_state == _life_cycle_state_post_match;
             break;
         case _life_cycle_state_post_match:
-            result = (_rotl(g_network_life_cycle_globals.post_match.get_flags(), 29) & 1) != 0;
+            result = (_rotl(g_network_life_cycle_globals.life_cycle_state_handler_post_match.get_flags(), 29) & 1) != 0;
             break;
         }
     }
@@ -734,7 +734,7 @@ static __forceinline bool uinl_advert_session_established(c_network_session *ses
             if (advert->m_session_class != 0) { \
                 long index = advert->m_managed_session_index; \
                 advert->m_session_class = _network_session_class_offline; \
-                s_online_managed_session *managed = &online_session_manager_globals.sessions[index]; \
+                s_online_managed_session *managed = &online_session_manager_globals.managed_sessions[index]; \
                 managed->flags |= 8; \
                 ((c_network_session *)advert)->disband_and_reestablish_as_host(false); \
             } \
@@ -1111,7 +1111,7 @@ static __forceinline bool uinl_start_game_peers_established(void)
         // local peer is never established and the loading screen stayed up. Start as Campaign > Start Game does.
         const long index = session->managed_session_index();
         if (!result && index != -1 && session->get_session_membership()->m_shared_network_membership.peer_count == 1 &&
-            online_session_manager_globals.sessions[index].managed_flags.test(_online_managed_session_creation_failed_bit))
+            online_session_manager_globals.managed_sessions[index].managed_flags.test(_online_managed_session_creation_failed_bit))
             result = true;
 #endif
     }
@@ -1189,7 +1189,7 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
                     result = 1;
                 }
             } else {
-                long pane_name = self->m_pane;
+                long pane_name = self->m_requested_pane;
                 long pane_index = message->m_target;
                 c_gui_widget *widget = 0;
                 // default

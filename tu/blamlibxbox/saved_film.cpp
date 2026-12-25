@@ -947,7 +947,7 @@ extern "C" wchar_t *levels_get_active_session_map_name(wchar_t *map_name_buffer,
     e_map_id map_id;
     e_campaign_id campaign_id;
     s_iterator iterator;
-    if (g_level_globals.enabled && network_life_cycle_session_get_map(&campaign_id, &map_id))
+    if (g_level_globals.initialized && network_life_cycle_session_get_map(&campaign_id, &map_id))
     {
         long selected_map = map_id;
         if (selected_map != -1)
@@ -2163,8 +2163,8 @@ extern "C" int content_catalogue_first_content_item_index(const c_content_catalo
     if (content_catalogue_has_storage_device(content_catalogue) && content_catalogue_enumeration_is_complete(content_catalogue))
         result = ::data_next_index(content_catalogue->m_content_item_data_array, -1);
     // match: volatile pointer cast preserves memory access order
-    _InterlockedDecrement(&g_synch_globals.critical_sections[21].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_sections[21].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[21].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[21].critical_section);
     return result;
 }
 
@@ -2766,7 +2766,7 @@ extern "C" unsigned char saved_film_snippet_update()
             bool valid_name = false;
             bool cancelled = false;
             if (task->get_task_state() == _overlapped_task_state_succeeded) {
-                saved_film_snippet_globals.snippet_name.set(task->m_result_text);
+                saved_film_snippet_globals.snippet_name.set(task->m_result_text_buffer);
                 saved_film_snippet_globals.snippet_name.trim();
                 c_content_catalogue *catalogue = &content_catalogues().user_catalogues[(e_controller_index)saved_film_snippet_globals.controller_index];
                 if (content_catalogue_has_storage_device(catalogue) &&
@@ -2834,7 +2834,7 @@ extern "C" unsigned char saved_film_snippet_update()
             bool cancelled = false;
             if (task->get_task_state() == _overlapped_task_state_succeeded) {
                 got_description = true;
-                saved_film_snippet_globals.snippet_description.set(task->m_result_text);
+                saved_film_snippet_globals.snippet_description.set(task->m_result_text_buffer);
                 saved_film_snippet_dispose_virtual_keyboard_task();
                 saved_film_snippet_globals.current_state = _saved_film_snippet_state_commiting_initiate_creation;
             } else if (task->get_task_state() == _overlapped_task_state_failed) {

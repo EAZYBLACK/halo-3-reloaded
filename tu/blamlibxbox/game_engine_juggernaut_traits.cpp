@@ -370,7 +370,7 @@ void c_game_engine_juggernaut_variant::initialize()
     m_flags.set(_juggernaut_allied_against_juggernaut_bit, true);
     m_flags.set(_juggernaut_respawn_on_lone_juggernaut_bit, false);
     m_flags.set(_juggernaut_destination_zones_enabled_bit, false);
-    m_score_to_win = (unsigned short)15;
+    m_score_to_win_round = (unsigned short)15;
     m_pad1b2 = 0;
     m_initial_juggernaut = _juggernaut_initial_juggernaut_random;
     memcpy(&m_next_juggernaut, &k_game_engine_juggernaut_traits_default_next, sizeof(m_next_juggernaut));

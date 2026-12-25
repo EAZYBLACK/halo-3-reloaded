@@ -2791,7 +2791,7 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
     s_data_array *objs = tls_object_header_data();
     if (!objs || !objs->data)
         return 0;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048)
         limit = 2048;
     unsigned long sum = 0, count = 0;
@@ -2803,14 +2803,14 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
             hdr->object_type != _object_type_machine && hdr->object_type != _object_type_control)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
-        if (obj->parent_object_index != NONE || obj->bounding_radius < 0.6f ||
+        if (obj->parent_object_index != NONE || obj->bounding_sphere_radius < 0.6f ||
             !(obj->object_flags & (1ul << _object_uses_collidable_list_bit)) ||
             (obj->object_flags & ((1ul << _object_hidden_bit) | (1ul << _object_in_limbo_bit))))
             continue;
         // (Not a game type's own marker - a flag stand, a hill, a bomb plate, a territory, a spawn point: those come
         // and go with the game type, and the ground is the same.)
         const s_multiplayer_object_properties *mp = (obj->multiplayer_data_offset != NONE) ?
-            (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer_properties.offset) : 0;
+            (const s_multiplayer_object_properties *)((const char *)obj + obj->multiplayer.offset) : 0;
         if (mp && mp->type >= _player_spawn_location &&
             mp->type <= _juggernaut_destination_zone)
             continue;
@@ -2825,7 +2825,7 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
         if (getenv("HALO3_BOT_TERRAIN_LOG")) {
             char line[160];
             csnzprintf(line, sizeof(line), "botsim TO type=%d def=%ld x=%ld y=%ld z=%ld r=%ld\n", (int)hdr->object_type,
-                key[0], key[1], key[2], key[3], (long)(obj->bounding_radius * 100.0f));
+                key[0], key[1], key[2], key[3], (long)(obj->bounding_sphere_radius * 100.0f));
             port_write_error(line);
         }
     }
@@ -3860,7 +3860,7 @@ static void nav_seed_probe(void)
     // 2. Seed from loose weapons and equipment on the map (places players actually go).
     s_data_array *objs = tls_object_header_data();
     if (objs && objs->data) {
-        long limit = objs->first_unallocated;
+        long limit = objs->count;
         if (limit > 2048) limit = 2048;
         for (long i = 0; i < limit && g_nav.count < 220; i++) {
             const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
@@ -5318,7 +5318,7 @@ static int obj_side_of(int abs, const player_datum *pl)
     s_game_engine_globals *ge = game_engine_globals;
     if (ge && ge->game_engine_index == _game_engine_type_infection) {
         const s_infection_globals &inf = ((game_engine_infection_engine_globals *)ge)->infection;
-        return (inf.zombies & (1 << abs)) != 0 ? 100 : 101;
+        return (inf.zombie_bitvector & (1 << abs)) != 0 ? 100 : 101;
     }
     if (ge && ge->game_engine_index == _game_engine_type_juggernaut && juggernaut_variant &&
         juggernaut_variant->get_allied_against_juggernaut())
@@ -6364,7 +6364,7 @@ static void obj_choose_infection(int abs, const real_point3d &my_pos, long now_t
 {
     s_game_engine_globals *ge = game_engine_globals;
     s_infection_globals &inf = ((game_engine_infection_engine_globals *)ge)->infection;
-    if ((inf.zombies & (1 << abs)) != 0) {
+    if ((inf.zombie_bitvector & (1 << abs)) != 0) {
         // Infected: hunt the nearest reachable living survivor (with mild pack spreading across zombies).
         int best_surv = -1;
         const int from = bot_surface_place(my_pos);
@@ -6373,7 +6373,7 @@ static void obj_choose_infection(int abs, const real_point3d &my_pos, long now_t
         float best_score = 1e30f;
         for (int p = 0; p < 16; p++) {
             const s_obj_player &o = g_obj_players[p];
-            if (!o.present || !o.alive || (inf.zombies & (1 << p)) != 0)
+            if (!o.present || !o.alive || (inf.zombie_bitvector & (1 << p)) != 0)
                 continue;
             real_point3d report;
             if (!director_reported_player(abs, p, now_tick, &report))
@@ -6381,7 +6381,7 @@ static void obj_choose_infection(int abs, const real_point3d &my_pos, long now_t
             float d = vec_dist(my_pos, report);
             int other_z = 0;
             for (int z = 0; z < 16; z++) {
-                if (z != abs && (inf.zombies & (1 << z)) != 0 && g_brains[z].alive &&
+                if (z != abs && (inf.zombie_bitvector & (1 << z)) != 0 && g_brains[z].alive &&
                     g_brains[z].task.kind == _bot_task_hunt && g_brains[z].task.player_abs == p)
                     other_z++;
             }
@@ -6797,7 +6797,7 @@ static bool find_weapon_worth_taking(int self_abs, int side, const real_point3d 
         return false;
     float best_score = 0.0f;
     bool found = false;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
@@ -6875,7 +6875,7 @@ static bool find_nearby_weapon_pickup(const real_point3d &my_pos, float max_dist
         return false;
     float best_d2 = max_dist * max_dist;
     bool found = false;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
@@ -7152,7 +7152,7 @@ static void sim_log_strangers(long now_tick)
     s_data_array *objs = tls_object_header_data();
     if (!objs || !objs->data)
         return;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048) limit = 2048;
     int lines = 0;
     for (long i = 0; i < limit && lines < 48; i++) {
@@ -7166,7 +7166,7 @@ static void sim_log_strangers(long now_tick)
         long team = -9, owner = -9;
         if (hdr->object_type != _object_type_creature) {
             const unit_datum *u = (const unit_datum *)hdr->datum;
-            team = (long)u->unit.team;
+            team = (long)u->unit.team_index;
             owner = u->unit.player_index;
             if (owner != NONE)
                 continue;
@@ -7174,7 +7174,7 @@ static void sim_log_strangers(long now_tick)
         char line[200];
         csnzprintf(line, sizeof(line), "botsim O t=%ld type=%d def=%ld team=%ld x=%ld y=%ld z=%ld r=%ld parent=%ld\n",
             now_tick, (int)hdr->object_type, obj->definition_index & 0xFFFF, team, (long)(obj->relative_position.x * 100.0f),
-            (long)(obj->relative_position.y * 100.0f), (long)(obj->relative_position.z * 100.0f), (long)(obj->bounding_radius * 100.0f),
+            (long)(obj->relative_position.y * 100.0f), (long)(obj->relative_position.z * 100.0f), (long)(obj->bounding_sphere_radius * 100.0f),
             obj->parent_object_index == NONE ? -1L : (obj->parent_object_index & 0xFFFF));
         port_write_error(line);
         lines++;
@@ -7193,7 +7193,7 @@ static void update_hazards(long now_tick)
     s_data_array *objs = tls_object_header_data();
     if (!objs || !objs->data)
         return;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit && g_hazard_count_live < BOT_MAX_HAZARDS; i++) {
         const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
@@ -8678,7 +8678,7 @@ static unsigned short rec_weapon(long weapon_index)
             if (wd->barrel_count > 0 && wd->barrels)
                 w.rounds_per_second = wd->barrels[0].final_rate_of_fire;
             w.zoom_max = wd->zoom_magnification_maximum;
-            w.autoaim_angle = wd->autoaim_angle;
+            w.autoaim_angle = wd->primary_autoaim_angle;
             w.autoaim_range = wd->primary_autoaim_distance;
             w.autoaim_falloff = wd->primary_autoaim_falloff_distance;
             w.magnetism_range = wd->magnetism_distance;
@@ -8845,7 +8845,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
         real_vector3d under = { 0.0f, 0.0f, -0.6f };
         self.state = (unsigned char)((!in_vehicle && bot_ray_solid(feet, under, me->unit_index, 0) ? 1 : 0) |
             (in_vehicle ? 2 : 0) | (my_unit->unit.crouch_amount > 0.5f && !in_vehicle ? 4 : 0) |
-            (my_unit->unit.zoom_level >= 0 ? 8 : 0) | (weapon2_index != NONE && weapon2_index != weapon_index ? 16 : 0) |
+            (my_unit->unit.current_zoom_level >= 0 ? 8 : 0) | (weapon2_index != NONE && weapon2_index != weapon_index ? 16 : 0) |
             (my_unit->unit.equipment_object_index != NONE ? 32 : 0));
         self.yaw = wrap_yaw(atan2f(my_unit->unit.aiming_vector.j, my_unit->unit.aiming_vector.i));
         {
@@ -8871,7 +8871,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
             if (a.action_context.interaction.object_index != NONE)
                 self.state |= 64;
         } else {
-            self.zoom = my_unit->unit.zoom_level;
+            self.zoom = my_unit->unit.current_zoom_level;
             self.grenade = my_unit->unit.current_grenade_index;
         }
         self.weapon_slots[0] = my_unit->unit.current_weapon_set.weapon_indices[0];
@@ -8927,7 +8927,7 @@ static void rec_tick(const player_action *actions, unsigned long valid_mask, boo
                 o.state = (unsigned char)((is_enemy_player(me, pl, team_game) ? 1 : 0) |
                     (bot_has_los(my_eye, eye, me->unit_index, pl->unit_index) ? 2 : 0) | (riding ? 4 : 0) |
                     (unit->unit.crouch_amount > 0.5f && !riding ? 8 : 0) | (unit->unit.primary_trigger > 0.1f ? 16 : 0) |
-                    (unit->unit.zoom_level >= 0 ? 32 : 0) | (port_is_virtual_bot_player_id(&pl->player_identifier) ? 64 : 0));
+                    (unit->unit.current_zoom_level >= 0 ? 32 : 0) | (port_is_virtual_bot_player_id(&pl->player_identifier) ? 64 : 0));
                 if (authority && (o.state & 64) && now_tick % 150 == (abs_index % 16) * 3) {
                     const auto &brain = g_brains[abs_index];
                     const auto &task = brain.task;

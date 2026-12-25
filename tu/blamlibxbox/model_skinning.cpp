@@ -123,12 +123,12 @@ void render_model_build_skinning(long object_index, long render_model_index, con
     if (render_model->flags & 4)
         base_node_matrices = base_node_matrices_buffer;
     else
-        base_node_matrices = skinning->base_node_matrices;
+        base_node_matrices = skinning->matrices;
     skinning->region_count = (unsigned short)render_model->regions.count;
     long base_node_matrix_count = render_model_build_skinning_for_base_nodes(render_model_index, node_matrices, base_node_matrices);
     if (render_model->flags & 4) {
         base_node_matrix_count = 0;
-        memcpy(&skinning->base_node_matrices[base_node_matrix_count], base_node_matrices, sizeof(s_model_skinning_matrix));
+        memcpy(&skinning->matrices[base_node_matrix_count], base_node_matrices, sizeof(s_model_skinning_matrix));
         base_node_matrix_count++;
     }
     skinning->base_node_matrix_count = (unsigned short)base_node_matrix_count;
@@ -144,7 +144,7 @@ void render_model_build_skinning(long object_index, long render_model_index, con
                 skinning->regions[region_index].matrix_count = (unsigned short)node_map->node_map_count;
                 for (long node_index = 0; node_index < node_map->node_map_count; node_index++) {
                     unsigned char matrix_index = node_indices[node_index];
-                    memcpy(&skinning->base_node_matrices[base_node_matrix_count], &base_node_matrices[matrix_index], sizeof(s_model_skinning_matrix));
+                    memcpy(&skinning->matrices[base_node_matrix_count], &base_node_matrices[matrix_index], sizeof(s_model_skinning_matrix));
                     base_node_matrix_count++;
                 }
             } else {
@@ -185,7 +185,7 @@ static __forceinline void model_skinning_matrix_to_real_matrix4x3(real_matrix4x3
     matrix4x3->scale = 1.0f;
 }
 const s_model_skinning_matrix *model_skinning_get_node_matrix(const s_model_skinning *skinning, long node_index, real_matrix4x3 *matrix4x3) {
-    const s_model_skinning_matrix *node_matrix = &skinning->base_node_matrices[node_index];
+    const s_model_skinning_matrix *node_matrix = &skinning->matrices[node_index];
     if (matrix4x3)
         model_skinning_matrix_to_real_matrix4x3(matrix4x3, node_matrix);
     return node_matrix;

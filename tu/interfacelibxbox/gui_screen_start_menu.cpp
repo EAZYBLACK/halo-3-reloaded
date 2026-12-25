@@ -170,7 +170,7 @@ void c_start_menu_screen_widget::post_initialize()
 // @address 0x4aef18 ?reconstruct@c_start_menu_screen_widget@@UAAXXZ
 void c_start_menu_screen_widget::reconstruct()
 {
-    m_pane = -1;
+    m_requested_pane = -1;
     m_breadcrumb_to_load.screen_id = -1;
     m_breadcrumb_to_load.element_handle = -1;
     m_breadcrumb_to_load_valid = false;
@@ -184,9 +184,9 @@ void c_start_menu_screen_widget::reconstruct()
 void c_start_menu_screen_widget::update_pane()
 {
     c_gui_screen_widget *pane = 0;
-    if (m_pane != -1)
-        pane = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_pane);
-    if (m_pane == -1) {
+    if (m_requested_pane != -1)
+        pane = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_requested_pane);
+    if (m_requested_pane == -1) {
         long pane_name;
         if (m_breadcrumbs.count() == 0) {
             c_gui_widget *sidebar = get_child_widget(_gui_list, _start_menu_string_top_menu);
@@ -232,7 +232,7 @@ void c_start_menu_screen_widget::update_pane()
 // @address 0x4af7a0 ?clean_up_old_panes@c_start_menu_screen_widget@@AAAXXZ
 void c_start_menu_screen_widget::clean_up_old_panes(void)
 {
-    long focused_handle = m_pane;
+    long focused_handle = m_requested_pane;
     if (focused_handle != -1) {
         c_gui_widget *focused = get_child_widget(_gui_screen, focused_handle);
         if (focused && !static_cast<c_gui_screen_widget *>(focused)->transitioning_out()) {
@@ -277,12 +277,12 @@ void c_start_menu_screen_widget::load_pane(long pane_to_load, bool is_top_level_
     long focus_on_load_list_name, long focus_on_load_element_handle, float appearance_camera_zoom, float appearance_camera_yaw)
 {
     c_gui_screen_widget *current = 0;
-    if (m_pane != -1)
-        current = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_pane);
+    if (m_requested_pane != -1)
+        current = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_requested_pane);
 #if !defined(_XBOX) || defined(__clang__)
     current = start_menu_pc_outgoing_pane(current, pane_to_load);
 #endif
-    if (m_breadcrumbs.count() < 8 && pane_to_load != m_pane)
+    if (m_breadcrumbs.count() < 8 && pane_to_load != m_requested_pane)
     {
         s_start_menu_breadcrumb crumb;
         crumb.screen_id = pane_to_load;
@@ -318,12 +318,12 @@ void c_start_menu_screen_widget::load_pane_direct(long pane_to_load, e_screen_tr
     long focus_on_load_list_name, long focus_on_load_element_handle, float camera_zoom, float camera_yaw)
 {
     c_gui_widget *old_pane = 0;
-    if (m_pane != -1)
-        old_pane = get_child_widget(_gui_screen, m_pane);
+    if (m_requested_pane != -1)
+        old_pane = get_child_widget(_gui_screen, m_requested_pane);
 #if !defined(_XBOX) || defined(__clang__)
     old_pane = start_menu_pc_outgoing_pane(old_pane, pane_to_load);
 #endif
-    m_pane = pane_to_load;
+    m_requested_pane = pane_to_load;
     c_load_start_menu_pane_screen_message *message = (c_load_start_menu_pane_screen_message *)user_interface_malloc_tracked(sizeof(c_load_start_menu_pane_screen_message), 0, 0);
     if (message)
     {
@@ -581,7 +581,7 @@ void c_start_menu_screen_widget::dispose()
 // 0x4977d0
 // @address 0x4aeac0 ??0c_start_menu_screen_widget@@QAA@J@Z
 c_start_menu_screen_widget::c_start_menu_screen_widget(long name)
-    : c_gui_screen_widget(name), m_breadcrumbs(), m_pane(-1), m_breadcrumb_to_load_valid(false),
+    : c_gui_screen_widget(name), m_breadcrumbs(), m_requested_pane(-1), m_breadcrumb_to_load_valid(false),
       m_breadcrumb_to_load(), m_is_rooted(false), m_wants_to_pause_game_time(false)
 {
     m_breadcrumb_to_load.reset();
@@ -599,8 +599,8 @@ void c_start_menu_screen_widget::back_out_current_pane()
         return;
     }
     c_gui_screen_widget *pane = 0;
-    if (m_pane != -1) {
-        pane = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_pane);
+    if (m_requested_pane != -1) {
+        pane = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_requested_pane);
         if (pane)
             pane->transition_out_with_transition_type(0, _screen_transition_type_custom1);
     }
@@ -767,8 +767,8 @@ bool c_start_menu_screen_widget::handle_controller_input_message(const c_control
         if (data->get_string_id_value(element, _start_menu_string_target, &pane_name) && pane_name != -1 && pane_name != 0)
         {
             c_gui_screen_widget *pane = 0;
-            if (m_pane != -1)
-                pane = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_pane);
+            if (m_requested_pane != -1)
+                pane = (c_gui_screen_widget *)get_child_widget(_gui_screen, m_requested_pane);
             float translation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
                 ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
             float rotation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)

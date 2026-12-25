@@ -653,7 +653,7 @@ extern "C" bool throw_move_to_hand(long unit_index, long object_definition_index
     bool result = false;
     object_placement_data placement;
     s_damage_owner owner;
-    weapon_actions_grenade_damage_owner_set(&owner, unit_index, weapon_actions_grenade_player_index(unit), unit->unit.team);
+    weapon_actions_grenade_damage_owner_set(&owner, unit_index, weapon_actions_grenade_player_index(unit), unit->unit.team_index);
     object_placement_data_new(&placement, object_definition_index, unit_index, &owner);
     placement.flags |= 4;
     const _object_definition *definition =

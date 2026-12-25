@@ -120,7 +120,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
         *throttle_scale = 1.0f;
         real_point3d points[4];
         {
-            real_point3d position = object->bounding_center;
+            real_point3d position = object->bounding_sphere_center;
             point_from_line3d(&position, up, properties->ai_pathfinding_radius, &points[0]);
             point_from_line3d(&position, left_axis, properties->ai_pathfinding_radius, &points[1]);
             point_from_line3d(&position, up, -properties->ai_pathfinding_radius, &points[2]);

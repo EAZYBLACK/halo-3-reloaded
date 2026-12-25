@@ -345,7 +345,7 @@ s_transport_security_globals g_transport_security_globals;
 
 static __forceinline const s_machine_identifier *transport_unique_identifier_get()
 {
-    return &g_transport_security_globals.local_machine_identifier;
+    return &g_transport_security_globals.local_unique_identifier;
 }
 // The final mix of fast_checksum_buffer (Bob Jenkins' lookup3).
 static __forceinline void fast_checksum_finalize(unsigned long &a, unsigned long &b, unsigned long &c)
@@ -481,8 +481,8 @@ void network_update_online_users(void)
                     entry->is_online_enabled = privilege_result == 1;
                     if (!entry->is_online_enabled) {
                         bool valid_slot = false;
-                        if (controller_globals().controllers[user_index].m_user_index >= 0 && controller_globals().controllers[user_index].m_user_index < 4)
-                            valid_slot = g_network_session_interface_local_users[controller_globals().controllers[user_index].m_user_index].state == 2;
+                        if (controller_globals().controller[user_index].m_user_index >= 0 && controller_globals().controller[user_index].m_user_index < 4)
+                            valid_slot = g_network_session_interface_local_users[controller_globals().controller[user_index].m_user_index].state == 2;
                         if (valid_slot)
                             attention = true;
                     }
@@ -542,8 +542,8 @@ extern "C" void network_update(void)
             if ((long)main_globals.main_loop_pregame_entered == 0)
             {
                 g_logic_qos_reply_manager_globals.live_service_qos.update();
-                g_logic_qos_reply_manager_globals.squad_session_qos_reply.update();
-                g_logic_qos_reply_manager_globals.group_session_qos_reply.update();
+                g_logic_qos_reply_manager_globals.squad_qos_reply_manager.update();
+                g_logic_qos_reply_manager_globals.group_qos_reply_manager.update();
             }
         }
         network_banhammer_update_map_file_manifest();
@@ -554,7 +554,7 @@ extern "C" void network_update(void)
         network_banhammer_update_live_ban();
         for (unsigned long session_index = 0; session_index < 8; ++session_index)
         {
-            unsigned long flags = online_session_manager_globals.sessions[session_index].flags;
+            unsigned long flags = online_session_manager_globals.managed_sessions[session_index].flags;
             if ((flags & (1ul << _online_managed_session_allocated_bit)))
                 managed_session_process_pending_operations(session_index);
         }
@@ -1063,7 +1063,7 @@ void network_dispose()
         c_network_observer *observer = network_life_cycle_observer_storage();
         observer->destroy_observer();
         memset(network_life_cycle_parameter_storage(), 0, sizeof(c_network_session_parameter_type_collection));
-        memset(online_session_manager_globals.sessions, 0, sizeof(online_session_manager_globals.sessions));
+        memset(online_session_manager_globals.managed_sessions, 0, sizeof(online_session_manager_globals.managed_sessions));
         network_memory_shared_dispose();
         c_network_message_handler *handler = g_network_message_handler;
         if (handler->m_initialized)

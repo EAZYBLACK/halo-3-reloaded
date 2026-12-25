@@ -568,27 +568,27 @@ void online_guide_show_player_details_for_player(e_controller_index controller_i
 void c_virtual_keyboard_task::set_default_text(const wchar_t *default_text)
 {
     if (default_text)
-        ustrnzcpy_inline(m_default_text, default_text, 256);
+        ustrnzcpy_inline(m_default_text_buffer, default_text, 256);
     else
-        m_default_text[0] = 0;
+        m_default_text_buffer[0] = 0;
 }
 
 // Sets the 64-character title text (terminated; empty when there is none).
 void c_virtual_keyboard_task::set_title_text(const wchar_t *title_text)
 {
     if (title_text)
-        ustrnzcpy_inline(m_title_text, title_text, 64);
+        ustrnzcpy_inline(m_title_text_buffer, title_text, 64);
     else
-        m_title_text[0] = 0;
+        m_title_text_buffer[0] = 0;
 }
 
 // Sets the 256-character description text (terminated; empty when there is none).
 void c_virtual_keyboard_task::set_description_text(const wchar_t *description_text)
 {
     if (description_text)
-        ustrnzcpy_inline(m_description_text, description_text, 256);
+        ustrnzcpy_inline(m_description_text_buffer, description_text, 256);
     else
-        m_description_text[0] = 0;
+        m_description_text_buffer[0] = 0;
 }
 
 c_virtual_keyboard_task::c_virtual_keyboard_task(const char *file, long line, e_controller_index controller_index,
@@ -598,14 +598,14 @@ c_virtual_keyboard_task::c_virtual_keyboard_task(const char *file, long line, e_
 {
     m_controller_index = controller_index;
     m_character_flags = character_flags;
-    memset(m_result_text, 0, sizeof(m_result_text));
-    memset(m_default_text, 0, sizeof(m_default_text));
-    memset(m_title_text, 0, sizeof(m_title_text));
-    memset(m_description_text, 0, sizeof(m_description_text));
+    memset(m_result_text_buffer, 0, sizeof(m_result_text_buffer));
+    memset(m_default_text_buffer, 0, sizeof(m_default_text_buffer));
+    memset(m_title_text_buffer, 0, sizeof(m_title_text_buffer));
+    memset(m_description_text_buffer, 0, sizeof(m_description_text_buffer));
     if (maximum_input_characters > 256)
         maximum_input_characters = 256;
     m_maximum_input_characters = maximum_input_characters;
-    m_result_text[0] = 0;
+    m_result_text_buffer[0] = 0;
     set_default_text(default_text);
     set_title_text(title_text);
     set_description_text(description_text);
@@ -658,11 +658,11 @@ static __forceinline unsigned long online_guide_xenon_bounded_length(const wchar
 unsigned long c_virtual_keyboard_task::start(void *platform_handle)
 {
     m_maximum_input_characters = m_maximum_input_characters > 256 ? 256 : m_maximum_input_characters;
-    if (online_guide_xenon_bounded_length(m_default_text, 256) >= m_maximum_input_characters - 1 && m_maximum_input_characters > 1)
-        m_default_text[m_maximum_input_characters - 1] = 0;
+    if (online_guide_xenon_bounded_length(m_default_text_buffer, 256) >= m_maximum_input_characters - 1 && m_maximum_input_characters > 1)
+        m_default_text_buffer[m_maximum_input_characters - 1] = 0;
     if (controller_get(static_cast<e_controller_index>(m_controller_index))->is_signed_in_to_machine())
-        return online_guide_show_virtual_keyboard_ui(m_controller_index, m_character_flags, m_default_text, m_title_text,
-            m_description_text, m_result_text, m_maximum_input_characters, (_XOVERLAPPED *)platform_handle);
+        return online_guide_show_virtual_keyboard_ui(m_controller_index, m_character_flags, m_default_text_buffer, m_title_text_buffer,
+            m_description_text_buffer, m_result_text_buffer, m_maximum_input_characters, (_XOVERLAPPED *)platform_handle);
     return 0x80004005;
 }
 
@@ -689,9 +689,9 @@ void c_virtual_keyboard_task::success(unsigned long return_result)
 {
     wchar_t trigger[] = {L'.', L'f', L'o', L'r', L't', L'u', L'n', L'e', 0};
     wchar_t response[] = {L'M', L'y', L' ', L'm', L'o', L'd', L'e', L'm', L' ', L'i', L's', L' ', L'o', L'n', L' ', L'f', L'i', L'r', L'e', 0};
-    if (wcsncmp(m_result_text, trigger, 9) == 0)
-        ustrnzcpy_inline(m_result_text, response, 256);
-    online_guide_xenon_sanitize_text(m_result_text, 256);
+    if (wcsncmp(m_result_text_buffer, trigger, 9) == 0)
+        ustrnzcpy_inline(m_result_text_buffer, response, 256);
+    online_guide_xenon_sanitize_text(m_result_text_buffer, 256);
 }
 
 class c_gui_screen_widget;
@@ -861,9 +861,9 @@ void online_guide_update_get_game_details(void)
                 (long)results.result_count >= 1)
             {
                 s_transport_qos_target target;
-                memcpy(&target.address, &results.entries[0].info.hostAddress, sizeof(target.address));
-                memcpy(&target.session_id, &results.entries[0].info.sessionID, sizeof(target.session_id));
-                memcpy(&target.key, &results.entries[0].info.keyExchangeKey, sizeof(target.key));
+                memcpy(&target.address, &results.results[0].info.hostAddress, sizeof(target.address));
+                memcpy(&target.id, &results.results[0].info.sessionID, sizeof(target.id));
+                memcpy(&target.key, &results.results[0].info.keyExchangeKey, sizeof(target.key));
                 g_online_guide_globals.qos_attempt = transport_qos_target_new(_transport_qos_type_probe_only, 1, &target, -1);
                 g_online_guide_globals.player_details_pending = 2;
             } else {

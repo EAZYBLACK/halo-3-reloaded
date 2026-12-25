@@ -995,7 +995,7 @@ extern "C" void tag_resource_cache_controller_fixup_available_and_necessary_reso
             c_bit_vector_and<c_bit_vector_operand, c_bit_vector_operand>(tracked, published),
             c_tag_resource_needed_expression(c_bit_vector_or<c_bit_vector_operand, c_bit_vector_constant>(desired,
                 controller->m_can_load_all_desired_resources), available));
-        c_bit_vector_operator_iterator iterator(controller->m_resource_control_data->first_unallocated);
+        c_bit_vector_operator_iterator iterator(controller->m_resource_control_data->count);
         long absolute_index;
         while (iterator.next(expression, &absolute_index))
         {
@@ -1018,7 +1018,7 @@ extern "C" void tag_resource_cache_controller_fixup_available_and_necessary_reso
                     c_bit_vector_or<c_bit_vector_operand, c_bit_vector_constant>(desired, controller->m_can_load_all_desired_resources), published),
                 available),
             tracked);
-        c_bit_vector_operator_iterator iterator(controller->m_resource_control_data->first_unallocated);
+        c_bit_vector_operator_iterator iterator(controller->m_resource_control_data->count);
         long absolute_index;
         while (iterator.next(expression, &absolute_index))
         {
@@ -1036,7 +1036,7 @@ extern "C" void tag_resource_cache_controller_fixup_available_and_necessary_reso
         c_tag_resource_available_unrequested_expression expression(
             c_bit_vector_and<c_bit_vector_operand, c_bit_vector_not<c_bit_vector_operand> >(pending, requested),
             available);
-        c_bit_vector_operator_iterator iterator(controller->m_resource_control_data->first_unallocated);
+        c_bit_vector_operator_iterator iterator(controller->m_resource_control_data->count);
         long absolute_index;
         while (iterator.next(expression, &absolute_index))
         {
@@ -1055,7 +1055,7 @@ extern "C" void tag_resource_cache_controller_fixup_available_and_necessary_reso
             c_bit_vector_xor<c_bit_vector_operand, c_tag_resource_needed_expression>(published,
                 c_tag_resource_needed_expression(c_bit_vector_or<c_bit_vector_operand, c_bit_vector_constant>(desired,
                     controller->m_can_load_all_desired_resources), available)));
-        c_bit_vector_operator_iterator iterator(controller->m_resource_control_data->first_unallocated);
+        c_bit_vector_operator_iterator iterator(controller->m_resource_control_data->count);
         long absolute_index;
         iterator.next(expression, &absolute_index);
     }

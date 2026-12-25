@@ -513,7 +513,7 @@ bool motor_animation_running(long mover_index, long animation_name)
 
 static __forceinline bool motor_animation_channel_view_valid(const c_animation_channel *channel)
 {
-    return channel->m_initialized && channel->m_graph_index != NONE && channel->m_animation_id.m_animation_index >= 0;
+    return channel->m_initialized && channel->m_graph_index != NONE && channel->m_animation_id.m_index >= 0;
 }
 
 // @address 0x36aeb0 ?motor_animation_get_animation_time@@YAMJPAM@Z
@@ -624,7 +624,7 @@ bool motor_animation_test_mode_and_impulse(long mover_index, long mode_name, lon
         weapon_type_name = manager->m_goal_settings.weapon_type;
     c_animation_id animation_id = ((const c_model_animation_graph *)tag_get('jmad', manager->m_graph_tag_index))
                                       ->find_overlay(mode_name, weapon_class_name, weapon_type_name, impulse_name, 0, 0, 0);
-    return animation_id.m_animation_index >= 0;
+    return animation_id.m_index >= 0;
 }
 
 /* 0x355538 */
@@ -651,7 +651,7 @@ static __forceinline bool motor_animation_validate_animation_test_mode_and_impul
         weapon_type = manager->m_goal_settings.weapon_type;
     c_animation_id animation_id = ((const c_model_animation_graph *)tag_get('jmad', manager->m_graph_tag_index))
                                       ->find_overlay(mode, weapon_class, weapon_type, impulse, 0, 0, 0);
-    return animation_id.m_animation_index >= 0;
+    return animation_id.m_index >= 0;
 }
 
 static __forceinline bool motor_animation_validate_animation_test_mode_and_state(long object_index, long mode, long weapon_class, long weapon_type, long state)
@@ -1317,7 +1317,7 @@ static __forceinline bool motor_animation_start_allows_interpolation_in(const c_
     bool result = true;
     if (channel->valid()) {
         const c_model_animation *animation = 0;
-        if (channel->m_animation_id.m_animation_index >= 0)
+        if (channel->m_animation_id.m_index >= 0)
             animation = ((const c_model_animation_graph *)tag_get('jmad', channel->m_graph_index))->get_animation(channel->m_animation_id);
         result = (animation->playback_flags & 1) == 0;
     }
@@ -1502,7 +1502,7 @@ extern "C" c_motor_task *motor_task_start_custom_animation(long mover_index, e_m
         const c_model_animation_graph *definition = (const c_model_animation_graph *)tag_get('jmad', animation_graph_index);
         if (definition != 0) {
             c_animation_id animation_id = definition->find_animation(animation_name);
-            if (animation_id.m_animation_index >= 0) {
+            if (animation_id.m_index >= 0) {
                 bool custom_set = false;
                 short manager_offset = object->object.animation.offset;
                 short unit_offset = object->unit.animation_storage.offset;
@@ -1895,7 +1895,7 @@ bool motor_animation_build_state_change_settings_from_control_data(long mover_in
     const c_animation_channel *state_channel = manager->get_state_channel();
     bool channel_valid = state_channel->m_initialized != 0
         && state_channel->m_graph_index != NONE
-        && (unsigned short)state_channel->m_animation_id.m_animation_index < 0x8000;
+        && (unsigned short)state_channel->m_animation_id.m_index < 0x8000;
     bool settings_changed = false;
     bool build = false;
     long current_mode = manager->m_goal_settings.mode;
@@ -1920,9 +1920,9 @@ bool motor_animation_build_state_change_settings_from_control_data(long mover_in
         build = true;
     if (build) {
         if (state == 0x341) {
-            if ((unsigned short)state_change_settings->state.m_primary_animation_id.m_animation_index < 0x8000)
+            if ((unsigned short)state_change_settings->state.m_primary_animation_id.m_index < 0x8000)
                 state_change_settings->state.m_flags.set(k_animation_channel_settings_paused, true);
-            if ((unsigned short)state_change_settings->transition.m_primary_animation_id.m_animation_index < 0x8000)
+            if ((unsigned short)state_change_settings->transition.m_primary_animation_id.m_index < 0x8000)
                 state_change_settings->transition.m_flags.set(k_animation_channel_settings_paused, true);
         } else {
             long flags = control->animation_flags;
@@ -1945,7 +1945,7 @@ bool motor_animation_build_state_change_settings_from_control_data(long mover_in
                 c_animation_id animation = manager->find_goal_animation_id(
                     state_change_settings->goal.mode, state_change_settings->goal.weapon_class, state_change_settings->goal.weapon_type,
                     control->blend_state[i], 0);
-                if (animation.m_animation_index >= 0) {
+                if (animation.m_index >= 0) {
                     state_change_settings->state.m_blended_animation_id[i] = animation;
                     state_change_settings->state.m_blended_animation_weight[i] = control->blend_weight[i];
                 }
@@ -1966,7 +1966,7 @@ float g_animation_throttle_dampening_scale = 0.5f;
 
 static __forceinline bool motor_animation_channel_valid(const c_animation_channel *channel)
 {
-    return channel->m_initialized && channel->m_graph_index != NONE && channel->m_animation_id.m_animation_index >= 0;
+    return channel->m_initialized && channel->m_graph_index != NONE && channel->m_animation_id.m_index >= 0;
 }
 
 static __forceinline unit_datum *motor_animation_analog_object_get(long object_index)

@@ -32,19 +32,19 @@ static bool spawn_next_marker(s_spawn_audit &audit, real_point3d &out)
     }
     const auto *objects = tls_object_header_data();
     if (!objects || !objects->data) return false;
-    for (int i = 0; i < 32 && audit.cursor < objects->first_unallocated; ++i) {
+    for (int i = 0; i < 32 && audit.cursor < objects->count; ++i) {
         const auto *hdr = (const s_object_header *)((const unsigned char *)objects->data +
             audit.cursor++ * objects->size);
         if (!hdr->identifier || !hdr->datum) continue;
         const auto *obj = (const object_datum *)hdr->datum;
         if (obj->multiplayer_data_offset == NONE) continue;
         const auto *mp = (const s_multiplayer_object_properties *)((const char *)obj +
-            obj->multiplayer_properties.offset);
+            obj->multiplayer.offset);
         if (mp->type != _player_spawn_location) continue;
         out = obj->relative_position;
         return true;
     }
-    audit.finished = audit.cursor >= objects->first_unallocated;
+    audit.finished = audit.cursor >= objects->count;
     return false;
 }
 

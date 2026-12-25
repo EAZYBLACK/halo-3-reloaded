@@ -174,7 +174,7 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
             } while (object_index != -1);
         }
         s_object_header *root_header = object_header_get(root_index);
-        float root_radius = root_header->datum->bounding_radius;
+        float root_radius = root_header->datum->bounding_sphere_radius;
         if (root_header->object_type == _object_type_vehicle)
         {
             height_scale = MAX(root_radius * 1.5f, 1.0f);

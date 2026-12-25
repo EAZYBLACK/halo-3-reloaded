@@ -317,9 +317,9 @@ void c_assault_engine::apply_game_engine_traits_for_player(long player_index, c_
 {
     if (assault_player_has_bomb(player_index)) {
         long team_index = assault_player_get(player_index)->configuration.host.team_index;
-        traits->set(&assault_variant->m_carrier_traits, false);
+        traits->set(&assault_variant->m_carrier_player_traits, false);
         if ((assault_globals_get()->bomb_flags[team_index] & 4) == 0 && assault_globals_get()->arming_or_disarming_timer[team_index] > 0)
-            traits->set(&assault_variant->m_arming_traits, false);
+            traits->set(&assault_variant->m_arming_player_traits, false);
     }
 }
 
@@ -405,7 +405,7 @@ static __forceinline void *assault_datum_try_and_get_absolute(const s_data_array
 {
     void *result = 0;
     if (absolute_index != -1) {
-        if (absolute_index >= 0 && absolute_index < data->first_unallocated) {
+        if (absolute_index >= 0 && absolute_index < data->count) {
             unsigned short *identifier = (unsigned short *)((char *)data->data + data->size * absolute_index);
             if (*identifier != 0)
                 result = identifier;

@@ -284,7 +284,7 @@ bool s_bot_now::begin()
                 char line[448];
                 csnzprintf(line, sizeof(line), "botsim W def=%ld zooms=%d mag=%d..%d aa_angle=%d aa_range=%d aa_fall=%d mg_range=%d dev=%d melee=%d\n",
                     def_index & 0xFFFF, (int)wd->zoom_level_count, (int)(wd->zoom_magnification_minimum * 100.0f),
-                    (int)(wd->zoom_magnification_maximum * 100.0f), (int)(wd->autoaim_angle * 10000.0f),
+                    (int)(wd->zoom_magnification_maximum * 100.0f), (int)(wd->primary_autoaim_angle * 10000.0f),
                     (int)(wd->primary_autoaim_distance * 100.0f), (int)(wd->primary_autoaim_falloff_distance * 100.0f),
                     (int)(wd->magnetism_distance * 100.0f), (int)(wd->deviation_angle * 10000.0f), holding_melee_only ? 1 : 0);
                 bot_tele_out(line);

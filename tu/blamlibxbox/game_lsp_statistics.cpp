@@ -85,7 +85,7 @@ struct s_blffile_webstats_matchmaking_quality
 
     s_blf_chunk_start_of_file start_of_file;
     s_blf_chunk_author author;
-    s_blf_chunk_matchmaking_quality_data matchmaking_quality;
+    s_blf_chunk_matchmaking_quality_data matchmaking_quality_data;
     s_blf_chunk_end_of_file end_of_file;
 };
 
@@ -130,13 +130,13 @@ typedef char lsp_controller_statistics_size[(sizeof(void *) != 4 || ((sizeof(s_g
 struct s_blf_chunk_game_local_players
 {
     s_blf_header header;
-    s_game_lsp_controller_statistics controllers[4];
+    s_game_lsp_controller_statistics players[4];
 
     s_blf_chunk_game_local_players();
     ~s_blf_chunk_game_local_players();
 };
 #pragma pack(pop)
-typedef char lsp_local_game_chunk_controllers_offset[(offsetof(s_blf_chunk_game_local_players, controllers) == 0x10) ? 1 : -1];
+typedef char lsp_local_game_chunk_players_offset[(offsetof(s_blf_chunk_game_local_players, players) == 0x10) ? 1 : -1];
 typedef char lsp_local_game_chunk_size[(sizeof(void *) != 4 || ((sizeof(s_blf_chunk_game_local_players) == 0x2a70))) ? 1 : -1];
 
 #pragma pack(push, 8)
@@ -200,8 +200,8 @@ struct s_blffile_campaign_results
     s_blf_chunk_author author;
     s_blf_chunk_game_options game_options;
     s_blf_chunk_game_local_players local_game_lsp;
-    s_blf_chunk_campaign_metagame_results metagame_globals;
-    s_blf_chunk_campaign_metagame_results_secondary metagame_player_globals;
+    s_blf_chunk_campaign_metagame_results metagame_primary;
+    s_blf_chunk_campaign_metagame_results_secondary metagame_secondary;
     s_blf_chunk_local_info local_info;
     s_blf_chunk_end_of_file end_of_file;
 };
@@ -209,7 +209,7 @@ struct s_blffile_campaign_results
 typedef char campaign_metagame_globals_chunk_size[(sizeof(s_blf_chunk_campaign_metagame_results) == 0x2448) ? 1 : -1];
 typedef char campaign_metagame_player_globals_chunk_size[(sizeof(s_blf_chunk_campaign_metagame_results_secondary) == 120) ? 1 : -1];
 typedef char campaign_extended_results_offset_check[
-    (sizeof(void *) != 4 || ((offsetof(s_blffile_campaign_results, metagame_globals.results) == 0x12320))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_blffile_campaign_results, metagame_primary.results) == 0x12320))) ? 1 : -1];
 typedef char campaign_lsp_offset_check[(offsetof(s_blffile_campaign_results, local_game_lsp) == 0xf8a0) ? 1 : -1];
 typedef char campaign_file_size_check[(sizeof(void *) != 4 || ((sizeof(s_blffile_campaign_results) == 0x147fc))) ? 1 : -1];
 
@@ -484,25 +484,25 @@ s_blf_chunk_game_local_players::~s_blf_chunk_game_local_players()
 extern "C" void store_local_players(s_blf_chunk_game_local_players *local_players)
 {
     for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
-        const c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
+        const c_controller_interface *controller = &g_controller_globals.controller[controller_index];
         bool active = controller->is_signed_in_to_machine() || TEST_BIT16(controller->m_state_flags, 2);
         if (active) {
-            local_players->controllers[controller_index].combined = controller->is_signed_in_to_machine()
+            local_players->players[controller_index].combined = controller->is_signed_in_to_machine()
                 || TEST_BIT16(controller->m_state_flags, 2);
-            local_players->controllers[controller_index].flag_bit2 = TEST_BIT16(controller->m_state_flags, 2);
-            local_players->controllers[controller_index].flag_bit1 = TEST_BIT16(controller->m_state_flags, 1);
-            local_players->controllers[controller_index].machine = controller->is_signed_in_to_machine();
-            local_players->controllers[controller_index].live = controller->is_signed_in_to_live();
-            local_players->controllers[controller_index].silver_gold = controller->is_silver_or_gold_live();
+            local_players->players[controller_index].flag_bit2 = TEST_BIT16(controller->m_state_flags, 2);
+            local_players->players[controller_index].flag_bit1 = TEST_BIT16(controller->m_state_flags, 1);
+            local_players->players[controller_index].machine = controller->is_signed_in_to_machine();
+            local_players->players[controller_index].live = controller->is_signed_in_to_live();
+            local_players->players[controller_index].silver_gold = controller->is_silver_or_gold_live();
             // match: 0x25ca10: the profile copy reads its source from &user_index + 6 (r29 = controller + 2);
             // addressing it from controller keeps controller + 8 live in r29 instead.
             const short *user_index = &controller->m_user_index;
-            local_players->controllers[controller_index].guest = game_lsp_statistics_controller_is_guest(controller);
-            controller->get_player_identifier(&local_players->controllers[controller_index].identifier);
-            local_players->controllers[controller_index].profile = *static_cast<const c_player_profile_interface *>(offset_pointer(
+            local_players->players[controller_index].guest = game_lsp_statistics_controller_is_guest(controller);
+            controller->get_player_identifier(&local_players->players[controller_index].identifier);
+            local_players->players[controller_index].profile = *static_cast<const c_player_profile_interface *>(offset_pointer(
                 const_cast<short *>(user_index), offsetof(c_controller_interface, m_player_profile) - offsetof(c_controller_interface, m_user_index)));
         } else {
-            memset(&local_players->controllers[controller_index], 0, sizeof(local_players->controllers[controller_index]));
+            memset(&local_players->players[controller_index], 0, sizeof(local_players->players[controller_index]));
         }
     }
 }
@@ -518,7 +518,7 @@ extern "C" bool game_lsp_submit_matchmaking_quality(const void *matchmaking_qual
  file.author.program_build_number=0x100002e4fui64;
  csstrnzcpy(file.author.program_build_string,"12070.08.09.05.2031.halo3_ship", 28);
  csstrnzcpy(file.author.user,"",16);
- memcpy(&file.matchmaking_quality.quality.m_aborted,matchmaking_quality_data,c_matchmaking_quality::k_serialized_data_size);
+ memcpy(&file.matchmaking_quality_data.quality.m_aborted,matchmaking_quality_data,c_matchmaking_quality::k_serialized_data_size);
  file.end_of_file.total_file_size=offsetof(s_blffile_webstats_matchmaking_quality, end_of_file);
  success=network_webstats_submit_buffer(_online_lsp_service_type_webstats,&file,sizeof(file),"application/x-halo3-qos",-1);
  return success;
@@ -562,20 +562,20 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_
     csstrnzcpy(campaign_file.author.user, "", 16);
     campaign_file.game_options.game_options = *options;
     store_local_players(&campaign_file.local_game_lsp);
-    s_campaign_metagame_runtime_globals *metagame_destination = &campaign_file.metagame_globals.results;
+    s_campaign_metagame_runtime_globals *metagame_destination = &campaign_file.metagame_primary.results;
     if (metagame_primary) {
-        campaign_file.metagame_globals.valid = 1;
+        campaign_file.metagame_primary.valid = 1;
         *metagame_destination = *metagame_primary;
     } else {
-        campaign_file.metagame_globals.valid = 0;
+        campaign_file.metagame_primary.valid = 0;
         memset(metagame_destination, 0, sizeof(*metagame_destination));
     }
     if (metagame_secondary) {
-        campaign_file.metagame_player_globals.valid = 1;
-        memcpy(&campaign_file.metagame_player_globals.results, metagame_secondary, sizeof(*metagame_secondary));
+        campaign_file.metagame_secondary.valid = 1;
+        memcpy(&campaign_file.metagame_secondary.results, metagame_secondary, sizeof(*metagame_secondary));
     } else {
-        campaign_file.metagame_player_globals.valid = 0;
-        memset(&campaign_file.metagame_player_globals.results, 0, sizeof(campaign_file.metagame_player_globals.results));
+        campaign_file.metagame_secondary.valid = 0;
+        memset(&campaign_file.metagame_secondary.results, 0, sizeof(campaign_file.metagame_secondary.results));
     }
     store_local_info(&campaign_file.local_info);
     campaign_file.end_of_file.total_file_size = offsetof(s_blffile_campaign_results, end_of_file);

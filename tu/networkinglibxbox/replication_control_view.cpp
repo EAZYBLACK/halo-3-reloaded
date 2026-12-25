@@ -229,10 +229,10 @@ long c_replication_control_view::build_outgoing_requests(const void *telemetry_d
                 priority = g_network_configuration.replication_min_priority_relevance_scale * relevance + g_network_configuration.replication_min_priority_base;
             }
         }
-        current->identifier = control_index;
+        current->request_identifier = control_index;
         current->request_type = -1;
         current->minimum_bits_required = size_in_bits;
-        current->priority = (long)(priority * 65536.0f);
+        current->fixed_point_priority = (long)(priority * 65536.0f);
     }
     return request_count;
 }

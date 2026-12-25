@@ -128,8 +128,8 @@ void c_game_engine_assault_variant::initialize()
     m_bomb_disarming_time = 5;
     m_bomb_fuse_time = 5;
     m_bomb_reset_time = 30;
-    assault_traits_initialize_player_traits(&m_carrier_traits);
-    assault_traits_initialize_player_traits(&m_arming_traits);
+    assault_traits_initialize_player_traits(&m_carrier_player_traits);
+    assault_traits_initialize_player_traits(&m_arming_player_traits);
 }
 
 // @address 0x27da90 ?validate@c_game_engine_assault_variant@@UAAXXZ
@@ -173,8 +173,8 @@ void c_game_engine_assault_variant::encode(c_bitstream *packet) const
     packet->write_integer("assault-bomb-disarming-time", m_bomb_disarming_time, 5);
     packet->write_integer("assault-bomb-fuse-time", m_bomb_fuse_time, 5);
     packet->write_integer("assault-bomb-reset-time", m_bomb_reset_time, 6);
-    m_carrier_traits.encode(packet);
-    m_arming_traits.encode(packet);
+    m_carrier_player_traits.encode(packet);
+    m_arming_player_traits.encode(packet);
 }
 
 
@@ -200,7 +200,7 @@ void c_game_engine_juggernaut_variant::set(const s_game_engine_juggernaut_varian
     short score_to_win_round = definition->score_to_win_round;
     if (score_to_win_round < 0 || score_to_win_round > 500)
         score_to_win_round = 15;
-    m_score_to_win = score_to_win_round;
+    m_score_to_win_round = score_to_win_round;
     long initial_juggernaut = definition->initial_juggernaut;
     if ((unsigned long)initial_juggernaut <= 2)
         m_initial_juggernaut.m_storage = (unsigned char)initial_juggernaut;
@@ -304,8 +304,8 @@ void c_game_engine_assault_variant::set(const s_game_engine_assault_variant_defi
         m_bomb_reset_time = 30;
     else
         m_bomb_reset_time = bomb_reset_time;
-    m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(variant_definition->carrier_player_traits), true);
-    m_arming_traits.set(game_engine_settings_player_traits_get_by_name(variant_definition->arming_player_traits), true);
+    m_carrier_player_traits.set(game_engine_settings_player_traits_get_by_name(variant_definition->carrier_player_traits), true);
+    m_arming_player_traits.set(game_engine_settings_player_traits_get_by_name(variant_definition->arming_player_traits), true);
 }
 
 // @address 0x27df68 ?decode@c_game_engine_assault_variant@@UAAXPAVc_bitstream@@@Z
@@ -345,6 +345,6 @@ void c_game_engine_assault_variant::decode(c_bitstream *packet)
         m_bomb_disarming_time = 5;
     set_bomb_fuse_time((short)packet->read_integer("assault-bomb-fuse-time", 5));
     set_bomb_reset_time((short)packet->read_integer("assault-bomb-reset-time", 6));
-    m_carrier_traits.decode(packet);
-    m_arming_traits.decode(packet);
+    m_carrier_player_traits.decode(packet);
+    m_arming_player_traits.decode(packet);
 }

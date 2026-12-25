@@ -544,11 +544,11 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
     }
 #endif
 
-    result.host_peer_index = host_peer_index;
-    result.second_host_peer_index = second_host_peer_index;
-    result.all_peers_connected = all_peers_connected;
-    result.host_fully_connected = host_fully_connected;
-    result.connected_peer_mask = connected_peer_mask;
+    result.selected_host = host_peer_index;
+    result.secondary_host = second_host_peer_index;
+    result.all_potential_hosts_connected = all_peers_connected;
+    result.potential_good_host = host_fully_connected;
+    result.potential_host_mask = connected_peer_mask;
     return result;
 }
 
@@ -584,12 +584,12 @@ bool c_network_session::has_multiple_potential_hosts()
     do
     {
         first_host_result = find_good_peer_to_be_host(_host_preference_matchmaking, false, false, true, NONE, excluded_peer_mask, 0, false);
-        first_host_index = first_host_result.host_peer_index;
+        first_host_index = first_host_result.selected_host;
         if (first_host_index == NONE)
             break;
         excluded_peer_mask |= 1 << first_host_index;
     }
-    while (!first_host_result.host_fully_connected);
+    while (!first_host_result.potential_good_host);
     if (first_host_index == NONE)
         result = zero;
 #if !defined(_XBOX) || defined(__clang__)
@@ -615,11 +615,11 @@ bool c_network_session::has_multiple_potential_hosts()
         {
             next_host_result = find_good_peer_to_be_host(
                 _host_preference_matchmaking, false, false, true, NONE, excluded_peer_mask, 0, false);
-            next_host_index = next_host_result.host_peer_index;
+            next_host_index = next_host_result.selected_host;
             if (next_host_index == NONE)
                 break;
             excluded_peer_mask |= 1 << next_host_index;
-            if (next_host_result.host_fully_connected)
+            if (next_host_result.potential_good_host)
             {
                 next_player_slot = 0;
                 do

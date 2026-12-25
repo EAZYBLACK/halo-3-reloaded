@@ -310,7 +310,7 @@ static __forceinline void *king_datum_try_and_get(const s_data_array *data, long
     if (handle == -1)
         return 0;
     long absolute_index = datum_index_to_absolute_index(handle);
-    if (absolute_index >= data->first_unallocated)
+    if (absolute_index >= data->count)
         return 0;
     short *datum = (short *)(data->data + data->size * absolute_index);
     long identifier = *datum;

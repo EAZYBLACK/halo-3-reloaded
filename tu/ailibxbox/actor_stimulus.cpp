@@ -421,7 +421,7 @@ void actor_stimulus_tracking_or_locking(long actor_index, long tracking_object_i
                     source_object_index = projectile->damage_owner.damage_owner_object_index;
                     if (actor->unit_index != NONE && source_object_index == actor->unit_index)
                         actor->danger_zone.hostility = 2;
-                    else if (!game_team_is_enemy((e_game_team)actor->team_index, source->unit.team))
+                    else if (!game_team_is_enemy((e_game_team)actor->team_index, source->unit.team_index))
                         actor->danger_zone.hostility = 1;
                 }
             }
@@ -519,7 +519,7 @@ void actor_stimulus_heard_shooting(long actor_index, long prop_ref_index, long a
                         && ((1 << object_get_type(player->aim_assist_object_index)) & 0x1003)) {
                         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
                         unit_datum *target_unit = (unit_datum *)object_get_and_verify_type(player->aim_assist_object_index, 0x1003);
-                        if (game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)target_unit->unit.team))
+                        if (game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)target_unit->unit.team_index))
                             ::prop_perceive(actor_index, player->aim_assist_object_index, 1, (e_prop_stimulus)NONE, 0, NONE, NONE, NONE);
                     }
                 }

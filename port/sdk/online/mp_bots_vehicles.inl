@@ -609,7 +609,7 @@ static void veh_scan(long now_tick)
     s_data_array *objs = tls_object_header_data();
     if (!objs || !objs->data)
         return;
-    long limit = objs->first_unallocated;
+    long limit = objs->count;
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit && g_vehicles_live.count < BOT_MAX_VEHICLES; i++) {
@@ -631,7 +631,7 @@ static void veh_scan(long now_tick)
         v.fwd = u->object.forward;
         v.up_k = u->object.up.k;
         v.speed = sqrtf(v.vel.i * v.vel.i + v.vel.j * v.vel.j);
-        v.radius = u->object.bounding_radius;
+        v.radius = u->object.bounding_sphere_radius;
         // On its side or its roof, and going nowhere. (Not the game's vehicle_is_flipped: that is true of anything
         // leaning past an angle a hillside reaches, wheels on the ground and driving.)
         v.flipped = (v.up_k < 0.3f && v.speed < 2.5f);

@@ -72,7 +72,7 @@ bool contains_uv(c_gui_widget *widget, const pointer_hit &hit, float pad, float 
     // rotation, translation and depth projection, yielding a parallelogram in window pixels.
     s_gui_widget_render_data data;
     widget->c_gui_widget::assemble_render_data(&data, &hit.viewport, _controller0, true, true, true);
-    const real_point2d *p = data.corners;
+    const real_point2d *p = data.vertex;
     const float ax = p[2].x - p[0].x, ay = p[2].y - p[0].y;
     const float bx = p[1].x - p[0].x, by = p[1].y - p[0].y;
     const float dx = hit.point.x - p[0].x, dy = hit.point.y - p[0].y;
@@ -142,7 +142,7 @@ bool widget_aabb(c_gui_widget *widget, const pointer_hit &hit, rect2f &out, real
 {
     s_gui_widget_render_data data;
     widget->c_gui_widget::assemble_render_data(&data, &hit.viewport, _controller0, true, true, true);
-    const real_point2d *p = data.corners;
+    const real_point2d *p = data.vertex;
     if (anchor)
         *anchor = p[0];
     float min_x = p[0].x, max_x = p[0].x;
@@ -685,8 +685,8 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
             pane_name != -1 && pane_name != 0) {
             const bool go_right = steps_right > 0 && (steps_left == 0 || steps_right <= steps_left);
             tabs->set_focused_element_handle(target_handle, true);
-            c_gui_screen_widget *pane = start->m_pane != -1
-                ? static_cast<c_gui_screen_widget *>(start->get_child_widget(_gui_screen, start->m_pane))
+            c_gui_screen_widget *pane = start->m_requested_pane != -1
+                ? static_cast<c_gui_screen_widget *>(start->get_child_widget(_gui_screen, start->m_requested_pane))
                 : nullptr;
             const float translation = pane && gui_screen_widget_is_start_menu_pane_screen(pane)
                 ? static_cast<c_start_menu_pane_screen_widget *>(pane)->m_appearance_camera_zoom

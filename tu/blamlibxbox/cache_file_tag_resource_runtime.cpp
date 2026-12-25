@@ -510,7 +510,7 @@ c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_handl
 {
     const s_cache_file_tag_resource_data *entry = get_entry(resource_handle);
     return c_wrapped_array<const s_tag_resource_fixup_location>(
-        static_cast<const s_tag_resource_fixup_location *>(entry->fixups.elements), entry->fixups.count);
+        static_cast<const s_tag_resource_fixup_location *>(entry->control_fixups.elements), entry->control_fixups.count);
 }
 
 // @address 0x96878 ?get_optional_offset@c_cache_file_tag_resource_datum_handler@c_cache_file_tag_resource_runtime_manager@@UAAKJ@Z
@@ -540,7 +540,7 @@ c_wrapped_array<const s_tag_resource_interop_location>
 c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_handler::get_interop_locations(long resource_handle)
 {
     const s_cache_file_tag_resource_data *entry = get_entry(resource_handle);
-    return c_wrapped_array<const s_tag_resource_interop_location>(entry->interop_locations.elements, entry->interop_locations.count);
+    return c_wrapped_array<const s_tag_resource_interop_location>(entry->interops.elements, entry->interops.count);
 }
 
 c_tag_resource_fixup c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_handler::get_root_address_fixup(long resource_handle)
@@ -906,13 +906,13 @@ extern "C" bool accumulate_interop_types(const s_cache_file_tag_resource_data *r
     unsigned long *offset, unsigned long *size)
 {
     bool result = false;
-    if (resource_data->interop_locations.count > 0)
+    if (resource_data->interops.count > 0)
     {
-        unsigned long first_alignment_bits = k_tag_resource_interop_types[resource_data->interop_locations.elements[0].interop_type_index]->alignment_bits;
+        unsigned long first_alignment_bits = k_tag_resource_interop_types[resource_data->interops.elements[0].interop_type_index]->alignment_bits;
         unsigned long start = (sizer->total_size + (1 << first_alignment_bits) - 1) & (-1 << first_alignment_bits);
-        for (long interop_index = 0; interop_index < resource_data->interop_locations.count; interop_index++)
+        for (long interop_index = 0; interop_index < resource_data->interops.count; interop_index++)
         {
-            const s_tag_resource_interop_type *type = k_tag_resource_interop_types[resource_data->interop_locations.elements[interop_index].interop_type_index];
+            const s_tag_resource_interop_type *type = k_tag_resource_interop_types[resource_data->interops.elements[interop_index].interop_type_index];
             unsigned long type_alignment_bits = type->alignment_bits;
             unsigned long type_size = type->size;
             unsigned long alignment_bits = sizer->alignment_bits > type_alignment_bits ? sizer->alignment_bits : type_alignment_bits;
@@ -2448,8 +2448,8 @@ void thread_safeish_tag_resource_cache_initialize(c_thread_safeish_tag_resource_
     c_tag_resource_cache_thread_lock_lock_freeish *thread_lock = &cache->m_access_cache_thread_lock;
     thread_lock->m_blocking_update = false;
     thread_lock->m_access_cache_lock.setup(k_crit_section_simple_resource_cache_access_rw_lock, k_semaphore_simple_resource_cache_publish_rw_lock);
-    thread_lock->m_available_caches.initialize(3);
-    thread_lock->m_on_release_events.initialize(3);
+    thread_lock->m_available_cache_list.initialize(3);
+    thread_lock->m_released_cache_list.initialize(3);
     c_tag_resource_thread_access *access = storage;
     cache->m_enable_optional_resources = true;
     cache->m_enable_incremental_publish = 1;

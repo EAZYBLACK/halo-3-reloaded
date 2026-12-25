@@ -130,7 +130,7 @@ void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_defi
     if (signed_ball_inactive_respawn_delay < 0 || signed_ball_inactive_respawn_delay > 120)
         ball_inactive_respawn_delay = 30;
     m_ball_inactive_respawn_delay = ball_inactive_respawn_delay;
-    m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_player_traits), 1);
+    m_carrier_player_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_player_traits), 1);
     return;
 }
 
@@ -147,7 +147,7 @@ void c_game_engine_oddball_variant::encode(c_bitstream *packet) const
     packet->write_integer("oddball-ball-count", ((signed char)this->m_ball_count), 2);
     packet->write_integer("oddball-ball-spawn-delay", this->m_ball_spawn_delay, 7);
     packet->write_integer("oddball-ball-inactive-respawn-delay", this->m_ball_inactive_respawn_delay, 7);
-    this->m_carrier_traits.encode(packet);
+    this->m_carrier_player_traits.encode(packet);
     return;
 }
 
@@ -277,7 +277,7 @@ void c_game_engine_oddball_variant::decode(c_bitstream *packet)
     if (checked_ball_inactive_respawn_delay < 0 || checked_ball_inactive_respawn_delay > 120)
         decoded_ball_inactive_respawn_delay = 30;
     this->m_ball_inactive_respawn_delay = decoded_ball_inactive_respawn_delay;
-    this->m_carrier_traits.decode(packet);
+    this->m_carrier_player_traits.decode(packet);
     return;
 }
 

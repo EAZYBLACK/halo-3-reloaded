@@ -16,15 +16,15 @@ s_network_arbitration_globals network_arbitration_globals;
 __forceinline bool online_session_get_handle(long index,void **out) {
  bool result=false;
  if(index!=-1) {
-  s_online_managed_session *session=&online_session_manager_globals.sessions[index];
-  if(session->actual.handle && session->actual.handle!=(void*)-1) { *out=session->actual.handle; result=true; }
+  s_online_managed_session *session=&online_session_manager_globals.managed_sessions[index];
+  if(session->actual_online_session_state.handle && session->actual_online_session_state.handle!=(void*)-1) { *out=session->actual_online_session_state.handle; result=true; }
  }
  return result;
 }
 
 __forceinline bool online_arbitration_initiate_registration(void *session_handle,unsigned __int64 session_nonce) {
  c_arbitration_overlapped_task *registration=g_online_arbitration_globals.arbitration_overlapped_task;
- registration->m_session=session_handle;
+ registration->m_session_handle=session_handle;
  registration->m_session_nonce=session_nonce;
  return overlapped_task_start_internal(g_online_arbitration_globals.arbitration_overlapped_task,"..\\networking\\online\\online_arbitration_xenon.cpp",122);
 }

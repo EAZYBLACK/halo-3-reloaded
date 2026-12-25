@@ -115,7 +115,7 @@ struct s_controller_globals
     s_controller_globals();
     ~s_controller_globals();
 
-    c_controller_interface controllers[4];
+    c_controller_interface controller[4];
     long in_use_controller_game_window_indices[4];
     bool input_devices_changed;
 };
@@ -126,7 +126,7 @@ static __forceinline s_controller_globals &controller_globals() { return g_contr
 
 inline e_controller_index c_controller_interface::get_controller_index() const
 {
-    return (e_controller_index)(this - g_controller_globals.controllers);
+    return (e_controller_index)(this - g_controller_globals.controller);
 }
 
 typedef char controller_size_check[(sizeof(void *) != 4 || ((sizeof(c_controller_interface) == 0xad8) )) ? 1 : -1];

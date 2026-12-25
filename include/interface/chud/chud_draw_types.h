@@ -114,7 +114,7 @@ struct s_widget_geometry
     long texture_handle;
     long texture_address_mode;
     union { struct { float x0, x1, y0, y1; }; real_rectangle2d bounds; };
-    real_rectangle2d texture_bounds;
+    real_rectangle2d texture_sample_bounds;
     long quad_count;
     s_widget_geometry_quad_simple quads[96];
 };

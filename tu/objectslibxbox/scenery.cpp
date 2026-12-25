@@ -150,7 +150,7 @@ short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index)
         if (((const c_animation_manager *)manager)->valid())
         {
           const c_model_animation *animation = 0;
-          if ((unsigned short)manager->m_state_channel.m_animation_id.m_animation_index < 0x8000)
+          if ((unsigned short)manager->m_state_channel.m_animation_id.m_index < 0x8000)
             animation = ((const c_model_animation_graph *)tag_get(0, (unsigned short)manager->m_state_channel.m_graph_index))
                 ->get_animation(manager->m_state_channel.m_animation_id);
           float duration = (float)animation->frame_count * (1.0f / 30.0f);
@@ -221,7 +221,7 @@ class c_animation_channel;
 
 static __forceinline bool scenery_channel_valid(const c_animation_channel *channel)
 {
-  bool valid = channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+  bool valid = channel->m_initialized && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;
   return valid;
 }
 
@@ -239,7 +239,7 @@ static __forceinline const c_model_animation_graph *scenery_get_graph(c_animatio
 }
 static __forceinline bool scenery_animation_id_valid(const c_animation_id *animation)
 {
-  bool valid = animation->m_animation_index >= 0;
+  bool valid = animation->m_index >= 0;
   return valid;
 }
 static __forceinline void scenery_set_state_position(c_animation_manager *manager, short frame_index)
@@ -256,7 +256,7 @@ static __forceinline void scenery_set_state_position(c_animation_manager *manage
   float seconds_per_tick = 1.0f / 30.0f;
   const float &authored_time = real_frame * seconds_per_tick;
   valid = (active = channel->m_initialized) && (graph_index = channel->m_graph_index) != -1 &&
-          (animation_index = (unsigned short)channel->m_animation_id.m_animation_index) < 0x8000;
+          (animation_index = (unsigned short)channel->m_animation_id.m_index) < 0x8000;
   if (valid)
     ((c_animation_channel *)manager)->set_frame_position(authored_time * k_scenery_animation_frames_per_second);
 }

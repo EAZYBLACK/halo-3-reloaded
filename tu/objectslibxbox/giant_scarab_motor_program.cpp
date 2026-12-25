@@ -175,14 +175,14 @@ static __forceinline bool giant_locomotion_use_channel(c_animation_manager *m)
 {
     bool use_channel = true;
     bool channel_ready = m->m_state_channel.m_initialized && m->m_state_channel.m_graph_index != -1
-        && (unsigned short)m->m_state_channel.m_animation_id.m_animation_index < 0x8000;
+        && (unsigned short)m->m_state_channel.m_animation_id.m_index < 0x8000;
     if (channel_ready)
         use_channel = ((_rotl(m->m_state_channel.m_state_flags.get_unsafe(), 31) & 1) != 0);
     return use_channel;
 }
 static __forceinline bool giant_locomotion_channel_valid(const c_animation_manager *m)
 {
-    return m->m_state_channel.m_initialized && m->m_state_channel.m_graph_index != -1 && m->m_state_channel.m_animation_id.m_animation_index >= 0;
+    return m->m_state_channel.m_initialized && m->m_state_channel.m_graph_index != -1 && m->m_state_channel.m_animation_id.m_index >= 0;
 }
 static __forceinline float giant_locomotion_authored_duration(const c_animation_manager *m)
 {
@@ -484,7 +484,7 @@ bool giant_scarab_update(long giant_index, s_animation_control_data *animation_c
     float position = slider->get_value().export_real();
     float playback_rate = position * (1.0f - definition->minimum_playback_scale) + definition->minimum_playback_scale;
     bool channel_valid = unit->m_state_channel.m_initialized != 0 && unit->m_state_channel.m_graph_index != -1
-        && (unsigned short)unit->m_state_channel.m_animation_id.m_animation_index < 0x8000;
+        && (unsigned short)unit->m_state_channel.m_animation_id.m_index < 0x8000;
     if (channel_valid)
         unit->m_state_channel.m_playback_speed = MAX(playback_rate, 0.0001f);
     bool result = giant_handle_motor_update(giant_index, true);
@@ -562,7 +562,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
     if (((giant2->flags & 1) != 0) && (((_rotl(giant->flags, 30) & 1) == 0)))
     {
         c_animation_channel *channel = ((const c_animation_manager *)manager)->get_mixing_board_animation_channel(3);
-        bool channel_ready = channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000;
+        bool channel_ready = channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;
         if (!channel_ready || !channel->playing())
         {
             giant_definition *scarab_definition = TAG_GET('gint', giant_definition, giant2->object.definition_index);
@@ -577,7 +577,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
                 {
                     float authored = 0.0f;
                     bool channel_valid = manager->m_state_channel.m_initialized && manager->m_state_channel.m_graph_index != -1
-                        && (unsigned short)manager->m_state_channel.m_animation_id.m_animation_index < 0x8000;
+                        && (unsigned short)manager->m_state_channel.m_animation_id.m_index < 0x8000;
                     if (channel_valid)
                         authored = ((const c_channel_base *)manager)->get_authored_duration();
                     float state_time = ((const c_animation_manager *)manager)->get_authored_state_time();

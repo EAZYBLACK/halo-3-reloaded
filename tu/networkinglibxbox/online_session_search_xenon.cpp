@@ -53,7 +53,7 @@ const char *c_session_search_overlapped_task::get_context_string() const
 unsigned long c_session_search_overlapped_task::start(void *platform_handle)
 {
     m_results_size = sizeof(m_results_buffer);
-    unsigned long result = XSessionSearchEx(m_procedure, m_controller_index, 50, 1, (unsigned short)m_property_count,
+    unsigned long result = XSessionSearchEx(procedure_index, m_controller_index, 50, 1, (unsigned short)m_property_count,
         (unsigned short)m_context_count, m_properties, (XUSER_CONTEXT *)m_contexts,
         &m_results_size, (XSESSION_SEARCHRESULT_HEADER *)m_results_buffer, (XOVERLAPPED *)platform_handle);
     return result;
@@ -79,7 +79,7 @@ void online_session_search_initialize()
 
 __forceinline void c_session_search_overlapped_task::initialize(const s_online_session_search_parameters_internal *parameters)
 {
-    m_procedure = parameters->procedure_index;
+    procedure_index = parameters->procedure_index;
     m_controller_index = (unsigned long)parameters->controller_index;
     m_context_count = (unsigned long)parameters->context_count;
     memcpy(m_contexts, parameters->contexts, sizeof(m_contexts));
@@ -226,12 +226,12 @@ extern "C" bool online_session_build_search_result_from_results_buffer(const voi
         for (long index = 0; index < input->dwSearchResults; ++index)
         {
             const XSESSION_SEARCHRESULT *entry = &input->pResults[index];
-            s_online_session_search_result *output = &results_out->entries[index];
+            s_online_session_search_result *output = &results_out->results[index];
             memcpy(&output->info, &entry->info, sizeof(XSESSION_INFO));
-            output->public_open = entry->dwOpenPublicSlots;
-            output->private_open = entry->dwOpenPrivateSlots;
-            output->public_filled = entry->dwFilledPublicSlots;
-            output->private_filled = entry->dwFilledPrivateSlots;
+            output->open_public_slots = entry->dwOpenPublicSlots;
+            output->open_private_slots = entry->dwOpenPrivateSlots;
+            output->filled_public_slots = entry->dwFilledPublicSlots;
+            output->filled_private_slots = entry->dwFilledPrivateSlots;
             output->context_count = MIN(MAX(entry->cContexts, 0u), 2u);
             for (long context_index = 0; context_index < output->context_count; ++context_index)
             {

@@ -124,8 +124,8 @@ struct s_font_cache_predict_state
 void internal_critical_section_leave(long critical_section_id)
 {
     if (critical_section_id != -1) {
-        _InterlockedDecrement(&g_synch_globals.critical_sections[critical_section_id].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[critical_section_id].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[critical_section_id].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[critical_section_id].critical_section);
     }
 }
 
@@ -143,8 +143,8 @@ c_font_cache_scope_lock::~c_font_cache_scope_lock()
 {
     if (m_master_lock) {
         g_font_cache_globals = 0;
-        _InterlockedDecrement(&g_synch_globals.critical_sections[37].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[37].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[37].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[37].critical_section);
         m_master_lock = false;
     }
 }
@@ -398,7 +398,7 @@ extern "C" long character_data_find(long font_character)
     s_hash_table *table = g_font_cache_globals->hash_table.m_hash_table;
     s_hash_table_bucket *node = ::hash_table_find_internal(table, &font_character);
     if (node != 0 && out.ptr - 1 != 0) {
-        memcpy(out.ptr - 1, node + 1, table->entry_size);
+        memcpy(out.ptr - 1, node + 1, table->user_data_size);
         result = local[0];
     }
     return result;
@@ -969,7 +969,7 @@ static __forceinline unsigned char font_cache_validate_page(s_font_package *page
             long font_index = entry->font_index;
             bool entry_valid = true;
             entry_valid &= font_index >= 0 && font_index <= 15;
-            utf32 character = { entry->character & 0xffff };
+            utf32 character = { entry->character_key & 0xffff };
             entry_valid &= character.character >= 0 && character.character <= 0xffff;
             unsigned long offset = entry->offset;
             entry_valid &= offset >= page->data_offset &&

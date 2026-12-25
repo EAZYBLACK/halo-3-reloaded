@@ -490,7 +490,7 @@ void cinematic_lights_destroy(void)
             if (light_index != -1) {
                 int index = light_index & 0xffff;
                 s_data_array *array = (s_data_array *)light_data;
-                if (index < array->first_unallocated) {
+                if (index < array->count) {
                     const short *datum = (const short *)(array->data + array->size * index);
                     const short &salt = *datum;
                     if (salt != 0 && salt == light_index >> 16) {
@@ -1478,7 +1478,7 @@ void cinematic_light_object_internal(long object_index, long marker_id, long cin
     if (marker_id != 0 && internal_object_get_markers_by_string_id(object_index, marker_id, &marker, 1, false) > 0)
         origin = marker.matrix.position;
     else
-        origin = ((object_datum *)object_header_get(object_index)->object)->bounding_center;
+        origin = ((object_datum *)object_header_get(object_index)->object)->bounding_sphere_center;
     for (long attachment_index = 0; attachment_index < definition->dynamic_lights_count; attachment_index++) {
         const s_cinematic_dynamic_light *attachment = &definition->dynamic_lights[attachment_index];
         long *light_index = lights_cinematic_light_slot_new(cinematic, object_index);
@@ -1622,11 +1622,11 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
                 real_vector3d *point = &points[face_points[face_index][point_index]];
                 real_vector3d transformed_point;
                 matrix4x3_inverse_transform_vector(&projection->basis_to_world, point, &transformed_point);
-                projection->polygon[point_index].x = -transformed_point.i / transformed_point.k;
-                projection->polygon[point_index].y = -transformed_point.j / transformed_point.k;
+                projection->convex_hull_points[point_index].x = -transformed_point.i / transformed_point.k;
+                projection->convex_hull_points[point_index].y = -transformed_point.j / transformed_point.k;
             }
             projection->convex_hull_point_count = 4;
-            real_rectangle2d_enclose_points(&bounds, 4, projection->polygon);
+            real_rectangle2d_enclose_points(&bounds, 4, projection->convex_hull_points);
         }
         else
         {
@@ -1654,7 +1654,7 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
             bounds.y0 = center.y - geometry->intermediate.frustum.size.y / geometry->origin_offset / 2.0f;
             bounds.x1 = center.x + geometry->intermediate.frustum.size.x / geometry->origin_offset / 2.0f;
             bounds.y1 = center.y + geometry->intermediate.frustum.size.y / geometry->origin_offset / 2.0f;
-            projection->convex_hull_point_count = lights_polygon2d_from_bounds(&bounds, 4, projection->polygon);
+            projection->convex_hull_point_count = lights_polygon2d_from_bounds(&bounds, 4, projection->convex_hull_points);
         }
         projection->volume_bounded_flag = true;
         projection->far_bounded_flag = true;

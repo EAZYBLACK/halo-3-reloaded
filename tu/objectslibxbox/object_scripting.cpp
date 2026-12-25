@@ -220,16 +220,16 @@ void object_scripting_set_shield_effect(long object_index, float shield_value, f
         if (shield_value == 0.0f && shield_time == 0.0f) {
             object->m_damage_flags.set(static_cast<e_object_damage_flags>(13), false);
             object->current_shield_damage = 0.0f;
-            object->shield_damage = 0.0f;
+            object->recent_shield_damage = 0.0f;
             object->shield_decay_timer = -1;
         } else {
             long ticks = game_seconds_to_ticks_round(shield_time);
             object->shield_decay_timer = (signed char)(ticks > 127 ? 127 : ticks);
             if (object->shield_decay_timer == 0) {
                 object->current_shield_damage = shield_value;
-                object->shield_damage = 0.0f;
+                object->recent_shield_damage = 0.0f;
             } else {
-                object->shield_damage = (shield_value - object->current_shield_damage) / (float)object->shield_decay_timer;
+                object->recent_shield_damage = (shield_value - object->current_shield_damage) / (float)object->shield_decay_timer;
             }
             object->m_damage_flags.set(static_cast<e_object_damage_flags>(13), true);
         }

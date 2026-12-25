@@ -195,8 +195,8 @@ public:
     __forceinline c_tag_resource_cache_thread_lock_lock_freeish() : m_active_access_cache(NULL), m_reference_count(0) {}
     c_synchronized_access_cache *m_active_access_cache;
     // Keep the event queues on separate 32-byte cache-line boundaries.
-    __declspec(align(32)) t_event_queue<s_access_cache_available_event, 3> m_available_caches;
-    __declspec(align(32)) t_event_queue<s_access_cache_available_event, 3> m_on_release_events;
+    __declspec(align(32)) t_event_queue<s_access_cache_available_event, 3> m_available_cache_list;
+    __declspec(align(32)) t_event_queue<s_access_cache_available_event, 3> m_released_cache_list;
     __declspec(align(32)) c_synchronized_access_cache m_access_cache_storage[3];
     long m_reference_count;
     c_read_write_lock m_access_cache_lock;
@@ -206,11 +206,11 @@ public:
     __forceinline void unlock_for_blocking_update() { m_access_cache_lock.write_unlock(); m_blocking_update = false; }
     __forceinline c_tag_resource_cache_file_access_cache *acquire_unlocked_access_cache(bool block)
     {
-        return (c_tag_resource_cache_file_access_cache *)dequeue_access_cache(&m_on_release_events, block);
+        return (c_tag_resource_cache_file_access_cache *)dequeue_access_cache(&m_released_cache_list, block);
     }
     __forceinline c_tag_resource_cache_file_access_cache *get_available_access_cache(bool block)
     {
-        return (c_tag_resource_cache_file_access_cache *)dequeue_access_cache(&m_available_caches, block);
+        return (c_tag_resource_cache_file_access_cache *)dequeue_access_cache(&m_available_cache_list, block);
     }
     __forceinline void flush_all_access_caches() { c_synchronized_access_cache *cache = publish_cache(0); release_access_cache_internal(cache); }
     __forceinline void release_access_cache_access(c_tag_resource_cache_file_access_cache *access_cache, bool allocate_dpc_event) {
@@ -222,7 +222,7 @@ public:
     void publish_access_cache(c_tag_resource_cache_file_access_cache *access_cache);
     __forceinline t_event_queue<s_access_cache_available_event,3>::s_entry *allocate_on_release_event(c_synchronized_access_cache *access_cache)
     {
-        t_event_queue<s_access_cache_available_event,3>::s_entry *event = m_on_release_events.try_to_allocate_event();
+        t_event_queue<s_access_cache_available_event,3>::s_entry *event = m_released_cache_list.try_to_allocate_event();
         event->event.cache = access_cache;
         return event;
     }
@@ -241,7 +241,7 @@ public:
             if (_InterlockedDecrement(&synchronized_access_cache->m_reference_count) == 0) {
                 t_event_queue<s_access_cache_available_event,3>::s_entry *event = synchronized_access_cache->m_fire_me_on_release_event;
                 if (event)
-                    m_on_release_events.queue_event(event);
+                    m_released_cache_list.queue_event(event);
             }
         }
     }
@@ -275,9 +275,9 @@ public:
 #pragma pack(pop)
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char resource_lock_available_queue_offset[
-    (sizeof(void *) != 4 || (offsetof(c_tag_resource_cache_thread_lock_lock_freeish, m_available_caches) == 32)) ? 1 : -1];
+    (sizeof(void *) != 4 || (offsetof(c_tag_resource_cache_thread_lock_lock_freeish, m_available_cache_list) == 32)) ? 1 : -1];
 typedef char resource_lock_release_queue_offset[
-    (sizeof(void *) != 4 || (offsetof(c_tag_resource_cache_thread_lock_lock_freeish, m_on_release_events) == 128)) ? 1 : -1];
+    (sizeof(void *) != 4 || (offsetof(c_tag_resource_cache_thread_lock_lock_freeish, m_released_cache_list) == 128)) ? 1 : -1];
 typedef char resource_lock_queue_size[
     (sizeof(void *) != 4 ||
         (sizeof(c_tag_resource_cache_thread_lock_lock_freeish::t_access_cache_event_queue) == 80)) ? 1 : -1];

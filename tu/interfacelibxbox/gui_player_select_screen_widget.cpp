@@ -1406,7 +1406,7 @@ extern "C" void player_select_actions_datasource_update_actions(c_player_select_
 {
     datasource->m_action_count = 0;
     bool in_ui_shell = game_in_progress_inline() && game_is_ui_shell();
-    c_controller_interface *controller = &g_controller_globals.controllers[datasource->m_controller];
+    c_controller_interface *controller = &g_controller_globals.controller[datasource->m_controller];
     if (controller && controller->in_use())
     {
         long player_index = user_interface_session_player_get_player_index(&datasource->m_current_player_id);
@@ -1556,7 +1556,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 if (m_target_player_configuration_valid)
                 {
                     unsigned __int64 xuid = m_target_player_configuration.client.xuid;
-                    if (xuid != 0 && (&g_controller_globals.controllers[controller])->is_signed_in_to_live())
+                    if (xuid != 0 && (&g_controller_globals.controller[controller])->is_signed_in_to_live())
                         XShowFriendRequestUI(controller, xuid);
                 }
                 result = true;
@@ -1568,7 +1568,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 if (m_target_player_configuration_valid)
                 {
                     unsigned __int64 xuid = m_target_player_configuration.client.xuid;
-                    if (xuid != 0 && (&g_controller_globals.controllers[controller])->is_signed_in_to_live())
+                    if (xuid != 0 && (&g_controller_globals.controller[controller])->is_signed_in_to_live())
                         XShowPlayerReviewUI(controller, xuid);
                 }
                 result = true;
@@ -2187,7 +2187,7 @@ static inline c_gui_list_widget *gui_player_select_screen_widget_get_child_list_
 // @address 0x4e68f0 ?update@c_gui_player_select_screen_widget@@UAAXK@Z
 void c_gui_player_select_screen_widget::update(unsigned long current_milliseconds)
 {
-    const c_controller_interface *controller = (const c_controller_interface *)&g_controller_globals.controllers[get_any_responding_controller()];
+    const c_controller_interface *controller = (const c_controller_interface *)&g_controller_globals.controller[get_any_responding_controller()];
     long current_player_index = user_interface_session_player_get_player_index(&m_current_player_id);
     long target_player_index = user_interface_session_player_get_player_index(&m_target_player_id);
     bool show_navigation =

@@ -14,7 +14,7 @@ struct s_cache_file_zone_resource_usage
     unsigned long deferred_required_size;
     unsigned long optional_memory_size;
     unsigned long streamed_size;
-    unsigned long dvd_memory_size;
+    unsigned long disk_size;
 };
 
 struct s_cache_file_zone_manifest
@@ -64,9 +64,9 @@ struct s_cache_file_tag_resource_data
     unsigned short flags;
     short location_index;
     s_cache_file_resource_memory_layout memory_layout;
-    s_cache_file_runtime_block fixups;
+    s_cache_file_runtime_block control_fixups;
     TAG_POINTER(void) fixups_definition;
-    s_cache_file_runtime_interop_block interop_locations;
+    s_cache_file_runtime_interop_block interops;
     TAG_POINTER(void) interop_locations_definition;
 };
 struct s_cache_file_resource_shared_file
@@ -138,13 +138,13 @@ struct s_cache_file_resource_gestalt
     s_tag_block dynamic_bsp_zone_manifests;
     s_tag_block cinematic_zone_manifests;
     s_tag_block zones_only_zone_set_manifests;
-    s_tag_block expected_zone_manifests;
-    s_tag_block fully_populated_zone_manifests;
+    s_tag_block expected_zone_set_manifests;
+    s_tag_block fully_populated_zone_set_manifests;
     s_tag_block zone_set_zone_usages;
     s_tag_block bsp_references;
     s_tag_block resource_owners;
-    s_tag_block model_variant_usages;
-    s_tag_block character_usages;
+    s_tag_block per_model_variant_usages;
+    s_tag_block per_character_usages;
     s_tag_data naive_control_data;
     unsigned long minimum_complete_pageable_data_size;
     unsigned long minimum_required_pageable_data_size;
@@ -156,7 +156,7 @@ struct s_cache_file_resource_gestalt
     s_tag_block debug_resources_per_model_variant;
     s_tag_block debug_resources_per_combat_dialogue;
     s_tag_block debug_resources_per_tag;
-    s_tag_block debug_resource_definitions;
+    s_tag_block resource_debug_definitions;
     s_tag_block resource_layouts;
     s_tag_block resource_properties;
     c_cache_file_tag_resource_runtime_typed_tag_block<s_cache_file_tag_parentage> parentages;
@@ -178,7 +178,7 @@ STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, owner_tag) + offsetof(s_t
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, control_alignment_bits) == 0x13, resource_data_alignment_offset);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, control_offset_offset) == 0x14, resource_data_offset_offset);
 STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, flags) == 0x20, resource_data_flags_offset);
-STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, interop_locations) == 0x34, resource_data_interops_offset);
+STATIC_ASSERT(offsetof(s_cache_file_tag_resource_data, interops) == 0x34, resource_data_interops_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, resources) == 0x58, resource_gestalt_resources_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, designer_zone_manifests) == 0x64, resource_gestalt_mask2_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, dvd_always_streaming_zone_manifests) == 0xa0, resource_access_masks_offset);
@@ -191,7 +191,7 @@ STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, bsp_game_attachments) == 0
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, debug_resources_per_model_variant) == 0x17c, resource_model_variant_zones_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, debug_resources_per_combat_dialogue) == 0x188, resource_dialogue_zones_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, debug_resources_per_tag) == 0x194, resource_tag_zones_offset);
-STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, debug_resource_definitions) == 0x1a0, resource_debug_definitions_offset);
+STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, resource_debug_definitions) == 0x1a0, resource_debug_definitions_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, resource_layouts) == 0x1ac, resource_layouts_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, resource_properties) == 0x1b8, resource_properties_offset);
 STATIC_ASSERT(offsetof(s_cache_file_resource_gestalt, campaign_id) == 0x20c, resource_campaign_id_offset);

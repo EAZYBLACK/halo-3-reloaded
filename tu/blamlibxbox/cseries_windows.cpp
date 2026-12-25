@@ -26,8 +26,8 @@ void system_memory_information_get(s_system_memory_information *information)
     status.dwLength = sizeof(status);
     GlobalMemoryStatus(&status);
     memset(information, 0, sizeof(*information));
-    information->available_physical_memory = status.dwAvailPhys;
-    information->total_physical_memory = status.dwTotalPhys;
+    information->free = status.dwAvailPhys;
+    information->total = status.dwTotalPhys;
 }
 
 

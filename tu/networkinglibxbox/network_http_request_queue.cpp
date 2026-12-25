@@ -95,8 +95,8 @@ void c_network_http_request_queue::cancel_request(long request_cookie)
             break;
         }
     }
-    _InterlockedDecrement(&g_synch_globals.critical_sections[27].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_sections[27].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[27].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[27].critical_section);
 }
 
 // @address 0x41d680 ?request_failed@c_network_http_request_queue@@AAAXPAVc_network_http_request_item@@_N1@Z

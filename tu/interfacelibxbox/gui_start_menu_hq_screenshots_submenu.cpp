@@ -159,7 +159,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         if (m_keyboard_task->get_task_state() == 4) {
             c_content_catalogue *catalogue
                 = (c_content_catalogue *)&content_catalogues().user_catalogues[get_any_responding_controller()];
-            c_static_wchar_string<256> name_text(m_keyboard_task->m_result_text);
+            c_static_wchar_string<256> name_text(m_keyboard_task->m_result_text_buffer);
             content_catalogue_trim_whitespace((unsigned short *)name_text.m_string);
             if (content_catalogue_has_storage_device(catalogue) &&
                 content_catalogue_verify_name_or_show_error(
@@ -223,7 +223,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         if (m_keyboard_task->m_controller_index < 0 || m_keyboard_task->m_controller_index >= 4 || m_keyboard_task->busy())
             break;
         if (m_keyboard_task->get_task_state() == 4) {
-            ustrnzcpy_inline(m_screenshot_description, m_keyboard_task->m_result_text, 128);
+            ustrnzcpy_inline(m_screenshot_description, m_keyboard_task->m_result_text_buffer, 128);
             m_state = _hq_screenshots_options_state_start_write_description;
         } else
             m_state = _hq_screenshots_options_state_none;

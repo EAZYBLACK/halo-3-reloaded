@@ -708,7 +708,7 @@ static __forceinline bool geometry_sampling_query_real_constant(
     const s_render_method_postprocess_definition *definition, long property, real_vector4d *constant)
 {
     bool result = false;
-    long index = definition->query_constants[property];
+    long index = definition->m_runtime_queryable_properties[property];
     if (index != -1)
     {
         *constant = definition->m_real_constants[index];

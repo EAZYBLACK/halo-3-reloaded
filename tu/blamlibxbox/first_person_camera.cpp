@@ -241,7 +241,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
         set_real_vector2d(&command->view_offset, 1.0f, camera_crosshair_setting_vertical_offset(crosshair.y));
         long object_index = m_target_object_index;
         unit_datum *unit = first_person_camera_unit_get_absolute(object_index);
-        short zoom_level = unit->unit.zoom_level;
+        short zoom_level = unit->unit.current_zoom_level;
         unit_definition *definition = TAG_GET('unit', unit_definition, unit->object.definition_index);
         command->horizontal_field_of_view = unit_get_field_of_view(
             object_index, definition->camera_field_of_view, zoom_level) * g_camera_globals.camera_field_of_view_scale;

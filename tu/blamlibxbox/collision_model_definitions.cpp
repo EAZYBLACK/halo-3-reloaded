@@ -118,7 +118,7 @@ bool structure_bsp_fixup_havok_definitions(long structure_bsp_tag_index, void *s
         }
     }
     for (int marker_index = 0; marker_index < definition->clusters.count; marker_index = marker_index + 1) {
-        collision_instanced_geometry_definition_fixup(&((structure_cluster *)definition->clusters.address)[marker_index].collision_instanced_geometry,
+        collision_instanced_geometry_definition_fixup(&((structure_cluster *)definition->clusters.address)[marker_index].collision_instanced_geometry_definition,
             structure_bsp_tag_index, marker_index);
     }
     return true;

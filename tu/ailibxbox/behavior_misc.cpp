@@ -356,13 +356,13 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
     float hint_radius = movement->pathfinding_radius;
 
     real_vector3d offset;
-    vector_from_points3d(&actor->position.body_position, &obstacle->object.bounding_center, &offset);
+    vector_from_points3d(&actor->position.body_position, &obstacle->object.bounding_sphere_center, &offset);
     float distance = dot_product3d(&direction, &offset);
     if (distance <= 0.0f)
         return -1;
-    if (distance >= obstacle->object.bounding_radius + hint_radius + direction_length)
+    if (distance >= obstacle->object.bounding_sphere_radius + hint_radius + direction_length)
         return -1;
-    if (fabs(unit->object.bounding_center.z - obstacle->object.bounding_center.z) >= obstacle->object.bounding_radius * 0.5f + unit->object.bounding_radius)
+    if (fabs(unit->object.bounding_sphere_center.z - obstacle->object.bounding_sphere_center.z) >= obstacle->object.bounding_sphere_radius * 0.5f + unit->object.bounding_sphere_radius)
         return -1;
 
     real_vector3d left;
@@ -370,12 +370,12 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
     left.j = direction.i;
     left.k = 0.0f;
     float lateral = dot_product3d(&left, &offset);
-    if (fabs(lateral) >= (hint_radius + obstacle->object.bounding_radius) * 0.6f)
+    if (fabs(lateral) >= (hint_radius + obstacle->object.bounding_sphere_radius) * 0.6f)
         return -1;
 
     if (unit->object.object_type == 0)
         distance -= ((biped_definition *)tag_get('bipd', unit->object.definition_index))->physics.collision_radius;
-    distance -= obstacle->object.bounding_radius;
+    distance -= obstacle->object.bounding_sphere_radius;
     if (dot_product3d(&direction, &facing) <= 0.95f)
         return -1;
 

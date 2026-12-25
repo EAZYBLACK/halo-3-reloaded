@@ -135,7 +135,7 @@ extern "C" long game_get_player_team(long player_index)
             long mode = tls_game_globals()->options.game_mode;
             if (mode == 1) {
                 if (player->unit_index != -1)
-                    result = ((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit))->unit.team;
+                    result = ((unit_datum *)object_get_and_verify_type(player->unit_index, _object_mask_unit))->unit.team_index;
             } else if (mode == 2) {
                 result = player->configuration.host.team_index;
             }

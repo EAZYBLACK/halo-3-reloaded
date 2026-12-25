@@ -586,7 +586,7 @@ extern "C" __declspec(noalias) void tag_resource_cache_controller_verify_publish
         tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[4], params->m_usable_resources);
         tag_resource_cache_external_access_bit_plane_set_from_flags(&source.planes[5], params->m_last_published_deferred_resources);
         s_tag_resource_cache_external_access_bit_iterator bits;
-        bits.dword_count = ((unsigned long)params->m_resource_control_data->first_unallocated + 31) >> 5;
+        bits.dword_count = ((unsigned long)params->m_resource_control_data->count + 31) >> 5;
         bits.current_bits_copy = 0;
         bits.current_dword_index = -1;
         long bit_index;
@@ -1297,7 +1297,7 @@ static __forceinline bool tag_resource_cache_external_access_controller_resource
     bool valid = false;
     if (handle != -1) {
         long absolute_index = (unsigned short)handle;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             short identifier = *(short *)(data->data + data->size * absolute_index);
             if (identifier != 0 && identifier == handle >> 16)
                 valid = true;

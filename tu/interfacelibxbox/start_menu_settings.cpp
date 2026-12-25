@@ -94,7 +94,7 @@ bool parse_xml_look_sensitivity(void *widget, wchar_t *buffer, long buffer_lengt
 {
     unsigned int controller_index = ((c_gui_widget *)widget)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && ((c_controller_interface *)&g_controller_globals.controllers[controller_index])->in_use())
+    if (controller_index <= 3 && ((c_controller_interface *)&g_controller_globals.controller[controller_index])->in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
@@ -113,7 +113,7 @@ bool parse_xml_look_centering(void *widget, wchar_t *buffer, long buffer_length)
 {
     unsigned int controller_index = ((c_gui_widget *)widget)->get_any_responding_controller();
     bool success = false;
-    if (controller_index <= 3 && ((c_controller_interface *)&g_controller_globals.controllers[controller_index])->in_use())
+    if (controller_index <= 3 && ((c_controller_interface *)&g_controller_globals.controller[controller_index])->in_use())
     {
         g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
         c_player_marketplace *marketplace = &g_player_marketplace[controller_index];

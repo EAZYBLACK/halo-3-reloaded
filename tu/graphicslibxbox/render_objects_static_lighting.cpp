@@ -894,7 +894,7 @@ extern "C" long render_objects_sample_effect_lightprobe(long p0, long object_ind
     s_effect_lightprobe_result *result)
 {
     real_point3d point = ((s_object_header
-        *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum->bounding_center;
+        *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum->bounding_sphere_center;
     long ok = effect_sample_lightprobes(&point, result);
     return (0 != ok) << 1;
 }
@@ -1149,7 +1149,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float l
     {
         result = &g_fallback_render_lighting;
         lights_prepare_for_object_static_new(ultimate_parent_index, 1, &g_fallback_render_lighting.lightprobe_sample, 0);
-        g_fallback_render_lighting.cubemap_state.search_for_cubemap_sample(&object->bounding_center, 0.1f);
+        g_fallback_render_lighting.cubemap_state.search_for_cubemap_sample(&object->bounding_sphere_center, 0.1f);
     }
     if ((object->flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0)
         cinematic_sh_lighting_interface_apply_cinematic_lighting(object_index, result);
@@ -1258,7 +1258,7 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
     float fade_end = parameters.max_draw_distance;
     float fade_start = parameters.begin_fade_distance;
     float lod_distance = parameters.instance_max_draw_distance;
-    float bounding_radius = object->bounding_radius;
+    float bounding_radius = object->bounding_sphere_radius;
     float radius_distance = bounding_radius * 7.0f;
     float shadow_fade = 1.0f;
     float visibility_fade = 1.0f;
@@ -1292,7 +1292,7 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
         }
     } else {
         float projected_radius = render_projection_sphere_diameter_in_pixels(
-            &c_player_view::get_global_player_view()->m_render_projection, &object->bounding_center, bounding_radius);
+            &c_player_view::get_global_player_view()->m_render_projection, &object->bounding_sphere_center, bounding_radius);
 #if !defined(_XBOX) || defined(__clang__)
         projected_radius *= draw_distance_scale;
 #endif
@@ -1527,8 +1527,8 @@ static __forceinline long render_objects_static_lighting_allocate_visible_object
 static __forceinline bool render_objects_static_lighting_test_visible_object(const __vector4 *planes, const
     object_datum *object)
 {
-    real_point3d center = object->bounding_center;
-    return visibility_volume_test_sphere_planes(planes, &center, object->bounding_radius) != 0;
+    real_point3d center = object->bounding_sphere_center;
+    return visibility_volume_test_sphere_planes(planes, &center, object->bounding_sphere_radius) != 0;
 }
 
 static __forceinline const __vector4 *render_objects_static_lighting_get_active_planes(const
@@ -1717,7 +1717,7 @@ static __forceinline bool render_objects_static_lighting_sample_sky(
 static __forceinline void render_objects_static_lighting_sample_compressed(
     const half_rgb_lightprobe_with_dominant_light *probe, long object_index, s_geometry_sample *sample)
 {
-    real_point3d point = object_get(object_index)->bounding_center;
+    real_point3d point = object_get(object_index)->bounding_sphere_center;
     convert_probe_to_lighting_sample(probe, &point,  sample);
 }
 
@@ -1742,7 +1742,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
     bool sampled = false;
     const scenario *scenario_definition =
         (const scenario *)global_scenario;
-    if (effects_only && render_objects_sample_effect_lightprobe(0, object_index, &object->bounding_center,
+    if (effects_only && render_objects_sample_effect_lightprobe(0, object_index, &object->bounding_sphere_center,
         (s_effect_lightprobe_result *)lighting_sample) == 0)
         sampled = true;
     const object_datum *lighting = (const object_datum *)object;
@@ -1750,13 +1750,13 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
     {
         if (lighting->air_probe_index == 30000)
         {
-            if (render_objects_sample_effect_lightprobe(0, object_index, &object->bounding_center,
+            if (render_objects_sample_effect_lightprobe(0, object_index, &object->bounding_sphere_center,
                 (s_effect_lightprobe_result *)lighting_sample) == 0)
                 sampled = true;
         }
         else if (lighting->air_probe_index >= 0)
         {
-            if (geometry_sampler_sample_one_air_probe(&object->bounding_center, lighting->air_probe_index,
+            if (geometry_sampler_sample_one_air_probe(&object->bounding_sphere_center, lighting->air_probe_index,
                 (s_geometry_sampling_probe *)lighting_sample) == 0)
                 sampled = true;
         }
@@ -1816,9 +1816,9 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
             const giant_definition *giant_tag =
                 (const giant_definition
                     *)global_tag_instances[datum_index_to_absolute_index(giant->definition_index)].definition;
-            typedef char light_toggle_name_offset[(offsetof(giant_definition, integrated_light_toggle.name) == 0x110) ? 1 : -1];
+            typedef char light_toggle_name_offset[(offsetof(giant_definition, integrated_light_toggle_effect.name) == 0x110) ? 1 : -1];
             unsigned long light_toggle_name_bits;
-            memcpy(&light_toggle_name_bits, &giant_tag->integrated_light_toggle.name, sizeof(light_toggle_name_bits));
+            memcpy(&light_toggle_name_bits, &giant_tag->integrated_light_toggle_effect.name, sizeof(light_toggle_name_bits));
             if ((bool)((light_toggle_name_bits >> 4) & 1))
                 vertical_only = true;
         }
@@ -1828,7 +1828,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
             flags |= 1;
         bool unlit = false;
         long result = lights_distant_lighting_at_point_new(flags, object_index, object_index, does_not_have_valid_sample,
-            &object->bounding_center, lighting_sample, 0, vertical_only);
+            &object->bounding_sphere_center, lighting_sample, 0, vertical_only);
         if (result == 1 || result == 2 || result == 4 || result == 3)
         {
             needs_fallback = true;
@@ -1839,14 +1839,14 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         {
             flags |= 1;
             result = lights_distant_lighting_at_point_new(flags, object_index, object_index, does_not_have_valid_sample,
-                &object->bounding_center, lighting_sample, 0, vertical_only);
+                &object->bounding_sphere_center, lighting_sample, 0, vertical_only);
             needs_fallback = result == 1 || result == 2 || result == 4 || result == 3;
             if (result == 3)
                 unlit = true;
         }
         if ((unsigned char)needs_fallback && result != 4 && !(unlit && (unsigned char)has_valid_lighting_before))
         {
-            result = render_objects_sample_effect_lightprobe(flags, object_index, &object->bounding_center,
+            result = render_objects_sample_effect_lightprobe(flags, object_index, &object->bounding_sphere_center,
                 (s_effect_lightprobe_result *)lighting_sample);
             needs_fallback = result == 1 || result == 2 || result == 4 || result == 3;
         }
@@ -1896,7 +1896,7 @@ extern "C" void object_refresh_lighting(long render_state_index, long object_ind
         (object_render_state *)render_objects_static_lighting_cached_get(render_state_index);
     long frames_since_sample = c_render_globals::get_frame_index() - state->refresh_frame_index;
     object_datum *object = object_get(object_index);
-    float radius = object->bounding_radius;
+    float radius = object->bounding_sphere_radius;
     bool is_sky = false;
     if (((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type)
         & 64)
@@ -1939,7 +1939,7 @@ extern "C" void object_refresh_lighting(long render_state_index, long object_ind
         if (frames_since_sample < 0)
             frames_since_sample = 1;
         float distance = render_objects_static_lighting_refresh_distance3d(&state->refresh_sample_position,
-            &object->bounding_center);
+            &object->bounding_sphere_center);
         bool stale;
         if (state->render_frame_index == -1 || frames_since_update > 1)
             stale = true;
@@ -1994,13 +1994,13 @@ extern "C" void object_refresh_lighting(long render_state_index, long object_ind
             snap = true;
         if (refresh_sample)
         {
-            state->render_info.cubemap_state.search_for_cubemap_sample(&object->bounding_center,
+            state->render_info.cubemap_state.search_for_cubemap_sample(&object->bounding_sphere_center,
                 k_render_objects_static_lighting_refresh_cubemap_rate);
             state->refresh_frame_index = c_render_globals::get_frame_index();
             if (lights_prepare_for_object_static_new(object_index, invalid, &state->target_sample, state->valid_lighting))
             {
                 state->valid_sample_has_been_made = true;
-                state->refresh_sample_position = object->bounding_center;
+                state->refresh_sample_position = object->bounding_sphere_center;
                 s_geometry_sample *sample = &state->target_sample;
                 state->target_down.i = -sample->m_dominant_light_dir.i;
                 state->target_down.j = -sample->m_dominant_light_dir.j;

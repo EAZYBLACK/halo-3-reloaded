@@ -246,7 +246,7 @@ void apply_map_variant_multiplayer_object_properties_to_scenario_object_properti
   placement->spawn_order = properties->shared_storage;
   placement->spawn_time_seconds = properties->spawn_time_in_seconds;
   placement->override_shape = (e_multiplayer_object_boundary_shape)properties->shape;
-  placement->override_boundary_width_or_radius = properties->boundary_width;
+  placement->override_boundary_width_or_radius = properties->boundary_width_or_radius;
   placement->override_boundary_box_length = properties->boundary_box_length;
   placement->override_boundary_positive_height = properties->boundary_positive_height;
   placement->override_boundary_negative_height = properties->boundary_negative_height;
@@ -421,7 +421,7 @@ bool map_variant_lossily_compare_to(c_map_variant *map_variant, c_map_variant *o
                   other_object->multiplayer_game_object_properties.boundary_positive_height, 0.0f, 60.0f, 16, false, false);
           result = result &&
               c_bitstream::compare_quantized_reals(
-                  object->multiplayer_game_object_properties.boundary_width, other_object->multiplayer_game_object_properties.boundary_width, 0.0f, 60.0f, 16, false, false);
+                  object->multiplayer_game_object_properties.boundary_width_or_radius, other_object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
         }
         memset(&object->position, 0, sizeof(object->position));
         memset(&other_object->position, 0, sizeof(other_object->position));
@@ -429,8 +429,8 @@ bool map_variant_lossily_compare_to(c_map_variant *map_variant, c_map_variant *o
         memset(&other_object->forward, 0, sizeof(other_object->forward));
         memset(&object->up, 0, sizeof(object->up));
         memset(&other_object->up, 0, sizeof(other_object->up));
-        memset(&object->multiplayer_game_object_properties.boundary_width, 0, 4 * sizeof(object->multiplayer_game_object_properties.boundary_width));
-        memset(&other_object->multiplayer_game_object_properties.boundary_width, 0, 4 * sizeof(other_object->multiplayer_game_object_properties.boundary_width));
+        memset(&object->multiplayer_game_object_properties.boundary_width_or_radius, 0, 4 * sizeof(object->multiplayer_game_object_properties.boundary_width_or_radius));
+        memset(&other_object->multiplayer_game_object_properties.boundary_width_or_radius, 0, 4 * sizeof(other_object->multiplayer_game_object_properties.boundary_width_or_radius));
       } else {
         memset(object, 0, sizeof(*object));
         object->spawn_attached_to.clear();
@@ -548,13 +548,13 @@ void c_map_variant::apply_multiplayer_properties(struct s_variant_multiplayer_ob
 {
   s_object_datum *object = object_get(new_object_index);
   if ((unsigned short)object->multiplayer_data_offset != 0xffff) {
-    s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer_properties);
+    s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer);
     data->shape = (e_multiplayer_object_boundary_shape)multiplayer_properties->shape;
     data->spawn_time_seconds = multiplayer_properties->spawn_time_in_seconds;
     data->boundary_box_length = multiplayer_properties->boundary_box_length;
     data->boundary_negative_height = multiplayer_properties->boundary_negative_height;
     data->boundary_positive_height = multiplayer_properties->boundary_positive_height;
-    data->boundary_width_or_radius = multiplayer_properties->boundary_width;
+    data->boundary_width_or_radius = multiplayer_properties->boundary_width_or_radius;
     data->flags.set(_unique_spawn_bit, multiplayer_properties->flags.test(_map_variant_unique_spawn_bit));
     data->flags.set(_not_initially_placed_bit, multiplayer_properties->flags.test(_map_variant_not_initially_placed_bit));
     unsigned int symmetric = (multiplayer_properties->flags.get_unsafe() >> 2) & 1;
@@ -590,7 +590,7 @@ void c_map_variant::setup_object_properties(s_variant_object_datum *variant_obje
 {
   if (scenario_map_variant_object_has_multiplayer_properties(variant_object->object_index)) {
     s_object_datum *object = object_get(variant_object->object_index);
-    s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer_properties);
+    s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer);
     variant_object->multiplayer_game_object_properties.initialize_to_default();
     variant_object->multiplayer_game_object_properties.game_engine_flags.set_unsafe(data->game_engine_placement_flags.get_unsafe());
     variant_object->multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)data->shape;
@@ -611,9 +611,9 @@ void c_map_variant::setup_object_properties(s_variant_object_datum *variant_obje
       variant_object->multiplayer_game_object_properties.boundary_box_length = (float)fabs(data->boundary_box_length);
       variant_object->multiplayer_game_object_properties.boundary_negative_height = (float)fabs(data->boundary_negative_height);
       variant_object->multiplayer_game_object_properties.boundary_positive_height = (float)fabs(data->boundary_positive_height);
-      variant_object->multiplayer_game_object_properties.boundary_width = (float)fabs(data->boundary_width_or_radius);
+      variant_object->multiplayer_game_object_properties.boundary_width_or_radius = (float)fabs(data->boundary_width_or_radius);
     } else {
-      memset(&variant_object->multiplayer_game_object_properties.boundary_width, 0, 4 * sizeof(variant_object->multiplayer_game_object_properties.boundary_width));
+      memset(&variant_object->multiplayer_game_object_properties.boundary_width_or_radius, 0, 4 * sizeof(variant_object->multiplayer_game_object_properties.boundary_width_or_radius));
     }
     variant_object->multiplayer_game_object_properties.cached_object_type = data->type;
     if (object_get_type(variant_object->object_index) == 2) {
@@ -729,7 +729,7 @@ bool map_variant_build_simulation_update(c_map_variant *map_variant, long chunk_
               state_data[i].spawn_time_in_seconds != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.spawn_time_in_seconds ||
               state_data[i].spare_clips != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shared_storage ||
               state_data[i].team_affiliation != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.team_affiliation ||
-              memcmp(state_data[i].shape_data, &map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width, sizeof(state_data[i].shape_data)) != 0 ||
+              memcmp(state_data[i].shape_data, &map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width_or_radius, sizeof(state_data[i].shape_data)) != 0 ||
               state_data[i].shape != map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shape) {
             new_mask |= (1 << (i * 4 + 2));
             state_data[i].game_engine_flags = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.game_engine_flags.get_unsafe();
@@ -737,7 +737,7 @@ bool map_variant_build_simulation_update(c_map_variant *map_variant, long chunk_
             state_data[i].spawn_time_in_seconds = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.spawn_time_in_seconds;
             state_data[i].spare_clips = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shared_storage;
             state_data[i].team_affiliation = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.team_affiliation;
-            memcpy(state_data[i].shape_data, &map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width, sizeof(state_data[i].shape_data));
+            memcpy(state_data[i].shape_data, &map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width_or_radius, sizeof(state_data[i].shape_data));
             state_data[i].shape = map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shape;
             state_data[i].variant_flags = map_variant->m_variant_objects[variant_object_index].flags.get_unsafe();
           }
@@ -1444,15 +1444,15 @@ void c_map_variant::encode(c_bitstream *packet) const
         packet->write_integer("variant-object-boundary-shape", object->multiplayer_game_object_properties.shape, 8);
         switch (object->multiplayer_game_object_properties.shape) {
         case 1:
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
           break;
         case 2:
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
           packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_positive_height, 0.0f, 60.0f, 16, false, false);
           packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_negative_height, 0.0f, 60.0f, 16, false, false);
           break;
         case 3:
-          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width, 0.0f, 60.0f, 16, false, false);
+          packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
           packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_box_length, 0.0f, 60.0f, 16, false, false);
           packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_positive_height, 0.0f, 60.0f, 16, false, false);
           packet->write_quantized_real("variant-object-boundary", object->multiplayer_game_object_properties.boundary_negative_height, 0.0f, 60.0f, 16, false, false);
@@ -1887,7 +1887,7 @@ bool map_variant_apply_simulation_update(c_map_variant *map_variant, long chunk_
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.spawn_time_in_seconds = state_data[i].spawn_time_in_seconds;
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shared_storage = state_data[i].spare_clips;
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.team_affiliation = (e_variant_team_designator)state_data[i].team_affiliation;
-      memcpy(&map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width, state_data[i].shape_data, sizeof(state_data[i].shape_data));
+      memcpy(&map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.boundary_width_or_radius, state_data[i].shape_data, sizeof(state_data[i].shape_data));
       map_variant->m_variant_objects[variant_object_index].multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)state_data[i].shape;
       if ((bool)(_rotl(state_data[i].variant_flags, 31) & 1))
         map_variant->m_variant_objects[variant_object_index].flags.set(_map_variant_object_edited, true);
@@ -2010,15 +2010,15 @@ extern "C" unsigned char map_variant_decode(c_map_variant *map_variant, c_bitstr
             object->multiplayer_game_object_properties.shape = (e_multiplayer_object_boundary_shape)(char)packet->read_integer("variant-object-boundary-shape", 8);
             switch (object->multiplayer_game_object_properties.shape) {
             case 1:
-              object->multiplayer_game_object_properties.boundary_width = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_width_or_radius = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
               break;
             case 2:
-              object->multiplayer_game_object_properties.boundary_width = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_width_or_radius = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
               object->multiplayer_game_object_properties.boundary_positive_height = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
               object->multiplayer_game_object_properties.boundary_negative_height = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
               break;
             case 3:
-              object->multiplayer_game_object_properties.boundary_width = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
+              object->multiplayer_game_object_properties.boundary_width_or_radius = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
               object->multiplayer_game_object_properties.boundary_box_length = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
               object->multiplayer_game_object_properties.boundary_positive_height = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);
               object->multiplayer_game_object_properties.boundary_negative_height = packet->read_quantized_real("variant-object-boundary", 0.0f, 60.0f, 16, false);

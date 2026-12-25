@@ -293,16 +293,16 @@ bool network_matchmaking_search_party_properties_decode(c_bitstream *bitstream, 
 extern "C" {
 }
 
-static __forceinline long logic_matchmaking_desirability_hopper_type(const c_hopper_configuration *hopper) { return hopper->m_configuration.hopper_type; }
+static __forceinline long logic_matchmaking_desirability_hopper_type(const c_hopper_configuration *hopper) { return hopper->m_universal.hopper_type; }
 
 static __forceinline bool logic_matchmaking_desirability_hopper_is_team_based(const c_hopper_configuration *hopper)
 {
-    return hopper->m_configuration.hopper_type == 2 || hopper->m_configuration.hopper_type == 3;
+    return hopper->m_universal.hopper_type == 2 || hopper->m_universal.hopper_type == 3;
 }
 
 static __forceinline bool logic_matchmaking_desirability_hopper_is_ranked(const c_hopper_configuration *hopper)
 {
-    return hopper->m_configuration.hopper_type == 1 || hopper->m_configuration.hopper_type == 3;
+    return hopper->m_universal.hopper_type == 1 || hopper->m_universal.hopper_type == 3;
 }
 
 static __forceinline bool logic_matchmaking_desirability_hopper_is_unranked(const c_hopper_configuration *hopper)
@@ -325,7 +325,7 @@ static __forceinline bool logic_matchmaking_desirability_hopper_big_squad_restri
 {
     bool result = false;
     if (logic_matchmaking_desirability_hopper_type(hopper) == 3)
-        result = hopper->m_configuration.team_configuration.configuration.ranked.enable_big_squad_mixed_skill_restrictions;
+        result = hopper->m_universal.team_configuration.configuration.ranked.enable_big_squad_mixed_skill_restrictions;
     return result;
 }
 
@@ -334,11 +334,11 @@ static __forceinline long logic_matchmaking_desirability_hopper_maximum_team_imb
     long result = 0;
     switch (logic_matchmaking_desirability_hopper_type(hopper)) {
     case 2:
-        if (hopper->m_configuration.team_configuration.configuration.unranked.allow_uneven_teams)
+        if (hopper->m_universal.team_configuration.configuration.unranked.allow_uneven_teams)
             result = 15;
         break;
     case 3:
-        result = hopper->m_configuration.team_configuration.configuration.ranked.maximum_team_imbalance;
+        result = hopper->m_universal.team_configuration.configuration.ranked.maximum_team_imbalance;
         break;
     }
     return result;
@@ -350,11 +350,11 @@ static __forceinline long logic_matchmaking_desirability_hopper_team_count(const
     switch (logic_matchmaking_desirability_hopper_type(hopper)) {
     case 0:
     case 1:
-        result = hopper->m_configuration.team_configuration.minimum_team_size;
+        result = hopper->m_universal.team_configuration.minimum_team_size;
         break;
     case 2:
     case 3:
-        result = hopper->m_configuration.team_configuration.team_count;
+        result = hopper->m_universal.team_configuration.team_count;
         break;
     }
     return result;
@@ -365,7 +365,7 @@ static __forceinline long logic_matchmaking_desirability_hopper_maximum_team_siz
     long result = 1;
     long hopper_type = logic_matchmaking_desirability_hopper_type(hopper);
     if (hopper_type == 2 || hopper_type == 3)
-        result = hopper->m_configuration.team_configuration.maximum_team_size;
+        result = hopper->m_universal.team_configuration.maximum_team_size;
     return result;
 }
 

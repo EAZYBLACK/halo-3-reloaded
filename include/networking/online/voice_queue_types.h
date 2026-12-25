@@ -17,11 +17,11 @@ struct s_voice_queue_packet {
 class c_player_voice_queue {
 public:
     __forceinline c_player_voice_queue()
-        : enabled(false)
+        : m_initialized(false)
     {
     }
 
-    bool enabled;
+    bool m_initialized;
     long packet_count;
     unsigned short pending_peer_mask;
     long player_index;
@@ -31,7 +31,7 @@ public:
     __forceinline void initialize(long index)
     {
         player_index = index;
-        enabled = true;
+        m_initialized = true;
         packet_count = 0;
         pending_peer_mask = 0;
         memset(packets, 0, sizeof(packets));
@@ -51,7 +51,7 @@ public:
     __forceinline bool has_packets_to_transmit(long peer)
     {
         bool result = false;
-        if (enabled)
+        if (m_initialized)
             result = (pending_peer_mask & (1 << peer)) != 0;
         return result;
     }
@@ -79,19 +79,19 @@ public:
     __forceinline long get_peer_packet_count(long peer)
     {
         long result = 0;
-        if (enabled) result = peers[peer].queued_packet_count;
+        if (m_initialized) result = peers[peer].queued_packet_count;
         return result;
     }
     __forceinline long get_peer_packet_size(long peer)
     {
         long result = 0;
-        if (enabled) result = peers[peer].queued_packet_size;
+        if (m_initialized) result = peers[peer].queued_packet_size;
         return result;
     }
     __forceinline long get_player_voice_stream_size(long peer, bool full)
     {
         long result = 0;
-        if (enabled) {
+        if (m_initialized) {
             long count = get_peer_packet_count(peer);
             long size = get_peer_packet_size(peer);
             long header_size = full ? 3 : 1;
@@ -107,16 +107,16 @@ class c_voice_queue {
 public:
     __forceinline c_voice_queue()
     {
-        enabled = false;
+        m_initialized = false;
     }
 
-    bool enabled;
-    c_player_voice_queue players[16];
+    bool m_initialized;
+    c_player_voice_queue m_player_voice_queues[16];
     __forceinline void initialize()
     {
         for (long player_index = 0; player_index < 16; ++player_index)
-            players[player_index].initialize(player_index);
-        enabled = true;
+            m_player_voice_queues[player_index].initialize(player_index);
+        m_initialized = true;
     }
     bool has_packets_to_transmit(long recipient);
     long get_peer_voice_stream_size(long destination_peer_index);

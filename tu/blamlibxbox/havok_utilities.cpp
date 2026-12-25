@@ -314,7 +314,7 @@ void c_collector::add_ray_hit(const phys_collision_proxy &body, const phys_ray_c
                 havok_utilities_ray_normal_from_hkVector4(&normal, &output.m_normal);
                 if (havok_utilities_ray_dot_product3d(&m_ray_test->vector, &normal) < 0.0f) {
                     phys_rigid_body *rigid_body = havok_utilities_get_rigid_body(body.get_root_collider());
-                    m_hit_found = true;
+                    m_hit = true;
                     m_ray_test->t = fraction;
                     m_ray_test->collision_normal = normal;
                     m_ray_test->surface_flags = 0;
@@ -343,7 +343,7 @@ bool havok_ray_cast(s_havok_ray_test *ray_test, e_havok_group havok_group, long 
     phys_vec4_from_real_point3d(&input.m_ray_to, &ray_end);
     c_collector collector(ray_test, primary_havok_component_to_ignore_index, secondary_havok_component_to_ignore_index);
     g_havok_world->trace_ray(input, collector);
-    return collector.m_hit_found;
+    return collector.m_hit;
 }
 // @address 0x26d408 ?havok_ray_cast_in_aabb_phantom@@YA_NJPAUs_havok_ray_test@@@Z
 bool havok_ray_cast_in_aabb_phantom(long havok_component_index, s_havok_ray_test *ray_test)
@@ -373,7 +373,7 @@ bool havok_ray_cast_in_aabb_phantom(phys_box_volume *aabb_phantom, s_havok_ray_t
         input.m_ray_to(axis) = PIN(input.m_ray_to(axis), aabb.m_min_limit(axis), aabb.m_max_limit(axis));
     }
     aabb_phantom->trace_ray(input, collector);
-    return collector.m_hit_found;
+    return collector.m_hit;
 }
 // @address 0x26e258 ?add_proxy_pair@c_penetration_collector@@UAAXABVphys_collision_proxy@@0@Z
 void c_penetration_collector::add_proxy_pair(const phys_collision_proxy &body_a, const phys_collision_proxy &body_b)
@@ -1153,8 +1153,8 @@ extern "C" int havok_object_activation_region_calculate(long object_index, real_
     if (!bounds_valid) {
         s_object_header *bounds_header = &((s_object_header *)tls_object_header_data()->data)[header_index];
         object_datum *object = bounds_header->datum;
-        float radius = object->bounding_radius;
-        real_point3d center = object->bounding_center;
+        float radius = object->bounding_sphere_radius;
+        real_point3d center = object->bounding_sphere_center;
         bounds->x0 = center.x - radius;
         bounds->x1 = center.x + radius;
         bounds->y0 = center.y - radius;
@@ -1183,7 +1183,7 @@ bool simple_fix_havok_object_position(long object_index, long object_to_ignore_i
         c_havok_component *component = (c_havok_component *)havok_component_get(object->havok_component_index);
         if (havok_utilities_position_body_index(component) != -1) {
             const real_point3d *raycast_origin = 0;
-            float step = object->bounding_radius > k_real_three_fortieths_storage ? object->bounding_radius : k_real_three_fortieths_storage;
+            float step = object->bounding_sphere_radius > k_real_three_fortieths_storage ? object->bounding_sphere_radius : k_real_three_fortieths_storage;
             short body_index = havok_utilities_position_body_index(component);
             const phys_vec4 *body = &component->m_rigid_bodies.m_data[body_index].m_rigid_body->get_contact_position();
             real_point3d position;

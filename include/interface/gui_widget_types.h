@@ -53,7 +53,7 @@ struct s_gui_widget_render_data {
     unsigned long flags;
     union {
         gui_real_rectangle2d projected_bounds;
-        real_point2d corners[4];
+        real_point2d vertex[4];
     };
     e_controller_index local_controller_index;
 };

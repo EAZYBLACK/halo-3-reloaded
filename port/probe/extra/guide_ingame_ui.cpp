@@ -1344,14 +1344,14 @@ static void draw_guide(s_frame *frame, const guide_view *view, bool interactive,
         s_gui_bitmap_widget_render_data blur_data;
         memset(&blur_data, 0, sizeof(blur_data));
         blur_data.flags = 4; // c_screen_postprocess::blur_display under bounds
-        blur_data.corners[0].x = 0.0f;
-        blur_data.corners[0].y = 0.0f;
-        blur_data.corners[1].x = 0.0f;
-        blur_data.corners[1].y = frame->height;
-        blur_data.corners[2].x = frame->width;
-        blur_data.corners[2].y = 0.0f;
-        blur_data.corners[3].x = frame->width;
-        blur_data.corners[3].y = frame->height;
+        blur_data.vertex[0].x = 0.0f;
+        blur_data.vertex[0].y = 0.0f;
+        blur_data.vertex[1].x = 0.0f;
+        blur_data.vertex[1].y = frame->height;
+        blur_data.vertex[2].x = frame->width;
+        blur_data.vertex[2].y = 0.0f;
+        blur_data.vertex[3].x = frame->width;
+        blur_data.vertex[3].y = frame->height;
         blur_data.bitmap_definition_index = NONE;
         const unsigned long blur_a = (unsigned long)(frame->alpha * 255.0f + 0.5f);
         blur_data.argb_tint = ((blur_a > 255u ? 255u : blur_a) << 24) | 0x00ffffffu;

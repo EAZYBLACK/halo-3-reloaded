@@ -548,7 +548,7 @@ c_gui_screen_widget *controls_page()
                 break; // something else is on top (a dialog, a submenu's screen)
             c_gui_screen_widget *menu = screen->get_parent_screen();
             if (menu && menu->get_name() == _start_menu_string_start_menu && !menu->transitioning_out() &&
-                static_cast<c_start_menu_screen_widget *>(menu)->m_pane == screen->get_name())
+                static_cast<c_start_menu_screen_widget *>(menu)->m_requested_pane == screen->get_name())
                 return screen;
         }
     }

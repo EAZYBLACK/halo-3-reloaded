@@ -97,8 +97,8 @@ struct s_network_storage_cache_scope_lock {
 static __forceinline void network_storage_cache_leave_add_buffer_lock(long index)
 {
  s_synchronization_globals *globals = &g_synch_globals;
- _InterlockedDecrement(&globals->critical_sections[index].lock_count.value);
- RtlLeaveCriticalSection(&globals->critical_sections[index].critical_section);
+ _InterlockedDecrement(&globals->critical_section[index].lock_count.value);
+ RtlLeaveCriticalSection(&globals->critical_section[index].critical_section);
 }
 
 // @address 0x1aefc8 ?security_calculate_hash@@YA_NPBDK_NPAUs_network_http_request_hash@@@Z
@@ -597,7 +597,7 @@ bool c_gui_custom_bitmap_storage_manager::load_bitmap_from_buffer(
     internal_critical_section_enter(20);
     s_data_array *array = m_bitmap_storage_items;
     s_bitmap_storage_handle_datum *slot = 0;
-    if (bitmap_storage_index != -1 && (bitmap_storage_index & 0xffff) < array->first_unallocated)
+    if (bitmap_storage_index != -1 && (bitmap_storage_index & 0xffff) < array->count)
     {
         s_bitmap_storage_handle_datum *candidate = (s_bitmap_storage_handle_datum *)(array->data + array->size * (bitmap_storage_index & 0xffff));
         if (candidate->identifier != 0 && candidate->identifier == (int)bitmap_storage_index >> 16)

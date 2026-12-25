@@ -246,7 +246,7 @@ static __forceinline player_datum *simulation_player_update_datum_try_get(long a
 {
     player_datum *result = 0;
     s_data_array *array = tls_player_data();
-    if (absolute_index != -1 && absolute_index >= 0 && absolute_index < array->first_unallocated) {
+    if (absolute_index != -1 && absolute_index >= 0 && absolute_index < array->count) {
         player_datum *datum = (player_datum *)(array->data + array->size * absolute_index);
         if (datum->identifier != 0)
             result = datum;
@@ -260,7 +260,7 @@ bool simulation_player_update_apply_left_game(const simulation_player_update *pl
     long index = player_update->player_index;
     s_data_array *array = tls_player_data();
     player_datum *datum = 0;
-    if (index != -1 && index >= 0 && index < array->first_unallocated) {
+    if (index != -1 && index >= 0 && index < array->count) {
         player_datum *candidate = (player_datum *)(array->data + array->size * index);
         if (candidate->identifier != 0) datum = candidate;
     }
@@ -312,7 +312,7 @@ bool simulation_player_update_apply_remove(const simulation_player_update *playe
     long index = player_update->player_index;
     s_data_array *array = tls_player_data();
     player_datum *datum = 0;
-    if (index != -1 && index >= 0 && index < array->first_unallocated) {
+    if (index != -1 && index >= 0 && index < array->count) {
         player_datum *candidate = (player_datum *)(array->data + array->size * index);
         if (candidate->identifier != 0) datum = candidate;
     }
@@ -429,7 +429,7 @@ bool simulation_player_update_apply_configuration(const simulation_player_update
     long index = player_update->player_index;
     s_data_array *array = tls_player_data();
     player_datum *datum = 0;
-    if (index != -1 && index >= 0 && index < array->first_unallocated) {
+    if (index != -1 && index >= 0 && index < array->count) {
         player_datum *candidate = (player_datum *)(array->data + array->size * index);
         if (candidate->identifier != 0) datum = candidate;
     }

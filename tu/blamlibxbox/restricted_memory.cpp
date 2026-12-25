@@ -23,8 +23,8 @@ static __forceinline void restricted_memory_critical_section_leave(long index)
 {
     if (index != -1)
     {
-        _InterlockedDecrement(&g_synch_globals.critical_sections[index].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_sections[index].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[index].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[index].critical_section);
     }
 }
 

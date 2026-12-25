@@ -729,7 +729,7 @@ bool c_simulation_damage_section_response_event_definition::apply_game_event(
 static __forceinline player_datum *simulation_game_damage_try_player(s_data_array *data, long absolute_index)
 {
     player_datum *result = 0;
-    if (absolute_index >= 0 && absolute_index < data->first_unallocated)
+    if (absolute_index >= 0 && absolute_index < data->count)
     {
         player_datum *player =
             (player_datum *)(data->data + absolute_index * data->size);

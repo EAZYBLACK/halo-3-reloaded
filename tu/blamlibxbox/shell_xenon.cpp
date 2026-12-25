@@ -304,9 +304,9 @@ extern "C" void shell_dispose(void)
 #if !defined(_XBOX) || defined(__clang__)
     g_exit_thread_signal[4].set(1);
 #endif
-    SetEvent(g_synch_globals.events[2].handle);
+    SetEvent(g_synch_globals.sync_event[2].handle);
     wait_for_thread_to_exit(4, 0xffffffff);
-    ResetEvent(g_synch_globals.events[2].handle);
+    ResetEvent(g_synch_globals.sync_event[2].handle);
 
     memset(&g_netdebug_globals, 0, sizeof(g_netdebug_globals));
     c_rasterizer::cleanup_before_device_reset();

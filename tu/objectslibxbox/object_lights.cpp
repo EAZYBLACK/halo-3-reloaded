@@ -57,7 +57,7 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
         real_vector3d forward;
         real_vector3d up;
         object_get_orientation(object_index, &forward, &up);
-        float radius = MAX(header->datum->bounding_radius, 0.05f);
+        float radius = MAX(header->datum->bounding_sphere_radius, 0.05f);
         float extent = MAX(radius, 0.4f);
 
         vectors = vector_array;

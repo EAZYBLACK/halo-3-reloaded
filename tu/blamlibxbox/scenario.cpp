@@ -851,8 +851,8 @@ extern "C" unsigned char scenario_activate_initial_zone_set(long zone_set_index)
 void scenario_tags_fixup()
 {
     tag_iterator iterator;
-    iterator.next_index = 0;
-    iterator.group_tag = NONE;
+    iterator.absolute_index = 0;
+    iterator.key_group_tag = NONE;
     long index = tag_iterator_next(&iterator);
     for (; index != NONE; index = tag_iterator_next(&iterator)) {
         unsigned long group = tag_get_group_tag(index);
@@ -927,7 +927,7 @@ void scenario_tags_fixup()
                     if (sbsp->clusters.count > 0) {
                         do {
                             collision_instanced_geometry_definition_fixup(&((structure_cluster
-                                *)sbsp->clusters.address)[k].collision_instanced_geometry, index, k);
+                                *)sbsp->clusters.address)[k].collision_instanced_geometry_definition, index, k);
                             k++;
                         } while (k < sbsp->clusters.count);
                     }

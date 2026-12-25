@@ -21,7 +21,7 @@ struct s_font_package_character
 {
     union
     {
-        unsigned long character;
+        unsigned long character_key;
 #if defined(_XBOX) && !defined(__clang__)
         struct
         {

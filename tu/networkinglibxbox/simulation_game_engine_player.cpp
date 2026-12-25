@@ -84,7 +84,7 @@ static __forceinline player_datum *editor_player_try_and_get_absolute(long playe
     player_datum *result = 0;
     s_data_array *players = tls_player_data();
     if (player_index != -1) {
-        if (player_index >= 0 && player_index < players->first_unallocated) {
+        if (player_index >= 0 && player_index < players->count) {
             player_datum *player = (player_datum *)(players->data + player_index * players->size);
             if (player->identifier != 0)
                 result = player;
@@ -100,7 +100,7 @@ static __forceinline player_datum *simulation_game_engine_player_respawn_request
     player_datum *result = 0;
     if (absolute_index != -1)
     {
-        if (absolute_index >= 0 && absolute_index < array->first_unallocated)
+        if (absolute_index >= 0 && absolute_index < array->count)
         {
             player_datum *player = (player_datum *)(array->data + absolute_index * array->size);
             if (player->identifier != 0)
@@ -741,15 +741,15 @@ void c_simulation_player_editor_request_event_definition::event_payload_encode(
             packet->write_integer("variant-index", data->edit_object_id, 32);
             s_variant_object_datum object;
             simulation_game_engine_player_runtime_map_variant()->get_variant_object_datum(data->edit_object_id, &object);
-            if (memcmp(&data->object_properties.boundary_width, &object.multiplayer_game_object_properties.boundary_width,
-                    sizeof(data->object_properties.boundary_width) + sizeof(data->object_properties.boundary_positive_height) +
+            if (memcmp(&data->object_properties.boundary_width_or_radius, &object.multiplayer_game_object_properties.boundary_width_or_radius,
+                    sizeof(data->object_properties.boundary_width_or_radius) + sizeof(data->object_properties.boundary_positive_height) +
                     sizeof(data->object_properties.boundary_negative_height) + sizeof(data->object_properties.boundary_box_length)) != 0 ||
                 data->object_properties.shape != object.multiplayer_game_object_properties.shape) {
                 packet->write_bool("shape-data-exists", true);
                 packet->write_integer("shape-type", data->object_properties.shape, 4);
                 const float maximum = k_player_editor_maximum_boundary;
                 const float minimum = k_player_editor_minimum_distance;
-                packet->write_quantized_real("shape-boundary-width-radius", data->object_properties.boundary_width, minimum, maximum, 16, true, false);
+                packet->write_quantized_real("shape-boundary-width-radius", data->object_properties.boundary_width_or_radius, minimum, maximum, 16, true, false);
                 packet->write_quantized_real("shape-boundary-positive-height", data->object_properties.boundary_positive_height, minimum, maximum, 16, true, false);
                 packet->write_quantized_real("shape-boundary-negative-height", data->object_properties.boundary_negative_height, minimum, maximum, 16, true, false);
                 packet->write_quantized_real("shape-boundary-box-length", data->object_properties.boundary_box_length, minimum, maximum, 16, true, false);
@@ -833,7 +833,7 @@ bool c_simulation_player_editor_request_event_definition::event_payload_decode(
                 const float minimum = k_player_editor_minimum_distance;
                 const float maximum = k_player_editor_maximum_boundary;
                 *shape_out = (char)shape;
-                data->object_properties.boundary_width = dequantize_real(packet->read_integer("shape-boundary-width-radius", 16),
+                data->object_properties.boundary_width_or_radius = dequantize_real(packet->read_integer("shape-boundary-width-radius", 16),
                     minimum, maximum, 16, true);
                 data->object_properties.boundary_positive_height = dequantize_real(packet->read_integer("shape-boundary-positive-height", 16),
                     minimum, maximum, 16, true);

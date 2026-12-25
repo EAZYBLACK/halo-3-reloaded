@@ -132,7 +132,7 @@ bool behavior_scarab_cure_isolation_perform(long actor_index, c_behavior_state *
     if (actor->unit_index != -1) {
         object_datum *object = object_get(actor->unit_index);
         real_vector3d direction;
-        ai_vector_from_points3d(&object->bounding_center, &actor->last_valid_pathfinding_point, &direction);
+        ai_vector_from_points3d(&object->bounding_sphere_center, &actor->last_valid_pathfinding_point, &direction);
 #if defined(_XBOX) && !defined(__clang__)
         float zero = AI_REAL_CONSTANTS[-553];
 #else

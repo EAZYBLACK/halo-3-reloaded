@@ -194,7 +194,7 @@ static const s_render_method_binding_plan &render_method_submit_get_binding_plan
     const rasterizer_implicit_geometry_template *shader_template, long template_index, long entry_point)
 {
     const auto template_slot = DATUM_INDEX_TO_ABSOLUTE_INDEX(template_index);
-    const auto salt = template_index != NONE ? global_tag_instances[template_slot].salt : 0;
+    const auto salt = template_index != NONE ? global_tag_instances[template_slot].tag_index_datum_header : 0;
     const auto generation = render_method_submit_plan_generation();
     const auto *entry_points = (const unsigned short *)shader_template->entry_points.address;
     const auto *entries = (const rasterizer_implicit_geometry_entry *)shader_template->entries.address;
@@ -668,7 +668,7 @@ bool render_method_submit(long render_method_context_tag_index, class c_render_m
         {
             const auto &tag = global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(template_index)];
             changed = g_submitted_shader_state.shader_template != tag.definition ||
-                      g_submitted_shader_state.template_salt != tag.salt;
+                      g_submitted_shader_state.template_salt != tag.tag_index_datum_header;
         }
     }
     do
@@ -687,7 +687,7 @@ bool render_method_submit(long render_method_context_tag_index, class c_render_m
                 cache->vertex_type = vertex_type;
                 const long template_index = render_method->get_postprocess_definition()->m_template.index;
                 const auto &tag = global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(template_index)];
-                g_submitted_shader_state = { tag.definition, template_index, tag.salt, prt_vertex_type, g_binding_plan_epoch.generation };
+                g_submitted_shader_state = { tag.definition, template_index, tag.tag_index_datum_header, prt_vertex_type, g_binding_plan_epoch.generation };
             }
             else if (changed)
             {
@@ -798,7 +798,7 @@ static const s_shader_plan &render_method_submit_get_shader_plan(const c_render_
     const auto *postprocess = render_method->get_postprocess_definition();
     const long template_index = postprocess ? postprocess->m_template.index : -1;
     const unsigned short salt = template_index != NONE
-        ? global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(template_index)].salt : 0;
+        ? global_tag_instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(template_index)].tag_index_datum_header : 0;
     const auto matches = [&](const s_shader_plan &plan)
     {
         return plan.render_method == render_method && plan.vertex_type == vertex_type && plan.transfer_type == transfer_type &&
@@ -980,9 +980,9 @@ static void render_method_submit_note_reflection(long bitmap_group_index, long b
     {
         const structure_cluster *cluster = &((const structure_cluster *)bsp->clusters.address)[c < 0 ? cluster_index : c];
         const s_structure_cluster_cubemap_info *info = 0;
-        for (long i = 0; i < cluster->cluster_cubemaps.count && !info; i++)
-            if (((const s_structure_cluster_cubemap_info *)cluster->cluster_cubemaps.address)[i].cubemap_bitmap_index == bitmap_index)
-                info = &((const s_structure_cluster_cubemap_info *)cluster->cluster_cubemaps.address)[i];
+        for (long i = 0; i < cluster->cubemaps.count && !info; i++)
+            if (((const s_structure_cluster_cubemap_info *)cluster->cubemaps.address)[i].cubemap_bitmap_index == bitmap_index)
+                info = &((const s_structure_cluster_cubemap_info *)cluster->cubemaps.address)[i];
         c_rasterizer_texture_ref texture_ref;
         const bitmap_data *entry;
         texture_ref.clear();

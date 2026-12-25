@@ -509,7 +509,7 @@ void actor_estimate_position(long object_index, short estimate_mode, const real_
   if ((1 << object->object_type) & 4099)
     unit_estimate_position(object_index, estimate_mode, body_position, normal, desired_facing_vector, desired_gun_offset, estimated_position);
   else
-    *estimated_position = object->bounding_center;
+    *estimated_position = object->bounding_sphere_center;
 }
 
 void __tls_set_g_player_data_allocator(void *new_address)
@@ -580,7 +580,7 @@ static __forceinline void actors_swarm_set_team(long swarm_index, short team)
       link = (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset);
     if (link == 0)
       break;
-    creature->creature.team = team;
+    creature->creature.team_index = team;
     object_index = link->next_swarm_creature_index;
   }
 }
@@ -595,7 +595,7 @@ void actor_set_team(long actor_index, short team_index)
     actors_swarm_set_team(actor->swarm_index, team_index);
   } else if (actor->unit_index != -1) {
     biped_datum *unit = (biped_datum *)object_get(actor->unit_index);
-    unit->unit.team = (e_game_team)team_index;
+    unit->unit.team_index = (e_game_team)team_index;
   }
   if (actor->attached_vehicle_index != -1) {
     if (old_team != team_index) {
@@ -1825,8 +1825,8 @@ short actor_get_enemies_in_sphere(long actor_index, const real_point3d *point, f
     prop_ref_index = prop_ref->actor_next_prop_ref_index;
     if (prop_ref->type == 1) {
       object_datum *object = object_get(prop_ref->object_index);
-      real_point3d center = object->bounding_center;
-      if (point_in_sphere(point, &center, object->bounding_radius + radius))
+      real_point3d center = object->bounding_sphere_center;
+      if (point_in_sphere(point, &center, object->bounding_sphere_radius + radius))
         object_indices[count++] = prop_ref->object_index;
     }
   }
@@ -1936,8 +1936,8 @@ static __forceinline long actors_create_internal_inline(long unit_index, long sw
         definition = (squad_definition *)((char *)global_scenario->ai_squads.address + (squad_index & 0xffff) * sizeof(squad_definition));
       if (definition && definition->team_index)
         ::actor_set_team(actor_index, definition->team_index);
-      else if (unit && ((unit_datum *)unit)->unit.team != -1 && ((unit_datum *)unit)->unit.team != 0)
-        ::actor_set_team(actor_index, (short)((unit_datum *)unit)->unit.team);
+      else if (unit && ((unit_datum *)unit)->unit.team_index != -1 && ((unit_datum *)unit)->unit.team_index != 0)
+        ::actor_set_team(actor_index, (short)((unit_datum *)unit)->unit.team_index);
       else
         ::actor_set_team(actor_index, g_actor_type_default_team[actor->type]);
       if (squad && !squad->team_index && actor->team_index)
@@ -2372,8 +2372,8 @@ void actor_input_update(long actor_index)
       actor->armored = false;
     actor->body_vitality = unit->object.body_vitality;
     actor->shield_vitality = unit->object.shield_vitality;
-    actor->recent_body_damage = unit->object.body_damage;
-    actor->recent_shield_damage = unit->object.shield_damage;
+    actor->recent_body_damage = unit->object.recent_body_damage;
+    actor->recent_shield_damage = unit->object.recent_shield_damage;
   }
   actor->scariness = actor_get_inherent_scariness(actor->unit_index);
   actor->player_weighting_valid = false;
@@ -2439,7 +2439,7 @@ void actor_unit_control(long actor_index)
     ::unit_set_actively_controlled(actor->unit_index, true);
     actor->frozen = 0;
   }
-  int sim_index = unit->unit.simulation_actor_datum_index;
+  int sim_index = unit->unit.simulation_actor_index;
 #if !defined(_XBOX) || defined(__clang__)
   // An actor spawned while all 16 control slots were occupied still runs on the host.
   // Claim a freed slot on its next control update without recreating its network object.
@@ -2451,7 +2451,7 @@ void actor_unit_control(long actor_index)
       long slot = campaign_gameplay::free_actor_slot(world->m_actors);
       if (slot != -1) {
         sim_index = world->create_actor(slot, actor->unit_index);
-        unit->unit.simulation_actor_datum_index = sim_index;
+        unit->unit.simulation_actor_index = sim_index;
         unit_set_actively_controlled(actor->unit_index, true);
         simulation_action_object_update(actor->unit_index, 0x4000);
       }
@@ -2601,7 +2601,7 @@ void actor_delete(long actor_index, bool died)
     } while (layer >= 0);
   }
   actor->leaf_layer = -1;
-  long script_index = actors8_actor_from_offset(actor_offset)->command_index;
+  long script_index = actors8_actor_from_offset(actor_offset)->first_command_script_index;
   if (script_index != -1) {
     long next_script;
     do {
@@ -3016,8 +3016,8 @@ void actor_handle_deleted_object(long actor_index, long deleted_object_index)
     actor->deceleration_object_index = -1;
     actor->deceleration_ticks = 0;
   }
-  if (actor->target_object_index == deleted_object_index)
-    actor->target_object_index = -1;
+  if (actor->target_occluding_object_index == deleted_object_index)
+    actor->target_occluding_object_index = -1;
   c_recent_obstacle *obstacle = actor_find_recent_obstacle(actor_index, deleted_object_index);
   if (obstacle)
     obstacle->clear();
@@ -3031,7 +3031,7 @@ void actor_handle_deleted_object(long actor_index, long deleted_object_index)
   actors_direction_flush_object(&actor->actions.m_alignment, deleted_object_index);
   if (actors_path_executing(actor_index) && actor->destination_orders.m_destination_action.valid())
     actor->destination_orders.m_destination_action.m_alignment.flush_object(deleted_object_index);
-  if (actor->support_object_index == deleted_object_index)
+  if (actor->dynamic_firing_set_support_object_index == deleted_object_index)
     actor_dynamic_firing_set_support_object(actor_index, -1);
   for (short layer = 0; layer <= actor->leaf_layer; layer++)
   {
@@ -3303,7 +3303,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
         sound.volume = 1;
         ai_information_data information = {0};
         information.information_type = _ai_information_target_knowledge;
-        information.prop_ref_index = -1;
+        information.pref_index = -1;
         information.target_knowledge.object_index = aggressor_unit_index;
         sound.comm = information;
         handle_sound(actor_index, unit_index, 0, true, &sound);
@@ -3646,7 +3646,7 @@ long actor_new(long character_definition_index)
             actor->current_position_is_goal = false;
             actor->goal_status = 0;
             actor->dynamic_firing_set_index = -1;
-            actor->support_object_index = -1;
+            actor->dynamic_firing_set_support_object_index = -1;
             actor->dynamic_firing_set_support_object_inaccessible_ticks = -1;
             actor->proxy_valid = false;
             actor_clear_discarded_firing_positions(actor_index, false);
@@ -3689,7 +3689,7 @@ long actor_new(long character_definition_index)
             actor->stimulus_flags = 0;
             for (short invitation_index = 0; invitation_index < 4; ++invitation_index)
                 actors_new_clear_invitation(actors_new_get_invitation(actor_index, invitation_index));
-            actor->command_index = -1;
+            actor->first_command_script_index = -1;
             actor->command_list_active = -1;
             actor->sector_ref.clear();
             actor->root_vehicle_index = -1;
@@ -3758,12 +3758,12 @@ long actor_new(long character_definition_index)
             actor->last_player_blocking_time = -1;
             actor->target_flags = 0;
             actor->preferred_ai_index = -1;
-            actor->prefer_target_team = -1;
+            actor->preferred_target_team_index = -1;
             actor->target_prop_index = -1;
             actor->target_marker_name = 0;
             actor->since_any_target_visible_timer = -1;
             actor->retreat_target_prop_index = -1;
-            actor->target_object_index = -1;
+            actor->target_occluding_object_index = -1;
             actor->target_group = -1;
             actor->target_group_include_player = false;
             actor->recent_dead_peer_time = -1;
@@ -4097,7 +4097,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
                         if (early_mover != -1 && attached->node_index != -1 && object_is_valid_early_mover(early_mover, true)) {
                             biped_datum *unit = (biped_datum *)object_get(unit_index);
                             if (object_early_mover_local_space_index(early_mover) != -1) {
-                                unit->object.local_physics_object_index = early_mover;
+                                unit->object.local_physics_space_object_index = early_mover;
                                 actors_place_set_physics_flag(&unit->object.physics_flags, 1, true);
                                 actors_place_set_physics_flag(&unit->object.physics_flags, 2, true);
                                 actors_place_set_physics_flag(&unit->object.physics_flags, 3, true);

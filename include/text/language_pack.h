@@ -29,10 +29,10 @@ public:
     bool load_data();
     TAG_POINTER(s_language_pack_string_reference) strings;
     TAG_POINTER(char) data;
-    long string_count;
+    long m_num_of_strings;
     long m_string_data_size;
-    long m_string_references_offset;
-    long m_string_data_offset;
+    long m_string_reference_cache_offset;
+    long m_string_data_cache_offset;
     s_network_http_request_hash m_string_reference_checksum;
     s_network_http_request_hash m_string_data_checksum;
     long m_data_loaded;

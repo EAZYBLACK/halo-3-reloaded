@@ -1548,7 +1548,7 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
     }
     else
         special->flags = 0x7ff;
-    long script_index = actor->command_index;
+    long script_index = actor->first_command_script_index;
     if (script_index != -1)
     {
         command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
@@ -1825,7 +1825,7 @@ void actor_movement_update_posing(long actor_index)
             if (::motor_animation_get_mode_and_state(actor->unit_index, (long *)(&mode), (long *)(&state)))
                 in_pose = state == 99;
         }
-        if (actor->command_index != -1)
+        if (actor->first_command_script_index != -1)
             posing = false;
         else if (actor->combat_status >= 6 ||
             (actor->output_movement_type == 138 && unit_animation_weapon_raised(actor->unit_index) && !motor_animation_busy(actor->unit_index)))
@@ -1908,7 +1908,7 @@ extern "C" void actor_player_update_combat_movement(long actor_index)
         enemy_team = (tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
     }
     if (enemy_team == 0 && actor->unit_index != -1 && mover_get_motor_program(actor->unit_index) == 0 && actor->root_vehicle_index == -1 &&
-        actor->disallow_combat_crouch == 0 && actor->berserk == 0 && actor->command_index == -1)
+        actor->disallow_combat_crouch == 0 && actor->berserk == 0 && actor->first_command_script_index == -1)
     {
         bool player_visible = false;
                             if (actor->combat_status > 5)
@@ -2396,7 +2396,7 @@ static __forceinline void actor_moving_deceleration_body_position(long index, re
         }
     }
 }
-static __forceinline const real_point3d *actor_moving_deceleration_get_position(const unit_datum *object) { return &object->object.bounding_center; }
+static __forceinline const real_point3d *actor_moving_deceleration_get_position(const unit_datum *object) { return &object->object.bounding_sphere_center; }
 // @address 0xcb510 ?deceleration_obstacle_attenuation@@YAMJJMMMMPBTreal_vector2d@@PATreal_point3d@@PAMPAW4e_deceleration_obstacle_results@@@Z
 float deceleration_obstacle_attenuation(long actor_index, long unit_index, float pathfinding_radius, float deceleration_distance,
     float normalized_speed, float buffer_distance, const real_vector2d *desired_movement_direction, real_point3d *obstacle_position_out,
@@ -2413,7 +2413,7 @@ float deceleration_obstacle_attenuation(long actor_index, long unit_index, float
         unit_datum *obstacle = actor_moving_deceleration_object_get(obstacle_index);
         real_point3d position = *actor_moving_deceleration_get_position(object);
         real_point3d obstacle_position = *actor_moving_deceleration_get_position(obstacle);
-        float obstacle_radius = obstacle->object.bounding_radius;
+        float obstacle_radius = obstacle->object.bounding_sphere_radius;
         long other_actor_index = -1;
         bool compatible = true;
         long object_type = object->object.identifier.get_type();

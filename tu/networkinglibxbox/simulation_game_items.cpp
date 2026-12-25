@@ -305,7 +305,7 @@ void c_simulation_item_entity_definition::apply_object_update(long item_index, u
             s_damage_owner owner = k_damage_owner_unknown;
             if (player_index != -1) {
                 s_data_array *players = tls_player_data();
-                if (player_index >= 0 && player_index < players->first_unallocated) {
+                if (player_index >= 0 && player_index < players->count) {
                     player_datum *entry = (player_datum *)(players->data + players->size * player_index);
                     if (entry->identifier != 0) {
                     long team = entry->configuration.host.team_index;

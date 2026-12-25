@@ -56,20 +56,20 @@ public:
 class c_achievement_write_overlapped_task : public c_overlapped_task {
 public:
  c_achievement_write_overlapped_task() : c_overlapped_task(0, 0), controller_index(k_no_controller),
-     achievements(), m_achievement_storage(0)
+     m_achievements_bitvector(), m_achievement_storage(0)
  {
-  memset(&achievements, 0, sizeof(achievements));
+  memset(&m_achievements_bitvector, 0, sizeof(m_achievements_bitvector));
  }
  virtual unsigned long start(void *platform_handle);
  virtual const char *get_context_string() const;
  virtual void complete();
  e_controller_index controller_index;
- s_launch_and_dlc_achievement_bit_vector achievements;
+ s_launch_and_dlc_achievement_bit_vector m_achievements_bitvector;
  XUSER_ACHIEVEMENT *m_achievement_storage;
 };
 typedef char achievement_details_size[(sizeof(void *) != 4 || ((sizeof(XACHIEVEMENT_DETAILS) == 36))) ? 1 : -1];
 typedef char achievement_write_controller_offset[(sizeof(void *) != 4 || ((offsetof(c_achievement_write_overlapped_task, controller_index) == 8))) ? 1 : -1];
-typedef char achievement_write_bits_offset[(sizeof(void *) != 4 || ((offsetof(c_achievement_write_overlapped_task, achievements) == 12))) ? 1 : -1];
+typedef char achievement_write_bits_offset[(sizeof(void *) != 4 || ((offsetof(c_achievement_write_overlapped_task, m_achievements_bitvector) == 12))) ? 1 : -1];
 typedef char achievement_write_buffer_offset[(sizeof(void *) != 4 || ((offsetof(c_achievement_write_overlapped_task, m_achievement_storage) == 24))) ? 1 : -1];
 
 // @address 0x27638 k_online_achievement_ids
@@ -207,7 +207,7 @@ unsigned long c_achievement_write_overlapped_task::start(void *platform_handle)
     do {
         storage_index = achievement_index >> 5;
         achievement_id_or_mask = 1 << (achievement_index & 31);
-        if (bit_vector_test(this->achievements.bits, achievement_index)) {
+        if (bit_vector_test(this->m_achievements_bitvector.bits, achievement_index)) {
             int achievement_out_of_range = achievement_index < 0 ? 1 : achievement_index >= k_launch_and_dlc_achievement_count ? 1 : 0;
             if (!achievement_out_of_range) {
                 unsigned long *word_pointer = &controller->m_achievements.get_writeable_bits_direct()[storage_index];
@@ -226,7 +226,7 @@ unsigned long c_achievement_write_overlapped_task::start(void *platform_handle)
             storage_index = 0;
             achievement_index = 0;
             do {
-                if (bit_vector_test(this->achievements.bits, achievement_index)) {
+                if (bit_vector_test(this->m_achievements_bitvector.bits, achievement_index)) {
                     if ((unsigned int)achievement_index <= k_launch_and_dlc_achievement_count - 1)
                         achievement_id_or_mask = k_online_achievement_ids[achievement_index];
                     if ((unsigned int)achievement_index <= k_launch_and_dlc_achievement_count - 1 && (unsigned int)achievement_id_or_mask != 0) {
@@ -318,9 +318,9 @@ static __forceinline bool achievement_game_suppressed()
 static __forceinline void achievement_write_initialize(c_achievement_write_overlapped_task *task, long controller, const s_launch_and_dlc_achievement_bit_vector *bits)
 {
  task->controller_index = (e_controller_index)controller;
- task->achievements.bits[0] = bits->bits[0];
- task->achievements.bits[1] = bits->bits[1];
- task->achievements.bits[2] = bits->bits[2];
+ task->m_achievements_bitvector.bits[0] = bits->bits[0];
+ task->m_achievements_bitvector.bits[1] = bits->bits[1];
+ task->m_achievements_bitvector.bits[2] = bits->bits[2];
 }
 
 void achievements_update(float world_seconds_elapsed)

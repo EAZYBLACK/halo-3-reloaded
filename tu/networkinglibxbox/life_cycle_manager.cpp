@@ -289,11 +289,11 @@ long c_hopper_configuration::get_maximum_team_imbalance() const
     switch (get_hopper_type())
     {
     case 2:
-        if (m_configuration.team_configuration.configuration.unranked.allow_uneven_teams)
+        if (m_universal.team_configuration.configuration.unranked.allow_uneven_teams)
             result = 15;
         break;
     case 3:
-        result = m_configuration.team_configuration.configuration.ranked.maximum_team_imbalance;
+        result = m_universal.team_configuration.configuration.ranked.maximum_team_imbalance;
         break;
     }
     return result;
@@ -312,14 +312,14 @@ long c_hopper_configuration::get_maximum_player_count() const
   (void)&c_hopper_configuration::get_maximum_team_size;
 #endif
   int result = 0;
-  switch (m_configuration.hopper_type) {
+  switch (m_universal.hopper_type) {
   case 0:
   case 1:
-    result = m_configuration.team_configuration.minimum_team_size;
+    result = m_universal.team_configuration.minimum_team_size;
     break;
   case 2:
   case 3:
-    result = m_configuration.team_configuration.maximum_team_size * m_configuration.team_configuration.team_count;
+    result = m_universal.team_configuration.maximum_team_size * m_universal.team_configuration.team_count;
     break;
   }
   if (result >= 16)
@@ -338,13 +338,13 @@ long c_hopper_configuration::get_team_count() const
     {
     case 0:
     case 1:
-        result = m_configuration.team_configuration.minimum_team_size;
+        result = m_universal.team_configuration.minimum_team_size;
         break;
     case 2:
-        result = m_configuration.team_configuration.team_count;
+        result = m_universal.team_configuration.team_count;
         break;
     case 3:
-        result = m_configuration.team_configuration.team_count;
+        result = m_universal.team_configuration.team_count;
         break;
     }
     return result;
@@ -360,10 +360,10 @@ long c_hopper_configuration::get_maximum_team_size() const
     switch (get_hopper_type())
     {
     case 2:
-        result = m_configuration.team_configuration.maximum_team_size;
+        result = m_universal.team_configuration.maximum_team_size;
         break;
     case 3:
-        result = m_configuration.team_configuration.maximum_team_size;
+        result = m_universal.team_configuration.maximum_team_size;
         break;
     }
     return result;
@@ -565,7 +565,7 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_squad_search(s_lif
             progress_out->hopper_is_ranked_value = hopper->is_ranked;
             progress_out->hopper_is_team_value = hopper->team_game;
             progress_out->current_group_player_count = 0;
-            progress_out->squad_player_count = membership->get_player_count();
+            progress_out->current_squad_player_count = membership->get_player_count();
         }
     }
 }
@@ -607,7 +607,7 @@ void c_life_cycle_state_handler::get_matchmaking_progress_for_setting_up_match(s
             }
             progress_out->hopper_is_ranked_value = hopper->is_ranked;
             progress_out->hopper_is_team_value = hopper->team_game;
-            progress_out->squad_player_count = squad_membership->get_player_count();
+            progress_out->current_squad_player_count = squad_membership->get_player_count();
             progress_out->current_group_player_count = group_membership->get_player_count();
         }
     }
@@ -690,8 +690,8 @@ void get_searching_party_values(const s_network_session_matchmaking_composition 
     long minimum = -1;
     long maximum = -1;
     bool flag = (composition->session_properties.composition_flags & (1 << 2)) != 0;
-    for (long party_size = hopper_configuration->m_configuration.minimum_party_size; party_size <=
-        hopper_configuration->m_configuration.maximum_party_size; party_size++)
+    for (long party_size = hopper_configuration->m_universal.minimum_party_size; party_size <=
+        hopper_configuration->m_universal.maximum_party_size; party_size++)
     {
         if (composition->session_properties.party_can_join_mask & (1 << (party_size - 1)))
         {
@@ -872,19 +872,19 @@ static __forceinline const long &life_cycle_manager_pin_skill(const long &value)
 
 static __forceinline bool life_cycle_manager_team_based(const c_hopper_configuration *hopper)
 {
-    return hopper->m_configuration.hopper_type == 2 || hopper->m_configuration.hopper_type == 3;
+    return hopper->m_universal.hopper_type == 2 || hopper->m_universal.hopper_type == 3;
 }
 static __forceinline long life_cycle_manager_minimum_team_size(const c_hopper_configuration *hopper)
 {
     long result = 1;
-    if (hopper->m_configuration.hopper_type == 2 || hopper->m_configuration.hopper_type == 3)
-        result = hopper->m_configuration.team_configuration.minimum_team_size;
+    if (hopper->m_universal.hopper_type == 2 || hopper->m_universal.hopper_type == 3)
+        result = hopper->m_universal.team_configuration.minimum_team_size;
     return result;
 }
 static __forceinline bool life_cycle_manager_keep_parties(const c_hopper_configuration *hopper)
 {
     bool result = false;
-    switch (hopper->m_configuration.hopper_type)
+    switch (hopper->m_universal.hopper_type)
     {
     case 1: case 3: result = false; break;
     case 0: case 2: result = true; break;
@@ -895,27 +895,27 @@ static __forceinline bool life_cycle_manager_keep_parties(const c_hopper_configu
 static __forceinline long life_cycle_manager_team_count(const c_hopper_configuration *hopper)
 {
     long result = 0;
-    switch (hopper->m_configuration.hopper_type)
+    switch (hopper->m_universal.hopper_type)
     {
-    case 0: case 1: result = hopper->m_configuration.team_configuration.minimum_team_size; break;
-    case 2: case 3: result = hopper->m_configuration.team_configuration.team_count; break;
+    case 0: case 1: result = hopper->m_universal.team_configuration.minimum_team_size; break;
+    case 2: case 3: result = hopper->m_universal.team_configuration.team_count; break;
     }
     return result;
 }
 static __forceinline long life_cycle_manager_maximum_team_size(const c_hopper_configuration *hopper)
 {
     long result = 1;
-    if (hopper->m_configuration.hopper_type == 2 || hopper->m_configuration.hopper_type == 3)
-        result = hopper->m_configuration.team_configuration.maximum_team_size;
+    if (hopper->m_universal.hopper_type == 2 || hopper->m_universal.hopper_type == 3)
+        result = hopper->m_universal.team_configuration.maximum_team_size;
     return result;
 }
 static __forceinline long life_cycle_manager_team_imbalance(const c_hopper_configuration *hopper)
 {
     long result = 0;
-    switch (hopper->m_configuration.hopper_type)
+    switch (hopper->m_universal.hopper_type)
     {
-    case 2: if (hopper->m_configuration.team_configuration.configuration.unranked.allow_uneven_teams) result = 15; break;
-    case 3: result = hopper->m_configuration.team_configuration.configuration.ranked.maximum_team_imbalance; break;
+    case 2: if (hopper->m_universal.team_configuration.configuration.unranked.allow_uneven_teams) result = 15; break;
+    case 3: result = hopper->m_universal.team_configuration.configuration.ranked.maximum_team_imbalance; break;
     }
     return result;
 }
@@ -1165,8 +1165,8 @@ void c_life_cycle_state_handler::update_matchmaking_search_criteria(bool use_gro
             if (use_group_for_party_size && network_session_build_matchmaking_composition(manager->get_group_session(), &composition) !=
                 _network_session_matchmaking_composition_build_result_success)
             {
-                criteria.searching_party_size_min = hopper->m_configuration.minimum_party_size;
-                criteria.searching_party_size_max = hopper->m_configuration.maximum_party_size;
+                criteria.searching_party_size_min = hopper->m_universal.minimum_party_size;
+                criteria.searching_party_size_max = hopper->m_universal.maximum_party_size;
             }
             else
                 get_searching_party_values(&composition, hopper, &criteria.searching_party_size_min, &criteria.searching_party_size_max,
@@ -1183,7 +1183,7 @@ static __forceinline unsigned short life_cycle_manager_get_current_hopper_identi
 {
     unsigned short hopper_identifier = 0xffff;
     if (multiplayer_game_hoppers_get_current_hopper_configuration())
-        hopper_identifier = multiplayer_game_hoppers_get_current_hopper_configuration()->m_configuration.hopper_identifier;
+        hopper_identifier = multiplayer_game_hoppers_get_current_hopper_configuration()->m_universal.hopper_identifier;
     return hopper_identifier;
 }
 

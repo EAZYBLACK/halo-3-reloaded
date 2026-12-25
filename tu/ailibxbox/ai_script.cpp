@@ -288,11 +288,11 @@ void ai_index_actor_iterator_new(long ai_index, ai_index_actor_iterator *iterato
 {
     bool found = false;
     iterator->one_time_return = false;
-    iterator->done = false;
+    iterator->finished = false;
     if (ai_globals->ai_initialized_for_map) {
         switch ((unsigned long)ai_index >> 29) {
         case 0:
-            iterator->done = true;
+            iterator->finished = true;
             break;
         case 1:
         case 2:
@@ -316,20 +316,20 @@ void ai_index_actor_iterator_new(long ai_index, ai_index_actor_iterator *iterato
         }
     }
     if (!found)
-        iterator->done = true;
+        iterator->finished = true;
 }
 
 actor_datum *ai_index_actor_iterator_next(ai_index_actor_iterator *iterator)
 {
     actor_datum *result = 0;
-    if (iterator->done) {
+    if (iterator->finished) {
         iterator->actor_index = NONE;
     } else if (iterator->one_time_return) {
         if (iterator->actor_index != NONE)
             result = datum_get<actor_datum>(actor_data, iterator->actor_index);
         else
             result = 0;
-        iterator->done = true;
+        iterator->finished = true;
     } else {
         while (!result) {
             result = ::squad_actor_iterator_next(&iterator->actor_iterator);
@@ -338,7 +338,7 @@ actor_datum *ai_index_actor_iterator_next(ai_index_actor_iterator *iterator)
             } else if (ai_index_squad_iterator_next(&iterator->iterator)) {
                 squad_actor_iterator_new(&iterator->actor_iterator, iterator->iterator.squad_index, false);
             } else {
-                iterator->done = true;
+                iterator->finished = true;
                 iterator->actor_index = NONE;
                 break;
             }
@@ -980,7 +980,7 @@ static __forceinline vehicle_datum *ai_script_erase_object_try_get(long index)
     vehicle_datum *result = 0;
     if (index != -1) {
         long absolute_index = index & 0xffff;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             object_header_datum *header = (object_header_datum *)(data->data + data->size * absolute_index);
             long identifier = header->identifier;
             if (identifier != 0 && identifier == (index >> 16) && ((1UL << header->object_type) & 2UL)) result = (vehicle_datum *)header->datum;
@@ -1786,7 +1786,7 @@ void ai_scripting_exit_vehicle(long ai_index, long hs_unit_seat_designator)
 static __forceinline unit_datum *ai_script_object_try_get_unit_or_vehicle(long object_index)
 {
     s_data_array *headers = (s_data_array *)object_header_data;
-    if (object_index != NONE && (unsigned short)object_index < headers->first_unallocated) {
+    if (object_index != NONE && (unsigned short)object_index < headers->count) {
         s_object_header *header = (s_object_header *)(headers->data + headers->size * (unsigned short)object_index);
         if (header->identifier != 0 && header->identifier == (object_index >> 16) && ((1u << header->object_type) & 0x1003) != 0)
             return (unit_datum *)header->datum;
@@ -2187,7 +2187,7 @@ bool cs_command_script_running(long ai_index, long script_index) {
         ai_index_actor_iterator_new(ai_index, &iterator);
         actor_datum *actor;
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            long command_index = actor->command_index;
+            long command_index = actor->first_command_script_index;
             while (command_index != NONE) {
                 command_script_datum *command = datum_get<command_script_datum>(command_script_data, command_index);
                 if (command->script_index == script_index) { result = true; break; }

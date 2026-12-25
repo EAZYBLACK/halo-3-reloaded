@@ -116,7 +116,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::enter(c_lif
     m_desperation_start_time = 0;
     m_enter_find_and_assemble_data = *(const s_find_and_assemble_data *)entry_data;
     memset(&m_advertised_session_properties, 0, sizeof(m_advertised_session_properties));
-    memset(&m_session, 0, sizeof(m_session));
+    memset(&m_current_session_join_attempt, 0, sizeof(m_current_session_join_attempt));
     for (long i = 0; i < 9; i++)
         session_address_words[i] = 0;
     network_group_session_set_disable_host_election(3);
@@ -310,15 +310,15 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
         s_networking_join_data *join = life_cycle_handler_matchmaking_find_and_assemble_match_join_data();
         if (flags.test(3) && !flags.test(4) && !flags.test(5) && !stale &&
             !network_join_is_join_to_squad_in_progress() && join->join_queue_entry_count == 0 && alone) {
-            if (m_matchmaking_seeker.get_session_to_join(&m_session)) {
+            if (m_matchmaking_seeker.get_session_to_join(&m_current_session_join_attempt)) {
                 s_matchmaking_search_party_properties properties;
                 memset(&properties, 0, sizeof(properties));
                 if (!get_search_party_properties(&properties)) {
-                    life_cycle_handler_matchmaking_find_and_assemble_match_notify_join_failed(&m_matchmaking_seeker, &m_session.description, 2);
+                    life_cycle_handler_matchmaking_find_and_assemble_match_notify_join_failed(&m_matchmaking_seeker, &m_current_session_join_attempt.description, 2);
                 } else {
-                    properties.connection_latency_ms = m_session.qos_status.ping_msec_median;
-                    network_join_local_squad_to_remote_target_group(&m_session.description.secure_identifier,
-                        &m_session.description.secure_address, &m_session.description.secure_key, &properties);
+                    properties.connection_latency_ms = m_current_session_join_attempt.qos_status.ping_msec_median;
+                    network_join_local_squad_to_remote_target_group(&m_current_session_join_attempt.description.id,
+                        &m_current_session_join_attempt.description.host_address, &m_current_session_join_attempt.description.key, &properties);
                     flags.set(4, true);
                 }
             }
@@ -326,13 +326,13 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
             long result = join->group_join_result;
             if (result != 1) {
                 if (result != 0) {
-                    life_cycle_handler_matchmaking_find_and_assemble_match_notify_join_failed(&m_matchmaking_seeker, &m_session.description, result);
+                    life_cycle_handler_matchmaking_find_and_assemble_match_notify_join_failed(&m_matchmaking_seeker, &m_current_session_join_attempt.description, result);
                 } else {
                     c_network_session *group = state_manager->m_group_session;
                     if (group->is_host())
                         group->get_session_membership_for_update()->set_slot_counts(0, 0, false);
                     life_cycle_handler_matchmaking_find_and_assemble_match_leave_group(1);
-                    state_manager->m_matchmaking_quality.m_ping_msec = m_session.qos_status.ping_msec_median;
+                    state_manager->m_matchmaking_quality.m_ping_msec = m_current_session_join_attempt.qos_status.ping_msec_median;
                     flags.set(5, true);
                 }
                 flags.set(4, false);

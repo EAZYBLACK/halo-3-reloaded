@@ -23,7 +23,7 @@ unsigned long c_arbitration_overlapped_task::start(void *platform_handle)
     unsigned long result = E_FAIL;
     if (online_is_connected_to_live())
     {
-        void *session = m_session;
+        void *session = m_session_handle;
         if (managed_session_handle_valid(session))
         {
             result = XSessionArbitrationRegister(session, 0, m_session_nonce,

@@ -606,11 +606,11 @@ public:
     __forceinline XUSER_STATS_READ_RESULTS *get_results() { return (XUSER_STATS_READ_RESULTS *)m_result_buffer; }
     __forceinline void initialize(long user_count, const unsigned __int64 *user_xuids, long query_count, const XUSER_STATS_SPEC *queries)
     {
-        memset(m_user_xuids, 0, sizeof(m_user_xuids));
+        memset(m_xuids, 0, sizeof(m_xuids));
         memset(m_queries, 0, sizeof(m_queries));
         memset(m_result_buffer, 0, sizeof(m_result_buffer));
         m_xuid_count = user_count;
-        memcpy(m_user_xuids, user_xuids, user_count * sizeof(unsigned __int64));
+        memcpy(m_xuids, user_xuids, user_count * sizeof(unsigned __int64));
         m_query_count = query_count;
         memcpy(m_queries, queries, query_count * sizeof(XUSER_STATS_SPEC));
         m_result_size = sizeof(m_result_buffer);
@@ -619,7 +619,7 @@ private:
     char m_result_buffer[1024];
     unsigned long m_result_size;
     long m_xuid_count;
-    unsigned __int64 m_user_xuids[4];
+    unsigned __int64 m_xuids[4];
     long m_query_count;
     XUSER_STATS_SPEC m_queries[4];
 };
@@ -637,7 +637,7 @@ const char *c_statistics_query_overlapped_task::get_context_string() const
 
 unsigned long c_statistics_query_overlapped_task::start(void *overlapped)
 {
-    unsigned long result = XUserReadStats(0, m_xuid_count, m_user_xuids, m_query_count, m_queries,
+    unsigned long result = XUserReadStats(0, m_xuid_count, m_xuids, m_query_count, m_queries,
         &m_result_size, (XUSER_STATS_READ_RESULTS *)m_result_buffer, (XOVERLAPPED *)overlapped);
     return result;
 }
@@ -652,8 +652,8 @@ unsigned long c_statistics_write_overlapped_task::start(void *overlapped)
     unsigned long result = E_FAIL;
     if (((unsigned char)::online_is_connected_to_live()))
     {
-        if (managed_session_handle_valid(m_session))
-            result = XSessionWriteStats(m_session, m_xuid, m_write_count, m_views, (XOVERLAPPED *)overlapped);
+        if (managed_session_handle_valid(m_session_handle))
+            result = XSessionWriteStats(m_session_handle, m_xuid, m_write_count, m_views, (XOVERLAPPED *)overlapped);
     }
     return result;
 }
@@ -661,7 +661,7 @@ unsigned long c_statistics_write_overlapped_task::start(void *overlapped)
 void c_statistics_write_overlapped_task::initialize(void *session, unsigned __int64 xuid, long write_count,
     const s_internal_leaderboard_write *leaderboard_writes)
 {
-    m_session = session;
+    m_session_handle = session;
     m_xuid = xuid;
     m_write_count = write_count;
     memcpy(m_leaderboard_writes, leaderboard_writes, write_count * sizeof(s_internal_leaderboard_write));

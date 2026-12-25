@@ -93,13 +93,13 @@ void network_broadcast_search_handle_reply(const transport_address *incoming_add
                     unused_session_index = session_index;
             }
             else if (transport_secure_address_compare(
-                         &session->status_data.game_details.secure_address, &((const s_network_squad_status_data *)&message->status)->game_details.secure_address))
+                         &session->status_data.game_details.secure_address, &((const s_network_squad_status_data *)&message->status_data)->game_details.secure_address))
             {
                 existing_session_index = session_index;
                 break;
-            } else if (((const s_network_squad_status_data *)&message->status)->game_details.life_cycle_state != 0 &&
-                       ((const s_network_squad_status_data *)&message->status)->game_details.session_privacy_mode == 0 &&
-                       ((const s_network_squad_status_data *)&message->status)->game_details.life_cycle_state < session->status_data.game_details.life_cycle_state) {
+            } else if (((const s_network_squad_status_data *)&message->status_data)->game_details.life_cycle_state != 0 &&
+                       ((const s_network_squad_status_data *)&message->status_data)->game_details.session_privacy_mode == 0 &&
+                       ((const s_network_squad_status_data *)&message->status_data)->game_details.life_cycle_state < session->status_data.game_details.life_cycle_state) {
                 replacement_session_index = session_index;
             }
         }
@@ -115,8 +115,8 @@ void network_broadcast_search_handle_reply(const transport_address *incoming_add
             s_available_session *session = &g_broadcast_search_globals.session_storage[session_index];
             if (session_index != existing_session_index)
                 memset(session, 0, sizeof(*session));
-            if (memcmp(&session->status_data, &message->status, sizeof(session->status_data)) != 0) {
-                memcpy(&session->status_data, &message->status, sizeof(session->status_data));
+            if (memcmp(&session->status_data, &message->status_data, sizeof(session->status_data)) != 0) {
+                memcpy(&session->status_data, &message->status_data, sizeof(session->status_data));
                 session->status_data_valid = true;
                 g_broadcast_search_globals.sessions_updated = true;
             }

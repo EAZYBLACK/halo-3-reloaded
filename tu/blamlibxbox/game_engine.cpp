@@ -483,7 +483,7 @@ void game_engine_update_after_game(void)
             g_current_game_results.finish_time = (long)_time64(0);
             if (host_index == -1)
             {
-                long machine_index = g_current_game_results.get_machine_index(&g_transport_security_globals.local_machine_identifier);
+                long machine_index = g_current_game_results.get_machine_index(&g_transport_security_globals.local_unique_identifier);
                 for (long i = 0; i < 16; i++)
                 {
                     if (g_current_game_results.entries[i].valid)
@@ -1656,7 +1656,7 @@ static __forceinline void game_engine_item_get_position_even_if_in_inventory(lon
     if (item->inventory_state)
         unit_get_head_position(item->inventory_unit_index, position);
     else
-        *position = item->object.bounding_center;
+        *position = item->object.bounding_sphere_center;
 }
 
 // @address 0x21cdf8 ?game_engine_game_object_has_fallen_too_far@@YA_NJ@Z
@@ -2240,7 +2240,7 @@ static __forceinline player_datum *game_engine_datamine_try_player(const s_data_
     if (player_index != -1) {
         long absolute_index = (unsigned short)player_index;
         long identifier = player_index >> 16;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             player_datum *candidate = (player_datum *)(data->data + absolute_index * data->size);
             if (candidate->identifier != 0 && candidate->identifier == identifier)
                 player = candidate;
@@ -3043,7 +3043,7 @@ extern "C" void game_engine_boot_player(long booted_player_index)
     if (booted_player_index == -1)
         return;
     long player_absolute_index = booted_player_index & 0xffff;
-    if (player_absolute_index >= players->first_unallocated)
+    if (player_absolute_index >= players->count)
         return;
     player_datum *player = (player_datum *)(players->data + players->size * player_absolute_index);
     if (player->identifier == 0 || player->identifier != (booted_player_index >> 16))

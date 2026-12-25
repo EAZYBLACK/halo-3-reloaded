@@ -42,7 +42,7 @@ void input_update(void)
     {
         long current_time = GetTickCount();
         long milliseconds = PIN(current_time - input_globals.last_update_time, 0, 100);
-        input_globals.input_suppressed = false;
+        input_globals.suppressed = false;
         input_globals.last_update_time = current_time;
 #if !defined(_XBOX) || defined(__clang__)
         input_abstraction_report_keyboard_context();
@@ -101,7 +101,7 @@ void input_clear_all_rumblers(void)
 // @address 0x1b1f28 ?input_update_gamepads_rumble@@YAXXZ
 void input_update_gamepads_rumble(void)
 {
-    bool suppress_rumble = input_globals.rumble_suppressed != 0 || input_globals.input_suppressed;
+    bool suppress_rumble = input_globals.feedback_suppressed != 0 || input_globals.suppressed;
     bool game_running = false;
     game_globals_storage *game_globals = tls_game_globals();
     if (game_globals != 0
@@ -131,7 +131,7 @@ bool input_get_gamepad_raw_sticks(short controller_index, point2d sticks[2])
 {
     memset(sticks, 0, 2 * sizeof(sticks[0]));
     if (controller_index < 0 || controller_index >= 4 || !input_globals.gamepad_connected[controller_index] ||
-        input_globals.input_suppressed)
+        input_globals.suppressed)
         return false;
     input_xinput_raw_sticks(controller_index, sticks);
     return true;
@@ -143,8 +143,8 @@ const gamepad_state *input_get_gamepad_state(short gamepad_index)
     const gamepad_state *result = 0;
     if (input_globals.gamepad_connected[gamepad_index])
     {
-        if (input_globals.input_suppressed)
-            result = &input_globals.suppressed_gamepad;
+        if (input_globals.suppressed)
+            result = &input_globals.suppressed_gamepad_state;
         else
             result = &input_globals.gamepads[gamepad_index];
     }

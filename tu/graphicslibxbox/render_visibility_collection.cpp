@@ -149,10 +149,10 @@ extern "C" void render_object_get_object_values(long object_index, s_render_obje
         info->render_info->current_shield_damage = 0;
         info->render_info->tron_amount = 0;
     }
-    info->render_info->bounding_sphere.i = object->bounding_center.x;
-    info->render_info->bounding_sphere.j = object->bounding_center.y;
-    info->render_info->bounding_sphere.k = object->bounding_center.z;
-    info->render_info->bounding_sphere.w = object->bounding_radius;
+    info->render_info->bounding_sphere.i = object->bounding_sphere_center.x;
+    info->render_info->bounding_sphere.j = object->bounding_sphere_center.y;
+    info->render_info->bounding_sphere.k = object->bounding_sphere_center.z;
+    info->render_info->bounding_sphere.w = object->bounding_sphere_radius;
     if (visibility_object_flag_test(object->flags))
     {
         info->clip_plane_masks = 0UL;
@@ -429,8 +429,8 @@ long render_visibility_add_object_to_items(long object_index, long player_window
     real_point3d center;
     float radius;
     object_datum *object = object_get(object_index);
-    center = object->bounding_center;
-    radius = object->bounding_radius;
+    center = object->bounding_sphere_center;
+    radius = object->bounding_sphere_radius;
     render_visibility_collection_object_marker_begin();
 
     s_lod_transparency levels;

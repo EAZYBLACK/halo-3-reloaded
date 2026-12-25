@@ -773,8 +773,8 @@ e_movement_result actor_move_calculate_ground_movement(
                 real_vector3d obstacle_vector;
                 obstacle_vector.i = 0.0f;
                 obstacle_vector.j = 0.0f;
-                vector_from_points3d(&actor->position.body_position, &obstacle_object->bounding_center, &obstacle_vector);
-                float max_dist = obstacle_object->bounding_radius + movement_props->pathfinding_radius * k_actor_ground_jump_scale;
+                vector_from_points3d(&actor->position.body_position, &obstacle_object->bounding_sphere_center, &obstacle_vector);
+                float max_dist = obstacle_object->bounding_sphere_radius + movement_props->pathfinding_radius * k_actor_ground_jump_scale;
                 float obstacle_dist = normalize3d(&obstacle_vector);
                 const real_vector3d *obstacle_facing = &actor->facing_vector;
                 if (obstacle_dist > 0.0f && obstacle_dist < max_dist) {
@@ -826,7 +826,7 @@ e_movement_result actor_move_calculate_ground_movement(
                     float mount_dist = actor_ground_magnitude3d(&mount_vector);
                     if (mount_dist > 0.0f) {
                         object_datum *obstacle_object = object_get(movement->ignorable_object_index);
-                        float max_dist = obstacle_object->bounding_radius + movement_props->pathfinding_radius * k_actor_ground_jump_scale;
+                        float max_dist = obstacle_object->bounding_sphere_radius + movement_props->pathfinding_radius * k_actor_ground_jump_scale;
                         if (mount_dist < max_dist && actor_moving_jump(actor_index, &mount_point, true)) {
                             ignored_obstacle_register(actor_index, actor->path.ignorable_object_index, 4, false);
                             actor->path.ignorable_object_index = -1;

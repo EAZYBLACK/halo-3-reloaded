@@ -106,7 +106,7 @@ struct s_tag_data {
 
 struct cache_file_tag_instance {
     short group_index;
-    unsigned short salt;
+    unsigned short tag_index_datum_header;
     TAG_POINTER(void) definition;
 };
 
@@ -125,8 +125,8 @@ struct tag_iterator {
     unsigned long : 32;
     unsigned long : 32;
     long index;
-    long next_index;
-    unsigned long group_tag;
+    long absolute_index;
+    unsigned long key_group_tag;
 };
 
 typedef char tag_types_size_tag_block[(sizeof(s_tag_block) == 12) ? 1 : -1];

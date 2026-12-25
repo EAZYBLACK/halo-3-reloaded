@@ -44,7 +44,7 @@ public:
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
-    c_static_array<c_gui_difficulty_selected_item, 4> m_selected_items;
+    c_static_array<c_gui_difficulty_selected_item, 4> m_difficulties;
     long m_difficulty_count;
 };
 #endif

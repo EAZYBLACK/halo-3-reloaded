@@ -345,17 +345,17 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
                     switch (object_state->properties.shape)
                     {
                     case 1:
-                        packet->write_quantized_real("shape-boundary-width-radius", object_state->properties.boundary_width, 0.0f, 60.0f, 16, false, false);
+                        packet->write_quantized_real("shape-boundary-width-radius", object_state->properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
                         break;
                     case 2:
-                        packet->write_quantized_real("shape-boundary-width-radius", object_state->properties.boundary_width, 0.0f, 60.0f, 16, false, false);
+                        packet->write_quantized_real("shape-boundary-width-radius", object_state->properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
                         packet->write_quantized_real("shape-boundary-positive-height", object_state->properties.boundary_positive_height,
                             0.0f, 60.0f, 16, false, false);
                         packet->write_quantized_real("shape-boundary-negative-height", object_state->properties.boundary_negative_height,
                             0.0f, 60.0f, 16, false, false);
                         break;
                     case 3:
-                        packet->write_quantized_real("shape-boundary-width-radius", object_state->properties.boundary_width, 0.0f, 60.0f, 16, false, false);
+                        packet->write_quantized_real("shape-boundary-width-radius", object_state->properties.boundary_width_or_radius, 0.0f, 60.0f, 16, false, false);
                         packet->write_quantized_real("shape-boundary-box-length", object_state->properties.boundary_box_length, 0.0f, 60.0f, 16, false, false);
                         packet->write_quantized_real("shape-boundary-positive-height", object_state->properties.boundary_positive_height,
                             0.0f, 60.0f, 16, false, false);
@@ -499,15 +499,15 @@ bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initi
             switch (state->properties.shape)
             {
             case 1:
-                state->properties.boundary_width = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);
+                state->properties.boundary_width_or_radius = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);
                 break;
             case 2:
-                state->properties.boundary_width = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);
+                state->properties.boundary_width_or_radius = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);
                 state->properties.boundary_positive_height = packet->read_quantized_real("shape-boundary-positive-height", 0.0f, 60.0f, 16, false);
                 state->properties.boundary_negative_height = packet->read_quantized_real("shape-boundary-negative-height", 0.0f, 60.0f, 16, false);
                 break;
             case 3:
-                state->properties.boundary_width = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);
+                state->properties.boundary_width_or_radius = packet->read_quantized_real("shape-boundary-width-radius", 0.0f, 60.0f, 16, false);
                 state->properties.boundary_box_length = packet->read_quantized_real("shape-boundary-box-length", 0.0f, 60.0f, 16, false);
                 state->properties.boundary_positive_height = packet->read_quantized_real("shape-boundary-positive-height", 0.0f, 60.0f, 16, false);
                 state->properties.boundary_negative_height = packet->read_quantized_real("shape-boundary-negative-height", 0.0f, 60.0f, 16, false);

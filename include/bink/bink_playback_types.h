@@ -224,12 +224,12 @@ struct _bink_globals {
     void *movie_data;
     unsigned __int64 movie_resource_flags;
     unsigned long playback_flags;
-    s_bink_prediction_message message;
+    s_bink_prediction_message queued_predict_message;
     bool use_large_bink_size;
-    s_bink_runtime runtime;
+    s_bink_runtime bink_runtime;
     void *pending_load_procs;
     unsigned long load_procs_pending;
-    char *memory_pool;
+    char *memory_pool_base;
     long memory_pool_offset, memory_pool_size;
 };
 
@@ -239,7 +239,7 @@ typedef char bink_runtime_size[(sizeof(void *) != 4 || ((sizeof(s_bink_runtime) 
 typedef char bink_globals_size[(sizeof(void *) != 4 || ((sizeof(_bink_globals) == 0x4e0) )) ? 1 : -1];
 typedef char bink_globals_playing_offset[(offsetof(_bink_globals, playing) == 0) ? 1 : -1];
 typedef char bink_globals_initialized_offset[(offsetof(_bink_globals, initialized) == 1) ? 1 : -1];
-typedef char bink_globals_runtime_offset[(sizeof(void *) != 4 || ((offsetof(_bink_globals, runtime) == 0x138) )) ? 1 : -1];
+typedef char bink_globals_bink_runtime_offset[(sizeof(void *) != 4 || ((offsetof(_bink_globals, bink_runtime) == 0x138) )) ? 1 : -1];
 typedef char bink_globals_load_procs_offset[(sizeof(void *) != 4 || ((offsetof(_bink_globals, pending_load_procs) == 0x4cc) )) ? 1 : -1];
 
 

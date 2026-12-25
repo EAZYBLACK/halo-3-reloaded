@@ -210,7 +210,7 @@ bool voice_lifecycle_in_game(void) {
 void voice_initialize(void) {
     memset(&g_voice_interface_globals, 0, sizeof(g_voice_interface_globals));
     g_voice_interface_globals.repeater_peer_index = -1;
-    g_voice_interface_globals.repeater_usage = 0;
+    g_voice_interface_globals.repeater_use = 0;
     g_voice_interface_globals.lifecycle = _voice_lifecycle_none;
     g_voice_interface_globals.matchmaking_state = 0;
     for (long player_index = 0; player_index < 16; ++player_index)
@@ -1114,8 +1114,8 @@ static __forceinline long voice_remove_controller_index(long i) {
     return result;
 }
 static __forceinline void voice_queue_clear() {
-    if (g_voice_queue.enabled) for (long i = 0; i < 16; ++i) {
-        c_player_voice_queue *p = &g_voice_queue.players[i];
+    if (g_voice_queue.m_initialized) for (long i = 0; i < 16; ++i) {
+        c_player_voice_queue *p = &g_voice_queue.m_player_voice_queues[i];
         p->packet_count = 0; p->pending_peer_mask = 0;
         memset(p->packets, 0, sizeof(p->packets)); memset(p->peers, 0, sizeof(p->peers));
     }
@@ -1176,8 +1176,8 @@ void network_queue_local_voice_packet_for_sending(
                     if (team_only) header.sequence = 1;
                     const unsigned char *packet = data;
                     for (long packet_index = 0; packet_index < packet_count; packet_index++) {
-                        if (g_voice_queue.enabled)
-                            g_voice_queue.players[player_index].add_packet(player_index, packet, 10, &route, &header);
+                        if (g_voice_queue.m_initialized)
+                            g_voice_queue.m_player_voice_queues[player_index].add_packet(player_index, packet, 10, &route, &header);
                         packet += 10;
                     }
                 }

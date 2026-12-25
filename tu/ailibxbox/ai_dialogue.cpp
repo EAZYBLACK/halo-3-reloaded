@@ -429,7 +429,7 @@ c_dialogue_event::c_dialogue_event(short event_type, long event_unit_index, long
     subject_actor = 0;
     if (event_unit_index != NONE) {
         subject_unit = dialogue_object_get_and_verify_type(event_unit_index, 0x1003);
-        subject_team_index = (short)subject_unit->unit.team;
+        subject_team_index = (short)subject_unit->unit.team_index;
         if (subject_unit->unit.actor_index != NONE) {
             subject_actor = datum_get<actor_datum>(tls_actor_data(), subject_unit->unit.actor_index);
             subject_actor_type = subject_actor->type;
@@ -447,7 +447,7 @@ c_dialogue_event::c_dialogue_event(short event_type, long event_unit_index, long
             if ((1 << object->object.type) & 0x1003) {
                 cause_unit_index = cause_object_index;
                 cause_unit = object;
-                cause_team_index = (short)cause_unit->unit.team;
+                cause_team_index = (short)cause_unit->unit.team_index;
                 if (cause_unit->unit.actor_index != NONE) {
                     cause_actor = datum_get<actor_datum>(tls_actor_data(), cause_unit->unit.actor_index);
                     cause_actor_type = cause_actor->type;
@@ -635,7 +635,7 @@ bool dialogue_speak(ai_dialogue_definitions *dialogue_globals, long vocalization
     long game_time = tls_game_time_globals()->time;
     long speaker_object_index = option->speaker_unit_index;
     unit_datum *object = dialogue_object_get_and_verify_type(speaker_object_index, 0x2003);
-    long *team_state = (long *)team_dialogue_state_get((short)object->unit.team);
+    long *team_state = (long *)team_dialogue_state_get((short)object->unit.team_index);
     if (record_index_out)
         *record_index_out = -1;
     memset(&ai_packet, 0, sizeof(ai_packet));
@@ -764,7 +764,7 @@ long dialogue_find_speaker(ai_dialogue_definitions *dialogue_globals, c_dialogue
     // match: 0x53c610: the float loads through the constant-pool base register the function already holds
     actor_nearby_actors_iterator_new(&nearby, &origin, k_ai_dialogue_real_constants[424], (short)event->subject_unit->unit.team, (short)!friendly);
 #else
-    actor_nearby_actors_iterator_new(&nearby, &origin, 15.0f, (short)event->subject_unit->unit.team, (short)!friendly);
+    actor_nearby_actors_iterator_new(&nearby, &origin, 15.0f, (short)event->subject_unit->unit.team_index, (short)!friendly);
 #endif
     for (;;) {
         actor_datum *actor = actor_nearby_actors_iterator_next(&nearby);
@@ -823,7 +823,7 @@ long dialogue_find_speaker_vehicle(ai_dialogue_definitions *dialogue_globals, c_
             long occupant = ::unit_seat_get_occupant(seats[i].unit_index, seats[i].seat_index);
             if (occupant != event->subject_unit_index && occupant != event->cause_unit_index && occupant != NONE) {
                 unit_datum *unit = dialogue_object_get_and_verify_type(occupant, 0x1003);
-                if (!game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)event->subject_unit->unit.team) && unit->unit.actor_index != NONE) {
+                if (!game_team_is_enemy((e_game_team)unit->unit.team_index, (e_game_team)event->subject_unit->unit.team_index) && unit->unit.actor_index != NONE) {
                     long sound;
                     float factor;
                     short vocalization = dialogue_unit_can_vocalize(dialogue_globals, event, pattern, occupant, &sound, &factor);
@@ -1274,7 +1274,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             break;
         case _dialogue_object_flood:
             if (unit != 0)
-                result = unit->unit.team - 4 == 0;
+                result = unit->unit.team_index - 4 == 0;
             break;
         case _dialogue_object_pureform:
             if (actor != 0)
@@ -1953,7 +1953,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
     {
         s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
         long game_time = game_time_get();
-        long *team_state = (long *)team_dialogue_state_get((short)unit->unit.team);
+        long *team_state = (long *)team_dialogue_state_get((short)unit->unit.team_index);
         if (unit->unit.actor_index != NONE)
             actor = datum_get<actor_datum>(tls_actor_data(), unit->unit.actor_index);
         if (valid && actor)
@@ -1993,9 +1993,9 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     vocalization_index = NONE;
                     valid = false;
                 }
-                else if (actor->command_index != NONE)
+                else if (actor->first_command_script_index != NONE)
                 {
-                    valid = datum_get<command_script_datum>(tls_command_script_data(), actor->command_index)->enable_dialogue;
+                    valid = datum_get<command_script_datum>(tls_command_script_data(), actor->first_command_script_index)->enable_dialogue;
                 }
             }
             if (valid && (pattern->flags & 0x200) != 0 && unit->object.parent != NONE)
@@ -2034,7 +2034,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
             {
                 bool grouped = false;
                 bool group_required = (pattern->flags & 4) != 0;
-                if (game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team, _campaign_team_player))
+                if (game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team_index, _campaign_team_player))
                 {
                     grouped = true;
                 }
@@ -2087,7 +2087,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
             if (valid && (pattern->flags & 32) != 0)
             {
                 if (!(event->cause_unit && event->cause_unit->unit.player_index != NONE)
-                    && !(game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team, _campaign_team_player)))
+                    && !(game_is_campaign() && !game_team_is_enemy((e_game_team)unit->unit.team_index, _campaign_team_player)))
                     valid = false;
             }
             if (valid && (pattern->flags & 128) != 0 && event->cause_unit)
@@ -2152,14 +2152,14 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                 valid = false;
                 if (game_is_campaign() && event->cause_unit && event->cause_unit->unit.player_index != NONE)
                 {
-                    if (unit->unit.team == 1)
+                    if (unit->unit.team_index == 1)
                     {
                         valid = true;
                     }
-                    else if (!game_team_is_enemy((e_game_team)unit->unit.team, _campaign_team_player))
+                    else if (!game_team_is_enemy((e_game_team)unit->unit.team_index, _campaign_team_player))
                     {
                         long character = player_get_character_type(event->cause_unit->unit.player_index);
-                        switch (unit->unit.team)
+                        switch (unit->unit.team_index)
                         {
                         case 2:
                             valid = character == 0;
@@ -2587,7 +2587,7 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
                     if (target)
                     {
                         if (((1 << target->object.type) & 0x1003) && target->unit.actor_index != NONE &&
-                            !game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)target->unit.team))
+                            !game_team_is_enemy((e_game_team)unit->unit.team_index, (e_game_team)target->unit.team_index))
                             enemy = false;
                         if (enemy)
                         {

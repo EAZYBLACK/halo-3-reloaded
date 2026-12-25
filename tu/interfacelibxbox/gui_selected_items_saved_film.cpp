@@ -122,7 +122,7 @@ c_gui_saved_film_selected_item::c_gui_saved_film_selected_item() :
     controller_index = -1;
     memset(&file_reference, 0, sizeof(file_reference));
     m_sort_order = 0;
-    m_saved_film_category = _saved_film_category_none;
+    m_category = _saved_film_category_none;
 }
 
 // @address 0x232750 ??0c_gui_saved_screenshot_selected_item@@QAA@XZ
@@ -143,7 +143,7 @@ c_gui_saved_film_selected_item::c_gui_saved_film_selected_item(const s_saved_gam
 {
     controller_index = controller;
     memset(&file_reference, 0, sizeof(file_reference));
-    m_saved_film_category = category;
+    m_category = category;
     m_sort_order = 0;
     memcpy(&file_reference, reference, offsetof(s_file_reference, handle));
 }
@@ -507,7 +507,7 @@ c_gui_saved_film_selected_item &c_gui_saved_film_selected_item::operator=(const 
     controller_index = other.controller_index;
     file_reference = other.file_reference;
     m_sort_order = other.m_sort_order;
-    m_saved_film_category = other.m_saved_film_category;
+    m_category = other.m_category;
     return *this;
 }
 

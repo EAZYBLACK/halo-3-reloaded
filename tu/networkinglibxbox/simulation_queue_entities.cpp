@@ -171,8 +171,8 @@ void simulation_queue_entity_creation_apply(const s_simulation_queue_element *el
                     create_game_entity = false;
             }
             if (create_game_entity)
-                definition->create_game_entity(decoded.gamestate_index, decoded.creation_data_size, decoded.creation_data,
-                    decoded.initial_update_mask, decoded.state_data_size, decoded.state_data);
+                definition->create_game_entity(decoded.gamestate_index, decoded.creation_data_payload_size, decoded.creation_data_payload,
+                    decoded.initial_update_mask, decoded.update_data_payload_size, decoded.update_data_payload);
         }
     }
 }
@@ -402,20 +402,20 @@ extern "C" bool decode_simulation_queue_creation_from_buffer(unsigned char *buff
     {
         decoded_creation_data->initial_update_mask = (long)stream.read_integer("initial-update-mask", 32);
         c_simulation_entity_definition *definition = type_collection->get_entity_definition(decoded_creation_data->entity_type);
-        decoded_creation_data->creation_data_size = definition->creation_data_size();
-        decoded_creation_data->state_data_size = definition->state_data_size();
-        if ((unsigned long)decoded_creation_data->creation_data_size <= sizeof(decoded_creation_data->creation_data) &&
-            (unsigned long)decoded_creation_data->state_data_size <= sizeof(decoded_creation_data->state_data))
+        decoded_creation_data->creation_data_payload_size = definition->creation_data_size();
+        decoded_creation_data->update_data_payload_size = definition->state_data_size();
+        if ((unsigned long)decoded_creation_data->creation_data_payload_size <= sizeof(decoded_creation_data->creation_data_payload) &&
+            (unsigned long)decoded_creation_data->update_data_payload_size <= sizeof(decoded_creation_data->update_data_payload))
         {
-            success = definition->entity_creation_decode(decoded_creation_data->creation_data_size, decoded_creation_data->creation_data, &stream, false);
+            success = definition->entity_creation_decode(decoded_creation_data->creation_data_payload_size, decoded_creation_data->creation_data_payload, &stream, false);
             if (success)
             {
                 if ((unsigned long)decoded_creation_data->initial_update_mask != 0)
                 {
                     unsigned long update_mask = 0;
-                    definition->build_baseline_state_data(decoded_creation_data->creation_data_size, decoded_creation_data->creation_data,
-                        decoded_creation_data->state_data_size, decoded_creation_data->state_data);
-                    definition->entity_update_decode(true, &update_mask, decoded_creation_data->state_data_size, decoded_creation_data->state_data, &stream, false);
+                    definition->build_baseline_state_data(decoded_creation_data->creation_data_payload_size, decoded_creation_data->creation_data_payload,
+                        decoded_creation_data->update_data_payload_size, decoded_creation_data->update_data_payload);
+                    definition->entity_update_decode(true, &update_mask, decoded_creation_data->update_data_payload_size, decoded_creation_data->update_data_payload, &stream, false);
                 }
                 bool error = stream.m_bitstream_data.current_memory_bit_position > stream.m_data_size_bytes * 8;
                 if (stream.m_data_error_detected)
@@ -444,15 +444,15 @@ extern "C" unsigned char decode_simulation_queue_update_from_buffer(unsigned cha
     {
         c_simulation_entity_definition *definition = simulation_get_type_collection()->get_entity_definition(decoded_update_data->entity_type);
         unsigned char scratch[1024] = {0};
-        decoded_update_data->state_data_size = definition->state_data_size();
+        decoded_update_data->update_data_payload_size = definition->state_data_size();
         decoded_update_data->update_mask = stream.read_integer("update-mask", 32);
         if ((unsigned long)definition->creation_data_size() <= sizeof(scratch))
         {
             unsigned long update_mask = 0;
             definition->build_creation_data(decoded_update_data->gamestate_index, definition->creation_data_size(), scratch);
             definition->build_baseline_state_data(
-                definition->creation_data_size(), scratch, decoded_update_data->state_data_size, decoded_update_data->state_data);
-            success = definition->entity_update_decode(false, &update_mask, decoded_update_data->state_data_size, decoded_update_data->state_data, &stream, false);
+                definition->creation_data_size(), scratch, decoded_update_data->update_data_payload_size, decoded_update_data->update_data_payload);
+            success = definition->entity_update_decode(false, &update_mask, decoded_update_data->update_data_payload_size, decoded_update_data->update_data_payload, &stream, false);
             if (success)
             {
                 bool error = stream.m_bitstream_data.current_memory_bit_position > stream.m_data_size_bytes * 8;

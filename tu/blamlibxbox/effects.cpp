@@ -431,7 +431,7 @@ static __forceinline void *effect_datum_try_and_get(const s_data_array *array, l
     if (index != -1) {
         int absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(index);
         int identifier = index >> 16;
-        if (absolute_index < array->first_unallocated) {
+        if (absolute_index < array->count) {
             short *datum = (short *)(array->data + absolute_index * array->size);
             if (*datum != 0 && *datum == identifier)
                 result = datum;
@@ -853,7 +853,7 @@ long datum_new_in_range(s_data_array *data, long minimum_index, long count_indic
     long result = -1;
     long absolute_index = -1;
     long index = minimum_index;
-    long maximum_index = minimum_index + count_indices < data->first_unallocated ? minimum_index + count_indices : data->first_unallocated;
+    long maximum_index = minimum_index + count_indices < data->count ? minimum_index + count_indices : data->count;
     for (; index < maximum_index; index++) {
         if (!(((unsigned long *)data->in_use_bit_vector)[index >> 5] & (1 << (index & 31)))) {
             absolute_index = index;
@@ -866,8 +866,8 @@ long datum_new_in_range(s_data_array *data, long minimum_index, long count_indic
         s_datum_header *datum = (s_datum_header *)(data->data + absolute_index * data->size);
         ((unsigned long *)data->in_use_bit_vector)[absolute_index >> 5] |= 1 << (absolute_index & 31);
         data->actual_count++;
-        if (data->first_unallocated <= absolute_index)
-            data->first_unallocated = absolute_index + 1;
+        if (data->count <= absolute_index)
+            data->count = absolute_index + 1;
         if (use_isolated_salt)
             effects_datum_initialize_isolated(data, datum);
         else
@@ -2338,7 +2338,7 @@ extern "C" void effect_update_particle_system(c_particle_system *particle_system
     long effect_index = particle_system->m_effect_index;
     if (effect_index != -1) {
         unsigned short absolute_index = (unsigned short)effect_index;
-        if (absolute_index < effect_data->first_unallocated) {
+        if (absolute_index < effect_data->count) {
             effect_datum *effect = (effect_datum *)(effect_data->data + effect_data->size * absolute_index);
             short identifier = effect->identifier;
             if (identifier != 0 && identifier == (effect_index >> 16)) {
@@ -2846,7 +2846,7 @@ extern "C" void effect_update_contrail_system(s_effect_update_location *contrail
     long datum_index = contrail_system->m_effect_index;
     if (datum_index != -1) {
         unsigned short absolute_index = (unsigned short)datum_index;
-        if (absolute_index < array->first_unallocated) {
+        if (absolute_index < array->count) {
             effect_datum *effect = (effect_datum *)(array->data + absolute_index * array->size);
             short identifier = effect->identifier;
             if (identifier != 0 && identifier == (datum_index >> 16)) {
@@ -4254,7 +4254,7 @@ bool dangerous_effects_near_player()
                         } else {
                             point = location->matrix.position;
                         }
-                        if (point_in_sphere(&unit->bounding_center, &point, unit->bounding_radius + definition->runtime_danger_radius)) {
+                        if (point_in_sphere(&unit->bounding_sphere_center, &point, unit->bounding_sphere_radius + definition->runtime_danger_radius)) {
                             result = true;
                             // match: 0x1079a0: goto keeps result in r21 with one shared epilogue;
                             // an early return drops r21 and emits a second __restgprlr epilogue.
@@ -4434,7 +4434,7 @@ static __forceinline effect_datum *effects_model_effect_try_and_get(long effect_
         const s_data_array *array = ::effect_data;
         int absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(effect_index);
         int identifier = effect_index >> 16;
-        if (absolute_index < array->first_unallocated) {
+        if (absolute_index < array->count) {
             short *datum = (short *)(array->data + absolute_index * array->size);
             if (*datum != 0 && *datum == identifier)
                 result = (effect_datum *)datum;

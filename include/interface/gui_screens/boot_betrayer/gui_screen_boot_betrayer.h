@@ -26,29 +26,29 @@ private:
 };
 
 class c_gui_screen_boot_betrayer : public c_gui_screen_widget {
-    s_player_identifier m_current_player;
-    s_player_identifier m_target_player;
-    bool m_player_booted;
+    s_player_identifier m_current_player_id;
+    s_player_identifier m_target_player_id;
+    bool m_player_was_booted;
     void boot_player();
 public:
     __forceinline c_gui_screen_boot_betrayer(long name) : c_gui_screen_widget(name)
     {
-        memset(m_current_player.data, 0, sizeof(m_current_player.data));
-        memset(m_target_player.data, 0, sizeof(m_target_player.data));
-        m_player_booted = false;
+        memset(m_current_player_id.data, 0, sizeof(m_current_player_id.data));
+        memset(m_target_player_id.data, 0, sizeof(m_target_player_id.data));
+        m_player_was_booted = false;
     }
     virtual void initialize();
     virtual void dispose();
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual bool handle_dialog_result(const c_dialog_result_message *dialog_result_message);
     __forceinline void set_current_player_id(const s_player_identifier *current_player_id) {
-        m_current_player = *current_player_id;
+        m_current_player_id = *current_player_id;
     }
     __forceinline void set_target_player_id(const s_player_identifier *target_player_id) {
-        m_target_player = *target_player_id;
+        m_target_player_id = *target_player_id;
     }
     __forceinline const s_player_identifier *get_target_player_id() {
-        return &m_target_player;
+        return &m_target_player_id;
     }
 };
 

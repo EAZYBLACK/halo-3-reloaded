@@ -1293,7 +1293,7 @@ void game_options_setup_default_players(long player_count, game_options *options
 {
     const long default_player_count = 1;
     options->machines.machine_valid_mask = 1;
-    options->machines.machine_identifiers[0] = g_transport_security_globals.local_machine_identifier;
+    options->machines.machine_identifiers[0] = g_transport_security_globals.local_unique_identifier;
     options->machines.local_machine_exists = true;
     options->machines.local_machine_identifier = options->machines.machine_identifiers[0];
 

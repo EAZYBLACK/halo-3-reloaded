@@ -181,8 +181,8 @@ static __forceinline const gamepad_state *network_banhammer2_input_get_gamepad_s
     const gamepad_state *result = 0;
     if (input_globals.gamepad_connected[controller_index])
     {
-        if (input_globals.input_suppressed)
-            result = &input_globals.suppressed_gamepad;
+        if (input_globals.suppressed)
+            result = &input_globals.suppressed_gamepad_state;
         else
             result = &input_globals.gamepads[controller_index];
     }
@@ -690,8 +690,8 @@ static __forceinline const gamepad_state *network_banhammer7_gamepad_get(const s
     const gamepad_state *result = 0;
     if (input.gamepad_connected[index])
     {
-        if (input.input_suppressed)
-            result = &input.suppressed_gamepad;
+        if (input.suppressed)
+            result = &input.suppressed_gamepad_state;
         else
             result = &input.gamepads[index];
     }
@@ -737,7 +737,7 @@ void network_banhammer_update_controllers()
         s_network_configuration *configuration = &g_network_configuration;
         const char *identifier_format = "%016I64X";
         const wchar_t *empty_description = L"";
-        s_controller *controllers = g_controller_globals.controllers;
+        s_controller *controllers = g_controller_globals.controller;
         network_session_interface_globals &slots = session_interface_globals;
         const s_network_time_globals &time_globals = NETWORK_BANHAMMER_TIME_GLOBALS;
         c_online_file_manager *file_manager = &g_online_file_manager;

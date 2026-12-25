@@ -23,7 +23,7 @@ private:
     unsigned char m_results_buffer[0x11000];
     unsigned long m_results_size;
     unsigned long m_reserved;
-    unsigned long m_procedure;
+    unsigned long procedure_index;
     unsigned long m_controller_index;
     unsigned long m_context_count;
     s_online_context m_contexts[6];

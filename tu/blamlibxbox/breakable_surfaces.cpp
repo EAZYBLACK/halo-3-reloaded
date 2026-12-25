@@ -904,7 +904,7 @@ static __forceinline s_breakable_surface_set_broken_event *breakable_surfaces_ev
     s_data_array *data = g_breakable_surface_event_data;
     if (index != -1) {
         long absolute_index = datum_index_to_absolute_index(index);
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             s_breakable_surface_set_broken_event *event = (s_breakable_surface_set_broken_event *)(data->data + data->size * absolute_index);
             long identifier = event->identifier;
             if (identifier != 0 && identifier == (index >> 16))
@@ -1470,8 +1470,8 @@ extern "C" bool scenario_soft_ceilings_object_is_on_kill_surface(long object_ind
     bool result = false;
     const object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
     if ((unsigned char)((object->physics_flags >> 7) & 1) != 0 && object->parent_object_index == -1) {
-        float radius = object->bounding_radius;
-        real_point3d center = object->bounding_center;
+        float radius = object->bounding_sphere_radius;
+        real_point3d center = object->bounding_sphere_center;
         if (!(radius > 0.3f))
             radius = 0.3f;
         phys_vec4 query_center;

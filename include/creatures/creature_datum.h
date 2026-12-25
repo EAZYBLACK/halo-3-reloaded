@@ -36,10 +36,10 @@ struct _creature_datum {
         unsigned short flags;
         c_flags_no_init<e_creature_flags, unsigned short, 10> m_flags;
     };
-    short team;
+    short team_index;
     long ai_state_type;                                         // (0 swarm, 1 flock)
     object_header_block_reference ai_state_storage;
-    s_creature_control_data control;
+    s_creature_control_data control_data;
     real_vector3d turning_velocity;                         // creature_update_turning: angular velocity of the facing
     float bank;
     c_character_physics_component physics;
@@ -60,7 +60,7 @@ typedef char creature_datum_control_size[(sizeof(s_creature_control_data) == 0x3
 typedef char creature_datum_size[(sizeof(creature_datum) == 0x240) ? 1 : -1];
 typedef char creature_datum_offset_creature[(offsetof(creature_datum, creature) == 0x160) ? 1 : -1];
 typedef char creature_datum_offset_flags[(offsetof(creature_datum, creature.flags) == 0x16c) ? 1 : -1];
-typedef char creature_datum_offset_control[(offsetof(creature_datum, creature.control) == 0x178) ? 1 : -1];
+typedef char creature_datum_offset_control_data[(offsetof(creature_datum, creature.control_data) == 0x178) ? 1 : -1];
 typedef char creature_datum_offset_physics[(offsetof(creature_datum, creature.physics) == 0x1b8) ? 1 : -1];
 typedef char creature_datum_offset_lifetime[(offsetof(creature_datum, creature.lifetime_ticks) == 0x23c) ? 1 : -1];
 typedef char creature_datum_offset_attached_damage_delay[(offsetof(creature_datum, creature.attached_damage_timer) == 0x238) ? 1 : -1];

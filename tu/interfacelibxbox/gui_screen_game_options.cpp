@@ -776,7 +776,7 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
     descriptor.zero4 = 0;
     descriptor.zero12 = 0;
     descriptor.name = (unsigned short *)m_edit_game_variant.name;
-    short user_index = g_controller_globals.controllers[controller_index].m_user_index;
+    short user_index = g_controller_globals.controller[controller_index].m_user_index;
     descriptor.handle = -1;
     descriptor.index = user_index;
 #ifdef HALO3_64BIT
@@ -864,7 +864,7 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
         long f_c;
         long f_10;
     } key;
-    short user_index = g_controller_globals.controllers[controller].m_user_index;
+    short user_index = g_controller_globals.controller[controller].m_user_index;
     key.f_4 = 0;
     key.f_c = 0;
     key.f_8 = name_buffer;
@@ -1129,8 +1129,8 @@ bool c_gui_screen_game_options::start_create_game_variant(const wchar_t *name)
 
 static __forceinline c_content_catalogue *gui_screen_game_options_get_controller_catalogue(e_controller_index controller)
 {
-    const c_controller_interface *owner = &g_controller_globals.controllers[controller];
-    long index = owner - g_controller_globals.controllers;
+    const c_controller_interface *owner = &g_controller_globals.controller[controller];
+    long index = owner - g_controller_globals.controller;
     return (c_content_catalogue *)&content_catalogues().user_catalogues[index];
 }
 
@@ -1620,7 +1620,7 @@ static __forceinline void gui_screen_game_options_set_variant_author(c_gui_scree
 {
     s_saved_game_item_metadata metadata;
     memcpy(&metadata, &screen->m_edit_game_variant.get_active_variant()->m_metadata, sizeof(metadata));
-    c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
+    c_controller_interface *controller = &g_controller_globals.controller[controller_index];
     memset(metadata.author, 0, sizeof(metadata.author));
     if (controller->is_signed_in_to_live())
     {

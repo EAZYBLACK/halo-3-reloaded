@@ -4,7 +4,7 @@
 struct potentially_releasable_squad
 {
     bool squadless_actor;
-    long index;
+    long squad_index;
     long last_active_time;
 };
 

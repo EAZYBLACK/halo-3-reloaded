@@ -9,7 +9,7 @@ static __forceinline s_multiplayer_object_properties *object_try_and_get_multipl
     s_multiplayer_object_properties *multiplayer = 0;
     object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, NONE);
     if (object && object->multiplayer_data_offset != NONE)
-        multiplayer = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer_properties);
+        multiplayer = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer);
     return multiplayer;
 }
 

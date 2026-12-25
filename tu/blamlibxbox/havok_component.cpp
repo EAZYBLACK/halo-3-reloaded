@@ -394,7 +394,7 @@ template <typename T> static __forceinline T *tag_block_get_element(const s_tag_
 static __forceinline s_object_header *object_header_try_and_get(const s_data_array *array, long index)
 {
     long absolute_index = datum_index_to_absolute_index(index);
-    if (absolute_index < array->first_unallocated) {
+    if (absolute_index < array->count) {
         s_object_header *header = (s_object_header *)((char *)array->data + array->size * absolute_index);
         if (header->identifier != 0 && header->identifier == (index >> 16))
             return header;
@@ -4630,8 +4630,8 @@ extern "C" void havok_component_update_phantoms(c_havok_component *component, bo
     long step_power = (long)(half_tick + 0.5f);
     /* recomputed inline so the two conversions keep separate fadds */
     long step_speed = (long)(((float)game_time_globals->tick_rate * 0.5f) + 0.5f);
-    long current_power = object->phantom_power;
-    long current_speed = object->phantom_speed;
+    long current_power = object->phantom_power_scale;
+    long current_speed = object->phantom_speed_scale;
     long new_power;
     if (brighten) {
         float scale;
@@ -4656,8 +4656,8 @@ extern "C" void havok_component_update_phantoms(c_havok_component *component, bo
         current_speed -= step_speed;
     }
     if (any_flag != 0 || component->m_bodies_in_phantom == 0 || component->m_bodies_in_phantom->m_size == 0) {
-        object->phantom_power = (unsigned char)PIN(new_power, 0, 255);
-        object->phantom_speed = (unsigned char)PIN(current_speed, 0, 255);
+        object->phantom_power_scale = (unsigned char)PIN(new_power, 0, 255);
+        object->phantom_speed_scale = (unsigned char)PIN(current_speed, 0, 255);
     }
     if (phantom_on)
         object->physics_flags |= 0x20000;

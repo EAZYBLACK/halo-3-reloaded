@@ -457,9 +457,9 @@ void unit_custom_animation_deactivate(long unit_index)
                 real_matrix4x3 matrix;
                 matrix4x3_from_point_and_nonaxial_vectors_using_up(&matrix, &node_matrix->position, &node_matrix->forward, global_up3d);
                 real_point3d point;
-                point_from_line3d(&matrix.position, global_up3d, datum->object.bounding_radius * 0.1f, &point);
+                point_from_line3d(&matrix.position, global_up3d, datum->object.bounding_sphere_radius * 0.1f, &point);
                 real_vector3d vector;
-                scale_vector3d(global_up3d, -datum->object.bounding_radius, &vector);
+                scale_vector3d(global_up3d, -datum->object.bounding_sphere_radius, &vector);
                 collision_result collision;
                 if (collision_test_vector(_collision_test_structure_geometry_flags, false, &point, &vector, unit_index, -1, -1, &collision))
                     matrix.position = collision.point;

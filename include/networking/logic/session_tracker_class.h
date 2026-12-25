@@ -36,7 +36,7 @@ public:
     bool add_session(const char *session_name, const s_transport_session_description *session_description);
     __forceinline bool mark_session_undesireable(const s_transport_session_description *session_description,
         e_network_session_tracker_session_undesirable_reason reason) {
-        long session_index = get_tracked_session_index(&session_description->secure_identifier);
+        long session_index = get_tracked_session_index(&session_description->id);
         bool result = false;
         if (session_index != -1) {
             s_session_tracker_session_data *session = &m_session_storage[session_index];
@@ -47,7 +47,7 @@ public:
     }
     __forceinline bool mark_session_unsuitable(const s_transport_session_description *session_description,
         e_network_session_tracker_session_unsuitable_reason reason) {
-        long session_index = get_tracked_session_index(&session_description->secure_identifier);
+        long session_index = get_tracked_session_index(&session_description->id);
         bool result = false;
         if (session_index != -1) {
             s_session_tracker_session_data *session = &m_session_storage[session_index];

@@ -99,7 +99,7 @@ __forceinline c_gui_map_selected_item::c_gui_map_selected_item() :
     c_gui_simple_selected_item(_gui_selection_type_none, (const wchar_t *)L"", (const wchar_t *)L"",
         c_gui_selected_item::_special_item_type_none, static_cast<e_gui_selected_item_location>(0), 0, 0)
 {
-    sort = 0;
+    m_sort_order = 0;
 }
 
 
@@ -116,7 +116,7 @@ bool c_gui_map_selected_item::get_file_path(char *path, long maximum_characters)
 {
     if (get_location() != 1 && get_location() != 2)
         return false;
-    const s_file_reference *reference = &file;
+    const s_file_reference *reference = &m_file_reference;
     file_location_get_full_path(reference->location, reference->path, path, maximum_characters);
     return true;
 }
@@ -225,8 +225,8 @@ c_gui_map_selected_item &c_gui_map_selected_item::operator=(const c_gui_map_sele
     m_is_new = other.m_is_new;
     memcpy(&m_metadata, &other.m_metadata, sizeof(m_metadata));
     controller_index = other.controller_index;
-    file = other.file;
-    sort = other.sort;
+    m_file_reference = other.m_file_reference;
+    m_sort_order = other.m_sort_order;
     return *this;
 }
 
@@ -363,7 +363,7 @@ bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const
     case 1:
     {
         c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
-        long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &file);
+        long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &m_file_reference);
         if (content_item_index != -1 && content_catalogue_content_item_mount(catalogue, content_item_index, true))
         {
             s_blffile_map_variant blf_file;
@@ -388,7 +388,7 @@ bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const
         s_blffile_map_variant blf_file;
         c_synchronized_long success(0);
         c_synchronized_long done(0);
-        if (gui_selected_items_map_autosave_queue_read_file(&file, &blf_file, sizeof(blf_file), &success, &done) != -1)
+        if (gui_selected_items_map_autosave_queue_read_file(&m_file_reference, &blf_file, sizeof(blf_file), &success, &done) != -1)
         {
             internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
             if (success.peek() == 1)
@@ -462,12 +462,12 @@ c_gui_map_selected_item::c_gui_map_selected_item(const s_ui_saved_game_item_meta
     c_gui_simple_selected_item(_gui_selection_type_map, metadata, location, enabled, corrupt)
 {
     this->controller_index = controller_index;
-    memset(&this->file, 0, sizeof(this->file));
-    sort = sort_order;
+    memset(&this->m_file_reference, 0, sizeof(this->m_file_reference));
+    m_sort_order = sort_order;
     if (file != 0)
-        memcpy(&this->file, file, offsetof(s_file_reference, handle));
+        memcpy(&this->m_file_reference, file, offsetof(s_file_reference, handle));
     else
-        memset(&this->file, 0, sizeof(this->file));
+        memset(&this->m_file_reference, 0, sizeof(this->m_file_reference));
 }
 
 

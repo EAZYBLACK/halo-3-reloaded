@@ -99,7 +99,7 @@ bool motor_system_creature_physics_update(long creature_index, s_character_physi
         1.0f, _havok_group_creatures, b7, false, true, false,
         b9, b5, b10, b8,
         false, bd3, false, false, global_gravity_get(), 1.0f,
-        &creature->creature.control.throttle, &origin, &creature->object.forward, &creature->object.up,
+        &creature->creature.control_data.throttle, &origin, &creature->object.forward, &creature->object.up,
             &creature->object.forward, &creature->object.forward, &linear_velocity, 0);
     switch (creature->creature.physics.get_mode()) {
     case c_character_physics_component::_mode_ground:
@@ -160,7 +160,7 @@ bool motor_system_creature_move(long creature_index, s_character_physics_move_ou
                 creature->object.havok_component_index, test_bit(creature->object.physics_flags, 9),
                     test_bit(creature->creature.flags, 5), false, false, false,
                 test_bit(definition->physics.flags, 3), false, false, &origin, &creature->object.up,
-                    &creature->object.forward, &creature->creature.control.throttle);
+                    &creature->object.forward, &creature->creature.control_data.throttle);
             switch (creature->creature.physics.m_mode) {
             case c_character_physics_component::_mode_flying: motor_system_creature_move_input_initialize_flying(&input,
                 &creature->creature.physics); break;

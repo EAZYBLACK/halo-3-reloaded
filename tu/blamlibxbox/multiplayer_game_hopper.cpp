@@ -211,7 +211,7 @@ extern "C" bool multiplayer_game_hopper_set_active_hopper_and_request_game_set(u
   if (configuration) {
     online_url_make_matchmaking_gameset(&url, configuration->get_hopper_identifier());
     multiplayer_game_hopper_globals.game_set_downloader.set_url(&url);
-    multiplayer_game_hopper_globals.game_set_downloader.set_hash(&configuration->m_configuration.game_set_hash);
+    multiplayer_game_hopper_globals.game_set_downloader.set_hash(&configuration->m_universal.game_set_hash);
   } else {
     url.get_url_string()->clear();
     multiplayer_game_hopper_globals.game_set_downloader.set_url(&url);
@@ -823,7 +823,7 @@ bool multiplayer_game_hopper_decode(c_bitstream *packet, s_hopper_configuration_
   configuration_table->hopper_configuration_count = packet->read_integer("hopper-configuration-count", 6);
   valid = valid && configuration_table->hopper_configuration_count >= 0 && (unsigned int)configuration_table->hopper_configuration_count <= 32;
   for (long index = 0; valid && index < configuration_table->hopper_configuration_count; ++index) {
-    s_hopper_universal_configuration *entry = &configuration_table->hopper_configurations[index].m_configuration;
+    s_hopper_universal_configuration *entry = &configuration_table->hopper_configurations[index].m_universal;
     packet->read_string("hopper-name", (char *)entry->name, 32);
     packet->read_raw_data("game-set-hash", &entry->game_set_hash, 160);
     entry->hopper_identifier = (unsigned short)packet->read_integer("hopper-identifier", 16);
@@ -1259,9 +1259,9 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short hopper_identifier,
         visible = true;
         if ((check.match_region ^ check.player_mask) != 0)
             visible = false;
-        if (configuration->m_configuration.hide_hopper_from_games_played_restricted_players)
+        if (configuration->m_universal.hide_hopper_from_games_played_restricted_players)
         {
-            if (configuration->m_configuration.require_all_party_members_meet_games_played_requirements)
+            if (configuration->m_universal.require_all_party_members_meet_games_played_requirements)
             {
                 if (((check.match_games_played_minimum & check.match_games_played_maximum) ^ check.player_mask) != 0)
                     visible = false;
@@ -1272,9 +1272,9 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short hopper_identifier,
                     visible = false;
             }
         }
-        if (configuration->m_configuration.hide_hopper_from_xp_restricted_players)
+        if (configuration->m_universal.hide_hopper_from_xp_restricted_players)
         {
-            if (configuration->m_configuration.require_all_party_members_meet_base_xp_requirements)
+            if (configuration->m_universal.require_all_party_members_meet_base_xp_requirements)
             {
                 if (((check.match_experience_minimum & check.match_experience_maximum) ^ check.player_mask) != 0)
                     visible = false;
@@ -1285,9 +1285,9 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short hopper_identifier,
                     visible = false;
             }
         }
-        if (configuration->m_configuration.hide_hopper_from_access_restricted_players)
+        if (configuration->m_universal.hide_hopper_from_access_restricted_players)
         {
-            if (configuration->m_configuration.require_all_party_members_meet_access_requirements)
+            if (configuration->m_universal.require_all_party_members_meet_access_requirements)
             {
                 if ((check.match_access_bits ^ check.player_mask) != 0)
                     visible = false;
@@ -1298,9 +1298,9 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short hopper_identifier,
                     visible = false;
             }
         }
-        if (configuration->m_configuration.hide_hopper_from_live_account_access_restricted_players)
+        if (configuration->m_universal.hide_hopper_from_live_account_access_restricted_players)
         {
-            if (configuration->m_configuration.require_all_party_members_meet_live_account_access_requirements)
+            if (configuration->m_universal.require_all_party_members_meet_live_account_access_requirements)
             {
                 if ((check.match_live_access ^ check.player_mask) != 0)
                     visible = false;
@@ -1311,15 +1311,15 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short hopper_identifier,
                     visible = false;
             }
         }
-        if (configuration->m_configuration.hide_hopper_due_to_time_restriction)
+        if (configuration->m_universal.hide_hopper_due_to_time_restriction)
         {
             unsigned __int64 time;
             GetSystemTimeAsFileTime(&time);
-            if (configuration->m_configuration.hopper_start_time
-                && configuration->m_configuration.hopper_start_time > time)
+            if (configuration->m_universal.hopper_start_time
+                && configuration->m_universal.hopper_start_time > time)
                 visible = false;
-            if (configuration->m_configuration.hopper_end_time
-                && configuration->m_configuration.hopper_end_time < time)
+            if (configuration->m_universal.hopper_end_time
+                && configuration->m_universal.hopper_end_time < time)
                 visible = false;
         }
     }
@@ -1418,13 +1418,13 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
     GetSystemTimeAsFileTime(&current_time);
     if (error == 0 && hopper_identifier != 0xffff)
     {
-        unsigned __int64 start_time = configuration->m_configuration.hopper_start_time;
+        unsigned __int64 start_time = configuration->m_universal.hopper_start_time;
         if (start_time != 0 && start_time > current_time)
             error = _session_game_start_match_error_not_yet_start_time;
     }
     if (error == 0 && hopper_identifier != 0xffff)
     {
-        unsigned __int64 end_time = configuration->m_configuration.hopper_end_time;
+        unsigned __int64 end_time = configuration->m_universal.hopper_end_time;
         if (end_time != 0 && end_time < current_time)
             error = _session_game_start_match_error_end_time_has_passed;
     }
@@ -1592,7 +1592,7 @@ long g_hopper_last_manifest_version;
 }
 static __forceinline const s_network_http_request_hash *hopper_configuration_get_game_set_hash(const c_hopper_configuration *configuration)
 {
-    return &configuration->m_configuration.game_set_hash;
+    return &configuration->m_universal.game_set_hash;
 }
 
 

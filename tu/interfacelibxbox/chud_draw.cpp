@@ -381,11 +381,11 @@ template void chud_apply_widget_animation_definition_template<real_vector4d, s_c
 
 // @address 0x199788 ??0c_font_cache_base@@QAA@XZ
 c_chud_draw_string::c_chud_draw_string() :
-    m_geometry(0),
-    m_scale(1.0f)
+    m_widget_geometry(0),
+    m_character_scale(1.0f)
 {
     set_display_resolution_scale_adjustment(1.0f);
-    set_real_rectangle2d(&m_clip, 0.0f, 1000.0f, 0.0f, 1000.0f);
+    set_real_rectangle2d(&m_pixel_clip, 0.0f, 1000.0f, 0.0f, 1000.0f);
 }
 
 void chud_widget_geometry_add_character(s_widget_geometry *geometry, const real_rectangle2d *src_rectangle, const real_rectangle2d *dest_rectangle, float character_scale)
@@ -907,7 +907,7 @@ void chud_widget_build_quads_from_bounds(real_rectangle2d *actual_geometry_bound
 {
     result_geometry->quad_count = 0;
     result_geometry->bounds = *actual_geometry_bounds;
-    result_geometry->texture_bounds = *texture_bounds;
+    result_geometry->texture_sample_bounds = *texture_bounds;
     long width = (long)(extended_geometry_bounds->x1 - extended_geometry_bounds->x0);
     long height = (long)(extended_geometry_bounds->y1 - extended_geometry_bounds->y0);
     long columns = (long)MIN(MAX((float)width * scale_x * 0.05f, 1.0f), 12.0f);
@@ -1944,10 +1944,10 @@ void chud_draw_widget_geometry(s_widget_geometry *widget_geometry, real_matrix4x
     position_constant.j = widget_geometry->widget_origin.y;
     position_constant.k = -widget_geometry->widget_origin.z;
     position_constant.l = 0.0f;
-    texture_constant.i = widget_geometry->texture_bounds.x0;
-    texture_constant.j = widget_geometry->texture_bounds.x1;
-    texture_constant.k = widget_geometry->texture_bounds.y0;
-    texture_constant.l = widget_geometry->texture_bounds.y1;
+    texture_constant.i = widget_geometry->texture_sample_bounds.x0;
+    texture_constant.j = widget_geometry->texture_sample_bounds.x1;
+    texture_constant.k = widget_geometry->texture_sample_bounds.y0;
+    texture_constant.l = widget_geometry->texture_sample_bounds.y1;
     real_vector4d transform[3];
     transform[0].i = matrix.forward.i;
     transform[0].j = matrix.left.i;

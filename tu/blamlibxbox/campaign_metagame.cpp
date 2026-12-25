@@ -1149,8 +1149,8 @@ extern "C" s_campaign_metagame_bucket *campaign_metagame_object_bucket_get(long 
     if (type_mask & 0x1003) {
         unit_datum *unit = (unit_datum *)header->datum;
         unit_definition *definition = (unit_definition *)tag_get('unit', unit->object.definition_index);
-        if (definition->campaign_metagame.count == 1)
-            result = (s_campaign_metagame_bucket *)definition->campaign_metagame.address;
+        if (definition->campaign_metagame_bucket_block.count == 1)
+            result = (s_campaign_metagame_bucket *)definition->campaign_metagame_bucket_block.address;
         if (unit->unit.actor_index != -1) {
             actor_datum *actor_0 = &((actor_datum *)tls_actor_data()->data)[datum_index_to_absolute_index(unit->unit.actor_index)];
             actor_datum *actor = (type_mask & 0x1003) ? actor_0 : actor_0;
@@ -1232,7 +1232,7 @@ extern "C" void campaign_metagame_process_kill(
                     if (driver_index != -1 && (campaign_metagame_object_type_mask(driver_index) & 0x1003))
                     {
                         unit_datum *driver = OBJECT_GET(driver_index, unit_datum, _object_mask_unit);
-                        if (driver->unit.player_index != -1 && game_team_is_ally((e_game_team)driver->unit.team, (e_game_team)unit->unit.team))
+                        if (driver->unit.player_index != -1 && game_team_is_ally((e_game_team)driver->unit.team_index, (e_game_team)unit->unit.team_index))
                             player_index = driver->unit.player_index;
                     }
                 }
@@ -1247,11 +1247,11 @@ extern "C" void campaign_metagame_process_kill(
         unit_datum *killer = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit);
         long victim_team = -1;
         if ((1 << victim_type) & 0x1003)
-            victim_team = OBJECT_GET(object_index, unit_datum, _object_mask_unit)->unit.team;
+            victim_team = OBJECT_GET(object_index, unit_datum, _object_mask_unit)->unit.team_index;
         else if ((1 << victim_type) & 0x800)
-            victim_team = OBJECT_GET(object_index, creature_datum, _object_mask_creature)->creature.team;
-        bool enemy = game_team_is_enemy((e_game_team)killer->unit.team, (e_game_team)victim_team) &&
-            !game_team_is_ally((e_game_team)killer->unit.team, (e_game_team)victim_team);
+            victim_team = OBJECT_GET(object_index, creature_datum, _object_mask_creature)->creature.team_index;
+        bool enemy = game_team_is_enemy((e_game_team)killer->unit.team_index, (e_game_team)victim_team) &&
+            !game_team_is_ally((e_game_team)killer->unit.team_index, (e_game_team)victim_team);
         long medal = campaign_metagame_style_from_damage_reporting_info(damage_flags);
         if (!enemy)
         {

@@ -1382,7 +1382,7 @@ static __forceinline int game_sound_sound_datum_valid(int handle)
     if (handle == -1) return 0;
     int index = handle & 65535;
     s_data_array *array = g_sound_data;
-    if (index >= array->first_unallocated) return 0;
+    if (index >= array->count) return 0;
     short *datum = (short *)(array->size * index + array->data);
     short &salt = *datum;
     if (salt == 0) return 0;

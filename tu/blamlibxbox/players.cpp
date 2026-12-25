@@ -365,7 +365,7 @@ static __forceinline player_datum *player_try_and_get(const s_data_array *array,
     if (player_index != NONE) {
         long absolute_index = (unsigned short)player_index;
         long identifier = player_index >> 16;
-        if (absolute_index < array->first_unallocated) {
+        if (absolute_index < array->count) {
             player_datum *player = (player_datum *)(array->data + absolute_index * array->size);
             if (player->identifier != 0 && player->identifier == identifier)
                 result = player;
@@ -791,7 +791,7 @@ void player_copy_object_appearance(long player_index, long object_index)
     player_datum *player = player_get(player_index);
     object_datum *object = object_get(object_index);
     if (TEST_BIT(0x1003, object->object_type))
-        ((unit_datum *)object)->unit.team = (e_game_team)player->configuration.host.team_index;
+        ((unit_datum *)object)->unit.team_index = (e_game_team)player->configuration.host.team_index;
     long team = game_is_multiplayer() ? (game_engine_has_teams() ? player->configuration.host.team_index : NONE) : 0;
     real_rgb_color colors[4];
     bool valid;
@@ -1178,7 +1178,7 @@ void players_store_campaign_armamements_weapon(long weapon_index, s_campaign_arm
         }
     }
     if (rounds == 0)
-        rounds = definition->reporting_type;
+        rounds = definition->melee_damage_reporting_type;
     campaign_weapon->damage_reporting_type = (short)rounds;
     campaign_weapon->battery = (short)(long)((1.0f - weapon->age) * 100.0f + 0.5f);
     if (definition->magazines.s_tag_block::count > 0) {
@@ -1216,7 +1216,7 @@ long players_build_weapon_from_campaign_armaments_data(const s_campaign_armament
                         }
                     }
                 }
-                if (type == definition->reporting_type) {
+                if (type == definition->melee_damage_reporting_type) {
                     definition_index = candidate;
                     break;
                 }
@@ -1549,7 +1549,7 @@ bool unit_is_arbiter(long unit_index)
     bool result = false;
     object_datum *object = object_get(unit_index);
     if (((unit_datum *)object)->unit.player_index == NONE && ((unit_datum *)object)->unit.actor_index != NONE &&
-        !game_team_is_enemy((e_game_team)((unit_datum *)object)->unit.team, _campaign_team_player)) {
+        !game_team_is_enemy((e_game_team)((unit_datum *)object)->unit.team_index, _campaign_team_player)) {
         s_game_globals *globals = ((s_game_globals *)global_game_globals);
         if (globals && globals->player_representation.count() > 1) {
             long reference_index = globals->player_representation[1].third_person_unit.index;
@@ -2623,7 +2623,7 @@ float player_evaluate_interaction_compute_weight(long unit_index, long object_in
 {
   unit_datum *object = ((unit_datum *)object_get(unit_index));
   real_point3d head = players_aim_camera_value(unit_index);
-  real_point3d position = ((unit_datum *)object_get(object_index))->object.bounding_center;
+  real_point3d position = ((unit_datum *)object_get(object_index))->object.bounding_sphere_center;
   real_vector3d direction;
   direction.i = position.x - head.x;
   direction.j = position.y - head.y;
@@ -2718,8 +2718,8 @@ extern "C" bool player_consider_vehicle_interaction(long player_index, long vehi
             long unit_index = player->unit_index;
             vehicle_datum *unit = (vehicle_datum *)object_get(unit_index);
             if ((unsigned char)((target->vehicle.flags >> 5) & 1) == 0 && target->unit.motion_control_unit_index == NONE) {
-                float radius = unit->object.bounding_radius + target->object.bounding_radius;
-                if (players_flipped_vehicle_distance_squared(&unit->object.bounding_center, &target->object.bounding_center) < radius * radius
+                float radius = unit->object.bounding_sphere_radius + target->object.bounding_sphere_radius;
+                if (players_flipped_vehicle_distance_squared(&unit->object.bounding_sphere_center, &target->object.bounding_sphere_center) < radius * radius
                     && unit_can_access_object(unit_index, vehicle_index)) {
                     s_player_interaction interaction = {};
                     interaction.object_index = vehicle_index;
@@ -2736,7 +2736,7 @@ extern "C" bool player_consider_vehicle_interaction(long player_index, long vehi
                     long passenger_index = iterator.m_passenger_unit_index;
                     if (TEST_BIT(1 << object_get_type(passenger_index), 0)
                         && game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)((unit_datum
-                            *)object_get(passenger_index))->unit.team)) {
+                            *)object_get(passenger_index))->unit.team_index)) {
                         context->melee_target_unit_index = biped_calculate_better_melee_target(player->unit_index, passenger_index, context->melee_target_unit_index);
                     }
                 } while (iterator.next());
@@ -2755,7 +2755,7 @@ extern "C" bool player_consider_device_interaction(long player_index, long devic
     bool result = false;
     real_point3d camera_position;
     unit_get_camera_position(player->unit_index, &camera_position);
-    if (fast_vector_intersects_sphere(&camera_position, &unit->unit.aiming_vector, &device->bounding_center, device->bounding_radius)
+    if (fast_vector_intersects_sphere(&camera_position, &unit->unit.aiming_vector, &device->bounding_sphere_center, device->bounding_sphere_radius)
         && device_allow_interaction(device_index, &camera_position, &unit->unit.aiming_vector)
         && (device->owner_team_index == NONE || player->configuration.host.team_index == device->owner_team_index))
     {
@@ -3395,8 +3395,8 @@ extern "C" void equipment_throw_move_to_hand(long unit_index, bool network_death
                 child->charges_used++;
         } else if (network_death_equipment) {
             long object_indices[32];
-            long object_count = objects_in_sphere(3, 8, &unit->object.location, &unit->object.bounding_center,
-                unit->object.bounding_radius * 2.0f, object_indices, 32);
+            long object_count = objects_in_sphere(3, 8, &unit->object.location, &unit->object.bounding_sphere_center,
+                unit->object.bounding_sphere_radius * 2.0f, object_indices, 32);
             long found_object_index = -1;
             for (long i = 0; i < object_count; i++) {
                 equipment_datum *candidate =
@@ -3542,7 +3542,7 @@ static __forceinline player_datum *players_remap_try_player(long absolute_index)
 {
     player_datum *player = 0;
     const s_data_array *data = player_data;
-    if (absolute_index != NONE && absolute_index >= 0 && absolute_index < data->first_unallocated)
+    if (absolute_index != NONE && absolute_index >= 0 && absolute_index < data->count)
     {
         player = (player_datum *)(data->data + absolute_index * data->size);
         if (player->identifier == 0)
@@ -4221,8 +4221,8 @@ extern "C" void player_examine_nearby_item(long player_index, long item_index)
         return;
     if (item->ignore_object_index == player->unit_index)
         return;
-    float radius_sum = unit->object.bounding_radius + 0.4f;
-    if (distance_squared3d(&unit->object.bounding_center, &item->object.bounding_center) >= radius_sum * radius_sum)
+    float radius_sum = unit->object.bounding_sphere_radius + 0.4f;
+    if (distance_squared3d(&unit->object.bounding_sphere_center, &item->object.bounding_sphere_center) >= radius_sum * radius_sum)
         return;
     if (game_mode == 2 && !unit_can_access_object(player->unit_index, item_index))
         return;
@@ -4315,8 +4315,8 @@ void player_examine_nearby_objects(long player_index)
         if (unit->parent_object_index == NONE)
         {
             long object_indices[64];
-            long object_count = objects_in_sphere(0, 0x14ce, &unit->location, &unit->bounding_center,
-                unit->bounding_radius + 0.4f, object_indices, sizeof(object_indices) / sizeof(object_indices[0]));
+            long object_count = objects_in_sphere(0, 0x14ce, &unit->location, &unit->bounding_sphere_center,
+                unit->bounding_sphere_radius + 0.4f, object_indices, sizeof(object_indices) / sizeof(object_indices[0]));
             for (long index = 0; index < object_count; index++)
             {
                 long object_index = object_indices[index];
@@ -4351,7 +4351,7 @@ extern "C" bool player_consider_biped_interaction(long player_index, long biped_
     bool result = false;
     if (TEST_BIT(1 << object_get_type(player->unit_index), 0) && (unsigned char)((biped->object.damage_flags >> 2) & 1) == 0)
     {
-        if (game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)biped->unit.team))
+        if (game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)biped->unit.team_index))
         {
             context->melee_target_unit_index = biped_calculate_better_melee_target(player->unit_index, biped_index, context->melee_target_unit_index);
         }
@@ -4822,7 +4822,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         }
         unsigned long action_buttons = action->control_flags;
         bool soft_ping = unit_animation_is_running_damage_overlay(unit_index)
-            | (action->desired_zoom_level != unit->unit.zoom_level)
+            | (action->desired_zoom_level != unit->unit.current_zoom_level)
             | FLAG_TEST(action_buttons, 30) | FLAG_TEST(action_buttons, 29) | FLAG_TEST(action_buttons, 0);
         bool hard_ping = false;
         unit_datum *animation_unit = ((unit_datum *)object_get(unit_index));
@@ -5332,7 +5332,7 @@ void players_update_after_game(const struct simulation_update *)
         players_global_data *switch_globals = players_global_data_get();
         unsigned long bsp_mask = 0;
         long unit_index = player_get(switch_globals->zone_set_switch_player_index)->unit_index;
-        real_point3d center = ((object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum)->bounding_center;
+        real_point3d center = ((object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum)->bounding_sphere_center;
         for (long bsp_index = players_first_active_bsp(); bsp_index != NONE; bsp_index = players_next_active_bsp(bsp_index)) {
             if (bsp3d_test_point(global_bsp3d_get(bsp_index), 0, &center) != NONE)
                 bsp_mask |= 1 << bsp_index;
@@ -6459,7 +6459,7 @@ extern "C" bool player_teleport_internal(long player_index, long source_unit_ind
                 else
                     facing = unit_object->up;
             }
-            float height = unit_object->bounding_radius + 0.6f;
+            float height = unit_object->bounding_sphere_radius + 0.6f;
             facing.i = -facing.i;
             facing.j = -facing.j;
             facing.k = -0.0f;
@@ -6468,7 +6468,7 @@ extern "C" bool player_teleport_internal(long player_index, long source_unit_ind
             matrix4x3_rotation_from_vectors(&matrix, &facing, global_up3d);
             float placement_scale = 1.0f;
             float random_scale = players_spawn_get_random_scale();
-            matrix.position = unit_object->bounding_center;
+            matrix.position = unit_object->bounding_sphere_center;
             long which = source_unit_index == NONE;
             while (which < 2) {
                 long target_unit_index = which == 0 ? source_unit_index : NONE;
@@ -6576,11 +6576,11 @@ bool player_consider_weapon_interaction(long player_index, long weapon_index, s_
     unit_datum *unit = (unit_datum *)object_get(player->unit_index);
     item_datum *weapon = (item_datum *)object_get(weapon_index);
     bool multiplayer_weapon = weapon_definition_multiplayer_type(weapon_index) != 0;
-    float radius = unit->object.bounding_radius + (multiplayer_weapon ? 0.1f : 0.0f) + k_player_weapon_pickup_radius;
+    float radius = unit->object.bounding_sphere_radius + (multiplayer_weapon ? 0.1f : 0.0f) + k_player_weapon_pickup_radius;
     bool result = false;
     if (weapon->inventory_state == 0
         && weapon->ignore_object_index != player->unit_index
-        && players_weapon_distance_squared(&unit->object.bounding_center, &weapon->object.bounding_center) < radius * radius
+        && players_weapon_distance_squared(&unit->object.bounding_sphere_center, &weapon->object.bounding_sphere_center) < radius * radius
         && !players_object_is_multiplayer_cinematic_object(weapon_index)
         && weapon_can_be_picked_up_check_for_achievement_oddball_hack(weapon_index))
     {
@@ -6635,11 +6635,11 @@ static __forceinline bool players_consider_equipment_interaction(const long &pla
     player_datum *player = player_get(player_index);
     unit_datum *unit = (unit_datum *)object_get(player->unit_index);
     item_datum *equipment = (item_datum *)players_equipment_object_get(object_header_data, equipment_index);
-    float radius = unit->object.bounding_radius + 0.4f;
+    float radius = unit->object.bounding_sphere_radius + 0.4f;
     bool result = false;
     if (equipment->inventory_state == 0
         && equipment->ignore_object_index != player->unit_index
-        && players_equipment_distance_squared(&unit->object.bounding_center, &equipment->object.bounding_center) < radius * radius
+        && players_equipment_distance_squared(&unit->object.bounding_sphere_center, &equipment->object.bounding_sphere_center) < radius * radius
         && unit->unit.equipment_object_index != NONE)
     {
         long unit_index = player->unit_index;
@@ -6778,9 +6778,9 @@ void player_find_action_context(long player_index, s_player_action_context *out_
         object_datum *unit = object_get(player->unit_index);
         if (unit->parent_object_index == NONE)
         {
-            float radius = unit->bounding_radius + 0.5f;
+            float radius = unit->bounding_sphere_radius + 0.5f;
             long object_indices[64];
-            long object_count = objects_in_sphere(0, 0x15df, &unit->location, &unit->bounding_center,
+            long object_count = objects_in_sphere(0, 0x15df, &unit->location, &unit->bounding_sphere_center,
                 radius, object_indices, sizeof(object_indices) / sizeof(object_indices[0]));
             for (long index = 0; index < object_count; index++)
             {
@@ -6791,7 +6791,7 @@ void player_find_action_context(long player_index, s_player_action_context *out_
                 if ((1 << object_type) & ignore_child_mask)
                     continue;
                 if (((1 << object_type) & 0x184) != 0
-                    && !point_in_sphere(&unit->bounding_center, &object->bounding_center, object->bounding_radius + radius))
+                    && !point_in_sphere(&unit->bounding_sphere_center, &object->bounding_sphere_center, object->bounding_sphere_radius + radius))
                     continue;
                 switch (object_type)
                 {
@@ -6828,7 +6828,7 @@ void player_find_action_context(long player_index, s_player_action_context *out_
                             add_child = false;
                         else if (((1 << object_type) & 0x184) != 0)
                             add_child = point_in_sphere(
-                                &unit->bounding_center, &child->bounding_center, child->bounding_radius + radius);
+                                &unit->bounding_sphere_center, &child->bounding_sphere_center, child->bounding_sphere_radius + radius);
                         else
                             add_child = true;
                         if (add_child)

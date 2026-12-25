@@ -592,19 +592,19 @@ void c_chud_draw_string::draw_character(c_font_cache_base *font_cache, e_font_id
         long pixels = (long)(position.x1 - position.x0);
         if (pixels <= 0)
             return;
-        if (position.x1 < m_clip.x0 || position.x0 > m_clip.x1 || position.y1 < m_clip.y0 || position.y0 > m_clip.y1)
+        if (position.x1 < m_pixel_clip.x0 || position.x0 > m_pixel_clip.x1 || position.y1 < m_pixel_clip.y0 || position.y0 > m_pixel_clip.y1)
             return;
         real_rectangle2d fraction;
         set_rectangle2d_corners(&fraction, real_constant_pool_zero(), real_constant_pool_one(),
             real_constant_pool_zero(), real_constant_pool_one());
-        if (position.x0 < m_clip.x0)
-            fraction.x0 = (m_clip.x0 - position.x0) / (position.x1 - position.x0);
-        if (position.x1 > m_clip.x1)
-            fraction.x1 = (m_clip.x1 - position.x0) / (position.x1 - position.x0);
-        if (position.y0 < m_clip.y0)
-            fraction.y0 = (m_clip.y0 - position.y0) / (position.y1 - position.y0);
-        if (position.y1 > m_clip.y1)
-            fraction.y1 = (m_clip.y1 - position.y0) / (position.y1 - position.y0);
+        if (position.x0 < m_pixel_clip.x0)
+            fraction.x0 = (m_pixel_clip.x0 - position.x0) / (position.x1 - position.x0);
+        if (position.x1 > m_pixel_clip.x1)
+            fraction.x1 = (m_pixel_clip.x1 - position.x0) / (position.x1 - position.x0);
+        if (position.y0 < m_pixel_clip.y0)
+            fraction.y0 = (m_pixel_clip.y0 - position.y0) / (position.y1 - position.y0);
+        if (position.y1 > m_pixel_clip.y1)
+            fraction.y1 = (m_pixel_clip.y1 - position.y0) / (position.y1 - position.y0);
         set_rectangle2d_corners(&texture,
             texture.x0 + fraction.x0 * (texture.x1 - texture.x0),
             texture.x0 + fraction.x1 * (texture.x1 - texture.x0),
@@ -618,11 +618,11 @@ void c_chud_draw_string::draw_character(c_font_cache_base *font_cache, e_font_id
 #if !defined(_XBOX) || defined(__clang__)
         if (native)
         {
-            port_hud_queue_character(m_geometry, font, character.character, &texture, &position, m_scale);
+            port_hud_queue_character(m_widget_geometry, font, character.character, &texture, &position, m_character_scale);
             return;
         }
 #endif
-        chud_widget_geometry_add_character(m_geometry, &texture, &position, m_scale);
+        chud_widget_geometry_add_character(m_widget_geometry, &texture, &position, m_character_scale);
     }
 }
 
@@ -673,7 +673,7 @@ c_rasterizer_draw_string::c_rasterizer_draw_string() :
     m_sine_rotation_angle(0.0f),
     m_cosine_rotation_angle(1.0f),
     m_use_shader_system(false),
-    m_glyph_group_render_data()
+    m_glyph_cache()
 {
     m_rotation_origin.x = 0.0f;
     m_rotation_origin.y = 0.0f;
@@ -838,30 +838,30 @@ bool c_rasterizer_draw_string::draw(c_font_cache_base *font_cache, const utf32 *
 void c_rasterizer_draw_string::add_character_to_glyph_cache(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color,
     unsigned long shadow_color, float screen_left, float screen_top, float bitmap_xoffset, float bitmap_yoffset, float bitmap_width, float bitmap_height)
 {
-    bool same_group = m_glyph_group_render_data.font == font &&
-        (unsigned long)m_glyph_group_render_data.color == color &&
-        (unsigned long)m_glyph_group_render_data.shadow_color == shadow_color;
-    if (m_glyph_group_render_data.is_full() || !same_group)
+    bool same_group = m_glyph_cache.font == font &&
+        (unsigned long)m_glyph_cache.color == color &&
+        (unsigned long)m_glyph_cache.shadow_color == shadow_color;
+    if (m_glyph_cache.is_full() || !same_group)
     {
         render_and_flush_glyph_cache(font_cache);
-        m_glyph_group_render_data.font = font;
-        m_glyph_group_render_data.color = color;
-        m_glyph_group_render_data.shadow_color = shadow_color;
+        m_glyph_cache.font = font;
+        m_glyph_cache.color = color;
+        m_glyph_cache.shadow_color = shadow_color;
     }
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].character = character.character;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].screen_left = screen_left;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].screen_top = screen_top;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].bitmap_xoffset = bitmap_xoffset;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].bitmap_yoffset = bitmap_yoffset;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].width = bitmap_width;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].height = bitmap_height;
-    m_glyph_group_render_data.count++;
+    m_glyph_cache.glyphs[m_glyph_cache.count].character = character.character;
+    m_glyph_cache.glyphs[m_glyph_cache.count].screen_left = screen_left;
+    m_glyph_cache.glyphs[m_glyph_cache.count].screen_top = screen_top;
+    m_glyph_cache.glyphs[m_glyph_cache.count].bitmap_xoffset = bitmap_xoffset;
+    m_glyph_cache.glyphs[m_glyph_cache.count].bitmap_yoffset = bitmap_yoffset;
+    m_glyph_cache.glyphs[m_glyph_cache.count].width = bitmap_width;
+    m_glyph_cache.glyphs[m_glyph_cache.count].height = bitmap_height;
+    m_glyph_cache.count++;
 }
 
 bool c_rasterizer_draw_string::render_and_flush_glyph_cache(c_font_cache_base *font_cache)
 {
     bool success = true;
-    if (m_glyph_group_render_data.count > 0)
+    if (m_glyph_cache.count > 0)
     {
         switch (get_drop_shadow_style())
         {
@@ -879,7 +879,7 @@ bool c_rasterizer_draw_string::render_and_flush_glyph_cache(c_font_cache_base *f
         if (success)
             success &= render_glyphs(font_cache);
     }
-    m_glyph_group_render_data.reset();
+    m_glyph_cache.reset();
     return success;
 }
 
@@ -1510,7 +1510,7 @@ bool c_rasterizer_draw_string::render_glyphs_with_color_and_offset(c_font_cache_
     bool success = true;
     if ((color & 0xff000000) != 0)
     {
-        long texture_index = m_glyph_group_render_data.font;
+        long texture_index = m_glyph_cache.font;
         long triangle_count = 0;
         float sine_rotation = m_sine_rotation_angle;
         float scale = get_scale_internal();
@@ -1534,11 +1534,11 @@ bool c_rasterizer_draw_string::render_glyphs_with_color_and_offset(c_font_cache_
         D3DTexture *hd_textures[64];
         bool has_hd_glyphs = false;
 #endif
-        for (long i = 0; i < m_glyph_group_render_data.count; i++)
+        for (long i = 0; i < m_glyph_cache.count; i++)
         {
             long hardware_index;
             utf32 character;
-            character.character = m_glyph_group_render_data.glyphs[i].character;
+            character.character = m_glyph_cache.glyphs[i].character;
 #if defined(_XBOX) && !defined(__clang__)
             if (!hardware_cache_load_character(font_cache, (e_font_id)texture_index, character, true, 0, &hardware_index))
             {
@@ -1547,14 +1547,14 @@ bool c_rasterizer_draw_string::render_glyphs_with_color_and_offset(c_font_cache_
             }
             s_hardware_character *hardware_character = &hardware_character_cache_globals.hardware_character_data[hardware_index];
 #endif
-            float x = m_glyph_group_render_data.glyphs[i].screen_left;
-            float y = m_glyph_group_render_data.glyphs[i].screen_top;
+            float x = m_glyph_cache.glyphs[i].screen_left;
+            float y = m_glyph_cache.glyphs[i].screen_top;
             float left = glyph_pixel_offset->i * scale + x;
             float top = glyph_pixel_offset->j * scale + y;
-            float tx = m_glyph_group_render_data.glyphs[i].bitmap_xoffset;
-            float ty = m_glyph_group_render_data.glyphs[i].bitmap_yoffset;
-            float width = m_glyph_group_render_data.glyphs[i].width;
-            float height = m_glyph_group_render_data.glyphs[i].height;
+            float tx = m_glyph_cache.glyphs[i].bitmap_xoffset;
+            float ty = m_glyph_cache.glyphs[i].bitmap_yoffset;
+            float width = m_glyph_cache.glyphs[i].width;
+            float height = m_glyph_cache.glyphs[i].height;
 #if !defined(_XBOX) || defined(__clang__)
             float u_base = tx, v_base = ty;
 #else

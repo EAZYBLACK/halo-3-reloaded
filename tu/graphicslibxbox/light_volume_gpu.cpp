@@ -330,7 +330,7 @@ static __forceinline c_beam_gpu::s_row *beam_gpu_row_link_try_get(s_data_array *
     if (index == -1)
         return 0;
     long absolute_index = index & 0xffff;
-    if (absolute_index >= data->first_unallocated)
+    if (absolute_index >= data->count)
         return 0;
     c_beam_gpu::s_row *row = (c_beam_gpu::s_row *)(data->data + data->size * absolute_index);
     if (row->identifier == 0 || row->identifier != (index >> 16))
@@ -643,7 +643,7 @@ void beam_gpu_set_buffer_address(void *value)
 // @address 0x47b998 ?frame_advance_all@c_beam_gpu@@SAXM@Z
 void c_beam_gpu::frame_advance_all(float delta_time)
 {
-    if (((s_data_array *)g_beam_gpu_data)->first_unallocated > 0) {
+    if (((s_data_array *)g_beam_gpu_data)->count > 0) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 0);
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);

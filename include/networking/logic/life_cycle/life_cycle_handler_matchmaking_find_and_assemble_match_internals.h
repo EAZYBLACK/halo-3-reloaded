@@ -39,7 +39,7 @@ private:
     char alignment_storage[0x30 - 0x29];
     s_find_assemble_matchmaking_seeker m_matchmaking_seeker;
     char seeker_trailing_storage[0x3488 - sizeof(c_matchmaking_seeker)];
-    s_suitable_matchmaking_session m_session;
+    s_suitable_matchmaking_session m_current_session_join_attempt;
     unsigned long m_gather_start_time;
     unsigned long m_desperation_start_time;
     char leaving_timer_storage[0x4904 - 0x4900];

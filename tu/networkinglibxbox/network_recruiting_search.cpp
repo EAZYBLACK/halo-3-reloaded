@@ -13,8 +13,8 @@
 void network_recruiting_search_update(void)
 {
     if (g_recruiting_search_globals.search_active) {
-        if (!(g_recruiting_search_globals.seeker.flags.get() & 32)) {
-            g_recruiting_search_globals.seeker.update_session_search();
+        if (!(g_recruiting_search_globals.recruiting_seeker.flags.get() & 32)) {
+            g_recruiting_search_globals.recruiting_seeker.update_session_search();
         }
         for (int i = 0; i < g_recruiting_search_globals.maximum_session_count; i++) {
             s_available_session *entry = &g_recruiting_search_globals.session_storage[i];

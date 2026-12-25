@@ -593,7 +593,7 @@ extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_
     {
         for (long opponent_index = 0; opponent_index < 16; ++opponent_index)
         {
-            const s_game_results_player_vs_player_statistics_update *statistics = &player_data->player_vs_player_statistics[player_index][opponent_index];
+            const s_game_results_player_vs_player_statistics_update *statistics = &player_data->player_vs_player[player_index][opponent_index];
             bitstream->write_bool("versus-statistics-valid", statistics->valid);
             if (statistics->valid)
                 game_results_encode_statistics(

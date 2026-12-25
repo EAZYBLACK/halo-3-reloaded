@@ -18,15 +18,15 @@ typedef char input_gamepad_state_size[(sizeof(gamepad_state) == 60) ? 1 : -1];
 
 struct s_input_globals {
     bool initialized;
-    bool input_suppressed;
-    bool rumble_suppressed;
+    bool suppressed;
+    bool feedback_suppressed;
     long last_update_time;
     unsigned short shell_initialization_flags;
     char padA[8];
     bool gamepad_connected[4];
     gamepad_state gamepads[4];
     char pad106[18];
-    gamepad_state suppressed_gamepad;
+    gamepad_state suppressed_gamepad_state;
     unsigned short rumble[4][2];
     long memory_units_last_change_time;
 };

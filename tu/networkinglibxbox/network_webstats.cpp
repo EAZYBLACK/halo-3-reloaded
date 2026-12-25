@@ -60,7 +60,7 @@ void network_webstats_update(void)
 void network_webstats_initialize(void)
 {
     g_webstats_globals_initialized = true;
-    g_webstats_globals.upload_queued = false;
+    g_webstats_globals.disabled = false;
     g_webstats_globals.upload_buffer_count = 0;
     memset(&g_webstats_globals.upload_file, 0, sizeof(g_webstats_globals.upload_file));
     g_webstats_globals.upload_ready = 0;
@@ -109,7 +109,7 @@ bool network_webstats_submit_buffer(e_online_lsp_service_type service_type, cons
 {
     bool success = false;
     if (g_webstats_globals_initialized) {
-        if (g_webstats_globals.upload_ready == 0 && !g_webstats_globals.upload_queued) {
+        if (g_webstats_globals.upload_ready == 0 && !g_webstats_globals.disabled) {
             long scratch_size = 307200;
             char scratch_buffer[307200];
             if (network_webstats_runtime_data_compress(buffer, buffer_size, &g_webstats_globals.upload_buffer,

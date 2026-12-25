@@ -79,7 +79,7 @@ struct s_scenario_crate : s_scenario_object_datum
 // device_machines.cpp reads the machine flags at +0x5c and the pathfinding policy at +0x6c.
 struct s_scenario_machine : s_scenario_object_datum
 {
-    short power_group;
+    short power_group_index;
     short position_group_index;
     unsigned long device_flags;
     unsigned long flags;
@@ -98,8 +98,8 @@ struct s_scenario_biped : s_scenario_object_datum
 struct s_scenario_giant : s_scenario_object_datum
 {
     long variant_id;
-    unsigned long active_colors;
-    unsigned long colors[4];
+    unsigned long active_change_color_flags;
+    unsigned long change_colors[4];
     s_scenario_unit_datum unit;
     short pathfinding_policy;
     c_typed_tag_block<s_scenario_object_reference> pathfinding_object_indices;
@@ -112,7 +112,7 @@ typedef char scenario_crate_variant_id_layout[(offsetof(s_scenario_crate, varian
 typedef char scenario_giant_variant_id_layout[(offsetof(s_scenario_giant, variant_id) == 0x54) ? 1 : -1];
 typedef char scenario_machine_device_flags_layout[(offsetof(s_scenario_machine, device_flags) == 0x58) ? 1 : -1];
 typedef char scenario_machine_position_group_index_layout[(offsetof(s_scenario_machine, position_group_index) == 0x56) ? 1 : -1];
-typedef char scenario_machine_power_group_layout[(offsetof(s_scenario_machine, power_group) == 0x54) ? 1 : -1];
+typedef char scenario_machine_power_group_index_layout[(offsetof(s_scenario_machine, power_group_index) == 0x54) ? 1 : -1];
 typedef char scenario_object_manual_bsp_flags_layout[(offsetof(s_scenario_object_datum, manual_bsp_flags) == 0x32) ? 1 : -1];
 typedef char scenario_object_transform_flags_layout[(offsetof(s_scenario_object_datum, transform_flags) == 0x30) ? 1 : -1];
 typedef char scenario_scenery_lightmap_policy_layout[(offsetof(s_scenario_scenery, lightmap_policy) == 0x6e) ? 1 : -1];

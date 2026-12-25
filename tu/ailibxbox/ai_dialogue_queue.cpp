@@ -116,7 +116,7 @@ float ai_dialogue_queue_unit_vocalization_weight(long unit_index, short vocaliza
     if (definitions) {
         unit_datum *unit = dialogue_unit_get(unit_index);
         s_unit_speech *dialogue = unit_dialogue_state_get(unit);
-        team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
+        team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team_index);
         long record_index = team->first_record_index;
         long now = dialogue_queue_time_get();
         long end_time = (long)((float)now + 0.5f);
@@ -285,7 +285,7 @@ static __forceinline s_vocalization_record *ai_dialogue_queue_record_try_and_get
     s_data_array *data = (s_data_array *)vocalization_record_data;
     s_vocalization_record *record = 0;
     unsigned short absolute_index = (unsigned short)index;
-    if (absolute_index < data->first_unallocated) {
+    if (absolute_index < data->count) {
         s_vocalization_record *candidate = (s_vocalization_record *)datum_get(data, absolute_index);
         if (candidate->identifier != 0 && candidate->identifier == (index >> 16))
             record = candidate;
@@ -364,7 +364,7 @@ void ai_dialogue_queue_vocalization_interrupted(long unit_index, long record_ind
     unit_datum *unit = dialogue_unit_get(unit_index);
     if (record_index == -1)
         return;
-    team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
+    team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team_index);
     s_vocalization_record *record = vocalization_record_get(record_index);
     unsigned char retry = record->notified;
     if (retry == 0)
@@ -541,7 +541,7 @@ long ai_queue_dialogue(c_dialogue_event *event, long unit_index, short vocalizat
         record->sound_definition_index = sound_definition_index;
         record->same_team_response = false;
         record->next_record_index = -1;
-        short team = ai_dialogue_queue_team_get((short)unit->unit.team);
+        short team = ai_dialogue_queue_team_get((short)unit->unit.team_index);
         record->dialogue_team_index = team;
         record->required_dialogue_state = event->required_state;
         if (responding_to_record_index != -1)
@@ -563,7 +563,7 @@ long ai_queue_dialogue(c_dialogue_event *event, long unit_index, short vocalizat
         if (responding_to_record_index != -1 && !record->same_team_response)
             record->allowable_queue_delay = (short)ai_dialogue_queue_ticks(0.25f);
         record->variant_designator = ai_dialogue_queue_variant_get(unit_index);
-        if (!ai_dialogue_queue_add_record((short)unit->unit.team, index)) {
+        if (!ai_dialogue_queue_add_record((short)unit->unit.team_index, index)) {
             ::datum_delete((s_data_array *)vocalization_record_data, index);
             index = -1;
         }

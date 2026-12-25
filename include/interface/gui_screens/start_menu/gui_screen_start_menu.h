@@ -89,7 +89,7 @@ public:
     s_service_record_identity m_service_record_identity;    // March: set_service_record_identity
     float m_old_film_playback_speed;                      // use: saved by initialize, restored by dispose
     c_static_stack<s_start_menu_breadcrumb, 8> m_breadcrumbs;
-    long m_pane;                                            // name of the current pane, -1 for none
+    long m_requested_pane;                                            // name of the current pane, -1 for none
     bool m_breadcrumb_to_load_valid;                                       // use: set by the back handler with m_breadcrumb_to_load
     s_start_menu_breadcrumb m_breadcrumb_to_load;
     bool m_is_rooted;                                 // use: update_pane found no breadcrumb (sidebar pane)

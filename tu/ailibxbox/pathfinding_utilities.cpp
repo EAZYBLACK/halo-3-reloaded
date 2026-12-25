@@ -370,7 +370,7 @@ void object_get_pathfinding_location(long object_index, c_sector_ref *sector_ref
             }
             break;
         default:
-            position = object->bounding_center;
+            position = object->bounding_sphere_center;
             location = pathfinding_sector_from_point(&position, position_ref);
             break;
         }
@@ -400,7 +400,7 @@ void object_get_giant_pathfinding_location(long object_index, c_sector_ref *sect
     else if (position_ref)
     {
         object_datum *original = pathfinding_object_get(object_index, NONE);
-        position_ref->set(&original->bounding_center);
+        position_ref->set(&original->bounding_sphere_center);
         if (sector_ref)
             location = giant_sector_from_point(&position_ref->m_point);
     }

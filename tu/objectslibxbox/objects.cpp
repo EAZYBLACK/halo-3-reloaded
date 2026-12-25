@@ -472,7 +472,7 @@ long object_accepted_local_physics_object_get(long object_index)
   object_datum *object = object_get(object_index);
   unsigned long flags = object->physics_flags;
   if ((bool)(flags >> 3 & 1) && ((bool)(flags >> 1 & 1) || (bool)(flags >> 2 & 1)))
-    result = object->local_physics_object_index;
+    result = object->local_physics_space_object_index;
   return result;
 }
 
@@ -657,7 +657,7 @@ void *object_try_and_get_and_verify_type(long object_index, unsigned long valid_
     void *result = 0;
     if (object_index != -1) {
         int absolute_index = object_index & 0xffff;
-        if (absolute_index < data->first_unallocated) {
+        if (absolute_index < data->count) {
             s_object_header *header = (s_object_header *)((char *)data->data + data->size * absolute_index);
             int identifier = header->identifier;
             if (identifier != 0 && identifier == (object_index >> 16)
@@ -1128,8 +1128,8 @@ static __forceinline s_multiplayer_object_properties *try_get_multiplayer_proper
 {
     object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, -1);
     s_multiplayer_object_properties *properties = 0;
-    if (object && object->multiplayer_properties.offset != -1)
-        properties = (s_multiplayer_object_properties *)((char *)object + object->multiplayer_properties.offset);
+    if (object && object->multiplayer.offset != -1)
+        properties = (s_multiplayer_object_properties *)((char *)object + object->multiplayer.offset);
     return properties;
 }
 // @address 0xe60e0 objects_handle_deleted_player
@@ -1153,7 +1153,7 @@ bool c_object_iterator_base::object_iterator_next_internal(void)
     int index = m_next_absolute_index;
     object_datum *value = 0;
     s_object_header *datum = &((s_object_header *)array->data)[index];
-    while (index < array->first_unallocated) {
+    while (index < array->count) {
         int datum_index = (datum->identifier << 16) | index;
         index++;
         if (datum->identifier != 0 &&
@@ -2034,7 +2034,7 @@ s_cluster_reference object_get_first_cluster(object_cluster_iterator *iterator, 
     long root_index = inl_object_get_ultimate_parent(object_index);
     object_datum *root = ((object_datum *)object_get_and_verify_type(root_index, -1));
     iterator->cluster_partition = (bool)((root->flags >> 9) & 1) ? &tls_collideable_object_cluster_partition() : &tls_noncollideable_object_cluster_partition();
-    iterator->reference_index = root->first_cluster_reference;
+    iterator->reference_index = root->first_cluster_reference_index;
     return objects_cluster_reference_iterator_next(iterator);
 }
 
@@ -2254,7 +2254,7 @@ void *object_try_and_get_unsafe_and_verify_type(long object_index, unsigned long
     void *result = 0;
     if (object_index != -1) {
         int absolute_index = object_index & 0xffff;
-        if (absolute_index >= 0 && absolute_index < data->first_unallocated) {
+        if (absolute_index >= 0 && absolute_index < data->count) {
             s_object_header *header = (s_object_header *)((char *)data->data + data->size * absolute_index);
             int identifier = header->identifier;
             if (identifier != 0 && identifier == (object_index >> 16)
@@ -2549,15 +2549,15 @@ void object_find_structure_bsp_fake_lightprobe_index(long structure_bsp_index, l
         for (long index = 0; index < bsp->object_fake_lightprobes.count; index++) {
             s_object_fake_lightprobe *lightprobe = &((s_object_fake_lightprobe *)bsp->object_fake_lightprobes.address)[index];
             if (lightprobe->object_identifier.is_equal(&object->identifier)) {
-                object->structure_bsp_fake_lightprobe_index = (short)index;
+                object->structure_bsp_fake_lightprobe_block_index = (short)index;
                 found = true;
                 break;
             }
         }
         if (!found)
-            object->structure_bsp_fake_lightprobe_index = -1;
+            object->structure_bsp_fake_lightprobe_block_index = -1;
     } else {
-        object->structure_bsp_fake_lightprobe_index = -1;
+        object->structure_bsp_fake_lightprobe_block_index = -1;
     }
 }
 
@@ -3530,7 +3530,7 @@ bool object_visible_to_any_player(long object_index)
     }
     if (in_visible_cluster) {
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-        float bounding_radius = object->bounding_radius;
+        float bounding_radius = object->bounding_sphere_radius;
         float radius_squared = bounding_radius * bounding_radius;
         const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
         float view_distance_squared;
@@ -3553,8 +3553,8 @@ bool object_visible_to_any_player(long object_index)
             if (player->unit_index != -1) {
                 real_point3d head_position;
                 get_unit_head_marker_position(player->unit_index, &head_position);
-                float distance_squared = point_distance_squared3d(&head_position, &object->bounding_center);
-                float zoom = ::unit_get_zoom_magnification(player->unit_index, ((unit_datum *)object_get(player->unit_index))->unit.zoom_level);
+                float distance_squared = point_distance_squared3d(&head_position, &object->bounding_sphere_center);
+                float zoom = ::unit_get_zoom_magnification(player->unit_index, ((unit_datum *)object_get(player->unit_index))->unit.current_zoom_level);
                 if (zoom > 0.0001f)
                     distance_squared = distance_squared / (zoom * zoom);
                 if (distance_squared < radius_squared) {
@@ -3563,9 +3563,9 @@ bool object_visible_to_any_player(long object_index)
                 } else if (distance_squared < view_distance_squared) {
                     float angle = 0.7853982f;
                     real_vector3d direction;
-                    vector_from_points3d(&head_position, &object->bounding_center, &direction);
+                    vector_from_points3d(&head_position, &object->bounding_sphere_center, &direction);
                     float distance = normalize3d(&direction);
-                    float radius = object->bounding_radius;
+                    float radius = object->bounding_sphere_radius;
                     float dot = dot_product3d(&((unit_datum *)object_get(player->unit_index))->unit.desired_aiming_vector, &direction);
                     if (dot > (float)cos((double)(angle + arctangent(radius, distance)))) {
                         result = true;
@@ -3763,7 +3763,7 @@ void object_update_collision_culling(long object_index)
             s_object_cluster_payload payload;
             cluster_build_object_payload(object_index, &payload);
             object_broadphase_update_object_payload(object_index, (const s_object_cluster_payload *)&payload);
-            cluster_partition_update_payload(&tls_collideable_object_cluster_partition(), object_index, object->first_cluster_reference,
+            cluster_partition_update_payload(&tls_collideable_object_cluster_partition(), object_index, object->first_cluster_reference_index,
                 sizeof(payload), &payload);
         }
     }
@@ -3782,10 +3782,10 @@ void object_update_visibility_culling(long object_index)
         cluster_build_object_payload(object_index, &payload);
         if ((bool)((object->flags >> 9) & 1)) {
             object_broadphase_update_object_payload(object_index, (const s_object_cluster_payload *)&payload);
-            cluster_partition_update_payload(&tls_collideable_object_cluster_partition(), object_index, object->first_cluster_reference,
+            cluster_partition_update_payload(&tls_collideable_object_cluster_partition(), object_index, object->first_cluster_reference_index,
                 sizeof(payload), &payload);
         } else {
-            cluster_partition_update_payload(&tls_noncollideable_object_cluster_partition(), object_index, object->first_cluster_reference,
+            cluster_partition_update_payload(&tls_noncollideable_object_cluster_partition(), object_index, object->first_cluster_reference_index,
                 sizeof(payload), &payload);
         }
     }
@@ -4069,10 +4069,10 @@ bool object_compute_function_value(long object_index, long function_name, long f
         *deterministic = false;
         break;
     case _string_id_phantom_power:
-        function_value = (float)object->phantom_power / 255.0f;
+        function_value = (float)object->phantom_power_scale / 255.0f;
         break;
     case _string_id_phantom_speed:
-        function_value = (float)object->phantom_speed / 255.0f;
+        function_value = (float)object->phantom_speed_scale / 255.0f;
         break;
     case _string_id_phantom_on:
         function_value = objects_flags_test_ptr(&object->physics_flags, 17) ? k_objects_function_value_maximum : 0.0f;
@@ -4316,7 +4316,7 @@ void object_disconnect_from_map(long object_index, bool disconnect_from_broadpha
     object_connect_lights_recursive(object_index, true, false, false, false);
     cluster_partition_disconnect((bool)((object->flags >> 9) & 1) ? &tls_collideable_object_cluster_partition() :
         &tls_noncollideable_object_cluster_partition(),
-        object_index, &object->first_cluster_reference);
+        object_index, &object->first_cluster_reference_index);
     object->flags &= ~(1 << 8);
     header->flags &= ~(1 << 6);
     if ((bool)((object->flags >> 9) & 1) && disconnect_from_broadphase)
@@ -5100,7 +5100,7 @@ void object_reconnect_to_map(long object_index, bool connect_to_broadphase, cons
         cluster_build_object_payload(object_index, &payload);
         cluster_partition *partition = (bool)((object->flags >> 9) & 1) ? &tls_collideable_object_cluster_partition() :
             &tls_noncollideable_object_cluster_partition();
-        cluster_partition_reconnect(partition, object_index, &object->first_cluster_reference, &object->attached_bounds_center,
+        cluster_partition_reconnect(partition, object_index, &object->first_cluster_reference_index, &object->attached_bounds_center,
                                     object->attached_bounds_radius, &object->location, visibility, sizeof(payload),
                                     &payload, &overflow);
         object->flags |= 1u << 8;
@@ -5508,9 +5508,9 @@ void object_compute_bounding_sphere_recursive(long object_index, const real_poin
     }
     if (ultimate_parent_center == NULL)
     {
-        ultimate_parent_center = &object->bounding_center;
-        ultimate_parent_radius = &object->bounding_radius;
-        object->bounding_center = recursive_center;
+        ultimate_parent_center = &object->bounding_sphere_center;
+        ultimate_parent_radius = &object->bounding_sphere_radius;
+        object->bounding_sphere_center = recursive_center;
         *ultimate_parent_radius = bound_radius;
     }
     else
@@ -5836,20 +5836,20 @@ bool object_compute_bounding_sphere(long object_index)
     object_compute_bounding_sphere_recursive(object_index, 0, 0);
 
     if (definition->dynamic_light_bounding_sphere_radius > k_real_constant_pool_zero[0]) {
-        objects_lw_bounds_point_from_line(&object->bounding_center, &definition->dynamic_light_bounding_sphere_offset, 1.0f, &object->dynamic_light_sphere_center);
-        object->dynamic_light_sphere_radius = object->scale * definition->dynamic_light_bounding_sphere_radius;
+        objects_lw_bounds_point_from_line(&object->bounding_sphere_center, &definition->dynamic_light_bounding_sphere_offset, 1.0f, &object->dynamic_light_bounding_sphere_center);
+        object->dynamic_light_bounding_sphere_radius = object->scale * definition->dynamic_light_bounding_sphere_radius;
     } else {
-        object->dynamic_light_sphere_center = object->bounding_center;
-        object->dynamic_light_sphere_radius = object->bounding_radius;
+        object->dynamic_light_bounding_sphere_center = object->bounding_sphere_center;
+        object->dynamic_light_bounding_sphere_radius = object->bounding_sphere_radius;
     }
     real_point3d center;
     float radius;
     if ((bool)((definition->flags >> 12) & 1)) {
-        center = object->dynamic_light_sphere_center;
-        radius = object->dynamic_light_sphere_radius + OBJECT_BOUNDING_SPHERE_PAD;
+        center = object->dynamic_light_bounding_sphere_center;
+        radius = object->dynamic_light_bounding_sphere_radius + OBJECT_BOUNDING_SPHERE_PAD;
     } else {
-        radius = object->bounding_radius + OBJECT_BOUNDING_SPHERE_PAD;
-        center = object->bounding_center;
+        radius = object->bounding_sphere_radius + OBJECT_BOUNDING_SPHERE_PAD;
+        center = object->bounding_sphere_center;
     }
     if (!connected_to_map || !objects_lw_spheres_equal(&object->attached_bounds_center, object->attached_bounds_radius, &center, radius,
         OBJECT_BOUNDING_SPHERE_PAD)) {
@@ -6290,7 +6290,7 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
         if (((1 << owner->identifier_type) & 0x1003) != 0)
         {
             data->creator_player_index = ((unit_datum *)owner)->unit.player_index;
-            data->creator_team_index = ((unit_datum *)owner)->unit.team;
+            data->creator_team_index = ((unit_datum *)owner)->unit.team_index;
         }
     }
     else
@@ -6753,9 +6753,9 @@ static __forceinline float objects_observer_distance_squared(const object_datum 
     real_vector3d delta;
     delta.j = 0.0f;
     delta.k = 0.0f;
-    delta.i = object->bounding_center.x - observer->result.position.x;
-    delta.j = object->bounding_center.y - observer->result.position.y;
-    delta.k = object->bounding_center.z - observer->result.position.z;
+    delta.i = object->bounding_sphere_center.x - observer->result.position.x;
+    delta.j = object->bounding_sphere_center.y - observer->result.position.y;
+    delta.k = object->bounding_sphere_center.z - observer->result.position.z;
     return magnitude_squared3d(&delta) * observer->result.field_of_view_scale;
 }
 
@@ -6763,8 +6763,8 @@ static __forceinline float objects_observer_distance_squared(const object_datum 
 extern "C" bool object_within_visibility_distance_of_any_camera(long object_index, float min_view_distance, float max_view_distance, float *estimated_visibility_scale)
 {
     object_datum *object = object_get(object_index);
-    float inner_distance = object->bounding_radius + min_view_distance;
-    float outer_distance = object->bounding_radius + max_view_distance;
+    float inner_distance = object->bounding_sphere_radius + min_view_distance;
+    float outer_distance = object->bounding_sphere_radius + max_view_distance;
     float inner_distance_squared = inner_distance * inner_distance;
     float outer_distance_squared = outer_distance * outer_distance;
     float closest_distance_squared = 3.402823466e+38f;
@@ -6782,7 +6782,7 @@ extern "C" bool object_within_visibility_distance_of_any_camera(long object_inde
     if (frame_texture_get_source(1, &camera, 0))
     {
         real_vector3d delta;
-        vector_from_points3d(&camera.position, &object->bounding_center, &delta);
+        vector_from_points3d(&camera.position, &object->bounding_sphere_center, &delta);
         float distance_squared = magnitude_squared3d(&delta);
         if (closest_distance_squared > distance_squared)
             closest_distance_squared = distance_squared;
@@ -7470,7 +7470,7 @@ long object_new(object_placement_data *data)
             }
             header->cluster_reference.value() = -1;
             location_invalidate(&object->location);
-            object->first_cluster_reference = -1;
+            object->first_cluster_reference_index = -1;
             object->bsp_placement_policy = data->bsp_placement_policy;
             object->parent_object_index = -1;
             object->next_object_index = -1;
@@ -7482,7 +7482,7 @@ long object_new(object_placement_data *data)
             object_set_hidden(object_index, false);
             object_set_damage_owner(object_index, &data->damage_owner, true);
             object->variant_index = -1;
-            object->structure_bsp_fake_lightprobe_index = -1;
+            object->structure_bsp_fake_lightprobe_block_index = -1;
             object->havok_component_index = -1;
             object->physics_flags = 0;
             if ((bool)((definition->flags >> 14) & 1))
@@ -7569,7 +7569,7 @@ long object_new(object_placement_data *data)
                 }
                 if (has_multiplayer_properties) {
                     s_multiplayer_object_properties *properties = (s_multiplayer_object_properties *)((char *)object +
-                        object->multiplayer_properties.offset);
+                        object->multiplayer.offset);
                     properties->initialize_from_object_definition_and_scenario_placement(data->definition_index,
                         (const s_multiplayer_object_properties_definition *)definition->multiplayer_object.address, &data->multiplayer_placement_data);
                     if (properties->flags.test(_only_visible_in_editor_bit) && !game_engine_is_sandbox())

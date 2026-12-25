@@ -35,7 +35,7 @@ public:
             _gui_stored_item_location_none, 0, 0)
     {
         m_network_mode = _network_mode_offline;
-        m_choice = k_network_mode_choice_count;
+        m_network_choice = k_network_mode_choice_count;
     }
 
     c_gui_network_mode_selected_item(const wchar_t *name, const wchar_t *description, e_network_mode_category network_mode,
@@ -43,21 +43,21 @@ public:
         c_gui_simple_selected_item(_gui_selection_type_network_mode, name, description, special_item_type, _gui_stored_item_location_none, 0, 0)
     {
         m_network_mode = network_mode;
-        m_choice = network_choice;
+        m_network_choice = network_choice;
     }
 
     c_gui_network_mode_selected_item &operator=(const c_gui_network_mode_selected_item &other)
     {
         c_gui_simple_selected_item::operator=(other);
         m_network_mode = other.m_network_mode;
-        m_choice = other.m_choice;
+        m_network_choice = other.m_network_choice;
         return *this;
     }
 
     long get_network_mode() const { return m_network_mode; }
 
     long m_network_mode;
-    long m_choice;
+    long m_network_choice;
 };
 
 class c_gui_network_mode_category_datasource : public c_gui_ordered_data
@@ -79,7 +79,7 @@ private:
 
 public:
     wchar_t m_network_mode_text[3][48];
-    c_static_array<c_gui_network_mode_selected_item, 3> m_selected_items;
+    c_static_array<c_gui_network_mode_selected_item, 3> m_network_mode_selected_items;
     long m_network_mode_count;
     c_gui_screen_widget *m_screen;
 };
@@ -103,7 +103,7 @@ private:
 
 public:
     wchar_t m_network_mode_text[3][48];
-    c_static_array<c_gui_network_mode_selected_item, 3> m_selected_items;
+    c_static_array<c_gui_network_mode_selected_item, 3> m_subitem_modes;
     long m_subitem_count;
     c_gui_screen_widget *m_screen;
 };

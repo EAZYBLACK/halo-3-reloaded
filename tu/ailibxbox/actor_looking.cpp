@@ -191,7 +191,7 @@ static __forceinline unsigned long actor_looking_classify(
         if (player_index != -1 && actor->player_looking_at_me &&
             actor->player_looking_index == player_index)
             activity_score = 1.0f;
-        if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->unit.team)) friend_score = actor_looking_friendly_interest;
+        if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->unit.team_index)) friend_score = actor_looking_friendly_interest;
     } else if ((type & 0x20) != 0 || (type & 0x400) != 0) type_score = 0.3f;
 
     return true;

@@ -79,10 +79,10 @@ public:
 struct s_synchronization_globals
 {
     volatile bool initialized;
-    c_critical_section_data critical_sections[58];
-    c_synchronization_handle mutexes[3];
-    c_synchronization_handle events[7];
-    c_semaphore_handle semaphores[5];
+    c_critical_section_data critical_section[58];
+    c_synchronization_handle mutex[3];
+    c_synchronization_handle sync_event[7];
+    c_semaphore_handle semaphore[5];
     s_synchronization_globals();
 };
 
@@ -93,13 +93,13 @@ typedef char critical_section_handle_size[(sizeof(void *) != 4 || ((sizeof(c_cri
 typedef char mutex_handle_size[(sizeof(void *) != 4 || ((sizeof(c_synchronization_handle) == 12) )) ? 1 : -1];
 typedef char semaphore_handle_size[(sizeof(void *) != 4 || ((sizeof(c_semaphore_handle) == 48) )) ? 1 : -1];
 typedef char synchronization_globals_size[(sizeof(void *) != 4 || ((sizeof(s_synchronization_globals) == 0x994) )) ? 1 : -1];
-typedef char synchronization_globals_sections_offset[(sizeof(void *) != 4 || ((offsetof(s_synchronization_globals, critical_sections) == 4) )) ? 1 : -1];
+typedef char synchronization_globals_sections_offset[(sizeof(void *) != 4 || ((offsetof(s_synchronization_globals, critical_section) == 4) )) ? 1 : -1];
 typedef char synchronization_globals_lock_count_55_offset[(sizeof(void *) != 4
-    || ((offsetof(s_synchronization_globals, critical_sections)
+    || ((offsetof(s_synchronization_globals, critical_section)
     + 55 * sizeof(c_critical_section_data)
     + offsetof(c_synchronization_object, lock_count) == 1988) )) ? 1 : -1];
 typedef char synchronization_globals_native_55_offset[(sizeof(void *) != 4
-    || ((offsetof(s_synchronization_globals, critical_sections)
+    || ((offsetof(s_synchronization_globals, critical_section)
     + 55 * sizeof(c_critical_section_data)
     + offsetof(c_critical_section_data, critical_section) == 1992) )) ? 1 : -1];
 

@@ -147,7 +147,7 @@ static __forceinline s_file_handle cache_files_windows_handle_from_slot(void *ha
 static __forceinline bool async_category_in_queue(long category)
 {
 bool result=false;
-c_synchronization_handle *mutex=&g_synch_globals.mutexes[1];
+c_synchronization_handle *mutex=&g_synch_globals.mutex[1];
 internal_mutex_take(1);
 for(s_async_queue_element *task=async_globals.work_list;task;task=task->next) {
 if(task->category==category) { result=true; break; }

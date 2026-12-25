@@ -82,9 +82,9 @@ void c_load_campaign_select_difficulty_screen_message::apply_initial_state(c_gui
     long w1 = m_campaign_id;
     long w0 = m_campaign_setup_mode;
     static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_campaign_setup_mode = w0;
-    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_campaign = w1;
-    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_map = w2;
-    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_initial_difficulty = w3;
+    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_campaign_id = w1;
+    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_map_id = w2;
+    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_difficulty = w3;
 }
 
 // @address 0x4d7918 ?parse_screenshot_title@@YA_NPAXPA_WJ@Z

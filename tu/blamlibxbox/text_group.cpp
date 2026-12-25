@@ -41,7 +41,7 @@ static __forceinline bool language_pack_test_string(c_language_pack *pack, long 
     bool result = false;
     if (pack->m_data_loaded) {
         for (long index = offset; index < offset + length; ++index) {
-            if (index >= 0 && index < pack->string_count && pack->strings[index].string_id == string_id) {
+            if (index >= 0 && index < pack->m_num_of_strings && pack->strings[index].string_id == string_id) {
                 result = true;
                 break;
             }
@@ -195,13 +195,13 @@ bool c_language_pack::load_data()
         char digest_strings[4][256];
     } scratch;
 
-    strings = (s_language_pack_string_reference *)_physical_memory_malloc((memory_stage)5, NULL, string_count * sizeof(s_language_pack_string_reference), 0, NULL, -1);
-    cache_file_blocking_read(3, m_string_references_offset, text_group_round_up_read_size(string_count * sizeof(s_language_pack_string_reference)), strings);
+    strings = (s_language_pack_string_reference *)_physical_memory_malloc((memory_stage)5, NULL, m_num_of_strings * sizeof(s_language_pack_string_reference), 0, NULL, -1);
+    cache_file_blocking_read(3, m_string_reference_cache_offset, text_group_round_up_read_size(m_num_of_strings * sizeof(s_language_pack_string_reference)), strings);
     data = (char *)_physical_memory_malloc((memory_stage)5, NULL, m_string_data_size, 0, NULL, -1);
-    cache_file_blocking_read(3, m_string_data_offset, text_group_round_up_read_size(m_string_data_size), data);
+    cache_file_blocking_read(3, m_string_data_cache_offset, text_group_round_up_read_size(m_string_data_size), data);
 
     bool digests_valid = true;
-    long string_references_size = string_count * sizeof(s_language_pack_string_reference);
+    long string_references_size = m_num_of_strings * sizeof(s_language_pack_string_reference);
     digests_valid &= security_validate_hash(strings, string_references_size, false,
         &m_string_reference_checksum, (s_network_http_request_hash *)&scratch.computed_digests[8]);
     digests_valid &= security_validate_hash(data, m_string_data_size, false, &m_string_data_checksum, (s_network_http_request_hash *)scratch.computed_digests);
@@ -209,7 +209,7 @@ bool c_language_pack::load_data()
 #if !defined(_XBOX) || defined(__clang__)
         // The string references are big-endian {string_id, offset} pairs on disc and the digest covers those
         // bytes, so a little-endian host converts them after the check.
-        for (long index = 0; index < string_count; index++) {
+        for (long index = 0; index < m_num_of_strings; index++) {
 #if defined(__clang__) || defined(__GNUC__)
             strings[index].string_id = (long)__builtin_bswap32((unsigned long)strings[index].string_id);
             strings[index].offset = (long)__builtin_bswap32((unsigned long)strings[index].offset);
@@ -236,7 +236,7 @@ const utf8 *c_language_pack::get_string_utf8(long string_id, long start_index, l
     bool found = false;
     const char *string = NULL;
     for (long index = start_index; index < start_index + length; index++) {
-        if (index >= 0 && index < string_count && strings[index].string_id == string_id) {
+        if (index >= 0 && index < m_num_of_strings && strings[index].string_id == string_id) {
             found = true;
             string = data + strings[index].offset;
             break;

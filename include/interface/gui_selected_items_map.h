@@ -57,14 +57,14 @@ public:
         long controller_index, const s_file_reference *file, long sort_order, long, unsigned char enabled, unsigned char corrupt);
     virtual bool get_file_path(char *path, long maximum_characters) const;
     __forceinline long get_special_item_type() const { return m_special_item_type; }
-    __forceinline long get_sort_order() const { return sort; }
+    __forceinline long get_sort_order() const { return m_sort_order; }
     __forceinline long get_map_id() const { return m_metadata.map_id; }
     c_gui_map_selected_item &operator=(const c_gui_map_selected_item &other);
     bool get_map_variant(class c_map_variant *map_variant) const;
 private:
     long controller_index;
-    s_file_reference file;
-    long sort;
+    s_file_reference m_file_reference;
+    long m_sort_order;
 };
 
 class c_gui_map_subitem_selectable_item_datasource : public c_gui_ordered_data {

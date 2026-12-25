@@ -22,8 +22,8 @@ style_definition *actor_get_task_style(long actor_index)
 {
   style_definition *definition = 0;
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-  if (actor->command_index != -1) {
-    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), actor->command_index);
+  if (actor->first_command_script_index != -1) {
+    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), actor->first_command_script_index);
     if (script->style_index_valid) {
       definition = (style_definition *)tag_get(NONE, script->style_index);
     }

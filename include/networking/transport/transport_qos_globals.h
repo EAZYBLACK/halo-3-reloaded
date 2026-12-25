@@ -14,7 +14,7 @@ struct s_transport_qos_globals
     };
     union
     {
-        s_data_array *data;
+        s_data_array *qos_attempt_data;
         // Preserve the tracker's accepted post-datum_delete reload of this slot.
         s_data_array *volatile v_data;
     };

@@ -103,7 +103,7 @@ static __forceinline float matchmaking_start_compute_gather_chance(long party_si
     {
         unsigned long party_index = party_size - 1;
         long index = party_index < 15 ? party_index : 15;
-        chance = (float)configuration->m_configuration.chance_of_gathering[index] * k_real_hundredth_storage;
+        chance = (float)configuration->m_universal.chance_of_gathering[index] * k_real_hundredth_storage;
     }
     return chance;
 }
@@ -155,7 +155,7 @@ void c_life_cycle_state_handler_matchmaking_start::get_progress(s_life_cycle_mat
         progress_out->hopper_is_ranked_value = hopper->is_ranked;
         progress_out->hopper_is_team_value = hopper->team_game;
         progress_out->current_group_player_count = 0;
-        progress_out->squad_player_count = membership->get_player_count();
+        progress_out->current_squad_player_count = membership->get_player_count();
     }
 }
 
@@ -290,7 +290,7 @@ void c_life_cycle_state_handler_matchmaking_start::finish_group_session_creation
     group_parameters->m_parameters.end_game.set(&search_active);
     long managed_index = group_session->managed_session_index();
     if (managed_index != -1)
-        parameter_value.nonce = online_session_manager_globals.sessions[managed_index].actual.nonce;
+        parameter_value.nonce = online_session_manager_globals.managed_sessions[managed_index].actual_online_session_state.nonce;
     group_parameters->m_parameters.matchmaking_arbitration_nonce.set(&parameter_value.nonce);
 }
 

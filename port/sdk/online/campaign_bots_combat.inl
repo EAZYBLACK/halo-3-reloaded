@@ -49,9 +49,9 @@ static s_bot_grenade_info bot_grenade_info(short slot)
             info.radius = damage->radius.upper;
     }
     // A plasma grenade sticks (its material responses attach it: response 3).
-    if (projectile->responses.count > 0 && projectile->responses.address) {
-        long count = projectile->responses.count < 128 ? projectile->responses.count : 128;
-        const unsigned char *base = (const unsigned char *)projectile->responses.address;
+    if (projectile->material_responses.count > 0 && projectile->material_responses.address) {
+        long count = projectile->material_responses.count < 128 ? projectile->material_responses.count : 128;
+        const unsigned char *base = (const unsigned char *)projectile->material_responses.address;
         for (long i = 0; i < count; i++) {
             const s_projectile_material_response_definition *response =
                 (const s_projectile_material_response_definition *)(base + i * 64);
@@ -130,7 +130,7 @@ static int bot_enemies_near(const real_point3d &point, float radius, e_game_team
     while (iterator.next()) {
         unit_datum *unit = iterator.get_datum();
         if (!bot_unit_alive(unit) || unit->unit.player_index != NONE || unit->object.parent_object_index != NONE ||
-            !bot_is_enemy_team(my_team, unit->unit.team))
+            !bot_is_enemy_team(my_team, unit->unit.team_index))
             continue;
         if (dist3(bot_at(unit), point) < radius)
             count++;

@@ -148,7 +148,7 @@ bool c_replication_scheduler::write_to_packet(long packet_sequence_number, c_bit
                     long bits_used = client_packet->get_space_used_in_bits();
                     long leave_space_bits = client_packet->get_space_left_in_bits() - usable_remaining_bits;
                     client->write_to_packet(
-                        requests[request_index].identifier,
+                        requests[request_index].request_identifier,
                         requests[request_index].request_type,
                         telemetry,
                         packet_sequence_number,

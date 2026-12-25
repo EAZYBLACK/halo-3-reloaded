@@ -528,13 +528,13 @@ extern "C" void ai_player_state_update()
         if ((short)state->recent_vehicle_ticks > 0 && state->recent_vehicle_index != -1)
         {
             unit_datum *target = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)state->recent_vehicle_index].datum;
-            const real_point3d *center = &unit->object.bounding_center;
-            const real_point3d *target_center = &target->object.bounding_center;
+            const real_point3d *center = &unit->object.bounding_sphere_center;
+            const real_point3d *target_center = &target->object.bounding_sphere_center;
             float i = target_center->x - center->x;
             float j = target_center->y - center->y;
             float k = target_center->z - center->z;
             float distance = sqrtf(k * k + (j * j + i * i));
-            if (!(distance - target->object.bounding_radius < ai_player_follow_distance))
+            if (!(distance - target->object.bounding_sphere_radius < ai_player_follow_distance))
             {
                 --state->recent_vehicle_ticks;
                 if ((short)state->recent_vehicle_ticks <= 0)

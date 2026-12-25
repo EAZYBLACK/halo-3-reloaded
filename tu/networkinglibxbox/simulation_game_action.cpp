@@ -969,7 +969,7 @@ void simulation_action_actor_create(long unit_index)
         unit_datum * unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
         simulation_action_object_create(unit_index);
         c_simulation_world *world = simulation_game_action_get_world();
-        unit->unit.simulation_actor_datum_index = world->create_actor(-1, unit_index);
+        unit->unit.simulation_actor_index = world->create_actor(-1, unit_index);
         unit_set_actively_controlled(unit_index, true);
         simulation_action_object_update(unit_index, 16384);
     }
@@ -980,11 +980,11 @@ void simulation_action_actor_died(long unit_index)
     if (simulation_game_action_is_distributed_inline())
     {
         unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
-        if (object->unit.simulation_actor_datum_index != -1)
+        if (object->unit.simulation_actor_index != -1)
         {
-            c_simulation_actor *actor = &simulation_globals_get()->world->m_actors[object->unit.simulation_actor_datum_index];
+            c_simulation_actor *actor = &simulation_globals_get()->world->m_actors[object->unit.simulation_actor_index];
             actor->destroy();
-            object->unit.simulation_actor_datum_index = -1;
+            object->unit.simulation_actor_index = -1;
             unit_set_actively_controlled(unit_index, false);
             simulation_action_object_update(unit_index, 0x4000);
         }

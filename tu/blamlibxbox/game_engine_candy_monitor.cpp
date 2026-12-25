@@ -870,10 +870,10 @@ bool game_engine_object_has_been_abandoned(long object_index)
             bool hidden = ::object_is_hidden(object_index);
             bool at_rest = (datum->physics_flags >> 9) & 1;
             int nearby_result;
-            if ((unsigned char)game_engine_player_is_nearby(&datum->bounding_center, 3.0f) != 0)
+            if ((unsigned char)game_engine_player_is_nearby(&datum->bounding_sphere_center, 3.0f) != 0)
                 nearby_result = 1;
             else
-                nearby_result = game_engine_players_nearby_and_looking_at_sphere(&datum->bounding_center, datum->bounding_radius, 8.0f);
+                nearby_result = game_engine_players_nearby_and_looking_at_sphere(&datum->bounding_sphere_center, datum->bounding_sphere_radius, 8.0f);
             unsigned char object_type = object_header_get(object_index)->object_type;
             unsigned int vehicle_check;
             switch (object_type)
@@ -938,7 +938,7 @@ bool game_engine_player_is_nearby(const real_point3d *point, float radius)
         if (player->unit_index != -1) {
             object_datum *unit = ((object_datum *)object_get_and_verify_type(player->unit_index, 8195));
             float dz = 0.0f, dx = 0.0f, dy = 0.0f;
-            real_point3d *position = &unit->bounding_center;
+            real_point3d *position = &unit->bounding_sphere_center;
             dx = point->x - position->x;
             dz = point->z - position->z;
             dy = point->y - position->y;
@@ -960,7 +960,7 @@ bool game_engine_any_player_nearby_and_looking_at_sphere(const real_point3d *poi
         player_datum *player = (player_datum *)iterator.datum;
         if (player->unit_index != -1) {
             object_datum *unit = ((object_datum *)object_get_and_verify_type(player->unit_index, 8195));
-            if (distance_squared3d(&unit->bounding_center, point) < 64.0f &&
+            if (distance_squared3d(&unit->bounding_sphere_center, point) < 64.0f &&
                 game_engine_player_is_looking_at_sphere(iterator.iterator.index, point, radius)) {
                 result = true;
                 break;
@@ -1084,7 +1084,7 @@ static __forceinline long object_get_attach(object_datum *object)
 {
     long result = -1;
     if ((unsigned char)((object->physics_flags >> 1) & 1) || (unsigned char)((object->physics_flags >> 2) & 1))
-        result = object->local_physics_object_index;
+        result = object->local_physics_space_object_index;
     return result;
 }
 extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_index, long desired_parent_index)

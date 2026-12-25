@@ -55,7 +55,7 @@ bool transport_secure_address_resolve(void)
         g_transport_security_globals.local_address_valid = false;
         memset(&g_transport_security_globals.address, 0, sizeof(transport_address));
     }
-    memcpy(&g_transport_security_globals.secure_address, &xnaddr, sizeof(XNADDR));
+    memcpy(&g_transport_security_globals.local_secure_address, &xnaddr, sizeof(XNADDR));
     return g_transport_security_globals.local_address_valid;
 }
 
@@ -77,8 +77,8 @@ void transport_security_initialize(void)
     memset(&g_transport_security_globals, 0, sizeof(g_transport_security_globals));
     transport_security_register_transition_functions(
         NULL, transport_secure_address_reset_for_new_networking_mode, transport_secure_address_reset_for_new_networking_mode, NULL);
-    XNetGetTitleXnAddr((XNADDR *)&g_transport_security_globals.secure_address);
-    memcpy(g_transport_security_globals.local_identifier, g_transport_security_globals.secure_address.identifier,
+    XNetGetTitleXnAddr((XNADDR *)&g_transport_security_globals.local_secure_address);
+    memcpy(g_transport_security_globals.local_identifier, g_transport_security_globals.local_secure_address.identifier,
         sizeof(g_transport_security_globals.local_identifier));
     g_transport_security_globals.initialized = true;
 }
@@ -87,18 +87,18 @@ void transport_security_initialize(void)
 bool transport_secure_key_create(s_transport_session_description *secure_host_description, e_transport_platform secure_key_platform)
 {
     bool created = false;
-    if (transport_secure_address_get(&secure_host_description->secure_address))
+    if (transport_secure_address_get(&secure_host_description->host_address))
     {
         if (secure_key_platform == _transport_platform_xenon)
         {
-            int error = XNetCreateKey(&secure_host_description->secure_identifier, &secure_host_description->secure_key);
+            int error = XNetCreateKey(&secure_host_description->id, &secure_host_description->key);
             if (error == 0)
                 created = true;
         }
         else
         {
-            memset(&secure_host_description->secure_identifier, 0, sizeof(secure_host_description->secure_identifier));
-            memset(&secure_host_description->secure_key, 0, sizeof(secure_host_description->secure_key));
+            memset(&secure_host_description->id, 0, sizeof(secure_host_description->id));
+            memset(&secure_host_description->key, 0, sizeof(secure_host_description->key));
             created = true;
         }
     }
@@ -114,7 +114,7 @@ bool transport_secure_address_get(s_transport_secure_address *secure_address)
 {
     if (secure_address != 0)
     {
-        memcpy(secure_address, &g_transport_security_globals.secure_address, sizeof(s_transport_secure_address));
+        memcpy(secure_address, &g_transport_security_globals.local_secure_address, sizeof(s_transport_secure_address));
     }
     return g_transport_security_globals.local_address_valid;
 }
@@ -124,7 +124,7 @@ bool transport_secure_address_decode(const s_transport_session_description *secu
 {
     in_addr ina;
     bool decoded = false;
-    if (XNetXnAddrToInAddr((const XNADDR *)secure_address, &secure_host_description->secure_identifier, &ina) == 0)
+    if (XNetXnAddrToInAddr((const XNADDR *)secure_address, &secure_host_description->id, &ina) == 0)
     {
         decoded = true;
     }

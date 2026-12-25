@@ -15,9 +15,9 @@ extern "C" void hash_table_reset(s_hash_table *table)
     int i;
     int stride;
     int header_bytes = table->number_of_buckets * (int)sizeof(s_hash_table_bucket *);
-    memset(table->buckets, 0, (table->entry_size + (int)sizeof(s_hash_table_bucket)) * table->maximum_elements + header_bytes);
+    memset(table->buckets, 0, (table->user_data_size + (int)sizeof(s_hash_table_bucket)) * table->maximum_elements + header_bytes);
     table->free_list_elements = (char *)table->buckets + header_bytes;
-    stride = table->entry_size + (int)sizeof(s_hash_table_bucket);
+    stride = table->user_data_size + (int)sizeof(s_hash_table_bucket);
     table->free_list = 0;
     offset = 0;
     i = table->maximum_elements;
@@ -33,21 +33,21 @@ extern "C" void hash_table_reset(s_hash_table *table)
 extern "C" void hash_table_add(s_hash_table *table)
 {
     long bucket_count = table->number_of_buckets;
-    long entry_stride = table->entry_size + sizeof(s_hash_table_bucket);
+    long entry_stride = table->user_data_size + sizeof(s_hash_table_bucket);
     char *relocated_entries = (char *)&table->buckets[bucket_count];
     for (long bucket_index = 0; bucket_index < (long)table->number_of_buckets; ++bucket_index)
     {
         s_hash_table_bucket *bucket = table->buckets[bucket_index];
         if (bucket)
         {
-            unsigned long stride = table->entry_size + sizeof(s_hash_table_bucket);
+            unsigned long stride = table->user_data_size + sizeof(s_hash_table_bucket);
             table->buckets[bucket_index] = (s_hash_table_bucket *)(relocated_entries +
                 ((unsigned long)((char *)bucket - table->free_list_elements) / stride) * stride);
         }
     }
     if (table->free_list)
     {
-        unsigned long stride = table->entry_size + sizeof(s_hash_table_bucket);
+        unsigned long stride = table->user_data_size + sizeof(s_hash_table_bucket);
         table->free_list = (s_hash_table_bucket *)(relocated_entries +
             ((unsigned long)((char *)table->free_list - table->free_list_elements) / stride) * stride);
     }
@@ -58,7 +58,7 @@ extern "C" void hash_table_add(s_hash_table *table)
         s_hash_table_bucket *next = entry->next;
         if (next)
         {
-            unsigned long stride = table->entry_size + sizeof(s_hash_table_bucket);
+            unsigned long stride = table->user_data_size + sizeof(s_hash_table_bucket);
             entry->next = (s_hash_table_bucket *)(relocated_entries +
                 ((unsigned long)((char *)next - table->free_list_elements) / stride) * stride);
         }

@@ -180,7 +180,7 @@ static __forceinline long simulation_view_get_next_update_number(const c_simulat
 }
 static __forceinline long simulation_view_get_establishment_identifier(const c_simulation_view *view)
 {
-    return view->m_establishment_identifier;
+    return view->m_view_establishment_identifier;
 }
 static __forceinline bool simulation_view_game_results_recording()
 {
@@ -274,7 +274,7 @@ static __forceinline void simulation_view_observer_channel_release(c_network_obs
 
 void c_simulation_view::detach_observer_channel()
 {
-    if (m_establishment_mode != 0)
+    if (m_view_establishment_mode != 0)
         set_view_establishment(_simulation_view_establishment_mode_none, -1);
     if (!this->is_distributed() && m_synchronous_catchup_buffer_offset != -1)
         simulation_view_synchronous_catchup_terminate(this);
@@ -327,9 +327,9 @@ extern "C" void simulation_view_send_establishment_message(c_simulation_view *vi
 {
     s_view_message message;
     memset(&message, 0, sizeof(message));
-    long type = view->m_establishment_mode;
+    long type = view->m_view_establishment_mode;
     message.establishment_mode = type;
-    message.establishment_identifier = view->m_establishment_identifier;
+    message.establishment_identifier = view->m_view_establishment_identifier;
     if (type == 2)
     {
         long size = 0;
@@ -379,16 +379,16 @@ void c_simulation_view::set_view_establishment(e_simulation_view_establishment_m
         valid_transition = establishment_identifier == -1;
     else if (establishment_mode == 2)
         valid_transition = establishment_identifier >= 0;
-    else if (m_establishment_mode == 5 && establishment_mode == 4)
+    else if (m_view_establishment_mode == 5 && establishment_mode == 4)
         valid_transition = establishment_identifier >= 0;
     else
-        valid_transition = establishment_identifier == m_establishment_identifier && establishment_mode == m_establishment_mode + 1;
+        valid_transition = establishment_identifier == m_view_establishment_identifier && establishment_mode == m_view_establishment_mode + 1;
     if (!valid_transition)
         kill_view(_simulation_view_reason_mode_error);
-    else if (m_establishment_mode != establishment_mode || m_establishment_identifier != establishment_identifier)
+    else if (m_view_establishment_mode != establishment_mode || m_view_establishment_identifier != establishment_identifier)
     {
-        m_establishment_mode = establishment_mode;
-        m_establishment_identifier = establishment_identifier;
+        m_view_establishment_mode = establishment_mode;
+        m_view_establishment_identifier = establishment_identifier;
         simulation_view_send_establishment_message(this);
         this->update_view_activation_state();
     }
@@ -397,10 +397,10 @@ void c_simulation_view::set_view_establishment(e_simulation_view_establishment_m
 #if !defined(_XBOX) || defined(__clang__)
 void c_simulation_view::reopen()
 {
-    if (is_dead() || m_establishment_mode < _simulation_view_establishment_mode_established)
+    if (is_dead() || m_view_establishment_mode < _simulation_view_establishment_mode_established)
         return;
-    m_establishment_mode = _simulation_view_establishment_mode_connected;
-    m_establishment_identifier = -1;
+    m_view_establishment_mode = _simulation_view_establishment_mode_connected;
+    m_view_establishment_identifier = -1;
     simulation_view_send_establishment_message(this);
     update_view_activation_state();
 }
@@ -413,8 +413,8 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
     if (m_world && m_channel)
     {
         bool send_establishment = false;
-        long old_mode = m_establishment_mode;
-        long old_identifier = m_establishment_identifier;
+        long old_mode = m_view_establishment_mode;
+        long old_identifier = m_view_establishment_identifier;
         long old_remote_mode = m_remote_establishment_mode;
         long old_remote_identifier = m_remote_establishment_identifier;
         m_remote_establishment_mode = establishment_mode;
@@ -423,23 +423,23 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
         {
             if (this->is_client_view())
             {
-                if (m_establishment_mode < 2)
+                if (m_view_establishment_mode < 2)
                 {
                     if (m_remote_establishment_mode >= 2 || m_remote_establishment_identifier != -1)
                         send_establishment = true;
                 }
-                else if (m_establishment_mode == 2)
+                else if (m_view_establishment_mode == 2)
                 {
-                    if (m_remote_establishment_mode != 2 || m_remote_establishment_identifier != m_establishment_identifier)
+                    if (m_remote_establishment_mode != 2 || m_remote_establishment_identifier != m_view_establishment_identifier)
                     {
-                        if (old_remote_mode == 2 && old_remote_identifier == m_establishment_identifier)
+                        if (old_remote_mode == 2 && old_remote_identifier == m_view_establishment_identifier)
                             kill_view(_simulation_view_reason_mode_error);
                         else if (m_remote_establishment_mode < 1)
                         {
                             if (!this->is_distributed() && m_synchronous_catchup_buffer_offset != -1)
                                 simulation_view_synchronous_catchup_terminate(this);
-                            m_establishment_mode = _simulation_view_establishment_mode_connected;
-                            m_establishment_identifier = -1;
+                            m_view_establishment_mode = _simulation_view_establishment_mode_connected;
+                            m_view_establishment_identifier = -1;
                             simulation_view_send_establishment_message(this);
                             this->update_view_activation_state();
                         }
@@ -451,25 +451,25 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
                 {
                     if (m_remote_establishment_mode == 0)
                         kill_view(_simulation_view_reason_remote_ended);
-                    else if (!(m_remote_establishment_identifier == m_establishment_identifier &&
+                    else if (!(m_remote_establishment_identifier == m_view_establishment_identifier &&
                         m_remote_establishment_mode == 4 && old_remote_mode == 5) &&
-                        !(m_remote_establishment_identifier == m_establishment_identifier && m_remote_establishment_mode > 2 &&
-                        m_remote_establishment_mode <= m_establishment_mode && m_remote_establishment_mode == old_remote_mode + 1))
+                        !(m_remote_establishment_identifier == m_view_establishment_identifier && m_remote_establishment_mode > 2 &&
+                        m_remote_establishment_mode <= m_view_establishment_mode && m_remote_establishment_mode == old_remote_mode + 1))
                         kill_view(_simulation_view_reason_mode_error);
                 }
             }
             else
             {
-                if (establishment_mode == 2 && m_establishment_identifier == -1)
+                if (establishment_mode == 2 && m_view_establishment_identifier == -1)
                     set_view_establishment(establishment_mode, establishment_identifier);
-                else if (establishment_mode >= 2 && m_establishment_identifier == establishment_identifier)
+                else if (establishment_mode >= 2 && m_view_establishment_identifier == establishment_identifier)
                     set_view_establishment(establishment_mode, establishment_identifier);
 #if !defined(_XBOX) || defined(__clang__)
-                else if (m_establishment_mode >= 2 && establishment_mode == _simulation_view_establishment_mode_connected &&
+                else if (m_view_establishment_mode >= 2 && establishment_mode == _simulation_view_establishment_mode_connected &&
                     simulation_campaign_state_follow_host_reload(this))
                     ;
 #endif
-                else if (m_establishment_mode >= 2)
+                else if (m_view_establishment_mode >= 2)
                     kill_view(_simulation_view_reason_remote_ended);
                 else if (old_remote_mode == 0 && establishment_mode > 0)
                     send_establishment = true;
@@ -640,10 +640,10 @@ void c_simulation_view::update_view_activation_state(void)
     bool simulation_established = false;
     bool simulation_active = false;
     if (this->m_world && this->m_channel &&
-        this->m_establishment_identifier == this->m_remote_establishment_identifier)
+        this->m_view_establishment_identifier == this->m_remote_establishment_identifier)
     {
-        simulation_established = this->m_establishment_mode >= 2 && this->m_remote_establishment_mode >= 2;
-        simulation_active = this->m_establishment_mode >= 5 && this->m_remote_establishment_mode >= 5;
+        simulation_established = this->m_view_establishment_mode >= 2 && this->m_remote_establishment_mode >= 2;
+        simulation_active = this->m_view_establishment_mode >= 5 && this->m_remote_establishment_mode >= 5;
     }
     if (simulation_established != this->established())
     {
@@ -721,7 +721,7 @@ void c_simulation_view::update_view_activation_state(void)
             iterator.view_type_mask = 10;
             iterator.next_world_view_index = 0;
             world->iterator_next(&iterator, &authority);
-            if (this == authority && world->m_world_state == 4 && !simulation_active && this->m_establishment_mode == 4)
+            if (this == authority && world->m_world_state == 4 && !simulation_active && this->m_view_establishment_mode == 4)
                 world->change_state_joining(0);
         }
     }
@@ -742,13 +742,13 @@ void c_simulation_view::kill_view(e_simulation_view_reason death_reason)
             char text[256];
             csnzprintf(text, sizeof(text),
                 "port: campaign: simulation view lost reason=%d world=%ld channel=%ld establishment=%d map=%d update=%ld network_ms=%lu\n",
-                (int)death_reason, m_world->m_world_type, m_observer_channel_index, (int)m_establishment_mode,
+                (int)death_reason, m_world->m_world_type, m_observer_channel_index, (int)m_view_establishment_mode,
                 (int)game->options.map_id, m_world->m_next_update_number, network_time_get());
             port_write_error(text);
         }
 #endif
         set_view_establishment(_simulation_view_establishment_mode_none, -1);
-        m_death_reason = death_reason;
+        m_view_death_reason = death_reason;
         if (m_world->m_world_type == 3 && tls_game_globals()->options.game_mode == 1)
         {
             ::network_squad_session_request_campaign_quit(3, m_observer_channel_index);
@@ -1203,7 +1203,7 @@ void c_game_results_replicator::send_game_results_update()
     {
         if (!m_game_results_incremental.finalized)
         {
-            message.establishment_identifier = m_view->m_establishment_identifier;
+            message.establishment_identifier = m_view->m_view_establishment_identifier;
             message.update_number = m_update_number;
             m_view->send_message(_network_message_distributed_game_results, sizeof(message), &message, false);
             simulation_view_game_results_get_incremental(&m_game_results_incremental);
@@ -1326,7 +1326,7 @@ void c_simulation_view::attach_observer_channel(c_network_observer *observer, lo
     c_network_channel *channel = observer->observer_channel_get_network_channel(_network_observer_owner_simulation, observer_channel_index);
     m_channel = channel;
     unsigned long identifier = channel->m_channel_identifier;
-    m_death_reason = 0;
+    m_view_death_reason = 0;
     m_channel_connection_identifier = identifier;
     if (this->is_distributed())
     {
@@ -1358,5 +1358,5 @@ void c_simulation_view::attach_observer_channel(c_network_observer *observer, lo
         simulation_notify_channel_closure, client_count, client_flags, clients);
     channel->m_simulation_interface = &m_channel_interface;
     m_simulation_active = false;
-    set_view_establishment(m_establishment_mode, m_establishment_identifier);
+    set_view_establishment(m_view_establishment_mode, m_view_establishment_identifier);
 }

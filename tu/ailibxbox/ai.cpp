@@ -417,7 +417,7 @@ void ai_handle_damage(long unit_index, long damage_owner_object_index, short dam
                     view->awareness_of_me += 0.2f;
             }
             if (responsible_unit->unit.player_index != -1 && unit->unit.parent_seat_index != -1 &&
-                !game_team_is_enemy((e_game_team)responsible_unit->unit.team, (e_game_team)unit->unit.team)) {
+                !game_team_is_enemy((e_game_team)responsible_unit->unit.team_index, (e_game_team)unit->unit.team_index)) {
                 ai_player_state *player = ai_player_state_get(responsible_unit->unit.player_index);
                 if (player) {
                     player->last_friendly_vehicle_shoot_time = game_time_globals->time;
@@ -430,7 +430,7 @@ void ai_handle_damage(long unit_index, long damage_owner_object_index, short dam
                 actor_handle_damage(unit->unit.actor_index, damage_category, damage_aftermath_flags, responsible_unit_index,
                     fraction, damage_velocity);
             if (responsible_unit)
-                game_allegiance_provoke(responsible_unit->unit.team, unit->unit.team);
+                game_allegiance_provoke(responsible_unit->unit.team_index, unit->unit.team_index);
         }
     }
 }
@@ -760,7 +760,7 @@ extern "C" bool actor_resurrection_biped_safe(long biped_index)
     u_ai_clump_iterator_new(&it);
     clump_datum *c;
     while ((c = (clump_datum *)clump_iterator_next(&it)) != 0) {
-     if (c->active && game_team_is_enemy((e_game_team)biped->unit.team, (e_game_team)c->team_index)) {
+     if (c->active && game_team_is_enemy((e_game_team)biped->unit.team_index, (e_game_team)c->team_index)) {
       float radius = c->behavior_current_state > 0 ? combat_radius : clump_radius;
       float distance = distance3d(&origin, &c->position);
       if (distance < radius) {
@@ -838,11 +838,11 @@ long ai_release_inactive_squads(
   potentially_releasable_squad *entry = &storage->releasable[storage->next_release_index];
   if (entry->squadless_actor) {
    released_count++;
-   actor_erase(entry->index, true);
+   actor_erase(entry->squad_index, true);
   } else {
-   squad_datum *squad = &((squad_datum *)squad_data->data)[(unsigned short)entry->index];
+   squad_datum *squad = &((squad_datum *)squad_data->data)[(unsigned short)entry->squad_index];
    released_count += squad->current_count;
-   ai_erase(entry->index, true);
+   ai_erase(entry->squad_index, true);
   }
   storage->next_release_index++;
  }
@@ -858,7 +858,7 @@ void *ai_scratch_allocate(unsigned int size)
     int i;
     void *result = 0;
     if (!flags[1]) {
-        flags[0] = g_havok_memory_globals.overflow_pool != 0;
+        flags[0] = g_havok_memory_globals.overflow_pool_memory != 0;
         if (flags[0])
             havok_memory_dispose_overflow_pool();
         char *memory = g_havok_memory_globals.overflow_pool_default_memory;
@@ -895,7 +895,7 @@ extern "C" void ai_handle_equipment_release(long object_index, long creator_obje
         vehicle_definition *definition =
             (vehicle_definition *)tag_get(0, unit->object.definition_index);
         if ((bool)(_rotl(definition->flags, 19) & 1)) {
-            unit->unit.team = _campaign_team_default;
+            unit->unit.team_index = _campaign_team_default;
             if (game_globals->options.game_mode == 1) {
                 long character_index = ((unit_definition *)definition)->automatic_spawn_character.index;
                 if (character_index != -1) {
@@ -974,7 +974,7 @@ bool ai_try_vehicle_eviction(long actor_index, long requesting_unit_index, bool 
     actor_datum *actor = (actor_datum *)(actor_data->data + ((unsigned short)actor_index) * sizeof(actor_datum));
     if (requesting_unit_index != -1) {
         biped_datum *unit = ai_unit_get_and_verify_type(requesting_unit_index, 8195);
-        if (unit->unit.player_index != -1 && !game_team_is_enemy(unit->unit.team, (e_game_team)actor->team_index)) {
+        if (unit->unit.player_index != -1 && !game_team_is_enemy(unit->unit.team_index, (e_game_team)actor->team_index)) {
             if (actor->root_vehicle_index != -1) {
                 object_datum *vehicle = (object_datum *)ai_unit_get_and_verify_type(actor->root_vehicle_index, 1);
                 if (((1 << vehicle->object_type) & 2) != 0) {
@@ -1037,7 +1037,7 @@ void ai_get_center_of_mass(long object_index, real_point3d *center_of_mass)
         object_get_center_of_mass(object_index, center_of_mass);
         return;
     }
-    *center_of_mass = object->bounding_center;
+    *center_of_mass = object->bounding_sphere_center;
 }
 
 static __forceinline void u_ai7_actor_iterator_new(actor_iterator *iterator, bool active_only)
@@ -1173,7 +1173,7 @@ void ai_update_team_status()
             if ((1 << object->object.object_type) & 0x1003) {
                 biped_datum *unit = object;
                 prop_datum *prop = datum_get<prop_datum>(prop_data, prop_ref->prop_index);
-                prop->team_index = (short)unit->unit.team;
+                prop->team_index = (short)unit->unit.team_index;
                 prop->enemy = game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)prop->team_index);
                 prop->ally = game_team_is_ally((e_game_team)actor->team_index, (e_game_team)prop->team_index);
                 actor_compute_prop_salience(iterator.index, prop_iterator.index, _prop_stimulus_none);
@@ -1747,7 +1747,7 @@ static __forceinline squad_datum *ai_inactive_squad_next(clump_actor_cursor *ite
 static __forceinline void ai_inactive_add(potentially_releasable_storage *storage, bool actor, const long &index, const long &release_index)
 {
     storage->releasable[storage->releasable_count].squadless_actor = actor;
-    storage->releasable[storage->releasable_count].index = index;
+    storage->releasable[storage->releasable_count].squad_index = index;
     storage->releasable[storage->releasable_count].last_active_time = release_index;
     ++storage->releasable_count;
 }
@@ -1819,7 +1819,7 @@ static __forceinline bool ai_death_is_mission_critical(long unit_index, actor_da
         u_ai_clump_iterator_new(&iterator);
         clump_datum *clump;
         while ((clump = (clump_datum *)clump_iterator_next(&iterator)) != 0) {
-            if (unit->unit.team == clump->team_index || !game_team_is_enemy(unit->unit.team, (e_game_team)clump->team_index)) {
+            if (unit->unit.team_index == clump->team_index || !game_team_is_enemy(unit->unit.team_index, (e_game_team)clump->team_index)) {
                 float radius = clump->membership_radius + 30.0f;
                 if (u_ai_distance_squared(&clump->position, &actor->position.body_position) < radius * radius) {
                     result = true;
@@ -1849,7 +1849,7 @@ static __forceinline void ai_death_notify_clump(actor_datum *actor, long respons
                     member->glance_direction.object_index = responsible;
                     member->glance_priority = 2;
                 }
-                if (member->combat_status < 3 && member->command_index == -1)
+                if (member->combat_status < 3 && member->first_command_script_index == -1)
                     ai_death_set_state(iterator.index);
             }
         }
@@ -1858,7 +1858,7 @@ static __forceinline void ai_death_notify_clump(actor_datum *actor, long respons
 static __forceinline void ai_death_remove_dialogue(long unit_index)
 {
     biped_datum *unit = ai_unit_get_and_verify_type(unit_index, -1);
-    team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
+    team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team_index);
     long index = team->first_record_index;
     while (index != -1) {
         s_vocalization_record *record = ai_death_record_get(index);
@@ -1897,7 +1897,7 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
     if (actor_index != -1 && responsible != -1) {
         actor_datum *actor = ai_death_actor_get(actor_index);
         biped_datum *killer = (biped_datum *)object_get(responsible);
-        if (damage_category == 6 && game_team_is_enemy(unit->unit.team, killer->unit.team) && actor->combat_status < 6)
+        if (damage_category == 6 && game_team_is_enemy(unit->unit.team_index, killer->unit.team_index) && actor->combat_status < 6)
             suppress_dialogue = true;
         if (killer->unit.actor_index != -1) {
             actor_datum *killer_actor = ai_death_actor_get(killer->unit.actor_index);
@@ -1910,8 +1910,8 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
                     clump->fought_flags |= 2;
             }
         }
-        e_game_team team = unit->unit.team;
-        if (team != killer->unit.team && game_team_is_ally(team, killer->unit.team) &&
+        e_game_team team = unit->unit.team_index;
+        if (team != killer->unit.team_index && game_team_is_ally(team, killer->unit.team_index) &&
             !((1 << actor->type) & 0x1782e00)) {
             unsigned char incident = false;
             unsigned char report = true;
@@ -1932,7 +1932,7 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
             if (report) {
                 bool critical = ai_death_is_mission_critical(unit_index, actor, unit);
                 if (critical) {
-                    game_allegiance_incident(killer->unit.team, unit->unit.team, incident != 0);
+                    game_allegiance_incident(killer->unit.team_index, unit->unit.team_index, incident != 0);
                 }
                 if (critical)
                     ai_death_notify_clump(actor, responsible);
@@ -1960,7 +1960,7 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
                 }
             }
             information.information_type = _ai_information_death_scream;
-            information.prop_ref_index = prop;
+            information.pref_index = prop;
             ai_sound_data sound;
             sound.type = 0;
             sound.volume = 1;
@@ -2585,7 +2585,7 @@ void ai_handle_deleted_object(long deleted_object_index)
         clump_handle_deleted_object(deleted_object_index);
         if ((type_mask & 0x1003) != 0) {
             vehicle_datum *unit_object = (vehicle_datum *)ai_unit_get_and_verify_type(deleted_object_index, 0x2003);
-            if (unit_object->unit.simulation_actor_datum_index != -1)
+            if (unit_object->unit.simulation_actor_index != -1)
                 simulation_action_actor_died(deleted_object_index);
             if (unit_object->unit.actor_index != -1)
                 actor_delete(unit_object->unit.actor_index, false);
@@ -2760,7 +2760,7 @@ void ai_globals_update()
                     if (u_ai_dot(&marker.matrix.forward, &up) > 0.0f)
                         resurrect_type = 1;
                 }
-                if (actor_resurrect(unit_index, (short)unit->unit.team, resurrect_type, unit->biped.death_squad_index) != -1)
+                if (actor_resurrect(unit_index, (short)unit->unit.team_index, resurrect_type, unit->biped.death_squad_index) != -1)
                     SET_BIT(ai_globals->mission_critical_units[index].flags, 0, false);
             }
         } else {
@@ -2780,7 +2780,7 @@ void ai_globals_update()
                         real_point3d head_position;
                         ai_globals_unit_get_head_position(player->unit_index, &head_position);
                         real_vector3d direction;
-                        u_ai_vector_from_points(&head_position, &unit->object.bounding_center, &direction);
+                        u_ai_vector_from_points(&head_position, &unit->object.bounding_sphere_center, &direction);
                         float distance = normalize3d(&direction);
                         if (distance < minimum_distance) {
                             SET_BIT(ai_globals->mission_critical_units[index].flags, 1, false);
@@ -2789,7 +2789,7 @@ void ai_globals_update()
                             break;
                         }
                         if (u_ai_dot(&player_unit->unit.desired_aiming_vector,
-                            &direction) > (float)cos((float)atan2(unit->object.bounding_radius, distance) + 0.7853982f)) {
+                            &direction) > (float)cos((float)atan2(unit->object.bounding_sphere_radius, distance) + 0.7853982f)) {
                             bring_forward = false;
                             break;
                         }

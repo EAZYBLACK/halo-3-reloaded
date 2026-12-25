@@ -47,9 +47,9 @@ void s_bot_now::aim()
             : brain.last_damage_tick);
         if (hurt_age >= 0 && hurt_age < 15)
             amp += hand.hurt * (1.0f - (float)hurt_age / 15.0f);
-        if (my_unit->unit.zoom_level >= 0) {
+        if (my_unit->unit.current_zoom_level >= 0) {
             // Through a scope the same hand covers less of the world.
-            float mag = (my_unit->unit.zoom_level >= 1) ? wep_use.zoom_max : wep_use.zoom_min;
+            float mag = (my_unit->unit.current_zoom_level >= 1) ? wep_use.zoom_max : wep_use.zoom_min;
             if (mag > 1.0f)
                 amp /= sqrtf(mag);
         }

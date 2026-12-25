@@ -710,7 +710,7 @@ void network_leaderboard_remove_users(void)
   s_network_leaderboard_query_user_statistics *user=&network_leaderboard_globals.query_user_stats[user_index];
   bool remove=false;
   if (user->valid) {
-   c_controller_interface *controller=(c_controller_interface *)&g_controller_globals.controllers[user->controller_index];
+   c_controller_interface *controller=(c_controller_interface *)&g_controller_globals.controller[user->controller_index];
    if (!controller->is_signed_in_to_live()) {
     remove=true;
    } else if (user->xuid!=network_leaderboard_controller_get_player_xuid(controller)) {
@@ -1189,10 +1189,10 @@ static __forceinline bool managed_session_get_handle(long managed_session_index,
 {
  bool result=false;
  if (managed_session_index!=-1) {
-  s_online_managed_session *session=&online_session_manager_globals.sessions[managed_session_index];
-  if (session->actual.handle
-      && session->actual.handle!=(void *)-1) {
-   *session_handle_out=session->actual.handle;
+  s_online_managed_session *session=&online_session_manager_globals.managed_sessions[managed_session_index];
+  if (session->actual_online_session_state.handle
+      && session->actual_online_session_state.handle!=(void *)-1) {
+   *session_handle_out=session->actual_online_session_state.handle;
    result=true;
   }
  }
