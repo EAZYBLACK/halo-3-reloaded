@@ -148,7 +148,7 @@ struct flag_word {
 struct s_damage_object_datum {
     long object_type, definition_index, component_index, parent, first_child_object_index, next_object_index;
     struct {
-        long player_index, actor_index, team, weapon_control_unit_index, parent_seat_index;
+        long player_index, actor_index, team_index, weapon_control_unit_index, parent_seat_index;
         unsigned unit_flags;
         int current_weapon_index, weapon_object_indices[2], last_damaged_tick;
     } unit;
@@ -156,7 +156,7 @@ struct s_damage_object_datum {
     union { short shield_stun_ticks; unsigned short shield_stun_ticks_unsigned; };
     short body_stun_ticks;
     float maximum_body_vitality, maximum_shield_vitality, body_vitality, shield_vitality;
-    float current_body_damage, current_shield_damage, body_damage, shield_damage;
+    float current_body_damage, current_shield_damage, recent_body_damage, recent_shield_damage;
     char body_damage_decay_timer, shield_damage_decay_timer;
     int shield_decay_timer;
     struct { int size, offset; } damage_sections;
@@ -247,7 +247,7 @@ struct jug_settings {
     bool allied;
     bool get_allied_against_juggernaut() { return allied; }
 } jug_variant, *juggernaut_variant = &jug_variant;
-struct infected_teams { unsigned zombie_teams; } infected;
+struct infected_teams { unsigned zombie_team_bitvector; } infected;
 auto infection_globals() { return &infected; }
 struct relations { unsigned friendly_bitvector[8], ally_bitvector[8]; } allegiance;
 auto tls_game_allegiance_globals() { return &allegiance; }

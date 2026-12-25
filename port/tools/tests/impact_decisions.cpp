@@ -55,7 +55,7 @@ struct object_datum {
     e_object_type object_type;
     int collision_damage_scale;
     struct { c_vehicle_type_component type_component; } vehicle;
-    struct { long motion_control_unit_index, actor_index, player_index, team, special_death_type, weapon_control_unit_index;
+    struct { long motion_control_unit_index, actor_index, player_index, team_index, special_death_type, weapon_control_unit_index;
              unsigned unit_flags;
              float boost_time, boost_dead_time; short parent_seat_index; } unit;
     struct { physics_state physics; } biped;
@@ -272,7 +272,7 @@ void impact() {
     assert(hit(6) && computed_amount == 0);
     edited = false;
     assert(hit(20) && captured.scale == 1);
-    objects[1].unit.team = 0;
+    objects[1].unit.team_index = 0;
     assert(!hit(4) && hit(8) && near(captured.scale,0.6f));
     distributed = true;
     assert(hit(8) && submissions == 1);

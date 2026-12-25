@@ -1508,7 +1508,7 @@ bool c_network_session::join_remote_session(c_flags<e_session_creation_flags, un
 #if !defined(_XBOX) || defined(__clang__)
         join_request.joining_peers[0].network_version_number = port_local_peer_network_version();
 #else
-        join_request.joining_peers[0].network_version = 12070;
+        join_request.joining_peers[0].network_version_number = 12070;
 #endif
         success = transport_secure_address_get(&join_request.joining_peers[0].secure_address);
         if (success)

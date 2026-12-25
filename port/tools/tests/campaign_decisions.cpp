@@ -12,7 +12,7 @@ struct real_matrix4x3 {};
 struct object_datum {
     float body_vitality;
     int body_stun_ticks;
-    real_point3d bounding_center;
+    real_point3d bounding_sphere_center;
 } unit;
 struct player_datum { long unit_index; } player{7};
 struct save_data {
@@ -118,17 +118,17 @@ static void checkpoints() {
 }
 
 static void boundaries() {
-    unit.bounding_center = {1, 1, 1};
+    unit.bounding_sphere_center = {1, 1, 1};
     assert(!scenario_trigger_volume_test_object(0, 7));
     frame_available = true;
     assert(!scenario_trigger_volume_test_object(0, NONE));
     assert(scenario_trigger_volume_test_object(0, 7));
     for (auto face : {real_point3d{0,1,1}, real_point3d{2,1,1}, real_point3d{1,0,1},
                       real_point3d{1,3,1}, real_point3d{1,1,0}, real_point3d{1,1,4}}) {
-        unit.bounding_center = face;
+        unit.bounding_sphere_center = face;
         assert(!scenario_trigger_volume_test_object(0, 7));
     }
-    unit.bounding_center = {std::nextafter(2.0f, 0.0f), 1, 1};
+    unit.bounding_sphere_center = {std::nextafter(2.0f, 0.0f), 1, 1};
     assert(scenario_trigger_volume_test_object(0, 7));
 }
 

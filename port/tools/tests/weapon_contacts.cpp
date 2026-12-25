@@ -112,7 +112,7 @@ int main() {
         scene.predicted=predicted;
         game.options.game_simulation=predicted ? 4 : 5;
         scene.objects[shooter].unit.player_index=1;
-        scene.objects[shooter].unit.team=1;
+        scene.objects[shooter].unit.team_index=1;
         def.initial_velocity=speed;
         def.reporting_type=def.damage_reporting_type=11;
         def.targeting_flags=32;

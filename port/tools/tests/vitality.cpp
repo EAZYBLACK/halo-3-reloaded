@@ -109,7 +109,7 @@ void reset(int rate = 30) {
 // Keep the roster, active unit and event owner on the same side.
 void set_shooter_team(int team) {
     players[1].configuration.host.team=team;
-    attacker.unit.team=team;
+    attacker.unit.team_index=team;
     shot.damage_owner.set(1,1,team);
 }
 
@@ -337,17 +337,17 @@ void teams_and_roles() {
     reset();
     engine_state.game_engine_index = 10;
     for (unsigned mask=0; mask<256; ++mask) {
-        infected.zombie_teams = mask;
+        infected.zombie_team_bitvector = mask;
         for (int a=0; a<8; ++a) for (int b=0; b<8; ++b) {
             bool different = ((mask >> a) & 1) != ((mask >> b) & 1);
             assert(game_team_is_enemy(a,b) == different);
             assert(game_team_is_friendly(a,b) == !different);
         }
     }
-    infected.zombie_teams = 3;
+    infected.zombie_team_bitvector = 3;
     fire(10);
     assert(victim.shield_vitality == 1 && seen.shots == 1 && (seen.aftermath.flags & 16));
-    infected.zombie_teams = 2;
+    infected.zombie_team_bitvector = 2;
     fire(10);
     assert(near(victim.shield_vitality,0.75f) && !(seen.aftermath.flags & 16));
     reset();
@@ -592,13 +592,13 @@ void recovery(int rate) {
     reset(rate);
     fire(20);
     advance(rate);
-    assert(near(victim.current_shield_damage,0) && near(victim.shield_damage,0.5f));
+    assert(near(victim.current_shield_damage,0) && near(victim.recent_shield_damage,0.5f));
     assert(near(victim.shield_vitality,0.5f));
     advance(rate);
-    assert(near(victim.shield_damage,0.5f-1.0f/(2*rate)));
+    assert(near(victim.recent_shield_damage,0.5f-1.0f/(2*rate)));
     assert(near(victim.shield_vitality,0.5f));
     advance(rate);
-    assert(near(victim.shield_damage,0) && near(victim.shield_vitality,1));
+    assert(near(victim.recent_shield_damage,0) && near(victim.shield_vitality,1));
 }
 
 void seated_target() {

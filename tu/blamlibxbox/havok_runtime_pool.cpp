@@ -297,7 +297,7 @@ void c_havok_memory::free_chunk_batch(void **blocks, int count, int size)
             heap->free_chunk_batch(blocks, count, size);
             return;
         }
-        heap = g_havok_memory_globals.startup_pool;
+        heap = g_havok_memory_globals.startup_pool_memory;
         if (havok_runtime_pool_block_in_range(heap, blocks[0], 0xa70, 0x25670))
             heap->free_chunk_batch(blocks, count, size);
 #endif

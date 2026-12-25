@@ -207,9 +207,9 @@ void presentation() {
         s_simulation_projectile_object_impact_effect_event_data b{};
         b.material_index=7; b.detonation_timer_started=true;
         if (i==0) projectile.object_impact_effect.index=NONE;
-        if (i==1) projectile.object_impact_effect.index=projectile.impact_effect.index=NONE;
+        if (i==1) projectile.object_impact_effect.index=projectile.stationary_impact_effect.index=NONE;
         if (i>=2) projectile.object.material_effects.index=8;
-        if (i==3) projectile.detonation_started.index=99;
+        if (i==3) projectile.detonation_timer_started.index=99;
         assert(object_effect.apply_game_event(1,&ref,sizeof(b),&b));
         if (i==0) assert(seen.effects==1 && seen.effect_ids[0]==41);
         if (i==1) assert(!seen.effects && !seen.sounds);

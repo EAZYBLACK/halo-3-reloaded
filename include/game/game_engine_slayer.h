@@ -185,7 +185,7 @@ typedef char game_engine_slayer_variant_off_leader_traits[(offsetof(c_game_engin
 #else
 typedef char game_engine_slayer_variant_size[(sizeof(c_game_engine_slayer_variant) == 0x1dc) ? 1 : -1];
 typedef char game_engine_slayer_variant_off_score[(offsetof(c_game_engine_slayer_variant, m_score_to_win) == 0x1b0) ? 1 : -1];
-typedef char game_engine_slayer_variant_off_leader_traits[(offsetof(c_game_engine_slayer_variant, m_leader_traits) == 0x1c0) ? 1 : -1];
+typedef char game_engine_slayer_variant_off_leader_traits[(offsetof(c_game_engine_slayer_variant, m_leader_player_traits) == 0x1c0) ? 1 : -1];
 #endif
 
 // The active slayer variant (March asserts "slayer_variant==NULL", game_engine_slayer.cpp:118), set by

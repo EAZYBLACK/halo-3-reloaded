@@ -31,7 +31,7 @@ struct s_game_engine_globals {
     int game_engine_index;
     s_juggernaut_globals juggernaut() { return {NONE,0}; }
 };
-struct s_infection_globals { int zombies; };
+struct s_infection_globals { int zombie_bitvector; };
 struct game_engine_infection_engine_globals : s_game_engine_globals {
     s_infection_globals infection;
 } engine;

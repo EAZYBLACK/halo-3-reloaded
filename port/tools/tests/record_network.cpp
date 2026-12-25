@@ -64,11 +64,11 @@ struct XSESSION_SEARCHRESULT {
 struct XSESSION_SEARCHRESULT_HEADER { unsigned long dwSearchResults; XSESSION_SEARCHRESULT *pResults; };
 struct s_online_session_search_result {
     wchar_t session_name[32]; XSESSION_INFO info;
-    unsigned long public_open,private_open,public_filled,private_filled;
+    unsigned long open_public_slots,open_private_slots,filled_public_slots,filled_private_slots;
     long property_count; XUSER_PROPERTY properties[3];
     long context_count; XUSER_CONTEXT contexts[2];
 };
-struct s_online_session_search_results { unsigned long result_count; s_online_session_search_result entries[50]; };
+struct s_online_session_search_results { unsigned long result_count; s_online_session_search_result results[50]; };
 struct task {
     char padding[16];
     XSESSION_SEARCHRESULT_HEADER header;
@@ -156,8 +156,8 @@ int main() {
     s_online_session_search_results output{};
     auto convert=[&](const void *data) { return online_session_build_search_result_from_results_buffer(data,&output); };
     assert(convert((const char *)&search+8) && output.result_count==1);
-    auto &first=output.entries[0];
-    assert(first.info.id==9 && first.private_filled==4 && first.context_count==2 && first.property_count==3);
+    auto &first=output.results[0];
+    assert(first.info.id==9 && first.filled_private_slots==4 && first.context_count==2 && first.property_count==3);
     assert(first.contexts[0].dwValue==1 && first.properties[0].dwPropertyId==2);
     assert(first.properties[0].value.string.pwszData==first.session_name && first.session_name[0]==L't');
     assert(convert((const char *)&by_id+8) && !output.result_count);

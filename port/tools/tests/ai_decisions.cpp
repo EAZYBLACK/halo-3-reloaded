@@ -34,7 +34,7 @@ struct squad_datum {
 } squad;
 struct s_objective_datum {
     bool changed = true;
-    int first_squad_index = NONE, first_unassigned_squad_index = NONE;
+    int first_squad_index = NONE, first_unassigned_squad = NONE;
 } objectives[3];
 struct storage { void *data; } objective_store{objectives}, squad_store{&squad};
 storage *g_objectives_data = &objective_store, *squad_data = &squad_store;

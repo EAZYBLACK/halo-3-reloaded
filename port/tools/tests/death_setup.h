@@ -37,11 +37,11 @@ void reset(int rate=30) {
         u.object.parent_object_index=NONE;
         u.unit.parent_seat_index=u.unit.current_weapon_index=NONE;
         u.unit.player_index=i<8 ? handle(i) : NONE;
-        u.unit.motion_control_unit_index=u.unit.weapon_control_unit_index=u.unit.killing_spree_time=NONE;
+        u.unit.motion_control_unit_index=u.unit.weapon_control_unit_index=u.unit.killing_spree_last_time=NONE;
         for (auto &r:u.unit.attackers) r={~0UL,0,NONE,NONE};
         if (i>=8) continue;
         auto &p=roster[i]; p={}; p.identifier=1; p.remaining_lives=NONE; p.unit_index=i; p.last_betrayer_player_index=NONE;
-        p.configuration.host.team_index=u.unit.team=(i==0 || i==4 ? red : blue);
+        p.configuration.host.team_index=u.unit.team_index=(i==0 || i==4 ? red : blue);
         mapping.player_input_user_mapping[i]=NONE;
         tracker.stats[i].last_kill_time=NONE;
     }

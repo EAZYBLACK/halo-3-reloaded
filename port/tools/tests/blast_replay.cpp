@@ -185,11 +185,11 @@ static void reset() {
     scene.object_def.model.index=NONE;
     scene.multiplier=1;
     scene.responses[0].material_type={0};
-    def.responses={1,scene.responses}; // response 0: go off
+    def.material_responses={1,scene.responses}; // response 0: go off
     def.impact_damage=def.attached_detonation_damage=def.boarding_attached_detonation_damage=def.super_attached_detonation_damage={NONE};
     def.boarding_detonation_damage=def.super_detonation_damage={NONE};
-    def.impact_effect=def.object_impact_effect=def.detonation_started=def.flyby_sound={NONE};
-    def.detonation_sound=def.detonation_effect_airborne=def.detonation_effect_ground=def.super_detonation={NONE};
+    def.stationary_impact_effect=def.object_impact_effect=def.detonation_timer_started=def.flyby_sound={NONE};
+    def.detonation_sound=def.airborne_detonation_effect=def.ground_detonation_effect=def.super_detonation_effect={NONE};
     def.detonation_damage={31};
     p.definition_index=10;
     p.object_type=scene.headers[round_id].object_type=3;
@@ -207,10 +207,10 @@ static void consequences(int tick,s_damage_data data,int direct) {
         if (!place(t,tick,&body)) continue;
         auto &o=scene.objects[target];
         o.relative_position={body.feet.x,body.feet.y,body.feet.z+body.height*.5f};
-        o.bounding_radius=body.height*.5f;
+        o.bounding_sphere_radius=body.height*.5f;
         o.component_index=0;
         o.unit.player_index=5;
-        o.damage_identifier=0;
+        o.melee_damage_unique_identifier=0;
         blast::state.lines=0;
         scene.hits=0;
         unit={{t.slot},{t.shield,t.health,0}};

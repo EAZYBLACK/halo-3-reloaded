@@ -762,7 +762,7 @@ long dialogue_find_speaker(ai_dialogue_definitions *dialogue_globals, c_dialogue
     actor_nearby_actors_iterator nearby;
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x53c610: the float loads through the constant-pool base register the function already holds
-    actor_nearby_actors_iterator_new(&nearby, &origin, k_ai_dialogue_real_constants[424], (short)event->subject_unit->unit.team, (short)!friendly);
+    actor_nearby_actors_iterator_new(&nearby, &origin, k_ai_dialogue_real_constants[424], (short)event->subject_unit->unit.team_index, (short)!friendly);
 #else
     actor_nearby_actors_iterator_new(&nearby, &origin, 15.0f, (short)event->subject_unit->unit.team_index, (short)!friendly);
 #endif

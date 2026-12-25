@@ -29,7 +29,7 @@ struct c_replication_outgoing_event {
 };
 struct s_replication_outgoing_request {
     c_replication_outgoing_event *event;
-    long request_type,minimum_bits_required,client_index,priority;
+    long request_type,minimum_bits_required,client_index,fixed_point_priority;
 };
 struct c_simulation_event_handler {
     int retired=0;

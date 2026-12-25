@@ -154,9 +154,9 @@ struct Other : c_replication_scheduler_client {
     long terminator_required_bits() const override { return terminator; }
     long build_outgoing_requests(const void *,long n,s_replication_outgoing_request *r) override {
         assert(n>0);
-        r->priority=priority;
+        r->fixed_point_priority=priority;
         r->minimum_bits_required=bits;
-        r->identifier=0;
+        r->request_identifier=0;
         r->client_index=short(m_client_index);
         r->request_type=-1;
         return 1;

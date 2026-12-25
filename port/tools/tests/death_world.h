@@ -31,31 +31,31 @@ struct unit_datum {
         unsigned long damage_flags;
 #ifdef CHAIN_SCORE
         long object_type;
-        float body_damage, shield_damage, current_body_damage, current_shield_damage;
+        float recent_body_damage, recent_shield_damage, current_body_damage, current_shield_damage;
 #endif
     } object;
     struct {
         short parent_seat_index,current_weapon_index;
         long weapon_object_indices[4];
-        e_game_team team;
-        long player_index,motion_control_unit_index,weapon_control_unit_index,killing_spree_time,killing_spree_count;
+        e_game_team team_index;
+        long player_index,motion_control_unit_index,weapon_control_unit_index,killing_spree_last_time,killing_spree_count;
         unit_attacker attackers[4];
         unsigned char attacker_damage_reporting_infos[4];
 #ifdef CHAIN_SCORE
         long actor_index, delayed_damage_category, delayed_damage_owner_object_index;
-        short damage_timer, movement_stun_ticks;
-        float damage, movement_stun;
+        short delayed_damage_timer, movement_stun_ticks;
+        float delayed_damage_peak, movement_stun;
 #endif
     } unit;
 } units[10];
 struct s_object_header { long object_type; unit_datum *datum; } objects[10];
-struct s_data_array { char *data; long size,first_unallocated; };
+struct s_data_array { char *data; long size,count; };
 s_data_array players_table{(char *)roster,sizeof(player_datum),8}, *player_data=&players_table;
 s_data_array object_table{(char *)objects,sizeof(s_object_header),10};
 auto tls_player_data() { return player_data; }
 auto tls_object_header_data() { return &object_table; }
 template<class T> T *datum_get(s_data_array *a,long i) {
-    assert((i&65535)<a->first_unallocated && a->size==sizeof(T));
+    assert((i&65535)<a->count && a->size==sizeof(T));
     return reinterpret_cast<T *>(a->data+(i&65535)*a->size);
 }
 player_datum *datum_get(player_datum *p,long i) { assert((i&65535)<8); return p+(i&65535); }

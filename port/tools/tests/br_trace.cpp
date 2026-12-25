@@ -97,8 +97,8 @@ int motion_flags() {
 void start(const Profile &p,int hz,int mode) {
     p.start(hz,mode);
     seed=2007;
-    assert(trigger.prediction_type==0 && bd.prediction_type==2 && trigger.behavior==4);
-    assert(def.misfire_chance==0 && bd.initial_rate_of_fire==15 && bd.shots_minimum==3);
+    assert(trigger.trigger_prediction_type==0 && bd.barrel_prediction_type==2 && trigger.behavior==4);
+    assert(def.age_misfire_chance==0 && bd.initial_rate_of_fire==15 && bd.minimum_shots_per_fire==3);
     step(0);
 }
 
@@ -148,8 +148,8 @@ Burst local(const Profile &p,int hz,bool host,bool emit,bool guard=true) {
     }
     assert(n==3 && launch.cone_calls==(host ? 6 : 3));
     // A positive control makes the movement path carry fire.
-    trigger.prediction_type=1;
-    bd.prediction_type=1;
+    trigger.trigger_prediction_type=1;
+    bd.barrel_prediction_type=1;
     w.triggers[0].flags|=0x20;
     assert(motion_flags()==1<<20);
     return out;

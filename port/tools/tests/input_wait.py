@@ -61,7 +61,7 @@ struct s_main_time_globals {
 };
 static s_main_time_globals time_globals, *g_main_time_globals = &time_globals;
 struct s_event { void *handle; };
-static struct { s_event events[7]; } g_synch_globals;
+static struct { s_event sync_event[7]; } g_synch_globals;
 struct s_flags { long value; long peek() const { return value; } void bitwise_and(long v) { value &= v; }
                  long set_if_equal(long, long) { return 0; } };
 static s_flags g_single_thread_request_flags, g_render_thread_enabled = {1};
@@ -151,7 +151,7 @@ static result run(double seconds)
 int main(int argc, char **)
 {
     const bool show = argc > 1;
-    g_synch_globals.events[3].handle = &g_synch_globals;
+    g_synch_globals.sync_event[3].handle = &g_synch_globals;
     const unsigned long caps[] = {30, 60, 75, 120, 144, 165, 240};
     for (unsigned long cap : caps) for (int kind = 0; kind < 5; ++kind) {
         start(cap);

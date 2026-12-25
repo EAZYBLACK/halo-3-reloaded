@@ -28,7 +28,7 @@ void reset(int rate=30) {
     scene.object_def.model.index=NONE;
     scene.multiplier=1;
     for (int i=0;i<8;++i) scene.responses[i].material_type={i};
-    def.responses={8,scene.responses};
+    def.material_responses={8,scene.responses};
     def.targeting_flags=1<<5;
     def.initial_velocity=300;
     def.air_maximum_damage_distance=100;
@@ -36,8 +36,8 @@ void reset(int rate=30) {
     def.impact_damage={30};
     def.attached_detonation_damage=def.boarding_attached_detonation_damage=def.super_attached_detonation_damage={NONE};
     def.detonation_damage=def.boarding_detonation_damage=def.super_detonation_damage={NONE};
-    def.impact_effect=def.object_impact_effect=def.detonation_started=def.flyby_sound={NONE};
-    def.detonation_sound=def.detonation_effect_airborne=def.detonation_effect_ground=def.super_detonation={NONE};
+    def.stationary_impact_effect=def.object_impact_effect=def.detonation_timer_started=def.flyby_sound={NONE};
+    def.detonation_sound=def.airborne_detonation_effect=def.ground_detonation_effect=def.super_detonation_effect={NONE};
     p.definition_index=10;
     p.object_type=scene.headers[round_id].object_type=3;
     mapping={};
@@ -330,7 +330,7 @@ void check_blast() {
     for (int d=1;d<=8;++d)
     for (int radius=0;radius<=1;++radius) {
         setup_blast(-1,0,float(d));
-        scene.objects[target].bounding_radius=float(radius);
+        scene.objects[target].bounding_sphere_radius=float(radius);
         launch();
         int distance=d-radius;
         assert(scene.hits==(distance<6));
@@ -351,7 +351,7 @@ void check_blast() {
     scene.hits=0;
     data.melee_damage_unique_identifier=17;
     assert(blast::area_of_effect_cause_damage(&data,NONE,other)==target);
-    assert(scene.hits==1 && scene.objects[target].damage_identifier==17);
+    assert(scene.hits==1 && scene.objects[target].melee_damage_unique_identifier==17);
     assert(blast::area_of_effect_cause_damage(&data,NONE,other)==NONE && scene.hits==1);
     setup_blast(-1,0);
     scene.objects[target].first_child_object_index=other;
@@ -367,7 +367,7 @@ void check_blast() {
     assert(scene.hits==1 && scene.direct[0].data.area_of_effect_intensity==.5f && scene.direct[0].data.scale==.25f);
     setup_blast(-1,0);
     blast::state.effect.damage.flags=8;
-    scene.objects[target].unit.team=p.damage_owner.damage_owner_team_index;
+    scene.objects[target].unit.team_index=p.damage_owner.damage_owner_team_index;
     launch();
     assert(!scene.hits);
     setup_blast(-1,0);
@@ -400,7 +400,7 @@ void export_contacts() {
         if (id==6) patch(1,NONE);
         if (id==7) game.options.game_simulation=4;
         if (id==8) p.damage_owner.damage_owner_team_index=0;
-        scene.objects[shooter].unit.team=p.damage_owner.damage_owner_team_index;
+        scene.objects[shooter].unit.team_index=p.damage_owner.damage_owner_team_index;
         s_projectile_conical_projection_definition pair{1,2,0,1};
         if (id==10) def.conical_projection={1,&pair};
         spawn();
@@ -475,7 +475,7 @@ void check_responses() {
     launch();
     assert(scene.hits==1 && scene.direct[0].data.scales[0]==0);
     reset();
-    def.responses.count=1;
+    def.material_responses.count=1;
     scene.materials[3].parent_type={2};
     scene.materials[2].parent_type={0};
     response.default_response=2;
@@ -543,7 +543,7 @@ void check_responses() {
         if (local) p.gamestate_index=NONE;
         if (suppressed) p.simulation_flags=2;
         def.detonation_damage={31};
-        def.detonation_effect_airborne={32};
+        def.airborne_detonation_effect={32};
         patch(3,target);
         launch();
         bool predict=mode==4;
@@ -622,7 +622,7 @@ void check_timers() {
     reset();
     def.bounce_detonation_maximum_range=2;
     def.material_effect_radius=.5f;
-    def.detonation_effect_airborne={35};
+    def.airborne_detonation_effect={35};
     launch();
     assert(scene.rays==2 && scene.events==1 && (scene.last_flags&16) && scene.deletes==1);
     for (bool attached : {false,true}) {

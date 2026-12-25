@@ -321,7 +321,7 @@ float main_time_update()
 #else
     while (main_time_is_throttled() && vblank < target_vblank) {
         publish_waiting_gamestate();
-        void *event = g_synch_globals.events[3].handle;
+        void *event = g_synch_globals.sync_event[3].handle;
         if (event)
             WaitForSingleObjectEx(event, 0xffffffff, 0);
         vblank = rasterizer_get_vblank_index();

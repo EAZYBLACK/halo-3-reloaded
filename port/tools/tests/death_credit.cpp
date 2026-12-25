@@ -109,7 +109,7 @@ void unit_streak() {
         units[1].unit.motion_control_unit_index=2;
         units[1].unit.weapon_control_unit_index=3;
         auto &driver=units[2].unit;
-        driver.killing_spree_time=tick-age;
+        driver.killing_spree_last_time=tick-age;
         driver.killing_spree_count=2;
         unit_record_damage(0,10,9,true,handle(1),blue,1,44);
         assert(driver.killing_spree_count==(age==4*rate ? 3 : 1));

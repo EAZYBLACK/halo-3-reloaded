@@ -91,7 +91,7 @@ void *object_get_and_verify_type(long i,unsigned long) { return object_header_ge
 struct EffectTag { long index; };
 struct projectile_definition {
     struct { EffectTag material_effects; } object;
-    EffectTag detonation_started,object_impact_effect,impact_effect;
+    EffectTag detonation_timer_started,object_impact_effect,stationary_impact_effect;
 } projectile;
 void *tag_get(long group,long) { return group ? (void *)&definition : (void *)&projectile; }
 long weapon_get_owner_unit_inventory_index(long) { return input.inventory; }

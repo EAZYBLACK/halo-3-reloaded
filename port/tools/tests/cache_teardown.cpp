@@ -113,7 +113,7 @@ static void sound_manager_looping_sound_dispose() {}
 static void sound_manager_sound_playback_controllers_dispose() {}
 
 static struct { bool stop; void set(int n) { stop = n != 0; } } g_exit_thread_signal[6];
-static struct { struct { void *handle; } events[6]; } g_synch_globals;
+static struct { struct { void *handle; } sync_event[6]; } g_synch_globals;
 static int exit_step;
 static void main_render_purge_pending_messages_inline() { assert(++exit_step == 1); }
 static void rasterizer_main_wake_render_thread() { assert(g_exit_thread_signal[2].stop && ++exit_step == 2); }
@@ -179,7 +179,7 @@ void check_teardown()
     reenter = true;
     cached_map_file_close(4);
     assert(file.header == 99 && file.bulk_read_handle == 8 && drained == 1);
-    g_synch_globals.events[5].handle = handles;
+    g_synch_globals.sync_event[5].handle = handles;
     main_loop_exit();
     assert(exit_step == 10);
     cache_files_windows_dispose_files();

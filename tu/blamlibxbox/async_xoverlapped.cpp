@@ -305,7 +305,7 @@ void overlapped_update()
                 update_task->update(return_result);
 #else
             async_xoverlapped_critical_section_enter(24);
-            s_task_slot *slot = &g_overlapped_globals.slots[slot_index];
+            s_task_slot *slot = &g_overlapped_globals.overlapped[slot_index];
             if (slot->task && slot->task->get_task_state() == 2) {
                 unsigned long return_result, calling_result, overlapped_error, overlapped_extended_error;
                 if (task_is_complete(slot, &return_result, &calling_result, &overlapped_error, &overlapped_extended_error, false))

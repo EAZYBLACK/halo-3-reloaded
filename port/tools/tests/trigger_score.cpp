@@ -120,7 +120,7 @@ void run(const Scenario &test, Trace &r) {
     game.options.game_simulation=5;
     clock_data.time=3001+r.phase;
     scene.objects[shooter].unit.player_index=r.player;
-    scene.objects[shooter].unit.team=1;
+    scene.objects[shooter].unit.team_index=1;
     assert(r.tag==20 && r.source_unit==shooter && r.origin_x==0 && r.inherited_x==0);
     def.initial_velocity=r.speed;
     def.targeting_flags=r.flags;
@@ -223,8 +223,8 @@ void run(const Scenario &test, Trace &r) {
     r.cause=a.damage_reporting_info;
     r.shield_damage=a.shield_damage;
     r.body_damage=a.body_damage;
-    r.live_shield_damage=victim.shield_damage;
-    r.live_body_damage=victim.body_damage;
+    r.live_shield_damage=victim.recent_shield_damage;
+    r.live_body_damage=victim.recent_body_damage;
     assert(a.damage_definition_index==0 && !a.ping_type && !a.special_death_type);
     assert((r.unit_flags&1)==r.depleted && r.attacker_slot==r.player && r.object_slot==1);
     assert(r.team_id==r.owner_team && r.cause==r.report);
@@ -248,8 +248,8 @@ void apply_unit(const Trace &r) {
     a.shield_damage=r.shield_damage;
     a.body_damage=r.body_damage;
     auto &victim=units[0];
-    victim.object.shield_damage=r.live_shield_damage;
-    victim.object.body_damage=r.live_body_damage;
+    victim.object.recent_shield_damage=r.live_shield_damage;
+    victim.object.recent_body_damage=r.live_body_damage;
     calls={};
     aftermath::unit_damage_aftermath_apply(0,&a);
     assert(calls.notices==1 && calls.fades==1 && calls.deaths==r.depleted);

@@ -48,12 +48,12 @@ struct Profile {
         reset();
         in>>def.magazines.count>>def.magazines.data[0].rounds_loaded_maximum
           >>def.magazines.data[0].rounds_reloaded>>def.m_flags.bits
-          >>def.heat_recovery_threshold>>def.overheated_threshold>>def.heat_detonation_threshold
+          >>def.heat_recovery_threshold>>def.heat_overheated_threshold>>def.heat_detonation_threshold
           >>def.overheated_explosion_fraction>>def.heat_loss_per_second>>def.age_heat_recovery_penalty>>def.age_rate_of_fire_penalty
-          >>def.misfire_start>>def.misfire_chance>>def.weapon_type>>def.trigger_count;
+          >>def.age_misfire_start>>def.age_misfire_chance>>def.weapon_type>>def.trigger_count;
         for (int i=0;i<def.trigger_count;++i) {
             auto &t=def.triggers[i];
-            in>>t.flags>>t.input>>t.behavior>>t.primary_barrel_index>>t.secondary_barrel_index>>t.prediction_type
+            in>>t.flags>>t.input>>t.behavior>>t.primary_barrel_index>>t.secondary_barrel_index>>t.trigger_prediction_type
               >>t.autofire_time>>t.autofire_throw>>t.secondary_action>>t.primary_action
               >>t.charging_time>>t.charged_time>>t.overcharged_action>>t.cancel_trigger_throw_cutoff
               >>t.spew_time>>t.lock_on_hold_time>>t.lock_on_acquire_time>>t.lock_on_grace_period;
@@ -373,7 +373,7 @@ void failures(const Profile &p,int hz) {
             assert(mag.rounds_loaded==35 && !launch.attempts && identifiers.global_shot_id==701);
         }
     }
-    if(p.data.misfire_chance<=0) return;
+    if(p.data.age_misfire_chance<=0) return;
     for(int i=0;i<p.data.barrel_count;++i) for(float roll:{0.f,.5f}) {
         p.start(hz,1);
         w.age=.95f;

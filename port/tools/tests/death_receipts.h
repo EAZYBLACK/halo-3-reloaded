@@ -31,7 +31,7 @@ void replay_deaths() {
         bool friendly=n==3 || n==4;
         if (friendly) {
             roster[1].configuration.host.team_index=red;
-            units[1].unit.team=red;
+            units[1].unit.team_index=red;
         }
         bool prior=(n>=6 && n<=8) || n==12;
         for (int step=prior ? 0 : 1;step<=1;++step) {

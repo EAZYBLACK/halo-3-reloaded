@@ -57,7 +57,7 @@ struct s_game_results_incremental_update {
     s_game_results_player_data_update players[16];
     s_game_results_team_data_update teams[16];
     s_game_results_player_statistics_update player_statistics[16];
-    s_game_results_player_vs_player_statistics_update player_vs_player_statistics[16][16];
+    s_game_results_player_vs_player_statistics_update player_vs_player[16][16];
     s_game_results_team_statistics_update team_statistics[16];
     s_game_results_machine_data_update machines[16];
 };
@@ -71,7 +71,7 @@ struct c_game_results_replicator {
     bool m_receiving_updates,m_fatal_error;
 };
 struct c_simulation_distributed_view { c_game_results_replicator m_game_results_replicator; } distributed;
-struct c_simulation_view { long m_view_type,m_establishment_identifier; c_simulation_distributed_view *m_distributed_view; };
+struct c_simulation_view { long m_view_type,m_view_establishment_identifier; c_simulation_distributed_view *m_distributed_view; };
 c_simulation_view view{3,17,&distributed};
 enum { _network_channel_state_connected, _network_message_distributed_game_results };
 struct Channel { int get_state() { return _network_channel_state_connected; } } channel;
@@ -127,10 +127,10 @@ int main() {
     make(full,0);
 
     attach();
-    view.m_establishment_identifier=18;
+    view.m_view_establishment_identifier=18;
     receive(first);
     assert(!client.m_update_number && !g.players[1].exists);
-    view.m_establishment_identifier=17;
+    view.m_view_establishment_identifier=17;
     receive(first);
     receive(second);
     receive(final);

@@ -144,7 +144,7 @@ struct unit_datum {
     object_datum object;
     struct {
         long last_player_index = -1, motion_control_unit_index = -1;
-        long player_index = -1, actor_index = 6, simulation_actor_datum_index = -1;
+        long player_index = -1, actor_index = 6, simulation_actor_index = -1;
         long predicted_simulation_actor_index = -1, predicted_player_index = -1;
         int desired_animation_seat = 0;
         struct { bool test(int) const { return false; } } m_unit_flags;
@@ -205,7 +205,7 @@ static void allocation() {
     actor.output_throttle.k = -1;
     actor_unit_control(6);
     auto &slot = world.m_actors[11];
-    assert(direct == 1 && updates == 1 && subject.unit.simulation_actor_datum_index == 11);
+    assert(direct == 1 && updates == 1 && subject.unit.simulation_actor_index == 11);
     assert(slot.m_unit_index == 73 && slot.m_current_control.throttle.k == -1 && slot.m_current_control_time == 10);
     sim.simulation_aborted = true;
     clock_state.time = 11;
@@ -270,7 +270,7 @@ static void pose() {
     subject.object.parent_object_index = -1;
     simulation_campaign_state_apply_pose(&subject);
     assert(u.desired_animation_seat == _string_id_patrol && u.throttle.k == 0);
-    u.simulation_actor_datum_index = -1;
+    u.simulation_actor_index = -1;
     u.predicted_simulation_actor_index = 11;
     simulation_campaign_state_apply_pose(&subject);
     assert(u.throttle.k == 0);

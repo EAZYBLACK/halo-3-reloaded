@@ -52,7 +52,7 @@ void reset(long hz=30) {
     def.trigger_count = def.barrel_count = def.magazines.count = 1;
     def.magazines.data[0].rounds_loaded_maximum = 60;
     def.overheated_effect = NONE;
-    def.overheated_threshold = 1;
+    def.heat_overheated_threshold = 1;
     def.heat_detonation_threshold = 1;
     mag.rounds_loaded = 30;
     for (int i=0; i<2; ++i) {
@@ -262,8 +262,8 @@ void check_commit() {
 void check_side_effects() {
     for (float roll : {.49f,.5f}) {
         reset();
-        def.misfire_start = .5f;
-        def.misfire_chance = 1;
+        def.age_misfire_start = .5f;
+        def.age_misfire_chance = 1;
         w.age = .75f;
         bd.heat_generated_per_round = .25f;
         world.roll = roll;
@@ -767,7 +767,7 @@ void check_targeting() {
         assert(world.last_barrel==1 && launch.projectiles[0].targeting_data.object_index==4);
         long target=NONE;
         char model=-1;
-        ticks.time=w.target_time+hz-1;
+        ticks.time=w.tracked_object_last_target_acquisition_time+hz-1;
         assert(weapon_tracked_on_something_trackable(gun,&target,&model) && target==4 && model==0);
         ++ticks.time;
         assert(!weapon_tracked_on_something_trackable(gun,&target,&model));

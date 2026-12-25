@@ -42,7 +42,7 @@ template<class E=int, class T=unsigned long, int N=32> struct c_flags {
 };
 struct s_projectile_targeting_data { long object_index; short model_target_index; };
 struct weapon_trigger_definition {
-    short behavior, input, primary_barrel_index, secondary_barrel_index, primary_action, secondary_action, prediction_type;
+    short behavior, input, primary_barrel_index, secondary_barrel_index, primary_action, secondary_action, trigger_prediction_type;
     long flags, charging_continuous_damage_effect_index, charging_effect_index, cancel_trigger_throw_cutoff;
     long charging_damage_effect_index, discharge_damage_effect_index, discharge_effect_index, overcharged_action;
     float charging_time, charged_time, spew_time, lock_on_hold_time, lock_on_acquire_time;
@@ -75,14 +75,14 @@ struct weapon_magazine_definition { long flags; short rounds_loaded_maximum, rou
 struct s_tag_block { long count; };
 struct weapon_definition {
     c_flags<> m_flags;
-    short trigger_count, barrel_count, weapon_type, tracking_type;
+    short trigger_count, barrel_count, weapon_type, weapon_tracking_type;
     weapon_trigger_definition triggers[2];
     mutable weapon_barrel_definition barrels[2];
     struct : s_tag_block { weapon_magazine_definition data[2]; } magazines;
     long depleted_effect, overheated_effect, overheated_damage_effect, turn_on_effect, turn_off_effect;
-    float age_rate_of_fire_penalty, overheated_threshold, heat_recovery_threshold, age_heat_recovery_penalty;
+    float age_rate_of_fire_penalty, heat_overheated_threshold, heat_recovery_threshold, age_heat_recovery_penalty;
     float heat_loss_per_second, overheated_heat_loss_per_second, runtime_weapon_power_on_velocity, runtime_weapon_power_off_velocity;
-    float heat_detonation_threshold, overheated_explosion_fraction, misfire_start, misfire_chance;
+    float heat_detonation_threshold, overheated_explosion_fraction, age_misfire_start, age_misfire_chance;
     float active_camo_ding, active_camo_regrowth_rate;
 };
 struct object_datum {
@@ -96,7 +96,7 @@ struct weapon_datum {
     union { unsigned short flags; c_flags<int,unsigned short,16> weapon_flags; };
     unsigned short control_flags;
     unsigned char primary_trigger, last_primary_trigger, last_hill_or_valley, predicted_delay_timer, barrel_spin;
-    signed char trigger_direction, trigger_ticks, tracked_model_target_index;
+    signed char primary_trigger_direction, primary_trigger_down_ticks, tracked_model_target_index;
     short state;
     struct {
         struct { void clear() {} } animation_id;
@@ -104,7 +104,7 @@ struct weapon_datum {
         float animation_time;
     } first_person_emulation;
     short state_timer, weapon_disabled_by_reload_timer, ready_for_use_timer, turn_on_timer, alternate_shots_loaded;
-    long tracked_object_index, target_time, overheated_effect_index, game_time_last_fired;
+    long tracked_object_index, tracked_object_last_target_acquisition_time, overheated_effect_index, game_time_last_fired;
     float heat, age, delayed_age, overcharged, desired_power, current_power;
     weapon_barrel barrels[2];
     weapon_trigger triggers[2];

@@ -1157,8 +1157,8 @@ extern "C" short *find_acceleration_axis_animation(short *__restrict out, const 
       request->m_goal_settings.weapon_type, 83, 0, 0, 0));
  else
   return out;
- out[0] = found->m_graph_index;
- out[1] = found->m_animation_index;
+ out[0] = found->m_subgraph;
+ out[1] = found->m_index;
 #else
  int graph_index = request->m_graph_tag_index;
  out[0] = -1;

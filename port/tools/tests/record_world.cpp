@@ -80,7 +80,7 @@ struct s_object_properties_tag_block_definition { entries<s_sandbox_property_all
 auto get_sandbox_object_property_values() { return &props; }
 struct weapon_first_person_interface_definition {};
 struct interfaces { long count; weapon_first_person_interface_definition items[2]; };
-struct weapon_definition { interfaces first_person_interfaces; };
+struct weapon_definition { interfaces first_person; };
 const void *tag_block_get_element_with_size(const interfaces *p,long i,size_t size) {
     assert(i<p->count && size==sizeof(p->items[0]));
     return &p->items[i];
@@ -167,7 +167,7 @@ int main() {
 
     weapon_definition weapon{};
     auto lookup=[&](long type) { return weapon_definition_get_first_person_interface_by_character(&weapon,type); };
-    auto &fp=weapon.first_person_interfaces;
+    auto &fp=weapon.first_person;
     assert(!lookup(0));
     fp.count=1;
     assert(lookup(3)==fp.items);
