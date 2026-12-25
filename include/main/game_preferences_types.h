@@ -34,33 +34,33 @@ struct s_global_preferences_data
     long subtitle_setting;
     long saved_game_unique_name_numeral_seed[14];
 };
-struct s_game_preferences_file_image
+struct s_global_preferences
 {
-    s_game_preferences_file_image();
+    s_global_preferences();
 
-    s_network_http_request_hash hash;
+    s_network_http_request_hash signature;
     s_global_preferences_data data;
     char file_alignment[0x2d000 - 0x2c1a8];
 };
-struct s_global_preferences
+struct s_global_preferences_internals_type
 {
     bool initialized;
     bool dirty;
-    void *file_handle;
-    s_game_preferences_file_image primary_file;
-    s_game_preferences_file_image shadow_file;
-    long async_task_id;
-    c_synchronized_long io_completion;
-    bool async_write_pending;
+    void *file;
+    s_global_preferences current;
+    s_global_preferences writing;
+    long task;
+    c_synchronized_long ready_to_write;
+    bool need_utility_drive_flush;
 };
 typedef char preferences_build_number_offset[(offsetof(s_global_preferences_data, build_number) == 0x14) ? 1 : -1];
 typedef char preferences_data_size[(sizeof(s_global_preferences_data) == 0x2c190) ? 1 : -1];
-typedef char preferences_file_data_offset[(offsetof(s_game_preferences_file_image, data) == 0x18) ? 1 : -1];
-typedef char preferences_file_size[(sizeof(s_game_preferences_file_image) == 0x2d000) ? 1 : -1];
-typedef char preferences_primary_offset[(sizeof(void *) != 4 || ((offsetof(s_global_preferences, primary_file) == 8))) ? 1 : -1];
-typedef char preferences_shadow_offset[(sizeof(void *) != 4 || ((offsetof(s_global_preferences, shadow_file) == 0x2d008))) ? 1 : -1];
-typedef char preferences_globals_size[(sizeof(void *) != 4 || ((sizeof(s_global_preferences) == 0x5a018))) ? 1 : -1];
-typedef char s_global_preferences_sync_offset[(sizeof(void *) != 4 || ((offsetof(s_global_preferences, io_completion) == 0x5a00c))) ? 1 : -1];
+typedef char preferences_file_data_offset[(offsetof(s_global_preferences, data) == 0x18) ? 1 : -1];
+typedef char preferences_file_size[(sizeof(s_global_preferences) == 0x2d000) ? 1 : -1];
+typedef char preferences_primary_offset[(sizeof(void *) != 4 || ((offsetof(s_global_preferences_internals_type, current) == 8))) ? 1 : -1];
+typedef char preferences_shadow_offset[(sizeof(void *) != 4 || ((offsetof(s_global_preferences_internals_type, writing) == 0x2d008))) ? 1 : -1];
+typedef char preferences_globals_size[(sizeof(void *) != 4 || ((sizeof(s_global_preferences_internals_type) == 0x5a018))) ? 1 : -1];
+typedef char s_global_preferences_sync_offset[(sizeof(void *) != 4 || ((offsetof(s_global_preferences_internals_type, ready_to_write) == 0x5a00c))) ? 1 : -1];
 
 
 static __forceinline const s_game_preferences_mode_settings *game_preferences_get_mode_settings()
@@ -69,6 +69,6 @@ static __forceinline const s_game_preferences_mode_settings *game_preferences_ge
 }
 
 // Per-thread preferences published by c_global_preferences_scope_lock.
-extern __declspec(thread) s_global_preferences *thread_global_preferences;
+extern __declspec(thread) s_global_preferences_internals_type *thread_global_preferences;
 
 #endif // MAIN_GAME_PREFERENCES_TYPES_H

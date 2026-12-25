@@ -106,7 +106,7 @@ long x_session_unique_number;
 class c_storage_device;
 static __forceinline c_storage_device *content_catalogue_storage_device_get(long controller_index)
 {
-    return (unsigned long)controller_index <= 3 ? &g_content_catalogue_globals.storage_devices[controller_index] : 0;
+    return (unsigned long)controller_index <= 3 ? &g_content_catalogue_globals.user_storage_devices[controller_index] : 0;
 }
 class c_content_catalogue;
 // the scenario's campaign type (0 campaign, 1 multiplayer, 2 main menu) and map id
@@ -117,13 +117,13 @@ void content_catalogue_display_device_selection_guide_interface(e_controller_ind
     if (controller->is_signed_in_to_machine() && !controller->is_unsigned_in_user() && !controller->is_guest()) {
         bool device_selector_active = false;
         for (e_controller_index index = first_controller(); index != k_no_controller; index = next_controller(index)) {
-            if (g_content_catalogue_globals.storage_devices[index].is_being_selected()) {
+            if (g_content_catalogue_globals.user_storage_devices[index].is_being_selected()) {
                 device_selector_active = true;
                 break;
             }
         }
         if (!device_selector_active && !online_guide_is_active())
-            g_content_catalogue_globals.storage_devices[controller_index].select_device(0xa00000);
+            g_content_catalogue_globals.user_storage_devices[controller_index].select_device(0xa00000);
     }
 }
 const char *content_catalogue_build_new_saved_game_file_type_container_name(e_game_content_type type, char *buffer, long buffer_size)
@@ -413,7 +413,7 @@ c_content_catalogue::~c_content_catalogue()
 typedef c_flags_no_init<e_controller_state_flags, short, 13> c_controller_state_flags;
 static __forceinline c_content_catalogue *content_catalogue_get(e_controller_index controller_index)
 {
-    return &g_content_catalogue_globals.catalogues[controller_index];
+    return &g_content_catalogue_globals.user_catalogues[controller_index];
 }
 
 // @address 0x293e78 content_catalogue_initialize_for_new_map
@@ -835,7 +835,7 @@ bool c_content_catalogue::begin_enumeration()
         long controller_index = m_controller_index;
         unsigned long device_id;
         if ((unsigned long)controller_index <= 3) {
-            c_storage_device *device = &g_content_catalogue_globals.storage_devices[controller_index];
+            c_storage_device *device = &g_content_catalogue_globals.user_storage_devices[controller_index];
             if (device != 0)
                 device_id = device->device_id();
             else
@@ -953,7 +953,7 @@ extern "C" unsigned char content_catalogue_content_item_retrieve_saved_game_meta
 extern "C" int content_catalogue_retrieve_content_item_metadata_callback(s_content_data_metadata_retrieval_task *enumeration_task)
 {
     int finished = 1;
-    c_content_catalogue *catalogue = &g_content_catalogue_globals.catalogues[enumeration_task->controller_index];
+    c_content_catalogue *catalogue = &g_content_catalogue_globals.user_catalogues[enumeration_task->controller_index];
     if (content_catalogue_has_storage_device(catalogue)) {
         if (content_catalogue_has_pending_tasks(catalogue)) {
             finished = 0;
@@ -1063,7 +1063,7 @@ extern "C" void content_catalogue_dispose(void)
     for (e_controller_index controller_index = first_controller(); controller_index != k_no_controller;
         controller_index = next_controller(controller_index))
     {
-        c_content_catalogue *catalogue = &g_content_catalogue_globals.catalogues[controller_index];
+        c_content_catalogue *catalogue = &g_content_catalogue_globals.user_catalogues[controller_index];
         catalogue->dispose();
     }
     g_content_catalogue_globals.initialized = false;
@@ -1083,12 +1083,12 @@ s_user_interface_content_globals::~s_user_interface_content_globals()
 
 // @address 0x429b8 ??_7c_storage_device_selector_overlapped_task@@6B@
 
-// @address 0x293cd8 ??0s_content_catalogues@@QAA@XZ
-s_content_catalogues::s_content_catalogues() : s_content_catalogues_base(this)
+// @address 0x293cd8 ??0s_content_catalogue_globals@@QAA@XZ
+s_content_catalogue_globals::s_content_catalogue_globals() : s_content_catalogue_globals_base(this)
 {
 }
 
-s_content_catalogues g_content_catalogue_globals;
+s_content_catalogue_globals g_content_catalogue_globals;
 
 
 

@@ -176,12 +176,12 @@ public:
     virtual bool get_integer_value(long index, long property, long *out_value);
     virtual bool get_string_id_value(long index, long property, long *out_value);
 
-    struct s_medal_cell
+    struct s_medal_results
     {
-        short value_a;
-        short value_b;
+        short medal_type;
+        short medal_count;
     };
-    s_medal_cell m_medal_results[58];
+    s_medal_results m_medal_results[58];
     short m_medal_count;
 };
 

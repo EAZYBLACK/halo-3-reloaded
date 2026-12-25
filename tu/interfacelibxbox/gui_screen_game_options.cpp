@@ -995,7 +995,7 @@ void c_gui_screen_game_options::begin_save_current_edited_variant(e_controller_i
         c_game_variant *variant = &m_edit_game_variant;
         s_file_reference file;
         s_file_reference *reference = file_reference_create_from_path(&file, m_multiplayer_setup.settings.game_variant.path, false);
-        long content_item = content_catalogue_content_item_try_and_get_from_file_reference((const c_content_catalogue *)&content_catalogues().catalogues[controller], reference);
+        long content_item = content_catalogue_content_item_try_and_get_from_file_reference((const c_content_catalogue *)&content_catalogues().user_catalogues[controller], reference);
         __lwsync();
         c_synchronized_long *slot = &m_content_item_index;
         _InterlockedExchange((long *)slot, content_item);
@@ -1132,12 +1132,12 @@ static __forceinline c_content_catalogue *gui_screen_game_options_get_controller
 {
     const c_controller_interface *owner = &g_controller_globals.controllers[controller];
     long index = owner - g_controller_globals.controllers;
-    return (c_content_catalogue *)&content_catalogues().catalogues[index];
+    return (c_content_catalogue *)&content_catalogues().user_catalogues[index];
 }
 
 static __forceinline c_content_catalogue *gui_screen_game_options_get_catalogue(e_controller_index controller)
 {
-    return (c_content_catalogue *)&content_catalogues().catalogues[controller];
+    return (c_content_catalogue *)&content_catalogues().user_catalogues[controller];
 }
 
 static __forceinline bool gui_screen_game_options_variant_file_exists(c_gui_screen_game_options *screen, e_controller_index controller)
@@ -1451,7 +1451,7 @@ void c_gui_screen_game_options::update_save_operation()
 // @address 0x4ee218 ?propagate_changes_from_newly_created_game_variant_file@c_gui_screen_game_options@@IAAXW4e_controller_index@@J@Z
 void c_gui_screen_game_options::propagate_changes_from_newly_created_game_variant_file(e_controller_index controller, long content_item_index)
 {
-    const c_content_catalogue *catalogue = (const c_content_catalogue *)&content_catalogues().catalogues[controller];
+    const c_content_catalogue *catalogue = (const c_content_catalogue *)&content_catalogues().user_catalogues[controller];
     char path[256];
     path[0] = 0;
     bool success = false;
@@ -1575,7 +1575,7 @@ bool c_gui_screen_game_options::handle_controller_input_message(class c_controll
                     s_file_reference file;
                     long controller = message->get_controller();
                     s_file_reference *reference = file_reference_create_from_path(&file, setup->multiplayer_settings.game_variant.path, false);
-                    if (content_catalogue_content_item_try_and_get_from_file_reference((const c_content_catalogue *)&content_catalogues().catalogues[controller],
+                    if (content_catalogue_content_item_try_and_get_from_file_reference((const c_content_catalogue *)&content_catalogues().user_catalogues[controller],
                         reference) != -1)
                         existing = true;
                 }

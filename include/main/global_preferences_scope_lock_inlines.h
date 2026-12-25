@@ -5,7 +5,7 @@
 #include "main/global_preferences_scope_lock.h"
 #include "multithreading/synchronization.h"
 
-extern s_global_preferences g_global_preferences;
+extern s_global_preferences_internals_type g_global_preferences;
 
 __forceinline c_global_preferences_scope_lock::c_global_preferences_scope_lock(e_inline_global_preferences_scope_lock)
 {

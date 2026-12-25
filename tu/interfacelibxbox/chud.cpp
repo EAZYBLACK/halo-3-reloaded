@@ -62,7 +62,6 @@ struct s_chud_widget_collection;
 #include "rasterizer/rasterizer_vertex_types.h"
 #include "interface/chud/chud_medal_message_types.h"
 #include "memory/tls_data_arrays.h"
-#include "text/font_cache_thread_state_types.h"
 #include "simulation/simulation.h"
 #include "bitmaps/bitmap_group.h"
 #include "main/main.h"

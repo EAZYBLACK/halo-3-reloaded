@@ -6,9 +6,6 @@
 void internal_critical_section_leave(long index);
 void font_cache_delete();
 
-struct s_font_cache_thread_state;
-
-extern "C" s_font_cache_thread_state *font_cache_lock(s_font_cache_thread_state *state);
 extern "C" void font_cache_new(void);
 extern "C" void font_initialize_emergency(void);
 extern "C" bool fonts_begin_loading(bool block);

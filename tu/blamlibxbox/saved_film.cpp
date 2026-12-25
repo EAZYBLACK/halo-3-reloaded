@@ -364,7 +364,7 @@ extern "C" long global_preferences_get_xbox_live_private_privacy_setting(void)
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
     if (!skip) {
         c_global_preferences_scope_lock lock;
-        result = thread_global_preferences->primary_file.data.last_xbox_live_private_privacy_setting;
+        result = thread_global_preferences->current.data.last_xbox_live_private_privacy_setting;
         if (get_alpha_is_internal_beta())
             result = 0;
     }
@@ -1114,7 +1114,7 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
         c_controller_interface *controller = controller_get(controller_index);
         if (controller->in_use())
         {
-            c_content_catalogue *catalogue = &content_catalogues().catalogues[controller->get_controller_index()];
+            c_content_catalogue *catalogue = &content_catalogues().user_catalogues[controller->get_controller_index()];
             if (content_catalogue_has_storage_device(catalogue) && controller->is_silver_or_gold_live())
             {
                 uploader->m_content_item_index = content_item_index;
@@ -1173,7 +1173,7 @@ extern "C" void screenshots_uploader_end_screenshot_upload(c_screenshots_uploade
             c_controller_interface *controller = controller_get(uploader->m_controller_index);
             file_close(&uploader->m_screenshot_file);
             if (controller->in_use()) {
-                c_content_catalogue *catalogue = &content_catalogues().catalogues[controller->get_controller_index()];
+                c_content_catalogue *catalogue = &content_catalogues().user_catalogues[controller->get_controller_index()];
                 if (content_catalogue_has_storage_device(catalogue) && content_catalogue_has_storage_device(catalogue))
                     content_catalogue_content_item_unmount(catalogue, uploader->m_content_item_index, true);
             }
@@ -1342,7 +1342,7 @@ bool saved_film_open_for_read(c_saved_film *film, const char *file_path, long co
     bool success = false;
     bool failed = false;
     if ((unsigned long)controller_index <= 3) {
-        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
         file_reference_create_from_path(&film->m_file_reference, file_path, false);
         long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &film->m_file_reference);
         if (content_item_index != -1) {
@@ -1410,7 +1410,7 @@ bool c_saved_film::close()
 #endif
     }
     if (!saved_film_controller_index_invalid(m_content_controller_index)) {
-        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[m_content_controller_index];
+        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[m_content_controller_index];
         long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &m_file_reference);
         if (content_item_index != -1)
             content_catalogue_content_item_unmount(catalogue, content_item_index, false);
@@ -2767,7 +2767,7 @@ extern "C" unsigned char saved_film_snippet_update()
             if (task->get_task_state() == _overlapped_task_state_success) {
                 saved_film_snippet_globals.snippet_name.set(task->m_result_text);
                 saved_film_snippet_globals.snippet_name.trim();
-                c_content_catalogue *catalogue = &content_catalogues().catalogues[(e_controller_index)saved_film_snippet_globals.controller_index];
+                c_content_catalogue *catalogue = &content_catalogues().user_catalogues[(e_controller_index)saved_film_snippet_globals.controller_index];
                 if (content_catalogue_has_storage_device(catalogue) &&
                     content_catalogue_verify_name_or_show_error(
                         catalogue, (e_controller_index)saved_film_snippet_globals.controller_index, saved_film_snippet_globals.snippet_name.m_string, 13))

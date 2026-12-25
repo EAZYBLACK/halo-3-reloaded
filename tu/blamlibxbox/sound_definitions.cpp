@@ -326,7 +326,7 @@ float sound_definition_get_permutation_play_time_for_language(long sound_index, 
 {
     const s_sound_language_info *block = &g_sound_cache_file_gestalt.data->language_permutation_info[block_index];
     s_cache_file_sound_definition *definition = sound_tag_get('snd!', sound_index);
-    long sample_offset = block->pitch_ranges_info[definition->first_language_duration_pitch_range_index + pitch_range_index].permutation_start_index;
+    long sample_offset = block->pitch_ranges_info[definition->first_language_duration_pitch_range_index + pitch_range_index].first_permutation_language_index;
     unsigned short sample_count = block->permutations_info[sample_offset + permutation_index];
     s_cache_file_sound_pitch_range *range = sound_definitions_get_pitch_range(definition, pitch_range_index);
     long natural_pitch = (short)sound_definitions_gestalt_get()->pitch_parameters[range->pitch_range_parameter_index].natural_pitch;

@@ -109,7 +109,7 @@ template<> void templated_sort<short>::qsort(short *base, unsigned long count, b
 
 // @address 0x200f90 ?qsort_elements@@YAXPAXIIP6A_NPBX11@Z1@Z
 static __forceinline bool sort_compare_entries(const void *first, const void *second, const void *context) {
- const s_ai_releasable_entry *a=(const s_ai_releasable_entry *)first,*b=(const s_ai_releasable_entry *)second;
+ const potentially_releasable_squad *a=(const potentially_releasable_squad *)first,*b=(const potentially_releasable_squad *)second;
  long pa=a->last_active_time,pb=b->last_active_time;
  if(pb<pa)return true;
  if(pb>pa)return false;
@@ -174,13 +174,13 @@ extern "C" void shortsort_elements(char *first,char *last,unsigned int width,boo
   char *best=first;
   for(;it<=last;it+=12) {
    unsigned char before;
-   long it_priority=((s_ai_releasable_entry *)it)->last_active_time;
-   long best_priority=((s_ai_releasable_entry *)best)->last_active_time;
+   long it_priority=((potentially_releasable_squad *)it)->last_active_time;
+   long best_priority=((potentially_releasable_squad *)best)->last_active_time;
    if(best_priority<it_priority) before=1;
    else if(best_priority>it_priority) before=0;
    else {
-    unsigned char best_key=(unsigned char)((s_ai_releasable_entry *)best)->squadless_actor;
-    unsigned char it_key=(unsigned char)((s_ai_releasable_entry *)it)->squadless_actor;
+    unsigned char best_key=(unsigned char)((potentially_releasable_squad *)best)->squadless_actor;
+    unsigned char it_key=(unsigned char)((potentially_releasable_squad *)it)->squadless_actor;
     before=it_key<best_key;
    }
    if(before) best=it;

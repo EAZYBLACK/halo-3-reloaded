@@ -147,7 +147,7 @@ void c_game_engine_social_options::set(const s_game_engine_social_options_defini
 {
     long chat_setting = definition->chat_setting;
     if ((unsigned long)chat_setting <= 2)
-        m_team_change_setting = (e_game_engine_team_changing_setting)chat_setting;
+        m_team_change_setting = (e_team_changing_type)chat_setting;
     m_flags.set(_game_engine_social_options_friendly_fire_enabled, definition->flags.test(0));
     m_flags.set(_game_engine_social_options_betrayal_booting_enabled, definition->flags.test(1));
     m_flags.set(_game_engine_social_options_enemy_voice_enabled, definition->flags.test(2));
@@ -448,7 +448,7 @@ void c_game_engine_base_variant::decode(c_bitstream *stream)
     stream->read_bool("social-options-observers");
     long chat_setting = stream->read_integer("social-options-chat", 2);
     if ((unsigned long)chat_setting <= 2)
-        m_social_options.m_team_change_setting = (e_game_engine_team_changing_setting)chat_setting;
+        m_social_options.m_team_change_setting = (e_team_changing_type)chat_setting;
     m_social_options.m_flags.set(
         c_game_engine_social_options::_game_engine_social_options_friendly_fire_enabled, stream->read_bool("social-options-friendly-fire"));
     m_social_options.m_flags.set(c_game_engine_social_options::_game_engine_social_options_betrayal_booting_enabled,

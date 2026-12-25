@@ -3202,7 +3202,7 @@ bool track_object_impulse_sound(long object_index, long sound_index, const s_sou
                         audibility_table table;
                         long zone_set_index = global_zone_set_index;
                         actor_perception_initialize_audibility_table(&table, global_scenario_index, zone_set_index);
-                        const scenario_zone_set_audibility *audibility = (const scenario_zone_set_audibility *)table.audibility;
+                        const s_game_audibility *audibility = (const s_game_audibility *)table.audibility;
                         if (audibility)
                         {
                             s_cluster_reference reference = listener->location.cluster_reference;
@@ -3212,9 +3212,9 @@ bool track_object_impulse_sound(long object_index, long sound_index, const s_sou
                             long word_index = cluster >> 5;
                             unsigned long mask = 1 << (cluster & 31);
                             long side;
-                            if (((unsigned int *)audibility->encoded_door_pas.address)[word_count * portal_offset + word_index] & mask)
+                            if (((unsigned int *)audibility->door_portals_encoded_pas.address)[word_count * portal_offset + word_index] & mask)
                                 side = 0;
-                            else if (((unsigned int *)audibility->encoded_door_pas.address)[(portal_offset + 1) * word_count + word_index] & mask)
+                            else if (((unsigned int *)audibility->door_portals_encoded_pas.address)[(portal_offset + 1) * word_count + word_index] & mask)
                                 side = 1;
                             else
                                 side = -1;
@@ -3483,18 +3483,18 @@ void game_sound_update_listeners(float delta)
 static __forceinline void game_sound_restore_player_effects()
 {
     for (long index = 0; index < 2; index++) {
-        s_player_effect *effect = &g_game_sound_player_effects_globals->sound_effects[index];
-        if (effect->active) {
+        s_game_sound_effect_datum *effect = &g_game_sound_player_effects_globals->sound_effects[index];
+        if (effect->valid) {
             switch ((unsigned long)index) {
             case 0: {
                 const s_damage_effect_definition *definition =
-                    TAG_GET('jpt!', const s_damage_effect_definition, effect->definition_index);
+                    TAG_GET('jpt!', const s_damage_effect_definition, effect->impulse.damage_effect_definition_index);
                 game_sound_find_platform_playback_by_label(
-                    definition->player_responses[effect->value.effect_index].sound_effect.effect_id);
+                    definition->player_responses[effect->impulse.response_index].sound_effect.effect_id);
                 break;
             }
             case 1:
-                game_sound_find_platform_playback_by_label(effect->definition_index);
+                game_sound_find_platform_playback_by_label(effect->scripted.effect_id);
                 break;
             default:
                 // match: 0x20f678: unreachable hint; removal flips RA ties in game_sound_restore

@@ -102,7 +102,7 @@ struct s_geometry_sampling_probe {
 struct s_geometry_sampling_lightmap_texcoord { unsigned short u, v; };
 struct s_geometry_sampling_byte_color { unsigned char alpha, red, green, blue; };
 struct s_geometry_sampling_model_probe { real_point3d position; float coefficients[81]; };
-struct s_geometry_sampling_model_result { real_point3d position; float coefficients[81]; };
+struct s_volume_sample { real_point3d sample_position; float radiance_transfer_matrix[81]; };
 
 // @flags /TP /O2
 // @address 0x16ebf0 ?render_geometry_get_vertex_buffer@@YAPAVc_rasterizer_vertex_buffer@@PBUs_render_geometry@@J@Z
@@ -738,7 +738,7 @@ static __forceinline const unsigned long *geometry_sampling_vertex_lightprobe_ge
 {
     return (const unsigned long *)vertex_lightprobes + vertex_index * count;
 }
-static __forceinline void real_rgb_lightprobe_from_half(const s_lightmap_half_rgb_probe *source, s_geometry_sampling_real_rgb_lightprobe *result)
+static __forceinline void real_rgb_lightprobe_from_half(const half_rgb_lightprobe_with_dominant_light *source, real_rgb_lightprobe *result)
 {
     for (long i = 0; i < 27; i++)
         result->single_sh_lightprobe[i] = half_to_real(source->coefficients[i]);
@@ -809,7 +809,7 @@ extern "C" void geometry_sampler_geometry_test_triangle(const real_point3d *poin
         } while (++i < 4);
     }
     if (lightmap_bsp && lightprobe_index != -1)
-        real_rgb_lightprobe_from_half(&((const s_lightmap_half_rgb_probe *)lightmap_bsp->single_probes.address)[lightprobe_index],
+        real_rgb_lightprobe_from_half(&((const half_rgb_lightprobe_with_dominant_light *)lightmap_bsp->single_probes.address)[lightprobe_index],
             &result.m_single_sh_lightprobe);
     result.m_triangle_vertices[0] = triangle->position[0];
     result.m_triangle_vertices[1] = triangle->position[1];
@@ -920,13 +920,13 @@ static const float geometry_sampling_model_one = 1.0f;
 // @address 0x2ce4e8 get_volume_sample_at_location
 extern "C" bool get_volume_sample_at_location(
     // match: 0x2ce4e8: pointer __restrict qualifier prevents alias reload
-    const render_model_definition *model, const real_point3d *point, const void *, s_geometry_sampling_model_result *__restrict result)
+    const render_model_definition *model, const real_point3d *point, const void *, s_volume_sample *__restrict result)
 {
     bool sampled = false;
     if (model)
     {
         float minimum_weight = (float)exp(-5.0);
-        memset(result->coefficients, 0, sizeof(result->coefficients));
+        memset(result->radiance_transfer_matrix, 0, sizeof(result->radiance_transfer_matrix));
         if (model->volume_samples.count > 0)
         {
             float inverse = geometry_sampling_model_one;
@@ -944,13 +944,13 @@ extern "C" bool get_volume_sample_at_location(
                 if (weight > minimum_weight)
                 {
                     for (long j = 0; j < 81; ++j)
-                        result->coefficients[j] += probe->coefficients[j] * weight;
+                        result->radiance_transfer_matrix[j] += probe->coefficients[j] * weight;
                     total += weight;
                 }
             }
             inverse /= total;
             for (long j = 0; j < 81; ++j)
-                result->coefficients[j] *= inverse;
+                result->radiance_transfer_matrix[j] *= inverse;
             sampled = true;
         }
     }
@@ -1444,12 +1444,12 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                                 const real_matrix4x3 *matrix = (const real_matrix4x3 *)((char *)parent + parent->node_matrices_offset);
                                 real_point3d model_point;
                                 matrix4x3_inverse_transform_point(matrix, &point, &model_point);
-                                s_geometry_sampling_model_result model_result;
+                                s_volume_sample model_result;
                                 if (get_volume_sample_at_location(render_model, &model_point, matrix, &model_result) && cached_render_state_index != -1)
                                 {
                                     const object_render_state *lightprobe = geometry_sampling_cached_lightprobe_get(
                                         cached_render_state_index);
-                                    float scale = MAX(model_result.coefficients[0] * 3.545f, 0.1f);
+                                    float scale = MAX(model_result.radiance_transfer_matrix[0] * 3.545f, 0.1f);
                                     scale = MIN(scale, 1.0f);
                                     sh_scale(sample.light_probe_r, 3, lightprobe->render_info.lightprobe_sample.light_probe_r, scale);
                                     sh_scale(sample.light_probe_g, 3, lightprobe->render_info.lightprobe_sample.light_probe_g, scale);

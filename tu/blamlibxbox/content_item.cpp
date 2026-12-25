@@ -105,7 +105,7 @@ __forceinline void s_content_item::set_valid(bool valid)
 
 static __forceinline unsigned long content_item_storage_device_id(long controller_index)
 {
-    c_storage_device *storage_device = (unsigned long)controller_index <= 3 ? &g_content_catalogue_globals.storage_devices[controller_index] : 0;
+    c_storage_device *storage_device = (unsigned long)controller_index <= 3 ? &g_content_catalogue_globals.user_storage_devices[controller_index] : 0;
     return storage_device ? storage_device->m_device_id : 0xcacacaca;
 }
 

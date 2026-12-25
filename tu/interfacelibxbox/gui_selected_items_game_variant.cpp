@@ -565,7 +565,7 @@ extern "C" void gui_game_variant_subitem_selectable_item_datasource_update_conte
 {
     if (datasource->m_enumeration_complete)
         return;
-    c_content_catalogue *catalogue = &content_catalogues().catalogues[datasource->m_controller_index];
+    c_content_catalogue *catalogue = &content_catalogues().user_catalogues[datasource->m_controller_index];
     if (!content_catalogue_has_storage_device(catalogue))
         return;
     if (!(bool)((catalogue->m_flags.value >> 1) & 1))
@@ -691,7 +691,7 @@ bool c_gui_game_variant_selected_item::get_game_variant(c_game_variant *game_var
         break;
     case 1:
         if (game_engine_index_to_saved_game_file_type((e_game_engine_type)m_metadata.game_engine_index) != _saved_game_file_type_none) {
-            c_content_catalogue *catalogue = &content_catalogues().catalogues[m_controller_index];
+            c_content_catalogue *catalogue = &content_catalogues().user_catalogues[m_controller_index];
             long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &m_file_reference);
             if (content_item_index != -1 && content_catalogue_content_item_mount(catalogue, content_item_index, true)) {
                 s_blffile_game_variant blf_file;

@@ -34,7 +34,7 @@ extern "C" {
 #include "math/real_math_types.h"
 #include "game/materials.h"
 
-struct s_geometry_sampling_real_rgb_lightprobe {
+struct real_rgb_lightprobe {
     float single_sh_lightprobe[27];
 };
 struct s_geometry_test_result {
@@ -51,7 +51,7 @@ struct s_geometry_test_result {
     bool m_has_per_pixel_lightmaps;
     bool m_has_single_lightprobe;
     char pad71;
-    s_geometry_sampling_real_rgb_lightprobe m_single_sh_lightprobe;
+    real_rgb_lightprobe m_single_sh_lightprobe;
     float m_interpolated_per_vertex_lightprobe[3][4];
     union {
         real_vector3d dominant_light_direction;

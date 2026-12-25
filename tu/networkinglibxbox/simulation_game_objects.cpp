@@ -151,8 +151,8 @@ namespace
     {
         long absolute_index = entity_index & 0x3ff;
         s_simulation_entity *entity = 0;
-        if (entity_index != -1 && database->entity_data[absolute_index].entity_index == entity_index)
-            entity = &database->entity_data[absolute_index];
+        if (entity_index != -1 && database->m_entity_data[absolute_index].entity_index == entity_index)
+            entity = &database->m_entity_data[absolute_index];
         return entity;
     }
     static __forceinline long simulation_gamestate_entity_get_simulation_entity_index(long gamestate_index)
@@ -163,7 +163,7 @@ namespace
     }
     static __forceinline bool simulation_object_entity_is_local(c_simulation_entity_database *database, long entity_index)
     {
-        const s_replication_entity_data *entity = &((c_replication_entity_manager *)database->entity_manager)->m_entity_data[entity_index & 0x3ff];
+        const s_replication_entity_data *entity = &database->m_entity_manager->m_entity_data[entity_index & 0x3ff];
         return (entity->flags & 4) != 0;
     }
 }

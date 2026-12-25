@@ -407,7 +407,7 @@ void c_gui_screen_pregame_selection::begin_deletion_of_selected_item(e_controlle
         if (data != 0) {
             const c_gui_selected_item *item = data->get_gui_selected_item((list)->get_focused_element_handle());
             if (item != 0 && item->get_location() == _gui_stored_item_location_saved_game_file) {
-                if (content_catalogue_has_storage_device(&content_catalogues().catalogues[(controller * 0x9d0) / 0x9d0])) {
+                if (content_catalogue_has_storage_device(&content_catalogues().user_catalogues[(controller * 0x9d0) / 0x9d0])) {
                     char path[256];
                     if (item->get_file_path(path, 256)) {
                         s_file_reference reference;
@@ -418,7 +418,7 @@ void c_gui_screen_pregame_selection::begin_deletion_of_selected_item(e_controlle
                         __lwsync();
                         _InterlockedExchange(&this->m_async_task_result.value, 0);
                         long file = content_catalogue_content_item_try_and_get_from_file_reference(
-                            &content_catalogues().catalogues[controller],
+                            &content_catalogues().user_catalogues[controller],
                             file_reference_create_from_path(&reference, path, false));
                         if (file != -1)
                             this->m_delete_file_async_task_id = saved_game_files_delete(controller, file, &this->m_async_task_success, &this->m_async_task_signal);
@@ -443,7 +443,7 @@ void c_gui_screen_pregame_selection::begin_deletion_of_selected_item(e_controlle
 void c_gui_screen_pregame_selection::begin_saved_game_file_save_changes(e_controller_index controller, const wchar_t *name, const wchar_t *description)
 {
     if (this->m_save_file_async_task_id == -1) {
-        if (content_catalogue_has_storage_device(&content_catalogues().catalogues[(controller * 0x9d0) / 0x9d0])) {
+        if (content_catalogue_has_storage_device(&content_catalogues().user_catalogues[(controller * 0x9d0) / 0x9d0])) {
             c_gui_list_widget *list = (c_gui_list_widget *)this->get_child_widget(_gui_list_widget, _string_id_subitem);
             if (list != 0) {
                 c_gui_data *data = (list)->get_data();
@@ -460,7 +460,7 @@ void c_gui_screen_pregame_selection::begin_saved_game_file_save_changes(e_contro
                             __lwsync();
                             _InterlockedExchange(&this->m_async_task_result.value, 0);
                             long file = content_catalogue_content_item_try_and_get_from_file_reference(
-                                &content_catalogues().catalogues[controller],
+                                &content_catalogues().user_catalogues[controller],
                                 file_reference_create_from_path(&reference, path, false));
                             if (file != -1) {
                                 this->m_save_file_async_task_id = saved_game_files_update_metadata(
@@ -508,7 +508,7 @@ void c_gui_screen_pregame_selection::begin_selected_item_text_edit(e_controller_
     if (m_keyboard_task == 0 || m_keyboard_task->busy()) {
         return;
     }
-    if (!content_catalogue_has_storage_device(&content_catalogues().catalogues[(controller_index * 0x9d0) / 0x9d0])) {
+    if (!content_catalogue_has_storage_device(&content_catalogues().user_catalogues[(controller_index * 0x9d0) / 0x9d0])) {
         user_interface_offer_opportunity_to_select_storage_device(controller_index, m_name, m_screen_index);
         return;
     }
@@ -1247,7 +1247,7 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
             if (!task->busy()) {
                 finished = true;
                 if (screen->m_keyboard_task->get_task_state() == _overlapped_task_state_success) {
-                    c_content_catalogue *catalogue = &content_catalogues().catalogues[screen->get_any_responding_controller()];
+                    c_content_catalogue *catalogue = &content_catalogues().user_catalogues[screen->get_any_responding_controller()];
                     wchar_t name[256];
                     ((c_static_wchar_string<256> *)name)->set(screen->m_keyboard_task->get_keyboard_results());
                     content_catalogue_trim_whitespace((unsigned short *)name);

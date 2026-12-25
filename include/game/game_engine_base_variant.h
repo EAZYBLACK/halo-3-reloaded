@@ -16,7 +16,7 @@ struct s_game_engine_miscellaneous_options_definition;
 struct s_game_engine_respawn_options_definition;
 struct s_game_engine_social_options_definition;
 struct s_game_engine_map_override_options_definition;
-enum e_game_engine_team_changing_setting { _game_engine_team_changing_default = 1 };
+enum e_team_changing_type { _game_engine_team_changing_default = 1 };
 
 // Option classes shared by every game-engine base variant.
 // game/game_engine_traits.cpp rather than a header; this leaf isolates the variant classes.
@@ -125,7 +125,7 @@ public:
 
 public:
     c_flags_no_init<e_game_engine_social_options_flags, short, k_game_engine_social_options_flags> m_flags;
-    c_enum<e_game_engine_team_changing_setting, short, 0, 3> m_team_change_setting;
+    c_enum<e_team_changing_type, short, 0, 3> m_team_change_setting;
 };
 
 class c_game_engine_map_override_options

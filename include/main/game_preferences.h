@@ -12,7 +12,7 @@ bool can_save_settings(e_game_engine_type game_engine_type);
 void global_preferences_init(void);
 
 class c_gui_pregame_setup_manager;
-struct s_global_preferences;
+struct s_global_preferences_internals_type;
 
 extern "C" {
 extern char g_global_preferences_storage[];

@@ -61,7 +61,7 @@ enum
 
 static __forceinline c_content_catalogue *gui_start_menu_hq_service_record_file_share_choose_category_catalogue(e_controller_index controller)
 {
-    return &content_catalogues().catalogues[(controller * 0x9d0) / 0x9d0];
+    return &content_catalogues().user_catalogues[(controller * 0x9d0) / 0x9d0];
 }
 
 // The file share category of a list item's type, or NONE for other items.

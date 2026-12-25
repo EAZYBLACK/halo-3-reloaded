@@ -16,6 +16,7 @@ class c_replication_event_manager
     friend class c_replication_event_manager_view;
 
 public:
+    __forceinline void initialize(c_replication_entity_manager *entity_manager);
     __forceinline void reset()
     {
         for (long view_index = 0; view_index < 15; view_index++)

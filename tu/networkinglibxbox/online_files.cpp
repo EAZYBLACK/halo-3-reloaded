@@ -1649,7 +1649,7 @@ extern "C" void clean_up_task(s_work_item_transfer_task *task)
     }
     if (task->content_item_index != -1)
     {
-        content_catalogue_content_item_unmount(&content_catalogues().catalogues[task->controller_index], task->content_item_index, false);
+        content_catalogue_content_item_unmount(&content_catalogues().user_catalogues[task->controller_index], task->content_item_index, false);
         task->content_item_index = -1;
     }
 }
@@ -1670,7 +1670,7 @@ extern "C" unsigned char online_file_manager_users_signed_in_and_ready(void)
         if (controller == 0 || !controller->is_signed_in_to_live())
             continue;
         const c_content_catalogue *catalogue =
-            &content_catalogues().catalogues[controller - controller_get(_controller0)];
+            &content_catalogues().user_catalogues[controller - controller_get(_controller0)];
         if (!content_catalogue_has_storage_device(catalogue))
             continue;
         any_catalogue = 1;
@@ -1782,7 +1782,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
                     if (task->compress_file.transfer.controller_index >= 0 && task->compress_file.transfer.controller_index < 4)
                     {
                         task->compress_file.transfer.content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(
-                            &content_catalogues().catalogues[task->compress_file.transfer.controller_index], task->compress_file.transfer.source_file);
+                            &content_catalogues().user_catalogues[task->compress_file.transfer.controller_index], task->compress_file.transfer.source_file);
                         if (task->compress_file.transfer.content_item_index != -1)
                         {
                             task->compress_file.state = 1;
@@ -1797,7 +1797,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
     }
     else if (task->compress_file.state == 1)
     {
-        c_content_catalogue *catalogue = &content_catalogues().catalogues[task->compress_file.transfer.controller_index];
+        c_content_catalogue *catalogue = &content_catalogues().user_catalogues[task->compress_file.transfer.controller_index];
         if (content_catalogue_has_pending_tasks(catalogue))
             success = true;
         else if (content_catalogue_content_item_mount(catalogue, task->compress_file.transfer.content_item_index, false))
@@ -1810,7 +1810,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
     {
         if (!cancelled)
         {
-            if (content_catalogue_has_pending_tasks(&content_catalogues().catalogues[task->compress_file.transfer.controller_index]))
+            if (content_catalogue_has_pending_tasks(&content_catalogues().user_catalogues[task->compress_file.transfer.controller_index]))
                 success = true;
             else
             {
@@ -3432,7 +3432,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                                 if ((unsigned long)content_type <= 14)
                                 {
                                     const wchar_t *display_name = task->decompress_file.work_item->description.metadata.display_name;
-                                    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+                                    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
                                     bool exists = catalogue->find_content_item_index_from_name_and_type(display_name,
                                         (e_game_content_type)content_type) != -1;
                                     item = task->decompress_file.work_item;
@@ -3462,7 +3462,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
     {
         if (!cancelled)
         {
-            c_content_catalogue *catalogue = &content_catalogues().catalogues[task->decompress_file.transfer.controller_index];
+            c_content_catalogue *catalogue = &content_catalogues().user_catalogues[task->decompress_file.transfer.controller_index];
             if (content_catalogue_has_pending_tasks(catalogue))
                 success = true;
             else if (task->decompress_file.transfer.content_item_index != -1 &&
@@ -3477,7 +3477,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
     {
         if (!cancelled)
         {
-            if (content_catalogue_has_pending_tasks(&content_catalogues().catalogues[task->decompress_file.transfer.controller_index]))
+            if (content_catalogue_has_pending_tasks(&content_catalogues().user_catalogues[task->decompress_file.transfer.controller_index]))
                 success = true;
             else
             {
@@ -3513,7 +3513,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                         file_read(task->decompress_file.transfer.source_file, 252, true, &content_header.build_major))
                     {
                         const wchar_t *display_name = task->decompress_file.work_item->description.metadata.display_name;
-                        c_content_catalogue *catalogue = &content_catalogues().catalogues[task->decompress_file.transfer.controller_index];
+                        c_content_catalogue *catalogue = &content_catalogues().user_catalogues[task->decompress_file.transfer.controller_index];
                         if (wcsncmp(content_header.metadata.display_name, display_name, 16))
                         {
                             online_files_decompression_copy_name(content_header.metadata.display_name,
@@ -3641,7 +3641,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
     if (!success || finished)
     {
         if (task->decompress_file.transfer.content_item_index != -1 && !success)
-            content_catalogue_content_item_delete(&content_catalogues().catalogues[task->decompress_file.transfer.controller_index],
+            content_catalogue_content_item_delete(&content_catalogues().user_catalogues[task->decompress_file.transfer.controller_index],
                 task->decompress_file.transfer.content_item_index, true);
         if (finished || (!success && !cancelled))
         {

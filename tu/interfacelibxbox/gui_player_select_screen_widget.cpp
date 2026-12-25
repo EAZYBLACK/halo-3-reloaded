@@ -442,11 +442,11 @@ bool c_player_select_medals_datasource::get_integer_value(long index, long prope
     if (index >= 0 && index < m_medal_count) {
         if (property != _player_select_string_image) {
             if (property == _player_select_string_count) {
-                *out_value = m_medal_results[index].value_b;
+                *out_value = m_medal_results[index].medal_count;
                 result = true;
             }
         } else {
-            *out_value = m_medal_results[index].value_a;
+            *out_value = m_medal_results[index].medal_type;
             result = true;
         }
     }
@@ -558,14 +558,14 @@ extern "C" void player_select_medals_datasource_set_player(c_player_select_medal
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
             for (short medal_index = 0; medal_index < 58; ++medal_index)
             {
-                datasource->m_medal_results[medal_index].value_a = medal_index;
-                datasource->m_medal_results[medal_index].value_b = statistics->medals[medal_index].value;
+                datasource->m_medal_results[medal_index].medal_type = medal_index;
+                datasource->m_medal_results[medal_index].medal_count = statistics->medals[medal_index].value;
             }
             templated_sort<long>::qsort((long *)datasource->m_medal_results, 58,
                 (templated_sort<long>::t_compare)medal_compare, 0);
             for (short medal_index = 0; medal_index < 58; ++medal_index)
             {
-                if (datasource->m_medal_results[medal_index].value_b <= 0)
+                if (datasource->m_medal_results[medal_index].medal_count <= 0)
                     break;
                 ++datasource->m_medal_count;
             }
@@ -579,14 +579,14 @@ bool c_player_select_medals_datasource::get_string_id_value(long index, long pro
     if (index >= 0 && index < m_medal_count) {
         if (property != _player_select_string_medal_name) {
             if (property == _player_select_string_medal_description) {
-                short value = m_medal_results[index].value_a;
+                short value = m_medal_results[index].medal_type;
                 if (value >= 0 && value < 58) {
                     *out_value = g_game_results_medal_descriptions[value];
                     result = true;
                 }
             }
         } else {
-            short value = m_medal_results[index].value_a;
+            short value = m_medal_results[index].medal_type;
             if (value >= 0 && value < 58) {
                 *out_value = g_game_results_medal_names[value];
                 result = true;

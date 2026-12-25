@@ -82,14 +82,14 @@ struct s_blf_chunk_campaign
     unsigned long scenarios[64];
 };
 
-struct s_levels_insertion_source
+struct s_scenario_insertion_point
 {
     bool valid;
     unsigned char flags;
-    unsigned short zone_set_index;
+    unsigned short zone_set;
     long pad4;
-    wchar_t names[12][32];
-    wchar_t descriptions[12][128];
+    wchar_t name[12][32];
+    wchar_t description[12][128];
 };
 
 struct s_blf_chunk_scenario
@@ -107,7 +107,7 @@ struct s_blf_chunk_scenario
     unsigned char mp_maximum_desired_players;
     signed char maximum_teams[11];
     char insertion_alignment[7]; // Align the insertion records to an eight-byte boundary.
-    s_levels_insertion_source insertion_points[4];
+    s_scenario_insertion_point insertion_points[4];
 };
 
 
@@ -814,24 +814,24 @@ extern "C" void levels_add_level_from_configuration_file(const s_blf_chunk_scena
                 short insertion_count = 0;
                 for (short insertion_index = 0; insertion_index < 4; insertion_index++)
                 {
-                    const s_levels_insertion_source *entry = &source->insertion_points[insertion_index];
+                    const s_scenario_insertion_point *entry = &source->insertion_points[insertion_index];
                     if (entry->valid)
                     {
                         if (byte_swap)
                         {
                             wchar_t *name = insertion->insertion_point_names[insertion_index];
                             wchar_t *description = insertion->insertion_point_descriptions[insertion_index];
-                            levels_map_ustrnzcpy(name, entry->names[language], 32);
+                            levels_map_ustrnzcpy(name, entry->name[language], 32);
                             levels_byte_swap_wide_string(name, 32);
-                            levels_map_ustrnzcpy(description, entry->descriptions[language], 128);
+                            levels_map_ustrnzcpy(description, entry->description[language], 128);
                             levels_byte_swap_wide_string(description, 128);
-                            insertion->insertion_point_initial_zone_set[insertion_index] = (unsigned char)levels_byte_swap_word(entry->zone_set_index);
+                            insertion->insertion_point_initial_zone_set[insertion_index] = (unsigned char)levels_byte_swap_word(entry->zone_set);
                         }
                         else
                         {
-                            levels_map_ustrnzcpy(insertion->insertion_point_names[insertion_index], entry->names[language], 32);
-                            levels_map_ustrnzcpy(insertion->insertion_point_descriptions[insertion_index], entry->descriptions[language], 128);
-                            insertion->insertion_point_initial_zone_set[insertion_index] = (unsigned char)entry->zone_set_index;
+                            levels_map_ustrnzcpy(insertion->insertion_point_names[insertion_index], entry->name[language], 32);
+                            levels_map_ustrnzcpy(insertion->insertion_point_descriptions[insertion_index], entry->description[language], 128);
+                            insertion->insertion_point_initial_zone_set[insertion_index] = (unsigned char)entry->zone_set;
                         }
                         insertion_count++;
                     }
@@ -908,7 +908,7 @@ static void __cdecl levels_read_local_mod(const char *name, const unsigned char 
         if (length < sizeof(*source))
             return cache_file_mod_log(name, "missing campaign insertion data");
         for (unsigned int i = 0; i < 4; ++i)
-            if (chunk[offsetof(s_blf_chunk_scenario, insertion_points) + i * sizeof(s_levels_insertion_source)] > 1)
+            if (chunk[offsetof(s_blf_chunk_scenario, insertion_points) + i * sizeof(s_scenario_insertion_point)] > 1)
                 return cache_file_mod_log(name, "invalid campaign insertion flag");
     }
     if (!map_mod_stem_valid(source->scenario_file) || !map_mod_stem_valid(source->image_file_base, true))

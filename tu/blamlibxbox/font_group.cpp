@@ -573,7 +573,7 @@ void cache_files_copy_fonts()
     file_reference_create_from_path(&destination_directory, "cache0:\\maps\\cached_fonts\\", true);
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        previous_date = thread_global_preferences->primary_file.data.fonts_modification_date;
+        previous_date = thread_global_preferences->current.data.fonts_modification_date;
     }
     s_file_last_modification_date source_date;
     long previous_language = global_preferences_get_last_font_language();
@@ -633,8 +633,8 @@ void cache_files_copy_fonts()
         if (!global_preferences_should_use_defaults()) {
             c_global_preferences_scope_lock lock;
             // match: 0x1b0408: retain one preferences pointer for both stores after TLS unification.
-            s_global_preferences *preferences = thread_global_preferences;
-            preferences->primary_file.data.fonts_modification_date = source_date;
+            s_global_preferences_internals_type *preferences = thread_global_preferences;
+            preferences->current.data.fonts_modification_date = source_date;
             preferences->dirty = true;
         }
     }

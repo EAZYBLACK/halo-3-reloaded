@@ -21,7 +21,7 @@ void __tls_set_g_light_volume_row_gpu_allocator(void *address);
 extern "C" void light_volume_gpu_initialize_shaders(void);
 extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *build, long row, void *owner);
 
-class c_constant_table;
+struct s_gpu_constant_table_base;
 class c_particle_state_list;
 class c_particle_emitter_gpu;
 struct s_gpu_constant_table_base;

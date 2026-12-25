@@ -417,7 +417,7 @@ __forceinline void c_content_catalogue::initialize(long controller_index)
 
 static __forceinline void content_catalogue_controller_sign_in(e_controller_index controller_index)
 {
-    ((c_content_catalogue *)&g_content_catalogue_globals.catalogues[controller_index])->initialize(controller_index);
+    ((c_content_catalogue *)&g_content_catalogue_globals.user_catalogues[controller_index])->initialize(controller_index);
 }
 
 void c_controller_interface::sign_in_controller(const s_player_identifier *player_identifier, bool unsigned_in)
@@ -454,7 +454,7 @@ void c_controller_interface::sign_out_controller(bool)
     profile->m_settings_read_retry_count = 0;
     profile->m_next_settings_read_retry_time_milliseconds = 0;
     profile->initialize_to_default_settings();
-    ((c_content_catalogue *)&g_content_catalogue_globals.catalogues[controller_index])->dispose();
+    ((c_content_catalogue *)&g_content_catalogue_globals.user_catalogues[controller_index])->dispose();
     m_state_flags.set(_controller_state_storage_device_selected, false);
     user_interface_controller_reset(controller_index);
     memset(&this->m_hash_bits, 0, sizeof(this->m_hash_bits));
@@ -794,7 +794,7 @@ void c_controller_interface::update_controller_properties()
         unsigned __int64 player_identifier = online_user_get_player_identifier(controller_index);
         if (sign_in_required || current_identifier != player_identifier)
         {
-            ((c_content_catalogue *)&g_content_catalogue_globals.catalogues[controller_index])->dispose();
+            ((c_content_catalogue *)&g_content_catalogue_globals.user_catalogues[controller_index])->dispose();
             flags->set(_controller_state_storage_device_selected, false);
             if (session_signed_in)
                 sign_out_controller(true);
@@ -886,9 +886,9 @@ void c_controller_interface::update(unsigned long)
     if (is_signed_in_to_machine()) {
         if (!user_interface_get_storage_device_selection_deferred()) {
         e_controller_index controller_index = get_controller_index();
-        const c_content_catalogue *catalogue = (const c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+        const c_content_catalogue *catalogue = (const c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
         if (!content_catalogue_has_storage_device(catalogue) && !TEST_BIT16(this->m_state_flags, 3)) {
-            if (!content_catalogues().storage_devices[controller_index].is_being_selected()) {
+            if (!content_catalogues().user_storage_devices[controller_index].is_being_selected()) {
                 if (!user_interface_error_manager_get()->any_error_active_for_controller(controller_index))
                     content_catalogue_display_device_selection_guide_interface(controller_index);
             }
@@ -900,7 +900,7 @@ void c_controller_interface::update(unsigned long)
         c_player_profile_interface *profile = get_player_profile_interface();
         profile->update(get_controller_index());
     }
-    content_catalogue_update_enumeration_task(&content_catalogues().catalogues[get_controller_index()]);
+    content_catalogue_update_enumeration_task(&content_catalogues().user_catalogues[get_controller_index()]);
     m_marketplace->update();
 }
 

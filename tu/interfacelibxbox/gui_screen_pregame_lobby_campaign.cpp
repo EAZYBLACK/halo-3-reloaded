@@ -382,7 +382,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
     long saved_controller = m_use_saved_game_from_controller;
     if (m_use_saved_game_from_controller >= 0 && saved_controller < 4)
     {
-        const c_content_catalogue *catalogue = &g_content_catalogue_globals.catalogues[saved_controller];
+        const c_content_catalogue *catalogue = &g_content_catalogue_globals.user_catalogues[saved_controller];
         if (content_catalogue_has_storage_device(catalogue))
         {
             if (gui_screen_pregame_lobby_campaign_content_ready(catalogue))

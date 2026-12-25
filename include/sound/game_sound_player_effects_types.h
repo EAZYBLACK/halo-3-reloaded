@@ -1,18 +1,21 @@
 #ifndef SOUND_GAME_SOUND_PLAYER_EFFECTS_TYPES_H
 #define SOUND_GAME_SOUND_PLAYER_EFFECTS_TYPES_H
 
-struct s_player_effect
+struct s_game_sound_effect_datum
 {
-    unsigned char active;
-    int sound_effect_index;
-    float time;
-    int definition_index;
-    union { int effect_index; float scale; } value;
+    unsigned char valid;
+    long sound_effect_index;
+    float time_elapsed;
+    union
+    {
+        struct { long damage_effect_definition_index; long response_index; } impulse;
+        struct { long effect_id; float scale; } scripted;
+    };
 };
 
 struct s_game_sound_player_effects_globals
 {
-    s_player_effect sound_effects[2];
+    s_game_sound_effect_datum sound_effects[2];
 };
 
 typedef char player_effects_globals_size[(sizeof(s_game_sound_player_effects_globals) == 40) ? 1 : -1];

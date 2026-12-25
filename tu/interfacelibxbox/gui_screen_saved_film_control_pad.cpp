@@ -182,7 +182,7 @@ static __forceinline bool saved_film_control_pad_handle_storage_result(const c_d
 
 static __forceinline c_content_catalogue *saved_film_content_catalogue_get(e_controller_index controller_index)
 {
-    return &content_catalogues().catalogues[controller_index];
+    return &content_catalogues().user_catalogues[controller_index];
 }
 
 // @address 0x4f7478 ?handle_list_item_chosen@c_saved_film_control_pad@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z

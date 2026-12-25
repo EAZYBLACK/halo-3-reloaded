@@ -306,7 +306,7 @@ void ai_erase(long squad_index, bool immediately)
 }
 
 // @address 0x512108 compare_releasable_inactive_squads
-extern "C" int compare_releasable_inactive_squads(const s_ai_releasable_entry *a, const s_ai_releasable_entry *b)
+extern "C" int compare_releasable_inactive_squads(const potentially_releasable_squad *a, const potentially_releasable_squad *b)
 {
     long pa = a->last_active_time;
     long pb = b->last_active_time;
@@ -835,7 +835,7 @@ long ai_release_inactive_squads(
  potentially_releasable_storage *storage = (potentially_releasable_storage *)working_memory;
  long released_count = 0;
  if (storage->next_release_index < storage->releasable_count) {
-  s_ai_releasable_entry *entry = &storage->releasable[storage->next_release_index];
+  potentially_releasable_squad *entry = &storage->releasable[storage->next_release_index];
   if (entry->squadless_actor) {
    released_count++;
    actor_erase(entry->index, true);
@@ -1789,7 +1789,7 @@ void ai_find_inactive_squads(long unused, unsigned char *working_memory, long wo
             ai_inactive_add(storage, false, squad_index, squad->last_active_time);
     }
     if (storage->releasable_count > 0)
-        qsort_elements(storage->releasable, storage->releasable_count, sizeof(s_ai_releasable_entry),
+        qsort_elements(storage->releasable, storage->releasable_count, sizeof(potentially_releasable_squad),
             (bool (*)(const void *, const void *, const void *))compare_releasable_inactive_squads, 0);
 }
 

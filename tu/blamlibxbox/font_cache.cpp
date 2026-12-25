@@ -7,9 +7,8 @@
 // @address 0x1201ef4 g_font_cache_globals
 // @address 0x947d0 ?internal_critical_section_leave@@YAXJ@Z
 // @address 0x199788 ??0c_font_cache_base@@QAA@XZ
-// c_font_cache_scope_lock's constructor and destructor, as plain functions for the callers that place them by hand
-// @address 0x19e4d8 font_cache_lock
-// @address 0x19e650 font_cache_unlock
+// @address 0x19e4d8 ??0c_font_cache_scope_lock@@QAA@XZ
+// @address 0x19e650 ??1c_font_cache_scope_lock@@QAA@XZ
 // @address 0x1b0160 font_initialize_emergency
 // @address 0x2014a0 ?font_cache_delete@@YAXXZ
 // @address 0x201390 font_cache_new
@@ -74,7 +73,6 @@ struct s_hash_table;
 #include "memory/lruv_block_types.h"
 #include "multithreading/synchronization_types.h"
 #include "text/font_cache_file_types.h"
-#include "text/font_cache_thread_state_types.h"
 #include "text/font_cache_internal_types.h"
 #include "text/font_cache_types.h"
 struct s_data_array;
@@ -131,24 +129,23 @@ void internal_critical_section_leave(long index)
     }
 }
 
-extern "C" s_font_cache_thread_state *font_cache_lock(s_font_cache_thread_state *state)
+c_font_cache_scope_lock::c_font_cache_scope_lock()
 {
-    state->master_lock = 0;
+    m_master_lock = false;
     if (g_font_cache_globals == 0) {
         internal_critical_section_enter(37);
-        state->master_lock = 1;
+        m_master_lock = true;
         g_font_cache_globals = &g_internal_font_cache_globals;
     }
-    return state;
 }
 
-extern "C" void font_cache_unlock(s_font_cache_thread_state *state)
+c_font_cache_scope_lock::~c_font_cache_scope_lock()
 {
-    if (state->master_lock != 0) {
+    if (m_master_lock) {
         g_font_cache_globals = 0;
         _InterlockedDecrement(&g_synch_globals.critical_sections[37].lock_count.value);
         RtlLeaveCriticalSection(&g_synch_globals.critical_sections[37].critical_section);
-        state->master_lock = 0;
+        m_master_lock = false;
     }
 }
 
@@ -204,7 +201,6 @@ extern "C" void font_cache_new(void)
     g_font_cache_initialized.set(1);
 }
 
-// the scope lock's constructor is inlined here; its destructor is font_cache_unlock
 void font_cache_delete()
 {
     c_font_cache_scope_lock lock;
@@ -318,8 +314,7 @@ extern "C" void font_idle(void)
         font_loading_idle();
         font_cache_idle();
         if (g_font_package_cache.initialized.peek() != 0 && !g_font_globals.emergency_mode) {
-            s_font_cache_thread_state state;
-            font_cache_lock(&state);
+            c_font_cache_scope_lock lock;
             g_font_package_cache.time++;
             unsigned int remaining = 8;
             s_font_package_cache_entry *channel = g_font_package_cache.entries;
@@ -328,7 +323,6 @@ extern "C" void font_idle(void)
                 --remaining;
                 ++channel;
             } while (remaining != 0);
-            font_cache_unlock(&state);
         }
     }
 }

@@ -769,8 +769,8 @@ static __forceinline void global_preferences_invalidate_maps()
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
     if (!skip) {
         c_global_preferences_scope_lock lock;
-        s_global_preferences *preferences = global_preferences_thread_storage();
-        preferences->primary_file.data.build_number = 0;
+        s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
+        preferences->current.data.build_number = 0;
         preferences->dirty = true;
     }
 }

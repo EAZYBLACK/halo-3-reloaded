@@ -5589,7 +5589,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x828e6a04	-	1	1	?g_game_state_locked@@3Vc_synchronized_long@@A	0	blamlibxbox 360cache_release:game_state.obj
 0x828e6a08	-	0	0	?g_restricted_section@@3PAVc_restricted_section@@A	0	blamlibxbox 360cache_release:game_state.obj
 0x828e6ab0	0x828bd190	3	3	?game_state_globals@@3Us_game_state_globals_storage@@A	0	blamlibxbox 360cache_release:game_state.obj
-0x82905e38	-	1	1	?g_global_preferences@@3Us_global_preferences@@A	0	blamlibxbox 360cache_release:game_preferences.obj
+0x82905e38	-	1	1	?g_global_preferences@@3Us_global_preferences_internals_type@@A	0	blamlibxbox 360cache_release:game_preferences.obj
 0x8295fe50	-	1	1	?g_font_globals@@3Us_font_globals@@A	0	blamlibxbox 360cache_release:font_group.obj
 0x82967fb0	0x828bc8d8	8	8	?g_cache_file_globals@@3Us_cache_file_globals@@A	0	blamlibxbox 360cache_release:cache_files.obj
 0x82967fb4	0x828bc8dc	1	1	?g_cache_file_globals@@3Us_cache_file_globals@@A	4	blamlibxbox 360cache_release:cache_files.obj
@@ -5792,7 +5792,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82f24db0	0x8298bc58	4	4	?g_havok_simulation_island_cleanup_globals@@3Us_havok_simulation_island_cleanup_globals@@A	0	blamlibxbox 360cache_release:havok_memory_cleanup.obj
 0x82f24dc4	-	0	0	g_saved_film_scratch_memory	0	blamlibxbox 360cache_release:saved_film.obj
 0x82f24f00	-	0	0	saved_film_history_globals	0	blamlibxbox 360cache_release:saved_film.obj
-0x82f25090	-	1	1	?g_content_catalogue_globals@@3Us_content_catalogues@@A	0	blamlibxbox 360cache_release:content_catalogue.obj
+0x82f25090	-	1	1	?g_content_catalogue_globals@@3Us_content_catalogue_globals@@A	0	blamlibxbox 360cache_release:content_catalogue.obj
 0x82f25bb8	-	1	1	?g_game_sound_spatialization_golden_ratio@@3MA	0	blamlibxbox 360cache_release:game_sound_spatialization.obj
 0x82f25bbc	-	0	0	?k_collision_test_none@@3Us_collision_test_flags@@A	0	blamlibxbox 360cache_release:collisions.obj
 0x82f25bc4	-	0	0	?_collision_test_structure_geometry_flags@@3Us_collision_test_flags@@A	0	blamlibxbox 360cache_release:collisions.obj
@@ -6206,7 +6206,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x83201e8c	-	0	0	g_camera_script_globals	0	blamlibxbox 360cache_release:camera_scripting.obj
 0x83201e90	-	0	0	?prop_data@@3PAUs_data_array@@A	0	ailibxbox 360cache_release:props.obj
 0x83201e94	-	0	0	?command_script_data@@3PAUs_data_array@@A	0	ailibxbox 360cache_release:cl_engine.obj
-0x83201e98	-	0	0	?thread_global_preferences@@3PAUs_global_preferences@@A	0	blamlibxbox 360cache_release:game_preferences.obj
+0x83201e98	-	0	0	?thread_global_preferences@@3PAUs_global_preferences_internals_type@@A	0	blamlibxbox 360cache_release:game_preferences.obj
 0x83201e9c	-	0	0	?cinematic_new_globals@@3PAUs_cinematic_new_globals_definition@@A	0	blamlibxbox 360cache_release:cinematics.obj
 0x83201ea0	-	0	0	?clump_data@@3PAUs_data_array@@A	0	ailibxbox 360cache_release:clump.obj
 0x83201ea4	-	0	0	g_render_texture_camera_globals	0	graphicslibxbox 360cache_release:render_player_view.obj

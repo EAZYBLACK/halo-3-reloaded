@@ -142,7 +142,7 @@ void c_main_menu_screen_widget::post_initialize()
         bool skip = g_thread_system_initialized.value == 0 || get_current_thread_index() == 3;
         if (!skip) {
             c_global_preferences_scope_lock lock;
-            id = thread_global_preferences->primary_file.data.last_main_menu_item;
+            id = thread_global_preferences->current.data.last_main_menu_item;
         }
         this->c_main_menu_screen_widget::set_list_elements();
         bool active = bink_globals.initialized && bink_globals.playing;

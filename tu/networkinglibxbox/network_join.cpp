@@ -628,7 +628,7 @@ static __forceinline const c_storage_device *network_join_storage_device_get(uns
 {
   const c_storage_device *result = 0;
   if (controller_index <= 3)
-    result = &content_catalogues().storage_devices[controller_index];
+    result = &content_catalogues().user_storage_devices[controller_index];
   return result;
 }
 static __forceinline bool network_join_catalogue_busy(const c_content_catalogue *catalogue)
@@ -643,7 +643,7 @@ bool content_catalogue_enumeration_active_on_controllers(unsigned long *mask)
   *mask = 0;
   for (long controller_index = 0; controller_index < 4; controller_index++) {
     if (controller_in_use(controller_get((e_controller_index)controller_index))) {
-      const c_content_catalogue *catalogue = &content_catalogues().catalogues[controller_index];
+      const c_content_catalogue *catalogue = &content_catalogues().user_catalogues[controller_index];
       const c_storage_device *storage_device = network_join_storage_device_get(catalogue->m_controller_index);
       if (storage_device && storage_device->device_id() != 0xcacacaca) {
         unsigned char busy = network_join_catalogue_busy(catalogue);

@@ -18,7 +18,6 @@
 #include "camera/cinematic_scene_types.h"
 #include "camera/cinematic_types.h"
 #include "game/game_globals.h"
-#include "text/font_cache_thread_state_types.h"
 #include "cutscene/cinematic_globals_types.h"
 #include "text/font_id_types.h"
 #include "math/matrix_math_types.h"
@@ -589,7 +588,7 @@ long cinematic_object_get(const char *name)
         if (result != -1) {
             break;
         }
-        if (strcmp(name, cinematic_new_globals->object[index].name) == 0) {
+        if (strcmp(name, cinematic_new_globals->object[index].object_name) == 0) {
             result = cinematic_new_globals->object[index].object_index;
         }
     }
@@ -625,7 +624,7 @@ long cinematic_object_get_unit(const char *name)
         if (result != -1) {
             break;
         }
-        if (strcmp(name, cinematic_new_globals->object[index].name) == 0) {
+        if (strcmp(name, cinematic_new_globals->object[index].object_name) == 0) {
             long object_index = cinematic_new_globals->object[index].object_index;
             if (object_index != -1 && ((1 << object_get(object_index)->object_type) & 0x1003) != 0) {
                 result = object_index;
@@ -643,7 +642,7 @@ long cinematic_object_get_scenery(const char *name)
         if (result != -1) {
             break;
         }
-        if (strcmp(name, cinematic_new_globals->object[index].name) == 0) {
+        if (strcmp(name, cinematic_new_globals->object[index].object_name) == 0) {
             long object_index = cinematic_new_globals->object[index].object_index;
             if (object_index != -1) {
                 long t = object_get(object_index)->object_type;
@@ -667,7 +666,7 @@ void cinematic_object_destroy_internal(long index)
         }
         cinematic_new_globals->object[index].object_index = -1;
     }
-    char *name = cinematic_new_globals->object[index].name;
+    char *name = cinematic_new_globals->object[index].object_name;
     strncpy(name, "", 32);
     name[31] = 0;
 }
@@ -2125,11 +2124,11 @@ long cinematic_object_create(const char *name, long variant_name, long definitio
             object_placement_data_new(&placement, definition_index, -1, 0);
             placement.position = *global_origin3d;
             placement.variant_name = variant_name;
-            s_cinematics_name_entry *entry = &globals->object[index];
+            s_cinematic_object *entry = &globals->object[index];
             // match: 0x251490: value range assumption guides branch lowering
             __assume(entry != 0);
             entry->object_index = object_new(&placement);
-            csstrnzcpy(cinematic_new_globals->object[index].name, name, 32);
+            csstrnzcpy(cinematic_new_globals->object[index].object_name, name, 32);
             cinematic_new_globals->object[index].group_tag = object_type;
             if (cinematic_new_globals->object[index].object_index == -1)
                 index = -1;

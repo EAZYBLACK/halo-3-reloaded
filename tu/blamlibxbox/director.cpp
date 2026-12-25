@@ -937,7 +937,7 @@ extern "C" {
 
 }
 
-static __forceinline s_cinematics_name_entry *cinematic_new_object_entry(long index)
+static __forceinline s_cinematic_object *cinematic_new_object_entry(long index)
 {
     return &cinematic_new_globals->object[index];
 }

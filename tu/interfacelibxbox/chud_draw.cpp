@@ -1870,7 +1870,7 @@ static void chud_draw_hd_characters(D3DDevice *device, const s_widget_geometry *
     for (long i = 0; i < geometry->quad_count; ++i) {
         quads[i] = geometry->quads[i];
         textures[i] = 0;
-        s_widget_geometry_vertex *vertices = quads[i].corners;
+        s_widget_geometry_vertex_simple *vertices = quads[i].corners;
         if (vertices[1].texcoord.x >= 0.0f)
             continue;
         const long font = -(long)vertices[1].texcoord.x - 1;
@@ -1916,7 +1916,7 @@ static void chud_draw_hd_characters(D3DDevice *device, const s_widget_geometry *
         while (end < geometry->quad_count && textures[end] == textures[first])
             ++end;
         c_rasterizer::set_sampler_texture(0, textures[first] ? c_rasterizer_texture_ref(textures[first]) : retail);
-        D3DDevice_DrawVerticesUP(device, D3DPT_QUADLIST, (end - first) * 4, &quads[first], sizeof(s_widget_geometry_vertex));
+        D3DDevice_DrawVerticesUP(device, D3DPT_QUADLIST, (end - first) * 4, &quads[first], sizeof(s_widget_geometry_vertex_simple));
         first = end;
     }
     c_rasterizer::set_sampler_texture(0, retail);

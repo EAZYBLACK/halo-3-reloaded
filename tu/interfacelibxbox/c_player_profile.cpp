@@ -134,8 +134,8 @@ const wchar_t k_two_string_format[] = L"%s%s";
 
 #include "main/game_preferences_types.h"
 typedef char profile_brightness_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_global_preferences, primary_file)
-    + offsetof(s_game_preferences_file_image, data)
+    (sizeof(void *) != 4 || ((offsetof(s_global_preferences_internals_type, current)
+    + offsetof(s_global_preferences, data)
     + offsetof(s_global_preferences_data, display_brightness) == 0x2c16c))) ? 1 : -1];
 
 
@@ -604,8 +604,8 @@ extern "C" void player_profile_set_global_value(long value)
     if (value < 5) {
         if (!global_preferences_should_use_defaults()) {
             c_global_preferences_scope_lock lock;
-            s_global_preferences *globals = thread_global_preferences;
-            globals->primary_file.data.display_brightness = value;
+            s_global_preferences_internals_type *globals = thread_global_preferences;
+            globals->current.data.display_brightness = value;
             globals->dirty = true;
         }
     }

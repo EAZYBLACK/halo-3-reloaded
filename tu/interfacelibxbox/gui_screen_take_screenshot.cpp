@@ -390,7 +390,7 @@ void c_saved_film_take_screenshot::update(unsigned long time)
                 c_static_wchar_string<256> name(m_keyboard_task->get_keyboard_results());
                 content_catalogue_trim_whitespace(reinterpret_cast<unsigned short *>(name.m_string));
                 c_content_catalogue *catalogue =
-                    &content_catalogues().catalogues[get_any_responding_controller()];
+                    &content_catalogues().user_catalogues[get_any_responding_controller()];
                 if (content_catalogue_has_storage_device(catalogue)
                     && content_catalogue_verify_name_or_show_error(catalogue, m_keyboard_task->get_controller_index(), name.m_string, 14))
                 {
@@ -488,7 +488,7 @@ void c_saved_film_take_screenshot::update(unsigned long time)
             m_save_screenshot_task = -1;
             if (m_save_screenshot_success.peek())
             {
-                c_content_catalogue *catalogue = &content_catalogues().catalogues[m_controller_index];
+                c_content_catalogue *catalogue = &content_catalogues().user_catalogues[m_controller_index];
                 if (content_catalogue_has_storage_device(catalogue))
                 {
                     s_screenshot_capture_storage *storage = &c_saved_film_take_screenshot::m_screenshot_storage;

@@ -1161,8 +1161,8 @@ static __forceinline void start_menu_settings_controls_apply_lock(long value)
         if (!skip)
         {
             c_global_preferences_scope_lock lock;
-            s_global_preferences *preferences = thread_global_preferences;
-            preferences->primary_file.data.subtitle_setting = value;
+            s_global_preferences_internals_type *preferences = thread_global_preferences;
+            preferences->current.data.subtitle_setting = value;
             preferences->dirty = 1;
         }
     }

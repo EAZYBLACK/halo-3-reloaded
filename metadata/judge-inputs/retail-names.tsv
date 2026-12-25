@@ -5058,8 +5058,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x30ed10	160	exact	-	0x822e1628	160	?xaudio_fx_create_mixbin_effect@c_remote_voice_ring_buffer_effect@@SAJPBUXAUDIOFXINIT@@PAUIXAudioBatchAllocator@@PAPAUIXAudioEffect@@@Z	c_remote_voice_ring_buffer_effect::xaudio_fx_create_mixbin_effect	blamlibxbox 360cache_release	remote_voice_ring_buffer_effect.obj	
 0x30edb0	156	exact	-	0x822e16c8	156	?xaudio_fx_create_output_effect@c_remote_voice_ring_buffer_effect@@SAJPBUXAUDIOFXINIT@@PAUIXAudioBatchAllocator@@PAPAUIXAudioEffect@@@Z	c_remote_voice_ring_buffer_effect::xaudio_fx_create_output_effect	blamlibxbox 360cache_release	remote_voice_ring_buffer_effect.obj	
 0x30ee50	20	exact	-	0x822e1768	20	?Release@CStateVariableFilterEffect@@UAAKXZ	CStateVariableFilterEffect::Release	blamlibxbox 360cache_release	state_variable_filter_effect.obj	?Release@c_voice_headset_ring_buffer_effect@@UAAKXZ ?Release@c_remote_voice_ring_buffer_effect@@UAAKXZ
-0x30fd30	0	manual	-	-	0	?Release@c_xaudio_voice_effect@@UAAKXZ	c_xaudio_voice_effect::Release	CIL library: CIL module		
-0x30fd88	0	manual	-	-	0	?GetInfo@c_xaudio_voice_effect@@UAAJPAUXAUDIOFXINFO@@@Z	c_xaudio_voice_effect::GetInfo	CIL library: CIL module		
+0x30fd30	0	manual	-	-	0	?Release@c_sound_xaudio_effect_base@@UAAKXZ	c_sound_xaudio_effect_base::Release	CIL library: CIL module		
+0x30fd88	0	manual	-	-	0	?GetInfo@c_sound_xaudio_effect_base@@UAAJPAUXAUDIOFXINFO@@@Z	c_sound_xaudio_effect_base::GetInfo	CIL library: CIL module		
 0x310070	128	calls+sim	-	0x822e1780	148	?stop@c_platform_source_datum@@QAAXXZ	c_platform_source_datum::stop	blamlibxbox 360cache_release	sound_xaudio_xenon_source.obj	
 0x3100f0	172	callee	-	0x822e1aa8	212	?initialize_channel@c_platform_source_datum@@QAAXJ@Z	c_platform_source_datum::initialize_channel	blamlibxbox 360cache_release	sound_xaudio_xenon_source.obj	
 0x3101a0	264	calls+sim	-	0x822e1f68	316	?fake_finish_packets_due_to_stop@c_platform_source_datum@@AAAXXZ	c_platform_source_datum::fake_finish_packets_due_to_stop	blamlibxbox 360cache_release	sound_xaudio_xenon_source.obj	

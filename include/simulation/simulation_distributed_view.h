@@ -13,6 +13,7 @@
 // sizes and trailing results replicator: simulation_view.cpp's distributed view.
 struct c_simulation_distributed_view
 {
+    c_simulation_distributed_view();
     // Element header of the distributed_views data array, written by datum_new_at_index.
     s_datum_header m_header;
     c_replication_scheduler m_replication_scheduler;

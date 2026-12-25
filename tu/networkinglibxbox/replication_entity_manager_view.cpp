@@ -93,9 +93,9 @@ static __forceinline void unlink_entity_update(c_replication_entity_packet_recor
 static __forceinline bool encode_entity_update(c_simulation_entity_database *database, long index, unsigned long mask, const
     s_simulation_view_telemetry_data *context, c_bitstream *packet, long leave, unsigned long *written) {
         c_simulation_entity_database *data = database;
-        s_simulation_entity *entity = &data->entity_data[index & 1023];
+        s_simulation_entity *entity = &data->m_entity_data[index & 1023];
         bool force = true;
-        c_simulation_entity_definition *definition = data->type_collection[entity->entity_type + 1];
+        c_simulation_entity_definition *definition = data->get_entity_definition(entity->entity_type);
         *written = 0;
         return definition->entity_update_encode(false, mask, written, entity->state_data_size, entity->state_data, context, packet, leave, force);
     }
@@ -103,23 +103,23 @@ static __forceinline bool encode_entity_update(c_simulation_entity_database *dat
 class c_replication_entity_manager;
 class c_replication_entity_manager_view;
 __forceinline void c_replication_entity_manager::notify_delete_remote_entity(
-    c_replication_entity_manager *manager, long entity_index, bool force_cleanup)
+    long entity_index, bool deletion_from_entity_collision)
 {
-    s_replication_entity_data *entity = manager->get_entity(entity_index);
+    s_replication_entity_data *entity = get_entity(entity_index);
     entity->flags |= 2;
     entity->deletion_mask = 0;
-    manager->m_client->c_simulation_entity_database::notify_mark_entity_for_deletion(entity_index, force_cleanup);
-    manager->m_client->entity_delete_internal(entity_index);
+    m_client->notify_mark_entity_for_deletion(entity_index, deletion_from_entity_collision);
+    m_client->entity_delete_internal(entity_index);
     entity->flags &= ~1;
 }
-__forceinline void c_replication_entity_manager::process_creation(c_replication_entity_manager *manager, long entity_index,
-    long entity_type, unsigned long update_mask, long block_count, s_replication_allocation_block *blocks)
+__forceinline void c_replication_entity_manager::process_creation(long entity_index,
+    long entity_type, unsigned long initial_update_mask, long block_count, s_replication_allocation_block *blocks)
 {
-    s_replication_entity_data *entity = manager->get_entity(entity_index);
+    s_replication_entity_data *entity = get_entity(entity_index);
     entity->flags = 1;
     entity->seed = (unsigned char)((unsigned long)entity_index >> 28);
     entity->deletion_mask = 0;
-    manager->m_client->c_simulation_entity_database::process_creation(entity_index, entity_type, update_mask, block_count, blocks);
+    m_client->process_creation(entity_index, entity_type, initial_update_mask, block_count, blocks);
 }
 
 __forceinline s_replication_entity_view_data *c_replication_entity_manager_view::get_entity(long id) { return &m_entity_data[id & 0x3ff]; }
@@ -367,7 +367,7 @@ struct s_game_state;
 static __forceinline void replication_entity_manager_view_process_update(c_replication_entity_manager *manager, long entity_index,
     unsigned long update_mask, long block_count, s_replication_allocation_block *blocks)
 {
-    s_simulation_entity *entity = &manager->get_client()->entity_data[entity_index & 1023];
+    s_simulation_entity *entity = &manager->get_client()->m_entity_data[entity_index & 1023];
     memcpy(entity->state_data, blocks[0].block_data, entity->state_data_size);
     simulation_get_world()->simulation_queue_enqueue((s_simulation_queue_element *)*(void **)blocks[1].block_data);
     ::network_heap_free_block(blocks[1].block_data);
@@ -462,8 +462,8 @@ void c_replication_entity_manager_view::process_incoming_request(s_replication_i
             success = false;
         }
         if (success) {
-            c_replication_entity_manager::process_creation(
-                m_entity_manager, index, data->entity_creation_type, data->entity_update_mask, r->block_count, r->blocks);
+            m_entity_manager->process_creation(
+                index, data->entity_creation_type, data->entity_update_mask, r->block_count, r->blocks);
             set_state(data->entity_index, _replication_entity_view_state_active);
         }
         break;
@@ -473,7 +473,7 @@ void c_replication_entity_manager_view::process_incoming_request(s_replication_i
             && m_entity_data[absolute].entity_index == index
             && m_entity_data[absolute].state == _replication_entity_view_state_active) {
             set_state(index, _replication_entity_view_state_none);
-            c_replication_entity_manager::notify_delete_remote_entity(m_entity_manager, index, false);
+            m_entity_manager->notify_delete_remote_entity(index, false);
         }
         break;
     case 3: {
@@ -504,7 +504,7 @@ bool c_replication_entity_manager_view::handle_incoming_creation(long entity_ind
         }
         if (replace) {
             set_state(existing_entity_index, _replication_entity_view_state_none);
-            c_replication_entity_manager::notify_delete_remote_entity(m_entity_manager, existing_entity_index, true);
+            m_entity_manager->notify_delete_remote_entity(existing_entity_index, true);
             result = true;
         }
     } else {
@@ -726,7 +726,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                                 c_simulation_entity_database *database =
                                     (c_simulation_entity_database *)m_entity_manager->get_client();
                                 if (replication_entity_manager_view_deletion_requirements(
-                                        &database->entity_data[entity_slot], &request->priority)) {
+                                        &database->m_entity_data[entity_slot], &request->priority)) {
                                     request->minimum_bits_required = 17;
                                     ++count; ++request;
                                 }
@@ -735,8 +735,8 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                                     request, absolute_index, 3, m_client_index);
                                 c_simulation_entity_database *update_database =
                                     (c_simulation_entity_database *)m_entity_manager->get_client();
-                                const s_simulation_entity *update_entity = &update_database->entity_data[entity_slot];
-                                c_simulation_entity_definition *const update_definition = update_database->type_collection[update_entity->entity_type + 1];
+                                const s_simulation_entity *update_entity = &update_database->m_entity_data[entity_slot];
+                                c_simulation_entity_definition *const update_definition = update_database->get_entity_definition(update_entity->entity_type);
                                 long size = replication_entity_manager_view_update_requirements(update_entity, update_definition,
                                     m_entity_data[absolute_index].update_mask, m_entity_data[absolute_index].update_timestamp,
                                     (const s_simulation_view_telemetry_data *)data, &request->priority);

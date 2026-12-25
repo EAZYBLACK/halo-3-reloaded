@@ -37,20 +37,20 @@ struct s_metagame_state
 #pragma pack(pop)
 
 // The first eight bytes are copied from the object's metagame tag definition.
-struct s_campaign_metagame_damage_definition
+struct s_campaign_metagame_bucket
 {
   unsigned char flags;
-  signed char category;
-  signed char kind;
+  signed char campaign_metagame_bucket_type;
+  signed char campaign_metagame_bucket_class;
   char reserved3;
-  short score;
+  short point_count;
   short reserved6;
 };
 
 
 struct s_campaign_metagame_damage_event {
   union {
-    s_campaign_metagame_damage_definition metagame_bucket;
+    s_campaign_metagame_bucket metagame_bucket;
     struct {
       unsigned char flags; signed char category; signed char kind; char reserved3;
       short score; short reserved6;
@@ -74,7 +74,7 @@ struct s_campaign_metagame_runtime_globals
     float final_total_score;
 };
 
-typedef char campaign_metagame_damage_definition_size[(sizeof(s_campaign_metagame_damage_definition) == 8) ? 1 : -1];
+typedef char campaign_metagame_damage_definition_size[(sizeof(s_campaign_metagame_bucket) == 8) ? 1 : -1];
 typedef char campaign_metagame_damage_event_size[(sizeof(s_campaign_metagame_damage_event) == 0x14) ? 1 : -1];
 typedef char campaign_metagame_event_emp_kill_offset[(offsetof(s_campaign_metagame_damage_event, emp_kill) == 0x12) ? 1 : -1];
 typedef char campaign_metagame_player_scripted_points_offset[(offsetof(s_metagame_state, scripted_points) == 0x14) ? 1 : -1];

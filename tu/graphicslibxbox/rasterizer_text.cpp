@@ -28,7 +28,6 @@
 #include "text/font_cache_lock.h"
 #include "multithreading/synchronized_value.h"
 #include "math/real_constant_pool_access.h"
-#include "text/font_cache_thread_state_types.h"
 #include "text/font_id_types.h"
 #include "rasterizer/rasterizer_text_globals.h"
 #include "text/draw_string_globals.h"

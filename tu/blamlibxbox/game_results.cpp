@@ -1005,7 +1005,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_ctf_flag_scores);
             if (result == 0)
             {
-                result = game_results_compare_team_score_share(
+                result = carnage_players_compare_teamplay_performance(
                     (const s_game_results_player_data *)first_player, (const s_game_results_player_data *)second_player);
                 if (result == 0)
                 {
@@ -1024,7 +1024,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_kills);
             if (result == 0)
             {
-                result = game_results_compare_team_score_share(
+                result = carnage_players_compare_teamplay_performance(
                     (const s_game_results_player_data *)first_player, (const s_game_results_player_data *)second_player);
                 if (result == 0)
                 {
@@ -1039,7 +1039,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_oddball_time_with_ball);
             if (result == 0)
             {
-                result = game_results_compare_team_score_share(
+                result = carnage_players_compare_teamplay_performance(
                     (const s_game_results_player_data *)first_player, (const s_game_results_player_data *)second_player);
                 if (result == 0)
                     result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_kills);
@@ -1050,7 +1050,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_king_time_in_hill);
             if (result == 0)
             {
-                result = game_results_compare_team_score_share(
+                result = carnage_players_compare_teamplay_performance(
                     (const s_game_results_player_data *)first_player, (const s_game_results_player_data *)second_player);
                 if (result == 0)
                     result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_kills);
@@ -1061,7 +1061,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_vip_takedowns);
             if (result == 0)
             {
-                result = game_results_compare_team_score_share(
+                result = carnage_players_compare_teamplay_performance(
                     (const s_game_results_player_data *)first_player, (const s_game_results_player_data *)second_player);
                 if (result == 0)
                 {
@@ -1080,7 +1080,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_territories_captures);
             if (result == 0)
             {
-                result = game_results_compare_team_score_share(
+                result = carnage_players_compare_teamplay_performance(
                     (const s_game_results_player_data *)first_player, (const s_game_results_player_data *)second_player);
                 if (result == 0)
                     result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_kills);
@@ -1091,7 +1091,7 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
             result = game_results_sort_statistic(first_stats, second_stats, _game_results_statistic_assault_bomb_detonations);
             if (result == 0)
             {
-                result = game_results_compare_team_score_share(
+                result = carnage_players_compare_teamplay_performance(
                     (const s_game_results_player_data *)first_player, (const s_game_results_player_data *)second_player);
                 if (result == 0)
                 {
@@ -1112,8 +1112,8 @@ extern "C" int post_game_carnage_mvp_sort_proc(const void *a, const void *b)
     return result;
 }
 
-// @address 0x2589c0 game_results_compare_team_score_share
-int game_results_compare_team_score_share(const s_game_results_player_data *a, const s_game_results_player_data *b)
+// @address 0x2589c0 carnage_players_compare_teamplay_performance
+int carnage_players_compare_teamplay_performance(const s_game_results_player_data *a, const s_game_results_player_data *b)
 {
     int result = 0;
     float a_denominator = (float)g_pgcr_sort_game_results->teams.team[a->configuration.host.team_index].score;

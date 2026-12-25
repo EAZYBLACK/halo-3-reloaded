@@ -999,8 +999,8 @@ extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulati
             long absolute_index = entity_index & 0x3ff;
             if (!(manager->m_entity_data[absolute_index].flags & 2))
             {
-                s_simulation_entity *entity = &database->entity_data[absolute_index];
-                c_simulation_entity_definition *definition = database->type_collection[entity->entity_type + 1];
+                s_simulation_entity *entity = &database->m_entity_data[absolute_index];
+                c_simulation_entity_definition *definition = database->get_entity_definition(entity->entity_type);
                 if (definition->entity_replication_required_for_view_activation(entity))
                     { result = 1; break; }
             }

@@ -103,11 +103,11 @@ typedef char cache_load_status_display_offset[(sizeof(void *) != 4 || ((offsetof
 
 
 typedef char cache_preferences_language_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_global_preferences, primary_file) +
-        offsetof(s_game_preferences_file_image, data) + offsetof(s_global_preferences_data, last_language) == 0x24))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_global_preferences_internals_type, current) +
+        offsetof(s_global_preferences, data) + offsetof(s_global_preferences_data, last_language) == 0x24))) ? 1 : -1];
 typedef char cache_preferences_build_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_global_preferences, primary_file) +
-        offsetof(s_game_preferences_file_image, data) + offsetof(s_global_preferences_data, build_number) == 0x34))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(s_global_preferences_internals_type, current) +
+        offsetof(s_global_preferences, data) + offsetof(s_global_preferences_data, build_number) == 0x34))) ? 1 : -1];
 
 
 struct s_async_close_file_task : s_async_task
@@ -328,7 +328,7 @@ static __forceinline int cache_files_thread_language_get(void)
     if (blocked == 0)
     {
         c_global_preferences_scope_lock lock;
-        language = global_preferences_thread_storage()->primary_file.data.last_language;
+        language = global_preferences_thread_storage()->current.data.last_language;
         result = language;
     }
     return result;
@@ -336,14 +336,14 @@ static __forceinline int cache_files_thread_language_get(void)
 
 static __forceinline void cache_files_thread_language_set(long language)
 {
-    s_global_preferences *prefs;
+    s_global_preferences_internals_type *prefs;
     unsigned char blocked;
     blocked = cache_files_requests_blocked();
     if (blocked == 0)
     {
         c_global_preferences_scope_lock lock;
         prefs = global_preferences_thread_storage();
-        prefs->primary_file.data.last_language = language;
+        prefs->current.data.last_language = language;
         prefs->dirty = 1;
     }
     return;
@@ -371,7 +371,7 @@ void cache_files_delete_if_build_number_has_changed(void)
     if ((((unsigned char)blocked) == 0)) {
         {
             c_global_preferences_scope_lock lock;
-            build_number = global_preferences_thread_storage()->primary_file.data.build_number;
+            build_number = global_preferences_thread_storage()->current.data.build_number;
         }
         if (build_number == 12070)
             return;
@@ -391,8 +391,8 @@ void cache_files_delete_if_build_number_has_changed(void)
     blocked = cache_files_requests_blocked();
     if ((((unsigned char)blocked) == 0)) {
         c_global_preferences_scope_lock lock;
-        s_global_preferences *prefs = global_preferences_thread_storage();
-        prefs->primary_file.data.build_number = 12070;
+        s_global_preferences_internals_type *prefs = global_preferences_thread_storage();
+        prefs->current.data.build_number = 12070;
         prefs->dirty = 1;
     }
 }

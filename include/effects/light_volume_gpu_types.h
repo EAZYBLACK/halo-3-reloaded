@@ -7,7 +7,7 @@
 #include "effects/effect_runtime_storage.h"
 
 template<class ConstantList> struct s_gpu_constant_table;
-class c_constant_table;
+struct s_gpu_constant_table_base;
 struct s_gpu_buffer;
 class c_light_volume_states;
 
@@ -39,7 +39,7 @@ public:
 
 private:
     void frame_advance(c_light_volume_states *states);
-    void set_shader_functions(c_constant_table *table) const;
+    void set_shader_functions(const s_gpu_constant_table_base *table) const;
     template<class ConstantList> void set_shader_strip(const s_gpu_constant_table<ConstantList> *table, long value) const;
 };
 

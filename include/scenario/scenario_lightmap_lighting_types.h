@@ -26,9 +26,9 @@ typedef char object_lighting_cluster_samples_offset[(offsetof(s_object_lighting_
 // Serialized Halo 3 original-platform records. Layout corroborated by TagTool's
 // format, where each airprobe stores
 // key/fill colors at +0x14/+0x1c and coefficients at +0x24 in each airprobe.
-struct s_lightmap_half_rgb_probe {
+struct half_rgb_lightprobe_with_dominant_light {
     unsigned short dominant_light_direction[3];
-    unsigned short padding_direction;
+    unsigned short pad;
     unsigned short dominant_light_intensity[3];
     unsigned short padding_intensity;
     union {
@@ -41,16 +41,16 @@ struct s_lightmap_airprobe {
     real_point3d position;
     long name;
     union { unsigned long flags; unsigned short bsp_mask; };
-    s_lightmap_half_rgb_probe lightprobe;
+    half_rgb_lightprobe_with_dominant_light lightprobe;
 };
 // Per-object static-lighting probes attached to scenery and machine instances.
 struct s_lightmap_scenery_probe {
     c_object_identifier object_identifier;
-    s_lightmap_half_rgb_probe probe;
+    half_rgb_lightprobe_with_dominant_light probe;
 };
 struct s_lightmap_machine_sample {
     real_point3d position;
-    s_lightmap_half_rgb_probe probe;
+    half_rgb_lightprobe_with_dominant_light probe;
 };
 struct s_lightmap_machine_probe {
     c_object_identifier object_identifier;
@@ -69,5 +69,5 @@ struct s_geometry_sampling_cluster_entity : s_geometry_sampling_lightprobe_entit
 };
 typedef char sampling_airprobe_size[(sizeof(s_lightmap_airprobe) == 0x5c) ? 1 : -1];
 typedef char sampling_airprobe_bsp_mask_offset[(offsetof(s_lightmap_airprobe, bsp_mask) == 0x10) ? 1 : -1];
-typedef char sampling_instance_probe_size[(sizeof(s_lightmap_half_rgb_probe) == 0x48) ? 1 : -1];
+typedef char sampling_instance_probe_size[(sizeof(half_rgb_lightprobe_with_dominant_light) == 0x48) ? 1 : -1];
 #endif

@@ -407,7 +407,7 @@ static __forceinline bool simulation_game_action_world_is_distributed(c_simulati
 }
 static __forceinline c_simulation_event_handler *simulation_game_action_event_handler(c_simulation_world *world)
 {
-    return &world->m_distributed_world->event_handler;
+    return &world->m_distributed_world->m_event_handler;
 }
 // @address 0x3c16a0 ?simulation_action_projectile_detonate@@YAXJKPBVc_global_material_type@@PBTreal_vector3d@@PBUs_projectile_hit@@_N@Z
 // @address 0x3c1b60 ?simulation_action_pickup_ammo@@YAXJJJJ@Z

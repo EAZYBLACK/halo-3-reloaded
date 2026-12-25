@@ -15,6 +15,14 @@ class c_simulation_entity_database;
 class c_simulation_event_handler
 {
 public:
+    __forceinline c_simulation_event_handler()
+    {
+        m_initialized = false;
+        m_world = 0;
+        m_event_manager = 0;
+        m_type_collection = 0;
+        m_entity_database = 0;
+    }
     e_network_read_result read_incoming_event(long event_type, const long *entity_reference_indices,
         long maximum_block_count, long *block_count, s_replication_allocation_block *payload_blocks, c_bitstream *packet);
     void process_incoming_event(long event_type, const long *entity_reference_indices,

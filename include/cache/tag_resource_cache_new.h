@@ -168,6 +168,8 @@ public:
     __forceinline void setup_bulk_tracked_resources(class c_cache_file_tag_resource_setup_iterator *iterator);
     __forceinline void enable_optional_resources(bool enable) { m_enable_optional_resources = enable; }
     bool page_is_locked_externally(long resource_handle);
+    void demand_optional_resources_internal(struct c_fixed_or_dynamic_resource_predictor *predictor,
+        class c_tag_resource_demand_callback *demand_callback);
     void prepare_resource_for_delete_internal(long resource_handle);
     c_tag_resource_cache_new *m_published_resource_interface;
     c_tag_resource_page_table_io_listener m_page_table_io_listener;

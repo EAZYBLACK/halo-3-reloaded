@@ -46,7 +46,7 @@ struct s_game_results_player_data;
 union real_point3d;
 
 extern "C" unsigned char game_results_get_player_position(long player_index, real_point3d *position);
-extern "C" int game_results_compare_team_score_share(const s_game_results_player_data *a, const s_game_results_player_data *b);
+extern "C" int carnage_players_compare_teamplay_performance(const s_game_results_player_data *a, const s_game_results_player_data *b);
 extern "C" void game_results_update_network_statistics(void);
 
 class c_game_results;

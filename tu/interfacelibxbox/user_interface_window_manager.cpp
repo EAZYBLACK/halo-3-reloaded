@@ -137,7 +137,6 @@ template<typename t_type> class c_robust_pointer;
 #pragma pack(pop)
 #include "interface/gui_screens/boot_betrayer/gui_screen_boot_betrayer.h"
 
-#include "text/font_cache_thread_state_types.h"
 
 #include "interface/user_interface_dialog_globals.h"
 
@@ -186,38 +185,37 @@ struct s_window_manager_static_render_data
     s_depth_sorted_render_widget render_list[384];
     long current_count;
 };
+#if defined(PORT_MACOS)
+// The font cache lock, but able to give up instead of waiting.
 class window_manager_render_font_cache_lock
 {
 public:
-#if defined(PORT_MACOS)
     __forceinline explicit window_manager_render_font_cache_lock(bool wait = true)
-#else
-    __forceinline window_manager_render_font_cache_lock()
-#endif
     {
-        m_state.master_lock = 0;
+        m_master_lock = false;
         if (g_font_cache_globals == 0) {
-#if defined(PORT_MACOS)
             if (!wait) {
                 if (!internal_critical_section_try_and_enter(37))
                     return;
             } else {
                 window_manager_critical_section_enter(37);
             }
-#else
-            window_manager_critical_section_enter(37);
-#endif
-            m_state.master_lock = 1;
+            m_master_lock = true;
             g_font_cache_globals = &g_internal_font_cache_globals;
         }
     }
-    __forceinline ~window_manager_render_font_cache_lock() { font_cache_unlock(&m_state); }
-#if defined(PORT_MACOS)
+    __forceinline ~window_manager_render_font_cache_lock()
+    {
+        if (m_master_lock) {
+            g_font_cache_globals = 0;
+            window_manager_critical_section_leave(37);
+        }
+    }
     __forceinline bool acquired() const { return g_font_cache_globals != 0; }
-#endif
 private:
-    s_font_cache_thread_state m_state;
+    bool m_master_lock;
 };
+#endif
 
 template<typename t_type> struct s_ordered
 {
@@ -609,8 +607,8 @@ void user_interface_controller_initialize()
     window_manager_critical_section_enter(21);
     for (e_controller_index catalogue_index = _controller0; catalogue_index != _controller_index_none;
          catalogue_index = window_manager_controller_next(catalogue_index)) {
-        content_catalogue_initialize(&content_catalogues().catalogues[catalogue_index], catalogue_index);
-        content_catalogues().storage_devices[catalogue_index].set_controller_index(catalogue_index);
+        content_catalogue_initialize(&content_catalogues().user_catalogues[catalogue_index], catalogue_index);
+        content_catalogues().user_storage_devices[catalogue_index].set_controller_index(catalogue_index);
     }
     content_catalogues().initialized = true;
     window_manager_critical_section_leave(21);
@@ -1079,8 +1077,7 @@ extern "C" void window_manager_render(
     long screen_indices[10];
     long screen_count = 0;
     {
-        s_font_cache_thread_state font_lock;
-        font_cache_lock(&font_lock);
+        c_font_cache_scope_lock font_lock;
         window_manager_dispose_unused_bitmaps(&g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items);
         memcpy(&stacks->m_last_known_viewport_bounds[window_index], window_bounds, sizeof(rectangle2d));
         for (long screen_position = 0; screen_position < screenCount(stacks, window_index); screen_position++) {
@@ -1088,13 +1085,12 @@ extern "C" void window_manager_render(
             if (screen)
                 screen_indices[screen_count++] = screen->get_screen_index();
         }
-        font_cache_unlock(&font_lock);
     }
     s_window_manager_static_render_data snapshot;
     for (long screen_index = 0; screen_index < screen_count; screen_index++) {
         snapshot.current_count = 0;
         {
-            window_manager_render_font_cache_lock font_lock;
+            c_font_cache_scope_lock font_lock;
             s_screen_handle *screen_handle = static_cast<s_screen_handle *>(
                 inl_datum_try_and_get(stacks->m_active_screens, screen_indices[screen_index]));
             if (screen_handle && screen_handle->screen) {
@@ -1863,23 +1859,16 @@ c_gui_screen_widget *c_window_manager::load_screen(
     e_controller_index controller_index, bool unused, const c_load_screen_message *message, e_window_index window_index)
 {
     c_window_manager *window_manager = &g_window_manager;
-    s_font_cache_thread_state font_state;
     c_window_manager *screen_stacks = window_manager;
     c_gui_screen_widget *screen = 0;
     bool success;
     {
-        font_state.master_lock = 0;
-        if (g_font_cache_globals == 0) {
-            internal_critical_section_enter(37);
-            font_state.master_lock = 1;
-            g_font_cache_globals = &g_internal_font_cache_globals;
-        }
+        c_font_cache_scope_lock font_lock;
         success = screen_stacks->m_active_screens && game_in_progress();
-        font_cache_unlock(&font_state);
     }
     if (success) {
         {
-            font_cache_lock(&font_state);
+            c_font_cache_scope_lock font_lock;
             long found_count = 0;
             for (long screen_position = screenCount(screen_stacks, window_index) - 1; screen_position >= 0; screen_position--) {
                 c_gui_screen_widget *existing_screen = screen_stacks->m_channels[window_index][screen_position];
@@ -1894,17 +1883,10 @@ c_gui_screen_widget *c_window_manager::load_screen(
                     found_count++;
                 }
             }
-            font_cache_unlock(&font_state);
         }
         {
-            font_state.master_lock = 0;
-            if (g_font_cache_globals == 0) {
-                internal_critical_section_enter(37);
-                font_state.master_lock = 1;
-                g_font_cache_globals = &g_internal_font_cache_globals;
-            }
+            c_font_cache_scope_lock font_lock;
             success = screenCount(screen_stacks, window_index) < 10;
-            font_cache_unlock(&font_state);
         }
         if (success) {
             long screen_name = message->get_screen_name();
@@ -1929,9 +1911,8 @@ c_gui_screen_widget *c_window_manager::load_screen(
                 animation_state = window_manager_transition_in_animation_state(message->get_transition_type());
                 screen->m_name = screen_name;
                 {
-                    font_cache_lock(&font_state);
+                    c_font_cache_scope_lock font_lock;
                     window_manager->insert_screen_after_named_screen(window_index, screen, message->get_layered_position());
-                    font_cache_unlock(&font_state);
                 }
                 screen->m_flags &= ~0xfui64;
                 if ((unsigned long)controller_index >= 4)
@@ -2212,7 +2193,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
                 if (!font_lock.acquired())
                     continue;
 #else
-                window_manager_render_font_cache_lock font_lock;
+                c_font_cache_scope_lock font_lock;
 #endif
                 screen_stacks->m_channels[window_index][screen_index]->update_animation(current_milliseconds);
                 screen_stacks->m_channels[window_index][screen_index]->update_render_state(current_milliseconds);

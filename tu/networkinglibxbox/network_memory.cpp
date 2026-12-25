@@ -27,7 +27,7 @@
 #include "networking/messages/network_message_gateway.h"
 #include "networking/delivery/network_channel_closure_reason_types.h"
 // @address 0x3cc6a8 ??0s_network_session_shared_membership@@QAA@XZ
-// @address 0x3cc730 ??0s_network_distributed_view@@QAA@XZ
+// @address 0x3cc730 ??0c_simulation_distributed_view@@QAA@XZ
 // @address 0x3cc3c0 ??0c_network_channel@@QAA@XZ
 // @address 0x3cce48 ?network_memory_base_dispose@@YAXXZ
 // @address 0x3cd0c8 ?network_memory_shared_dispose@@YAXXZ
@@ -81,66 +81,10 @@ class c_network_message_type_collection;
 #include "simulation/simulation_distributed_world_types.h"
 #include "cseries/placement_new.h"
 
-// The same memory as c_simulation_distributed_view (simulation/simulation_distributed_view.h), seen the way the code here uses it.
-struct s_network_distributed_view {
-    s_network_distributed_view();
-    // Element header of the distributed_views data array, written by datum_new_at_index.
-    s_datum_header m_header;
-    c_replication_scheduler m_replication_scheduler;
-    __declspec(align(8)) c_replication_entity_manager_view m_entity_view;
-    c_replication_event_manager_view m_event_view;
-    c_replication_control_view m_control_view;
-    c_simulation_view_telemetry_provider m_telemetry_provider;
-    long m_telemetry_alignment;
-    __declspec(align(8)) c_game_results_replicator m_game_results_replicator;
-};
-
-struct s_network_memory_database {
-    bool initialized;
-    c_simulation_world *world;
-    c_replication_entity_manager *entity_manager;
-    c_simulation_type_collection *types;
-    s_simulation_entity entities[1024];
-};
-struct s_network_memory_event_handler {
-    bool initialized;
-    c_simulation_world *world;
-    c_replication_event_manager *event_manager;
-    c_simulation_type_collection *type_collection;
-    c_simulation_entity_database *entity_database;
-};
-
-// match: 0x3ccf60: construction initializes the database and handler
-// without vptrs; the canonical virtual interfaces cannot express these stores.
-class c_network_memory_distributed_world {
-public:
-    c_replication_entity_manager entity_manager;
-    c_replication_event_manager event_manager;
-    s_network_memory_database database;
-    s_network_memory_event_handler handler;
-    __forceinline c_network_memory_distributed_world() {
-        s_replication_entity_data *entry = entity_manager.m_entity_data;
-        for (long remaining = 1023; remaining >= 0; --remaining, ++entry)
-            entry->flags = 0;
-        database.initialized = false; database.world = 0; database.entity_manager = 0; database.types = 0;
-        // match: 0x3ccf60: retain construction through the handler subobject;
-        // flattened high-offset stores generate separate indexed addresses.
-        s_network_memory_event_handler *h = &handler;
-        h->initialized = false; h->world = 0; h->event_manager = 0; h->type_collection = 0; h->entity_database = 0;
-    }
-};
-
 #include "memory/no_allocation.h"
 #include "memory/data_array_functions.h"
 
 #include "simulation/simulation_view.h"
-
-struct view {
-    c_simulation_view simulation_view;
-    __forceinline void construct() {
-        new (&simulation_view) c_simulation_view;
-    }
-};
 
 #include "networking/session/network_session.h"
 
@@ -297,21 +241,21 @@ s_network_session_shared_membership::s_network_session_shared_membership()
 // @address 0x45088 ??_7c_replication_entity_manager_view@B@
 // @address 0x55abc8 ?terminator_required_bits@c_replication_entity_manager_view@@UBAJXZ
 // @address 0x450ac ??_7c_replication_control_view@@6B@
-typedef char network_memory_view_table_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_entity_view) == 48))) ? 1 : -1];
-typedef char network_memory_view_events_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_event_view) == 16624))) ? 1 : -1];
-typedef char network_memory_view_control_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_control_view) == 16664))) ? 1 : -1];
-typedef char network_memory_view_results_offset[(sizeof(void *) != 4 || ((offsetof(s_network_distributed_view, m_game_results_replicator) == 21728))) ? 1 : -1];
-typedef char network_memory_view_size[(sizeof(void *) != 4 || ((sizeof(s_network_distributed_view) == 46472))) ? 1 : -1];
-s_network_distributed_view::s_network_distributed_view()
+typedef char network_memory_view_table_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_distributed_view, m_entity_view) == 48))) ? 1 : -1];
+typedef char network_memory_view_events_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_distributed_view, m_event_view) == 16624))) ? 1 : -1];
+typedef char network_memory_view_control_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_distributed_view, m_control_view) == 16664))) ? 1 : -1];
+typedef char network_memory_view_results_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_distributed_view, m_game_results_replicator) == 21728))) ? 1 : -1];
+typedef char network_memory_view_size[(sizeof(void *) != 4 || ((sizeof(c_simulation_distributed_view) == 46472))) ? 1 : -1];
+c_simulation_distributed_view::c_simulation_distributed_view()
 {
 }
 
 
 class c_allocation_base;
 
-typedef char network_memory_world_database_offset[(sizeof(void *) != 4 || ((offsetof(c_network_memory_distributed_world, database) == 0x1098))) ? 1 : -1];
-typedef char network_memory_world_handler_offset[(sizeof(void *) != 4 || ((offsetof(c_network_memory_distributed_world, handler) == 0xb0a8))) ? 1 : -1];
-typedef char network_memory_world_size[(sizeof(void *) != 4 || ((sizeof(c_network_memory_distributed_world) == 0xb0bc))) ? 1 : -1];
+typedef char network_memory_world_database_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_distributed_world, m_entity_database) == 0x1098))) ? 1 : -1];
+typedef char network_memory_world_handler_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_distributed_world, m_event_handler) == 0xb0a8))) ? 1 : -1];
+typedef char network_memory_world_size[(sizeof(void *) != 4 || ((sizeof(c_simulation_distributed_world) == 0xb0bc))) ? 1 : -1];
 
 s_network_shared_memory_globals network_shared_memory_globals;
 
@@ -347,16 +291,16 @@ extern "C" void network_memory_shared_initialize(e_map_memory_configuration conf
         network_shared_memory_globals.distributed_simulation_available = true;
 #endif
     if (network_shared_memory_globals.distributed_simulation_available) {
-        long size = sizeof(c_network_memory_distributed_world);
+        long size = sizeof(c_simulation_distributed_world);
         network_shared_memory_globals.simulation_distributed_world = (c_simulation_distributed_world *)::_physical_memory_malloc(
             (memory_stage)4, (char const *)(0), size, 0, (char const *)(0), -1);
         network_memory_track_physical_allocation(size, network_shared_memory_globals.simulation_distributed_world);
-        new (network_shared_memory_globals.simulation_distributed_world) c_network_memory_distributed_world;
-        long view_size = data_allocation_size(15, sizeof(s_network_distributed_view), 0);
+        new (network_shared_memory_globals.simulation_distributed_world) c_simulation_distributed_world;
+        long view_size = data_allocation_size(15, sizeof(c_simulation_distributed_view), 0);
         network_shared_memory_globals.simulation_distributed_view_data_array = (s_data_array *)::_physical_memory_malloc(
             (memory_stage)4, (char const *)(0), view_size, 0, (char const *)(0), -1);
         network_memory_track_physical_allocation(view_size, network_shared_memory_globals.simulation_distributed_view_data_array);
-        data_initialize(network_shared_memory_globals.simulation_distributed_view_data_array, "simulation distributed view", 15, sizeof(s_network_distributed_view), 0,
+        data_initialize(network_shared_memory_globals.simulation_distributed_view_data_array, "simulation distributed view", 15, sizeof(c_simulation_distributed_view), 0,
             &g_no_allocation_storage);
         data_make_valid(network_shared_memory_globals.simulation_distributed_view_data_array);
     }
@@ -389,20 +333,20 @@ void network_memory_track_physical_allocation(long size, void *address)
 
 // @address 0x3cd160 network_memory_allocate_simulation_view
 // match: 0x3cd160: pointer __restrict qualifier prevents alias reload
-extern "C" long network_memory_allocate_simulation_view(view **out_view, s_network_distributed_view **__restrict out_distributed) {
-    view *result = 0;
-    s_network_distributed_view *distributed = 0;
+extern "C" long network_memory_allocate_simulation_view(c_simulation_view **out_view, c_simulation_distributed_view **__restrict out_distributed) {
+    c_simulation_view *result = 0;
+    c_simulation_distributed_view *distributed = 0;
     s_data_array *view_data = network_shared_memory_globals.simulation_view_data_array;
     long index = datum_new(view_data);
     if (index != -1) {
-        result = (view *)((char *)view_data->data + (unsigned short)index * sizeof(view));
-        if (result) result->construct();
+        result = (c_simulation_view *)((char *)view_data->data + (unsigned short)index * sizeof(c_simulation_view));
+        if (result) new (result) c_simulation_view;
         if (network_shared_memory_globals.distributed_simulation_available) {
             s_data_array *distributed_data = network_shared_memory_globals.simulation_distributed_view_data_array;
             long distributed_index = datum_new_at_index(distributed_data, index);
-            distributed = (s_network_distributed_view *)((char *)distributed_data->data
-                + (unsigned short)distributed_index * sizeof(s_network_distributed_view));
-            if (distributed) new (distributed) s_network_distributed_view;
+            distributed = (c_simulation_distributed_view *)((char *)distributed_data->data
+                + (unsigned short)distributed_index * sizeof(c_simulation_distributed_view));
+            if (distributed) new (distributed) c_simulation_distributed_view;
         }
     }
     *out_view = result;
@@ -581,11 +525,11 @@ extern "C" bool network_memory_base_initialize(c_network_link **, c_network_mess
     if (network_shared_memory_globals.heap_size < k_macos_network_heap_minimum)
         network_shared_memory_globals.heap_size = k_macos_network_heap_minimum;
 #endif
-    long view_size = data_allocation_size(15, sizeof(view), 0);
+    long view_size = data_allocation_size(15, sizeof(c_simulation_view), 0);
     network_shared_memory_globals.simulation_view_data_array = static_cast<s_data_array *>(
         _physical_memory_malloc((memory_stage)1, 0, view_size, 0, 0, -1));
     network_memory_track_allocation(view_size, network_shared_memory_globals.simulation_view_data_array);
-    data_initialize(network_shared_memory_globals.simulation_view_data_array, "simulation view", 15, sizeof(view), 0,
+    data_initialize(network_shared_memory_globals.simulation_view_data_array, "simulation view", 15, sizeof(c_simulation_view), 0,
         &g_no_allocation_storage);
     data_make_valid(network_shared_memory_globals.simulation_view_data_array);
     network_shared_memory_globals.heap_buffer = _physical_memory_malloc((memory_stage)1, 0,

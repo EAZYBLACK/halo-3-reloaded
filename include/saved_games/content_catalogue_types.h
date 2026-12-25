@@ -1,8 +1,8 @@
 #ifndef SAVED_GAMES_CONTENT_CATALOGUE_TYPES_H
 #define SAVED_GAMES_CONTENT_CATALOGUE_TYPES_H
 
-struct s_content_catalogues;
-extern s_content_catalogues g_content_catalogue_globals;
+struct s_content_catalogue_globals;
+extern s_content_catalogue_globals g_content_catalogue_globals;
 
 #include <stddef.h>
 #include "saved_games/storage_device.h"
@@ -45,31 +45,31 @@ public:
     c_synchronized_long m_enumeration_metadata_complete;
     c_content_catalogue_flags m_flags;
 };
-struct s_content_catalogues_base {
-    __forceinline s_content_catalogues_base(s_content_catalogues *self)
+struct s_content_catalogue_globals_base {
+    __forceinline s_content_catalogue_globals_base(s_content_catalogue_globals *self)
     {
         // match: 0x293cd8: /INCLUDE root blocks singleton constant-propagation of this before member ctors
         __assume(self == &g_content_catalogue_globals);
     }
 };
-struct s_content_catalogues : s_content_catalogues_base {
+struct s_content_catalogue_globals : s_content_catalogue_globals_base {
     bool initialized;
-    c_content_catalogue catalogues[4];
-    c_storage_device storage_devices[4];
-    s_content_catalogues();
-    __forceinline ~s_content_catalogues() {}
+    c_content_catalogue user_catalogues[4];
+    c_storage_device user_storage_devices[4];
+    s_content_catalogue_globals();
+    __forceinline ~s_content_catalogue_globals() {}
 };
 
 typedef char content_catalogue_item_task_offset_check[(sizeof(void *) != 4 || ((offsetof(c_content_catalogue, m_content_item_task) == 0x250))) ? 1 : -1];
 typedef char content_catalogue_enumeration_task_offset_check[
     (sizeof(void *) != 4 || ((offsetof(c_content_catalogue, m_enumeration_task) == 0x268))) ? 1 : -1];
-typedef char content_catalogues_catalogues_offset_check[(offsetof(s_content_catalogues, catalogues) == 8) ? 1 : -1];
+typedef char content_user_catalogues_user_catalogues_offset_check[(offsetof(s_content_catalogue_globals, user_catalogues) == 8) ? 1 : -1];
 typedef char content_catalogue_size_check[(sizeof(void *) != 4 || ((sizeof(c_content_catalogue) == 0x2a0))) ? 1 : -1];
 typedef char content_catalogue_last_content_offset_check[(sizeof(void *) != 4 || ((offsetof(c_content_catalogue, m_enumeration_metadata_task) == 0x290))) ? 1 : -1];
 typedef char content_catalogue_flags_offset_check[(sizeof(void *) != 4 || ((offsetof(c_content_catalogue, m_flags) == 0x298))) ? 1 : -1];
 
 
-static __forceinline s_content_catalogues &content_catalogues() { return g_content_catalogue_globals; }
+static __forceinline s_content_catalogue_globals &content_catalogues() { return g_content_catalogue_globals; }
 
 
 #endif

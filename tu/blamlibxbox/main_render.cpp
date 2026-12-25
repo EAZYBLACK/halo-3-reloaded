@@ -233,7 +233,6 @@ template<class t_message, long k_count> struct mr_message_queue {
 };
 struct s_font_header;
 #include "text/font_cache_lock.h"
-#include "text/font_cache_thread_state_types.h"
 #include "text/font_cache_types.h"
 
 #include "text/draw_string_types.h"

@@ -117,7 +117,7 @@ void c_storage_device::storage_device_selection_succeeded(unsigned long return_r
         char ascii_name[128];
         long written;
         wchar_string_to_ascii_string(name, ascii_name, 128, &written);
-        g_content_catalogue_globals.catalogues[get_controller_index()].begin_enumeration();
+        g_content_catalogue_globals.user_catalogues[get_controller_index()].begin_enumeration();
         // TU2: the new storage device may hold maps that failed before, so forget the failures of maps
         // that live outside the map directory
         for (long index = 0; index < NUMBEROF(cache_file_table_of_contents.failed_maps); index++) {

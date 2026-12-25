@@ -14,6 +14,14 @@ struct s_replication_entity_data
 class c_replication_entity_manager
 {
 public:
+    __forceinline c_replication_entity_manager()
+    {
+        s_replication_entity_data *entity = m_entity_data;
+        for (long remaining = 1023; remaining >= 0; --remaining, ++entity)
+            entity->flags = 0;
+    }
+    __forceinline void initialize();
+
     c_simulation_entity_database *m_client;
     c_replication_entity_manager_view *m_views[15];
     unsigned long m_view_mask;
@@ -31,9 +39,10 @@ private:
 public:
     __forceinline void register_view(long view_index, c_replication_entity_manager_view *view);
     void reset();
-    static void notify_delete_remote_entity(c_replication_entity_manager *, long, bool);
-    static void process_creation(c_replication_entity_manager *, long, long, unsigned long, long,
-        s_replication_allocation_block *);
+    __forceinline void set_entity_dirty(long entity_index, unsigned long update_mask);
+    __forceinline void notify_delete_remote_entity(long entity_index, bool deletion_from_entity_collision);
+    __forceinline void process_creation(long entity_index, long entity_type, unsigned long initial_update_mask, long block_count,
+        s_replication_allocation_block *blocks);
     long create_local_entity();
     void delete_local_entity(long entity_index);
     void make_all_local();

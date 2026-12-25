@@ -36,7 +36,7 @@ inline c_simulation_entity_database *c_simulation_world::get_entity_database() {
 
 static __forceinline bool simulation_game_entities_entity_is_local(c_simulation_entity_database *database, long entity_index)
 {
-    return (((c_replication_entity_manager *)database->entity_manager)->m_entity_data[entity_index & 0x3ff].flags & 4) != 0;
+    return (database->m_entity_manager->m_entity_data[entity_index & 0x3ff].flags & 4) != 0;
 }
 
 static __forceinline void simulation_game_entities_set_simulation_entity_index(long gamestate_index, long simulation_entity_index)
@@ -96,7 +96,7 @@ extern "C" void simulation_entity_delete(long entity_index, long object_index, l
         {
             entity->gamestate_index = -1;
             entity->exists_in_gameworld = false;
-            ((c_replication_entity_manager *)database->entity_manager)->delete_local_entity(entity_index);
+            database->m_entity_manager->delete_local_entity(entity_index);
         }
         else
         {

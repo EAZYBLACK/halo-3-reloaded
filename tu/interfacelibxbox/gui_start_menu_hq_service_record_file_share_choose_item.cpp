@@ -447,7 +447,7 @@ void c_gui_content_item_datasource::update_enumeration()
 {
     if (m_enumeration_complete)
         return;
-    c_content_catalogue *catalogue = &content_catalogues().catalogues[m_controller_index];
+    c_content_catalogue *catalogue = &content_catalogues().user_catalogues[m_controller_index];
     if (!content_catalogue_has_storage_device(catalogue) || !catalogue->m_flags.test(1))
         return;
     for (long item_index = content_catalogue_first_content_item_index(catalogue);
@@ -589,7 +589,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_render_st
 
 static __forceinline c_content_catalogue *gui_start_menu_hq_service_record_file_share_choose_item_catalogue(e_controller_index controller)
 {
-    return &content_catalogues().catalogues[controller];
+    return &content_catalogues().user_catalogues[controller];
 }
 // @address 0x1fa958 saved_game_files_update_metadata_callback
 // @address 0x1cfcc8 ?set@?$c_static_wchar_string@$0BAA@@@QAAXPB_W@Z

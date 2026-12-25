@@ -586,34 +586,34 @@ extern "C" {
 // @address 0x1170 ??_7c_tag_resource_cache_controller_demand_collector@@6B@
 
 
-// @address 0x14f9c8 tag_resource_cache_new_demand_optional_resources_internal
-extern "C" void tag_resource_cache_new_demand_optional_resources_internal(c_tag_resource_cache_new *globals, c_fixed_or_dynamic_resource_predictor *tables,
-    c_tag_resource_demand_callback *demand_interface)
+// @address 0x14f9c8 ?demand_optional_resources_internal@c_tag_resource_cache_new@@QAAXPAUc_fixed_or_dynamic_resource_predictor@@PAVc_tag_resource_demand_callback@@@Z
+void c_tag_resource_cache_new::demand_optional_resources_internal(c_fixed_or_dynamic_resource_predictor *predictor,
+    c_tag_resource_demand_callback *demand_callback)
 {
-    if (!tag_resource_page_table_all_pending_pages_processed(&globals->m_cache_page_table))
+    if (!tag_resource_page_table_all_pending_pages_processed(&m_cache_page_table))
         return;
-    c_tag_resource_address_cache_control_interface *address_cache_control = &globals->m_cache_address_cache.m_controller_interface;
-    c_tag_resource_cache_controller *controller = &globals->m_cache_controller;
+    c_tag_resource_address_cache_control_interface *address_cache_control = &m_cache_address_cache.m_controller_interface;
+    c_tag_resource_cache_controller *controller = &m_cache_controller;
     tag_resource_cache_controller_stagnate_deferred_resources(controller, address_cache_control);
     bool active = true;
-    long first_count = demand_interface->get_maximum_priority_count();
-    long second_count = demand_interface->get_cutoff_priority_count();
+    long first_count = demand_callback->get_maximum_priority_count();
+    long second_count = demand_callback->get_cutoff_priority_count();
     long index = 0;
     while (true) {
         if (active ? index >= first_count : index >= second_count)
             break;
-        c_tag_resource_cache_controller_demand_collector collector(globals->m_use_fast_prediction ? tables : 0);
-        demand_interface->demand_callback(index, &collector);
-        if (globals->m_enable_incremental_publish) {
+        c_tag_resource_cache_controller_demand_collector collector(m_use_fast_prediction ? predictor : 0);
+        demand_callback->demand_callback(index, &collector);
+        if (m_enable_incremental_publish) {
             c_wrapped_flags flags;
             flags.set_bits(collector.m_demanded_resources, 0xffff);
             tag_resource_cache_controller_demand_resource_list(controller, &flags, address_cache_control,
-                &globals->m_page_table_io_listener, &active);
+                &m_page_table_io_listener, &active);
         }
         index++;
     }
     if (controller->m_optional_caching_enabled) {
-        globals->m_local_resource_state_changed = true;
+        m_local_resource_state_changed = true;
         controller->m_prediction_can_occur = false;
     } else {
         controller->m_prediction_can_occur = false;
@@ -3734,7 +3734,7 @@ extern "C" void main_render_predict_tag_resources()
     {
         c_main_render_demand_callback context(scenario_index, global_scenario_game_globals_index, global_zone_set_index, g_main_resource_demands_invalidated);
         c_fixed_or_dynamic_resource_predictor tables = { &manager->m_precomputed_resource_predictor, 0 };
-        tag_resource_cache_new_demand_optional_resources_internal(manager->get_resource_cache(),
+        manager->get_resource_cache()->demand_optional_resources_internal(
             tables.m_fixed_predictor ? &tables : 0,
             &context);
         g_main_resource_demands_invalidated = false;

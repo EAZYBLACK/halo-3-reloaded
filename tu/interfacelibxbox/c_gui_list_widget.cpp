@@ -2,7 +2,6 @@
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 #include "text/font_id_types.h"
-#include "text/font_cache_thread_state_types.h"
 #include "text/character_data_index_types.h"
 #include "interface/c_gui_list_widget.h"
 #include "interface/gui_widget_hierarchy.h"

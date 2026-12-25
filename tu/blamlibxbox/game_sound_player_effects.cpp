@@ -109,8 +109,8 @@ void game_sound_player_effects_update(float elapsed)
     float zero = 0.0f;
     for (int index = 0; index < 2; ++index)
     {
-        s_player_effect *effect = &g_game_sound_player_effects_globals->sound_effects[index];
-        if (effect->active)
+        s_game_sound_effect_datum *effect = &g_game_sound_player_effects_globals->sound_effects[index];
+        if (effect->valid)
         {
             bool stop = false;
             switch (index)
@@ -118,27 +118,27 @@ void game_sound_player_effects_update(float elapsed)
             case 0:
                 {
                     const s_damage_effect_definition *tag =
-                        TAG_GET('jpt!', const s_damage_effect_definition, effect->definition_index);
+                        TAG_GET('jpt!', const s_damage_effect_definition, effect->impulse.damage_effect_definition_index);
                     const s_damage_effect_player_response_definition *response =
-                        &tag->player_responses[effect->value.effect_index];
+                        &tag->player_responses[effect->impulse.response_index];
                     float duration = response->sound_effect.effect_time > minimum_duration ? response->sound_effect.effect_time : minimum_duration;
-                    float progress = effect->time / duration;
-                    scale = response->sound_effect.function.evaluate_scalar(progress, zero);
-                    stop = effect->time > response->sound_effect.effect_time;
+                    float progress = effect->time_elapsed / duration;
+                    scale = response->sound_effect.scale_function.evaluate_scalar(progress, zero);
+                    stop = effect->time_elapsed > response->sound_effect.effect_time;
                 }
                 break;
             case 1:
-                scale = effect->value.scale;
+                scale = effect->scripted.scale;
                 break;
             }
             if (effect->sound_effect_index != -1)
                 game_sound_player_effects_set_scale(effect->sound_effect_index, scale);
-            effect->time += elapsed;
+            effect->time_elapsed += elapsed;
             if (stop)
             {
                 if (effect->sound_effect_index != -1)
                     ::sound_effect_stop_internal(effect->sound_effect_index);
-                effect->active = false;
+                effect->valid = false;
             }
         }
     }

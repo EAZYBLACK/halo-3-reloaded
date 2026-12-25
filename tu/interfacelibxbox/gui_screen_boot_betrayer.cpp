@@ -228,7 +228,7 @@ void c_gui_screen_boot_betrayer::boot_player()
             c_simulation_world *world = simulation_get_world();
             if (gui_screen_boot_betrayer_is_distributed(world)) {
                 // match: 0x4a8858: pointer __restrict qualifier prevents alias reload
-                c_simulation_event_handler * __restrict event_handler = &world->m_distributed_world->event_handler;
+                c_simulation_event_handler * __restrict event_handler = &world->m_distributed_world->m_event_handler;
                 event_handler->send_event(_simulation_event_type_game_engine_request_boot_player, 0, 0, ~0ul, sizeof(request), request,
                     g_network_configuration.simulation_events[_simulation_event_type_game_engine_request_boot_player].cancel_timer_milliseconds);
             }

@@ -4,7 +4,6 @@
 #include "cseries/cseries_unicode.h"
 #include "text/font_id_types.h"
 #include "interface/user_interface_clock.h"
-#include "text/font_cache_thread_state_types.h"
 #include "text/character_data_index_types.h"
 #include "math/real_math.h"
 #include "interface/closed_caption.h"

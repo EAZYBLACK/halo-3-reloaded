@@ -863,7 +863,7 @@ extern "C" void interpolate_vector(real_vector3d *value, const real_vector3d *ta
 }
 
 // @address 0x596590 convert_probe_to_lighting_sample
-extern "C" void convert_probe_to_lighting_sample(const s_lightmap_half_rgb_probe *probe,
+extern "C" void convert_probe_to_lighting_sample(const half_rgb_lightprobe_with_dominant_light *probe,
     // match: 0x596590: pointer __restrict qualifier prevents alias reload
     const real_point3d *__restrict point, s_geometry_sample *result)
 {
@@ -1715,7 +1715,7 @@ static __forceinline bool render_objects_static_lighting_sample_sky(
 }
 
 static __forceinline void render_objects_static_lighting_sample_compressed(
-    const s_lightmap_half_rgb_probe *probe, long object_index, s_geometry_sample *sample)
+    const half_rgb_lightprobe_with_dominant_light *probe, long object_index, s_geometry_sample *sample)
 {
     real_point3d point = object_get(object_index)->bounding_center;
     convert_probe_to_lighting_sample(probe, &point,  sample);
@@ -1764,7 +1764,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
     if (!sampled && lighting->stock_probe_index != -1 && scenario_definition->new_lightmaps.index != -1)
     {
         s_object_header *sample_header = render_objects_static_lighting_sample_header(object_index);
-        const s_lightmap_half_rgb_probe *probe;
+        const half_rgb_lightprobe_with_dominant_light *probe;
         short object_type = sample_header->object_type;
         if (object_type == 6)
         {

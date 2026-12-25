@@ -158,7 +158,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
             break;
         if (m_keyboard_task->get_task_state() == 4) {
             c_content_catalogue *catalogue
-                = (c_content_catalogue *)&content_catalogues().catalogues[get_any_responding_controller()];
+                = (c_content_catalogue *)&content_catalogues().user_catalogues[get_any_responding_controller()];
             c_static_wchar_string<256> name_text(m_keyboard_task->m_result_text);
             content_catalogue_trim_whitespace((unsigned short *)name_text.m_string);
             if (content_catalogue_has_storage_device(catalogue) &&

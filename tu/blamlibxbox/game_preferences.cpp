@@ -12,7 +12,7 @@
 // @address 0x1a86f0 shell_initialize_utility_drive
 // @address 0x129ba0 ?global_preferences_get_betrayal_count@@YAJXZ
 // @address 0x1afab0 ?global_preferences_set_xbox_live_private_privacy_setting@@YAXW4e_gui_network_session_advertisement_mode@@@Z
-// @address 0x1af208 ??0s_game_preferences_file_image@@QAA@XZ
+// @address 0x1af208 ??0s_global_preferences@@QAA@XZ
 // @address 0x1af260 ??0s_gui_game_setup_storage@@QAA@XZ
 // @address 0x4ee988 ?can_save_settings@@YA_NW4e_game_engine_type@@@Z
 // @address 0x129c28 ?global_preferences_get_ejection_count@@YAJXZ
@@ -74,11 +74,11 @@ typedef char preferences_snapshot_size[(sizeof(s_game_preferences_snapshot) == s
 
 s_global_preferences_close_state g_global_preferences_close_state = { false, -1 };
 // @address 0x905e38 g_global_preferences
-s_global_preferences g_global_preferences;
+s_global_preferences_internals_type g_global_preferences;
 
 // @address 0x1201e98 thread_global_preferences
 #if !defined(_XBOX) || defined(__clang__)
-__declspec(thread) s_global_preferences *thread_global_preferences;
+__declspec(thread) s_global_preferences_internals_type *thread_global_preferences;
 #endif
 
 // @address 0x91500 ?global_preferences_update@@YAXXZ
@@ -87,13 +87,13 @@ void global_preferences_update(void)
     c_global_preferences_scope_lock lock(_inline_global_preferences_scope_lock);
     if (global_preferences_thread_storage()->dirty)
         global_preferences_write();
-    s_global_preferences *preferences = global_preferences_thread_storage();
-    if (preferences->async_write_pending)
+    s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
+    if (preferences->need_utility_drive_flush)
     {
-        if (preferences->io_completion.peek() != 0)
+        if (preferences->ready_to_write.peek() != 0)
         {
             g_global_preferences_close_state.requested = true;
-            preferences->async_write_pending = false;
+            preferences->need_utility_drive_flush = false;
         }
     }
 }
@@ -105,7 +105,7 @@ extern "C" s_gui_game_setup_storage *global_preferences_get_game_setup_storage(v
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
     if (!skip) {
         c_global_preferences_scope_lock lock;
-        result = &global_preferences_thread_storage()->primary_file.data.last_game_setup;
+        result = &global_preferences_thread_storage()->current.data.last_game_setup;
     }
     return result;
 }
@@ -116,7 +116,7 @@ long global_preferences_get_betrayal_count()
     long result = 0;
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        result = global_preferences_thread_storage()->primary_file.data.betrayal_count;
+        result = global_preferences_thread_storage()->current.data.betrayal_count;
     }
     return result;
 }
@@ -127,7 +127,7 @@ long global_preferences_get_ejection_count(void)
     long result = 0;
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        result = global_preferences_thread_storage()->primary_file.data.eviction_count;
+        result = global_preferences_thread_storage()->current.data.eviction_count;
     }
     return result;
 }
@@ -138,7 +138,7 @@ int global_preferences_get_subtitle_setting(void)
     int result = 0;
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        result = global_preferences_thread_storage()->primary_file.data.subtitle_setting;
+        result = global_preferences_thread_storage()->current.data.subtitle_setting;
     }
     return result;
 }
@@ -149,7 +149,7 @@ int global_preferences_get_display_brightness(void)
     int result = 2;
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        result = global_preferences_thread_storage()->primary_file.data.display_brightness;
+        result = global_preferences_thread_storage()->current.data.display_brightness;
     }
     return result;
 }
@@ -202,7 +202,7 @@ void shell_initialize_utility_drive(void)
 }
 
 // 0x19f298
-s_game_preferences_file_image::s_game_preferences_file_image()
+s_global_preferences::s_global_preferences()
 {
 }
 
@@ -243,15 +243,15 @@ c_global_preferences_scope_lock::~c_global_preferences_scope_lock()
 void global_preferences_flush(void)
 {
     c_global_preferences_scope_lock lock(_inline_global_preferences_scope_lock);
-    void *handle = global_preferences_thread_storage()->file_handle;
+    void *handle = global_preferences_thread_storage()->file;
     bool handle_valid = handle != 0 && handle != (void *)-1;
     if (handle_valid)
     {
-        internal_async_yield_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&global_preferences_thread_storage()->ready_to_write, simple_yield_function, 0, 0, 0, 0);
         global_preferences_update();
-        internal_async_yield_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&global_preferences_thread_storage()->ready_to_write, simple_yield_function, 0, 0, 0, 0);
         s_async_task task;
-        void *file_handle = global_preferences_thread_storage()->file_handle;
+        void *file_handle = global_preferences_thread_storage()->file;
         c_synchronized_long done(0);
         memset(&task, 0, sizeof(task));
         task.flush_file.handle = file_handle;
@@ -259,7 +259,7 @@ void global_preferences_flush(void)
             _async_category_saved_games, async_flush_file_callback, &done, true);
         internal_async_yield_until_done(&done, simple_yield_function, 0, 0, 0, 0);
         g_global_preferences_close_state.requested = true;
-        global_preferences_thread_storage()->async_write_pending = false;
+        global_preferences_thread_storage()->need_utility_drive_flush = false;
     }
 }
 
@@ -268,8 +268,8 @@ void global_preferences_set_last_font_language(long value)
 {
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        s_global_preferences *preferences = global_preferences_thread_storage();
-        preferences->primary_file.data.last_font_language = value;
+        s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
+        preferences->current.data.last_font_language = value;
         preferences->dirty = true;
     }
 }
@@ -280,7 +280,7 @@ int global_preferences_get_last_font_language(void)
     int result = -1;
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        result = global_preferences_thread_storage()->primary_file.data.last_font_language;
+        result = global_preferences_thread_storage()->current.data.last_font_language;
     }
     return result;
 }
@@ -290,9 +290,9 @@ void global_preferences_set_betrayal_count(long value)
 {
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        volatile s_global_preferences *preferences = global_preferences_thread_storage();
-        preferences->dirty = preferences->primary_file.data.betrayal_count != value;
-        preferences->primary_file.data.betrayal_count = value;
+        volatile s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
+        preferences->dirty = preferences->current.data.betrayal_count != value;
+        preferences->current.data.betrayal_count = value;
     }
 }
 
@@ -301,9 +301,9 @@ void global_preferences_set_eviction_count(long value)
 {
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        volatile s_global_preferences *preferences = global_preferences_thread_storage();
-        preferences->dirty = preferences->primary_file.data.eviction_count != value;
-        preferences->primary_file.data.eviction_count = value;
+        volatile s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
+        preferences->dirty = preferences->current.data.eviction_count != value;
+        preferences->current.data.eviction_count = value;
     }
 }
 
@@ -312,8 +312,8 @@ void global_preferences_set_last_main_menu_item(long value)
 {
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        s_global_preferences *preferences = global_preferences_thread_storage();
-        preferences->primary_file.data.last_main_menu_item = value;
+        s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
+        preferences->current.data.last_main_menu_item = value;
         preferences->dirty = true;
     }
 }
@@ -329,28 +329,28 @@ extern "C" void global_preferences_update_last_game_setup(int *p)
         case _gui_game_mode_campaign:
         {
             char *settings = (char *)global_preferences_thread_storage()
-                ->primary_file.data.last_game_setup.serialized_settings.campaign_settings;
+                ->current.data.last_game_setup.serialized_settings.campaign_settings;
             memcpy(settings, setup->data, sizeof(((s_game_preferences_mode_settings *)0)->campaign_settings));
             break;
         }
         case _gui_game_mode_multiplayer:
-            memcpy(global_preferences_thread_storage()->primary_file.data.last_game_setup.serialized_settings.multiplayer_settings, setup->data,
+            memcpy(global_preferences_thread_storage()->current.data.last_game_setup.serialized_settings.multiplayer_settings, setup->data,
                 sizeof(((s_game_preferences_mode_settings *)0)->multiplayer_settings));
             break;
         case _gui_game_mode_matchmaking:
         {
             // match: 0x1af8a8: retain the accepted restrict qualifier for the color copy.
             s_game_preferences_color *__restrict destination = &global_preferences_thread_storage()
-                ->primary_file.data.last_game_setup.serialized_settings.matchmaking_settings;
+                ->current.data.last_game_setup.serialized_settings.matchmaking_settings;
             *destination = setup->color;
             break;
         }
         case _gui_game_mode_mapeditor:
-            memcpy(global_preferences_thread_storage()->primary_file.data.last_game_setup.serialized_settings.map_editor_settings, setup->data,
+            memcpy(global_preferences_thread_storage()->current.data.last_game_setup.serialized_settings.map_editor_settings, setup->data,
                 sizeof(((s_game_preferences_mode_settings *)0)->map_editor_settings));
             break;
         case _gui_game_mode_theater:
-            memcpy(global_preferences_thread_storage()->primary_file.data.last_game_setup.serialized_settings.theater_settings, setup->data,
+            memcpy(global_preferences_thread_storage()->current.data.last_game_setup.serialized_settings.theater_settings, setup->data,
                 sizeof(((s_game_preferences_mode_settings *)0)->theater_settings));
             break;
         }
@@ -363,8 +363,8 @@ void global_preferences_set_xbox_live_private_privacy_setting(e_gui_network_sess
 {
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
-        s_global_preferences *preferences = global_preferences_thread_storage();
-        preferences->primary_file.data.last_xbox_live_private_privacy_setting = privacy_setting;
+        s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
+        preferences->current.data.last_xbox_live_private_privacy_setting = privacy_setting;
         preferences->dirty = true;
     }
 }
@@ -374,34 +374,34 @@ extern "C" void global_preferences_write(void)
 {
     if (!global_preferences_thread_storage()->dirty)
         return;
-    if (global_preferences_thread_storage()->io_completion.peek() == 0)
+    if (global_preferences_thread_storage()->ready_to_write.peek() == 0)
         return;
-    if (memcmp(&global_preferences_thread_storage()->primary_file.data,
-        &global_preferences_thread_storage()->shadow_file.data, sizeof(s_global_preferences_data)) != 0) {
-        memcpy(&global_preferences_thread_storage()->shadow_file.data,
-            &global_preferences_thread_storage()->primary_file.data, sizeof(s_global_preferences_data));
+    if (memcmp(&global_preferences_thread_storage()->current.data,
+        &global_preferences_thread_storage()->writing.data, sizeof(s_global_preferences_data)) != 0) {
+        memcpy(&global_preferences_thread_storage()->writing.data,
+            &global_preferences_thread_storage()->current.data, sizeof(s_global_preferences_data));
         s_network_http_request_hash hash;
-        bool hash_ok = security_calculate_hash((const char *)&global_preferences_thread_storage()->shadow_file.data,
+        bool hash_ok = security_calculate_hash((const char *)&global_preferences_thread_storage()->writing.data,
             sizeof(s_global_preferences_data), true, &hash);
-        void *handle = global_preferences_thread_storage()->file_handle;
+        void *handle = global_preferences_thread_storage()->file;
         unsigned int handle_valid = handle != 0 && handle != (void *)-1;
         if ((handle_valid & 0xff) && hash_ok) {
-            memcpy(global_preferences_thread_storage()->shadow_file.hash.hash, hash.hash, sizeof(hash));
+            memcpy(global_preferences_thread_storage()->writing.signature.hash, hash.hash, sizeof(hash));
             s_async_task task;
             task.write_position.flags = 0;
-            c_synchronized_long *done = &global_preferences_thread_storage()->io_completion;
-            void *file_handle = global_preferences_thread_storage()->file_handle;
+            c_synchronized_long *done = &global_preferences_thread_storage()->ready_to_write;
+            void *file_handle = global_preferences_thread_storage()->file;
             memset(&task, 0, sizeof(task));
             task.write_position.handle = file_handle;
             task.write_position.offset = 0;
-            task.write_position.buffer = global_preferences_thread_storage()->shadow_file.hash.hash;
+            task.write_position.buffer = global_preferences_thread_storage()->writing.signature.hash;
             task.write_position.bytes_written = 0;
             task.write_position.flags = 1;
             task.write_position.unbuffered = true;
-            task.write_position.size = sizeof(s_game_preferences_file_image);
-            global_preferences_thread_storage()->async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task,
+            task.write_position.size = sizeof(s_global_preferences);
+            global_preferences_thread_storage()->task = async_task_add_ex(_async_priority_important_non_blocking, &task,
             _async_category_saved_games, async_write_position_callback, done, true);
-            global_preferences_thread_storage()->async_write_pending = true;
+            global_preferences_thread_storage()->need_utility_drive_flush = true;
         }
     }
     global_preferences_thread_storage()->dirty = false;
@@ -410,19 +410,19 @@ extern "C" void global_preferences_write(void)
 // 0x19fd78
 extern "C" void *global_preferences_create_default(void)
 {
-    s_global_preferences *preferences_globals;
+    s_global_preferences_internals_type *preferences_globals;
     void *cleared_shadow;
     preferences_globals = global_preferences_thread_storage();
-    memset(&preferences_globals->primary_file, 0, sizeof(s_game_preferences_file_image));
-    preferences_globals->primary_file.data.version = 34;
-    preferences_globals->primary_file.data.last_language = -1;
-    preferences_globals->primary_file.data.last_font_language = -1;
-    preferences_globals->primary_file.data.build_number = 0;
-    preferences_globals->primary_file.data.last_xbox_live_private_privacy_setting = _network_advertise_xbox_live_friends_only;
-    long *subtitle = &preferences_globals->primary_file.data.subtitle_setting;
+    memset(&preferences_globals->current, 0, sizeof(s_global_preferences));
+    preferences_globals->current.data.version = 34;
+    preferences_globals->current.data.last_language = -1;
+    preferences_globals->current.data.last_font_language = -1;
+    preferences_globals->current.data.build_number = 0;
+    preferences_globals->current.data.last_xbox_live_private_privacy_setting = _network_advertise_xbox_live_friends_only;
+    long *subtitle = &preferences_globals->current.data.subtitle_setting;
     *subtitle = 0;
-    preferences_globals->primary_file.data.display_brightness = 2;
-    cleared_shadow = memset(&preferences_globals->shadow_file.data, 0, sizeof(s_global_preferences_data));
+    preferences_globals->current.data.display_brightness = 2;
+    cleared_shadow = memset(&preferences_globals->writing.data, 0, sizeof(s_global_preferences_data));
     preferences_globals->dirty = true;
     return cleared_shadow;
 }
@@ -480,8 +480,8 @@ void global_preferences_init(void)
     if (global_preferences_thread_storage()->initialized)
         return;
     global_preferences_thread_storage()->initialized = true;
-    c_synchronized_long *sync = &global_preferences_thread_storage()->io_completion;
-    s_file_handle volatile *file = (s_file_handle *)&global_preferences_thread_storage()->file_handle;
+    c_synchronized_long *sync = &global_preferences_thread_storage()->ready_to_write;
+    s_file_handle volatile *file = (s_file_handle *)&global_preferences_thread_storage()->file;
 
     memset(&create_task, 0, sizeof(create_task));
     strncpy(create_task.file_name, "cache0:\\preferences.dat", sizeof(create_task.file_name));
@@ -494,25 +494,25 @@ void global_preferences_init(void)
     create_task.create_directories = false;
     async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&create_task,
             _async_category_saved_games, async_create_file_callback, sync, true);
-    internal_async_yield_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
+    internal_async_yield_until_done(&global_preferences_thread_storage()->ready_to_write, simple_yield_function, 0, 0, 0, 0);
 
-    bool handle_valid = global_preferences_thread_storage()->file_handle != 0
-        && global_preferences_thread_storage()->file_handle != (void *)-1;
+    bool handle_valid = global_preferences_thread_storage()->file != 0
+        && global_preferences_thread_storage()->file != (void *)-1;
     if (handle_valid)
     {
-        s_game_preferences_file_image buffer;
+        s_global_preferences buffer;
         c_synchronized_long bytes_read;
-        async_read_position(global_preferences_thread_storage()->file_handle,
-            (void *)&buffer, sizeof(s_game_preferences_file_image), 0, 8, 9, &bytes_read,
-            &global_preferences_thread_storage()->io_completion);
-        internal_async_yield_until_done(&global_preferences_thread_storage()->io_completion, simple_yield_function, 0, 0, 0, 0);
+        async_read_position(global_preferences_thread_storage()->file,
+            (void *)&buffer, sizeof(s_global_preferences), 0, 8, 9, &bytes_read,
+            &global_preferences_thread_storage()->ready_to_write);
+        internal_async_yield_until_done(&global_preferences_thread_storage()->ready_to_write, simple_yield_function, 0, 0, 0, 0);
         bool hash_ok = security_calculate_hash((const char *)&buffer.data.version, sizeof(s_global_preferences_data), true, &hash);
         valid = (buffer.data.version == 34);
         if (valid)
         {
-            valid = hash_ok && memcmp(hash.hash, buffer.hash.hash, sizeof(hash.hash)) == 0;
+            valid = hash_ok && memcmp(hash.hash, buffer.signature.hash, sizeof(hash.hash)) == 0;
             if (valid)
-                valid = (bytes_read.peek() == sizeof(s_game_preferences_file_image));
+                valid = (bytes_read.peek() == sizeof(s_global_preferences));
         }
         if (valid)
         {
@@ -528,29 +528,29 @@ void global_preferences_init(void)
                 && buffer.data.last_xbox_live_private_privacy_setting != 1
                 && buffer.data.last_xbox_live_private_privacy_setting != 2)
                 buffer.data.last_xbox_live_private_privacy_setting = _network_advertise_xbox_live_friends_only;
-            volatile long *sync_value = &global_preferences_thread_storage()->io_completion.value;
+            volatile long *sync_value = &global_preferences_thread_storage()->ready_to_write.value;
             __lwsync();
             _InterlockedExchange(sync_value, 1);
-            memcpy(&global_preferences_thread_storage()->primary_file, &buffer, sizeof(s_game_preferences_file_image));
-            memcpy(&global_preferences_thread_storage()->shadow_file.data,
-                &global_preferences_thread_storage()->primary_file.data, sizeof(s_global_preferences_data));
+            memcpy(&global_preferences_thread_storage()->current, &buffer, sizeof(s_global_preferences));
+            memcpy(&global_preferences_thread_storage()->writing.data,
+                &global_preferences_thread_storage()->current.data, sizeof(s_global_preferences_data));
         }
     }
     if (!valid)
     {
         global_preferences_create_default();
-        bool handle_valid2 = global_preferences_thread_storage()->file_handle != 0
-            && global_preferences_thread_storage()->file_handle != (void *)-1;
+        bool handle_valid2 = global_preferences_thread_storage()->file != 0
+            && global_preferences_thread_storage()->file != (void *)-1;
         if (handle_valid2)
         {
             global_preferences_flush();
-            void *file_handle = global_preferences_thread_storage()->file_handle;
-            sync = &global_preferences_thread_storage()->io_completion;
+            void *file_handle = global_preferences_thread_storage()->file;
+            sync = &global_preferences_thread_storage()->ready_to_write;
             memset(&set_size_task, 0, sizeof(set_size_task));
             set_size_task.set_file_size_request.handle = file_handle;
-            set_size_task.set_file_size_request.size = sizeof(s_game_preferences_file_image);
+            set_size_task.set_file_size_request.size = sizeof(s_global_preferences);
             set_size_task.set_file_size_request.success_out = 0;
-            global_preferences_thread_storage()->async_task_id =
+            global_preferences_thread_storage()->task =
                 async_task_add_ex(_async_priority_important_non_blocking, &set_size_task,
             _async_category_saved_games, set_file_size_callback, sync, true);
         }

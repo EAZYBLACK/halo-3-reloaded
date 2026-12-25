@@ -266,7 +266,7 @@ struct s_game_engine_globals;
 
 static __forceinline c_map_variant *start_menu_game_editor_game_variant() { return &game_engine_globals->runtime_map_variant; }
 static __forceinline const wchar_t *start_menu_game_editor_variant_name(const c_map_variant *variant) { return variant->m_metadata.display_name; }
-static __forceinline c_content_catalogue *start_menu_game_editor_catalogue(int controller) { return &content_catalogues().catalogues[controller]; }
+static __forceinline c_content_catalogue *start_menu_game_editor_catalogue(int controller) { return &content_catalogues().user_catalogues[controller]; }
 
 // @address 0x4c4fa0 start_menu_game_editor_post_save_map
 extern "C" void start_menu_game_editor_post_save_map(c_start_menu_game_editor *p0, const c_controller_input_message *p1)
@@ -311,7 +311,7 @@ extern "C" void start_menu_game_editor_begin_save_current_edited_variant(c_start
     s_file_reference reference;
     if (editor->m_operation != 0 || editor->m_write_variant_task != -1)
         return;
-    c_content_catalogue *catalogue = &content_catalogues().catalogues[
+    c_content_catalogue *catalogue = &content_catalogues().user_catalogues[
         controller_get((e_controller_index)controller_index)->get_controller_index()];
     if (content_catalogue_has_storage_device(catalogue)) {
         const s_start_menu_game_editor_preferences *preferences =
@@ -320,7 +320,7 @@ extern "C" void start_menu_game_editor_begin_save_current_edited_variant(c_start
         if (editor->m_multiplayer_setup.file.valid != 0 && editor->m_multiplayer_setup.file.location == 1) {
             s_file_reference *file = file_reference_create_from_path(&reference, editor->m_multiplayer_setup.file.path, false);
             long catalogue_item_index = content_catalogue_content_item_try_and_get_from_file_reference(
-                &content_catalogues().catalogues[controller_index], file);
+                &content_catalogues().user_catalogues[controller_index], file);
             editor->m_content_item.set(catalogue_item_index);
             if (editor->m_content_item.peek() != -1) {
                 const c_map_variant *variant = &game_engine_globals->runtime_map_variant;
@@ -766,7 +766,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
             {
                 e_controller_index controller_index = message->get_controller();
                 c_controller_interface *controller = controller_get(controller_index);
-                c_content_catalogue *catalogue = &content_catalogues().catalogues[controller->get_controller_index()];
+                c_content_catalogue *catalogue = &content_catalogues().user_catalogues[controller->get_controller_index()];
                 if (content_catalogue_has_storage_device(catalogue))
                 {
                     if (!game_engine_globals->sandbox.legal_accepted)
@@ -782,7 +782,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
             {
                 e_controller_index controller_index = message->get_controller();
                 c_controller_interface *controller = controller_get(controller_index);
-                c_content_catalogue *catalogue = &content_catalogues().catalogues[controller->get_controller_index()];
+                c_content_catalogue *catalogue = &content_catalogues().user_catalogues[controller->get_controller_index()];
                 if (content_catalogue_has_storage_device(catalogue))
                 {
                     if (!game_engine_globals->sandbox.legal_accepted)

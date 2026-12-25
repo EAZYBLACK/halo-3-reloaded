@@ -95,7 +95,6 @@
 #include "game/game_globals.h"
 #include "ai/ai_globals_definition.h"
 #include "units/unit_seat_source.h"
-#include "ai/graph_types.h"
 #include "ai/s12_types.h"
 #include "ai/perception_mode_types.h"
 #include "ai/prop_stimulus_types.h"
@@ -679,14 +678,14 @@ extern "C" void actor_perception_initialize_audibility_table(audibility_table *t
         scenario *scenario = (struct scenario *)tag_get('scnr', scenario_index);
         long audibility_index = ((s_scenario_zone_set *)scenario->zone_sets.address)[zone_set_index].new_audibility_index;
         if (audibility_index != -1) {
-            table->audibility = &((scenario_zone_set_audibility *)scenario->zone_set_audibility.address)[audibility_index];
+            table->audibility = &((s_game_audibility *)scenario->zone_set_audibility.address)[audibility_index];
             for (long bsp_index = 0; bsp_index < scenario->structure_bsp_references.count; bsp_index++) {
                 actor_audibility_bsp &bsp = table->cluster_reference_to_room_index[bsp_index];
-                scenario_zone_set_audibility *audibility = (scenario_zone_set_audibility *)table->audibility;
+                s_game_audibility *audibility = (s_game_audibility *)table->audibility;
                 scenario_audibility_room_bounds &entry =
                     ((scenario_audibility_room_bounds *)audibility->bsp_cluster_to_room_index_bounds.address)[bsp_index];
                 long count = entry.room_index_count;
-                short *values = &((short *)((scenario_zone_set_audibility *)table->audibility)->cluster_reference_to_room_index_storage.address)[entry.first_room_index];
+                short *values = &((short *)((s_game_audibility *)table->audibility)->cluster_reference_to_room_index_storage.address)[entry.first_room_index];
                 bsp.values = values;
                 bsp.count = count;
             }

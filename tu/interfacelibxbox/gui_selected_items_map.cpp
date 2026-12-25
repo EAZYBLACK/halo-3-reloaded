@@ -391,7 +391,7 @@ bool c_gui_map_selected_item::get_map_variant(c_map_variant *map_variant) const
     {
     case 1:
     {
-        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
         long content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &file);
         if (content_item_index != -1 && content_catalogue_content_item_mount(catalogue, content_item_index, true))
         {
@@ -438,7 +438,7 @@ void c_gui_map_subitem_selectable_item_datasource::update_content_enumeration(lo
 {
     if (!m_enumeration_complete)
     {
-        c_content_catalogue *session = &content_catalogues().catalogues[m_controller_index];
+        c_content_catalogue *session = &content_catalogues().user_catalogues[m_controller_index];
         if (content_catalogue_has_storage_device(session) && (unsigned char)((session->m_flags.value >> 1) & 1))
         {
             int handle = content_catalogue_first_content_item_index(session);

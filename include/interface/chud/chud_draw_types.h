@@ -96,14 +96,14 @@ struct s_chud_widget_placement_data
     real_point2d origin_offset;
     real_vector2d widget_scale;
 };
-struct s_widget_geometry_vertex
+struct s_widget_geometry_vertex_simple
 {
     real_point2d position;
     real_point2d texcoord;
 };
 struct s_widget_geometry_quad_simple
 {
-    s_widget_geometry_vertex corners[4];
+    s_widget_geometry_vertex_simple corners[4];
 };
 struct s_widget_geometry
 {

@@ -45,8 +45,6 @@ struct XAUDIOVOICEPACKETCALLBACK;
 void platform_sound_xaudio_xenon_source_callback(const XAUDIOVOICEPACKETCALLBACK *callback);
 
 extern "C" bool sound_xaudio_xenon_run_source_update_loop(void);
-extern "C" void sound_xaudio_xenon_compute_biquad_coefficients(
-    float *coefficients, float a_zero, float a_one, float a_two, float b_zero, float b_one, float b_two);
 extern "C" void sound_xaudio_xenon_initialize_voice_routing(c_xenon_audio_output_manager *, c_xenon_audio_reverb_manager *, c_xenon_audio_dsp_manager *);
 extern "C" void sound_xaudio_xenon_initialize_dsp_manager(c_xenon_audio_dsp_manager *dsp_manager);
 

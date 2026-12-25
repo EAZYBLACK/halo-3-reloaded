@@ -52,7 +52,6 @@ class c_font_cache_base;
 #include "interface/chud/chud_messaging_manager.h"
 #include "interface/chud/chud_user_data_types.h"
 
-#include "text/font_cache_thread_state_types.h"
 
 
 #include "bitmaps/bitmap_group_definitions.h"

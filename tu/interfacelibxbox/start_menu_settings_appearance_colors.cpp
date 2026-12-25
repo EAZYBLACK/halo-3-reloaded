@@ -64,17 +64,17 @@ void c_start_menu_settings_appearance_colors::initialize()
 {
     gui_screen_widget_initialize(this);
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-armor1", this, start_menu_settings_appearance_colors_get_primary));
+            c_magic_string_game_tag_parser(L"<color-armor1", this, parse_xml_armor1));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-armor2", this, start_menu_settings_appearance_colors_get_secondary));
+            c_magic_string_game_tag_parser(L"<color-armor2", this, parse_xml_armor2));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-armor3", this, start_menu_settings_appearance_colors_get_tertiary));
+            c_magic_string_game_tag_parser(L"<color-armor3", this, parse_xml_armor3));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-emblem1", this, start_menu_settings_appearance_colors_get_emblem_primary));
+            c_magic_string_game_tag_parser(L"<color-emblem1", this, parse_xml_emblem1));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-emblem2", this, start_menu_settings_appearance_colors_get_emblem_secondary));
+            c_magic_string_game_tag_parser(L"<color-emblem2", this, parse_xml_emblem2));
     add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
-            c_magic_string_game_tag_parser(L"<color-emblem3", this, start_menu_settings_appearance_colors_get_emblem_background));
+            c_magic_string_game_tag_parser(L"<color-emblem3", this, parse_xml_emblem3));
 }
 
 // 0x4bc898
@@ -188,43 +188,43 @@ c_gui_list_item_widget *c_start_menu_settings_appearance_colors::create_list_ite
 }
 
 // 0x4bd3f0
-// @address 0x4d51a8 start_menu_settings_appearance_colors_get_primary
-extern "C" bool start_menu_settings_appearance_colors_get_primary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51a8 parse_xml_armor1
+extern "C" bool parse_xml_armor1(void *context, wchar_t *buffer, long count)
 {
     return parse_xml_color(context, buffer, count, _appearance_color_primary);
 }
 
 // 0x4bd400
-// @address 0x4d51b8 start_menu_settings_appearance_colors_get_secondary
-extern "C" bool start_menu_settings_appearance_colors_get_secondary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51b8 parse_xml_armor2
+extern "C" bool parse_xml_armor2(void *context, wchar_t *buffer, long count)
 {
     return parse_xml_color(context, buffer, count, _appearance_color_secondary);
 }
 
 // 0x4bd410
-// @address 0x4d51c8 start_menu_settings_appearance_colors_get_tertiary
-extern "C" bool start_menu_settings_appearance_colors_get_tertiary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51c8 parse_xml_armor3
+extern "C" bool parse_xml_armor3(void *context, wchar_t *buffer, long count)
 {
     return parse_xml_color(context, buffer, count, _appearance_color_tertiary);
 }
 
 // 0x4bd420
-// @address 0x4d51d8 start_menu_settings_appearance_colors_get_emblem_primary
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_primary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51d8 parse_xml_emblem1
+extern "C" bool parse_xml_emblem1(void *context, wchar_t *buffer, long count)
 {
     return parse_xml_color(context, buffer, count, _appearance_color_emblem_primary);
 }
 
 // 0x4bd430
-// @address 0x4d51e8 start_menu_settings_appearance_colors_get_emblem_secondary
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_secondary(void *context, wchar_t *buffer, long count)
+// @address 0x4d51e8 parse_xml_emblem2
+extern "C" bool parse_xml_emblem2(void *context, wchar_t *buffer, long count)
 {
     return parse_xml_color(context, buffer, count, _appearance_color_emblem_secondary);
 }
 
 // 0x4bd440
-// @address 0x4d51f8 start_menu_settings_appearance_colors_get_emblem_background
-extern "C" bool start_menu_settings_appearance_colors_get_emblem_background(void *context, wchar_t *buffer, long count)
+// @address 0x4d51f8 parse_xml_emblem3
+extern "C" bool parse_xml_emblem3(void *context, wchar_t *buffer, long count)
 {
     return parse_xml_color(context, buffer, count, _appearance_color_emblem_background);
 }

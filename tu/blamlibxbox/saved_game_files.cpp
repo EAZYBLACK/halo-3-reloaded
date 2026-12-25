@@ -431,8 +431,8 @@ void saved_game_files_initialize(void)
         if (!saved_game_files_requests_blocked()) {
             c_global_preferences_scope_lock lock(_inline_global_preferences_scope_lock);
             if ((unsigned long)index <= 13) {
-                s_global_preferences *globals = global_preferences_thread_storage();
-                value = globals->primary_file.data.saved_game_unique_name_numeral_seed[index];
+                s_global_preferences_internals_type *globals = global_preferences_thread_storage();
+                value = globals->current.data.saved_game_unique_name_numeral_seed[index];
             }
         }
         g_saved_games_uniqify_seed[index] = value;
@@ -555,9 +555,9 @@ void saved_game_files_update(void)
             if (!saved_game_files_requests_blocked()) {
                 if ((unsigned long)index <= 13) {
                     c_global_preferences_scope_lock lock;
-                    s_global_preferences *globals = global_preferences_thread_storage();
-                    globals->dirty = value != globals->primary_file.data.saved_game_unique_name_numeral_seed[index];
-                    globals->primary_file.data.saved_game_unique_name_numeral_seed[index] = value;
+                    s_global_preferences_internals_type *globals = global_preferences_thread_storage();
+                    globals->dirty = value != globals->current.data.saved_game_unique_name_numeral_seed[index];
+                    globals->current.data.saved_game_unique_name_numeral_seed[index] = value;
                 }
             }
         }
@@ -612,7 +612,7 @@ extern "C" void saved_game_files_delete_saved_game_state_blocking(long controlle
 void saved_game_files_remove_corrupt_content_item(long controller_index, long content_item_index)
 {
     saved_game_files_wait_for_async_autosave(controller_index);
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
     content_catalogue_content_item_unmount(catalogue, content_item_index, true);
     content_catalogue_content_item_delete(catalogue, content_item_index, true);
     ++g_saved_game_personal_storage_generation;
@@ -667,7 +667,7 @@ extern "C" long saved_game_files_update_metadata(long catalogue_index, long cont
 extern "C" e_async_completion saved_game_files_delete_callback(s_async_task *task)
 {
     s_catalogue_async_task *delete_task = (s_catalogue_async_task *)task;
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[delete_task->catalogue_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[delete_task->catalogue_index];
     bool success;
     if (content_catalogue_has_storage_device(catalogue)) {
         content_catalogue_content_item_unmount(catalogue, delete_task->content_item_index, true);
@@ -740,7 +740,7 @@ extern "C" bool saved_game_files_get_content_item_file_path(long catalogue_index
 {
     bool result = false;
     path[0] = 0;
-    if (content_catalogue_content_item_get_game_file_path((const c_content_catalogue *)&content_catalogues().catalogues[catalogue_index], content_item_index,
+    if (content_catalogue_content_item_get_game_file_path((const c_content_catalogue *)&content_catalogues().user_catalogues[catalogue_index], content_item_index,
         path, 256)) {
         result = true;
     }
@@ -1447,7 +1447,7 @@ long saved_game_files_get_personal_storage_content_item(e_controller_index contr
 
     if (saved_game_files_controller_can_persist((long)controller_index)) {
         c_controller_interface *controller = (c_controller_interface *)&controller_globals().controllers[controller_index];
-        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
         const wchar_t *display_name = controller->get_display_name();
         result = catalogue->content_item_try_and_get_personal_storage_item(display_name);
         if (result == -1 && create)
@@ -1632,7 +1632,7 @@ bool saved_game_files_does_file_exist(long controller_index, unsigned __int64 un
 {
     bool result = false;
     s_saved_game_item_metadata_packed metadata;
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
     if (content_catalogue_has_storage_device(catalogue)) {
         long index = content_catalogue_first_content_item_index(catalogue);
         while (index != -1) {
@@ -2006,7 +2006,7 @@ static int saved_game_install_blam(unsigned user, unsigned char *data, unsigned 
         return 0;
     }
 
-    c_content_catalogue *catalogue = &content_catalogues().catalogues[user];
+    c_content_catalogue *catalogue = &content_catalogues().user_catalogues[user];
     if (!content_catalogue_has_storage_device(catalogue) || !content_catalogue_enumeration_is_complete(catalogue))
         return 0;
     wchar_t label[128] = {};
@@ -2473,7 +2473,7 @@ static long saved_game_files_collect_autosave_targets(
         if (!matches)
             continue;
 
-        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
         long content_item = saved_game_files_get_personal_storage_content_item((e_controller_index)controller_index, true);
         if (content_item != -1 && content_catalogue_content_item_mount(catalogue, content_item, true)) {
             char container_root[256];
@@ -2507,7 +2507,7 @@ static void saved_game_files_finalize_autosave_targets(
     const long cooperative = valid_players > 1 ? 1 : 0;
     for (long index = 0; index < target_count; ++index) {
         const s_saved_game_async_autosave_target &target = targets[index];
-        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[target.controller_index];
+        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[target.controller_index];
         if (target.succeeded) {
             content_catalogue_content_item_flush(catalogue, target.content_item, true);
             if (saved_game_files_controller_can_persist(target.controller_index)) {
@@ -2691,7 +2691,7 @@ extern "C" void saved_game_files_delete_personal_storage_for_player_count(long c
     if (!saved_game_files_controller_can_persist(controller_index))
         return;
 
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
     long content_item = saved_game_files_get_personal_storage_content_item((e_controller_index)controller_index, false);
     if (content_item != -1 && content_catalogue_content_item_mount(catalogue, content_item, true)) {
         char container_root[256];
@@ -2766,7 +2766,7 @@ static bool saved_game_files_get_game_state_options_for_player_count(
     if (!saved_game_files_controller_can_persist((long)controller_index))
         return false;
 
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
     long content_item = saved_game_files_get_personal_storage_content_item(controller_index, false);
     if (content_item == -1 || !content_catalogue_content_item_mount(catalogue, content_item, true))
         return false;
@@ -2862,7 +2862,7 @@ bool saved_game_files_get_saved_game_state_header(e_controller_index controller_
     if (!saved_game_files_controller_can_persist((long)controller_index))
         return false;
 
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
     long content_item = saved_game_files_get_personal_storage_content_item(controller_index, false);
     if (content_item == -1 || !content_catalogue_content_item_mount(catalogue, content_item, true))
         return false;
@@ -2989,7 +2989,7 @@ static long saved_game_forge_io(const char *path, void *buffer, unsigned long si
 extern "C" long saved_game_files_read(long catalogue_index, long content_item_index, void *buffer, unsigned long size,
     c_synchronized_long *completion, c_synchronized_long *done)
 {
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[catalogue_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[catalogue_index];
     long result = -1;
     char path[264];
     if (content_catalogue_content_item_mount(catalogue, content_item_index, true)) {
@@ -3009,7 +3009,7 @@ extern "C" long saved_game_files_read(long catalogue_index, long content_item_in
 extern "C" long saved_game_files_write(long catalogue_index, long content_item_index, long file_type, const void *buffer,
     unsigned long size, c_synchronized_long *completion, void *done)
 {
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[catalogue_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[catalogue_index];
     long result = -1;
     char path[264];
     if (content_catalogue_content_item_mount(catalogue, content_item_index, true)) {
@@ -3031,7 +3031,7 @@ extern "C" e_async_completion saved_game_files_update_metadata_callback(s_async_
 {
     s_bitmap_load_task *bitmap_task = (s_bitmap_load_task *)task;
     int result = 0;
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[bitmap_task->catalogue_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[bitmap_task->catalogue_index];
     if (content_catalogue_has_storage_device(catalogue)) {
         e_game_content_type content_type = content_catalogue_content_item_get_game_content_type(catalogue, bitmap_task->content_item_index);
         if ((unsigned int)game_content_type_to_saved_game_file_type(content_type) <= 13) {
@@ -3077,7 +3077,7 @@ extern "C" e_async_completion saved_game_files_create_callback(s_async_task *tas
     e_game_content_type content_type = saved_game_files_file_type_to_content_type((e_saved_game_file_type)create_task->file_type);
     if (content_type != _game_content_type_none) {
         const char *file_name = (const char *)::saved_game_files_get_saved_game_file_name((e_saved_game_file_type)create_task->file_type);
-        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[create_task->controller_index];
+        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[create_task->controller_index];
         s_file_reference file;
         long content_item_index;
         if (saved_game_files_create_saved_game_file_reference(create_task->controller_index, content_type, (const wchar_t *)create_task->path, file_name,
@@ -3099,7 +3099,7 @@ extern "C" e_async_completion autosave_queue_copy_to_content_item_callback(s_sav
 {
     bool success = false;
     long controller_index = task->controller_index;
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
     bool footer_written = false;
     if (content_catalogue_has_storage_device(catalogue)) {
         if (content_catalogue_has_pending_tasks(catalogue)) {
@@ -3399,7 +3399,7 @@ static __forceinline wchar_t *saved_game_files_unique_name_copy(wchar_t *dest, c
 // @address 0x1fb4e8 saved_game_files_uniquify_name
 extern "C" void saved_game_files_uniquify_name(long controller_index, long file_type, wchar_t *name, unsigned long name_size)
 {
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
     unsigned long length = saved_game_files_unique_name_length(name, name_size);
     if (content_catalogue_has_storage_device(catalogue)) {
         long content_type = (long)saved_game_file_type_to_game_content_type((e_saved_game_file_type)file_type);
@@ -3618,7 +3618,7 @@ e_async_completion saved_game_files_copy_file_into_content_item_callback(s_async
         if (state <= last_state) {
             failed = true;
             long file_type = -1;
-            c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[catalogue_index];
+            c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[catalogue_index];
             if (content_catalogue_has_storage_device(catalogue) && content_item_index != -1) {
                 if (validate) {
                     e_game_content_type content_type = content_catalogue_content_item_get_game_content_type(catalogue, content_item_index);
@@ -3665,7 +3665,7 @@ extern "C" bool saved_game_files_create_saved_game_file_reference(long controlle
     long content_item_index = -1;
     bool success = false;
     bool unknown_flag = false;
-    c_content_catalogue *catalogue = &content_catalogues().catalogues[controller_index];
+    c_content_catalogue *catalogue = &content_catalogues().user_catalogues[controller_index];
     long maximum_size = 0;
     wchar_t name[128];
     saved_game_files_get_extra_metadata_display_name_string(game_content_type_to_saved_game_file_type(content_type), name, 128);
@@ -3698,7 +3698,7 @@ extern "C" long saved_game_files_create_content_item_and_copy_file(
 {
     long result = -1;
     s_controller *controller = &controller_globals().controllers[catalogue_index];
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller - controller_globals().controllers];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controllers];
     unsigned long size = 0x10000;
     void *buffer = ::overlapped_malloc_tracked(size, (char const *)(0), 0);
     while (buffer == 0 && size >= 0x1000) {
@@ -3751,7 +3751,7 @@ extern "C" long create_and_copy_to_content_item_callback(s_saved_game_files_writ
     if (task->state == 0)
     {
         long controller_index = task->controller_index;
-        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[controller_index];
+        c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
         if (content_catalogue_has_storage_device(catalogue))
         {
             saved_game_files_uniquify_name(controller_index, 13, task->display_name, 16);
@@ -3785,7 +3785,7 @@ extern "C" long create_and_copy_to_content_item_callback(s_saved_game_files_writ
         long content_item_index = *task->content_item_index;
         if (content_item_index != -1)
         {
-            c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[task->controller_index];
+            c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[task->controller_index];
             if (content_catalogue_has_storage_device(catalogue))
             {
                 content_catalogue_content_item_unmount(catalogue, content_item_index, true);
@@ -3805,7 +3805,7 @@ bool saved_game_files_create_personal_storage_file_reference(
     (void)p4;
     if (!saved_game_files_controller_can_persist((long)p0) || !p1 || !p2 || !p3)
         return false;
-    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().catalogues[p0];
+    c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[p0];
     long content_item_index = catalogue->content_item_try_and_get_personal_storage_item(p1);
     bool success = false;
     if (content_item_index == -1 && p5)

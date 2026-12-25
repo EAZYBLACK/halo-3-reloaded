@@ -33,14 +33,11 @@
 #include "simulation/simulation_world_types.h"
 
 
-struct manager {
-  long unknown;
-  c_replication_entity_manager_view *views[15];
-  __forceinline void set_entity_dirty(long index, unsigned long mask) {
-    for (long i=0; i<15; i++) if (views[i]) views[i]->set_entity_dirty(index, mask);
-  }
-};
-
+__forceinline void c_replication_entity_manager::set_entity_dirty(long entity_index, unsigned long update_mask) {
+  for (long view_index = 0; view_index < 15; view_index++)
+    if (m_views[view_index])
+      m_views[view_index]->set_entity_dirty(entity_index, update_mask);
+}
 
 #include "networking/simulation/simulation_entity_definition_types.h"
 
@@ -64,7 +61,7 @@ __forceinline void c_simulation_entity_database::entity_create_internal(long ent
 
 __forceinline bool c_simulation_entity_database::entity_allocate_creation_data(e_simulation_entity_type entity_type,
     long *creation_data_size, void **creation_data) {
-    c_simulation_entity_definition **definitions = type_collection; c_simulation_entity_definition *entity_definition = definitions[entity_type + 1];
+    c_simulation_entity_definition *entity_definition = get_entity_definition(entity_type);
     void *allocation = 0;
     bool success = true;
     long size = entity_definition->creation_data_size();
@@ -82,7 +79,7 @@ __forceinline bool c_simulation_entity_database::entity_allocate_creation_data(e
   }
 
 __forceinline bool c_simulation_entity_database::entity_allocate_state_data(e_simulation_entity_type entity_type, long *state_data_size, void **state_data) {
-    c_simulation_entity_definition **definitions = type_collection; c_simulation_entity_definition *entity_definition = definitions[entity_type + 1];
+    c_simulation_entity_definition *entity_definition = get_entity_definition(entity_type);
     bool success = true;
     long size = entity_definition->state_data_size();
     void *allocation = network_shared_memory_globals.heap->allocate(size);
@@ -109,13 +106,13 @@ static __forceinline void simulation_entity_database_set_block(s_replication_all
 
 void c_simulation_entity_database::reset()
 {
-  resetting = true;
-  if (!initialized) {
-    memset(entity_data, 0, 1024 * sizeof(s_simulation_entity));
+  m_resetting = true;
+  if (!m_initialized) {
+    memset(m_entity_data, 0, 1024 * sizeof(s_simulation_entity));
   }
   for (long i = 0; i < 1024; i++) {
-    s_simulation_entity *entity = &entity_data[i];
-    if (initialized) {
+    s_simulation_entity *entity = &m_entity_data[i];
+    if (m_initialized) {
       if (entity->entity_index != -1) {
         entity_delete_internal(entity->entity_index);
       }
@@ -124,7 +121,7 @@ void c_simulation_entity_database::reset()
       entity->entity_type = -1;
     }
   }
-  resetting = false;
+  m_resetting = false;
 }
 
 long c_simulation_entity_database::entity_create(e_simulation_entity_type entity_type)
@@ -136,7 +133,7 @@ long c_simulation_entity_database::entity_create(e_simulation_entity_type entity
   void *state_data = 0;
   if (entity_allocate_creation_data(entity_type, &creation_data_size, &creation_data)) {
     if (entity_allocate_state_data(entity_type, &state_data_size, &state_data)) {
-      entity_index = ((c_replication_entity_manager *)entity_manager)->create_local_entity();
+      entity_index = m_entity_manager->create_local_entity();
       if (entity_index != -1) {
         entity_create_internal(entity_index, entity_type, creation_data_size, creation_data, state_data_size, state_data);
         return entity_index;
@@ -166,8 +163,8 @@ void c_simulation_entity_database::entity_capture_creation_data(long entity_inde
 
 void c_simulation_entity_database::entity_update(long entity_index, unsigned long update_mask, bool latch)
 {
-  s_simulation_entity *entity = &entity_data[entity_index & 0x3ff];
-  type_collection[entity->entity_type + 1]->gameworld_attachment_valid(entity->gamestate_index);
+  s_simulation_entity *entity = &m_entity_data[entity_index & 0x3ff];
+  get_entity_definition(entity->entity_type)->gameworld_attachment_valid(entity->gamestate_index);
   entity->pending_update_mask |= update_mask;
   if (latch) {
     entity->force_update_mask |= update_mask;
@@ -277,9 +274,9 @@ unsigned long c_simulation_entity_database::generate_current_entity_update_mask(
 void c_simulation_entity_database::entity_delete_internal(long entity_index)
 {
   s_simulation_entity *entity;
-  if (resetting) {
+  if (m_resetting) {
     long absolute_index = entity_index & 0x3ff;
-    entity = &entity_data[absolute_index];
+    entity = &m_entity_data[absolute_index];
   } else {
     entity = entity_get(entity_index);
   }
@@ -301,14 +298,14 @@ void c_simulation_entity_database::entity_delete_internal(long entity_index)
 void c_simulation_entity_database::process_pending_updates()
 {
   for (long i=0; i<1024; i++) {
-    s_simulation_entity *e=&this->entity_data[i];
+    s_simulation_entity *e=&this->m_entity_data[i];
     if (e->entity_index!=-1 && e->pending_update_mask) {
       if (e->exists_in_gameworld) {
         c_simulation_entity_definition *d=this->get_entity_definition(e->entity_type);
         unsigned long actual=e->pending_update_mask;
         if (d->build_updated_state_data(e, &actual, e->state_data_size, e->state_data)) {
           actual |= e->force_update_mask;
-          if (actual) this->entity_manager->set_entity_dirty(e->entity_index, actual);
+          if (actual) this->m_entity_manager->set_entity_dirty(e->entity_index, actual);
         }
       }
       e->pending_update_mask=0;

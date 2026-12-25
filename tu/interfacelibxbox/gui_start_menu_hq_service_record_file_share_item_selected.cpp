@@ -325,11 +325,11 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
 
 static __forceinline c_content_catalogue *get_controller_content_catalogue(long controller)
 {
-    return &content_catalogues().catalogues[(controller * 0x9d0) / 0x9d0];
+    return &content_catalogues().user_catalogues[(controller * 0x9d0) / 0x9d0];
 }
 static __forceinline c_storage_device *get_controller_storage_device(long controller)
 {
-    return (unsigned long)controller <= 3 ? &content_catalogues().storage_devices[controller] : 0;
+    return (unsigned long)controller <= 3 ? &content_catalogues().user_storage_devices[controller] : 0;
 }
 static __forceinline unsigned __int64 get_catalogue_free_bytes(c_content_catalogue *catalogue)
 {
@@ -684,7 +684,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_item_selected_update
         e_controller_index controller = screen->get_any_responding_controller();
         bool exists = false;
         if (type != _game_content_type_none)
-            exists = content_catalogues().catalogues[controller]
+            exists = content_catalogues().user_catalogues[controller]
                          .find_content_item_index_from_name_and_type(screen->m_new_name, type) != -1;
         if (exists)
         {

@@ -267,7 +267,7 @@ long cinematic_object_hash(long object_index)
     const s_cinematic_new_globals_definition *cinematic = game_cinematic_objects();
     for (long i = 0; cinematic && i < cinematic->object_count; ++i)
         if (cinematic->object[i].object_index == object_index)
-            return campaign_protocol::name_hash(cinematic->object[i].name);
+            return campaign_protocol::name_hash(cinematic->object[i].object_name);
     return 0;
 }
 
@@ -275,7 +275,7 @@ long cinematic_object_from_hash(long hash)
 {
     const s_cinematic_new_globals_definition *cinematic = game_cinematic_objects();
     for (long i = 0; cinematic && i < cinematic->object_count; ++i)
-        if (campaign_protocol::name_hash(cinematic->object[i].name) == hash)
+        if (campaign_protocol::name_hash(cinematic->object[i].object_name) == hash)
             return cinematic->object[i].object_index;
     return -1;
 }

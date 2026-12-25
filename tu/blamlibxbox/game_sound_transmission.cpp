@@ -217,7 +217,7 @@ extern "C" void compute_structure_obstruction(
 static __forceinline void game_sound_transmission_cluster_door_set(
     const c_game_audibility *map, s_cluster_reference cluster, c_game_sound_transmission_flags *doors)
 {
-    const scenario_zone_set_audibility *data = map->m_new_audibility;
+    const s_game_audibility *data = map->m_new_audibility;
     long cluster_index = game_sound_transmission_index_get(map, cluster);
     if (data->door_occluder_count > 0)
     {
@@ -229,17 +229,18 @@ static __forceinline void game_sound_transmission_cluster_door_set(
 static __forceinline bool game_sound_transmission_door_get(
     const c_game_audibility *map, long door_index, long *out_bsp_index, long *out_machine_index)
 {
-    const scenario_zone_set_audibility *data = map->m_new_audibility;
+    const s_game_audibility *data = map->m_new_audibility;
     *out_bsp_index = -1;
     *out_machine_index = -1;
     bool found = false;
-    for (long range_index = 0; range_index < data->game_portal_to_door_occluder_mappings.count(); range_index++)
+    for (long range_index = 0; range_index < data->game_portal_to_door_occluder_mapping.count(); range_index++)
     {
-        const cache_file_allocation_range *range = &data->game_portal_to_door_occluder_mappings[range_index];
-        if (door_index - range->start >= 0 && door_index - range->start < (unsigned long)range->size)
+        const s_game_audibility_bsp_game_portal_mapping *mapping = &data->game_portal_to_door_occluder_mapping[range_index];
+        if (door_index - mapping->first_door_occluder_index >= 0
+            && door_index - mapping->first_door_occluder_index < mapping->door_occluder_count)
         {
             *out_bsp_index = range_index;
-            *out_machine_index = door_index - range->start;
+            *out_machine_index = door_index - mapping->first_door_occluder_index;
             found = true;
         }
     }
@@ -249,13 +250,13 @@ static __forceinline bool game_sound_transmission_door_get(
 static __forceinline void game_sound_transmission_door_portal_pas(
     const c_game_audibility *map, long door_index, c_game_sound_transmission_flags *pas0, c_game_sound_transmission_flags *pas1)
 {
-    const scenario_zone_set_audibility *data = map->m_new_audibility;
+    const s_game_audibility *data = map->m_new_audibility;
     if (data)
     {
         long first_index = door_index * 2;
         long pas_size = (data->room_count + 31) >> 5;
-        const unsigned long *front = data->encoded_door_pas.begin() + first_index * pas_size;
-        const unsigned long *back = data->encoded_door_pas.begin() + (first_index + 1) * pas_size;
+        const unsigned long *front = data->door_portals_encoded_pas.begin() + first_index * pas_size;
+        const unsigned long *back = data->door_portals_encoded_pas.begin() + (first_index + 1) * pas_size;
         pas0->m_bits = front;
         pas0->m_count = data->room_count;
         pas1->m_bits = back;

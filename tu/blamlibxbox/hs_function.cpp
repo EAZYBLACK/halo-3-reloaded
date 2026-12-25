@@ -11760,7 +11760,7 @@ void cinematic_object_destroy_evaluate(short function_index, long thread_index, 
     if (arguments) {
         const char *name = arguments[0].string_value;
         for (long index = 0; index < cinematic_new_globals->object_count; index++) {
-            if (strcmp(name, cinematic_new_globals->object[index].name) == 0)
+            if (strcmp(name, cinematic_new_globals->object[index].object_name) == 0)
                 ::cinematic_object_destroy_internal(index);
         }
         hs_return(thread_index, 0);
@@ -11882,7 +11882,7 @@ static __forceinline long hs_function_cinematic_effect_scenery_get(const char *n
     s_cinematic_new_globals_definition *globals = cinematic_new_globals;
     long object_index = -1;
     for (long index = 0; index < globals->object_count && object_index == -1; index++) {
-        if (strcmp(name, globals->object[index].name) == 0 && globals->object[index].group_tag == 'efsc')
+        if (strcmp(name, globals->object[index].object_name) == 0 && globals->object[index].group_tag == 'efsc')
             object_index = globals->object[index].object_index;
     }
     return object_index;
@@ -12559,8 +12559,8 @@ void scripting_sound_class_enable_ducker_evaluate(short function_index, long thr
 namespace {
 static __forceinline void scripted_game_sound_player_effects_set_global_effect_scale(long effect_index, float scale)
 {
-    if (g_game_sound_player_effects_globals->sound_effects[1].active && g_game_sound_player_effects_globals->sound_effects[1].definition_index == effect_index)
-        g_game_sound_player_effects_globals->sound_effects[1].value.scale = scale;
+    if (g_game_sound_player_effects_globals->sound_effects[1].valid && g_game_sound_player_effects_globals->sound_effects[1].scripted.effect_id == effect_index)
+        g_game_sound_player_effects_globals->sound_effects[1].scripted.scale = scale;
 }
 }
 
@@ -16216,18 +16216,18 @@ void scripted_game_sound_player_effects_set_global_effect_evaluate(short functio
         float scale = arguments[1].real_value;
         long playback_index = game_sound_find_platform_playback_by_label(label);
         if (playback_index != -1) {
-            s_player_effect *globals = &g_game_sound_player_effects_globals->sound_effects[1];
-            if (globals->active) {
+            s_game_sound_effect_datum *globals = &g_game_sound_player_effects_globals->sound_effects[1];
+            if (globals->valid) {
                 long effect_index = globals->sound_effect_index;
                 if (effect_index != -1)
                     sound_effect_stop_internal(effect_index);
             }
-            globals->active = true;
+            globals->valid = true;
             long effect_index = ((long (*)(long, float, long))sound_effect_manager_create_manual)(playback_index, scale, 8);
             globals->sound_effect_index = effect_index;
-            globals->value.scale = scale;
-            globals->definition_index = label;
-            globals->time = 0.0f;
+            globals->scripted.scale = scale;
+            globals->scripted.effect_id = label;
+            globals->time_elapsed = 0.0f;
         }
         hs_return(thread_index, 0);
     }

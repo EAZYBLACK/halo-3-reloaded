@@ -7,7 +7,7 @@
 
 struct particle_block_queue_system;
 class common_gpu_vertex_buffer;
-class c_constant_table;
+struct s_gpu_constant_table_base;
 class c_particle;
 class c_particle_state_list;
 
@@ -36,8 +36,8 @@ public:
     void render() const;
     unsigned long queue_particle(int priority, const c_particle *particle, float elapsed_time, bool temporary);
     int allocate_particle(int priority, float lifetime);
-    void frame_advance(float elapsed_time, c_constant_table *table, c_particle_state_list *states);
-    void set_shader_functions(c_constant_table *table) const;
+    void frame_advance(float elapsed_time, const s_gpu_constant_table_base *table, c_particle_state_list *states);
+    void set_shader_functions(const s_gpu_constant_table_base *table) const;
 public:
     short m_identifier;
     long m_system_index;

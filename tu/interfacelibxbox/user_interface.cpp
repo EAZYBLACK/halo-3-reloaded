@@ -90,7 +90,6 @@
 #include "cutscene/cinematic_globals_types.h"
 #include "interface/user_interface_shared_globals.h"
 #include "interface/c_window_manager.h"
-#include "text/font_cache_thread_state_types.h"
 #include "rasterizer/rasterizer.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "rasterizer/rasterizer_globals.h"
@@ -454,20 +453,13 @@ extern "C" void user_interface_dispose_from_old_map(void)
     node = messages->m_next_read;
   }
   {
-    s_font_cache_thread_state lock;
-    lock.master_lock = 0;
-    if (g_font_cache_globals == 0) {
-      internal_critical_section_enter(37);
-      lock.master_lock = 1;
-      g_font_cache_globals = &g_internal_font_cache_globals;
-    }
+    c_font_cache_scope_lock lock;
     gui_custom_bitmap_storage_manager_dispose_from_old_map(&g_gui_custom_bitmap_storage_manager);
     for (long window_index = 0; window_index < k_number_of_windows; window_index++) {
       while (g_window_manager.m_current_channel_count[window_index].peek() > 0)
         g_window_manager.dispose_screen(g_window_manager.m_channels[window_index][0]);
     }
     g_window_manager.m_hs_thread_index = -1;
-    font_cache_unlock(&lock);
   }
   g_user_interface_globals.music_manager.reset();
   for (long i = 0; i < g_user_interface_globals.global_datasources_count; i++) {

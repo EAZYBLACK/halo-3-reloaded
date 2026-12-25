@@ -70,7 +70,6 @@ __declspec(thread) s_data_array *g_beam_gpu_row_data;
 #include "gpu_particle/constant_table_types.h"
 #include "effects/beam_location.h"
 #include "effects/effects_globals.h"
-#include "gpu_particle/constant_table.h"
 #include "render_methods/render_method_definitions.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/xenon/rasterizer_xenon_device.h"
@@ -158,8 +157,7 @@ void light_volume_gpu_set_render_shader_state(const c_light_volume_gpu *light_vo
         if (light_volume_definition->m_used_states & (1 << i))
             overall.m_inputs[i].x = states->m_state_values[i];
     }
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&((s_gpu_constant_table_base *)table)->constants[1], (void const *)(&overall));
+    table->set_struct(1, &overall);
 }
 
 struct s_data_array;
@@ -471,8 +469,7 @@ void c_beam_gpu::set_shader_state<c_beam_gpu::s_update_vertex_shader_constant_li
         if (definition->m_used_states & (1 << index))
             overall.m_inputs[index].value = states->get_state_value(index);
     }
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->constants[2], (void const *)(&overall));
+    table->set_struct(2, &overall);
 }
 
 // @address 0x47c910 ??$set_shader_functions@Us_update_vertex_shader_constant_list@c_beam_gpu@@@c_beam_gpu@@ABAXPBU?$s_gpu_constant_table@Us_update_vertex_shader_constant_list@c_beam_gpu@@@@@Z
@@ -482,9 +479,9 @@ void c_beam_gpu::set_shader_functions<c_beam_gpu::s_update_vertex_shader_constan
 {
     const c_beam *beam = c_beam::get(m_beam_index);
     const c_beam_definition *data = beam->get_definition();
-    ((c_constant_table *)table)->set_scaled(3, data->gpu_functions.count, data->gpu_functions.address);
-    ((c_constant_table *)table)->set(4, (unsigned char)data->gpu_colors.count, data->gpu_colors.address);
-    ((c_constant_table *)table)->set(5, (unsigned char)data->gpu_properties.count, data->gpu_properties.address);
+    table->set_functions(3, data->gpu_functions.count, data->gpu_functions.address);
+    table->set_struct(4, (unsigned char)data->gpu_colors.count, data->gpu_colors.address);
+    table->set_struct(5, (unsigned char)data->gpu_properties.count, data->gpu_properties.address);
 }
 
 // @address 0x47cd50 ??$set_shader_strip@Us_update_vertex_shader_constant_list@c_beam_gpu@@@c_beam_gpu@@ABAXPBU?$s_gpu_constant_table@Us_update_vertex_shader_constant_list@c_beam_gpu@@@@@Z
@@ -506,8 +503,7 @@ void c_beam_gpu::set_shader_strip<c_beam_gpu::s_update_vertex_shader_constant_li
         strip.rows[row_count - row_number - 1].value = (float)row->m_row;
         row_number++;
     }
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->constants[1], (void const *)(&strip));
+    table->set_struct(1, &strip);
 }
 
 // @address 0x47cea0 ??$set_shader_state@Us_render_vertex_shader_constant_list@c_beam_gpu@@@c_beam_gpu@@ABAXPBU?$s_gpu_constant_table@Us_render_vertex_shader_constant_list@c_beam_gpu@@@@PBVc_beam_states@@J@Z
@@ -542,8 +538,7 @@ void c_beam_gpu::set_shader_state<c_beam_gpu::s_render_vertex_shader_constant_li
         if (definition->m_used_states & (1 << index))
             overall.m_inputs[index].value = states->get_state_value(index);
     }
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->constants[1], (void const *)(&overall));
+    table->set_struct(1, &overall);
 }
 
 // @address 0x47d1a0 ??$set_shader_strip@Us_render_vertex_shader_constant_list@c_beam_gpu@@@c_beam_gpu@@ABAXPBU?$s_gpu_constant_table@Us_render_vertex_shader_constant_list@c_beam_gpu@@@@@Z
@@ -565,8 +560,7 @@ void c_beam_gpu::set_shader_strip<c_beam_gpu::s_render_vertex_shader_constant_li
         strip.rows[row_count - row_number - 1].value = (float)row->m_row;
         row_number++;
     }
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->constants[0], (void const *)(&strip));
+    table->set_struct(0, &strip);
 }
 
 // @address 0x47b8e8 ?initialize_shaders@c_beam_gpu@@CAXXZ
@@ -666,9 +660,7 @@ void c_beam_gpu::frame_advance_all(float elapsed_time)
             _entry_point_default);
         D3DDevice_BeginExport(c_rasterizer::get_device(), 0, c_beam_gpu::x_overall_storage.get_d3d_buffer(), 0);
         s_gpu_constant_table_base *constant_table = (s_gpu_constant_table_base *)&g_beam_gpu_update_shader.vertex_shader.constants;
-        ((c_rasterizer_constant_table_ref const *)constant_table)
-            ->set_constants(
-                constant_table->constants, (void const *)((s_gpu_target_table<4> *)g_beam_gpu_target_table)->bounds);
+        constant_table->set_struct(0, ((s_gpu_target_table<4> *)g_beam_gpu_target_table)->bounds);
 #if defined(_XBOX) && !defined(__clang__)
         // match: 0x47b998: the volatile zero load uses r10 after the argument setup. A literal moves the load earlier and uses r11.
         float zero = k_beam_gpu_zero;
@@ -1060,8 +1052,7 @@ void c_beam_gpu::frame_advance(c_beam_states *states)
     states->set_beam(beam);
     s_gpu_constant_table<s_update_vertex_shader_constant_list> *table =
         (s_gpu_constant_table<s_update_vertex_shader_constant_list> *)&g_beam_gpu_update_shader.vertex_shader.constants;
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(&table->constants[6], (void const *)g_gpu_particle_default_constants);
+    table->set_struct(6, g_gpu_particle_default_constants);
     set_shader_functions(table);
     set_shader_state(table, states, profile_count);
     set_shader_strip(table);

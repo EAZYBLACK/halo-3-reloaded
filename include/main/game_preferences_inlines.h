@@ -6,7 +6,7 @@
 #include "multithreading/threads.h"
 #include "multithreading/thread_tls.h"
 
-static __forceinline s_global_preferences *&global_preferences_thread_storage()
+static __forceinline s_global_preferences_internals_type *&global_preferences_thread_storage()
 {
     return thread_global_preferences;
 }

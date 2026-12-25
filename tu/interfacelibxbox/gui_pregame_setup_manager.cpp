@@ -262,8 +262,8 @@ typedef char pregame_manager_size[(sizeof(c_gui_pregame_setup_manager) == 0xfa54
 void global_preferences_set_last_game_setup(const s_gui_game_setup_storage *last_game_setup) {
  if(!global_preferences_should_use_defaults()) {
   c_global_preferences_scope_lock lock;
-  s_global_preferences *preferences=thread_global_preferences;
-  memcpy(&preferences->primary_file.data.last_game_setup,last_game_setup,sizeof(*last_game_setup));
+  s_global_preferences_internals_type *preferences=thread_global_preferences;
+  memcpy(&preferences->current.data.last_game_setup,last_game_setup,sizeof(*last_game_setup));
   preferences->dirty=true;
  }
 }

@@ -166,7 +166,7 @@ bool c_gui_saved_film_selected_item::get_film_details(game_options *options, lon
             }
         }
     } else {
-        c_content_catalogue *catalogue = &content_catalogues().catalogues[this->controller_index];
+        c_content_catalogue *catalogue = &content_catalogues().user_catalogues[this->controller_index];
         int content_item = content_catalogue_content_item_try_and_get_from_file_reference(catalogue, &this->file_reference);
         if (content_item != -1 && ((unsigned char)content_catalogue_content_item_mount(catalogue, content_item, 1))) {
             work.saved_success.value = 0;
@@ -548,7 +548,7 @@ extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_g
     s_file_reference reference;
     if (screen->m_enumeration_complete)
         return;
-    c_content_catalogue *catalogue = &content_catalogues().catalogues[screen->m_controller_index];
+    c_content_catalogue *catalogue = &content_catalogues().user_catalogues[screen->m_controller_index];
     if (!content_catalogue_has_storage_device(catalogue))
         return;
     if (!(_rotl(catalogue->m_flags.value, 31) & 1))

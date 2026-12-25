@@ -1140,9 +1140,9 @@ extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_inde
 
 
 // @address 0x2292e0 campaign_metagame_try_and_get_kill_definition
-extern "C" s_campaign_metagame_damage_definition *campaign_metagame_try_and_get_kill_definition(long object_index)
+extern "C" s_campaign_metagame_bucket *campaign_metagame_try_and_get_kill_definition(long object_index)
 {
-    s_campaign_metagame_damage_definition *result = 0;
+    s_campaign_metagame_bucket *result = 0;
     s_object_header *header = object_header_get(object_index);
     long type_0 = header->object_type;
     long type = result ? type_0 : type_0;
@@ -1151,7 +1151,7 @@ extern "C" s_campaign_metagame_damage_definition *campaign_metagame_try_and_get_
         unit_datum *unit = (unit_datum *)header->datum;
         unit_definition *definition = (unit_definition *)tag_get('unit', unit->object.definition_index);
         if (definition->campaign_metagame.count == 1)
-            result = (s_campaign_metagame_damage_definition *)definition->campaign_metagame.address;
+            result = (s_campaign_metagame_bucket *)definition->campaign_metagame.address;
         if (unit->unit.actor_index != -1) {
             actor_datum *actor_0 = &((actor_datum *)tls_actor_data()->data)[datum_index_to_absolute_index(unit->unit.actor_index)];
             actor_datum *actor = (type_mask & 0x1003) ? actor_0 : actor_0;
@@ -1160,7 +1160,7 @@ extern "C" s_campaign_metagame_damage_definition *campaign_metagame_try_and_get_
                 character_definition *character = (character_definition *)tag_get('char', character_index);
                 for (;;) {
                     if (character->campaign_metagame_bucket_block.count == 1) {
-                        result = (s_campaign_metagame_damage_definition *)character->campaign_metagame_bucket_block.address;
+                        result = (s_campaign_metagame_bucket *)character->campaign_metagame_bucket_block.address;
                         break;
                     }
                     if (character->parent_reference.index == -1)
@@ -1173,12 +1173,12 @@ extern "C" s_campaign_metagame_damage_definition *campaign_metagame_try_and_get_
         _creature_definition *definition = (_creature_definition *)tag_get('crea',
             ((unit_datum *)header->datum)->object.definition_index);
         if (definition->campaign_metagame.count == 1)
-            result = (s_campaign_metagame_damage_definition *)definition->campaign_metagame.address;
+            result = (s_campaign_metagame_bucket *)definition->campaign_metagame.address;
     } else if (type_mask & 0x400) {
         projectile_definition *definition = (projectile_definition *)tag_get('proj',
             ((unit_datum *)header->datum)->object.definition_index);
         if (definition->campaign_metagame.count == 1)
-            result = (s_campaign_metagame_damage_definition *)definition->campaign_metagame.address;
+            result = (s_campaign_metagame_bucket *)definition->campaign_metagame.address;
     }
     return result;
 }
@@ -1283,12 +1283,12 @@ extern "C" void campaign_metagame_process_kill(
                 {
                     s_metagame_state *owner = template_metagame_state_get(g_campaign_metagame_runtime_globals, player_index, 1);
                     owner->ai_betrayal_count++;
-                    const s_campaign_metagame_damage_definition *definition =
-                        (const s_campaign_metagame_damage_definition *)campaign_metagame_try_and_get_kill_definition(object_index);
+                    const s_campaign_metagame_bucket *definition =
+                        (const s_campaign_metagame_bucket *)campaign_metagame_try_and_get_kill_definition(object_index);
                     if (definition)
                     {
                         float scale = campaign_metagame_scenario_subtotal_multiplier_get();
-                        long points = (long)((float)abs(definition->score) + 0.5f);
+                        long points = (long)((float)abs(definition->point_count) + 0.5f);
                         float award = scale * (float)points;
                         campaign_metagame_set_points(owner, award);
                         campaign_metagame_add_negative_points(player_index, award);
@@ -1298,7 +1298,7 @@ extern "C" void campaign_metagame_process_kill(
         }
         if (enemy || victim_team == -1)
         {
-            const s_campaign_metagame_damage_definition *definition = campaign_metagame_try_and_get_kill_definition(object_index);
+            const s_campaign_metagame_bucket *definition = campaign_metagame_try_and_get_kill_definition(object_index);
             if (definition && (!(definition->flags & 1) || victim_team != -1))
             {
                 s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;

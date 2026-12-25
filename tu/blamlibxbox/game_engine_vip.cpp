@@ -966,7 +966,7 @@ extern "C" void multiplayer_object_submit_boundary(const vip_s_implicit_geometry
             long primitive_object_index = properties->boundary_standard_shader_index;
             if (primitive_object_index != NONE)
             {
-                s_implicit_geometry_primitive *primitive;
+                s_rasterizer_implicit_object *primitive;
                 long primitive_type;
                 if (shape->shape != 1)
                 {
@@ -978,7 +978,7 @@ extern "C" void multiplayer_object_submit_boundary(const vip_s_implicit_geometry
                         float b2 = shape->positive_height;
                         float b1 = shape->box_length;
                         float b0 = shape->width_or_radius;
-                        primitive = (s_implicit_geometry_primitive *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->boundary_transform);
+                        primitive = (s_rasterizer_implicit_object *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->boundary_transform);
                         if (!primitive)
                             return;
                         primitive->parameters[2] = (float)fabs(b2);
@@ -992,7 +992,7 @@ extern "C" void multiplayer_object_submit_boundary(const vip_s_implicit_geometry
                         float b3 = shape->negative_height;
                         float b2 = shape->positive_height;
                         float b0 = shape->width_or_radius;
-                        primitive = (s_implicit_geometry_primitive *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->boundary_transform);
+                        primitive = (s_rasterizer_implicit_object *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->boundary_transform);
                         if (!primitive)
                             return;
                         primitive->parameters[1] = (float)fabs(b2);
@@ -1004,7 +1004,7 @@ extern "C" void multiplayer_object_submit_boundary(const vip_s_implicit_geometry
                 else
                 {
                     float b0 = shape->width_or_radius;
-                    primitive = (s_implicit_geometry_primitive *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->boundary_transform);
+                    primitive = (s_rasterizer_implicit_object *)implicit_geometry_new_primitive(primitive_object_index, color, &shape->boundary_transform);
                     if (!primitive)
                         return;
                     primitive->parameters[0] = b0;

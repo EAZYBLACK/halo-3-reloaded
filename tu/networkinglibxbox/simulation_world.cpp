@@ -125,15 +125,6 @@ struct s_simulation_queued_update {
 };
 
 
-// match: 0x3d3300, 0x3d2e60: compact lifecycle layout differs from the virtual database interface; see field-disputes.tsv.
-struct s_simulation_world_database_initialization {
-    bool initialized;
-    bool deleting;
-    c_simulation_world *world;
-    c_replication_entity_manager *entity_manager;
-    c_simulation_type_collection *types;
-};
-
 __forceinline void c_replication_entity_manager::reset() {
     for (long view_index = 0; view_index < 15; view_index++) {
         if (m_views[view_index])
@@ -1230,6 +1221,16 @@ __forceinline void c_simulation_event_handler::destroy()
     m_initialized = false;
 }
 
+__forceinline void c_simulation_entity_database::destroy()
+{
+    reset();
+    m_entity_manager->m_client = 0;
+    m_initialized = false;
+    m_world = 0;
+    m_entity_manager = 0;
+    m_type_collection = 0;
+}
+
 // @address 0x3d3300 ?destroy_world@c_simulation_world@@QAAXXZ
 void c_simulation_world::destroy_world()
 {
@@ -1239,15 +1240,8 @@ void c_simulation_world::destroy_world()
     delete_all_players();
     delete_all_actors();
     if (is_distributed()) {
-        m_distributed_world->event_handler.destroy();
-        c_simulation_entity_database *database = &m_distributed_world->m_entity_database;
-        database->reset();
-        s_simulation_world_database_initialization *database_layout = (s_simulation_world_database_initialization *)database;
-        database_layout->entity_manager->m_client = 0;
-        database_layout->initialized = false;
-        database_layout->world = 0;
-        database_layout->entity_manager = 0;
-        database_layout->types = 0;
+        m_distributed_world->m_event_handler.destroy();
+        m_distributed_world->m_entity_database.destroy();
         simulation_gamestate_entities_notify_simulation_world_reset();
     }
     if (runs_simulation()) {
@@ -1261,37 +1255,33 @@ void c_simulation_world::destroy_world()
     m_world_type = 0;
 }
 
-static __forceinline void simulation_world_entity_manager_initialize(c_replication_entity_manager *manager)
+__forceinline void c_replication_entity_manager::initialize()
 {
-    manager->m_client = 0;
-    manager->m_view_mask = 0;
+    m_client = 0;
+    m_view_mask = 0;
     for (long view_index = 0; view_index < 15; view_index++)
-        manager->m_views[view_index] = 0;
-    manager->reset();
+        m_views[view_index] = 0;
+    reset();
 }
-static __forceinline void simulation_world_event_manager_initialize(c_replication_event_manager *manager,
-    c_replication_entity_manager *entity_manager)
+__forceinline void c_replication_event_manager::initialize(c_replication_entity_manager *entity_manager)
 {
-    c_replication_event_manager *layout = manager;
-    layout->m_entity_manager = entity_manager;
-    layout->m_client = 0;
-    layout->m_view_mask = 0;
-    memset(layout->m_views, 0, sizeof(layout->m_views));
-    layout->m_outgoing_event_count = 0;
-    layout->m_outgoing_event_list = 0;
+    m_entity_manager = entity_manager;
+    m_client = 0;
+    m_view_mask = 0;
+    memset(m_views, 0, sizeof(m_views));
+    m_outgoing_event_count = 0;
+    m_outgoing_event_list = 0;
 }
-static __forceinline void simulation_world_entity_database_initialize(c_simulation_entity_database *database,
-    c_simulation_world *world,
-    c_replication_entity_manager *entity_manager, c_simulation_type_collection *types)
+__forceinline void c_simulation_entity_database::initialize(c_simulation_world *world,
+    c_replication_entity_manager *entity_manager, c_simulation_type_collection *type_collection)
 {
-    s_simulation_world_database_initialization *layout = (s_simulation_world_database_initialization *)database;
-    layout->deleting = false;
-    layout->world = world;
-    layout->entity_manager = entity_manager;
-    layout->types = types;
-    entity_manager->m_client = database;
-    database->reset();
-    layout->initialized = true;
+    m_resetting = false;
+    m_world = world;
+    m_entity_manager = entity_manager;
+    m_type_collection = type_collection;
+    entity_manager->m_client = this;
+    reset();
+    m_initialized = true;
 }
 __forceinline void c_simulation_event_handler::initialize(c_simulation_world *world,
     c_replication_event_manager *event_manager, c_simulation_type_collection *type_collection,
@@ -1489,12 +1479,10 @@ void c_simulation_world::initialize_world(e_game_simulation_type simulation_type
     m_update_queue_state_time = -1;
     if (is_distributed()) {
         m_distributed_world = distributed_world;
-        simulation_world_entity_manager_initialize(&distributed_world->m_entity_manager);
-        simulation_world_event_manager_initialize(&m_distributed_world->m_event_manager,
-            &m_distributed_world->m_entity_manager);
-        simulation_world_entity_database_initialize(&m_distributed_world->m_entity_database, this,
-            &m_distributed_world->m_entity_manager, types);
-        m_distributed_world->event_handler.initialize(this, &m_distributed_world->m_event_manager,
+        distributed_world->m_entity_manager.initialize();
+        m_distributed_world->m_event_manager.initialize(&m_distributed_world->m_entity_manager);
+        m_distributed_world->m_entity_database.initialize(this, &m_distributed_world->m_entity_manager, types);
+        m_distributed_world->m_event_handler.initialize(this, &m_distributed_world->m_event_manager,
             types, &m_distributed_world->m_entity_database);
     }
     if (simulation_world_is_synchronous(this))

@@ -12,7 +12,6 @@
 #include "rasterizer/rasterizer_implicit_geometry.h"
 #include "gpu_particle/shared_gpu_storage.h"
 #include "effects/light_volume_gpu_types.h"
-#include "gpu_particle/constant_table.h"
 // @address 0x120209c g_contrail_gpu_buffer_address
 // @address 0x1202034 g_light_volume_gpu_row_data
 #include "effects/particle_array_globals.h"
@@ -547,8 +546,7 @@ void c_contrail_gpu::set_shader_state<c_contrail_gpu::s_render_vertex_shader_con
         if (((1 << state_index) & definition->m_used_states & 0xfec0) != 0)
             state.states[state_index][0] = contrail_states->m_state_values[state_index];
     }
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants(table->constants, (void const *)(&state));
+    table->set_struct(0, &state);
 }
 // @address 0x479a80 ??$set_shader_state@Us_update_vertex_shader_constant_list@c_contrail_gpu@@@c_contrail_gpu@@ABAXPBU?$s_gpu_constant_table@Us_update_vertex_shader_constant_list@c_contrail_gpu@@@@PBVc_contrail_states@@@Z
 template<>
@@ -578,8 +576,7 @@ void c_contrail_gpu::set_shader_state<c_contrail_gpu::s_update_vertex_shader_con
         if (((1 << state_index) & definition->m_used_states & 0xfec0) != 0)
             state.states[state_index][0] = contrail_states->m_state_values[state_index];
     }
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants((c_rasterizer_constant_desc const *)(&table->constants[1]), (void const *)(&state));
+    table->set_struct(1, &state);
 }
 // gathers up to 8 rows of the profile chain into strip entries, newest row last
 // @address 0x47a0c8 ??$set_shader_strip@Us_render_vertex_shader_constant_list@c_contrail_gpu@@@c_contrail_gpu@@ABAXPBU?$s_gpu_constant_table@Us_render_vertex_shader_constant_list@c_contrail_gpu@@@@@Z
@@ -599,8 +596,7 @@ void c_contrail_gpu::set_shader_strip<c_contrail_gpu::s_render_vertex_shader_con
         entry->value = (float)row->row;
         entry--;
     }
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants((c_rasterizer_constant_desc const *)(&table->constants[1]), (void const *)(entries));
+    table->set_struct(1, entries);
 }
 // the same refresh over the particle system's vertex buffer slots
 
@@ -613,20 +609,18 @@ extern "C" void particle_block_refresh_vertex_buffers(void *storage)
     }
 }
 
-// 0x460f78: a member of the constant table: sets the constant run of one entry, with count scaled to vec4 units
-
-// @address 0x477d90 ?set_scaled@c_constant_table@@QAAXJJPBX@Z
-void c_constant_table::set_scaled(long index, long count, const void *data)
+// @address 0x477d90 ?set_functions@s_gpu_constant_table_base@@QBAXJJPBX@Z
+void s_gpu_constant_table_base::set_functions(long index, long function_count, const void *functions) const
 {
     c_rasterizer_constant_desc desc;
-    c_rasterizer_constant_desc *entry = &entries[index];
+    const c_rasterizer_constant_desc *entry = &constants[index];
     desc.register_range = entry->register_range;
     long key = entry->key;
     long ownership_data = entry->ownership_data;
-    desc.count = (unsigned char)(count << 2);
+    desc.count = (unsigned char)(function_count << 2);
     desc.key = key;
     desc.ownership_data = ownership_data;
-    table.set_constants(&desc, data);
+    ((const c_rasterizer_constant_table_ref *)this)->set_constants(&desc, functions);
 }
 
 // @address 0x477df8 ?__tls_set_g_contrail_gpu_allocator@@YAXPAX@Z
@@ -943,12 +937,11 @@ extern "C" void light_volume_gpu_set_update_shader_state(const c_light_volume_gp
         if (light_volume_definition->m_used_states & (1 << i))
             overall.m_inputs[i].x = states->m_state_values[i];
     }
-    ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
-        ->set_constants((c_rasterizer_constant_desc const *)&table->constants[2], (void const *)(&overall));
+    table->set_struct(2, &overall);
 }
 
-// @address 0x15e4d8 ?set_shader_functions@c_light_volume_gpu@@ABAXPAVc_constant_table@@@Z
-void c_light_volume_gpu::set_shader_functions(c_constant_table *table) const
+// @address 0x15e4d8 ?set_shader_functions@c_light_volume_gpu@@ABAXPBUs_gpu_constant_table_base@@@Z
+void c_light_volume_gpu::set_shader_functions(const s_gpu_constant_table_base *table) const
 {
     c_light_volume *light_volume = datum_get<c_light_volume>(g_light_volume_data, m_light_volume_index);
     c_light_volume_location *location = datum_get<c_light_volume_location>(g_light_volume_location_data, light_volume->m_parent_location_index);
@@ -956,9 +949,9 @@ void c_light_volume_gpu::set_shader_functions(c_constant_table *table) const
     c_light_volume_system_definition *definition =
         TAG_GET('ltvl', c_light_volume_system_definition, system->m_definition_index);
     c_light_volume_definition *light_volume_definition = &definition->m_light_volumes[light_volume->m_definition_block_index];
-    table->set_scaled(3, light_volume_definition->gpu_functions.count, light_volume_definition->gpu_functions.address);
-    table->set(4, (unsigned char)light_volume_definition->gpu_colors.count, light_volume_definition->gpu_colors.address);
-    table->set(5, (unsigned char)light_volume_definition->gpu_properties.count, light_volume_definition->gpu_properties.address);
+    table->set_functions(3, light_volume_definition->gpu_functions.count, light_volume_definition->gpu_functions.address);
+    table->set_struct(4, (unsigned char)light_volume_definition->gpu_colors.count, light_volume_definition->gpu_colors.address);
+    table->set_struct(5, (unsigned char)light_volume_definition->gpu_properties.count, light_volume_definition->gpu_properties.address);
 }
 
 // (update-list gpu data: one 620-byte entry per contrail definition; property/function/color runs)
@@ -970,9 +963,9 @@ void c_contrail_gpu::set_shader_functions<c_contrail_gpu::s_update_vertex_shader
 {
     const c_contrail *contrail = datum_get<c_contrail>(g_contrail_data_array, contrail_index);
     const c_contrail_definition *definition = get_contrail_definition(contrail);
-    ((c_constant_table *)table)->set_scaled(2, definition->gpu_functions.count, definition->gpu_functions.address);
-    ((c_constant_table *)table)->set(3, (unsigned char)definition->gpu_colors.count, definition->gpu_colors.address);
-    ((c_constant_table *)table)->set(4, (unsigned char)definition->m_gpu_data.count, definition->m_gpu_data.address);
+    table->set_functions(2, definition->gpu_functions.count, definition->gpu_functions.address);
+    table->set_struct(3, (unsigned char)definition->gpu_colors.count, definition->gpu_colors.address);
+    table->set_struct(4, (unsigned char)definition->m_gpu_data.count, definition->m_gpu_data.address);
 }
 
 // @address 0x720458 ??__Eg_contrail_gpu_allocator@@YAXXZ
@@ -1054,8 +1047,7 @@ static __forceinline void particle_gpu_unset_spawn_shader_pair(s_particle_spawn_
 static __forceinline void particle_gpu_set_spawn_memexport(s_gpu_constant_table_base *table)
 {
     s_gpu_target_table<11> &layout = c_particle_emitter_gpu::x_layout;
-    ((c_rasterizer_constant_table_ref const *)table)
-        ->set_constants((c_rasterizer_constant_desc const *)(table->constants), (void const *)(layout.bounds));
+    table->set_struct(0, layout.bounds);
 }
 static __forceinline void particle_gpu_swap_spawn_frames(particle_block_queue_system *system)
 {
@@ -1140,11 +1132,8 @@ void c_light_volume_gpu::frame_advance(c_light_volume_states *states)
             states->m_valid_states = valid & ~0x30;
             light_volume_states_update_states(states, 48);
         }
-        ((c_rasterizer_constant_table_ref const *)&g_light_volume_gpu_update_shader.vertex_shader.constants)
-            ->set_constants(
-                &g_light_volume_gpu_update_shader.vertex_shader.constants.constants[6],
-                (void const *)(g_gpu_particle_default_constants));
-        set_shader_functions((c_constant_table *)&g_light_volume_gpu_update_shader.vertex_shader.constants);
+        g_light_volume_gpu_update_shader.vertex_shader.constants.set_struct(6, g_gpu_particle_default_constants);
+        set_shader_functions(&g_light_volume_gpu_update_shader.vertex_shader.constants);
         light_volume_gpu_set_update_shader_state(this, &g_light_volume_gpu_update_shader.vertex_shader.constants,
             states);
         set_shader_strip(&g_light_volume_gpu_update_shader.vertex_shader.constants, count);
@@ -1170,9 +1159,7 @@ static __forceinline void light_volume_gpu_frame_unset_shader_pair()
 }
 static __forceinline void light_volume_gpu_frame_set_memexport()
 {
-    ((c_rasterizer_constant_table_ref const *)&g_light_volume_gpu_update_shader.vertex_shader.constants)
-        ->set_constants(g_light_volume_gpu_update_shader.vertex_shader.constants.constants,
-            (void const *)(&c_light_volume_gpu::x_layout.bounds[0]));
+    g_light_volume_gpu_update_shader.vertex_shader.constants.set_struct(0, &c_light_volume_gpu::x_layout.bounds[0]);
 }
 // @address 0x47a9b8 ?frame_advance_all@c_light_volume_gpu@@SAXM@Z
 void c_light_volume_gpu::frame_advance_all(float delta_time)

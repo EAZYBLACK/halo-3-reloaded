@@ -52,7 +52,7 @@ void simulation_event_generate(e_simulation_event_type event_type, long referenc
     bool distributed = world_type == 7 || world_type == 8;
     if (distributed)
     {
-        c_simulation_event_handler *handler = &world->m_distributed_world->event_handler;
+        c_simulation_event_handler *handler = &world->m_distributed_world->m_event_handler;
         long indices[2];
         simulation_event_build_entity_reference_indices(reference_count, reference_indices, indices, 2);
         if (reference_count > 0 && indices[0] == -1)
@@ -95,7 +95,7 @@ void simulation_event_generate_exclusive(e_simulation_event_type event_type, lon
     bool distributed = world_type == 7 || world_type == 8;
     if (distributed)
     {
-        c_simulation_event_handler *handler = &world->m_distributed_world->event_handler;
+        c_simulation_event_handler *handler = &world->m_distributed_world->m_event_handler;
         long indices[2];
         simulation_event_build_entity_reference_indices(1, reference_indices, indices, 2);
         if (indices[0] == -1)
@@ -123,7 +123,7 @@ void simulation_event_generate_exclusive_list(e_simulation_event_type event_type
     bool distributed = world_type == 7 || world_type == 8;
     if (distributed)
     {
-        c_simulation_event_handler *handler = &world->m_distributed_world->event_handler;
+        c_simulation_event_handler *handler = &world->m_distributed_world->m_event_handler;
         long indices[2];
         simulation_event_build_entity_reference_indices(0, 0, indices, 2);
         bool authority = world_type != 4 && world_type != 6 && world_type != 8;

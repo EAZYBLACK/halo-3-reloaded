@@ -1373,7 +1373,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
   }
   s_rasterizer_implicit_geometry_globals *submit_list = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals;
   for (long index = 0; index < submit_list->implicit_object_count; index++) {
-    s_implicit_geometry_primitive *entry = &submit_list->implicit_objects[index];
+    s_rasterizer_implicit_object *entry = &submit_list->implicit_objects[index];
     c_transparency_renderer::add_element(&entry->transform.position, 0, 0.0f, _transparent_sort_layer_normal,
         rasterizer_implicit_object_render_callback, entry, -1, 0.0f);
   }

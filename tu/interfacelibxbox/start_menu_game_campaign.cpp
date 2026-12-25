@@ -162,7 +162,7 @@ void c_start_menu_game_campaign::post_initialize()
     {
         controller_interface = controller_get((e_controller_index)driving_controller);
         if (controller_interface->is_signed_in_to_machine() &&
-            !content_catalogue_has_storage_device(&g_content_catalogue_globals.catalogues[controller_interface->get_controller_index()]) &&
+            !content_catalogue_has_storage_device(&g_content_catalogue_globals.user_catalogues[controller_interface->get_controller_index()]) &&
             !controller_interface->is_guest() && !controller_interface->is_unsigned_in_user())
         {
             user_interface_offer_opportunity_to_select_storage_device((e_controller_index)driving_controller, m_name, m_screen_index);

@@ -51,16 +51,16 @@ struct s_cache_file_sound_definition_extra_info
 {
     c_typed_tag_block<s_sound_encoded_dialogue_section> encoded_dialogue_section;
 };
-struct s_sound_language_permutation_sample_index
+struct s_sound_pitch_range_language_info
 {
-    short permutation_start_index;
+    short first_permutation_language_index;
     short permutation_count;
 };
 struct s_sound_language_info
 {
     long language;
     c_typed_tag_block<unsigned short> permutations_info;
-    c_typed_tag_block<s_sound_language_permutation_sample_index> pitch_ranges_info;
+    c_typed_tag_block<s_sound_pitch_range_language_info> pitch_ranges_info;
 };
 
 typedef char sound_language_block_size[

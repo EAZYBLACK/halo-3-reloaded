@@ -133,7 +133,6 @@ class c_life_cycle_state_handler;
 
 #include "networking/logic/life_cycle/life_cycle_handler_matchmaking_arbitration.h"
 
-struct manager;
 #include "networking/logic/life_cycle/life_cycle_handler_matchmaking_find_match_client.h"
 
 #include "networking/logic/life_cycle/life_cycle_handler_matchmaking_find_match.h"

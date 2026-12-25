@@ -60,7 +60,7 @@
 // @address 0x34b940 ?widget_delete_type_datum@@YAXJJ_N@Z
 
 struct cloth_vertex { real_point3d position; real_point3d last_position; unsigned long normal; };
-struct s_cloth_attachment {
+struct cloth_vertex_attachment {
     short vertex_index;
     short marker_index;
 };
@@ -73,7 +73,7 @@ struct cloth_datum {
     float object_velocity;
     cloth_vertex dynamic_vertices[121];
     c_static_flags<120> attached_bit_vector;
-    s_cloth_attachment attachments[6];
+    cloth_vertex_attachment attachments[6];
     short attachment_count;
     short attached_links[1210];
     unsigned char attachment_links_initialized;
@@ -558,7 +558,7 @@ void __cdecl cloth_enforce_attachments(long cloth_index)
     cloth->last_attached_object_position = center;
     for (long i = 0; i < cloth->attachment_count; i++)
     {
-        s_cloth_attachment *attachment = &cloth->attachments[i];
+        cloth_vertex_attachment *attachment = &cloth->attachments[i];
         object_marker markers[6];
         if (definition->attachment_end_marker_name && i == cloth->attachment_count - 1 &&
             object_get_markers_by_string_id(cloth->object_index, definition->attachment_end_marker_name, markers, 6) > 0)
@@ -861,7 +861,7 @@ bool cloth_setup_attachments(long cloth_index)
         float spacing = (float)definition->grid_y_dimension / (float)cloth->attachment_count;
         for (long i = 0; i < cloth->attachment_count; i++)
         {
-            s_cloth_attachment *attachment = &cloth->attachments[i];
+            cloth_vertex_attachment *attachment = &cloth->attachments[i];
             long vertex_index;
             if (i == 0)
                 vertex_index = 0;
@@ -875,7 +875,7 @@ bool cloth_setup_attachments(long cloth_index)
     }
     if (cloth->attachment_count < k_maximum_cloth_attachments && definition->attachment_end_marker_name != 0)
     {
-        s_cloth_attachment *attachment = &cloth->attachments[cloth->attachment_count];
+        cloth_vertex_attachment *attachment = &cloth->attachments[cloth->attachment_count];
         attachment->marker_index = marker_indices[cloth->attachment_count];
         attachment->vertex_index = definition->vertices.count - 1;
         cloth->attachment_count++;

@@ -4,11 +4,11 @@
 #include "cseries/cseries_types.h"
 #include "objects/damage_response_definition.h"
 
-struct s_damage_effect_player_response_sound
+struct s_damage_effect_sound_effect_definition
 {
     string_id effect_id;
     float effect_time;
-    c_function_definition function;
+    c_function_definition scale_function;
 };
 
 struct s_damage_effect_player_response_definition
@@ -17,7 +17,7 @@ struct s_damage_effect_player_response_definition
     unsigned short : 16;
     s_damage_response_screen_flash_definition screen_flash;
     s_damage_response_rumble_frequency rumble[2];
-    s_damage_effect_player_response_sound sound_effect;
+    s_damage_effect_sound_effect_definition sound_effect;
 };
 
 typedef char damage_effect_player_response_size[(sizeof(s_damage_effect_player_response_definition) == 0x70) ? 1 : -1];

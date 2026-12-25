@@ -7,7 +7,7 @@
 #include "memory/static_arrays.h"
 #include "sound/sound_xaudio_xenon_dsp_manager_types.h"
 #include "sound/sound_xaudio_xenon_reverb_manager.h"
-#include "sound/sound_xaudio_reverb_voice_types.h"
+#include "sound/sound_xaudio_effect_radio.h"
 #include "sound/sound_xaudio_effects.h"
 #include <xtl.h>
 #include <xaudio.h>
@@ -104,8 +104,8 @@ float reverb_calculate_speaker_volume(e_reverb_speaker speaker, const s_sound_az
 
 // @address 0x6d69a0 XAudioCreateSubmixVoice
 
-// @address 0x299b28 reverb_effect_get_size
-extern "C" HRESULT reverb_effect_get_size(const XAUDIOFXINIT *init, DWORD *effect_size)
+// @address 0x299b28 radio_effect_query_size
+extern "C" HRESULT radio_effect_query_size(const XAUDIOFXINIT *init, DWORD *effect_size)
 {
     HRESULT result = S_OK;
     if (init == NULL)
@@ -113,12 +113,12 @@ extern "C" HRESULT reverb_effect_get_size(const XAUDIOFXINIT *init, DWORD *effec
     else if (effect_size == NULL)
         result = E_INVALIDARG;
     else
-        *effect_size = sizeof(c_xaudio_reverb_voice_effect);
+        *effect_size = sizeof(c_sound_xaudio_effect_radio);
     return result;
 }
 
-// @address 0x299b58 reverb_effect_create
-extern "C" HRESULT reverb_effect_create(LPCXAUDIOFXINIT init, IXAudioBatchAllocator *allocator, IXAudioEffect **effect)
+// @address 0x299b58 radio_effect_create
+extern "C" HRESULT radio_effect_create(LPCXAUDIOFXINIT init, IXAudioBatchAllocator *allocator, IXAudioEffect **effect)
 {
     HRESULT result = S_OK;
     if (init == NULL)
@@ -128,7 +128,7 @@ extern "C" HRESULT reverb_effect_create(LPCXAUDIOFXINIT init, IXAudioBatchAlloca
     else if (effect == NULL)
         result = E_INVALIDARG;
     else {
-        c_xaudio_reverb_voice_effect *object = new(allocator) c_xaudio_reverb_voice_effect;
+        c_sound_xaudio_effect_radio *object = new(allocator) c_sound_xaudio_effect_radio;
         object->Initialize(init, allocator);
         *effect = object;
     }

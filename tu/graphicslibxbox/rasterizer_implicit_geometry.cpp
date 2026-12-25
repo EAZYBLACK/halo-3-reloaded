@@ -139,7 +139,7 @@ void *implicit_geometry_new_primitive(int object_index, const void *color, const
     s_rasterizer_implicit_geometry_globals *globals = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals;
     int count = globals->implicit_object_count;
     if (count < 64) {
-        s_implicit_geometry_primitive *primitive = &globals->implicit_objects[count];
+        s_rasterizer_implicit_object *primitive = &globals->implicit_objects[count];
         globals->implicit_object_count = count + 1;
         primitive->render_method_index = object_index;
         primitive->color = *(const real_argb_color *)color;
@@ -152,7 +152,7 @@ void *implicit_geometry_new_primitive(int object_index, const void *color, const
 // @address 0x47df38 rasterizer_implicit_object_render_callback
 extern "C" void rasterizer_implicit_object_render_callback(const void *context, long user)
 {
-    const s_implicit_geometry_primitive *primitive = (const s_implicit_geometry_primitive *)context;
+    const s_rasterizer_implicit_object *primitive = (const s_rasterizer_implicit_object *)context;
     long game_time = game_time_get();
     float game_seconds = (float)game_time;
     float seconds = game_ticks_to_seconds(game_seconds);
@@ -228,7 +228,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
             DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
             device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 126,
-                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip, sizeof(s_circle_strip_vertex));
+                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip, sizeof(s_rasterizer_implicit_vertex));
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
         }
         else if (primitive->type == _implicit_geometry_sphere)
@@ -265,20 +265,20 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
                 DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
                 D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
                 device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 126,
-                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip, sizeof(s_circle_strip_vertex));
+                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip, sizeof(s_rasterizer_implicit_vertex));
                 D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
             }
         }
         else
         {
-            const s_implicit_geometry_primitive *box = primitive;
+            const s_rasterizer_implicit_object *box = primitive;
             // read the vertical bounds through a reference so the vertex stores re-read them each pass
-            const s_implicit_geometry_primitive *const *box_reference = &box;
-            s_circle_strip_vertex vertices[(k_implicit_geometry_box_sides + 1) * 2];
+            const s_rasterizer_implicit_object *const *box_reference = &box;
+            s_rasterizer_implicit_vertex vertices[(k_implicit_geometry_box_sides + 1) * 2];
             float length = primitive->parameters[1];
             float height = primitive->parameters[2] + primitive->parameters[3];
             float width = primitive->parameters[0];
-            s_circle_strip_vertex *vertex = vertices;
+            s_rasterizer_implicit_vertex *vertex = vertices;
             float perimeter = (width + length) * 2.0f;
             float u = 0.0f;
             float center = primitive->parameters[2] - height * 0.5f;
@@ -288,11 +288,11 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
                 long corner = side % k_implicit_geometry_box_sides;
                 for (long edge = 0; edge < 2; edge++)
                 {
-                    vertex->x = corner == 0 || corner == 1 ? width * -0.5f : width * 0.5f;
-                    vertex->y = corner == 0 || corner == 3 ? length * -0.5f : length * 0.5f;
-                    vertex->z = edge ? -(*box_reference)->parameters[3] - center : (*box_reference)->parameters[2] - center;
-                    vertex->u = u;
-                    vertex->v = edge ? 0.0f : 1.0f;
+                    vertex->position.x = corner == 0 || corner == 1 ? width * -0.5f : width * 0.5f;
+                    vertex->position.y = corner == 0 || corner == 3 ? length * -0.5f : length * 0.5f;
+                    vertex->position.z = edge ? -(*box_reference)->parameters[3] - center : (*box_reference)->parameters[2] - center;
+                    vertex->texcoord.x = u;
+                    vertex->texcoord.y = edge ? 0.0f : 1.0f;
                     vertex++;
                 }
                 u += side & 1 ? primitive->parameters[0] * inverse_perimeter : primitive->parameters[1] * inverse_perimeter;
@@ -307,7 +307,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
 
             DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
-            device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 8, vertices, sizeof(s_circle_strip_vertex));
+            device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 8, vertices, sizeof(s_rasterizer_implicit_vertex));
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
         }
     }
@@ -315,18 +315,18 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
 
 void initialize_circle_strip()
 {
-    s_circle_strip_vertex *vertex = ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip;
+    s_rasterizer_implicit_vertex *vertex = ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip;
     for (long index = 0; index < 64; ++index) {
         float fraction = (float)index / 63.0f;
         float angle = 6.2831855f * fraction;
         float sine = circle_sine(angle);
         float cosine = circle_cosine(angle);
         for (long side = 0; side < 2; ++side) {
-            vertex->x = sine;
-            vertex->y = cosine;
-            vertex->z = side != 0 ? 1.0f : 0.0f;
-            vertex->u = fraction;
-            vertex->v = side != 0 ? 1.0f : 0.0f;
+            vertex->position.x = sine;
+            vertex->position.y = cosine;
+            vertex->position.z = side != 0 ? 1.0f : 0.0f;
+            vertex->texcoord.x = fraction;
+            vertex->texcoord.y = side != 0 ? 1.0f : 0.0f;
             ++vertex;
         }
     }
