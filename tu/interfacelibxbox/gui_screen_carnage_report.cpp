@@ -552,11 +552,11 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 *value = player->configuration.client.appearance.change_color_index[0];
                 result = true;
                 break;
-            case _scoreboard_column_team:
+            case _scoreboard_column_team_color:
                 *value = player->configuration.host.team_index;
                 result = true;
                 break;
-            case _scoreboard_column_controller:
+            case _scoreboard_column_controller_index:
                 *value = -1;
                 result = true;
                 if (user_interface_squad_exists()) {
@@ -915,7 +915,7 @@ bool c_gui_game_results_team_data::get_integer_value(long element_handle, long v
         long team_index = element_handle_to_game_results_team_index_mapping[element_handle];
         if (team_index != -1) {
             switch (value_name) {
-            case _scoreboard_column_team:
+            case _scoreboard_column_team_color:
                 *value = team_index;
                 result = true;
                 break;
@@ -1245,7 +1245,7 @@ bool c_gui_campaign_results_data::get_integer_value(long element_handle, long va
             int datum_index = player_identifier_to_player_index(player->player_identifier);
             if (datum_index != -1) {
                 switch (value_name) {
-                case _scoreboard_column_controller:
+                case _scoreboard_column_controller_index:
                     *value = -1;
                     result = true;
                     if (user_interface_squad_exists()) {
@@ -1399,7 +1399,7 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
                                     long page = -1;
                                     long flags = -1;
                                     if (page_data->get_string_id_value(element, _carnage_report_string_page, &page)) {
-                                        visible = (unsigned char)(visible | (page == current_page || page == _carnage_report_string_sniper));
+                                        visible = (unsigned char)(visible | (page == current_page || page == _carnage_report_string_all));
                                         if (page_data->get_integer_value(element, _carnage_report_string_colors, &flags))
                                             colored = colored | (flags != 0);
                                     }
@@ -1411,7 +1411,7 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
                         if (visible != 0 && colored != 0) {
                             if (team_game != 0) {
                                 long color_index = -1;
-                                if (list_data->get_integer_value(head->get_element_handle(), _scoreboard_column_team, &color_index))
+                                if (list_data->get_integer_value(head->get_element_handle(), _scoreboard_column_team_color, &color_index))
                                     tint_widget_to_change_color(item, color_index, true);
                             } else {
                                 long color_index = -1;
@@ -1653,7 +1653,7 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
                     result_player = player;
                 } else if (list_name == _carnage_report_string_teams_list && datasource) {
                     long team;
-                    if (datasource->get_integer_value(list_item_widget->get_element_handle(), _scoreboard_column_team, &team)) {
+                    if (datasource->get_integer_value(list_item_widget->get_element_handle(), _scoreboard_column_team_color, &team)) {
                         c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
                         if (results_data)
                             result_player = gui_game_results_data_get_mvp_index(results_data, team);

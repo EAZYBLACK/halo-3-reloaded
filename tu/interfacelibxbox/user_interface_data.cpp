@@ -21,6 +21,7 @@
 #include "interface/user_interface_memory_allocation.h"
 #include "game/player_configuration.h"
 #include "tag_files/tag_types.h"
+#include "tag_files/string_ids.h"
 
 
 struct s_integer_column { long name; long value; };
@@ -312,7 +313,7 @@ long c_gui_tag_datasource::get_current_item_count_internal()
 #if !defined(_XBOX) || defined(__clang__)
     if (result && mythic_main_menu(this))
         return result + NUMBEROF(k_campaign_rows);
-    if (get_name() == 0x10009 && result == k_player_black && port_config_extended_colors())
+    if (get_name() == _string_id_colors && result == k_player_black && port_config_extended_colors())
         return k_swatch_count;
 #endif
     return result;
@@ -385,7 +386,7 @@ bool c_gui_tag_datasource::get_element(long element_handle, void *element, long 
 bool c_gui_tag_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (get_name() == 0x10009 && value_name == 0x1000a && extended_player_color(swatch_color(element_handle))) {
+    if (get_name() == _string_id_colors && value_name == _string_id_color_index && extended_player_color(swatch_color(element_handle))) {
         *value = swatch_color(element_handle);
         return true;
     }
@@ -582,7 +583,7 @@ void c_gui_ordered_data::enable_element(long string_id_column_name, long string_
 bool c_gui_data_proxy::initialize()
 {
     bool result = c_gui_data::initialize(m_base_datasource->get_name());
-    m_base_datasource->set_name(0x10008);
+    m_base_datasource->set_name(_string_id_proxied_datasource);
     return result;
 }
 // @address 0x4d9f00 ?initialize@c_gui_data@@UAA_NJ@Z

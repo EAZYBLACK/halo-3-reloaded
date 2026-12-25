@@ -30,6 +30,7 @@
 #include "interface/user_interface_error_manager.h"
 #include "networking/logic/life_cycle/life_cycle_handler_in_game.h"
 #include "networking/logic/life_cycle/life_cycle_handler_types.h"
+#include "tag_files/string_ids.h"
 enum e_controller_index;
 #include "game/game_globals_storage.h"
 #include "memory/tls_globals.h"
@@ -269,31 +270,31 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
             if (game_in_progress() && game_is_playback() && !game_is_film_playback_active())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
-                        0x20059, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
+                        _string_id_saved_film_lost_connection, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         case 7:
             if (game_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
-                        0x2005a, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
+                        _string_id_saved_film_oos_alert, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             else
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
-                        0x20033, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
+                        _string_id_network_coop_oos_alert, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         case 9:
             if (game_in_progress() && game_is_playback())
                 (&g_gui_error_manager)
                     ->post_error_with_custom_message(
-                        0x2005b, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
+                        _string_id_saved_film_playback_error, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         }
         *handled_simulation_abort = true;
     }
-    if (!gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x20059, 0) &&
-        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x2005a, 0) &&
-        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x2005b, 0)) {
-        gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x20033, 0);
+    if (!gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_saved_film_lost_connection, 0) &&
+        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_saved_film_oos_alert, 0) &&
+        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_saved_film_playback_error, 0)) {
+        gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, _string_id_network_coop_oos_alert, 0);
     }
     long elapsed;
     if (*simulation_aborted_timestamp == ~0u) {

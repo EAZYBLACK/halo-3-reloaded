@@ -11,7 +11,7 @@ public:
         _lobby_selection_campaign = 0x10074,
         _lobby_selection_matchmaking = 0x10073,
         _lobby_selection_custom_games = 0x333,
-        _lobby_selection_forge = 0x10078,
+        _lobby_selection_mapeditor = 0x10078,
         _lobby_selection_theater = 0x10079
     };
 

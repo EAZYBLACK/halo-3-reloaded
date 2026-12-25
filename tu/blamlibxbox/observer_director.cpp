@@ -63,6 +63,7 @@
 #include "physics/collision_sphere_queries.h"
 #include "saved_games/saved_film_recording_types.h"
 #include "interface/user_interface_window_manager.h"
+#include "tag_files/string_ids.h"
 struct s_director_vec3i;
 // @address 0x2a5628 can_switch_to_first_person
 
@@ -624,7 +625,7 @@ void c_observer_director::update(float dt)
         else
             player_switch_gui_destroy();
         update_changing_cameras(input);
-        if (g_window_manager.get_screen_by_name(_console_window, 0x10081) == 0 && input->abstract_gamepad_buttons[11].down_frames() == 1)
+        if (g_window_manager.get_screen_by_name(_console_window, _string_id_start_menu) == 0 && input->abstract_gamepad_buttons[11].down_frames() == 1)
             advance_mode = true;
     }
     if (advance_mode)

@@ -14,9 +14,9 @@ One block of data holds a complete game type: which mode it is, the options shar
 
 ### Flags: taking, dropping and returning
 
-**Understood** · [`c_ctf_engine::process_player_holding_object`](../../tu/blamlibxbox/game_engine_ctf.cpp#L421)
+**Understood** · [`c_ctf_engine::process_player_holding_object`](../../tu/blamlibxbox/game_engine_ctf.cpp#L422)
 
-A capture counts when a player on foot stands in their own goal area with an enemy flag in hand. An option also asks for the team's own flag to be at home. A dropped flag goes back in two ways: a defender stands near it for the set time, and that count runs backwards when they leave, or nobody touches it until the reset time is over. It also returns when it falls out of the map. If the rules give extra time, the round does not end while a flag is carried or an enemy is close to it ([`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1649)). In the one-sided game the defending team changes every round.
+A capture counts when a player on foot stands in their own goal area with an enemy flag in hand. An option also asks for the team's own flag to be at home. A dropped flag goes back in two ways: a defender stands near it for the set time, and that count runs backwards when they leave, or nobody touches it until the reset time is over. It also returns when it falls out of the map. If the rules give extra time, the round does not end while a flag is carried or an enemy is close to it ([`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1650)). In the one-sided game the defending team changes every round.
 
 ### The hill
 
@@ -38,9 +38,9 @@ Each team's VIP is remembered by player. This check runs on every step: when the
 
 ### Taking a territory
 
-**Understood** · [`update_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L1295)
+**Understood** · [`update_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L1296)
 
-Every step counts the players of each team inside each territory. With one team inside, that team's progress grows; with two players it grows a third faster, with three or more half as fast again, and further players add nothing. With two teams inside, nobody makes progress, and the progress of a team that has left falls back. Changing hands moves one point from one team to the other, so the score is the number of territories held ([`capture_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L648)). The round ends when one team holds all of them for six seconds, or when all are locked. In a one-sided game only the attackers score, and the defenders do not end the round by holding everything.
+Every step counts the players of each team inside each territory. With one team inside, that team's progress grows; with two players it grows a third faster, with three or more half as fast again, and further players add nothing. With two teams inside, nobody makes progress, and the progress of a team that has left falls back. Changing hands moves one point from one team to the other, so the score is the number of territories held ([`capture_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L649)). The round ends when one team holds all of them for six seconds, or when all are locked. In a one-sided game only the attackers score, and the defenders do not end the round by holding everything.
 
 ### The bomb
 
@@ -62,9 +62,9 @@ A sender picks one of the free receivers on its channel at random. A player on f
 
 ### Editing in Forge
 
-**Understood** · [`c_sandbox_engine::update_player`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L2714)
+**Understood** · [`c_sandbox_engine::update_player`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L2715)
 
-Entering edit mode swaps the player's body for a Monitor and keeps the old one for later. The object pointed at is found with a line from the player's view. Only one player can hold an object, and only the machine of the player who holds it moves it; the rest follow. An object that falls far behind the point of aim jumps there. Placing something costs its price from the map's budget and must fit the limit for its kind ([`game_engine_sandbox_update_budget_quotas`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L1065)). Every change made on another machine goes to the host as a request and comes back as a change of the map.
+Entering edit mode swaps the player's body for a Monitor and keeps the old one for later. The object pointed at is found with a line from the player's view. Only one player can hold an object, and only the machine of the player who holds it moves it; the rest follow. An object that falls far behind the point of aim jumps there. Placing something costs its price from the map's budget and must fit the limit for its kind ([`game_engine_sandbox_update_budget_quotas`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L1066)). Every change made on another machine goes to the host as a request and comes back as a change of the map.
 
 ### Choosing where a player appears
 
@@ -220,15 +220,15 @@ Every effect of difficulty, such as enemy health or accuracy, is a number looked
 
 ### Campaign scoring
 
-**Understood** · [`campaign_metagame_process_kill`](../../tu/blamlibxbox/campaign_metagame.cpp#L1205)
+**Understood** · [`campaign_metagame_process_kill`](../../tu/blamlibxbox/campaign_metagame.cpp#L1204)
 
-Every kill in the campaign is kept with its style, such as a headshot or a stick, and is worth points taken from the game's data. A kill by an ally in a vehicle counts for the player who drives it. Betrayals and suicides cost points. The points for each kill are multiplied by a factor for the difficulty and the skulls ([`campaign_metagame_scenario_subtotal_multiplier_get`](../../tu/blamlibxbox/campaign_metagame.cpp#L553)). The time counts once, at the end of the mission. Going back to a checkpoint counts as a death for everybody alive, so loading a checkpoint is never free.
+Every kill in the campaign is kept with its style, such as a headshot or a stick, and is worth points taken from the game's data. A kill by an ally in a vehicle counts for the player who drives it. Betrayals and suicides cost points. The points for each kill are multiplied by a factor for the difficulty and the skulls ([`campaign_metagame_scenario_subtotal_multiplier_get`](../../tu/blamlibxbox/campaign_metagame.cpp#L552)). The time counts once, at the end of the mission. Going back to a checkpoint counts as a death for everybody alive, so loading a checkpoint is never free.
 
 ### Checkpoints
 
-**Understood** · [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L459)
+**Understood** · [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L460)
 
-A checkpoint is one plain copy of the whole game memory that matters: just under eight megabytes. It is copied first and written to disk afterwards, so the game stops only for the copy. A checksum in the header shows later whether the copy is intact. Two copies are kept. If the player dies five times in a row within eight seconds of a checkpoint, the older one is used ([`game_state_prepare_for_revert`](../../tu/blamlibxbox/game_state.cpp#L503)). The port also keeps a save on disk for resuming later, one for each number of players. It is left alone when it cannot be read while resuming or quitting. When going back fails during play, the mission starts again and that save is removed.
+A checkpoint is one plain copy of the whole game memory that matters: just under eight megabytes. It is copied first and written to disk afterwards, so the game stops only for the copy. A checksum in the header shows later whether the copy is intact. Two copies are kept. If the player dies five times in a row within eight seconds of a checkpoint, the older one is used ([`game_state_prepare_for_revert`](../../tu/blamlibxbox/game_state.cpp#L504)). The port also keeps a save on disk for resuming later, one for each number of players. It is left alone when it cannot be read while resuming or quitting. When going back fails during play, the mission starts again and that save is removed.
 
 ### Borrowing memory for a checkpoint
 
@@ -268,7 +268,7 @@ The last played game types, maps and films are kept in one folder: up to 25 of e
 
 ### List of a player's saved items
 
-**Understood** · [`content_catalogue_open_dlc`](../../tu/blamlibxbox/content_catalogue.cpp#L513)
+**Understood** · [`content_catalogue_open_dlc`](../../tu/blamlibxbox/content_catalogue.cpp#L514)
 
 Holds up to 151 items for each controller. The list is built in the background when the player signs in or the storage changes. Before a file is read, its package must be opened; this function finds the package from the path and opens it.
 
@@ -286,15 +286,15 @@ A package on the storage device with a title and a kind. Creating one checks the
 
 ### Choosing where to save
 
-**Understood** · [`c_storage_device::storage_device_selection_succeeded`](../../tu/blamlibxbox/c_storage_device.cpp#L102)
+**Understood** · [`c_storage_device::storage_device_selection_succeeded`](../../tu/blamlibxbox/c_storage_device.cpp#L103)
 
 Handles the player's choice of hard drive or memory unit. If the device answers with its kind, size and name, the list of saved items is read again from it. Maps from outside the game's own map folder, such as downloaded ones, that failed to load before get a new chance, because the new device may hold them.
 
 ### Recording and playing films
 
-**Understood** · [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2234)
+**Understood** · [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2235)
 
-A film does not hold pictures. It holds the starting state of the game and then every update the simulation received, tick by tick. Playing it means running the game again with the same inputs, so a film only plays in a version that computes the same results ([`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1480)). To jump back in a multiplayer film, up to 16 full copies of the game are kept while watching ([`saved_film_history_notify_initial_gamestate_loaded`](../../tu/blamlibxbox/saved_film.cpp#L1702)). If writing fails, recording stops and the game goes on.
+A film does not hold pictures. It holds the starting state of the game and then every update the simulation received, tick by tick. Playing it means running the game again with the same inputs, so a film only plays in a version that computes the same results ([`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1481)). To jump back in a multiplayer film, up to 16 full copies of the game are kept while watching ([`saved_film_history_notify_initial_gamestate_loaded`](../../tu/blamlibxbox/saved_film.cpp#L1703)). If writing fails, recording stops and the game goes on.
 
 ### Jumping to a moment in a film
 
@@ -304,6 +304,6 @@ To reach a given moment the film loads the nearest copy before it and then runs 
 
 ### Controls while watching a film
 
-**Understood** · [`c_saved_film_director::update`](../../tu/blamlibxbox/saved_film_director.cpp#L41)
+**Understood** · [`c_saved_film_director::update`](../../tu/blamlibxbox/saved_film_director.cpp#L42)
 
 Reads the controller for the film: pause, faster playback with the trigger, jump back or forward, and the menu. The speed rises faster the further the trigger is pressed. While the film is still running to a target moment, camera changes are not blended.

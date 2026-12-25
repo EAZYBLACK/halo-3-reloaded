@@ -98,7 +98,7 @@ What a player could notice:
 - Campaign bots check that no player is in the way of a shot or a grenade, but not that no marine is.
 - Bots judge some pieces of equipment by the number of enemies near a spot. That number includes enemies they have not seen.
 - On Windows, a silent update brings back a desktop shortcut that was deleted.
-- Three or more people who play from one home within a few minutes can be taken for the machines of a bot server ([`g_bot_cluster_ip_count`](../../tu/networkinglibxbox/network_session.cpp#L106)). Their names are then remembered as bots, and nothing removes them again.
+- Three or more people who play from one home within a few minutes can be taken for the machines of a bot server ([`g_bot_cluster_ip_count`](../../tu/networkinglibxbox/network_session.cpp#L107)). Their names are then remembered as bots, and nothing removes them again.
 - In a free-for-all, bots do not keep track of when weapons come back.
 
 What a developer should know:

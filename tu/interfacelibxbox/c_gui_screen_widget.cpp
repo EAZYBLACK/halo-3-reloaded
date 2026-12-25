@@ -510,7 +510,7 @@ extern "C" bool gui_screen_widget_handle_controller_alt_stick_attempt(c_gui_scre
 bool c_gui_screen_widget::handle_dialog_result(const c_dialog_result_message *message)
 {
     bool result = false;
-    if (message->m_dialog_name == _start_menu_string_device_selection) {
+    if (message->m_dialog_name == _start_menu_string_need_to_select_storage_device_to_save) {
         if (message->m_dialog_result == 0) {
             content_catalogue_display_device_selection_guide_interface(message->m_controller);
         }
@@ -652,7 +652,7 @@ void c_gui_screen_widget::transition_out_with_transition_type(long transition_ou
 bool c_gui_screen_widget::get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (string_identifier == 0x1021d) // Media > Marketplace
+    if (string_identifier == _string_id_marketplace) // Media > Marketplace
     {
         buffer->set(L"Blam Network");
         return true;
@@ -686,7 +686,7 @@ extern "C" void gui_screen_widget_set_text_widget_text(c_gui_screen_widget *scre
 // @address 0x49dd68 ?set_text_widget_text_from_datasource@c_gui_screen_widget@@QAAXJJJJ@Z
 void c_gui_screen_widget::set_text_widget_text_from_datasource(long text_widget_name, long datasource_name, long element_handle, long column_name)
 {
-    c_gui_text_widget *text_widget = get_child_text_widget(0x29e);
+    c_gui_text_widget *text_widget = get_child_text_widget(_string_id_description);
     c_gui_data *data = find_data(datasource_name, 0);
     if (data != 0 && text_widget != 0)
     {
@@ -983,7 +983,7 @@ void c_gui_screen_widget::post_update()
 long c_gui_screen_widget::get_constants_datasource_integer(long constant_name)
 {
     long result = -1;
-    c_gui_data *data = find_data(0x10018, 0);
+    c_gui_data *data = find_data(_string_id_constants, 0);
     if (data)
     {
         for (long element_handle = data->get_first_element_handle(); element_handle != -1;
@@ -1107,7 +1107,7 @@ void c_start_menu_settings_camera::initialize_datasource()
     unsigned int controller = get_any_responding_controller();
     if (controller <= 3 && ((c_controller_interface *)&controller_globals().controllers[controller])->in_use()) {
         long index = -1;
-        c_gui_data *widget = get_data(_start_menu_string_start_menu_game_items, &index);
+        c_gui_data *widget = get_data(_start_menu_string_sidebar_items, &index);
         if (widget != 0) {
             void *memory = user_interface_malloc_tracked(sizeof(c_settings_camera_sidebar_items_datasource), 0, 0);
             if (memory != 0) {
@@ -1213,7 +1213,7 @@ extern "C" bool parse_xml_display_setting_description(void *context, wchar_t *bu
         other = 0;
     }
     c_gui_data *data;
-    c_gui_list_widget *list = self->get_child_list_widget(_start_menu_string_start_menu_items);
+    c_gui_list_widget *list = self->get_child_list_widget(_start_menu_string_sidebar);
     if (list != 0)
         data = (list)->get_data();
     else
@@ -1222,7 +1222,7 @@ extern "C" bool parse_xml_display_setting_description(void *context, wchar_t *bu
     {
         if (other == list && data != 0)
         {
-            if (!data->get_string_id_value((list)->get_focused_element_handle(), 0x29e, &value))
+            if (!data->get_string_id_value((list)->get_focused_element_handle(), _string_id_description, &value))
                 break;
         }
         else
@@ -1243,7 +1243,7 @@ extern "C" bool parse_xml_display_setting_description(void *context, wchar_t *bu
             }
             if (focused_data == 0 || handle == -1)
                 break;
-            if (!focused_data->get_string_id_value(handle, 0x29e, &value))
+            if (!focused_data->get_string_id_value(handle, _string_id_description, &value))
                 break;
         }
         if (value != -1)
@@ -1280,7 +1280,7 @@ void c_start_menu_settings_display::initialize_datasource()
     unsigned int controller = get_any_responding_controller();
     if (controller <= 3 && ((c_controller_interface *)&controller_globals().controllers[controller])->in_use()) {
         long index = -1;
-        c_gui_data *widget = get_data(_start_menu_string_start_menu_game_items, &index);
+        c_gui_data *widget = get_data(_start_menu_string_sidebar_items, &index);
         if (widget != 0) {
             void *memory = user_interface_malloc_tracked(sizeof(c_alternate_controller_datasource), 0, 0);
             if (memory != 0) {
@@ -1372,7 +1372,7 @@ extern "C" c_gui_widget *gui_screen_widget_find_list_item(c_gui_widget *widget)
 {
     c_gui_widget *result = 0;
     long value;
-    c_gui_list_widget *list = widget->get_child_list_widget(0x102a7);
+    c_gui_list_widget *list = widget->get_child_list_widget(_string_id_lobby_list);
     if (list != 0)
     {
         c_gui_data *data = (list)->get_data();
@@ -1383,7 +1383,7 @@ extern "C" c_gui_widget *gui_screen_widget_find_list_item(c_gui_widget *widget)
             {
                 do
                 {
-                    if (data->get_string_id_value(item->get_element_handle(), 0x29c, &value) && value == 0x102b3)
+                    if (data->get_string_id_value(item->get_element_handle(), _string_id_name, &value) && value == _string_id_start_game)
                     {
                         result = item;
                         break;

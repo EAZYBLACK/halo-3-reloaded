@@ -13,6 +13,7 @@
 #include "interface/c_gui_text_widget.h"
 #include "interface/gui_widget.h"
 #include "interface/c_gui_list_widget.h"
+#include "tag_files/string_ids.h"
 // c_gui_roster_list_widget::update_render_state (gui_roster_list_widget.obj)
 // @address 0x5050b0 ?update_render_state@c_gui_roster_list_widget@@UAAXK@Z
 // @address 0x573c8 ??_7c_gui_roster_list_widget@@6B@
@@ -74,11 +75,11 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
         {
             c_gui_bitmap_widget *base_color_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 295);
             c_gui_bitmap_widget *rank_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 952);
-            c_gui_text_widget *name_text = (c_gui_text_widget *)list_item->get_child_widget(_gui_text_widget, 668);
+            c_gui_text_widget *name_text = (c_gui_text_widget *)list_item->get_child_widget(_gui_text_widget, _string_id_name);
             c_gui_text_widget *name_text_focused = (c_gui_text_widget *)list_item->get_child_widget(_gui_text_widget, 0x10000 + 949);
             c_gui_bitmap_widget *status_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 11);
-            c_gui_widget *searching_text = list_item->get_child_widget(_gui_text_widget, 280);
-            c_gui_widget *searching_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 280);
+            c_gui_widget *searching_text = list_item->get_child_widget(_gui_text_widget, _string_id_press_a_to_join);
+            c_gui_widget *searching_bitmap = list_item->get_child_widget(_gui_bitmap_widget, _string_id_press_a_to_join);
             c_gui_widget *joining_text = list_item->get_child_widget(_gui_text_widget, 0x10000 + 962);
             c_gui_widget *joining_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 962);
             c_gui_widget *joining_bitmap_1 = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 963);
@@ -265,7 +266,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                 if (!text_set)
                 {
                     c_static_wchar_string<1024> player_name;
-                    if (data->get_text_value(element_handle, 686, &player_name))
+                    if (data->get_text_value(element_handle, _string_id_player_name, &player_name))
                     {
                         name_text->set_text(player_name.get_string());
                         name_text_focused->set_text(player_name.get_string());
@@ -294,7 +295,7 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
         c_gui_widget *base_color_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 295);
         c_gui_widget *rank_bitmap = list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 952);
         c_gui_bitmap_widget *party_bitmap = (c_gui_bitmap_widget *)list_item->get_child_widget(_gui_bitmap_widget, 0x10000 + 969);
-        c_gui_widget *name_text = list_item->get_child_widget(_gui_text_widget, 668);
+        c_gui_widget *name_text = list_item->get_child_widget(_gui_text_widget, _string_id_name);
         c_gui_widget *service_tag_text = list_item->get_child_widget(_gui_text_widget, 0x10000 + 973);
         long element_handle = list_item->get_element_handle();
         long team_index = -1;
@@ -323,7 +324,7 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
                 else
                 {
                     long color = -1;
-                    if (data->get_integer_value(list_item->get_element_handle(), 278, &color))
+                    if (data->get_integer_value(list_item->get_element_handle(), _string_id_team, &color))
                         team_color = color;
                 }
             }

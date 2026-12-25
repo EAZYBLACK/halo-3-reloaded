@@ -62,6 +62,7 @@
 #include <wchar.h>
 #include "cseries/async_block.h"
 #include "saved_games/content_catalogue_lookup.h"
+#include "tag_files/string_ids.h"
 // @address 0x5a4230 memcpy
 // @address 0x5a56c8 wcscmp
 
@@ -87,36 +88,6 @@ typedef char c_gui_map_selected_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui
 
 #include "interface/gui_game_variant_datasource_types.h"
 
-// Datasource column ids shared by the map category and subitem datasources
-// (cache string table names; mirrors e_global_string_id in tag_files/string_ids.h,
-// which this lane could not lease, so the shared adoption stays a follow-up).
-enum
-{
-    _string_id_category = 254,
-    _string_id_title = 0x29d,
-    _string_id_description = 0x29e,
-    _string_id_locked = 0x1fa,
-    _string_id_map_id = 0x10029,
-    _string_id_no_hdd = 0x102e1,
-    _string_id_no_items = 0x102e2,
-    _string_id_recent_maps_no_hdd = 0x102e5,
-    _string_id_recent_maps_no_items = 0x102e6,
-    _string_id_corrupt_file = 0x102ff,
-    _string_id_item_can_be_saved = 0x10309,
-    _string_id_item_saved = 0x1030a,
-    _string_id_item_built_in = 0x1030b,
-    _string_id_item_options = 0x1030c,
-    _string_id_map_variant_can_be_saved = 0x1031d,
-    _string_id_map_variant_saved = 0x1031e,
-    _string_id_map_variant_built_in = 0x1031f,
-    _string_id_map_variant_options = 0x10320,
-    _string_id_image_name = 0x10326,
-    _string_id_image_index = 0x10327,
-    _string_id_map_image = 0x1032a,
-    _string_id_map_variant_image = 0x1032b,
-    _string_id_special_status = 0x103d7,
-    _string_id_new = 0x105bb,
-};
 
 // The category list's entries (620 bytes each): kind, id, name, description text, sort value.
 

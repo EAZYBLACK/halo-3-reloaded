@@ -40,31 +40,9 @@
 #include <new>
 #include "main/game_preferences_types.h"
 #include "main/global_preferences_scope_lock_inlines.h"
+#include "tag_files/string_ids.h"
 
 
-// String ids of the settings panes' list items (cache string table, set 0 and set 1).
-// (Values already in a shared string-id enum come from that header instead; the rest
-// stay here because those shared headers could not be leased by this lane.)
-enum
-{
-    _string_id_look_sensitivity = 0x1b8,
-    _string_id_look_inversion = 0x10114,
-    _string_id_look_centering = 0x10117,
-    _string_id_crouch_lock = 0x1011a,
-    _string_id_joystick_layout = 0x1011d,
-    _string_id_button_layout = 0x10122,
-    _string_id_voice_proximity = 0x101ec,
-    _string_id_voice_matchmaking = 0x101ed,
-    _string_id_voice_mute = 0x101ee,
-    _string_id_voice_guide = 0x101ef,
-    _string_id_film_autosave_campaign = 0x101fc,
-    _string_id_film_autosave_multiplayer = 0x101fd,
-    _string_id_film_autosave_editor = 0x101fe,
-    _string_id_male = 0x10139,
-    _string_id_female = 0x1013a,
-    _string_id_voice_guide_mismatch_muted = 0x101f3,
-    _string_id_voice_guide_mismatch_proximity = 0x101f4,
-};
 
 typedef bool (*t_magic_string_callback)(void *context, wchar_t *output, long capacity);
 
@@ -341,7 +319,7 @@ void c_start_menu_settings_appearance::initialize()
 bool c_start_menu_settings_appearance::handle_dialog_result(const c_dialog_result_message *message)
 {
     bool handled = false;
-    if (message->get_dialog_name() == 0x30007)
+    if (message->get_dialog_name() == _string_id_settings_pick_gender)
     {
         c_player_profile_interface *profile =
             controller_get((e_controller_index)message->get_controller())->get_player_profile_interface();
@@ -442,7 +420,7 @@ bool c_start_menu_settings_controls::get_string_by_string_id(long id, c_static_w
 bool c_start_menu_settings_controls::handle_list_item_chosen(const c_controller_input_message *message, long list,
     c_gui_list_item_widget *item, c_gui_data *data)
 {
-    if (list == _start_menu_string_start_menu_items && pc_context_settings::change(data, item->get_element_handle(), 1))
+    if (list == _start_menu_string_sidebar && pc_context_settings::change(data, item->get_element_handle(), 1))
         return true;
     return c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list, item, data);
 }
@@ -456,7 +434,7 @@ void c_start_menu_settings_controls::initialize_datasource()
     if ((unsigned int)controller <= 3 && controller_get(controller)->in_use())
     {
         long index = -1;
-        c_gui_data *widget = (c_gui_data *)get_data(_start_menu_string_start_menu_game_items, &index);
+        c_gui_data *widget = (c_gui_data *)get_data(_start_menu_string_sidebar_items, &index);
         if (widget != 0)
         {
             void *memory = user_interface_malloc_tracked(sizeof(c_settings_controls_sidebar_items_datasource), 0, 0);
@@ -470,7 +448,7 @@ void c_start_menu_settings_controls::initialize_datasource()
                     m_datasource[m_datasource_count] = datasource;
                     m_datasource_count++;
 #if !defined(_XBOX) || defined(__clang__)
-                    pc_context_settings::install(this, get_child_list_widget(_start_menu_string_start_menu_items), PORT_CONTEXT_AIMING);
+                    pc_context_settings::install(this, get_child_list_widget(_start_menu_string_sidebar), PORT_CONTEXT_AIMING);
 #endif
                     return;
                 }
@@ -820,7 +798,7 @@ void c_start_menu_settings_film_autosave::initialize_datasource()
     if ((unsigned int)controller <= 3 && controller_get(controller)->in_use())
     {
         long index = -1;
-        c_gui_data *widget = get_data(_start_menu_string_start_menu_game_items, &index);
+        c_gui_data *widget = get_data(_start_menu_string_sidebar_items, &index);
         if (widget != 0)
         {
             void *memory = user_interface_malloc_tracked(sizeof(c_settings_film_autosave_sidebar_items_datasource), 0, 0);
@@ -851,7 +829,7 @@ void c_start_menu_settings_voice::initialize_datasource()
     if ((unsigned int)controller <= 3 && controller_get(controller)->in_use())
     {
         long index = -1;
-        c_gui_data *widget = get_data(_start_menu_string_start_menu_game_items, &index);
+        c_gui_data *widget = get_data(_start_menu_string_sidebar_items, &index);
         if (widget != 0)
         {
             void *memory = user_interface_malloc_tracked(sizeof(c_settings_voice_sidebar_items_datasource), 0, 0);
@@ -944,7 +922,7 @@ bool c_start_menu_settings_voice::handle_controller_input_message(const c_contro
                 case _string_id_voice_mute: if (value >= 0) profile->set_voice_mute_setting((e_voice_mute_setting)value, true); break;
                 case _string_id_voice_proximity: if (value >= 0) profile->set_voice_output_setting((e_voice_output_setting)value, true); break;
                 case _string_id_voice_matchmaking: if (value >= 0) profile->set_voice_matchmaking_setting(value, true); break;
-                case _string_id_voice_guide: g_gui_error_manager.post_error_with_custom_message(0x20060, 0, 0, message->get_controller(), false, true); break;
+                case _string_id_voice_guide: g_gui_error_manager.post_error_with_custom_message(_string_id_settings_communication_go_to_xbox_guide, 0, 0, message->get_controller(), false, true); break;
                 }
                 focused->handle_widget_back_out();
                 handled = true;
@@ -974,7 +952,7 @@ extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *buff
             focused = (c_gui_list_widget *)gui_widget_get_parent_list(state->m_current_focused_widget);
         else
             focused = 0;
-        c_gui_list_widget *sidebar = (c_gui_list_widget *)widget->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+        c_gui_list_widget *sidebar = (c_gui_list_widget *)widget->get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
         c_gui_data *data = sidebar ? ((c_gui_data *)(sidebar)->get_data()) : 0;
         long value;
         if (focused == sidebar && data)
@@ -1038,7 +1016,7 @@ extern "C" bool parse_xml_film_autosave_setting_description(void *context, wchar
             focused = (c_gui_list_widget *)gui_widget_get_parent_list(state->m_current_focused_widget);
         else
             focused = 0;
-        c_gui_list_widget *sidebar = (c_gui_list_widget *)widget->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+        c_gui_list_widget *sidebar = (c_gui_list_widget *)widget->get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
         c_gui_data *data = sidebar ? ((c_gui_data *)(sidebar)->get_data()) : 0;
         long value;
         if (focused == sidebar && data)

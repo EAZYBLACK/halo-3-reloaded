@@ -65,6 +65,7 @@
 #include "interface/spartan_program_handler.h"
 #include "main/game_preferences_game_setup_inline.h"
 #include "game/game_state_accessors.h"
+#include "tag_files/string_ids.h"
 
 static const long k_ui_button_left_trigger = 0;
 static const long k_ui_button_right_trigger = 1;
@@ -492,7 +493,7 @@ void user_interface_controller_detached(e_controller_index controller_index)
       (user_interface_controller_is_unsigned_in_user(controller_get(controller_index)) ||
        !game_in_progress() || tls_game_globals()->options.game_mode != 3)) {
     g_user_interface_controller_globals.controller_removed_dialog_required[controller_index] = 1;
-    g_gui_error_manager.post_error_with_custom_message(0x20014, 0, 0, controller_index, true, true);
+    g_gui_error_manager.post_error_with_custom_message(_string_id_controller_detached, 0, 0, controller_index, true, true);
   } else {
     g_user_interface_controller_globals.controller_removed_dialog_required[controller_index] = 0;
   }

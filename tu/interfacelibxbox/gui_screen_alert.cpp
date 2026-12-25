@@ -33,11 +33,11 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
     c_gui_queued_error *queued_error = gui_alert_screen_widget_get_queued_error(this);
     if (queued_error)
     {
-        long delay = get_constants_datasource_integer(0x10069);
+        long delay = get_constants_datasource_integer(_string_id_gui_alert_display_time);
         c_gui_data *data = 0;
         for (long index = 0; index < m_datasource_count; index++)
         {
-            if (m_datasource[index]->get_name() == 0x10069)
+            if (m_datasource[index]->get_name() == _string_id_gui_alert_display_time)
             {
                 data = m_datasource[index];
                 break;
@@ -45,21 +45,21 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
         }
         c_gui_widget *footer = (c_gui_widget *)m_current_display_group_widgets
                                    [c_gui_screen_widget::_display_group_type_button_key]; // c_gui_group_widget: no shared header yet
-        c_gui_bitmap_widget *icon = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap_widget, 0x1006a);
-        c_gui_widget *buttons = get_child_widget(_gui_group_widget, 0x10544);
+        c_gui_bitmap_widget *icon = (c_gui_bitmap_widget *)get_child_widget(_gui_bitmap_widget, _string_id_alert_icon);
+        c_gui_widget *buttons = get_child_widget(_gui_group_widget, _string_id_common_spinner);
         const wchar_t *title = queued_error->get_custom_title();
         const wchar_t *message = queued_error->get_custom_message();
         if (title && wcslen(title))
-            gui_screen_widget_set_text_widget_text(this, 669, queued_error->get_custom_title());
+            gui_screen_widget_set_text_widget_text(this, _string_id_title, queued_error->get_custom_title());
         else
-            set_text_widget_string_id(669, queued_error->m_title_string);
+            set_text_widget_string_id(_string_id_title, queued_error->m_title_string);
         if (message && wcslen(message))
-            gui_screen_widget_set_text_widget_text(this, 0x10005, queued_error->get_custom_message());
+            gui_screen_widget_set_text_widget_text(this, _string_id_message, queued_error->get_custom_message());
         else
-            set_text_widget_string_id(0x10005, queued_error->m_message_string);
+            set_text_widget_string_id(_string_id_message, queued_error->m_message_string);
         if (footer)
         {
-            long name = !queued_error->requires_resolution ? get_initial_button_key_name() : 0x10043;
+            long name = !queued_error->requires_resolution ? get_initial_button_key_name() : _string_id_button_key_unresolved_error;
             if (footer->m_name != name)
                 gui_screen_widget_load_display_group_by_name(this, 1, name);
         }
@@ -89,10 +89,10 @@ void c_gui_alert_screen_widget::update(unsigned long current_milliseconds)
             for (long element = data->get_first_element_handle(); element != -1; element = data->get_next_element_handle(element))
             {
                 long element_name;
-                if (data->get_string_id_value(element, 668, &element_name) && element_name == queued_error->error_name)
+                if (data->get_string_id_value(element, _string_id_name, &element_name) && element_name == queued_error->error_name)
                 {
                     long element_value;
-                    if (data->get_integer_value(element, 266, &element_value))
+                    if (data->get_integer_value(element, _string_id_value, &element_value))
                         delay = element_value;
                 }
             }

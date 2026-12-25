@@ -6,6 +6,7 @@
 #include "interface/user_interface_messages.h"
 #include "memory/static_arrays.h"
 #include <stddef.h>
+#include "tag_files/string_ids.h"
 
 class c_load_object_creation_screen_message : public c_load_screen_message
 {
@@ -165,7 +166,7 @@ public:
         long budget_index, long invoked_from, long budget_item_string_id, bool secondary) :
         c_load_screen_message(secondary ? _sandbox_menu_string_sandbox_budget_screen_splitscreen
                 : _sandbox_menu_string_sandbox_budget_screen,
-            controller, window, 0x1000c),
+            controller, window, _string_id_top_most),
         m_object_definition_index(budget_index), m_invoked_from(invoked_from), m_item_name(budget_item_string_id) {}
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
     long m_object_definition_index;

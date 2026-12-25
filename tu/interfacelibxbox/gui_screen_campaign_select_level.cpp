@@ -301,7 +301,7 @@ void c_gui_screen_campaign_select_level::initialize_datasource()
 static __forceinline bool gui_screen_campaign_select_level_handle_device_selection(const c_dialog_result_message *message)
 {
     bool handled = false;
-    if (message->m_dialog_name == _start_menu_string_device_selection) {
+    if (message->m_dialog_name == _start_menu_string_need_to_select_storage_device_to_save) {
         if (message->m_dialog_result == 0)
             content_catalogue_display_device_selection_guide_interface(message->m_controller);
         handled = true;

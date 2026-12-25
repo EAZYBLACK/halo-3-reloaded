@@ -58,22 +58,23 @@
 // The source payload follows the 0x3c-byte load-screen message prefix.
 #include "interface/gui_screens/start_menu/load_start_menu_pane_message.h"
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
+#include "tag_files/string_ids.h"
 
 typedef c_static_wchar_string<1024> c_static_wchar_string_1024;
 
 // @rdata 0x82024774..0x82024880
-static const long k_gui_screen_terminals_progress_names[5] = {0x104fc, 0x104fd, 0x104fe, 0x104ff, 0x10500};
-static const long k_gui_screen_terminals_text_names[5] = {0x104ee, 0x104ef, 0x104f0, 0x104f1, 0x104f2};
+static const long k_gui_screen_terminals_progress_names[5] = {_string_id_error_window0, _string_id_error_window1, _string_id_error_window2, _string_id_error_window3, _string_id_error_window4};
+static const long k_gui_screen_terminals_text_names[5] = {_string_id_error_text0, _string_id_error_text1, _string_id_error_text2, _string_id_error_text3, _string_id_error_text4};
 static const bool k_gui_screen_terminals_bottom_aligned[8] = {true, true, false, true, false, true, false, false};
 static const long k_gui_screen_terminals_string_names_a[11] = {
-    0x104e3, 0x104e4, 0x104e5, 0x104e6, 0x104e7, 0x104e8, 0x104e9, 0x104ea, 0x104eb, 0x104ec, 0x104ed};
+    _string_id_error0, _string_id_error1, _string_id_error2, _string_id_error3, _string_id_error4, _string_id_error5, _string_id_error6, _string_id_error7, _string_id_error8, _string_id_error9, _string_id_error10};
 static const long k_gui_screen_terminals_string_names_b[29] = {
-    0x1050a, 0x1050b, 0x1050c, 0x1050d, 0x1050e, 0x1050f, 0x10510, 0x10511, 0x10512, 0x10513,
-    0x10514, 0x10515, 0x10516, 0x10517, 0x10518, 0x10519, 0x1051a, 0x1051b, 0x1051c, 0x1051d,
-    0x1051e, 0x1051f, 0x10520, 0x10521, 0x10522, 0x10523, 0x10524, 0x10525, 0x10526};
-static const long k_gui_screen_terminals_icon_names_a[3] = {0x104d1, 0x104d4, 0x104d3};
+    _string_id_window0, _string_id_window1, _string_id_window2, _string_id_window3, _string_id_window4, _string_id_window5, _string_id_window6, _string_id_window7, _string_id_window8, _string_id_window9,
+    _string_id_window10, _string_id_window11, _string_id_window12, _string_id_window13, _string_id_story0, _string_id_story1, _string_id_story2, _string_id_story3, _string_id_story4, _string_id_story5,
+    _string_id_story6, _string_id_story7, _string_id_story8, _string_id_story9, _string_id_story10, _string_id_story11, _string_id_story12, _string_id_story13, _string_id_story14};
+static const long k_gui_screen_terminals_icon_names_a[3] = {_string_id_military, _string_id_public, _string_id_private};
 static const long k_gui_screen_terminals_icon_names_b[10] = {
-    0x104d1, 0x104d4, 0x104d3, 0x104d6, 0x104d7, 0x104d8, 0x104d9, 0x104da, 0x105be, 0x105bd};
+    _string_id_military, _string_id_public, _string_id_private, _string_id_librarian, _string_id_didact, _string_id_mendicant, _string_id_offensive, _string_id_gravemind, _string_id_fleet, _string_id_spark};
 static const short k_gui_screen_terminals_string_counts[4] = {0, 5, 11, 15};
 // @rdata-end
 
@@ -141,7 +142,7 @@ extern "C" bool get_error_text(long tag_index, short index, short page_index, c_
 
 // @address 0x74fe18 ?screen_state_names@@3PAPBJA
 #if !defined(_XBOX) || defined(__clang__)
-static const long k_gui_screen_terminals_state_1_string_names[5] = {0x104de, 0x104df, 0x104e0, 0x104e1, 0x104e2};
+static const long k_gui_screen_terminals_state_1_string_names[5] = {_string_id_dummy0, _string_id_dummy1, _string_id_dummy2, _string_id_dummy3, _string_id_dummy4};
 // State 3 reads the fifteen names that follow the fourteen string_names_b entries.
 const long *screen_state_names[4] = {
     NULL,
@@ -220,7 +221,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
                 terminal->m_reset_scroll_timer = 1;
                 if (next_page > 2)
                 {
-                    c_gui_text_widget *title = terminal_get_child_text_widget(terminal, 0x104ee);
+                    c_gui_text_widget *title = terminal_get_child_text_widget(terminal, _string_id_error_text0);
                     if (title)
                         title->set_visible(false);
                 }
@@ -232,7 +233,7 @@ void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, lon
     short max_lines = page != 0 ? 19 : 29;
     if (page > 0)
     {
-        c_gui_text_widget *body = terminal_get_child_text_widget(terminal, 0x104ce);
+        c_gui_text_widget *body = terminal_get_child_text_widget(terminal, _string_id_main);
         body->set_visible(false);
     }
     bool bottom_aligned = k_gui_screen_terminals_bottom_aligned[page];
@@ -484,7 +485,7 @@ void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, flo
         }
     }
 
-    c_gui_text_widget *text_widget = terminal_get_child_text_widget(terminal, 0x104ce);
+    c_gui_text_widget *text_widget = terminal_get_child_text_widget(terminal, _string_id_main);
     if (text_widget)
         text_widget->set_text(display_text.get_string());
 }
@@ -582,9 +583,9 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         text = &terminal->m_text;
         if (!string_list_get_interface_string(string_list, string_id, text)) break;
         if (terminal->m_state == 2) {
-            text_id = 0x104ee;
+            text_id = _string_id_error_text0;
         } else {
-            text_id = 0x104ce;
+            text_id = _string_id_main;
         }
         child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, text_id);
         if (child == 0) break;
@@ -599,8 +600,8 @@ extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *termi
         terminal->m_screen_index = selected_index;
         terminal->m_screen_timer = 0;
     } while (false);
-    widget_a = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, 0x104dc);
-    widget_b = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, 0x104dd);
+    widget_a = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _string_id_a_next);
+    widget_b = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _string_id_b_done);
     visible_a = false;
     visible_b = false;
     if (terminal->m_state == 1) {
@@ -699,10 +700,10 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
         // match: 0x4adf20: unreachable hint omits dead branch check
         __assume(0);
     }
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, 0x104ce);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, _string_id_main);
     child->set_visible(show_text);
     if (state != 2) {
-        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, 0x104db);
+        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _string_id_start_icon);
         icon_flags = 0;
         if (show_icons && display) {
             if (state == 1)
@@ -728,7 +729,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
         }
     }
     if (show_progress) {
-        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, 0x104fc);
+        child = ((c_gui_widget *)terminal)->get_child_widget(_gui_group_widget, _string_id_error_window0);
         if (child)
             child->set_visible(true);
     } else {
@@ -813,7 +814,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
         gui_screen_terminal_set_state(this, 0);
         m_reset = 0;
         m_played_untranslation = 0;
-        c_gui_widget *widget = this->get_child_widget(_gui_bitmap_widget, 0x104db);
+        c_gui_widget *widget = this->get_child_widget(_gui_bitmap_widget, _string_id_start_icon);
         if (widget != 0)
             widget->set_visible(true);
     }
@@ -830,7 +831,7 @@ void c_gui_screen_terminal::update(unsigned long current_milliseconds)
             m_prescreen_delay_ticks = countdown;
             if (countdown == 0)
             {
-                c_gui_widget *widget = this->get_child_widget(_gui_text_widget, 0x104ce);
+                c_gui_widget *widget = this->get_child_widget(_gui_text_widget, _string_id_main);
                 widget->set_visible(true);
             }
         }

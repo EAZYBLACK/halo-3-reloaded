@@ -90,7 +90,7 @@ void c_start_menu_settings_appearance_colors::post_initialize()
 // @address 0x4d4ce0 ?update_color_picker_enabled_state@c_start_menu_settings_appearance_colors@@AAAXXZ
 void c_start_menu_settings_appearance_colors::update_color_picker_enabled_state()
 {
-    c_gui_widget *list = get_child_widget(_gui_list_widget, 0x1012f);
+    c_gui_widget *list = get_child_widget(_gui_list_widget, _string_id_group_selector);
     c_gui_widget *parent_list = get_focused_widget()
         ? gui_widget_get_parent_list(get_focused_widget())
         : 0;
@@ -109,7 +109,7 @@ void c_start_menu_settings_appearance_colors::update_color_picker_enabled_state(
             if (parent_list == list) {
                 if (parent_item != item) item->set_enabled(false);
                 enabled = false;
-                gui_screen_widget_load_display_group_by_name(this, 1, 0x10046);
+                gui_screen_widget_load_display_group_by_name(this, 1, _string_id_a_select_b_done);
             } else {
                 if (parent_list->get_name() != item->get_name()) {
                     item->set_enabled(false);
@@ -120,8 +120,8 @@ void c_start_menu_settings_appearance_colors::update_color_picker_enabled_state(
             if (item_list && item_group) {
                 bool visible = item->get_element_handle() == ((c_gui_list_widget *)list)->get_focused_element_handle();
                 item_group->set_visible(visible);
-                item_group->set_child_visible(_gui_text_widget, 0x10132, visible && parent_list == list);
-                item_group->set_child_visible(_gui_text_widget, 0x10131, visible && parent_list != list);
+                item_group->set_child_visible(_gui_text_widget, _string_id_instructions_choose_color, visible && parent_list == list);
+                item_group->set_child_visible(_gui_text_widget, _string_id_instructions_set_color, visible && parent_list != list);
                 item_list->set_enabled(enabled);
             }
         }
@@ -160,16 +160,16 @@ void c_start_menu_settings_appearance_colors::set_color_values_from_profile()
         if (controller_get(controller_index)->in_use()) {
             c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             start_menu_settings_appearance_colors_set_focused_item(
-                this, _appearance_color_primary, profile->m_appearance.primary_change_color);
+                this, _appearance_color_armor1, profile->m_appearance.primary_change_color);
             start_menu_settings_appearance_colors_set_focused_item(
-                this, _appearance_color_secondary, profile->m_appearance.secondary_change_color);
+                this, _appearance_color_armor2, profile->m_appearance.secondary_change_color);
             start_menu_settings_appearance_colors_set_focused_item(
-                this, _appearance_color_tertiary, profile->m_appearance.tertiary_change_color);
-            start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_primary,
+                this, _appearance_color_armor3, profile->m_appearance.tertiary_change_color);
+            start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem1,
                 s_emblem_info(profile->m_appearance.emblem_info).primary_color_index);
-            start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_secondary,
+            start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem2,
                 s_emblem_info(profile->m_appearance.emblem_info).secondary_color_index);
-            start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_background,
+            start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem3,
                 s_emblem_info(profile->m_appearance.emblem_info).background_color_index);
         }
     }
@@ -191,42 +191,42 @@ c_gui_list_item_widget *c_start_menu_settings_appearance_colors::create_list_ite
 // @address 0x4d51a8 parse_xml_armor1
 extern "C" bool parse_xml_armor1(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, buffer_length, _appearance_color_primary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_armor1);
 }
 
 // 0x4bd400
 // @address 0x4d51b8 parse_xml_armor2
 extern "C" bool parse_xml_armor2(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, buffer_length, _appearance_color_secondary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_armor2);
 }
 
 // 0x4bd410
 // @address 0x4d51c8 parse_xml_armor3
 extern "C" bool parse_xml_armor3(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, buffer_length, _appearance_color_tertiary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_armor3);
 }
 
 // 0x4bd420
 // @address 0x4d51d8 parse_xml_emblem1
 extern "C" bool parse_xml_emblem1(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, buffer_length, _appearance_color_emblem_primary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_emblem1);
 }
 
 // 0x4bd430
 // @address 0x4d51e8 parse_xml_emblem2
 extern "C" bool parse_xml_emblem2(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, buffer_length, _appearance_color_emblem_secondary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_emblem2);
 }
 
 // 0x4bd440
 // @address 0x4d51f8 parse_xml_emblem3
 extern "C" bool parse_xml_emblem3(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, buffer_length, _appearance_color_emblem_background);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_emblem3);
 }
 
 // 0x4bd450
@@ -249,7 +249,7 @@ extern "C" bool parse_xml_color(void *screen_widget, wchar_t *buffer, long buffe
         c_gui_data *datasource = 0;
         for (long i = 0; i < screen->m_datasource_count; i++)
         {
-            if (screen->m_datasource[i]->get_name() == 0x10009)
+            if (screen->m_datasource[i]->get_name() == _string_id_colors)
             {
                 datasource = screen->m_datasource[i];
                 break;
@@ -261,10 +261,10 @@ extern "C" bool parse_xml_color(void *screen_widget, wchar_t *buffer, long buffe
                 element = datasource->get_next_element_handle(element))
             {
                 long value = -1;
-                if (!datasource->get_integer_value(element, 0x1000a, &value) || value != focused_item)
+                if (!datasource->get_integer_value(element, _string_id_color_index, &value) || value != focused_item)
                     continue;
                 long string_id;
-                if (!datasource->get_string_id_value(element, 0x29c, &string_id))
+                if (!datasource->get_string_id_value(element, _string_id_name, &string_id))
                     continue;
                 c_static_wchar_string<1024> string;
                 if (screen->get_string_by_string_id(string_id, &string))
@@ -327,7 +327,7 @@ extern "C" bool parse_xml_camera_setting_description(void *context, wchar_t *buf
     bool success = false;
     c_gui_widget *focused = screen->get_focused_widget();
     c_gui_widget *parent = focused ? gui_widget_get_parent_list(focused) : 0;
-    c_gui_widget *sidebar = screen->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_widget *sidebar = screen->get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
     c_gui_data *data = sidebar ? ((c_gui_list_widget *)sidebar)->get_data() : 0;
     long value;
     do
@@ -414,7 +414,7 @@ void c_start_menu_settings_appearance_colors::update_render_state(unsigned long 
 {
     c_gui_widget::update_render_state(current_milliseconds);
     // Use the same live swatch as the model, including before the choice is committed.
-    c_gui_widget *primary = get_child_widget(_gui_list_widget, _appearance_color_primary);
+    c_gui_widget *primary = get_child_widget(_gui_list_widget, _appearance_color_armor1);
     if (!primary)
         return;
     long color = start_menu_settings_appearance_colors_color_index(primary);
@@ -436,14 +436,14 @@ void c_start_menu_settings_appearance_colors::update(unsigned long current_milli
 // @address 0x4d46d8 ?update_model_widget@c_start_menu_settings_appearance_colors@@AAAXXZ
 void c_start_menu_settings_appearance_colors::update_model_widget()
 {
-    if (get_child_widget(_gui_list_widget, 0x1012f))
+    if (get_child_widget(_gui_list_widget, _string_id_group_selector))
     {
-        c_gui_widget *primary = get_child_widget(_gui_list_widget, _appearance_color_primary);
-        c_gui_widget *secondary = get_child_widget(_gui_list_widget, _appearance_color_secondary);
-        c_gui_widget *tertiary = get_child_widget(_gui_list_widget, _appearance_color_tertiary);
-        c_gui_widget *emblem_primary = get_child_widget(_gui_list_widget, _appearance_color_emblem_primary);
-        c_gui_widget *emblem_secondary = get_child_widget(_gui_list_widget, _appearance_color_emblem_secondary);
-        c_gui_widget *emblem_background = get_child_widget(_gui_list_widget, _appearance_color_emblem_background);
+        c_gui_widget *primary = get_child_widget(_gui_list_widget, _appearance_color_armor1);
+        c_gui_widget *secondary = get_child_widget(_gui_list_widget, _appearance_color_armor2);
+        c_gui_widget *tertiary = get_child_widget(_gui_list_widget, _appearance_color_armor3);
+        c_gui_widget *emblem_primary = get_child_widget(_gui_list_widget, _appearance_color_emblem1);
+        c_gui_widget *emblem_secondary = get_child_widget(_gui_list_widget, _appearance_color_emblem2);
+        c_gui_widget *emblem_background = get_child_widget(_gui_list_widget, _appearance_color_emblem3);
         if (primary && secondary && tertiary && emblem_primary && emblem_secondary && emblem_background)
         {
             c_gui_widget *group = gui_widget_get_first_child_widget_by_type(this, _gui_group_widget);
@@ -473,7 +473,7 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
     long component = message->get_component();
     c_gui_widget *focused = get_focused_widget();
     c_gui_widget *parent = focused ? gui_widget_get_parent_list(focused) : 0;
-    c_gui_widget *list = get_child_widget(_gui_list_widget, 0x1012f);
+    c_gui_widget *list = get_child_widget(_gui_list_widget, _string_id_group_selector);
     if (parent && list)
     {
         if (parent == list)
@@ -534,18 +534,18 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                 s_emblem_info emblem = profile->m_appearance.emblem_info;
                 switch (name)
                 {
-                case _appearance_color_primary: if (color >= 0) profile->set_primary_change_color(color, true); break;
-                case _appearance_color_secondary: if (color >= 0) profile->set_secondary_change_color(color, true); break;
-                case _appearance_color_tertiary: if (color >= 0) profile->set_tertiary_change_color(color, true); break;
-                case _appearance_color_emblem_primary:
+                case _appearance_color_armor1: if (color >= 0) profile->set_primary_change_color(color, true); break;
+                case _appearance_color_armor2: if (color >= 0) profile->set_secondary_change_color(color, true); break;
+                case _appearance_color_armor3: if (color >= 0) profile->set_tertiary_change_color(color, true); break;
+                case _appearance_color_emblem1:
                     emblem.primary_color_index = (signed char)color;
                     profile->set_emblem_info(&emblem, true);
                     break;
-                case _appearance_color_emblem_secondary:
+                case _appearance_color_emblem2:
                     emblem.secondary_color_index = (signed char)color;
                     profile->set_emblem_info(&emblem, true);
                     break;
-                case _appearance_color_emblem_background:
+                case _appearance_color_emblem3:
                     emblem.background_color_index = (signed char)color;
                     profile->set_emblem_info(&emblem, true);
                     break;

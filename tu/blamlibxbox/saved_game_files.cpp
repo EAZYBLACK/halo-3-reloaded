@@ -1683,7 +1683,7 @@ bool get_saved_game_metadata_text(unsigned __int64 unique_id, const wchar_t *dis
     }
     if (!result) {
         if (line_name == _string_id_metadata_line_1_label) {
-            result = saved_game_files_global_string_get(0x1020f, text);
+            result = saved_game_files_global_string_get(_string_id_metadata_author, text);
         } else if (line_name == _string_id_metadata_line_1) {
             text->set_char(author);
         } else if (size_in_bytes == 0) {
@@ -3319,7 +3319,7 @@ long c_player_marketplace::update_subscription_get_details(c_controller_interfac
                 m_subscription_details_cookie++;
                 if ((previous_status == _subscription_status_never_subscribed || previous_status == _subscription_status_expired) && (m_subscription_status == _subscription_status_subscribed || m_subscription_status == _subscription_status_subscribed_renew)) {
                     if (m_subscription_message[_message_type_just_subscribed_message].length() > 0)
-                        g_gui_error_manager.post_error_with_custom_message(0x20007, 0, m_subscription_message[_message_type_just_subscribed_message].get_string(),
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_bnet_just_subscribed_custom_message, 0, m_subscription_message[_message_type_just_subscribed_message].get_string(),
                             m_controller_index, false, true);
                 }
             }
@@ -3341,7 +3341,7 @@ long c_player_marketplace::update_assets_enumerate(c_controller_interface *contr
         if (task_state == _overlapped_task_state_success) {
             for (long index = 0; index < m_enumerate_assets_task.m_result_count; index++) {
                 if (m_enumerate_assets_task.m_results[index].quantity > 0) {
-                    g_gui_error_manager.clear_error(0x2008c, m_purchase_task.m_controller_index, 0);
+                    g_gui_error_manager.clear_error(_string_id_bnet_bought_subscription_wait_for_download, m_purchase_task.m_controller_index, 0);
                     m_asset_to_consume_valid = true;
                     m_asset_to_consume = m_enumerate_assets_task.m_results[index];
                     break;

@@ -503,7 +503,7 @@ extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_cont
         }
         else
         {
-            g_gui_error_manager.post_error_with_custom_message(0x20083, 0, 0, controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_content_need_profile_to_save, 0, 0, controller_index, false, true);
         }
     }
 }

@@ -547,9 +547,9 @@ bool read_roster(c_gui_screen_widget *top, const rectangle2d &viewport, s_templa
                 name = render, has_name = true;
             else if (type == _gui_bitmap_widget && id == k_widget_emblem && !has_emblem)
                 emblem = render, has_emblem = true;
-            else if (type == _gui_bitmap_widget && id == _roster_data_column_skill && !has_skill)
+            else if (type == _gui_bitmap_widget && id == _roster_data_column_skill_level && !has_skill)
                 skill = render, has_skill = true;
-            else if (type == _gui_bitmap_widget && id == _roster_data_column_rank && !has_rank) {
+            else if (type == _gui_bitmap_widget && id == _roster_data_column_experience && !has_rank) {
                 rank = render, has_rank = true;
                 // c_gui_bitmap_widget::update_render_state: flag 6 takes the value as the frame, else flag 7 as the
                 // sequence

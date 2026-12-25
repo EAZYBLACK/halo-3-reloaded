@@ -73,6 +73,7 @@
 #include "networking/session/network_session.h"
 #include "networking/session/network_session_parameters.h"
 #include "saved_games/saved_game_files_globals.h"
+#include "tag_files/string_ids.h"
 // @address 0x92308 ?print@?$c_static_string@$0BAA@@@QAAPBDPBDZZ
 #if defined(_XBOX) && !defined(__clang__)
 // @address 0x8e64d8 banhammer_network_time_globals
@@ -1029,7 +1030,7 @@ void network_banhammer_update_controllers()
                         {
                             ::utf8_string_to_wchar_string(
                                 (utf8 const *)messages->messages[index].text, (wchar_t *)((unsigned short *)text), 128, (long *)(0));
-                            errors->post_error_with_custom_message(0x20004, 0, text, (e_controller_index)controller_index, false, true);
+                            errors->post_error_with_custom_message(_string_id_banhammer_custom_message, 0, text, (e_controller_index)controller_index, false, true);
                         }
                     }
                 }

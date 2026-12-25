@@ -57,6 +57,7 @@
 #include "interface/gui_screens/campaign/campaign_select_difficulty_message.h"
 #include "main/game_preferences_game_setup.h"
 #include "main/game_preferences_game_setup_copy.h"
+#include "tag_files/string_ids.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "interface/c_gui_text_widget.h"
 #include "interface/user_interface_startup_motd.h"
@@ -568,7 +569,7 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                             }
                         }
                     } else {
-                        g_gui_error_manager.post_error_with_custom_message(0x2000e, 0, 0, message->m_controller, false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_campaign_start_new_campaign_only_one_player, 0, 0, message->m_controller, false, true);
                     }
                 } else {
                     user_interface_play_sound(_ui_sound_error, -1);
@@ -610,11 +611,11 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     }
                                 }
                             } else {
-                                g_gui_error_manager.post_error_with_custom_message(0x2000b, 0, 0, message->m_controller, false, true);
+                                g_gui_error_manager.post_error_with_custom_message(_string_id_campaign_resume_campaign_failed_to_read_saved_game, 0, 0, message->m_controller, false, true);
                             }
                         }
                     } else {
-                        g_gui_error_manager.post_error_with_custom_message(0x2000c, 0, 0, message->m_controller, false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_campaign_resume_campaign_only_one_player, 0, 0, message->m_controller, false, true);
                     }
                 } else {
                     user_interface_play_sound(_ui_sound_error, -1);

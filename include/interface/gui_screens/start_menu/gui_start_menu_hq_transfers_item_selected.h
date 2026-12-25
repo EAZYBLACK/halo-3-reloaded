@@ -6,12 +6,13 @@
 #include "interface/c_gui_screen_widget.h"
 #include "interface/gui_render_data_size_types.h"
 #include "networking/online/online_file_work_item_types.h"
+#include "tag_files/string_ids.h"
 class c_load_transfers_item_selected_screen_message : public c_load_screen_message
 {
 public:
     __forceinline c_load_transfers_item_selected_screen_message(e_controller_index controller_index, e_window_index window, long layered_position,
         const char *transfer_name, const s_queued_work_item_status *item_status, bool item_is_first_in_queue)
-        : c_load_screen_message(0x10090, controller_index, window, layered_position)
+        : c_load_screen_message(_string_id_start_menu_hq_transfers_item_selected, controller_index, window, layered_position)
     {
         m_item_status = *item_status;
         m_item_is_first_in_queue = item_is_first_in_queue;

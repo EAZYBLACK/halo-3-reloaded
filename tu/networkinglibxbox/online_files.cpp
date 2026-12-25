@@ -96,6 +96,7 @@
 #include "saved_games/saved_film_recording_types.h"
 #include "math/random_math_range.h"
 #include "cseries/cseries.h"
+#include "tag_files/string_ids.h"
 
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
@@ -830,9 +831,9 @@ void c_online_file_manager::update()
 void c_online_file_manager::attempt_failed(bool failure_was_fatal, const s_queued_work_item_status_tracker *queued_file)
 {
     if (!m_failed_attempt_message_shown && !failure_was_fatal)
-        g_gui_error_manager.post_error_with_custom_message(0x20043, 0, 0, k_any_controller, false, false);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_transfer_failed, 0, 0, k_any_controller, false, false);
     else if (failure_was_fatal)
-        g_gui_error_manager.post_error_with_custom_message(0x20044, 0, 0, k_any_controller, false, false);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_transfer_failed_cancelling, 0, 0, k_any_controller, false, false);
     m_failed_last_attempt = true;
     m_failed_attempt_message_shown = true;
 }
@@ -2330,19 +2331,19 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
         {
         case _metadata_file_type_film:
         case _metadata_file_type_clip:
-            string_id = _user_interface_networking_string_film_clip_uploaded_to_file_share;
+            string_id = _user_interface_networking_string_toast_file_upload_complete_film;
             break;
         case _metadata_file_type_game_variant:
-            string_id = _user_interface_networking_string_game_variant_uploaded_to_file_share;
+            string_id = _user_interface_networking_string_toast_file_upload_complete_game;
             break;
         case _metadata_file_type_map:
-            string_id = _user_interface_networking_string_map_uploaded_to_file_share;
+            string_id = _user_interface_networking_string_toast_file_upload_complete_map;
             break;
         case _metadata_file_type_screenshot:
-            string_id = _user_interface_networking_string_screenshot_uploaded_to_file_share;
+            string_id = _user_interface_networking_string_toast_file_upload_complete_screenshot;
             break;
         default:
-            string_id = _user_interface_networking_string_file_successfully_added_to_file_share;
+            string_id = _user_interface_networking_string_online_files_upload_completed;
             break;
         }
         user_interface_networking_notify_file_transfer_event(metadata, string_id);
@@ -3040,7 +3041,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_enumerator(c_
         }
         if (file_share_screen->m_flag_7b0c)
         {
-            c_gui_widget *list = ((c_gui_widget *)file_share_screen)->get_child_widget(_gui_list_widget, 0x1010a);
+            c_gui_widget *list = ((c_gui_widget *)file_share_screen)->get_child_widget(_gui_list_widget, _string_id_sidebar);
             if (list)
                 ((c_gui_screen_widget *)file_share_screen)
                     ->transfer_focus_to_list((c_gui_list_widget *)list, 0, false, false);
@@ -3054,7 +3055,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_enumerator(c_
             if (((const c_static_wchar_string<256> *)message)->length() > 0)
             {
                 e_controller_index controller_index = ((c_gui_widget *)file_share_screen)->get_any_responding_controller();
-                g_gui_error_manager.post_error_with_custom_message(0x20089, 0, custom_message, controller_index, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_custom_server_message, 0, custom_message, controller_index, false, true);
             }
         }
         file_share_screen->m_transfer.started = false;
@@ -3254,9 +3255,9 @@ void c_online_files_enqueuer::update(bool *out_files_changed)
             if (!success)
             {
                 if (m_enqueue_for_transfer_work_item.type == 1)
-                g_gui_error_manager.post_error_with_custom_message(0x20084, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_failed_to_enqueue_for_upload, 0, 0, k_any_controller, false, true);
                 else
-                g_gui_error_manager.post_error_with_custom_message(0x20085, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_failed_to_enqueue_for_download, 0, 0, k_any_controller, false, true);
             }
         }
     }
@@ -3670,11 +3671,11 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
         switch (s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata->file_type))
         {
         case _metadata_file_type_film:
-        case _metadata_file_type_clip: string_id = _user_interface_networking_string_film_clip_available_in_theater; break;
-        case _metadata_file_type_game_variant: string_id = _user_interface_networking_string_game_variant_available_in_custom_games; break;
-        case _metadata_file_type_map: string_id = _user_interface_networking_string_map_available_in_custom_games_and_forge; break;
-        case _metadata_file_type_screenshot: string_id = _user_interface_networking_string_screenshot_available_in_screenshots; break;
-        default: string_id = _user_interface_networking_string_file_successfully_added_to_library; break;
+        case _metadata_file_type_clip: string_id = _user_interface_networking_string_toast_file_download_complete_film; break;
+        case _metadata_file_type_game_variant: string_id = _user_interface_networking_string_toast_file_download_complete_game; break;
+        case _metadata_file_type_map: string_id = _user_interface_networking_string_toast_file_download_complete_map; break;
+        case _metadata_file_type_screenshot: string_id = _user_interface_networking_string_toast_file_download_complete_screenshot; break;
+        default: string_id = _user_interface_networking_string_online_files_download_completed; break;
         }
         user_interface_networking_notify_file_transfer_event(metadata, string_id);
     }

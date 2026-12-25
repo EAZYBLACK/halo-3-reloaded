@@ -101,6 +101,7 @@
 #include "math/real_math.h"
 #include "objects/object_header_access.h"
 #include "memory/datum_index.h"
+#include "tag_files/string_ids.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "rasterizer/rasterizer_text_glyph_cache_types.h"
 #include "text/draw_string_globals.h"
@@ -122,16 +123,6 @@ struct D3DVertexShader;
 struct s_entry;
 struct s_widget_geometry;
 
-// String ids of the chud text widgets that read the persistent display state.
-enum
-{
-    _string_id_chud_variant_name = 966,
-    _string_id_chud_talking_player_name = 967,
-    _string_id_chud_arming_meter_name = 968,
-    _string_id_chud_time_left = 969,
-    _string_id_chud_training_text = 970,
-    _string_id_chud_campaign_objective_text = 1195,
-};
 
 struct s_chud_keyframe_scalar
 {
@@ -1080,7 +1071,7 @@ bool chud_text_widget_compute_string(s_chud_draw_widget_data *draw_widget_data, 
             label.string[0] = 0;
             const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
-                string_list_get_interface_string(globals->ui_string_list.index, 1184, &label);
+                string_list_get_interface_string(globals->ui_string_list.index, _string_id_halo_currency, &label);
             parsed_text->print(L"%s%d", label.string, (long)(float)floor(value));
         }
         else if (widget->flags & (1 << 12))

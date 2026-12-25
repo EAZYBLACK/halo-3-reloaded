@@ -1145,11 +1145,11 @@ bool c_window_manager::named_screen_defined_in_code(long screen_name)
         screen_name == _start_menu_string_start_menu_game_campaign ||
         screen_name == _start_menu_string_start_menu_game_multiplayer ||
         screen_name == _start_menu_string_start_menu_game_editor ||
-        screen_name == _start_menu_string_start_menu_game_cooperative ||
         screen_name == _start_menu_string_start_menu_game_saved_film ||
-        screen_name == _start_menu_string_start_menu_service_record ||
-        screen_name == _start_menu_string_start_menu_file_share ||
-        screen_name == _start_menu_string_start_menu_bungie_file_share ||
+        screen_name == _start_menu_string_start_menu_hq ||
+        screen_name == _start_menu_string_start_menu_hq_service_record ||
+        screen_name == _start_menu_string_start_menu_hq_service_record_file_share ||
+        screen_name == _start_menu_string_start_menu_hq_service_record_file_share_bungie ||
         screen_name == _string_id_start_menu_hq_service_record_file_share_choose_category ||
         screen_name == _string_id_start_menu_hq_service_record_file_share_choose_item ||
         screen_name == _string_id_start_menu_hq_service_record_file_share_item_selected ||
@@ -1157,7 +1157,7 @@ bool c_window_manager::named_screen_defined_in_code(long screen_name)
         screen_name == _string_id_start_menu_hq_screenshots_item_options ||
         screen_name == _start_menu_string_start_menu_hq_transfers ||
         screen_name == _string_id_start_menu_hq_transfers_item_selected ||
-        screen_name == _start_menu_string_start_menu_hq ||
+        screen_name == _start_menu_string_start_menu_settings ||
         screen_name == _start_menu_string_start_menu_settings_controls ||
         screen_name == _start_menu_string_start_menu_settings_controls_button ||
         screen_name == _start_menu_string_start_menu_settings_controls_thumbstick ||
@@ -1502,15 +1502,15 @@ c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
             screen = UI_MALLOC_NEW c_start_menu_game_multiplayer(screen_name);
         else if (screen_name == _start_menu_string_start_menu_game_editor)
             screen = UI_MALLOC_NEW c_start_menu_game_editor(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_game_cooperative)
-            screen = UI_MALLOC_NEW c_start_menu_game_saved_film(screen_name);
         else if (screen_name == _start_menu_string_start_menu_game_saved_film)
+            screen = UI_MALLOC_NEW c_start_menu_game_saved_film(screen_name);
+        else if (screen_name == _start_menu_string_start_menu_hq)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_service_record)
+        else if (screen_name == _start_menu_string_start_menu_hq_service_record)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_pane(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_file_share)
+        else if (screen_name == _start_menu_string_start_menu_hq_service_record_file_share)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_file_share(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_bungie_file_share)
+        else if (screen_name == _start_menu_string_start_menu_hq_service_record_file_share_bungie)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_file_share(screen_name);
         else if (screen_name == _string_id_start_menu_hq_service_record_file_share_choose_category)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_service_record_file_share_choose_category(screen_name);
@@ -1526,7 +1526,7 @@ c_gui_screen_widget *c_window_manager::allocate_named_screen(long screen_name)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_transfers(screen_name);
         else if (screen_name == _string_id_start_menu_hq_transfers_item_selected)
             screen = UI_MALLOC_NEW c_gui_start_menu_hq_transfers_item_selected(screen_name);
-        else if (screen_name == _start_menu_string_start_menu_hq)
+        else if (screen_name == _start_menu_string_start_menu_settings)
             screen = UI_MALLOC_NEW c_start_menu_settings(screen_name);
         else if (screen_name == _start_menu_string_start_menu_settings_controls)
             screen = UI_MALLOC_NEW c_start_menu_settings_controls(screen_name);

@@ -474,7 +474,7 @@ Takes the place where the camera wants to be and moves the real one there. Posit
 
 ### Watching other players
 
-**Understood** · [`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L601)
+**Understood** · [`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L602)
 
 For films and for watching a game. The player can go through three views: attached to somebody, orbiting and flying free. When the watched player dies, the camera goes to the body. If there is nothing left to look at, it looks for another player.
 
@@ -534,7 +534,7 @@ A film can hold the view of the person who recorded it. While that is on, this c
 
 ### When the camera must ignore the player
 
-**Understood** · [`camera_input_inhibited`](../../tu/blamlibxbox/camera.cpp#L24)
+**Understood** · [`camera_input_inhibited`](../../tu/blamlibxbox/camera.cpp#L25)
 
 If a menu has the player's attention, or the game is about to change state, all cameras ignore the controller. Three screens are allowed to be open at the same time.
 

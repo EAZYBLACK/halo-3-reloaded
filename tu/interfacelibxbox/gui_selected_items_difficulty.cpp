@@ -10,20 +10,12 @@
 #include "interface/gui_selected_items.h"
 #include "interface/gui_simple_selected_item.h"
 #include "interface/gui_selected_items_difficulty.h"
+#include "tag_files/string_ids.h"
 // @address 0x505650 ?get_column_names@c_gui_difficulty_category_datasource@@UAAXQAJPAJ@Z
 // @address 0x5056c0 ?get_integer_value@c_gui_difficulty_category_datasource@@UAA_NJJPAJ@Z
 // @address 0x5057b0 ?get_string_id_value@c_gui_difficulty_category_datasource@@UAA_NJJPAJ@Z
 // @address 0x505410 ?find_title_and_description@c_gui_difficulty_selected_item@@SA_NW4e_campaign_difficulty_level@@PAV?$c_static_wchar_string@$0EAA@@@1@Z
 
-enum
-{
-    _string_id_category = 254,
-    _string_id_image_index = 0x10327,
-    _string_id_title = 0x29d,
-    _string_id_description = 0x29e,
-    _string_id_image_name = 0x10326,
-    _string_id_difficulty_image = 0x1032d,
-};
 
 typedef char difficulty_item_size[(sizeof(void *) != 4 || (sizeof(c_gui_difficulty_selected_item) == 0x198)) ? 1 : -1];
 typedef char difficulty_item_value_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_selected_item, m_difficulty) == 0x190)) ? 1 : -1];
@@ -105,10 +97,10 @@ bool c_gui_difficulty_selected_item::find_title_and_description(
     long title_id = NONE;
     long description_id = NONE;
     switch (difficulty) {
-    case _campaign_difficulty_easy: title_id = 0x119; description_id = 0x102fa; break;
-    case _campaign_difficulty_normal: title_id = 0xad; description_id = 0x102fb; break;
-    case _campaign_difficulty_heroic: title_id = 0x11a; description_id = 0x102fc; break;
-    case _campaign_difficulty_legendary: title_id = 0x11b; description_id = 0x102fd; break;
+    case _campaign_difficulty_easy: title_id = 0x119; description_id = _string_id_easy_description; break;
+    case _campaign_difficulty_normal: title_id = 0xad; description_id = _string_id_normal_description; break;
+    case _campaign_difficulty_heroic: title_id = 0x11a; description_id = _string_id_heroic_description; break;
+    case _campaign_difficulty_legendary: title_id = 0x11b; description_id = _string_id_legendary_description; break;
     }
     if (title_id != NONE && description_id != NONE) {
         user_interface_global_string_get(title_id, (unsigned short *)title);

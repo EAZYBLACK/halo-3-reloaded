@@ -23,6 +23,7 @@
 
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_switch_lobby.h"
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_lobby.h"
+#include "tag_files/string_ids.h"
 
 // switches the lobby's start options for alpha builds
 void c_gui_screen_pregame_switch_lobby::post_initialize()
@@ -37,7 +38,7 @@ void c_gui_screen_pregame_switch_lobby::post_initialize()
                 if (get_alpha_is_internal_beta())
                 {
                     data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_campaign);
-                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_forge);
+                    data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_mapeditor);
                 }
                 if (get_alpha_custom_games_disabled())
                     data->set_disabled_element(_pregame_lobby_string_name, _lobby_selection_custom_games);
@@ -48,7 +49,7 @@ void c_gui_screen_pregame_switch_lobby::post_initialize()
                 }
                 else
                 {
-                    data->set_disabled_element(_pregame_lobby_string_name, 0x1fa);
+                    data->set_disabled_element(_pregame_lobby_string_name, _string_id_locked);
                 }
             }
             break;
@@ -79,7 +80,7 @@ bool c_gui_screen_pregame_switch_lobby::handle_list_item_chosen(
             case _lobby_selection_custom_games:
                 game_mode = 2;
                 break;
-            case _lobby_selection_forge:
+            case _lobby_selection_mapeditor:
                 game_mode = 3;
                 break;
             case _lobby_selection_theater:

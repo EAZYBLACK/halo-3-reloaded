@@ -26,6 +26,7 @@
 #include "networking/online/online_globals_types.h"
 #include "interface/c_window_manager.h"
 #include "interface/user_interface_window_manager.h"
+#include "tag_files/string_ids.h"
 
 // @address 0x1083c8 ?sound_class_get@@YAPBUsound_class_definition@@F@Z
 // @address 0x20b5a0 sound_class_is_valid
@@ -144,7 +145,7 @@ extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index)
         return;
 
     sound_class_datum *datum = &sound_class_data()[sound_class_index];
-    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x10081);
+    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_start_menu);
     float time;
     float gain;
 

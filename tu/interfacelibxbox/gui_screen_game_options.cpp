@@ -618,7 +618,7 @@ void c_gui_screen_game_options::initialize_datasource(void)
         long template_setting = gui_screen_game_options_get_template_setting(this);
         c_gui_data *datasource = (c_gui_data *)new (memory)
             c_game_options_category_datasource((e_game_engine_category)template_setting, (e_game_engine_category)interface_setting, &m_edit_game_variant);
-        if (datasource->initialize(66436))
+        if (datasource->initialize(_string_id_game_options))
         {
             add_datasource(datasource);
             long count = datasource->get_current_item_count();
@@ -791,7 +791,7 @@ void c_gui_screen_game_options::begin_save_as_current_edited_variant(e_controlle
 #else
     saved_game_files_register_text_parsers((const s_saved_game_file_text_parser_input *)&descriptor);
 #endif
-    bool found = user_interface_global_string_get_and_parse_xml(user_index, 0x73617665, 0x70002, name, 16);
+    bool found = user_interface_global_string_get_and_parse_xml(user_index, 0x73617665, _string_id_default_game_variant_save_name_format, name, 16);
     if (found)
         saved_game_files_uniquify_name(controller_index, game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type),
             name, 16);
@@ -882,7 +882,7 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
     saved_game_files_register_text_parsers((const s_saved_game_file_text_parser_input *)&key);
 #endif
     wchar_t *description = m_saved_game_description_buffer;
-    bool description_found = user_interface_global_string_get_and_parse_xml(user_index, 1935767141, 458755, description, 128);
+    bool description_found = user_interface_global_string_get_and_parse_xml(user_index, 1935767141, _string_id_default_game_variant_save_description_format, description, 128);
     saved_game_files_unregister_text_parsers();
     if (!description_found)
     {
@@ -1113,12 +1113,12 @@ bool c_gui_screen_game_options::start_create_game_variant(const wchar_t *name)
         }
         else
         {
-            g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
         }
     }
     else
     {
-        g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
     }
     return false;
 }
@@ -1150,7 +1150,7 @@ static __forceinline bool gui_screen_game_options_variant_file_exists(c_gui_scre
 static __forceinline bool gui_screen_game_options_handle_base_dialog(const c_dialog_result_message *message)
 {
     bool result = false;
-    if (message->m_dialog_name == _game_options_string_campaign_changing_setting_will_delete_saved_game)
+    if (message->m_dialog_name == _game_options_string_need_to_select_storage_device_to_save)
     {
         if (message->m_dialog_result == 0)
             content_catalogue_display_device_selection_guide_interface(message->m_controller);
@@ -1179,14 +1179,14 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
     bool handled = true;
     switch (message->m_dialog_name)
     {
-    case _game_options_string_variant_save_options_dirty:
+    case _game_options_string_variant_save_options:
         switch (message->m_dialog_result)
         {
         case 0: action = 1; break;
         case 1: action = 3; break;
         }
         break;
-    case _game_options_string_variant_save_options_nonwriteable:
+    case _game_options_string_variant_save_options_dirty:
         switch (message->m_dialog_result)
         {
         case 0: action = 1; break;
@@ -1195,7 +1195,7 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
         case 3: action = 3; break;
         }
         break;
-    case _game_options_string_pregame_selection_item_options:
+    case _game_options_string_variant_save_options_nonwriteable:
         switch (message->m_dialog_result)
         {
         case 0: action = 1; break;
@@ -1203,7 +1203,7 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
         case 2: action = 3; break;
         }
         break;
-    case _game_options_string_confirm_saved_game_delete:
+    case _game_options_string_confirm_saved_game_overwrite:
         switch (message->m_dialog_result)
         {
         case 0:
@@ -1215,7 +1215,7 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
             break;
         }
         break;
-    case _game_options_string_file_share_confirm_delete_from_share:
+    case _game_options_string_confirm_bad_name:
         switch (message->m_dialog_result)
         {
         case 0:
@@ -1247,7 +1247,7 @@ bool c_gui_screen_game_options::handle_dialog_result(const c_dialog_result_messa
                     long name = m_name;
                     e_controller_index controller = message->m_controller;
                     c_load_dialog_screen_message *dialog = new (memory) c_load_dialog_screen_message(controller,
-                        get_render_window(), name, _game_options_string_confirm_saved_game_delete, name);
+                        get_render_window(), name, _game_options_string_confirm_saved_game_overwrite, name);
                     if (dialog)
                     {
                         dialog->set_parent_screen_index(m_screen_index);
@@ -1412,14 +1412,14 @@ void c_gui_screen_game_options::update_save_operation()
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
             }
             *request = -1;
         }
     }
     else
     {
-        g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
         completed = true;
     }
     if (completed)
@@ -1580,9 +1580,9 @@ bool c_gui_screen_game_options::handle_controller_input_message(class c_controll
                 }
                 long dialog_name;
                 if (existing)
-                    dialog_name = _game_options_string_variant_save_options_nonwriteable;
-                else
                     dialog_name = _game_options_string_variant_save_options_dirty;
+                else
+                    dialog_name = _game_options_string_variant_save_options;
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 if (memory)
                 {
@@ -1908,7 +1908,7 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 c_load_dialog_screen_message *message = memory
                     ? new (memory) c_load_dialog_screen_message(m_asynchronous_operation_controller, get_render_window(),
-                        m_name, _game_options_string_file_share_confirm_delete_from_share, m_name)
+                        m_name, _game_options_string_confirm_bad_name, m_name)
                     : 0;
                 if (message)
                 {
@@ -1957,19 +1957,19 @@ void c_gui_screen_game_options::update_save_as_new_operation()
                     m_write_new_variant_task = write_handle;
                     if (write_handle == -1)
                     {
-                        g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
                         finished = true;
                     }
                 }
                 else
                 {
-                    g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
                     finished = true;
                 }
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
             }
             m_create_new_variant_task = -1;
         }
@@ -2002,14 +2002,14 @@ void c_gui_screen_game_options::update_save_as_new_operation()
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
             }
             m_write_new_variant_task = -1;
         }
     }
     else
     {
-        g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
         finished = true;
     }
 
@@ -2074,19 +2074,19 @@ void c_gui_screen_game_options::update_rename_operation()
                     m_write_new_variant_task = write_handle;
                     if (write_handle == -1)
                     {
-                        g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
                         finished = true;
                     }
                 }
                 else
                 {
-                    g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
                     finished = true;
                 }
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(0x20053, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_variant_failed, 0, 0, k_any_controller, false, true);
             }
             m_create_new_variant_task = -1;
         }

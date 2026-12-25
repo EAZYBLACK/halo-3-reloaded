@@ -187,23 +187,23 @@ bool c_gui_scoreboard_data::add_player_internal(long player_row_type, long game_
 
 void c_gui_scoreboard_data::get_column_names(long *const column_names, long *column_count) {
  *column_count = 0;
- column_names[*column_count] = _scoreboard_column_type;
+ column_names[*column_count] = _scoreboard_column_player_row_type;
  *column_count = *column_count + 1;
  column_names[*column_count] = _scoreboard_column_player_index;
  *column_count = *column_count + 1;
- column_names[*column_count] = _scoreboard_column_session_player_index;
+ column_names[*column_count] = _scoreboard_column_network_player_index;
  *column_count = *column_count + 1;
- column_names[*column_count] = _scoreboard_column_team;
+ column_names[*column_count] = _scoreboard_column_team_color;
  *column_count = *column_count + 1;
  column_names[*column_count] = _scoreboard_column_has_teams;
  *column_count = *column_count + 1;
  column_names[*column_count] = _scoreboard_column_base_color;
  *column_count = *column_count + 1;
- column_names[*column_count] = _scoreboard_column_controller;
+ column_names[*column_count] = _scoreboard_column_controller_index;
  *column_count = *column_count + 1;
- column_names[*column_count] = _scoreboard_column_voice;
+ column_names[*column_count] = _scoreboard_column_voice_output;
  *column_count = *column_count + 1;
- column_names[*column_count] = _scoreboard_column_rating;
+ column_names[*column_count] = _scoreboard_column_connectivity_rating;
  *column_count = *column_count + 1;
  column_names[*column_count] = _scoreboard_column_name;
  *column_count = *column_count + 1;
@@ -222,17 +222,17 @@ bool c_gui_scoreboard_data::get_integer_value(long element_handle, long value_na
  if(element_handle>=0 && element_handle<m_player_count) {
   const s_player_row *row=&m_players[element_handle];
   switch(value_name) {
-   case _scoreboard_column_type: *value=row->player_row_type; result=true; break;
-   case _scoreboard_column_team: *value=row->team_index; result=true; break;
+   case _scoreboard_column_player_row_type: *value=row->player_row_type; result=true; break;
+   case _scoreboard_column_team_color: *value=row->team_index; result=true; break;
    case _scoreboard_column_has_teams: *value=row->show_team; result=true; break;
    case _scoreboard_column_base_color: *value=row->base_color_index; result=true; break;
    case _scoreboard_column_player_index: *value=row->game_player_index; result=true; break;
    case _scoreboard_column_is_dead: *value=row->is_dead; result=true; break;
    case _scoreboard_column_left_game: *value=row->left_game; result=true; break;
-   case _scoreboard_column_session_player_index: *value=row->session_player_index; result=true; break;
-   case _scoreboard_column_controller: *value=row->local_controller_index; result=true; break;
-   case _scoreboard_column_voice: *value=row->voice_state; result=true; break;
-   case _scoreboard_column_rating: *value=row->connectivity_rating; result=true; break;
+   case _scoreboard_column_network_player_index: *value=row->session_player_index; result=true; break;
+   case _scoreboard_column_controller_index: *value=row->local_controller_index; result=true; break;
+   case _scoreboard_column_voice_output: *value=row->voice_state; result=true; break;
+   case _scoreboard_column_connectivity_rating: *value=row->connectivity_rating; result=true; break;
   }
  }
  return result;
@@ -624,7 +624,7 @@ bool c_gui_screen_scoreboard::handle_list_item_chosen(const c_controller_input_m
                 &datum_get<player_datum>(tls_player_data(), player_index)->player_identifier;
             handled = select_player_in_scoreboard(message->get_controller(), identifier);
         } else {
-            if (datasource->get_integer_value(list_item_widget->get_element_handle(), _scoreboard_column_session_player_index, &team_index) && team_index != -1) {
+            if (datasource->get_integer_value(list_item_widget->get_element_handle(), _scoreboard_column_network_player_index, &team_index) && team_index != -1) {
                 const s_player_identifier *identifier = user_interface_session_get_player_identifier(team_index);
                 if (identifier != 0) {
                     int controller = message->get_controller();
@@ -774,7 +774,7 @@ static bool scoreboard_row_has_mark(c_gui_data *data, long element)
     long session_player_index = -1;
     long player_index = -1;
     const s_player_configuration *configuration = 0;
-    if (data->get_integer_value(element, _scoreboard_column_session_player_index, &session_player_index) &&
+    if (data->get_integer_value(element, _scoreboard_column_network_player_index, &session_player_index) &&
         session_player_index != -1 && user_interface_session_is_player_valid(session_player_index)) {
         configuration = user_interface_session_get_player_data(session_player_index);
     } else if (data->get_integer_value(element, _scoreboard_column_player_index, &player_index) && player_index != -1) {
@@ -847,7 +847,7 @@ void c_gui_screen_scoreboard::update_player_list()
             c_gui_widget *team_name = item->get_child_widget(_gui_text_widget, _scoreboard_string_team_bar);
             c_gui_widget *service_tag = item->get_child_widget(_gui_text_widget, _scoreboard_column_score);
             c_gui_widget *voice = item->get_child_widget(_gui_bitmap_widget, _scoreboard_string_ring_of_light);
-            c_gui_widget *rank = item->get_child_widget(_gui_bitmap_widget, _scoreboard_column_rating);
+            c_gui_widget *rank = item->get_child_widget(_gui_bitmap_widget, _scoreboard_column_connectivity_rating);
             c_gui_widget *party = item->get_child_widget(_gui_bitmap_widget, _scoreboard_string_player_emblem);
             c_gui_widget *player_color = item->get_child_widget(_gui_bitmap_widget, 69);
             c_gui_widget *base_color = item->get_child_widget(_gui_bitmap_widget, _scoreboard_column_base_color);
@@ -862,11 +862,11 @@ void c_gui_screen_scoreboard::update_player_list()
             long in_party = 0;
             long alternate_state = 0;
             if (name && team_name && score && service_tag && voice && rank && party && player_color && unknown && team_color &&
-                data->get_integer_value(element, _scoreboard_column_type, &row_type) &&
-                data->get_integer_value(element, _scoreboard_column_controller, &voice_frame) &&
-                data->get_integer_value(element, _scoreboard_column_voice, &voice_state) &&
-                data->get_integer_value(element, _scoreboard_column_rating, &rank_frame) &&
-                data->get_integer_value(element, _scoreboard_column_team, &team) &&
+                data->get_integer_value(element, _scoreboard_column_player_row_type, &row_type) &&
+                data->get_integer_value(element, _scoreboard_column_controller_index, &voice_frame) &&
+                data->get_integer_value(element, _scoreboard_column_voice_output, &voice_state) &&
+                data->get_integer_value(element, _scoreboard_column_connectivity_rating, &rank_frame) &&
+                data->get_integer_value(element, _scoreboard_column_team_color, &team) &&
                 data->get_integer_value(element, _scoreboard_column_is_dead, &in_party) &&
                 data->get_integer_value(element, _scoreboard_column_left_game, &alternate_state)) {
                 bool player_row = row_type == 0;
@@ -961,7 +961,7 @@ bool c_gui_screen_scoreboard::handle_controller_input_message(const c_controller
                 c_gui_data *data = list ? (list)->get_data() : 0;
                 if (local_player != -1 && list && data) {
                     long player = -1;
-                    if (data->get_integer_value((list)->get_focused_element_handle(), _scoreboard_column_session_player_index, &player) && player != -1) {
+                    if (data->get_integer_value((list)->get_focused_element_handle(), _scoreboard_column_network_player_index, &player) && player != -1) {
                         const long selected_player = player;
                         bool local = user_interface_session_is_local_player(selected_player);
                         bool same_player = local_player == selected_player;
@@ -1050,9 +1050,9 @@ void c_gui_screen_scoreboard::update_render_state(unsigned long current_millisec
             long team = -1;
             long use_team_color = 0;
             long color;
-            if (data->get_integer_value(element, _scoreboard_column_type, &row_type) &&
+            if (data->get_integer_value(element, _scoreboard_column_player_row_type, &row_type) &&
                 data->get_integer_value(element, _scoreboard_column_base_color, &color)) {
-                data->get_integer_value(item->get_element_handle(), _scoreboard_column_team, &team);
+                data->get_integer_value(item->get_element_handle(), _scoreboard_column_team_color, &team);
             }
             if (data->get_integer_value(element, _scoreboard_column_has_teams, &use_team_color)) {
                 bool teams = game_engine_has_teams() && use_team_color != 0;
@@ -1476,7 +1476,7 @@ void c_gui_screen_scoreboard::update_button_key()
             long session_player_index = -1;
             if (!data->get_integer_value(list->get_focused_element_handle(), _scoreboard_column_player_index, &player_index))
                 player_index = -1;
-            if (!data->get_integer_value(list->get_focused_element_handle(), _scoreboard_column_session_player_index, &session_player_index))
+            if (!data->get_integer_value(list->get_focused_element_handle(), _scoreboard_column_network_player_index, &session_player_index))
                 session_player_index = -1;
             if (player_index != -1 || session_player_index != -1) {
                 player_datum *player = player_index != -1 ? gui_screen_scoreboard_get_player(player_index) : 0;

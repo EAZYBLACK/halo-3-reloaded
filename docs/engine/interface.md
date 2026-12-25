@@ -14,16 +14,16 @@ A **screen** is anything that opens: a menu, a question box, the scoreboard. A *
 
 ## One pass of the menus
 
-[`user_interface_update`](../../tu/interfacelibxbox/user_interface.cpp#L171) runs once per pass of the main loop while a map is active:
+[`user_interface_update`](../../tu/interfacelibxbox/user_interface.cpp#L172) runs once per pass of the main loop while a map is active:
 
 | Order | Step | Start at |
 | --- | --- | --- |
-| 1 | Read the controllers and turn buttons and sticks into menu events | [`event_manager_update`](../../tu/interfacelibxbox/user_interface_controller.cpp#L547) |
-| 2 | Saved files and messages from the platform, such as a sign-in or an accepted invite | [`update_xenon_messages`](../../tu/interfacelibxbox/user_interface_messages.cpp#L328) |
+| 1 | Read the controllers and turn buttons and sticks into menu events | [`event_manager_update`](../../tu/interfacelibxbox/user_interface_controller.cpp#L548) |
+| 2 | Saved files and messages from the platform, such as a sign-in or an accepted invite | [`update_xenon_messages`](../../tu/interfacelibxbox/user_interface_messages.cpp#L329) |
 | 3 | Compare the network state with the open screen, and change the screen if they differ | [`c_gui_location_manager::update`](../../tu/interfacelibxbox/gui_location_manager.cpp#L161) |
 | 4 | Give each open screen its messages, act on those that nobody took, then update every screen | [`c_window_manager::update`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L2107) |
 | 5 | Choose which error or warning to show | [`gui_error_manager_update`](../../tu/interfacelibxbox/user_interface_error_manager.cpp#L328) |
-| 6 | Start games that were waiting, joins, and the "please wait" box | [`user_interface_networking_join_update`](../../tu/interfacelibxbox/user_interface_networking.cpp#L430) |
+| 6 | Start games that were waiting, joins, and the "please wait" box | [`user_interface_networking_join_update`](../../tu/interfacelibxbox/user_interface_networking.cpp#L431) |
 
 There are five stacks of screens: one for each of four players, and one shared by the whole console. Each holds up to ten. The newest screen in a stack gets a button first.
 
@@ -31,7 +31,7 @@ All screens share one fixed block of memory. When it is full, a new screen does 
 
 ## Where the player is decides the screen
 
-[`user_interface_networking_get_current_location`](../../tu/interfacelibxbox/user_interface_networking.cpp#L554) gives one of six answers, or none while a game is starting:
+[`user_interface_networking_get_current_location`](../../tu/interfacelibxbox/user_interface_networking.cpp#L555) gives one of six answers, or none while a game is starting:
 
 | Place | Screen |
 | --- | --- |
@@ -46,7 +46,7 @@ A change waits until half a second after the last one. This is why choosing "Mat
 
 ## From a list row to an action
 
-1. The screen loads its layout and its **data sources**. A data source is a table: rows, each with named values. [`c_gui_data_array::get_element`](../../tu/interfacelibxbox/user_interface_data.cpp#L217) answers "what is the value called X in row 3".
+1. The screen loads its layout and its **data sources**. A data source is a table: rows, each with named values. [`c_gui_data_array::get_element`](../../tu/interfacelibxbox/user_interface_data.cpp#L218) answers "what is the value called X in row 3".
 2. A list shows a part of that table. Each entry looks up its row again every time, with [`c_gui_list_item_widget::get_element_handle`](../../tu/interfacelibxbox/c_gui_list_item_widget.cpp#L124).
 3. Options the player may not use are switched off in the table, so the list skips them.
 4. A press goes to the piece in focus, then to the screen. The screen's own code gets the chosen row and acts on its name.
@@ -60,17 +60,17 @@ Text can hold two kinds of blanks. Special characters stand for things such as a
 
 ## The lobby
 
-All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L1183). The menus read the shared settings of the party. Only the matchmaking lobby also shows downloaded data: the description of the playlist, the number of players and the world map. Every change goes through [`user_interface_squad_set_multiplayer_map_internal`](../../tu/interfacelibxbox/user_interface_session.cpp#L1630) and its neighbours, and only the leader can make one.
+All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L1183). The menus read the shared settings of the party. Only the matchmaking lobby also shows downloaded data: the description of the playlist, the number of players and the world map. Every change goes through [`user_interface_squad_set_multiplayer_map_internal`](../../tu/interfacelibxbox/user_interface_session.cpp#L1631) and its neighbours, and only the leader can make one.
 
-- **Setup.** Each mode except the theater remembers its last setup. [`gui_pregame_setup_manager_restore_game_setup_internal`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L361) puts it back and replaces what no longer exists.
-- **Choosing.** Level, difficulty, map, game type, playlist, film and network all use one two-column chooser, [`c_gui_screen_pregame_selection::set_current_category`](../../tu/interfacelibxbox/gui_screen_pregame_selection.cpp#L750).
+- **Setup.** Each mode except the theater remembers its last setup. [`gui_pregame_setup_manager_restore_game_setup_internal`](../../tu/interfacelibxbox/gui_pregame_setup_manager.cpp#L362) puts it back and replaces what no longer exists.
+- **Choosing.** Level, difficulty, map, game type, playlist, film and network all use one two-column chooser, [`c_gui_screen_pregame_selection::set_current_category`](../../tu/interfacelibxbox/gui_screen_pregame_selection.cpp#L742).
 - **Starting.** When a game cannot start, [`get_start_status_text`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407) picks one of about 60 reasons.
 - **Names.** On Live, a name that a player made up is replaced by a neutral one until it has been checked.
 - **Changing network.** Going from offline to system link or Live ends the party and makes a new one with the same setup.
 
 ## The Start menu
 
-[`c_start_menu_screen_widget::load_pane`](../../tu/interfacelibxbox/gui_screen_start_menu.cpp#L275) is a frame around smaller pages, up to eight deep. Its first page depends on what is running: Headquarters on the main menu, or the page for campaign, multiplayer, Forge or a film.
+[`c_start_menu_screen_widget::load_pane`](../../tu/interfacelibxbox/gui_screen_start_menu.cpp#L276) is a frame around smaller pages, up to eight deep. Its first page depends on what is running: Headquarters on the main menu, or the page for campaign, multiplayer, Forge or a film.
 
 | Choice | What really happens |
 | --- | --- |
@@ -80,13 +80,13 @@ All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interface
 | Controls, display, appearance | Written to the player's profile at once, saved in the background |
 | File Share transfers | Put in a line that only moves on the main menu |
 
-Most control settings reach the game in one place: [`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L964) passes the profile to the input system. The ten look sensitivity steps are defined there, from 80 to 260 degrees per second across and 40 to 130 up and down.
+Most control settings reach the game in one place: [`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L965) passes the profile to the input system. The ten look sensitivity steps are defined there, from 80 to 260 degrees per second across and 40 to 130 up and down.
 
 ## The in-game display
 
 1. [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4102) gathers the snapshot: weapons, shields, health, zoom, grenades, equipment, vehicle, game type, team, voice and network state.
 2. [`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1603) tests each piece against it: hidden, shown, flashing or a single pulse.
-3. [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2524) places the piece, cuts it into tiles and bends it into the curved shape.
+3. [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2515) places the piece, cuts it into tiles and bends it into the curved shape.
 
 Because the conditions are data, most questions such as "why is this icon not shown" have their answer in the snapshot or the layout and not in code for that icon.
 
@@ -113,9 +113,9 @@ In the last row, something on screen also decides something in the game. [`weapo
 | Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4102) |
 | Why did someone not appear on the motion sensor? | [`c_chud_motion_sensor::object_should_be_tracked`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L338), then [`c_chud_motion_sensor::entity_create_blip`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L630) |
 | Why does "pick up" not appear? | [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L625) |
-| Why is this armour locked? | [`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L675) |
+| Why is this armour locked? | [`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L676) |
 | Why did a setting not stay? | [`write_player_profile_interface_to_xenon_profile`](../../tu/interfacelibxbox/c_player_profile_storage.cpp#L523) |
-| Why is an upload not moving? | [`online_file_manager_is_running`](../../tu/networkinglibxbox/online_files.cpp#L703) |
+| Why is an upload not moving? | [`online_file_manager_is_running`](../../tu/networkinglibxbox/online_files.cpp#L704) |
 | What decides the pages of a match report? | [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L288) |
 | What decides its top medals? | [`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L999) |
 
@@ -142,8 +142,8 @@ These look like mistakes, but the console game does exactly the same, so they be
 
 - [`c_gui_group_widget::contains_submenu_control_definition`](../../tu/interfacelibxbox/c_gui_group_widget.cpp#L127) looks up the template of a sub-list but never stores it, so a sub-list that takes its name from its template is not found.
 - The connection quality in the list of open games is always zero, so sorting by it puts games that can be joined first and then sorts by player count ([`c_games_datasource::update`](../../tu/interfacelibxbox/gui_game_browser.cpp#L702)).
-- The check that a File Share owner is a friend still handles its result, but nothing starts it ([`gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_item_selected.cpp#L643)).
-- The text for the largest party of a playlist is always empty ([`parse_xml_hopper_maximum_party_size`](../../tu/interfacelibxbox/gui_screen_pregame_selection.cpp#L606)).
+- The check that a File Share owner is a friend still handles its result, but nothing starts it ([`gui_start_menu_hq_service_record_file_share_item_selected_update_prepare_to_download`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share_item_selected.cpp#L644)).
+- The text for the largest party of a playlist is always empty ([`parse_xml_hopper_maximum_party_size`](../../tu/interfacelibxbox/gui_screen_pregame_selection.cpp#L598)).
 
 ## Evidence limits
 

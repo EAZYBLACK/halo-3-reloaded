@@ -93,7 +93,7 @@ A Forge map is a list with room for 640 objects: those of the original map, chan
 | Holds | A copy of the game's memory, just under 8 MB | The state at the start, then every input |
 | Going back | Copy it back | Load the nearest copy before that moment and run forward from there |
 | Can fail when | The checksum is wrong | The version of the game computes something else |
-| Start at | [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L459) | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2234) |
+| Start at | [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L460) | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2235) |
 
 Two checkpoints are kept. After five deaths within eight seconds of one, the older is used. Because a film is played by running the game again, a film is also a test: if a change to the rules makes an old film end differently, the change was not harmless.
 
@@ -102,7 +102,7 @@ Two checkpoints are kept. After five deaths within eight seconds of one, the old
 | Question | Start at |
 | --- | --- |
 | Why did the round end? | [`game_engine_should_end_round`](../../tu/blamlibxbox/game_engine.cpp#L752) |
-| Why does the clock stand still? | [`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1649) and the same function in the other modes |
+| Why does the clock stand still? | [`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1650) and the same function in the other modes |
 | Why was this rule not accepted? | [`c_game_variant::copy_from_and_validate`](../../tu/blamlibxbox/game_options.cpp#L9862), then [`c_game_engine_base_variant::validate`](../../tu/blamlibxbox/game_engine_traits.cpp#L392) |
 | Why did I spawn here? | [`game_engine_find_best_player_respawn_object_index`](../../tu/blamlibxbox/game_engine_spawning.cpp#L165) |
 | Why did this weapon not come back? | [`c_candy_spawner::update`](../../tu/blamlibxbox/game_engine_candy_monitor.cpp#L256) |
@@ -110,7 +110,7 @@ Two checkpoints are kept. After five deaths within eight seconds of one, the old
 | Why was there no achievement? | [`game_conditions_allow_achievement`](../../tu/blamlibxbox/game_achievements.cpp#L53) |
 | Why can this player not be thrown out? | [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L81) |
 | Why this map in this playlist? | [`multiplayer_game_hoppers_pick_one_entry`](../../tu/blamlibxbox/multiplayer_game_hopper.cpp#L272) |
-| Why will this film not play? | [`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1480) |
+| Why will this film not play? | [`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1481) |
 
 ## Names that mislead
 
@@ -128,7 +128,7 @@ Two checkpoints are kept. After five deaths within eight seconds of one, the old
 These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
 - In King of the Hill, a kill from inside the hill adds one to the same statistic twice ([`c_king_engine::player_killed_player`](../../tu/blamlibxbox/game_engine_king.cpp#L726)).
-- [`c_ctf_engine::validate_team_designator_for_new_map`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1020) fills in goals and flag stands with the two kinds the other way round from [`c_ctf_engine::initialize_for_new_round`](../../tu/blamlibxbox/game_engine_ctf.cpp#L268).
+- [`c_ctf_engine::validate_team_designator_for_new_map`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1021) fills in goals and flag stands with the two kinds the other way round from [`c_ctf_engine::initialize_for_new_round`](../../tu/blamlibxbox/game_engine_ctf.cpp#L269).
 - [`game_engine_player_is_nearby`](../../tu/blamlibxbox/game_engine_candy_monitor.cpp#L931) takes a distance but always uses 3 units. Its only caller also asks for 3.
 - [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L81) is told which player it is about but does not use it.
 

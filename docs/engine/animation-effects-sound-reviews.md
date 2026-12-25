@@ -252,7 +252,7 @@ There are only so many channels, so sounds compete. The priority comes from the 
 
 ### Groups of sounds, and turning them down
 
-**Understood** · [`sound_class_update_ui_gain_suppression`](../../tu/blamlibxbox/sound_classes.cpp#L137)
+**Understood** · [`sound_class_update_ui_gain_suppression`](../../tu/blamlibxbox/sound_classes.cpp#L138)
 
 Every sound belongs to one of 54 classes, such as weapon fire, footsteps or speech. A class sets the priority, how many may play at once and how loud they are. When the console's guide is open, most classes drop to 15 percent of their volume. With the start menu open in a game that is not multiplayer they drop to 20 percent.
 

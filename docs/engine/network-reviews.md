@@ -214,9 +214,9 @@ Turns a socket address back into the secure address used by membership. System l
 
 ### One session, step by step
 
-**Understood** · [`c_network_session::idle`](../../tu/networkinglibxbox/network_session.cpp#L2537)
+**Understood** · [`c_network_session::idle`](../../tu/networkinglibxbox/network_session.cpp#L2538)
 
-The game keeps three sessions: the squad, the matchmaking group and one used while moving to another squad. Each step runs the work of its present state, then removes machines that no longer answer, sends membership and settings, and handles joins. [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1856) decides who may enter: the caller must reach the host, privacy must allow it, there must be room, and every player must be acceptable. A host that wants to leave first tries to hand the session to somebody else. PC additions make room for a person by removing bots, and can limit groups that look like bot servers.
+The game keeps three sessions: the squad, the matchmaking group and one used while moving to another squad. Each step runs the work of its present state, then removes machines that no longer answer, sends membership and settings, and handles joins. [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1857) decides who may enter: the caller must reach the host, privacy must allow it, there must be room, and every player must be acceptable. A host that wants to leave first tries to hand the session to somebody else. PC additions make room for a person by removing bots, and can limit groups that look like bot servers.
 
 ### Losing and choosing a host
 
@@ -270,9 +270,9 @@ The largest and most skilled party goes first, then each next party to the small
 
 ### The states a player moves through
 
-**Understood** · [`c_life_cycle_state_manager::update`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L147)
+**Understood** · [`c_life_cycle_state_manager::update`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L148)
 
-Everything between the main menu and a match is one of 18 states: none, lobby, starting, in a game, saving results, leaving, joining, and eleven for matchmaking. This manager runs the present state and performs the change to the next one. States act on two shared values, the mode of the squad session and the mode of the group session, so the host changes a mode and every member's machine follows. If a session is lost or a needed setting is missing, the manager passes that to the state, which normally returns to the lobby or to searching. [`c_life_cycle_state_handler::pick_teams_for_group_internal`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L934) builds the matchmaking teams used by several states.
+Everything between the main menu and a match is one of 18 states: none, lobby, starting, in a game, saving results, leaving, joining, and eleven for matchmaking. This manager runs the present state and performs the change to the next one. States act on two shared values, the mode of the squad session and the mode of the group session, so the host changes a mode and every member's machine follows. If a session is lost or a needed setting is missing, the manager passes that to the state, which normally returns to the lobby or to searching. [`c_life_cycle_state_handler::pick_teams_for_group_internal`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L935) builds the matchmaking teams used by several states.
 
 ### The three sessions behind the menus
 
@@ -288,9 +288,9 @@ The state before a lobby exists. Entering it disconnects any session that was be
 
 ### The lobby and its countdown
 
-**Understood** · [`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L286)
+**Understood** · [`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L287)
 
-The leader takes one second off the countdown at a time by asking the host to change it. At zero the host checks again that the game can start and changes the session mode to setup, or to matchmaking for a playlist. A new start error or a cancelled start stops the countdown. [`c_life_cycle_state_handler_pre_game::update_for_state_transition`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L392) then holds each machine in the lobby until its own map is ready, and leaves the session if that map failed to load.
+The leader takes one second off the countdown at a time by asking the host to change it. At zero the host checks again that the game can start and changes the session mode to setup, or to matchmaking for a playlist. A new start error or a cancelled start stops the countdown. [`c_life_cycle_state_handler_pre_game::update_for_state_transition`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L393) then holds each machine in the lobby until its own map is ready, and leaves the session if that map failed to load.
 
 ### Fixing the start of a custom game
 
@@ -300,9 +300,9 @@ The host records who is playing, may pass hosting once to a better machine, and 
 
 ### Running a custom game, campaign or film
 
-**Understood** · [`life_cycle_state_handler_in_game_begin_load_map`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L466)
+**Understood** · [`life_cycle_state_handler_in_game_begin_load_map`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L467)
 
-At the start this turns the session settings into the options the simulation is created with, and refuses the game if one is missing. While playing, the host watches for the end of the game, a request to quit, and machines that report they must leave. If the simulation stops, [`life_cycle_state_handler_in_game_update_simulation_aborted`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L264) shows the reason and allows a short time to recover before the game ends. A change of map within a session restarts this step without leaving the state.
+At the start this turns the session settings into the options the simulation is created with, and refuses the game if one is missing. While playing, the host watches for the end of the game, a request to quit, and machines that report they must leave. If the simulation stops, [`life_cycle_state_handler_in_game_update_simulation_aborted`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L265) shows the reason and allows a short time to recover before the game ends. A change of map within a session restarts this step without leaving the state.
 
 ### Saving results after a custom game
 
@@ -338,7 +338,7 @@ A shared countdown starts once all machines have loaded the screen. Those who wa
 
 ### Preparing a search
 
-**Understood** · [`c_life_cycle_state_handler_matchmaking_start::determine_matchmaking_find_match_role`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_start.cpp#L199)
+**Understood** · [`c_life_cycle_state_handler_matchmaking_start::determine_matchmaking_find_match_role`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_start.cpp#L200)
 
 The squad checks that everyone may play the playlist, then takes one of two roles: only look for groups, or look and also accept others. Originally this is a random choice weighted by party size, and a machine with a strict connection only looks. On PC the second role is the normal one, unless Bot Backfill refuses bot groups, so small numbers of players find each other sooner. A squad that already has enough players always takes the second role.
 
@@ -550,9 +550,9 @@ Lists the position, aim and zoom of up to four players on one machine; importanc
 
 ### The game link to one machine
 
-**Understood** · [`c_simulation_view::handle_remote_establishment`](../../tu/networkinglibxbox/simulation_view.cpp#L408)
+**Understood** · [`c_simulation_view::handle_remote_establishment`](../../tu/networkinglibxbox/simulation_view.cpp#L409)
 
-The host has one link to each other machine; every other machine has a single link, to the host. Both sides move through the same steps with matching numbers before the game is shared, and the map must be identical. A machine that joins a synchronous game receives the whole compressed game state in pieces of 2,560 bytes with a checksum; in the other mode it receives the objects one by one. Every way a link can end has its own reason in [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L729). PC additions reopen links after a co-op reload and log why a campaign link was lost.
+The host has one link to each other machine; every other machine has a single link, to the host. Both sides move through the same steps with matching numbers before the game is shared, and the map must be identical. A machine that joins a synchronous game receives the whole compressed game state in pieces of 2,560 bytes with a checksum; in the other mode it receives the objects one by one. Every way a link can end has its own reason in [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L730). PC additions reopen links after a co-op reload and log why a campaign link was lost.
 
 ### Joining the lobby to the game
 
@@ -822,13 +822,13 @@ Playlists, maps, films and game types all use the same container: a start block,
 
 ### File Share
 
-**Understood** · [`c_online_file_manager::update`](../../tu/networkinglibxbox/online_files.cpp#L711)
+**Understood** · [`c_online_file_manager::update`](../../tu/networkinglibxbox/online_files.cpp#L712)
 
-Uploads and downloads for the File Share, one at a time, only at the main menu. Each has a small description file on disk, and the name of its data file shows the stage it has reached, so transfers continue after the game is closed. An upload asks the server how much it already has; a download continues from the last full 4,096 bytes. Up to 16 can wait, oldest first, but the player can move one to the front. [`c_online_files_enumerator::process_request_result`](../../tu/networkinglibxbox/online_files.cpp#L2877) reads the server's plain-text list of a player's files. A finished download becomes a new saved file on the player's profile.
+Uploads and downloads for the File Share, one at a time, only at the main menu. Each has a small description file on disk, and the name of its data file shows the stage it has reached, so transfers continue after the game is closed. An upload asks the server how much it already has; a download continues from the last full 4,096 bytes. Up to 16 can wait, oldest first, but the player can move one to the front. [`c_online_files_enumerator::process_request_result`](../../tu/networkinglibxbox/online_files.cpp#L2878) reads the server's plain-text list of a player's files. A finished download becomes a new saved file on the player's profile.
 
 ### Bans, player files and connection history
 
-**Understood** · [`network_banhammer_update_controllers`](../../tu/networkinglibxbox/network_banhammer.cpp#L725)
+**Understood** · [`network_banhammer_update_controllers`](../../tu/networkinglibxbox/network_banhammer.cpp#L726)
 
 Downloads a file for each player (bans, highest skill, access flags, files queued on the website), a list of ban messages, and a file for the machine with bans and past connection quality. After a match it uploads connection quality. One kind of ban forces offline play.
 
@@ -846,7 +846,7 @@ Runs a limited number of reads and writes at once and connects the game's statis
 
 ### Achievements
 
-**Understood** · [`achievements_update`](../../tu/networkinglibxbox/online_achievements.cpp#L325)
+**Understood** · [`achievements_update`](../../tu/networkinglibxbox/online_achievements.cpp#L326)
 
 Earned achievements are noted at once and written soon after. Writing waits during a cutscene and for two seconds after it, but pausing or opening the guide ends the wait. None are given to guests or during films. There are 79, of which 30 came with the second title update. On PC, achievements that the server gives back are read again so their armour unlocks.
 

@@ -46,9 +46,9 @@ The selector parameter named `airborne` receives [`motion_control_unit_index`](.
 
 ### Tank differential and tread direction
 
-**Verified** · [`c_vehicle_type_human_tank::update_physics`](../../tu/objectslibxbox/vehicle_type_human_tank.cpp#L270)
+**Verified** · [`c_vehicle_type_human_tank::update_physics`](../../tu/objectslibxbox/vehicle_type_human_tank.cpp#L260)
 
-The tank supplies throttle magnitude and locks the selector's powered gear choice. Its control pass already sets [`m_engine.gear`](../../tu/objectslibxbox/vehicle_type_human_tank.cpp#L228). The test supplies that gear and differential. [`compute_tread_speeds`](../../tu/objectslibxbox/vehicle_type_human_tank.cpp#L67) uses the direction-specific limit. With wheel speed 5, positive half turn gives left 0 and right 5. Full turn gives −5 and 5. Reversing turn swaps the signs. Reverse gear at −5 and positive half turn gives −5 and 0. Even point indices receive left speed, odd indices right speed. Actual rotation depends on traction.
+The tank supplies throttle magnitude and locks the selector's powered gear choice. Its control pass already sets [`m_engine.gear`](../../tu/objectslibxbox/vehicle_type_human_tank.cpp#L218). The test supplies that gear and differential. [`compute_tread_speeds`](../../tu/objectslibxbox/vehicle_type_human_tank.cpp#L57) uses the direction-specific limit. With wheel speed 5, positive half turn gives left 0 and right 5. Full turn gives −5 and 5. Reversing turn swaps the signs. Reverse gear at −5 and positive half turn gives −5 and 0. Even point indices receive left speed, odd indices right speed. Actual rotation depends on traction.
 
 ## Shared physics
 

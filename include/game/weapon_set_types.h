@@ -8,7 +8,7 @@ enum e_weapon_set { _weapon_set_primary, _weapon_set_secondary, k_weapon_set_cou
 
 enum e_multiplayer_weapon_selection_name
 {
-    _multiplayer_weapon_selection_name_none = 0x10387,
+    _multiplayer_weapon_selection_name_unchanged = 0x10387,
     _multiplayer_weapon_selection_name_random = 0x40003
 };
 

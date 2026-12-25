@@ -47,6 +47,7 @@
 #include "interface/c_gui_text_widget.h"
 #include "interface/gui_screen_pregame_lobby_externs.h"
 #include "interface/gui_widget_hierarchy.h"
+#include "tag_files/string_ids.h"
 
 class c_message;
 struct s_data_array;
@@ -133,9 +134,6 @@ static const wchar_t *gui_screen_pregame_lobby_campaign_mythic_players_text()
 
 void c_gui_screen_pregame_lobby_campaign::update_status()
 {
-    // start status labels (string ids) the Mythic message can replace
-    const long k_start_label_players_missing = 0x50006;
-    const long k_start_label_leader_missing = 0x50005;
     const unsigned long k_player_on_alternate_title_flag = 0x80000000; // TU2: high bit of client +0x54
 
     c_gui_text_widget *start_text =
@@ -163,11 +161,11 @@ void c_gui_screen_pregame_lobby_campaign::update_status()
         }
         long leader_player_index = user_interface_squad_get_leader_player_index();
         bool players_on_alternate_title =
-            label == k_start_label_players_missing && blocking_players == alternate_title_players;
+            label == _pregame_lobby_string_error_map_load_failure && blocking_players == alternate_title_players;
         // PPC slw gives 0 for out-of-range shifts (e.g. no leader, -1); keep that on PC.
         unsigned long leader_mask = (unsigned long)leader_player_index < 32 ? 1UL << leader_player_index : 0;
         bool leader_on_alternate_title =
-            label == k_start_label_leader_missing && (leader_mask & alternate_title_players) != 0;
+            label == _pregame_lobby_string_error_no_map_selected && (leader_mask & alternate_title_players) != 0;
         if (players_on_alternate_title || leader_on_alternate_title)
             start_text->set_text(gui_screen_pregame_lobby_campaign_mythic_players_text());
         else

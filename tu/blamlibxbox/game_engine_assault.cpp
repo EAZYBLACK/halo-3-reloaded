@@ -1010,7 +1010,7 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
             game_engine_multiplayer_weapon_reset(weapon_index, &center);
         }
         assault_globals_get()->helper_flags &= ~1;
-        object_attach_to_marker_with_type(area->get_object_index(), 0x40004, weapon_index, 0x40004);
+        object_attach_to_marker_with_type(area->get_object_index(), _string_id_spawn, weapon_index, _string_id_spawn);
         simulation_action_object_update(weapon_index, 0x800);
         assault_globals_get()->player_that_placed_bomb[team] = player_index;
         simulation_action_game_engine_globals_update(0x8000);
@@ -1324,7 +1324,7 @@ void c_assault_engine::get_hud_interface_state(long player_index, game_engine_in
     c_static_wchar_string<256> label;
     long string_list_index = universal->strings_index;
     long language = get_current_language();
-    string_list_get_normal_string_by_language(string_list_index, 0x40007, language, &label);
+    string_list_get_normal_string_by_language(string_list_index, _string_id_arming_bomb, language, &label);
     e_multiplayer_team_designator designator = game_engine_team_index_to_team_designator((e_game_team)team_index);
     for (long bomb = 0; bomb < 9; bomb++)
     {
@@ -1341,7 +1341,7 @@ void c_assault_engine::get_hud_interface_state(long player_index, game_engine_in
                     return_visible = true;
                     bomb_index = bomb;
                     bomb_time = assault_variant->m_bomb_disarming_time;
-                    string_list_get_normal_string(universal->strings_index, 0x40008, &label);
+                    string_list_get_normal_string(universal->strings_index, _string_id_disarming_bomb, &label);
                 }
             }
         }

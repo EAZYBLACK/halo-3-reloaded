@@ -13,11 +13,11 @@
 #include "interface/c_gui_screen_widget.h"
 #include "interface/user_interface_messages.h"
 #include "interface/gui_screens/pregame_lobby/gui_screen_pregame_selection.h"
+#include "tag_files/string_ids.h"
 
 typedef char gui_simple_selected_item_metadata_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_simple_selected_item, m_metadata) == 0x18) )) ? 1 : -1];
 typedef char gui_simple_selected_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_simple_selected_item) == 0x190) )) ? 1 : -1];
 
-enum { _string_id_pregame_selection = 0x100ac };
 
 // @address 0x232610 ?get_description@c_gui_simple_selected_item@@UBAPADPADJ@Z
 char *c_gui_simple_selected_item::get_description(char *destination, long size) const {

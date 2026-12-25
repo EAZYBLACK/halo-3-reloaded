@@ -44,6 +44,7 @@
 #include "interface/gui_widget.h"
 #include "cseries/async.h"
 #include "interface/gui_screens/start_menu/panes/game_editor/start_menu_game_editor.h"
+#include "tag_files/string_ids.h"
 class c_message;
 // @address 0x4ca760 ?get_current_item_count_internal@c_gui_content_item_datasource@@UAAJXZ
 // @address 0x4ca770 ?get_column_names@c_gui_content_item_datasource@@UAAXQAJPAJ@Z
@@ -243,7 +244,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::initialize_datas
     {
         long player = get_any_responding_controller();
         child = new (child) c_gui_content_item_datasource((e_controller_index)player, (e_saved_game_file_type)m_item_type);
-        if (child->initialize(_start_menu_string_display_name))
+        if (child->initialize(_start_menu_string_item))
         {
             int count = m_datasource_count;
             m_content_item_datasource = child;
@@ -260,7 +261,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::initialize_datas
 
 c_gui_bitmap_widget *c_gui_start_menu_hq_service_record_file_share_choose_item::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _start_menu_string_game_variant)
+    if (definition->widget_identifier == _start_menu_string_map)
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }
@@ -276,12 +277,12 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_t
         if (!m_string_verify_task.string_verify_succeeded(0))
         {
             e_controller_index controller = get_any_responding_controller();
-            g_gui_error_manager.post_error_with_custom_message(0x20041, 0, 0, controller, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_string_verify_failed_name, 0, 0, controller, false, true);
         }
         else if (!m_string_verify_task.string_verify_succeeded(1))
         {
             e_controller_index controller = get_any_responding_controller();
-            g_gui_error_manager.post_error_with_custom_message(0x20040, 0, 0, controller, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_string_verify_failed_description, 0, 0, controller, false, true);
         }
         else
         {
@@ -298,7 +299,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_t
     else if (m_string_verify_task.get_task_state() == 5)
     {
         e_controller_index controller = get_any_responding_controller();
-        g_gui_error_manager.post_error_with_custom_message(0x20042, 0, 0, controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_string_verify_failed_verify, 0, 0, controller, false, true);
         if (child != 0)
             child->transition_out_with_transition_type(0, _screen_transition_normal);
         m_preparing_to_upload_state = 0;
@@ -378,7 +379,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_re
     if (!handled)
     {
         result = false;
-        if (dialog_result_message->m_dialog_name == _start_menu_string_device_selection)
+        if (dialog_result_message->m_dialog_name == _start_menu_string_need_to_select_storage_device_to_save)
         {
             if (dialog_result_message->m_dialog_result == 0)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->m_controller);
@@ -485,9 +486,9 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_list_item
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _start_menu_string_start_menu_items)
+    if (list_name == _start_menu_string_sidebar)
     {
-        c_gui_list_widget *list = static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items));
+        c_gui_list_widget *list = static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _start_menu_string_sidebar));
         if (m_content_item_datasource != 0 && m_content_item_datasource->get_current_item_count() > 0 && list != 0 && m_preparing_to_upload_state == 0)
         {
             long index = (list)->get_focused_element_handle();
@@ -519,7 +520,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_list_item
                 }
             }
             else
-                g_gui_error_manager.post_error_with_custom_message(0x20086, 0, 0, message->m_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_not_enough_space_for_upload, 0, 0, message->m_controller, false, true);
         }
     }
     bool result = false;
@@ -538,7 +539,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_controlle
     bool handled = false;
     if (message->m_event_type == 13 && message->m_component == 2)
     {
-        c_gui_list_widget *list = static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items));
+        c_gui_list_widget *list = static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _start_menu_string_sidebar));
         if (list != 0)
         {
             long index = (list)->get_focused_element_handle();
@@ -698,7 +699,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_choose_item_update_r
             else
             {
                 e_controller_index controller = screen->get_any_responding_controller();
-                g_gui_error_manager.post_error_with_custom_message(0x2003f, 0, 0, controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_file_rename_failed, 0, 0, controller, false, true);
             }
         }
     }
@@ -716,7 +717,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_choose_ite
 void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned long current_milliseconds)
 {
     bool no_items = !m_content_item_datasource || (m_content_item_datasource->m_enumeration_complete && m_content_item_datasource->get_current_item_count() == 0);
-    c_gui_widget *list = get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_widget *list = get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
     gui_start_menu_hq_service_record_file_share_choose_item_show_child(this, _gui_text_widget, _start_menu_string_list_empty, no_items);
     if (m_content_item_datasource && list)
     {
@@ -727,9 +728,9 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
             long element_handle = item->get_element_handle();
             const s_saved_game_item_metadata *metadata = m_content_item_datasource->get_metadata(element_handle);
             bool fits = metadata && metadata->size_in_bytes <= (unsigned __int64)(m_quota_total - m_quota_used);
-            c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
+            c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_map);
             gui_widget_set_use_alternate_ambient_state(item, !fits);
-            gui_start_menu_hq_service_record_file_share_choose_item_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, fits);
+            gui_start_menu_hq_service_record_file_share_choose_item_show_child(item, _gui_bitmap_widget, _start_menu_string_map, fits);
             if (bitmap && metadata && !image_requested && bitmap->m_async_task_id == -1)
             {
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(bitmap, (c_gui_data *)m_content_item_datasource, item->get_element_handle(), 1);
@@ -738,7 +739,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
         }
         if (preview)
         {
-            c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)preview->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
+            c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)preview->get_child_widget(_gui_bitmap_widget, _start_menu_string_map);
             if (bitmap)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(bitmap, (c_gui_data *)m_content_item_datasource,
                     ((c_gui_list_widget *)list)->get_focused_element_handle(), 1);
@@ -757,7 +758,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
         title = _start_menu_string_map_variant;
         break;
     case 4:
-        title = _start_menu_string_map;
+        title = _start_menu_string_game_variant;
         break;
     case 3:
         title = _start_menu_string_screenshot;

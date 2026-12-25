@@ -41,24 +41,13 @@
 #include "interface/user_interface_allocation.h"
 #include "interface/ui_allocation_marker_types.h"
 #include "interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share_choose_item.h"
+#include "tag_files/string_ids.h"
 
 class c_font_cache_base;
 
 // @address 0x51da4 ??_7c_load_file_share_choose_item_screen_message@@6B@
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
 
-enum
-{
-    _string_id_category = 254,
-    _string_id_game_variant = 0x1f6,
-    _string_id_map_variant = 0x1f7,
-    _string_id_description = 0x29e,
-    _string_id_type = 0x1002c,
-    _string_id_progress = 0x1002d,
-    _string_id_film = 0x10213,
-    _string_id_film_clip = 0x10214,
-    _string_id_screenshot = 0x1021c,
-};
 
 static __forceinline c_content_catalogue *gui_start_menu_hq_service_record_file_share_choose_category_catalogue(e_controller_index controller)
 {

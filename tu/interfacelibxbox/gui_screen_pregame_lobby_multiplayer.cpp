@@ -31,6 +31,7 @@
 #include "interface/user_interface_allocation.h"
 #include "interface/user_interface_text.h"
 #include "interface/gui_selected_items.h"
+#include "tag_files/string_ids.h"
 
 
 enum e_pregame_selection_name
@@ -46,22 +47,22 @@ enum e_pregame_selection_name
 
 // @address 0x4de548 ?get_options_button_name@c_gui_screen_pregame_lobby_multiplayer@@UAAJ_N@Z
 long c_gui_screen_pregame_lobby_multiplayer::get_options_button_name(bool is_leader) {
- return is_leader ? 0x102c1 : 0x102c6;
+ return is_leader ? _string_id_options_leader_multiplayer : _string_id_options_member_multiplayer;
 }
 
 // @address 0x4de568 ?get_lobby_header@c_gui_screen_pregame_lobby_multiplayer@@UAAJXZ
 long c_gui_screen_pregame_lobby_multiplayer::get_lobby_header() {
- return 0x102b0;
+ return _string_id_header_multiplayer;
 }
 
 // @address 0x4de578 ?get_lobby_title@c_gui_screen_pregame_lobby_multiplayer@@UAAJXZ
 long c_gui_screen_pregame_lobby_multiplayer::get_lobby_title() {
- return 0x102ab;
+ return _string_id_title_multiplayer;
 }
 
 // @address 0x4de588 ?get_start_button_name@c_gui_screen_pregame_lobby_multiplayer@@UAAJXZ
 long c_gui_screen_pregame_lobby_multiplayer::get_start_button_name() {
- return 0x102b9;
+ return _string_id_start_multiplayer;
 }
 
 // @address 0x4de710 ?handle_list_item_chosen@c_gui_screen_pregame_lobby_multiplayer@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
@@ -197,5 +198,5 @@ bool c_gui_screen_pregame_lobby_campaign::handle_controller_input_message(const 
 // @address 0x4de8d0 ?get_options_button_name@c_gui_screen_pregame_lobby_mapeditor@@UAAJ_N@Z
 long c_gui_screen_pregame_lobby_mapeditor::get_options_button_name(bool is_leader)
 {
-    return is_leader ? 0x102c2 : 0x102c7;
+    return is_leader ? _string_id_options_leader_mapeditor : _string_id_options_member_mapeditor;
 }

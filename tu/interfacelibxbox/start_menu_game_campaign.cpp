@@ -183,7 +183,7 @@ void c_start_menu_game_campaign::initialize_datasource()
         c_gui_data **datasource = m_datasource;
         do
         {
-            if ((*datasource)->get_name() == 0x1010f)
+            if ((*datasource)->get_name() == _string_id_sidebar_items)
             {
                 c_start_menu_item_gui_data *item = (c_start_menu_item_gui_data *)m_datasource[datasource_index];
                 if (item != 0)
@@ -193,15 +193,15 @@ void c_start_menu_game_campaign::initialize_datasource()
                     const bool local_campaign = tls_game_globals()->options.game_simulation == _game_simulation_local;
                     if (!local_campaign && !network_life_cycle_is_squad_host())
                     {
-                        item->set_disabled_element(0x29c, 0x11f);
-                        item->set_disabled_element(0x29c, 0x120);
+                        item->set_disabled_element(_string_id_name, _string_id_revert_to_last_save);
+                        item->set_disabled_element(_string_id_name, _string_id_restart_level);
                     }
                     else
                     {
                         game_globals_storage *globals = tls_game_globals();
                         if (globals->options.game_mode == 1 && !game_is_cooperative() &&
                             (((unsigned int)(globals->options.game_mode == 1 ? globals->options.campaign_active_primary_skulls : 0) & 1u) != 0))
-                            item->set_disabled_element(0x29c, 0x11f);
+                            item->set_disabled_element(_string_id_name, _string_id_revert_to_last_save);
                     }
                     const long max_coop_players = saved_game_files_get_max_coop_players();
                     const long total_players = user_interface_squad_exists() ? user_interface_squad_get_player_count() : 1;
@@ -209,13 +209,13 @@ void c_start_menu_game_campaign::initialize_datasource()
                     const bool allow_save_and_quit = !user_interface_squad_exists()
                         || (total_players >= 1 && total_players <= max_coop_players && local_players == total_players);
                     if (!allow_save_and_quit)
-                        item->set_disabled_element(0x29c, 0x121);
+                        item->set_disabled_element(_string_id_name, _string_id_save_and_quit);
                     else
-                        item->set_disabled_element(0x29c, 0x106);
+                        item->set_disabled_element(_string_id_name, _string_id_leave_game);
                     if (!network_life_cycle_squad_local_peer_is_leader())
-                        item->set_disabled_element(0x29c, 0x30053);
+                        item->set_disabled_element(_string_id_name, _string_id_in_game_change_network_privacy);
                     if (network_squad_session_get_session_class() != 2 || game_is_cooperative())
-                        item->set_disabled_element(0x29c, 0x30053);
+                        item->set_disabled_element(_string_id_name, _string_id_in_game_change_network_privacy);
                 }
                 break;
             }
@@ -236,7 +236,7 @@ void c_start_menu_game_campaign::update(unsigned long current_milliseconds)
     } else {
         show_widget = false;
     }
-    c_gui_widget *widget = get_child_widget(_gui_group_widget, 0x341);
+    c_gui_widget *widget = get_child_widget(_gui_group_widget, _string_id_pause);
     if (widget) {
         widget->set_visible(show_widget);
     }
@@ -287,7 +287,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
             }
             handled = true;
             break;
-        case _start_menu_string_lobby_privacy:
+        case _start_menu_string_in_game_change_network_privacy:
         {
             long advertisement = user_interface_networking_get_session_advertisement();
             switch ((unsigned long)dialog_result_message->get_dialog_result())
@@ -307,7 +307,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
     if (!handled)
     {
         handled = false;
-        if (dialog_result_message->get_dialog_name() == _start_menu_string_device_selection)
+        if (dialog_result_message->get_dialog_name() == _start_menu_string_need_to_select_storage_device_to_save)
         {
             if (dialog_result_message->get_dialog_result() == 0)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
@@ -340,7 +340,7 @@ bool c_gui_start_menu_hq_service_record::handle_list_item_chosen(const c_control
     long list, c_gui_list_item_widget *item, c_gui_data *data)
 {
     bool handled = false;
-    if (list == _start_menu_string_start_menu_items)
+    if (list == _start_menu_string_sidebar)
     {
         long value = -1;
         const bool &has_value = data->get_string_id_value(item->get_element_handle(), _start_menu_string_name, &value);
@@ -401,7 +401,7 @@ bool c_start_menu_game_campaign::handle_list_item_chosen(const c_controller_inpu
     long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _start_menu_string_start_menu_items)
+    if (list_name == _start_menu_string_sidebar)
     {
         long choice = -1;
         if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice))
@@ -466,12 +466,12 @@ bool c_start_menu_game_campaign::handle_list_item_chosen(const c_controller_inpu
                 close_start_menu();
                 handled = true;
                 break;
-            case _start_menu_string_lobby_privacy:
+            case _start_menu_string_in_game_change_network_privacy:
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 c_load_dialog_screen_message *dialog = memory
                     ? new (memory)
-                          c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(), _start_menu_string_lobby_privacy, get_name())
+                          c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(), _start_menu_string_in_game_change_network_privacy, get_name())
                     : 0;
                 if (dialog)
                 {

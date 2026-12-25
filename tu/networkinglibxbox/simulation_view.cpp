@@ -72,6 +72,7 @@
 #include "game/game_results_incremental_storage.h"
 #include "networking/network_time_since_access.h"
 #include "networking/online/online_url_name_globals.h"
+#include "tag_files/string_ids.h"
 extern template char *c_static_string<1024>::append_print(const char *format, ...);
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" void __cdecl port_write_error(const char *text);
@@ -1047,7 +1048,7 @@ extern "C" unsigned char screenshots_file_share_previewer_screen_widget_load_ima
     unsigned char result = false;
     if (chunk && chunk_length >= 16)
     {
-        c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)widget->get_child_widget(_gui_bitmap_widget, 0x1029d);
+        c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)widget->get_child_widget(_gui_bitmap_widget, _string_id_screenshots_preview);
         const char *data = (const char *)chunk->data;
         if (bitmap && chunk->data_size <= (long)((const char *)chunk - data + chunk_length))
             result = gui_custom_bitmap_widget_load_from_buffer(bitmap, true, data, chunk->data_size, 1);
@@ -1169,7 +1170,7 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
         return;
     }
         e_controller_index controller = screen->get_any_responding_controller();
-        g_gui_error_manager.post_error_with_custom_message(0x2003d, 0, 0, controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_online_files_failed_to_preview_screenshot, 0, 0, controller, false, true);
         screen->m_state = 3;
         screen->transition_out_with_transition_type(0, _screen_transition_normal);
 }

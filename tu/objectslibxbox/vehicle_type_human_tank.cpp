@@ -15,21 +15,11 @@
 #include "physics/physics_variables.h"
 #include "units/vehicle_counters.h"
 #include "physics/physics_variable_types.h"
+#include "tag_files/string_ids.h"
 
 // @address 0x385d30 ?compute_tread_speeds@c_vehicle_type_human_tank@@AAAXJPAM0@Z
 // @address 0x385e60 ?compute_function_value@c_vehicle_type_human_tank@@QAA_NJJPAMPA_N@Z
 
-// Function names (string_ids) the tank answers in compute_function_value.
-enum
-{
-    _string_id_left_tread_position = 542,
-    _string_id_right_tread_position = 543,
-    _string_id_left_tread_velocity = 544,
-    _string_id_right_tread_velocity = 545,
-    _string_id_engine_rpm = 558,
-    _string_id_engine_power = 571,
-    _string_id_tread_grind = 763
-};
 
 static __forceinline vehicle_datum *human_tank_vehicle_get(long object_index)
 {

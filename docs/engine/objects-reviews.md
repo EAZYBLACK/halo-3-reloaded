@@ -172,6 +172,6 @@ A switch can change back and forth, only switch on, only switch off, or set a fi
 
 ### Story terminals
 
-**Understood** · [`device_terminal_update`](../../tu/objectslibxbox/device_terminals.cpp#L603)
+**Understood** · [`device_terminal_update`](../../tu/objectslibxbox/device_terminals.cpp#L589)
 
-A terminal can only be used from the front, and in co-op everyone must be near. The text depends on the difficulty. Reading one is remembered for each player, separately for Legendary, and reading all seven gives the achievement ([`terminal_mark_as_read`](../../tu/objectslibxbox/device_terminals.cpp#L271)). A terminal that has not been read shows a longer opening. The camera that moves to the screen is in [`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L720).
+A terminal can only be used from the front, and in co-op everyone must be near. The text depends on the difficulty. Reading one is remembered for each player, separately for Legendary, and reading all seven gives the achievement ([`terminal_mark_as_read`](../../tu/objectslibxbox/device_terminals.cpp#L257)). A terminal that has not been read shows a longer opening. The camera that moves to the screen is in [`terminal_start`](../../tu/objectslibxbox/equipment.cpp#L720).

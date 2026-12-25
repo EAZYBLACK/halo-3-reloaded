@@ -102,7 +102,7 @@ class c_load_legal_screen_message : public c_load_screen_message
 public:
     __forceinline c_load_legal_screen_message(
         e_controller_index controller, e_window_index window, c_start_menu_game_editor *invoked_from, bool save_as)
-        : c_load_screen_message(0x100ca, controller, window, _string_id_top_most)
+        : c_load_screen_message(_string_id_forge_legal, controller, window, _string_id_top_most)
     {
         m_invoked_from = invoked_from;
         m_save_as = save_as;
@@ -217,7 +217,7 @@ bool c_gui_gametype_category_datasource::get_text_value(long element_handle, lon
                 &global_tag_instances[datum_index_to_absolute_index(global_game_globals->multiplayer_globals_index)];
             s_tag_block *block = &((s_multiplayer_globals_definition *)instance->definition)->universal;
             if (block->count > 0)
-                string_list_get_interface_string(((s_multiplayer_universal_globals_definition *)block->address)->strings_index, 0x3db, value);
+                string_list_get_interface_string(((s_multiplayer_universal_globals_definition *)block->address)->strings_index, _string_id_all_gametypes, value);
         }
     }
     return true;
@@ -336,7 +336,7 @@ extern "C" void start_menu_game_editor_load_progress_ui(c_start_menu_game_editor
     void *memory = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
     if (memory != 0)
     {
-        c_load_in_progress_screen_message *message = new (memory) c_load_in_progress_screen_message(controller_index, editor->get_render_window(), 0x100dd, 0x100de);
+        c_load_in_progress_screen_message *message = new (memory) c_load_in_progress_screen_message(controller_index, editor->get_render_window(), _string_id_game_variant_save_progress_title, _string_id_game_variant_save_progress_message);
         if (message != 0)
         {
             message->set_parent_screen_index(editor->get_screen_index());
@@ -360,7 +360,7 @@ extern "C" void gui_start_menu_hq_screenshots_options_update_progress(c_gui_star
             editor->m_progress_dialog_show_time_milliseconds = start_menu_game_editor_milliseconds();
             void *memory = user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), 0, 0);
             c_load_in_progress_screen_message *message = memory
-                ? new (memory) c_load_in_progress_screen_message((e_controller_index)editor->m_controller_index, editor->get_render_window(), 0x100eb, 0x100ec)
+                ? new (memory) c_load_in_progress_screen_message((e_controller_index)editor->m_controller_index, editor->get_render_window(), _string_id_screenshot_delete_progress_title, _string_id_screenshot_delete_progress_message)
                 : 0;
             if (message != 0)
             {
@@ -428,7 +428,7 @@ void c_start_menu_game_editor::submenu_invoked(c_gui_list_widget *submenu_widget
         {
             const long team = network_session_interface_get_user_team_index(user);
             if (team != NONE)
-                submenu_widget->set_focused_datasource_element_from_value(_start_menu_string_team, team, false);
+                submenu_widget->set_focused_datasource_element_from_value(_start_menu_string_value, team, false);
         }
     }
 }
@@ -443,7 +443,7 @@ extern "C" {
 void c_start_menu_game_editor::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
-    c_gui_data *data = find_data(_start_menu_string_start_menu_game_items, 0);
+    c_gui_data *data = find_data(_start_menu_string_sidebar_items, 0);
     if (data)
     {
         bool in_edit_mode = false;
@@ -463,7 +463,7 @@ void c_start_menu_game_editor::initialize_datasource()
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_reset_map);
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_end_session);
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_change_gametype);
-            data->set_disabled_element(_start_menu_string_name, _start_menu_string_change_game);
+            data->set_disabled_element(_start_menu_string_name, _start_menu_string_select_network_mode);
         }
         else
         {
@@ -501,9 +501,9 @@ void c_start_menu_game_editor::initialize_datasource()
         if (m_multiplayer_setup.map_variant_settings.only_local.location != _gui_stored_item_location_saved_game_file)
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_save_map);
         if (!::network_life_cycle_squad_local_peer_is_leader())
-            data->set_disabled_element(_start_menu_string_name, _start_menu_string_lobby_privacy);
+            data->set_disabled_element(_start_menu_string_name, _start_menu_string_in_game_change_network_privacy);
         if (network_squad_session_get_session_class() != 2)
-            data->set_disabled_element(_start_menu_string_name, _start_menu_string_lobby_privacy);
+            data->set_disabled_element(_start_menu_string_name, _start_menu_string_in_game_change_network_privacy);
         e_controller_index controller_index = get_any_responding_controller();
         if (controller_index != _controller_index_none)
         {
@@ -517,7 +517,7 @@ void c_start_menu_game_editor::initialize_datasource()
     }
     void *memory = user_interface_malloc_tracked(sizeof(c_gui_gametype_category_datasource), 0, 0);
     c_gui_data *category = memory ? new (memory) c_gui_gametype_category_datasource() : 0;
-    if (category->initialize(0x10530))
+    if (category->initialize(_string_id_gametype))
     {
         m_datasource[m_datasource_count] = category;
         ++m_datasource_count;
@@ -551,7 +551,7 @@ extern "C" void start_menu_game_editor_setup_map_variant_for_write(c_start_menu_
 // @address 0x4c3a70 ?update@c_start_menu_game_editor@@UAAXK@Z
 void c_start_menu_game_editor::update(unsigned long current_milliseconds)
 {
-    c_gui_data *data = find_data(0x10017, 0);
+    c_gui_data *data = find_data(_string_id_teams, 0);
     if (data) {
         const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
         e_campaign_id campaign_id;
@@ -561,7 +561,7 @@ void c_start_menu_game_editor::update(unsigned long current_milliseconds)
             unsigned short map_mask = game_engine_get_available_teams();
             for (long element_handle = data->get_first_element_handle(); element_handle != -1; element_handle = data->get_next_element_handle(element_handle)) {
                 long element_map_id;
-                if (data->get_integer_value(element_handle, _start_menu_string_team, &element_map_id) && ((1 << element_map_id) & map_mask) == 0) {
+                if (data->get_integer_value(element_handle, _start_menu_string_value, &element_map_id) && ((1 << element_map_id) & map_mask) == 0) {
                     long value = -1;
                     if (data->get_string_id_value(element_handle, _start_menu_string_name, &value))
                         data->set_disabled_element(_start_menu_string_name, value);
@@ -641,7 +641,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
             }
             handled = true;
             break;
-        case _start_menu_string_lobby_privacy: {
+        case _start_menu_string_in_game_change_network_privacy: {
             int mode = user_interface_networking_get_session_advertisement();
             switch (dialog_result_message->get_dialog_result()) {
             case 0: mode = 0; break;
@@ -672,7 +672,7 @@ bool c_start_menu_game_editor::handle_dialog_result(const c_dialog_result_messag
     }
     if (!(unsigned char)handled) {
         handled = false;
-        if (dialog_result_message->get_dialog_name() == _start_menu_string_device_selection) {
+        if (dialog_result_message->get_dialog_name() == _start_menu_string_need_to_select_storage_device_to_save) {
             if (dialog_result_message->get_dialog_result() == 0) content_catalogue_display_device_selection_guide_interface((e_controller_index)dialog_result_message->get_controller());
             handled = true;
         }
@@ -715,7 +715,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
     bool handled = false;
     switch (list_name)
     {
-    case _start_menu_string_start_menu_items:
+    case _start_menu_string_sidebar:
     {
         long choice = -1;
         handled = datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice);
@@ -829,12 +829,12 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
                 }
                 break;
             }
-            case _start_menu_string_lobby_privacy:
+            case _start_menu_string_in_game_change_network_privacy:
             {
                 void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
                 c_load_dialog_screen_message *dialog = memory
                     ? new (memory)
-                          c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(), _start_menu_string_lobby_privacy, get_name())
+                          c_load_dialog_screen_message(message->get_controller(), get_render_window(), get_name(), _start_menu_string_in_game_change_network_privacy, get_name())
                     : 0;
                 if (dialog)
                 {
@@ -911,7 +911,7 @@ bool c_start_menu_game_editor::handle_list_item_chosen(const c_controller_input_
     case _start_menu_string_change_teams:
     {
         long value = -1;
-        if (datasource->get_integer_value(list_item_widget->get_element_handle(), _start_menu_string_team, &value))
+        if (datasource->get_integer_value(list_item_widget->get_element_handle(), _start_menu_string_value, &value))
         {
             if ((value >= 0 && value < 16) || value == -1)
             {
@@ -993,7 +993,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
 #else
     saved_game_files_register_text_parsers((const s_saved_game_file_text_parser_input *)&context);
 #endif
-    bool found = user_interface_global_string_get_and_parse_xml(user_index, 0x73617665, 0x70000, name, 256);
+    bool found = user_interface_global_string_get_and_parse_xml(user_index, 0x73617665, _string_id_default_map_variant_save_name_format, name, 256);
     if (found)
         saved_game_files_uniquify_name(controller_index, 10, name, 256);
     saved_game_files_unregister_text_parsers();
@@ -1007,8 +1007,8 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
         }
         name[255] = 0;
     }
-    screen->get_string_by_string_id(0x10388, (c_static_wchar_string<1024> *)text.title);
-    screen->get_string_by_string_id(0x10389, (c_static_wchar_string<1024> *)text.description);
+    screen->get_string_by_string_id(_string_id_save_game_settings_name, (c_static_wchar_string<1024> *)text.title);
+    screen->get_string_by_string_id(_string_id_save_game_settings_description, (c_static_wchar_string<1024> *)text.description);
     (*task_slot)->m_controller_index = controller_index;
     (*task_slot)->set_default_text(name);
     (*task_slot)->set_title_text(text.title);
@@ -1054,14 +1054,14 @@ extern "C" void start_menu_game_editor_update_save_operation(c_start_menu_game_e
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(0x20057, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_edit_failed, 0, 0, k_any_controller, false, true);
             }
             screen->m_write_variant_task = -1;
         }
     }
     else
     {
-        g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_save_map_variant_failed, 0, 0, k_any_controller, false, true);
         complete = true;
     }
     if (complete)
@@ -1117,7 +1117,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                         complete = false;
                     }
                     else
-                        g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_save_map_variant_failed, 0, 0, k_any_controller, false, true);
                     }
                 }
             }
@@ -1136,7 +1136,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                 start_menu_game_editor_load_progress_ui(screen, screen->m_asynchronous_operation_controller);
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_map_variant_failed, 0, 0, k_any_controller, false, true);
                 complete = true;
             }
             screen->m_confirmation_action = -1;
@@ -1167,18 +1167,18 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                         &screen->m_async_complete);
                     if (screen->m_write_new_variant_task == -1)
                     {
-                        g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_save_map_variant_failed, 0, 0, k_any_controller, false, true);
                         complete = true;
                     }
                 }
                 else
                 {
-                    g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_save_map_variant_failed, 0, 0, k_any_controller, false, true);
                     complete = true;
                 }
             }
             else
-                g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_map_variant_failed, 0, 0, k_any_controller, false, true);
             screen->m_create_new_variant_task = -1;
         }
     }
@@ -1211,13 +1211,13 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                 }
             }
             else
-                g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_map_variant_failed, 0, 0, k_any_controller, false, true);
             screen->m_write_new_variant_task = -1;
         }
     }
     else
     {
-        g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_save_map_variant_failed, 0, 0, k_any_controller, false, true);
         complete = true;
     }
     if (complete)

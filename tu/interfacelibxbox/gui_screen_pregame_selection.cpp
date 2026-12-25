@@ -114,14 +114,6 @@ extern "C" {
 #include "cseries/cseries.h"
 #include "tag_files/string_ids.h"
 
-// Dialog string ids (set 3) of the pregame selection screen.
-enum
-{
-    _string_id_need_to_select_storage_device_to_save = 0x3001e,
-    _string_id_pregame_selection_item_options = 0x30026,
-    _string_id_pregame_selection_item_options_corrupt = 0x30027,
-    _string_id_confirm_saved_game_delete = 0x30029,
-};
 
 
 
@@ -207,7 +199,7 @@ void c_gui_screen_pregame_selection::post_initialize()
     c_gui_screen_widget::post_initialize();
     set_initial_focused_category();
     if (m_selection_type != 7) {
-        gui_screen_widget_load_display_group_by_name(this, 1, 0x2e1);
+        gui_screen_widget_load_display_group_by_name(this, 1, _string_id_a_select_b_cancel);
     }
 }
 
@@ -356,7 +348,7 @@ void gui_screen_pregame_selection_handle_x_button_press_on_network_mode(
     if (datasource != 0 && datasource->get_integer_value(focused_element_handle, value_name, &value)) {
         if ((unsigned long)value >= 2) {
             long error_controller = screen->get_any_responding_controller();
-            g_gui_error_manager.post_error_with_custom_message(0x20031, 0, 0, (e_controller_index)error_controller, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_maximum_party_not_available, 0, 0, (e_controller_index)error_controller, false, true);
             ::user_interface_play_sound(_ui_sound_error, screen->m_definition.sound_override_reference_index);
             return;
         }
@@ -561,12 +553,12 @@ void c_gui_screen_pregame_selection::post_error_for_save_game_item_failure()
     long message_id;
     if (m_autosave_queue_metadata_file_type != 0) {
         if (m_autosave_queue_metadata_file_type != 2) {
-            message_id = 0x20053;
+            message_id = _string_id_save_game_variant_failed;
         } else {
-            message_id = 0x20054;
+            message_id = _string_id_save_map_variant_failed;
         }
     } else {
-        message_id = 0x20052;
+        message_id = _string_id_save_film_failed;
     }
     e_controller_index controller_index = get_any_responding_controller();
     g_gui_error_manager.post_error_with_custom_message(message_id, 0, 0, controller_index, false, true);
@@ -1062,7 +1054,7 @@ void c_gui_screen_pregame_selection::update(unsigned long current_milliseconds)
     case 5: header = _string_id_select_film; help = _string_id_subitem_film; break;
     case 7: header = _string_id_select_network_mode; help = _string_id_subitem_network_mode; break;
     }
-    this->set_text_widget_string_id(0x29d, header);
+    this->set_text_widget_string_id(_string_id_title, header);
     this->set_text_widget_string_id(_string_id_subitem_header, help);
     if (list && other && data) {
         if (((c_gui_list_widget *)list)->get_focused_element_handle() != this->m_selected_category_element_handle) {
@@ -1263,7 +1255,7 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
             }
         } else {
             e_controller_index controller_index = screen->get_any_responding_controller();
-            g_gui_error_manager.post_error_with_custom_message(0x20057, 0, 0, controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_edit_failed, 0, 0, controller_index, false, true);
             finished = true;
         }
         if (finished) {
@@ -1286,7 +1278,7 @@ extern "C" void gui_screen_pregame_selection_update_async_tasks(c_gui_screen_pre
             }
         } else {
             e_controller_index controller_index = screen->get_any_responding_controller();
-            g_gui_error_manager.post_error_with_custom_message(0x20057, 0, 0, controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_edit_failed, 0, 0, controller_index, false, true);
             finished = true;
         }
         if (finished) {

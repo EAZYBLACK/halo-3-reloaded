@@ -85,7 +85,7 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L264).
 | Why can I not use this switch? | [`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L904) |
 | Why did the mine not go off? | [`equipment_update`](../../tu/objectslibxbox/equipment.cpp#L387) |
 | Why is this object too dark? | [`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L24) |
-| Why does the terminal not react? | [`device_terminal_allow_interaction`](../../tu/objectslibxbox/device_terminals.cpp#L390) |
+| Why does the terminal not react? | [`device_terminal_allow_interaction`](../../tu/objectslibxbox/device_terminals.cpp#L376) |
 | Why does the armour look wrong? | [`get_multiplayer_customized_model_character`](../../tu/objectslibxbox/model_customization.cpp#L18) |
 
 ## Names that mislead

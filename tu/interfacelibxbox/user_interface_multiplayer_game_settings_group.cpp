@@ -12,6 +12,7 @@
 #include "interface/gui_screens/game_options/game_engine_category_types.h"
 #include "game/game_engine_base_variant.h"
 #include "interface/text_value_pair_types.h"
+#include "tag_files/string_ids.h"
 
 // @address 0x50e038 ?get_sandbox_object_property_values@@YAPBUs_object_properties_tag_block_definition@@XZ
 const s_object_properties_tag_block_definition *get_sandbox_object_property_values(void)
@@ -322,8 +323,8 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
     pair->type = c_game_variant::get_expected_game_engine_setting_parameter_type(game_parameter);
     pair->integer_value = 0;
     pair->string_id_value = -1;
-    pair->text_label = 0x10386;
-    pair->description_text = 0x10386;
+    pair->text_label = _string_id_undefined_option;
+    pair->description_text = _string_id_undefined_option;
     if (out_optional_definition)
         *out_optional_definition = 0;
     bool result;

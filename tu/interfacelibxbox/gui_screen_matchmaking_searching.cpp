@@ -79,6 +79,7 @@
 #include "interface/c_gui_list_widget.h"
 #include "interface/list_widget_definition.h"
 #include "interface/gui_screens/player_select/player_select_screen_message.h"
+#include "tag_files/string_ids.h"
 
 struct utf8;
 enum e_matchmaking_search_preference;
@@ -86,8 +87,8 @@ enum e_matchmaking_search_preference;
 enum
 {
     k_matchmaking_progress_animation = 30,
-    k_leave_searching_squad_dialog = 0x30022,
-    k_abort_matchmaking_dialog = 0x30021,
+    k_matchmaking_back_out_member_dialog = _string_id_matchmaking_back_out_member,
+    k_matchmaking_back_out_leader_dialog = _string_id_matchmaking_back_out_leader,
     k_scoreboard_controller_component = 13
 };
 
@@ -467,7 +468,7 @@ void c_gui_screen_matchmaking_searching::update_status()
     }
     mode = progress->type;
     if (mode == 1) {
-        set_text_widget_string_id(_matchmaking_searching_string_error_no_map_selected, _matchmaking_searching_string_roster_status_need_more);
+        set_text_widget_string_id(_matchmaking_searching_string_players_in_game, _matchmaking_searching_string_roster_status_need_more);
         set_text_widget_string_id(_matchmaking_searching_string_title, _matchmaking_searching_string_title_searching_for_match);
         switch ((unsigned int)m_current_progress.give_up_time) {
         case 0: set_text_widget_string_id(_matchmaking_searching_string_status_search_stage,
@@ -492,7 +493,7 @@ void c_gui_screen_matchmaking_searching::update_status()
         }
 
     } else if (mode == 2) {
-        set_text_widget_string_id(_matchmaking_searching_string_error_no_map_selected, _matchmaking_searching_string_roster_status_need_more);
+        set_text_widget_string_id(_matchmaking_searching_string_players_in_game, _matchmaking_searching_string_roster_status_need_more);
         set_text_widget_string_id(_matchmaking_searching_string_title, _matchmaking_searching_string_title_players_found);
         set_text_widget_string_id(_matchmaking_searching_string_status_search_stage,
             _matchmaking_searching_string_status_search_stage_waiting_for_more_players);
@@ -510,7 +511,7 @@ void c_gui_screen_matchmaking_searching::update_status()
         }
 
     } else if (mode == 3) {
-        set_text_widget_string_id(_matchmaking_searching_string_error_no_map_selected, _matchmaking_searching_string_roster_status_have_enough);
+        set_text_widget_string_id(_matchmaking_searching_string_players_in_game, _matchmaking_searching_string_roster_status_have_enough);
         set_text_widget_string_id(_matchmaking_searching_string_title, _matchmaking_searching_string_title_game_setup);
         set_text_widget_string_id(_matchmaking_searching_string_status_search_stage,
             _matchmaking_searching_string_status_search_stage_setting_up_match);
@@ -817,12 +818,12 @@ bool c_gui_screen_matchmaking_searching::handle_dialog_result(const c_dialog_res
 {
     bool dialog_handled = false;
     switch (dialog_result_message->get_dialog_name()) {
-    case k_leave_searching_squad_dialog:
+    case k_matchmaking_back_out_member_dialog:
         if (dialog_result_message->get_dialog_result() == 0)
             user_interface_leave_squad(dialog_handled);
         dialog_handled = true;
         break;
-    case k_abort_matchmaking_dialog:
+    case k_matchmaking_back_out_leader_dialog:
         if (dialog_result_message->get_dialog_result() == 0)
             network_life_cycle_abort_matchmaking();
         dialog_handled = true;
@@ -1019,7 +1020,7 @@ bool c_gui_screen_matchmaking_searching::handle_controller_input_message(const c
         switch (message->get_component()) {
         case 1:
             if (progress.type == 1 || progress.type == 2) {
-                long dialog = ::network_life_cycle_squad_local_peer_is_leader() ? k_abort_matchmaking_dialog : k_leave_searching_squad_dialog;
+                long dialog = ::network_life_cycle_squad_local_peer_is_leader() ? k_matchmaking_back_out_leader_dialog : k_matchmaking_back_out_member_dialog;
                 c_load_dialog_screen_message *load = (c_load_dialog_screen_message *)::user_interface_malloc_tracked(
                     sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
                 if (load) {

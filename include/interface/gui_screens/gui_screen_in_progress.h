@@ -14,8 +14,8 @@ class c_gui_group_widget;
 enum
 {
     _spartan_dialog_string_top_most = 0x1000c,
-    _spartan_dialog_string_milestone_dialog = 0x1006b,
-    _spartan_dialog_string_rank_dialog = 0x1006d
+    _spartan_dialog_string_spartan_milestone_dialog = 0x1006b,
+    _spartan_dialog_string_spartan_rank_dialog = 0x1006d
 };
 
 class c_gui_screen_in_progress : public c_gui_screen_widget
@@ -109,7 +109,7 @@ class c_load_spartan_milestone_screen_message : public c_load_screen_message
 {
 public:
     __forceinline c_load_spartan_milestone_screen_message(e_controller_index controller, e_window_index window, e_experience_milestone player_milestone) :
-        c_load_screen_message(_spartan_dialog_string_milestone_dialog, controller, window, _spartan_dialog_string_top_most),
+        c_load_screen_message(_spartan_dialog_string_spartan_milestone_dialog, controller, window, _spartan_dialog_string_top_most),
         m_player_milestone(player_milestone)
     {
     }
@@ -124,7 +124,7 @@ public:
     __forceinline c_load_spartan_rank_screen_message(e_controller_index controller, e_window_index window,
         e_experience_rank old_player_rank, e_experience_grade old_player_grade,
         e_experience_rank new_player_rank, e_experience_grade new_player_grade) :
-        c_load_screen_message(_spartan_dialog_string_rank_dialog, controller, window, _spartan_dialog_string_top_most),
+        c_load_screen_message(_spartan_dialog_string_spartan_rank_dialog, controller, window, _spartan_dialog_string_top_most),
         m_old_player_rank(old_player_rank), m_old_player_grade(old_player_grade),
         m_new_player_rank(new_player_rank), m_new_player_grade(new_player_grade)
     {

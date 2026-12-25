@@ -44,6 +44,7 @@
 #include "simulation/simulation_world_types.h"
 #include "simulation/simulation_distributed_world_types.h"
 #include "networking/simulation/simulation_accessors.h"
+#include "tag_files/string_ids.h"
 
 // @address 0x80974c game_grief_globals
 // @address 0x4a84c8 ?apply_initial_state@c_load_boot_betrayer_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
@@ -104,7 +105,7 @@ void c_gui_screen_boot_betrayer::dispose()
 bool c_gui_screen_boot_betrayer::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool handled = false;
-    if (dialog_result_message->get_dialog_name() == 0x30004) {
+    if (dialog_result_message->get_dialog_name() == _string_id_confirm_boot_betrayer) {
         if (dialog_result_message->get_dialog_result() == 0) {
             boot_player();
             transition_out_with_transition_type(0, _screen_transition_normal);
@@ -113,7 +114,7 @@ bool c_gui_screen_boot_betrayer::handle_dialog_result(const c_dialog_result_mess
     }
     if ((unsigned char)handled == 0) {
         handled = false;
-        if (dialog_result_message->get_dialog_name() == 0x3001e) {
+        if (dialog_result_message->get_dialog_name() == _string_id_need_to_select_storage_device_to_save) {
             if (dialog_result_message->get_dialog_result() == 0)
                 content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             handled = true;
@@ -150,7 +151,7 @@ bool c_gui_screen_boot_betrayer::handle_controller_input_message(const c_control
         if (memory) {
             long value = m_name;
             e_controller_index controller = message->get_controller();
-            c_load_dialog_screen_message *dialog = new(memory) c_load_dialog_screen_message(controller, get_render_window(), 0x1000c, 0x30004, value);
+            c_load_dialog_screen_message *dialog = new(memory) c_load_dialog_screen_message(controller, get_render_window(), _string_id_top_most, _string_id_confirm_boot_betrayer, value);
             if (dialog) {
                 dialog->set_parent_screen_index(m_screen_index);
                 ::user_interface_messaging_post(dialog);

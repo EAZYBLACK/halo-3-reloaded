@@ -6,6 +6,7 @@
 #include "networking/online/file_share_slot_types.h"
 #include "networking/online/online_service_record.h"
 #include <string.h>
+#include "tag_files/string_ids.h"
 
 struct c_load_file_share_item_selected_screen_message : c_load_screen_message
 {
@@ -13,7 +14,7 @@ struct c_load_file_share_item_selected_screen_message : c_load_screen_message
     __forceinline c_load_file_share_item_selected_screen_message(e_controller_index controller_index, e_window_index window, long layered_position,
         unsigned __int64 owner_xuid, unsigned __int64 share_xuid, long slot_index, const s_file_share_slot *file_share_slot,
         const s_service_record_identity *service_record_identity)
-        : c_load_screen_message(0x1008c, controller_index, window, layered_position)
+        : c_load_screen_message(_string_id_start_menu_hq_service_record_file_share_item_selected, controller_index, window, layered_position)
     {
         m_owner_xuid = owner_xuid;
         m_share_xuid = share_xuid;
@@ -34,7 +35,7 @@ struct c_load_file_share_choose_category_screen_message : c_load_screen_message
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
     __forceinline c_load_file_share_choose_category_screen_message(e_controller_index controller_index, e_window_index window, long layered_position,
         unsigned __int64 user_xuid, unsigned __int64 share_xuid, long slot_index, long quota_used, long quota_total)
-        : c_load_screen_message(0x1008a, controller_index, window, layered_position)
+        : c_load_screen_message(_string_id_start_menu_hq_service_record_file_share_choose_category, controller_index, window, layered_position)
     {
         m_user_xuid = user_xuid;
         m_share_xuid = share_xuid;
@@ -56,7 +57,7 @@ struct c_load_file_share_choose_item_screen_message : c_load_screen_message
     __forceinline c_load_file_share_choose_item_screen_message(e_controller_index controller_index, e_window_index window, long layered_position,
         unsigned __int64 user_xuid, unsigned __int64 share_xuid, long slot_index, long quota_used, long quota_total,
         e_saved_game_file_type item_type)
-        : c_load_screen_message(0x1008b, controller_index, window, layered_position)
+        : c_load_screen_message(_string_id_start_menu_hq_service_record_file_share_choose_item, controller_index, window, layered_position)
     {
         m_user_xuid = user_xuid;
         m_share_xuid = share_xuid;

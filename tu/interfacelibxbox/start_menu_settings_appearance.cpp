@@ -11,6 +11,7 @@
 #include "interface/gui_widget_navigation.h"
 #include "interface/gui_screens/start_menu/start_menu_string_ids.h"
 #include "interface/user_interface_utilities.h"
+#include "tag_files/string_ids.h"
 // @address 0x4d1ec0 ?post_initialize@c_start_menu_settings_appearance@@UAAXXZ
 void c_start_menu_settings_appearance::post_initialize()
 {
@@ -20,14 +21,14 @@ void c_start_menu_settings_appearance::post_initialize()
         c_gui_data *data = 0;
         for (long index = 0; index < m_datasource_count; index++)
         {
-            if (m_datasource[index]->get_name() == 0x1010f)
+            if (m_datasource[index]->get_name() == _string_id_sidebar_items)
             {
                 data = m_datasource[index];
                 break;
             }
         }
         if (data)
-            data->set_disabled_element(668, 0x10133);
+            data->set_disabled_element(_string_id_name, _string_id_model);
     }
 }
 

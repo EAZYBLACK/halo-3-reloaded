@@ -99,22 +99,22 @@ struct s_hopper_information;
 
 long c_gui_screen_pregame_lobby_matchmaking::get_options_button_name(bool is_leader)
 {
-    return is_leader ? 0x102c0 : 0x102c5;
+    return is_leader ? _string_id_options_leader_matchmaking : _string_id_options_member_matchmaking;
 }
 
 long c_gui_screen_pregame_lobby_matchmaking::get_lobby_header()
 {
-    return 0x102af;
+    return _string_id_header_matchmaking;
 }
 
 long c_gui_screen_pregame_lobby_matchmaking::get_lobby_title()
 {
-    return 0x102aa;
+    return _string_id_title_matchmaking;
 }
 
 long c_gui_screen_pregame_lobby_matchmaking::get_start_button_name()
 {
-    return 0x102b8;
+    return _string_id_start_matchmaking;
 }
 
 // @address 0x55a910 ?advanced_options_enabled@c_gui_screen_pregame_lobby_matchmaking@@MAA_NXZ
@@ -167,7 +167,7 @@ void c_gui_screen_pregame_lobby_matchmaking::initialize()
 bool c_gui_screen_pregame_lobby_matchmaking::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool handled = false;
-    if (dialog_result_message->get_dialog_name() == 0x30020)
+    if (dialog_result_message->get_dialog_name() == _string_id_matchmaking_lobby_switch_to_live)
     {
         if (dialog_result_message->get_dialog_result() == 0)
             user_interface_networking_set_session_advertisement(global_preferences_get_xbox_live_private_privacy_setting());
@@ -203,11 +203,11 @@ bool parse_xml_lobby_matchmaking_hopper(void *context, wchar_t *buffer, long buf
     c_gui_screen_pregame_lobby_matchmaking *lobby = (c_gui_screen_pregame_lobby_matchmaking *)context;
     long status = ::user_interface_matchmaking_hopper_catalog_load_status();
     if (!matchmaking_is_lobby_in_live_mode() || status == 0)
-        success = lobby->get_string_by_string_id(0x103dd, &string);
+        success = lobby->get_string_by_string_id(_string_id_matchmaking_hopper_switch_offline, &string);
     else if (status == 1)
-        success = lobby->get_string_by_string_id(0x103de, &string);
+        success = lobby->get_string_by_string_id(_string_id_matchmaking_hopper_switch_loading, &string);
     else if (status == 3)
-        success = lobby->get_string_by_string_id(0x103df, &string);
+        success = lobby->get_string_by_string_id(_string_id_matchmaking_hopper_switch_failed_to_load, &string);
     else
     {
         s_hopper_information info;
@@ -217,7 +217,7 @@ bool parse_xml_lobby_matchmaking_hopper(void *context, wchar_t *buffer, long buf
             success = true;
         }
         else
-            success = lobby->get_string_by_string_id(0x103de, &string);
+            success = lobby->get_string_by_string_id(_string_id_matchmaking_hopper_switch_loading, &string);
     }
     if (success)
         string.copy_to(buffer, buffer_length);
@@ -307,8 +307,8 @@ void c_gui_screen_pregame_lobby_matchmaking::update(unsigned long current_millis
         return;
     if (user_interface_get_session_game_mode() != 2)
         return;
-    c_gui_widget *visible_widget = this->get_child_widget(_gui_bitmap_widget, 0x1034a);
-    c_gui_widget *count_widget = this->get_child_widget(_gui_bitmap_widget, 0x273);
+    c_gui_widget *visible_widget = this->get_child_widget(_gui_bitmap_widget, _string_id_ranked_match);
+    c_gui_widget *count_widget = this->get_child_widget(_gui_bitmap_widget, _string_id_hopper);
     unsigned short current_hopper = network_squad_session_get_hopper();
     if (current_hopper != 0xffff) {
         s_hopper_information visibility;
@@ -357,8 +357,8 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
     int no_hopper_visible = (unsigned char)hopper_loaded && !(unsigned char)hopper_population_valid;
     int hopper_visible = (unsigned char)hopper_loaded && (unsigned char)hopper_population_valid;
 #if !defined(_XBOX) || defined(__clang__)
-    c_gui_widget *hopper_population_widget = this->get_child_widget(_gui_text_widget, 0x10301);
-    c_gui_widget *hopper_name_widget = this->get_child_widget(_gui_text_widget, 0x10345);
+    c_gui_widget *hopper_population_widget = this->get_child_widget(_gui_text_widget, _string_id_hopper_population);
+    c_gui_widget *hopper_name_widget = this->get_child_widget(_gui_text_widget, _string_id_hopper_name);
     if (hopper_population_widget)
     {
         if (hopper_name_widget)
@@ -375,10 +375,10 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
         hopper_name_widget->set_visible(hopper_loaded != 0);
     }
 #else
-    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text_widget, 0x10345, no_hopper_visible);
-    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text_widget, 0x10301, hopper_visible);
+    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text_widget, _string_id_hopper_name, no_hopper_visible);
+    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text_widget, _string_id_hopper_population, hopper_visible);
 #endif
-    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text_widget, 0x10302, total_population_valid);
+    gui_screen_pregame_lobby_matchmaking_set_child_visible((c_gui_widget *)this, _gui_text_widget, _string_id_total_population, total_population_valid);
 }
 
 
@@ -412,10 +412,10 @@ void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
                     if (width > 0 && height > 0)
                     {
                         gui_custom_bitmap_widget_load_from_buffer((c_gui_custom_bitmap_widget *)bitmap_widget, true, buffer, buffer_size, 0);
-                        c_gui_widget *child1 = this->get_child_widget(_gui_bitmap_widget, 0x105b9);
+                        c_gui_widget *child1 = this->get_child_widget(_gui_bitmap_widget, _string_id_nightmap_background);
                         if (child1)
                             child1->set_visible(false);
-                        c_gui_widget *child2 = this->get_child_widget(_gui_bitmap_widget, 0x105ba);
+                        c_gui_widget *child2 = this->get_child_widget(_gui_bitmap_widget, _string_id_nightmap_overlay);
                         if (child2)
                             child2->set_visible(false);
                     }
@@ -443,7 +443,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_controller_input_message(con
             {
                 long layer = m_name;
                 e_controller_index controller = message->get_controller();
-                c_load_screen_message *load_screen_message = new (memory) c_load_screen_message(0x100c1, controller, get_render_window(), layer);
+                c_load_screen_message *load_screen_message = new (memory) c_load_screen_message(_string_id_pregame_advanced_options_matchmaking, controller, get_render_window(), layer);
                 if (load_screen_message)
                 {
                     load_screen_message->set_parent_screen_index(m_screen_index);
@@ -466,7 +466,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_list_item_chosen(
     if (list_name == _pregame_lobby_string_lobby_list)
     {
         long selected = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), 0x10011, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_target, &selected))
         {
             e_gui_selected_item_type type = _gui_selected_item_none;
             if (selected == 0x273)
@@ -484,7 +484,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_list_item_chosen(
                         long layer = m_name;
                         e_controller_index controller = message->get_controller();
                         c_load_dialog_screen_message *dialog = new (memory)
-                            c_load_dialog_screen_message(controller, get_render_window(), layer, 0x30020, layer);
+                            c_load_dialog_screen_message(controller, get_render_window(), layer, _string_id_matchmaking_lobby_switch_to_live, layer);
                         if (dialog)
                             ::user_interface_messaging_post(dialog);
                     }

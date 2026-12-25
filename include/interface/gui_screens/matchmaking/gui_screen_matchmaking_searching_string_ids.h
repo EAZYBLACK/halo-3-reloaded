@@ -17,7 +17,7 @@ enum e_matchmaking_searching_string_id
     _matchmaking_searching_string_player_select = 0x100af,
     _matchmaking_searching_string_carnage_report = 0x100b9,
     _matchmaking_searching_string_postgame_stats = 0x102be,
-    _matchmaking_searching_string_error_no_map_selected = 0x102c9,
+    _matchmaking_searching_string_players_in_game = 0x102c9,
     _matchmaking_searching_string_party_leader = 0x1033f,
     _matchmaking_searching_string_party_leader_underline = 0x10340,
     _matchmaking_searching_string_hopper_name = 0x10345,

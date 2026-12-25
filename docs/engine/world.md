@@ -18,7 +18,7 @@ A **piece** is a part of a map that can be loaded separately; the line test goes
 
 | Order | What | Start at |
 | --- | --- | --- |
-| 1 | Input of all players, and what came over the network. The film records it here | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2234) |
+| 1 | Input of all players, and what came over the network. The film records it here | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2235) |
 | 2 | Players act on it | [`players_update_before_game`](../../tu/blamlibxbox/players.cpp#L4979) |
 | 3 | [Enemies and allies](ai.md) decide | [`ai_update`](../../tu/ailibxbox/ai.cpp#L2402) |
 | 4 | Recorded movements, then [match rules](game-rules.md) | [`recorded_animations_update`](../../tu/blamlibxbox/recorded_animations.cpp#L211) |
@@ -92,7 +92,7 @@ The **director** chooses the kind of camera, the **camera** says where it wants 
 | Most vehicles, and weapons that ask for it | [`c_following_camera::update`](../../tu/blamlibxbox/following_camera.cpp#L352) |
 | Just died | [`c_dead_camera::update`](../../tu/blamlibxbox/dead_camera.cpp#L112), then [`c_orbiting_camera::update`](../../tu/blamlibxbox/orbiting_camera.cpp#L83) |
 | No body left | The next living teammate |
-| Film | Attached, orbiting or flying ([`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L601)) |
+| Film | Attached, orbiting or flying ([`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L602)) |
 | Cutscene | [`scripted_camera_set_internal`](../../tu/blamlibxbox/camera_scripting.cpp#L289) |
 
 When the camera jumps, look first for a change of kind without blend time, or a wall that pulled it in ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1690)).

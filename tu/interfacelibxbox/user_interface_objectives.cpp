@@ -19,6 +19,7 @@
 #include "cache/restricted_memory.h"
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_regions_inline.h"
+#include "tag_files/string_ids.h"
 
 // @address 0x120203c g_objectives
 extern "C" {
@@ -53,34 +54,34 @@ long primary_objectives_string_id_from_index(long index)
     long result = 0;
     switch (index) {
     case 0:
-        result = 0x10432;
+        result = _string_id_primary_objective_1;
         break;
     case 1:
-        result = 0x10433;
+        result = _string_id_primary_objective_2;
         break;
     case 2:
-        result = 0x10434;
+        result = _string_id_primary_objective_3;
         break;
     case 3:
-        result = 0x10435;
+        result = _string_id_primary_objective_4;
         break;
     case 4:
-        result = 0x10436;
+        result = _string_id_primary_objective_5;
         break;
     case 5:
-        result = 0x10437;
+        result = _string_id_primary_objective_6;
         break;
     case 6:
-        result = 0x10438;
+        result = _string_id_primary_objective_7;
         break;
     case 7:
-        result = 0x10439;
+        result = _string_id_primary_objective_8;
         break;
     case 8:
-        result = 0x1043a;
+        result = _string_id_primary_objective_9;
         break;
     case 9:
-        result = 0x1043b;
+        result = _string_id_primary_objective_10;
         break;
     }
     return result;
@@ -92,34 +93,34 @@ long secondary_objectives_string_id_from_index(long index)
     long result = 0;
     switch (index) {
     case 0:
-        result = 0x1043c;
+        result = _string_id_secondary_objective_1;
         break;
     case 1:
-        result = 0x1043d;
+        result = _string_id_secondary_objective_2;
         break;
     case 2:
-        result = 0x1043e;
+        result = _string_id_secondary_objective_3;
         break;
     case 3:
-        result = 0x1043f;
+        result = _string_id_secondary_objective_4;
         break;
     case 4:
-        result = 0x10440;
+        result = _string_id_secondary_objective_5;
         break;
     case 5:
-        result = 0x10441;
+        result = _string_id_secondary_objective_6;
         break;
     case 6:
-        result = 0x10442;
+        result = _string_id_secondary_objective_7;
         break;
     case 7:
-        result = 0x10443;
+        result = _string_id_secondary_objective_8;
         break;
     case 8:
-        result = 0x10444;
+        result = _string_id_secondary_objective_9;
         break;
     case 9:
-        result = 0x10445;
+        result = _string_id_secondary_objective_10;
         break;
     }
     return result;

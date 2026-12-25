@@ -79,7 +79,7 @@ namespace pc_context_settings
             const int option = m_option + h - m_position;
             const long id = first_id + option * stride;
             // The controller page draws two columns. Lobbies use a single label.
-            if (key == _string_id_name || key == _start_menu_string_display_name)
+            if (key == _string_id_name || key == _start_menu_string_item)
             {
                 if (m_added > 1) { *value = id; return true; }
             }
