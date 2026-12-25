@@ -89,7 +89,7 @@ public:
  long user_index;
  long player_index;
  long unit_index;
- unsigned int : 32;
+ long m_unit_definition_index;
  bool initializing;
 
  s_chud_definition_info m_incoming_definition_infos[12];

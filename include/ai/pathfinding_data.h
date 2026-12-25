@@ -16,8 +16,7 @@ struct s_pathfinding_instanced_geometry_ref
 
 typedef char pathfinding_instanced_geometry_ref_size[(sizeof(s_pathfinding_instanced_geometry_ref) == 4) ? 1 : -1];
 
-// Shared pathfinding tag data. Only the fields observed by current users
-// are named; the final tag size and the intervening bytes remain unresolved.
+// Shared pathfinding tag data.
 struct pathfinding_data
 {
     s_tag_block sectors;
@@ -31,10 +30,7 @@ struct pathfinding_data
     // March pathfinding_data_valid (82e98028) compares this word against
     // structure_bsp->import_info_checksum: the import stamp this pathfinding was generated from.
     long structure_checksum;
-    // Bytes 0x64-0x70 are read by no March pathfinding_data consumer and no in-tree user.
-    int : 32;
-    int : 32;
-    int : 32;
+    s_tag_block user_hints_deprecated;
     s_tag_block giant_pathfinding;
     // pathfinding_find_seam_link indexes a block of link-index tag blocks here.
     s_tag_block seams;

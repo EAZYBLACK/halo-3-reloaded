@@ -32,7 +32,7 @@ struct point_physics_definition
     unsigned long flags;
     float runtime_mass_over_radius_cubed;
     float runtime_water_buoyancy_scale;
-    unsigned long : 32;
+    float runtime_air_buoyancy_scale;
     unsigned long : 32;
     unsigned long : 32;
     unsigned long : 32;

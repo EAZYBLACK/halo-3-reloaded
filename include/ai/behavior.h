@@ -86,8 +86,8 @@ struct child_entry
     unsigned char : 8;
     unsigned char : 8;
     s_behavior_arguments static_args;
-    unsigned long : 32;
-    unsigned long : 32;
+    child_entry *next;
+    short type;
 };
 
 struct custom_child_entry { short type; short behavior_index; child_entry entry; };

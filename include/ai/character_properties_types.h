@@ -15,7 +15,7 @@ struct character_movement_properties
     short obstacle_leap_size_max;
     short obstacle_ignore_size;
     short obstacle_smashable_size;
-    short pad18;
+    short obstacle_vaultable_size_DEPRECATED;
     short jump_height;
     long movement_hint_flags;
     float throttle_scale;

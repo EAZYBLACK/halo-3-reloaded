@@ -18,7 +18,7 @@ public:
   __forceinline bool kills_riders_at_terminal_velocity(long object_index);
   __forceinline bool should_override_deactivation(long object_index);
   void update_control(long vehicle_index);
-  unsigned int : 32;
+  float m_current_leg_turn;
   real_vector3d m_last_up_vector;
   float m_forward_position;
   float m_lateral_position;

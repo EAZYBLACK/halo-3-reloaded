@@ -129,9 +129,7 @@ struct scenario
     s_tag_block weather_palette;
     s_tag_block atmosphere_palette;
     s_tag_block camera_fx_palette;
-    s_tag_block unused_block0;
-    s_tag_block unused_block1;
-    s_tag_block unused_block2;
+    s_tag_block cluster_palettes_unused[3];
     s_tag_block cluster_data_block;
     s_tag_block acoustic_volumes_block;
     long next_object_identifier_salts[32];
@@ -146,7 +144,8 @@ struct scenario
     s_tag_block creature_palette;
     s_tag_block editor_folders;
     s_tag_reference game_engine_strings;
-    char pad65c[8];
+    unsigned long initial_screen_color;
+    long : 32;
     s_tag_block ai_mission_dialogue;
     s_tag_reference objectives;
     s_tag_block interpolators;

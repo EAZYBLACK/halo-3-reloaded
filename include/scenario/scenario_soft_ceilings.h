@@ -9,7 +9,8 @@ struct s_scenario_soft_ceiling {
   unsigned short flags;
   short runtime_flags;
   long name;
-  long pad8;
+  short type;
+  short : 16;
 };
 
 typedef char scenario_soft_ceiling_size[(sizeof(s_scenario_soft_ceiling) == 12) ? 1 : -1];

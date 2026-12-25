@@ -7,11 +7,8 @@
 struct ai_reference_frame
 {
     long object_index;
-    union
-    {
-        long unknown;
-        struct { short runtime_flags; short reserved; };
-    };
+    short runtime_flags;
+    short reserved;
 };
 
 extern "C" {

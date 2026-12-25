@@ -13,10 +13,10 @@ struct path_debug_storage
 {
     long actor_index;
     long path_time;
-    long : 32;
+    long last_render_id;
     bool valid;
-    unsigned char : 8;
-    short : 16;
+    bool failure;
+    short structure_bsp_index;
     short path_traverse_result;
     short path_build_result;
     path_state path_state;

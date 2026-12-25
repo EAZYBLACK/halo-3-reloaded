@@ -63,7 +63,8 @@ struct s_model_damage_info {
     long flags;
     long global_indirect_material_name;
     short indirect_damage_section_index;
-    char padA[16 - 10];
+    short : 16;
+    float damage_transfer_percentage_unused;
     char collision_damage_reporting_type;
     unsigned char response_damage_reporting_type;
     char pad12[40 - 18];

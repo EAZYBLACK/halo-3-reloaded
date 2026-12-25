@@ -8,7 +8,7 @@ struct s_model_target
     float radius_or_width;
     float cone_angle;
     short damage_section_index; // actor_combat tests the object's damage-section state at this index
-    // Two bytes of implicit alignment before targeting_relevance.
+    short variant_index;
     float targeting_relevance;
     float aoe_exclusion_radius;
     long flags;

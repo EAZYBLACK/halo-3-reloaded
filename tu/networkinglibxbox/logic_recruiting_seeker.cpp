@@ -162,8 +162,8 @@ void c_recruiting_seeker::update_online_session_search()
             failed = true;
         } else {
             flags.set(_recruiting_seeker_online_search_results_being_tracked_bit, true);
-            m_searches[m_current_session_search_index].status.session_count = results.count;
-            m_searches[m_current_session_search_index].status.completed_timestamp = network_time_get();
+            m_session_searches[m_current_session_search_index].status.session_count = results.count;
+            m_session_searches[m_current_session_search_index].status.completed_timestamp = network_time_get();
             m_current_search_completed_time = network_time_get();
             m_total_sessions_found += results.count;
             const s_transport_secure_address *local_address = logic_recruiting_seeker_transport_address_get_safe();
@@ -207,7 +207,7 @@ static __forceinline bool logic_recruiting_seeker_session_contacted(long session
 void c_recruiting_seeker::update_tracked_session_statistics()
 {
     long session_count = logic_recruiting_seeker_session_count();
-    s_recruiting_session_search_status *stats = &m_searches[m_current_session_search_index].status;
+    s_recruiting_session_search_status *stats = &m_session_searches[m_current_session_search_index].status;
     m_current_sessions_contacted_count = 0;
     stats->qos_desired_count = 0;
     stats->probe_only_qos_completed_count = 0;
@@ -248,7 +248,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
     s_recruiting_session_search *current;
     if (m_current_session_search_index != -1) {
         if (flags.get_unsafe() & 8) {
-            long time = m_searches[m_current_session_search_index].status.last_failure_time;
+            long time = m_session_searches[m_current_session_search_index].status.last_failure_time;
             if ((long)network_time_get() - time > g_network_configuration.failed_session_search_wait_time_ms) {
                 repeat = true;
                 advance = true;
@@ -262,7 +262,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
         advance = true;
     }
     if (advance && m_current_session_search_index == 15) {
-        long time = m_searches[15].status.start_timestamp;
+        long time = m_session_searches[15].status.start_timestamp;
         if ((long)network_time_get() - time < g_network_configuration.final_session_search_query_minimum_time_ms)
             advance = false;
         else
@@ -274,20 +274,20 @@ void c_recruiting_seeker::update_online_session_search_initiate()
         ((c_session_tracker *)&session_tracker_globals)->clear();
         m_total_session_contacted_count = m_current_sessions_contacted_count + m_total_session_contacted_count;
         if (repeat) {
-            m_searches[m_current_session_search_index].status.retry_count++;
+            m_session_searches[m_current_session_search_index].status.retry_count++;
         } else {
             s_recruiting_session_search *stage;
             m_current_session_search_index++;
             m_session_search_count++;
-            stage = &m_searches[m_current_session_search_index];
-            build_online_query_from_query((const s_recruiting_session_search_query *)stage, &stage->online_query);
+            stage = &m_session_searches[m_current_session_search_index];
+            build_online_query_from_query(&stage->query, &stage->online_query);
         }
-        current = &m_searches[m_current_session_search_index];
+        current = &m_session_searches[m_current_session_search_index];
         if (!::online_session_search_initiate(&current->online_query)) {
             mark_current_session_search_query_failed();
             return;
         }
-        m_searches[m_current_session_search_index].status.start_timestamp = (long)network_time_get();
+        m_session_searches[m_current_session_search_index].status.start_timestamp = (long)network_time_get();
         flags.set_unsafe(flags.get_unsafe() | 4);
     }
 }
@@ -295,15 +295,14 @@ void c_recruiting_seeker::update_online_session_search_initiate()
 void c_recruiting_seeker::mark_current_session_search_query_failed()
 {
     m_total_session_search_failures++;
-    m_searches[m_current_session_search_index].status.failure_count++;
-    m_searches[m_current_session_search_index].status.last_failure_time = network_time_get();
+    m_session_searches[m_current_session_search_index].status.failure_count++;
+    m_session_searches[m_current_session_search_index].status.last_failure_time = network_time_get();
     flags.set(_recruiting_seeker_online_search_failed_bit, true);
 }
 
-void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_session_search_query *search_query, s_online_session_search_parameters *parameters)
+void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_session_search_query *query, s_online_session_search_parameters *parameters)
 {
-    const s_recruiting_session_search_query *query = (const s_recruiting_session_search_query *)this;
-    parameters->controller_index = query->controller_index;
+    parameters->controller_index = m_controller_index;
     if (parameters->controller_index == -1)
         parameters->controller_index = 0;
     parameters->query = 1;
@@ -316,44 +315,44 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
     parameters->context_count++;
 
     long value = -1;
-    if (query->flags & (1 << 3)) value = 56;
-    else if (query->flags & (1 << 4)) value = 55;
-    else if (query->flags & (1 << 5)) value = 57;
-    else if (query->flags & (1 << 6)) value = 58;
+    if (m_squad_search_flags & (1 << 3)) value = 56;
+    else if (m_squad_search_flags & (1 << 4)) value = 55;
+    else if (m_squad_search_flags & (1 << 5)) value = 57;
+    else if (m_squad_search_flags & (1 << 6)) value = 58;
     if (value != -1) {
         parameters->contexts[parameters->context_count].id = 2;
         parameters->contexts[parameters->context_count].value = value;
         parameters->context_count++;
     }
     value = -1;
-    if (query->flags & (1 << 7)) value = 5;
-    else if (query->flags & (1 << 8)) value = 6;
-    else if (query->flags & (1 << 9)) value = 7;
+    if (m_squad_search_flags & (1 << 7)) value = 5;
+    else if (m_squad_search_flags & (1 << 8)) value = 6;
+    else if (m_squad_search_flags & (1 << 9)) value = 7;
     if (value != -1) {
         parameters->contexts[parameters->context_count].id = 3;
         parameters->contexts[parameters->context_count].value = value;
         parameters->context_count++;
     }
     value = -1;
-    if (query->flags & (1 << 10)) value = 8;
-    else if (query->flags & (1 << 11)) value = 9;
-    else if (query->flags & (1 << 12)) value = 10;
+    if (m_squad_search_flags & (1 << 10)) value = 8;
+    else if (m_squad_search_flags & (1 << 11)) value = 9;
+    else if (m_squad_search_flags & (1 << 12)) value = 10;
     if (value != -1) {
         parameters->contexts[parameters->context_count].id = 4;
         parameters->contexts[parameters->context_count].value = value;
         parameters->context_count++;
     }
     value = -1;
-    if (query->flags & (1 << 13)) value = 12;
-    else if (query->flags & (1 << 14)) value = 13;
-    else if (query->flags & (1 << 15)) value = 14;
-    else if (query->flags & (1 << 16)) value = 15;
-    else if (query->flags & (1 << 17)) value = 16;
-    else if (query->flags & (1 << 18)) value = 17;
-    else if (query->flags & (1 << 19)) value = 18;
-    else if (query->flags & (1 << 20)) value = 19;
-    else if (query->flags & (1 << 21)) value = 20;
-    else if (query->flags & (1 << 22)) value = 21;
+    if (m_squad_search_flags & (1 << 13)) value = 12;
+    else if (m_squad_search_flags & (1 << 14)) value = 13;
+    else if (m_squad_search_flags & (1 << 15)) value = 14;
+    else if (m_squad_search_flags & (1 << 16)) value = 15;
+    else if (m_squad_search_flags & (1 << 17)) value = 16;
+    else if (m_squad_search_flags & (1 << 18)) value = 17;
+    else if (m_squad_search_flags & (1 << 19)) value = 18;
+    else if (m_squad_search_flags & (1 << 20)) value = 19;
+    else if (m_squad_search_flags & (1 << 21)) value = 20;
+    else if (m_squad_search_flags & (1 << 22)) value = 21;
     if (value != -1) {
         parameters->contexts[parameters->context_count].id = 5;
         parameters->contexts[parameters->context_count].value = value;
@@ -361,7 +360,7 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
     }
 
     parameters->property_count = 0;
-    if (query->flags & (1 << 0)) {
+    if (m_squad_search_flags & (1 << 0)) {
         parameters->properties[parameters->property_count].id = 0;
         // match: 0x45c850: __restrict on type hoists the g_current_language load+cmpwi above the property stores (bare pointer sinks them 2 instrs)
         c_enum<e_online_data_type, unsigned char, 0, 255> *__restrict type = &parameters->properties[parameters->property_count].type;
@@ -369,14 +368,14 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
         parameters->properties[parameters->property_count].value_as_long = get_current_language();
         parameters->property_count++;
     }
-    if (query->flags & (1 << 1)) {
-        long gamer_zone = MIN(MAX(get_gamer_zone(MIN(MAX(query->controller_index, 0), 3)), 0), 4);
+    if (m_squad_search_flags & (1 << 1)) {
+        long gamer_zone = MIN(MAX(get_gamer_zone(MIN(MAX((long)m_controller_index, 0), 3)), 0), 4);
         parameters->properties[parameters->property_count].id = 1;
         parameters->properties[parameters->property_count].type = online_constant_get_property_data_type(1);
         parameters->properties[parameters->property_count].value_as_long = gamer_zone;
         parameters->property_count++;
     }
-    if (query->flags & (1 << 2)) {
+    if (m_squad_search_flags & (1 << 2)) {
         parameters->properties[parameters->property_count].id = 34;   // TU2 (12070): 34; TU0: 32
         parameters->properties[parameters->property_count].type = online_constant_get_property_data_type(34);
         parameters->properties[parameters->property_count].value_as_long = 0;

@@ -1218,10 +1218,10 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                         command->depth_of_field.flags |= 1;
                     else
                         command->depth_of_field.flags &= ~1;
-                    command->depth_of_field.near_focal_plane_distance = frame->depth_values[0];
-                    command->depth_of_field.far_focal_plane_distance = frame->depth_values[1];
-                    command->depth_of_field.focal_depth = frame->depth_values[2];
-                    command->depth_of_field.blur_amount = frame->depth_values[3];
+                    command->depth_of_field.near_focal_plane_distance = frame->near_focal_plane_distance;
+                    command->depth_of_field.far_focal_plane_distance = frame->far_focal_plane_distance;
+                    command->depth_of_field.focal_depth = frame->focal_depth;
+                    command->depth_of_field.blur_amount = frame->blur_amount;
                     short easing = (short)track->easing;
                     if (easing == 1 && camera_scripting_update_ticks_real(hs_ticks_to_seconds(track->previous_frame)) < track->duration) {
                             real_point3d unused_position;
@@ -1290,10 +1290,10 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                                     command->depth_of_field.flags |= 1;
                                 else
                                     command->depth_of_field.flags &= ~1;
-                                command->depth_of_field.near_focal_plane_distance = frame->camera.depth_values[0];
-                                command->depth_of_field.far_focal_plane_distance = frame->camera.depth_values[1];
-                                command->depth_of_field.focal_depth = frame->camera.depth_values[2];
-                                command->depth_of_field.blur_amount = frame->camera.depth_values[3];
+                                command->depth_of_field.near_focal_plane_distance = frame->camera.near_focal_plane_distance;
+                                command->depth_of_field.far_focal_plane_distance = frame->camera.far_focal_plane_distance;
+                                command->depth_of_field.focal_depth = frame->camera.focal_depth;
+                                command->depth_of_field.blur_amount = frame->camera.blur_amount;
                             }
                         }
                     }

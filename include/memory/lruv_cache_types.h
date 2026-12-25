@@ -31,7 +31,7 @@ struct s_lruv_cache
     s_lruv_block_header blocks;
     c_allocation_base *allocation;
     long critical_section_index;
-    long : 32;                           // the March 2007 cache ends at critical_section; no code reads these bytes
+    unsigned long flags;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

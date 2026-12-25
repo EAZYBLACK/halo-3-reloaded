@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include "interface/event_manager_types.h"
+#include "networking/transport/transport_security_types.h"
 
 struct s_user_interface_controller
 {
@@ -12,9 +13,9 @@ struct s_user_interface_controller
     unsigned char desires_rematch;
     unsigned char griefer;
     unsigned char notification_pending;
-    char reserved09[7];
+    unsigned long online_presence_flags;
     unsigned char online_session_id_valid;
-    unsigned char reserved11[8];
+    s_transport_secure_identifier online_session_id;
 };
 
 struct s_user_interface_controller_globals

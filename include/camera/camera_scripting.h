@@ -36,11 +36,14 @@ struct s_camera_frame
     real_point3d camera_position;
     real_vector3d camera_forward;
     real_vector3d camera_up;
-    int : 32;
-    int : 32;
+    float horizontal_field_of_view;
+    float horizontal_film_aperture;
     float focal_length;
     long depth_of_field;
-    float depth_values[4];
+    float near_focal_plane_distance;
+    float far_focal_plane_distance;
+    float focal_depth;
+    float blur_amount;
 };
 typedef char camera_frame_size[(sizeof(s_camera_frame) == 0x44) ? 1 : -1];
 typedef char camera_frame_focal_length_offset[(offsetof(s_camera_frame, focal_length) == 0x2c) ? 1 : -1];

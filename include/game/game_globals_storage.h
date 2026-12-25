@@ -22,7 +22,7 @@ struct game_globals_storage {
     bool game_finished_sound_disabled;
     long game_finished_timer;
     long game_ragdoll_count;
-    unsigned char : 8;
+    bool game_is_playtest;
     bool game_had_an_update_tick_this_frame;
     unsigned long cluster_pvs[16][8];
     unsigned long cluster_pvs_local[16][8];

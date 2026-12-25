@@ -42,8 +42,9 @@ struct _biped_datum {
     unsigned char stun_ticks;
     signed char last_known_speed_scale;
     float lean;
-    // Filler between the lean input and the camera offset; no in-tree reader uses these bytes.
-    char camera_offset_padding[0x4b4 - 0x498];
+    real_vector3d max_analog_movement_controller;
+    real_vector3d next_analog_movement_controller;
+    long analog_movement_controller_age;
     real_vector3d first_person_camera_offset;
     c_character_physics_component physics;
     // Filler between the physics component and the simulation interpolation block; no in-tree reader uses these bytes.

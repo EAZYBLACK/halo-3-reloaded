@@ -14,8 +14,8 @@ struct character_perception_properties
     float peripheral_vision_angle;
     float peripheral_distance;
     float hearing_distance;
-    unsigned long : 32;
-    unsigned long : 32;
+    float notice_projectile_chance;
+    float notice_vehicle_chance;
     float awareness_time;
     float first_acknowledgement_surprise_distance; // actor_stimulus_surprise reads +0x28
 };

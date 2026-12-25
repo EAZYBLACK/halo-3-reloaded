@@ -358,28 +358,28 @@ void platform_sound_build_playback_submit_parameters(long sound_index, long play
     long label = game_sound_get_platform_playback_label(playback_index);
     switch (label) {
     case _string_id_controller_0_headset:
-        parameters->output = 0;
+        parameters->headset_output_index = 0;
         break;
     case _string_id_controller_1_headset:
-        parameters->output = 1;
+        parameters->headset_output_index = 1;
         break;
     case _string_id_controller_2_headset:
-        parameters->output = 2;
+        parameters->headset_output_index = 2;
         break;
     case _string_id_controller_3_headset:
-        parameters->output = 3;
+        parameters->headset_output_index = 3;
         break;
     default:
-        parameters->output = -1;
+        parameters->headset_output_index = -1;
         break;
     }
     const s_platform_sound_playback_definition *playback = game_sound_get_platform_playback_definition(-1, playback_index);
     const s_platform_sound_playback_definition *properties = playback;
     if (playback && properties->radio_channel > 0 && (unsigned long)properties->radio_channel <= 1) {
-        parameters->channel = properties->radio_channel - 1;
+        parameters->radio_channel_index = properties->radio_channel - 1;
         parameters->use_3d_radio = (properties->flags & 1) != 0;
     } else {
-        parameters->channel = -1;
+        parameters->radio_channel_index = -1;
     }
 }
 

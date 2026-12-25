@@ -12,6 +12,7 @@ struct visibility_volume
     short region_cluster_index;
     long plane_index;
     short plane_bsp_index;
+    short parent_volume_index;
     real_rectangle2d frustum_bounds;
     float portal_nearest_z;
     real_point3d world_vertices[5];

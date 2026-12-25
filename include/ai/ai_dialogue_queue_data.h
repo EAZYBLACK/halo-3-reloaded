@@ -1,14 +1,17 @@
 #ifndef AI_AI_DIALOGUE_QUEUE_DATA_H
 #define AI_AI_DIALOGUE_QUEUE_DATA_H
 
-// One row of global_dialogue_priorities (ai_dialogue.obj), 24 bytes. The queue reads only the leading
-// halfwords; the March 2007 builds name neither the four floats nor the trailing short, so they stay unnamed.
+// One row of global_dialogue_priorities (ai_dialogue.obj), 24 bytes.
 struct s_priority_definition
 {
     short priority;
     short overlap_priority;
-    float unnamed_floats[4];
+    float allowable_queue_delay;
+    float pre_delay;
+    float notification_delay;
+    float post_delay;
     short max_combat_status;
+    short perception_type;
 };
 typedef char dialogue_priority_definition_size[(sizeof(s_priority_definition) == 24) ? 1 : -1];
 extern const s_priority_definition global_dialogue_priorities[16];

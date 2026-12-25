@@ -462,7 +462,7 @@ static __forceinline void user_interface_controller_switch_to_offline(e_controll
   controller->griefer = 0;
   controller->notification_pending = 0;
   controller->online_session_id_valid = 0;
-  memset(controller->reserved11, 0, sizeof(controller->reserved11));
+  memset(&controller->online_session_id, 0, sizeof(controller->online_session_id));
 }
 
 extern "C" {

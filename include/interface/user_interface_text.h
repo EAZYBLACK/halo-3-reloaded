@@ -30,8 +30,7 @@ struct s_last_known_session_state
     unsigned short hopper_identifier;
     c_static_wchar_string<256> map_name;
     c_static_wchar_string<256> variant_name;
-    // No parser reads or writes this slot; kept for struct size.
-    c_static_wchar_string<256> unused_session_string;
+    c_static_wchar_string<256> game_type_name;
     c_static_wchar_string<256> leader_name;
     long player_count;
 };

@@ -51,10 +51,11 @@ struct render_model_definition
 {
     long name;
     unsigned short flags;
-    short version;
+    short : 16;
     long runtime_import_info_checksum;
     s_tag_block regions;
-    long : 32;
+    char section_group_indices[2];
+    short : 16;
     long instance_mesh_index;
     s_tag_block instance_placements;
     long node_list_checksum;

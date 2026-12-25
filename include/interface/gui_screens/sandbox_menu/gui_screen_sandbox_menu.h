@@ -49,9 +49,9 @@ public:
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual void update(unsigned long current_milliseconds);
     long m_category;
-    int : 32;
-    int : 32;
-    int : 32;
+    long m_last_selected_category;
+    long m_last_selected_element_handle;
+    long : 32;
 public:
     __forceinline void set_category(long category) { m_category = category; }
 };

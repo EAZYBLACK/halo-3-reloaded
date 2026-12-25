@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 
+#include "ai/firing_position_definition.h"
 #include "ai/firing_position_ref.h"
 #include "ai/actor_firing_position_selection.h"
 #include "math/real_math_types.h"
@@ -12,7 +13,6 @@
 #include "objects/object_reference_types.h"
 #include "objects/object_placement.h"
 
-struct firing_position_definition;
 
 // Combat tests and evaluation state for selecting an actor's firing position.
 struct firing_position_attack_vector {
@@ -73,7 +73,8 @@ struct firing_position_evaluation_context {
  bool directional_driving;
  bool directional_driving_cannot_stop;
  float directional_weight;
- char pad68[8];
+ unsigned long preferred_groups;
+ float preferred_weight;
  long influence_point_count;
  firing_position_influence_point influence_point[32];
  short attack_vector_count;
@@ -109,7 +110,7 @@ struct firing_position_evaluation_context {
  bool former_position_prefer_strongly;
  firing_position_ref former_position_index; // (March asserts evaluation_context->former_position_index)
  bool consider_current_position;
- char pad793[0x7bc - 0x793];
+ firing_position_definition current_position_definition;
  bool flag_prefs_valid;
  short flag_prefs;
  bool direction_preference_valid;

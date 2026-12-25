@@ -72,7 +72,7 @@ struct path_link
     real_vector3d link_vector;
     bool threshold;
     bool non_blocking_threshold;
-    short : 16;
+    bool use_distance_metric;
 };
 
 typedef char path_link_size[(sizeof(path_link) == 0x30) ? 1 : -1];

@@ -19,7 +19,7 @@ struct path_node
     c_sector_ref sector_ref;
     bool step_sector;
     bool perch_sector;
-    short pad_e;
+    bool use_distance_metric;
     path_step_source source;
     c_ai_point3d entry_point;
     float linear_distance_to_entry_point, closest_approach_to_attractor, path_distance_from_origin, cumulative_cost;

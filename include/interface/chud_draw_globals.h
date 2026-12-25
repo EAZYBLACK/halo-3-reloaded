@@ -48,7 +48,7 @@ struct s_chud_draw_globals {
     float global_first_person_theta;
     long user_index;
     long user_skin_index;
-    int : 32;
+    long metagame_player_count;
     real_vector2d saved_film_bar_position;
 };
 extern "C" s_chud_draw_globals g_chud_draw_globals;

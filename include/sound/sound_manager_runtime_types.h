@@ -6,13 +6,23 @@
 #include "sound/sound_xaudio_xenon_3d_voice_types.h"
 #include "sound/sound_event_callbacks.h"
 struct s_cache_file_sound_permutation;
+struct s_platform_sound_mixbin;
+struct s_platform_sound_source_filter;
+struct s_platform_sound_source_pitch_lfo;
+struct s_platform_sound_source_filter_lfo;
 
 struct s_platform_sound_playback_submit_parameters {
     long playback_random_seed;
     float playback_scale;
-    char pad8[1048];
-    long output;
-    long channel;
+    const s_platform_sound_mixbin *override_mixbins;
+    long mixbin_count;
+    const s_platform_sound_source_filter *filter;
+    const s_platform_sound_source_pitch_lfo *pitch_lfo;
+    const s_platform_sound_source_filter_lfo *filter_lfo;
+    unsigned long dsp_effect_data[256];
+    long dsp_effect_size;
+    long headset_output_index;
+    long radio_channel_index;
     bool use_3d_radio;
 };
 

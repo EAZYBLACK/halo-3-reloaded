@@ -16,8 +16,9 @@ struct structure_instanced_geometry_instance
     short definition_block_index;
     unsigned short flags;
     short lightmap_texcoord_block_index;
-    // Filler between the lightmap texcoords index and the world bounds; no in-tree reader uses these bytes.
-    char bounding_sphere_padding[6];
+    short : 16;
+    short runtime_subcluster_render_first_bitvector_index;
+    short runtime_magic_render_number;
     real_point3d world_bounding_sphere_center;
     float world_bounding_sphere_radius;
     unsigned long transform_checksum;
@@ -38,8 +39,8 @@ struct structure_instanced_geometry_instance
     short fade_screen_pixels_start;
     short fade_screen_pixels_end;
     short cubemap_0_bitmap_index;
-    // Trailing filler after the cubemap index; no in-tree reader uses these bytes.
-    char instance_tail_padding[6];
+    short cubemap_1_bitmap_index;
+    float cubemap_blend_factor;
 };
 
 typedef char structure_instance_lightmap_texcoords_offset[(offsetof(structure_instanced_geometry_instance, lightmap_texcoord_block_index) == 0x38) ? 1 : -1];

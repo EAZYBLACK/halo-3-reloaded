@@ -19,17 +19,21 @@ struct s_decorator_group
 struct s_decorator_set
 {
     s_tag_reference render_model;
-    char spare_before_texture[16];
+    s_tag_block render_model_instance_names;
+    long render_model_instance_name_valid_count;
     s_tag_reference texture;
     unsigned char render_flags;
     unsigned char render_shader;
-    unsigned short unused;
+    unsigned char lighting_sample_pattern;
+    unsigned char : 8;
     real_vector4d translucency;
     real_vector4d wave_flow;
     real_vector4d contrast;
     float start_fade_distance;
     float end_fade_distance;
     float early_cull;
+    float cull_block_size;
+    s_tag_block decorator_types;
 };
 
 typedef char decorator_group_size[(sizeof(s_decorator_group) == 0x30) ? 1 : -1];

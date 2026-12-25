@@ -28,14 +28,10 @@ struct s_collision_model_region {
     s_tag_block permutations;
 };
 struct collision_model_definition {
-    long : 32;
-    long : 32;
-    long : 32;
-    long : 32;
+    long import_info_checksum;
+    s_tag_block errors;
     long flags;
-    long : 32;
-    long : 32;
-    long : 32;
+    s_tag_block materials;
     s_tag_block regions;
     s_tag_block pathfinding_spheres;
 };

@@ -51,7 +51,7 @@ public:
     c_replication_entity_manager *m_entity_manager;
     c_replication_entity_packet_record *m_packet_list;
     union { long packet_entity_count; c_replication_entity_packet_record *m_outgoing_packet; };
-    unsigned long : 32;
+    long m_current_absolute_index_position;
     s_replication_entity_view_data m_entity_data[1024];
     unsigned __int64 m_valid_entity_mask[16];
     s_replication_entity_manager_view_statistics m_statistics;

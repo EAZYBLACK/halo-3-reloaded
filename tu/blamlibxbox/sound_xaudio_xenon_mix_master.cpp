@@ -139,8 +139,8 @@ void c_sound_xaudio_xenon_mix_master::source_update_properties(long source, cons
     state->cone_rolloff_factor = properties->cone_rolloff_factor;
     state->transmission = properties->transmission;
     state->override_speaker_gain_db = properties->override_speaker_gain_db;
-    if (submit_parameters->output != -1) {
-        state->xaudio2_flags = 1 << submit_parameters->output;
+    if (submit_parameters->headset_output_index != -1) {
+        state->xaudio2_flags = 1 << submit_parameters->headset_output_index;
         state->flags |= 512;
         state->g = 0xc2800000;
         state->f = 0xc2800000;
@@ -149,7 +149,7 @@ void c_sound_xaudio_xenon_mix_master::source_update_properties(long source, cons
         state->xaudio2_flags = 0;
     }
     sound_xaudio_set_flag(&state->flags, 2048, submit_parameters->use_3d_radio);
-    state->channel = submit_parameters->channel;
+    state->channel = submit_parameters->radio_channel_index;
     if (state->channel == -1 && (bool)((state->flags >> 11) & 1))
         state->cone_rolloff_factor = 1.0f;
     if (sound_xaudio_test_flag(properties->flags.get_unsafe(), 5)) {

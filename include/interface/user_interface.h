@@ -17,10 +17,7 @@ struct s_user_interface_tag_globals
 {
     s_tag_reference shared_globals;
     s_tag_reference multiplayer_variant_settings_interface_reference;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
-    unsigned long : 32;
+    s_tag_reference game_hopper_strings;
     c_typed_tag_block<s_tag_reference> gui_widget_blocks; // March 836761d4/836761ec: count at +0x30, references at +0x34.
 };
 
