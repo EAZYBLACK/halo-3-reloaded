@@ -96,6 +96,8 @@
 #include "networking/network_time_since_access.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "cseries/cseries.h"
+#include "objects/objects.h"
+#include "objects/object_types.h"
 extern "C" void port_write_error(const char *text);
 #endif
 // @flags /TP /O2 /Oc
@@ -708,6 +710,12 @@ void c_simulation_world::distributed_authority_dispatch_actor_control(unsigned l
     for (; actor_index < 16; actor_index++, control++, actor++) {
         if (actor->exists() && (actor_mask & (1 << actor_index))) {
             s_player_motion motion;
+#if !defined(_XBOX) || defined(__clang__)
+            // The game can remove a unit between collecting controls and sending them.
+            // The motion builder assumes the handle still names a live unit.
+            if (!object_try_and_get_and_verify_type(actor->m_unit_index, _object_mask_unit))
+                continue;
+#endif
             simulation_game_build_motion_data_from_control(control, actor->m_unit_index, &motion);
 #if !defined(_XBOX) || defined(__clang__)
             // The receiver already decodes vertical thrust from the two motion flags.

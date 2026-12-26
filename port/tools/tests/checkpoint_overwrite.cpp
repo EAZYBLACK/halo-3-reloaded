@@ -49,6 +49,20 @@ Fault fault;
 bool lend_slot, changed_map;
 int menus, notices, writes, deletes, restores, releases, locks, finishes;
 
+// Even solo, the predicted campaign host's actor table lives outside the save.
+int actor_checkpoint;
+bool reloading;
+void simulation_campaign_state_host_reload_begin() {
+    assert(!reloading && !finishes);
+    reloading = true;
+    actor_checkpoint = -1;
+}
+void simulation_campaign_state_host_reload_end() {
+    assert(reloading && actor_checkpoint == -1 && !locks && !finishes);
+    actor_checkpoint = live.checkpoint;
+    reloading = false;
+}
+
 auto tls_game_globals() { return &game; }
 auto simulation_globals_get() { return &simulation; }
 bool game_state_is_local_saveable_campaign(const game_options *) { return true; }
@@ -112,6 +126,7 @@ int simple_yield_function;
 void main_set_idle_recursion(int) { assert(false); }
 bool saved_game_files_try_write_checkpoint(const game_state_header *header, const void *buffer, long) {
     assert(locks == 1 && header == buffer);
+    assert(reloading && actor_checkpoint == -1);
     ++writes;
     if (fault == write_error) return false;
     disk = *header;
@@ -150,6 +165,20 @@ void quit() {
 }
 
 int main() {
+    // On both storage paths the final tick must use units from the restored
+    // checkpoint, even if writing it to disk failed.
+    for (int mode = 1; mode <= 2; ++mode) {
+        const Fault exits[] = {none, bad_digest, post_load_mismatch, write_error};
+        for (Fault problem : exits) {
+            start(problem, true);
+            g_game_state_async_file_state.storage_mode = mode;
+            live.checkpoint = actor_checkpoint = 314;
+            quit();
+            assert(!reloading && actor_checkpoint == live.checkpoint);
+            assert(disk.checkpoint == (problem == none ? 2 : 1));
+        }
+    }
+
     const Fault failures[] = {missing, incompatible, mismatch, short_read, mixed_pair, bad_digest, no_memory};
     for (int slot = 0; slot <= 1; ++slot) {
         for (int changed = 0; changed <= 1; ++changed) {

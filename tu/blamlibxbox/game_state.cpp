@@ -1,5 +1,6 @@
 #if !defined(_XBOX) || defined(__clang__)
 #include "main/port_diagnostics.h"
+#include "networking/simulation_campaign_state.h"
 #include "../../port/sdk/runtime/port_abi.h"
 #include "../../port/sdk/xam/guide_ingame.h"
 #endif
@@ -1540,10 +1541,8 @@ void game_state_revert(unsigned long flags)
     game_state_try_revert(flags, false);
 }
 
-extern "C" void game_state_save_for_exit(void)
+static void game_state_restore_and_write_checkpoint()
 {
-    if (g_checkpoint_protected)
-        return;
     if (!game_state_try_revert(0, true)) {
         g_checkpoint_protected = true;
         guide_toast_post(GUIDE_TOAST_NOTICE, "Could not restore checkpoint",
@@ -1559,6 +1558,18 @@ extern "C" void game_state_save_for_exit(void)
     if (!saved)
         guide_toast_post(GUIDE_TOAST_NOTICE, "Could not save campaign",
             "Check your profile and storage space.", "", "");
+}
+
+extern "C" void game_state_save_for_exit(void)
+{
+    if (g_checkpoint_protected)
+        return;
+    // Save and Quit restores the live world just like Revert. Even a solo host
+    // can tick again before teardown, with units that came back from the save.
+    // Rebuild after writing so new replication IDs stay out of the checkpoint.
+    simulation_campaign_state_host_reload_begin();
+    game_state_restore_and_write_checkpoint();
+    simulation_campaign_state_host_reload_end();
 }
 #endif
 
