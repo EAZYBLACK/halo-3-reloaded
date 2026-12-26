@@ -42,7 +42,7 @@ typedef struct { char legacy_path[LIVE_ACCOUNT_PATH_MAX]; } live_user;
 static struct { live_user users[4]; char server_origin[64], data_path[64]; int data_path_fits; } g_live =
     { .server_origin = LIVE_SECURE_ORIGIN, .data_path = "data", .data_path_fits = 1 };
 typedef struct { int kind; char name[16]; } port_profile_user_info;
-static live_account saved, elsewhere;
+static live_account saved, elsewhere, shared;
 static const char *served_name = "";   // the service's name for the account
 static int service_status, signed_in, connecting, logs, writes, locked;
 static char sent_name[32], sent_token[LIVE_TOKEN_CAPACITY], last_log[512], last_json[512], last_path[512];
@@ -61,7 +61,10 @@ static int read_account(const char *path, live_account *a) {
 }
 static void profile_account_path_for_origin(const char *p, const char *o, char *out) { (void)p; (void)o; strcpy(out, "old"); }
 static int legacy_service(void) { return 1; }
-static int read_shared_account(const char *n, live_account *a) { (void)n; (void)a; return 0; }
+static int read_shared_account(const char *n, live_account *a) {
+    if (!shared.token[0] || !same_text_ci(n, shared.gamertag)) return 0;
+    *a = shared; return 1;
+}
 static int find_account_elsewhere(const char *n, const char *o, live_account *a) {
     (void)o;
     if (!same_text_ci(n, elsewhere.gamertag)) return 0;
@@ -72,6 +75,7 @@ static int live_http_request_auth(const char *m, const char *u, const char *body
     (void)m; (void)u;
     sscanf(body, "{\"gamertag\":\"%31[^\"]", sent_name);
     strcpy(sent_token, token);
+    if (!strcmp(token, "revoked")) { snprintf(out, cap, "{\"error\":\"unauthorized\"}"); return 401; }
     if (service_status == 200)
         snprintf(out, cap, "{\"xuid\":\"0009000000000001\",\"gamertag\":\"%s\"%s}", served_name,
             token[0] ? "" : ",\"token\":\"new\"");
@@ -130,6 +134,23 @@ int main(void) {
     assert(logs == 1 && writes == 1); // told once
     note_signin(1, "Skorge", a.gamertag, &r);
     assert(logs == 2 && writes == 1); // signin.json is the first player's
+
+    // A linked device's good shared key repairs a stale profile file, even for a different online name.
+    // The same name alone is never enough and a server error is not a reason to switch keys.
+    shared = saved;
+    strcpy(saved.token, "revoked");
+    assert(go("Skorge", &a).status == PORT_LIVE_AUTH_OK && !strcmp(sent_token, "secret"));
+    shared.xuid++;
+    assert(go("Skorge", &a).status == PORT_LIVE_AUTH_TOKEN_REJECTED && !strcmp(sent_token, "revoked"));
+    shared.xuid--;
+    strcpy(saved.token, "bad\rkey");
+    assert(go("Skorge", &a).status == PORT_LIVE_AUTH_OK && !strcmp(sent_token, "secret"));
+    strcpy(saved.token, "local");
+    service_status = 503;
+    assert(go("Skorge", &a).status == PORT_LIVE_AUTH_SERVER_ERROR && !strcmp(sent_token, "local"));
+    service_status = 200;
+    saved = shared;
+    shared.token[0] = 0;
 
     // Renamed by the owner since: the saved account takes its new name.
     served_name = "Skorge";

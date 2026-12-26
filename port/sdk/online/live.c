@@ -2177,10 +2177,6 @@ static void sign_in_account(const char *path, const char *profile, const char *r
             name = account->gamertag;
     }
 
-    if (account->token[0] && !valid_account_token(account->token)) {
-        auth_detail(result, PORT_LIVE_AUTH_TOKEN_REJECTED, "The saved Live token is invalid.");
-        return;
-    }
     if (str_len(name) >= sizeof(account->gamertag)) {
         auth_detail(result, PORT_LIVE_AUTH_INVALID_GAMERTAG, "Gamertags use 1 to 15 letters, digits or spaces.");
         return;
@@ -2192,9 +2188,20 @@ static void sign_in_account(const char *path, const char *profile, const char *r
     sb_json_str(&b, name);
     sb_str(&b, "}");
 
-    // Send a bearer only for a matching origin. A rejected saved token must leave both account files intact.
-    char resp[1024];
-    const int status = live_http_request_auth("POST", "/xlive/v1/accounts", body, account->token, resp, sizeof(resp));
+    // An older install can still have a revoked key after the launcher or the other game linked this device.
+    // Only retry an explicit rejection, with a different key for the same account on this server. Never fall
+    // back to creating an account or change either file until the server confirms the original XUID.
+    char resp[1024] = { 0 };
+    const int invalid = account->token[0] && !valid_account_token(account->token);
+    int status = invalid ? 401 : live_http_request_auth("POST", "/xlive/v1/accounts", body, account->token, resp, sizeof(resp));
+    if (status == 401 && scoped && account->xuid) {
+        live_account shared;
+        if (read_shared_account(name, &shared) && shared.xuid == account->xuid && valid_account_token(shared.token) &&
+            __builtin_strcmp(shared.token, account->token) != 0) {
+            __builtin_memcpy(account->token, shared.token, sizeof(account->token));
+            status = live_http_request_auth("POST", "/xlive/v1/accounts", body, account->token, resp, sizeof(resp));
+        }
+    }
     if (status != 200 && status != 201) {
         account_error(status, resp, result);
         return;
