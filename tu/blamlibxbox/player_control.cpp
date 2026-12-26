@@ -156,16 +156,16 @@ namespace {
 static __forceinline long restricted_region_add_player_control_member(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_player_control_globals_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits, __tls_set_g_player_control_globals_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     player_control_globals = (s_player_control_globals *)address;
     return member_index;
 }
 static __forceinline long restricted_region_add_player_control_deterministic_member(const char *name,
     const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_player_control_globals_deterministic_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits, __tls_set_g_player_control_globals_deterministic_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     g_player_control_globals_deterministic = (s_player_control_globals_deterministic *)address;
     return member_index;
 }
@@ -273,7 +273,7 @@ short player_control_get_zoom_level(long output_user_index)
 
 void __tls_set_g_player_control_globals_allocator(void *new_address);
 template<>
-void *t_restricted_allocation_manager<3,
+void *t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_control_globals_allocator>::reserve_memory(
@@ -283,11 +283,11 @@ void *t_restricted_allocation_manager<3,
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_player_control_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 template<>
-void *t_restricted_allocation_manager<3,
+void *t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_control_globals_deterministic_allocator>::reserve_memory(
@@ -297,7 +297,7 @@ void *t_restricted_allocation_manager<3,
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_player_control_deterministic_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 void __tls_set_g_campaing_metagame_allocator(void *allocator)
@@ -437,7 +437,7 @@ extern "C" bool player_control_get_machinima_camera_use_old_controls(void)
 }
 
 // @address 0x227910 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_control_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3,
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_control_globals_allocator>::allocate(unsigned int size,
@@ -448,7 +448,7 @@ template<> void *t_restricted_allocation_manager<3,
 
 // @address 0x2279e8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_control_globals_deterministic_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,
+void *t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_control_globals_deterministic_allocator>::allocate(
@@ -458,24 +458,24 @@ void *t_restricted_allocation_manager<3,
 }
 
 // @address 0x227a00 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_control_globals_deterministic_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3,
+template<> void t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_control_globals_deterministic_allocator>::deallocate(void *address)
 {
     g_player_control_globals_deterministic = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x229ef0 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_campaing_metagame_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3,
+template<> void t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_campaing_metagame_allocator>::deallocate(void *address)
 {
     int value = m_member_index;
     g_campaign_metagame_runtime_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 // @address 0xb1750 ?player_action_clear@@YAXPAUplayer_action@@@Z
@@ -785,14 +785,14 @@ extern "C" void player_control_propagate_output(long input_user_index)
 }
 
 // @address 0x227928 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_control_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3,
+template<> void t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_control_globals_allocator>::deallocate(void *address)
 {
     int value = m_member_index;
     player_control_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 class c_window_manager;

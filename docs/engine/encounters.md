@@ -4,7 +4,7 @@ A script request, a chosen starting location, an actor and an active squad are f
 
 ## Which tick runs the AI?
 
-In [`game_tick`](../../tu/blamlibxbox/game.cpp#L2228), [`ai_update`](../../tu/blamlibxbox/game.cpp#L2261) precedes recorded animations, the game engine, [`hs_runtime_update`](../../tu/blamlibxbox/game.cpp#L2275) and the PVS update. An ordinary script placement during this HS pass can perform work immediately. The next regular squad and objective passes are still ahead of it on a later eligible tick.
+In [`game_tick`](../../tu/blamlibxbox/game.cpp#L2229), [`ai_update`](../../tu/blamlibxbox/game.cpp#L2262) precedes recorded animations, the game engine, [`hs_runtime_update`](../../tu/blamlibxbox/game.cpp#L2276) and the PVS update. An ordinary script placement during this HS pass can perform work immediately. The next regular squad and objective passes are still ahead of it on a later eligible tick.
 
 [`ai_update`](../../tu/ailibxbox/ai.cpp#L2411) requires the AI gate and a non-predicted simulation for the main pass. [`u_ai_game_is_predicted`](../../tu/ailibxbox/ai.cpp#L2374) tests simulation type 4. With the AI active, player and globals updates precede squads, [objectives](objectives.md), clumps, joint states, swarm spawners, actors, dialogue and flocks. With the gate open on a non-predicted machine, switching from initialized to inactive freezes actors once. Predicted simulation still has a flock path. Check the separate `enabled` test at creation too.
 

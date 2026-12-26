@@ -20,6 +20,14 @@
 #include "cseries/cseries.h"
 #include "interface/voice_mute_setting_types.h"
 
+enum e_customization_area
+{
+    _customization_area_helmet = 0,
+    _customization_area_leftshoulder,
+    _customization_area_rightshoulder,
+    _customization_area_body
+};
+
 enum e_voice_mask
 {
     _voice_mask_none = 0,

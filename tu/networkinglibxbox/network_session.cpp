@@ -2612,7 +2612,7 @@ __forceinline void c_network_session::idle()
                                     host_preference = _host_preference_lobby;
                                 else
                                 {
-                                    if (game_mode == 0 || game_mode == 4)
+                                    if (game_mode == _gui_game_setup_mode_campaign || game_mode == _gui_game_setup_mode_theater)
                                         break;
                                     host_preference = _host_preference_custom_game;
                                 }

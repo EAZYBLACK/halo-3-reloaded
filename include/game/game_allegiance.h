@@ -1,7 +1,16 @@
 #ifndef GAME_GAME_ALLEGIANCE_H
 #define GAME_GAME_ALLEGIANCE_H
 
+#include "cache/restricted_memory_region_types.h"
 #include "game/game_types.h"
+
+enum
+{
+    _allegiance_incident_accident = 0,
+    _allegiance_incident_betrayal,
+    _allegiance_incident_forgive,
+    _allegiance_incident_critical
+};
 
 // Functions defined in tu/blamlibxbox/game_allegiance.cpp that other units call.
 
@@ -22,10 +31,10 @@ void game_allegiance_create(e_game_team team1_index, bool team1_suspicious, e_ga
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<3,
+extern t_restricted_allocation_manager<k_game_state_shared_region,
 	static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_game_allegiance_globals_allocator> g_game_allegiance_globals_allocator;
 
-typedef t_restricted_allocation_manager<3,
+typedef t_restricted_allocation_manager<k_game_state_shared_region,
 	static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_game_allegiance_globals_allocator> t_game_allegiance_allocation_manager;
 
 void game_allegiance_initialize();

@@ -94,6 +94,19 @@ void __tls_set_g_user_widget_allocator_3(void *new_address);
 void __tls_set_g_chud_persistent_global_data_allocator(void *new_address);
 #include "cache/restricted_memory_regions.h"
 
+enum
+{
+    _chud_window_state_720p_fullscreen = 0,
+    _chud_window_state_720p_halfscreen,
+    _chud_window_state_480p_fullscreen,
+    _chud_window_state_480i_fullscreen,
+    _chud_window_state_720p_quarterscreen,
+    _chud_window_state_480_halfscreen,
+    _chud_window_state_480p_quarterscreen,
+    _chud_window_state_480i_quarterscreen,
+    k_chud_window_state_count
+};
+
 enum e_chud_skin_type
 {
     _chud_skin_type_default = 0,
@@ -106,20 +119,20 @@ enum e_chud_skin_type
 };
 // Specialization is owned by chud.cpp; declare it before allocator users.
 template<>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_0>::deallocate(void *allocation);
 
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_0> g_user_widget_allocator_0;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_1> g_user_widget_allocator_1;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_2> g_user_widget_allocator_2;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_3> g_user_widget_allocator_3;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_user_data_allocator> g_chud_persistent_user_data_allocator;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_global_data_allocator> t_chud_persistent_global_data_allocator;
 extern t_chud_persistent_global_data_allocator g_chud_persistent_global_data_allocator;
 template<>

@@ -37,7 +37,7 @@ struct s_rasterizer_stipple_textures
 
 void rasterizer_stipple_initialize(void)
 {
-    if (c_rasterizer::set_explicit_shaders(89, _vertex_type_screen, _transfer_vertex_none, _entry_point_default)) {
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_pixel_copy, _vertex_type_screen, _transfer_vertex_none, _entry_point_default)) {
         if (c_rasterizer::g_current_alpha_blend_mode != c_rasterizer::_alpha_blend_opaque) {
             c_rasterizer::g_current_alpha_blend_mode = c_rasterizer::_alpha_blend_opaque;
             c_rasterizer::g_device->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);

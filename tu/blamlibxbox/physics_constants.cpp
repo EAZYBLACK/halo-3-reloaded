@@ -53,25 +53,25 @@ void __tls_set_g_player_effect_globals_allocator(void *new_address)
 
 // @address 0x236eb0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_physics_constants_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_physics_constants_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int member_index = restricted_memory_register_member(
-      &g_restricted_regions[3], name, type, size, 0, __tls_set_g_physics_constants_allocator,
+      &g_restricted_regions[k_game_state_shared_region], name, type, size, 0, __tls_set_g_physics_constants_allocator,
       0, 0);
-  unsigned int offset = restricted_region_get_member_offset(3, member_index);
-  void *address = restricted_region_get_base_address(3) + offset;
+  unsigned int offset = restricted_region_get_member_offset(k_game_state_shared_region, member_index);
+  void *address = restricted_region_get_base_address(k_game_state_shared_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_physics_constants = (s_physics_constants *)address;
-  return restricted_region_get_member_address(3, member_index);
+  return restricted_region_get_member_address(k_game_state_shared_region, member_index);
 }
 
 // @address 0x236f50 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_physics_constants_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_physics_constants_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -81,13 +81,13 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 
 // @address 0x24fec0 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_effect_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effect_globals_allocator>::deallocate(
     void *memory)
 {
   int value = m_member_index;
   g_player_effect_globals = 0;
-  restricted_region_free_member(3, value);
+  restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 // @address 0x236dd8 ?physics_constants_reset@@YAXXZ

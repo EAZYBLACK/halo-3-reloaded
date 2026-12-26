@@ -3,12 +3,12 @@
 // @flags /TP /O2 /Oc
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/campaign_netcode_setting.h"
-#include "interface/gui_game_mode_types.h"
 #include "networking/session/network_game_simulation_protocol_types.h"
 #include "networking/network_time_access.h"
 #include "networking/network_trace.h"
 #include "networking/logic/network_life_cycle_session_helpers.h"
 #endif
+#include "interface/gui_game_mode_types.h"
 #include "game/game_types.h"
 #include "networking/session/network_game_countdown_delayed_reason_types.h"
 // @address 0x3cc1a8 ?set@c_peer_request_parameter@@QAA_NPBUs_peer_request@@@Z
@@ -305,7 +305,7 @@ void c_life_cycle_state_handler_start_game::set_unique_game_parameters()
         c_network_session_parameters::s_network_session_parameters_internal *parameters = life_cycle_handler_start_game_parameters(session);
         bool theater = false;
         const e_gui_game_mode *game_mode = parameters->ui_game_mode.get();
-        if (game_mode != 0 && *game_mode == 4)
+        if (game_mode != 0 && *game_mode == _gui_game_setup_mode_theater)
             theater = true;
         if (!theater)
         {

@@ -39,6 +39,7 @@
 // @address 0x9fe260 cache_file_copy_globals
 #include "cache/cache_files_pending_load.h"
 #include "cache/cache_files_windows.h"
+#include "multithreading/registered_thread_types.h"
 
 
 static __forceinline bool async_test_completion_flag(c_synchronized_long *completion_flag)
@@ -187,7 +188,7 @@ void async_initialize(void)
     pool->free_list = pool->free_list_blocks;
     pool->work_list = 0;
     async_task_buffer_initialize();
-    ::start_thread(3);
+    ::start_thread(k_thread_async_io);
     SetThreadPriority(g_thread_globals.thread_handle[3], 1);
 }
 

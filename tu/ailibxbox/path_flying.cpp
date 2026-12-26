@@ -92,7 +92,7 @@ void flight_evaluation_cache_add_area(flight_evaluation_cache *cache,short zone_
          cache->evaluations[cache->point_count].flight_hint_index=reference->flight_hint_index;
          cache->evaluations[cache->point_count].structure_index=reference->structure_index;
          cache->evaluations[cache->point_count].point_index=point_index;
-         cache->evaluations[cache->point_count].evaluation=0;
+         cache->evaluations[cache->point_count].evaluation=_flight_point_undefined;
          cache->point_count++;
          if(cache->point_count>=30) { break; }
         }
@@ -144,11 +144,11 @@ short test_cache_entry_internal(const real_point3d *start_point,long first_ignor
 {
  flight_hint_evaluation *entry=&flight_cache->evaluations[cache_entry_index];
  short state=entry->evaluation;
- if(state==0)
+ if(state==_flight_point_undefined)
  {
   scenario *scenario_view=global_scenario;
   user_hint_data *flight_hints=scenario_view->ai_user_hints.count>0?((user_hint_data *)scenario_view->ai_user_hints.address):0;
-  state=2;
+  state=_flight_point_obstructed;
   if(flight_hints)
   {
    s_flight_points *flight_points=&flight_hints->flight_hints[entry->flight_hint_index];
@@ -169,14 +169,14 @@ bool flight_hint_any_point_visible(long flight_hint_index,const real_point3d *st
   if(flight_cache->evaluations[i].flight_hint_index==flight_hint_index)
   {
    cached=true;
-   if(flight_cache->evaluations[i].evaluation==1) visible=true;
+   if(flight_cache->evaluations[i].evaluation==_flight_point_clear) visible=true;
   }
  }
  if(!visible && cached)
  {
   for(short i=0;i<flight_cache->point_count;i++)
   {
-   if(flight_cache->evaluations[i].flight_hint_index==flight_hint_index && test_cache_entry_internal(start_point,ignore_object_index,i,flight_cache)==1) return true;
+   if(flight_cache->evaluations[i].flight_hint_index==flight_hint_index && test_cache_entry_internal(start_point,ignore_object_index,i,flight_cache)==_flight_point_clear) return true;
   }
  }
  return visible;
@@ -327,12 +327,12 @@ bool flight_hint_build_3d_path(const real_point3d *start_point, long ignore_obje
                   if (cache_entry_index >= 0 && cache_entry_index < flight_cache->point_count)
                   {
                     flight_hint_evaluation *entry = &flight_cache->evaluations[cache_entry_index];
-                    if (entry->evaluation != 2)
+                    if (entry->evaluation != _flight_point_obstructed)
                     {
                       short current_point_index = point_index;
                       const real_point3d *current_point = path_flying_hint_point(hint, current_point_index);
                       float distance = distance3d(start_point, current_point) + distance3d(current_point, closest_point) + closest_distance;
-                      if (distance < best_distance && test_cache_entry_internal(start_point, ignore_object_index, cache_entry_index, flight_cache) == 1)
+                      if (distance < best_distance && test_cache_entry_internal(start_point, ignore_object_index, cache_entry_index, flight_cache) == _flight_point_clear)
                       {
                         best_distance = distance;
                         best_hint_index = (short)hint_index;

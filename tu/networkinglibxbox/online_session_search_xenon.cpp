@@ -19,6 +19,7 @@
 #include "networking/online/online_session_results_types.h"
 #include "cseries/async_xoverlapped_allocation.h"
 #include "networking/online/online_session_search_tasks.h"
+#include "networking/online_property_id_types.h"
 
 struct s_online_session_search_parameters_internal
 {
@@ -248,7 +249,7 @@ extern "C" bool online_session_build_search_result_from_results_buffer(const voi
                 long property_id = online_session_search_xenon_get_property_by_id(src->dwPropertyId);
                 dst->dwPropertyId = property_id;
                 dst->value = src->value;
-                if (property_id == 2)
+                if (property_id == _online_property_id_gamer_hostname)
                 {
                     online_session_search_xenon_ustrncpy(output->session_name, dst->value.string.pwszData, 32);
                     dst->value.string.pwszData = output->session_name;

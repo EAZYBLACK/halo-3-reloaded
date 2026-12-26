@@ -150,16 +150,16 @@ static __forceinline void joint_behavior_invitation_iterator_new(long actor_inde
 // @address 0xd4470 ?behavior_surprise_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, const s_behavior_arguments *)
 {
-    short desire = 0;
+    short desire = _desire_none;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     prop_ref_datum *prop_ref = 0;
     prop_ref_datum *target = 0;
     if (actor->target_prop_index != -1)
         target = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
     if (!actor->suppress_combat) {
-        if (actor_invited(actor_index, 29)) {
+        if (actor_invited(actor_index, _surprise_behavior)) {
             joint_invitation_iterator iterator;
-            joint_behavior_invitation_iterator_new(actor_index, 29, &iterator);
+            joint_behavior_invitation_iterator_new(actor_index, _surprise_behavior, &iterator);
             invitation_data *invitation;
             while ((invitation = joint_invitation_iterator_next(&iterator)) != 0) {
                 joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), actor->invitation[iterator.invitation_index].jindex);
@@ -180,22 +180,22 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
                     joint_decline(invitation);
             }
         } else if (actor->clump_index != -1 && target) {
-            desire = 3;
+            desire = _desire_important;
             prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
             if (prop_ref->line_of_sight < _ai_line_of_sight_from_cover)
-                desire = 0;
+                desire = _desire_none;
         }
     }
-    if (desire > 0) {
+    if (desire > _desire_none) {
         prop_state *state = prop_state_get(prop_ref);
         prop_view *view = prop_view_get(prop_ref);
         real_vector3d velocity;
         object_get_velocities(prop_ref->object_index, &velocity, 0);
         if (!view || prop_ref->distance <= 1.6f || magnitude3d(&velocity) >= 1.0f || view->awareness_of_me >= 0.31f ||
             actor->situation.highest_prop_class >= _prop_class_potentially_dangerous_enemy || prop_ref->distance > 15.0f || state->flying || pref_unreachable(actor->target_prop_index))
-            desire = 0;
+            desire = _desire_none;
     } else {
-        desire = 0;
+        desire = _desire_none;
     }
     return desire;
 }
@@ -233,7 +233,7 @@ short actor_find_empty_invitation_index(long actor_index, short priority)
 bool invite_actor(long actor_index, long invited_actor_index, long jindex, short priority, float grade)
 {
     bool success = false;
-    short invitation_index = actor_find_empty_invitation_index(invited_actor_index, 3);
+    short invitation_index = actor_find_empty_invitation_index(invited_actor_index, _desire_important);
     if (invitation_index != -1) {
         joint_state_datum *joint = joint_get(jindex);
         if (joint->joint_type == _joint_type_invitation) {
@@ -242,7 +242,7 @@ bool invite_actor(long actor_index, long invited_actor_index, long jindex, short
             if (participant < 10) {
                 joint->participants[participant].actor_index = invited_actor_index;
                 joint->participants[participant].grade = grade;
-                joint->participants[participant].joint_priority = 3;
+                joint->participants[participant].joint_priority = _desire_important;
                 success = true;
             }
         }
@@ -282,7 +282,7 @@ static __forceinline short joint_behavior_num_undecided(joint_state_datum *state
 {
     short count = 0;
     for (short i = 0; i < 10; ++i)
-        if (state->participants[i].actor_index != -1 && state->participants[i].status == 0)
+        if (state->participants[i].actor_index != -1 && state->participants[i].status == _joint_actor_undecided)
             ++count;
     return count;
 }
@@ -315,7 +315,7 @@ extern "C" bool actor_joint_state_update(long actor_index, c_joint_behavior_data
     bool result = true;
     if (jstate->status == _joint_status_cancelled || jstate->status == _joint_status_finished)
         result = false;
-    else if (jstate->joint_type == _joint_type_invitation && jstate->participants[data->slot].status == 2)
+    else if (jstate->joint_type == _joint_type_invitation && jstate->participants[data->slot].status == _joint_actor_rejected)
         result = false;
     data->jstatus = jstate->status;
     return result;
@@ -368,13 +368,13 @@ static __forceinline long joint_new_internal(long actor_index, short behavior_in
         joint_state_datum *joint = joint_get(joint_index);
         for (short participant = 1; participant < 10; participant++) {
             joint->participants[participant].actor_index = -1;
-            joint->participants[participant].status = 0;
+            joint->participants[participant].status = _joint_actor_undecided;
         }
         joint->behavior_index = behavior_index;
         joint->joint_type = _joint_type_undefined;
         joint->status = _joint_status_pending;
         joint->participants[0].actor_index = actor_index;
-        joint->participants[0].status = 3;
+        joint->participants[0].status = _joint_actor_accepted;
         joint->num_members = 1;
         joint->clump_index = -1;
         joint->pending_timer = 0;
@@ -402,12 +402,12 @@ long joint_accept(long actor_index, invitation_data *invitation, c_joint_behavio
     joint_state_datum *element = datum_get<joint_state_datum>(joint_state_data(), invitation->jindex);
     Behavior_header *type_definition = global_behavior_info[element->behavior_index].pointer;
     int kind = (short)type_definition->type;
-    if (kind == 2 || kind == 1) {
+    if (kind == _behavior_type_primitive || kind == _behavior_type_mutex) {
         if (static_cast<Behavior *>(type_definition)->joint != 0) {
-            if (kind == 2) {
+            if (kind == _behavior_type_primitive) {
                 participant_limit = ((Joint_primitive_behavior *)type_definition)->max_participants;
                 has_participant_limit = true;
-            } else if (kind == 1) {
+            } else if (kind == _behavior_type_mutex) {
                 participant_limit = ((Joint_primitive_behavior *)type_definition)->max_participants;
                 has_participant_limit = true;
             }
@@ -422,7 +422,7 @@ long joint_accept(long actor_index, invitation_data *invitation, c_joint_behavio
             element->num_members++;
             result = invitation->jindex;
             if (invitation->joint_type == _joint_type_invitation) {
-                element->participants[invitation->slot].status = 3;
+                element->participants[invitation->slot].status = _joint_actor_accepted;
                 joint_behavior->slot = invitation->slot;
                 invitation->behavior_index = -1;
                 invitation->expiration_time = 0;
@@ -442,7 +442,7 @@ bool joint_decline(invitation_data *invitation)
 {
     joint_state_datum *element = datum_get<joint_state_datum>(joint_state_data(), invitation->jindex);
     element->participants[invitation->slot].actor_index = -1;
-    element->participants[invitation->slot].status = 1;
+    element->participants[invitation->slot].status = _joint_actor_refused;
     invitation->behavior_index = -1;
     invitation->expiration_time = 0;
     invitation->jindex = -1;
@@ -455,7 +455,7 @@ bool joint_decline(invitation_data *invitation)
 void joint_reject(long jindex, short participant_index)
 {
   participant_entry *participant = &datum_get<joint_state_datum>(joint_state_data(), jindex)->participants[participant_index];
-  if (participant->status == 0) {
+  if (participant->status == _joint_actor_undecided) {
     actor_datum *player = datum_get<actor_datum>(tls_actor_data(), participant->actor_index);
     for (short i = 0; i < 4; i++) {
       invitation_data *ref = &player->invitation[i];
@@ -465,7 +465,7 @@ void joint_reject(long jindex, short participant_index)
       }
     }
   }
-  participant->status = 2;
+  participant->status = _joint_actor_rejected;
 }
 // @address 0x5733b0 ?choose_participants@@YAXJFF@Z
 void choose_participants(long jindex, short minimum_participants, short maximum_participants)
@@ -477,7 +477,7 @@ void choose_participants(long jindex, short minimum_participants, short maximum_
         short lowest_participant = -1;
         for (short participant = 1; participant < 10; participant++) {
             participant_entry *slot = &joint->participants[participant];
-            if (slot->actor_index != -1 && slot->status == 3 && slot->grade < lowest_weight) {
+            if (slot->actor_index != -1 && slot->status == _joint_actor_accepted && slot->grade < lowest_weight) {
                 lowest_weight = slot->grade;
                 lowest_participant = participant;
             }
@@ -491,20 +491,20 @@ void choose_participants(long jindex, short minimum_participants, short maximum_
 }
 
 // 0x558138
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_clump_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(1, name, "", size, 0, __tls_set_g_clump_data_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(k_game_state_update_region, name, "", size, 0, __tls_set_g_clump_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x572040 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_clump_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_clump_data_allocator>::deallocate(void *memory)
 {
     clump_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x573158 joint_withdraw
@@ -526,14 +526,14 @@ extern "C" void joint_withdraw(long actor_index, c_joint_behavior_data *data)
     joint_state_datum *jstate = datum_get<joint_state_datum>(joint_state_data(), joint_index);
     if (jstate->joint_type == _joint_type_invitation) {
         jstate->participants[data->slot].actor_index = -1;
-        jstate->participants[data->slot].status = 1;
+        jstate->participants[data->slot].status = _joint_actor_refused;
     }
     --jstate->num_members;
     if (jstate->num_members <= 0) {
         switch (jstate->joint_type) {
         case _joint_type_invitation:
             for (short slot = 0; slot < 10; ++slot) {
-                if (jstate->participants[slot].actor_index != -1 && jstate->participants[slot].status == 0) {
+                if (jstate->participants[slot].actor_index != -1 && jstate->participants[slot].status == _joint_actor_undecided) {
                     long participant_index = jstate->participants[slot].actor_index;
                     actor_datum *actor = (actor_datum *)datum_try_and_get(tls_actor_data(), participant_index);
                     if (actor) {
@@ -659,9 +659,9 @@ bool joint_behavior_get_participant_limits(short behavior_index, short *min_part
     Behavior_header *definition = global_behavior_info[behavior_index].pointer;
     bool success = false;
 
-    if (((short)definition->type == 2 || (short)definition->type == 1) && static_cast<Behavior *>(definition)->joint)
+    if (((short)definition->type == _behavior_type_primitive || (short)definition->type == _behavior_type_mutex) && static_cast<Behavior *>(definition)->joint)
     {
-        if ((short)definition->type == 2)
+        if ((short)definition->type == _behavior_type_primitive)
         {
             Joint_mutex_group *group = (Joint_mutex_group *)definition;
             if (min_participants_ref)
@@ -670,7 +670,7 @@ bool joint_behavior_get_participant_limits(short behavior_index, short *min_part
                 *max_participants_ref = group->max_participants;
             success = true;
         }
-        else if ((short)definition->type == 1)
+        else if ((short)definition->type == _behavior_type_mutex)
         {
             Joint_primitive_behavior *primitive = (Joint_primitive_behavior *)definition;
             if (min_participants_ref)
@@ -769,7 +769,7 @@ Joint_mutex_group::Joint_mutex_group(
     Joint_mutex_group *definition = &presearch_behavior;
     definition->wait_seconds = 5e+01f;
     definition->index = 46;
-    definition->type = 1;
+    definition->type = _behavior_type_mutex;
     definition->condition_flags = 0x3ff01ffc;
     definition->disallowed = -2;
     definition->get_desire = behavior_presearch_get_desire;
@@ -801,16 +801,16 @@ Joint_mutex_group::Joint_mutex_group(
 // Registers a dynamic-firing-set member in region 1 and publishes its base through the joint data slot (the
 // thread-local g_joint_data, not the allocator's own slot); the allocation records the member index and thread index.
 // @address 0x573508 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_joint_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_joint_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[1], name, "", size, 0,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, "", size, 0,
         __tls_set_g_joint_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(1, member_index);
+    void *address = restricted_region_get_member_address(k_game_state_update_region, member_index);
     data_set_new_base_address(&joint_state_data(), (s_data_array *)address);
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, member_index);
 }
 
 extern "C" {

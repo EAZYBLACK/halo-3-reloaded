@@ -69,12 +69,12 @@ static __forceinline bool swarm_actor_executing(long index,short behavior) { ret
 
 short behavior_swarm_scatter_get_desire(long actor_index, const s_behavior_input *, const s_behavior_arguments *)
 {
- short result=0;
+ short result=_desire_none;
  character_swarm_properties *properties=::character_definition_swarm_multi_properties_get(actor_index);
  if(properties) {
   swarm_datum *swarm=datum_get<swarm_datum>(tls_swarm_data(), datum_get<actor_datum>(tls_actor_data(), actor_index)->swarm_index);
-  if(swarm->num_killed>properties->scatter_num_killed) result=3;
-  else if(_rotl(datum_get<actor_datum>(tls_actor_data(), actor_index)->stimulus_flags,32 - _stimulus_flood_disperse)&1) result=3;
+  if(swarm->num_killed>properties->scatter_num_killed) result=_desire_important;
+  else if(_rotl(datum_get<actor_datum>(tls_actor_data(), actor_index)->stimulus_flags,32 - _stimulus_flood_disperse)&1) result=_desire_important;
  }
  return result;
 }
@@ -140,7 +140,7 @@ short behavior_swarm_scatter_next(long actor_index,c_behavior_state *behavior_st
 void behavior_swarm_scatter_control(long actor_index, c_behavior_state *)
 {
  actor_datum *actor=datum_get<actor_datum>(tls_actor_data(), actor_index);
- actor->swarm_action=6;
+ actor->swarm_action=_swarm_action_scatter;
  actor->swarm_target_type=_swarm_target_prop;
  actor->swarm_target_index=actor->target_prop_index;
 }
@@ -148,9 +148,9 @@ void behavior_swarm_scatter_control(long actor_index, c_behavior_state *)
 // @address 0xcf560 ?behavior_swarm_attack_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_swarm_attack_get_desire(long actor_index, const s_behavior_input *, const s_behavior_arguments *)
 {
- short result=0;
+ short result=_desire_none;
  actor_datum *actor=datum_get<actor_datum>(tls_actor_data(), actor_index);
- if(actor->target_prop_index!=-1) result=3;
+ if(actor->target_prop_index!=-1) result=_desire_important;
  return result;
 }
 
@@ -167,7 +167,7 @@ short behavior_swarm_attack_next(long actor_index, c_behavior_state *, c_behavio
 void behavior_swarm_attack_control(long actor_index, c_behavior_state *)
 {
  actor_datum *actor=datum_get<actor_datum>(tls_actor_data(), actor_index);
- actor->swarm_action=1;
+ actor->swarm_action=_swarm_action_attack_target;
  actor->swarm_target_type=_swarm_target_prop;
  actor->swarm_target_index=actor->target_prop_index;
 }
@@ -194,8 +194,8 @@ bool support_attackers(long actor_index,float radius)
 // @address 0x58a8e0 ?behavior_support_attack_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_support_attack_get_desire(long actor_index, const s_behavior_input *, const s_behavior_arguments *)
 {
- short result=0;
- if(support_attackers(actor_index,4.0f)) result=3;
+ short result=_desire_none;
+ if(support_attackers(actor_index,4.0f)) result=_desire_important;
  return result;
 }
 
@@ -212,7 +212,7 @@ void behavior_support_attack_control(long actor_index, c_behavior_state *)
  actor_datum *actor=datum_get<actor_datum>(tls_actor_data(), actor_index);
  long prop=actor->target_prop_index;
  actor->swarm_target_type=_swarm_target_prop;
- actor->swarm_action=3;
+ actor->swarm_action=_swarm_action_hound;
  actor->swarm_target_index=prop;
 }
 

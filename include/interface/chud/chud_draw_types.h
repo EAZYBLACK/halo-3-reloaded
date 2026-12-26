@@ -6,6 +6,17 @@
 #include "interface/chud/chud_point_tracker_types.h"
 #include <stddef.h>
 
+enum
+{
+    _chud_widget_animation_type_initializing = 0,
+    _chud_widget_animation_type_active,
+    _chud_widget_animation_type_flashing,
+    _chud_widget_animation_type_readying,
+    _chud_widget_animation_type_unreadying,
+    _chud_widget_animation_type_impulse,
+    k_chud_widget_animation_type_count
+};
+
 enum e_chud_render_color_output
 {
     _widget_render_color_output_custom0 = 0,

@@ -6,13 +6,20 @@
 #include <stddef.h>
 #include "cache/restricted_memory_regions.h"
 
+enum e_particle_attachment_type
+{
+    _particle_attachment_type_birth = 0,
+    _particle_attachment_type_collision,
+    _particle_attachment_type_death
+};
+
 // Functions defined in tu/blamlibxbox/particle.cpp.
 
 struct s_data_array;
 extern "C" { extern __declspec(thread) s_data_array *g_particle_data; }
 
 void __tls_set_g_light_volume_system_allocator(void *new_address);
-typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_system_allocator> t_particle_restricted_allocation_manager;
 extern t_particle_restricted_allocation_manager g_memory_pool_allocator;
 

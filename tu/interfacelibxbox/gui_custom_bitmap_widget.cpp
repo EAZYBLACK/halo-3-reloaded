@@ -35,6 +35,7 @@
 #include "interface/gui_custom_bitmap_storage_item.h"
 #include "cseries/cseries.h"
 #include "interface/list_widget_definition.h"
+#include "cache/critical_sections_types.h"
 
 union s_gui_custom_bitmap_widget_load_task
 {
@@ -149,7 +150,7 @@ bool c_gui_custom_bitmap_widget::should_render(bool *add_to_render_list)
 // match: 0x4a9830: signed handle preserves the separate invalid-handle check.
 static __forceinline void gui_custom_bitmap_widget_add_reference(int handle)
 {
-    internal_critical_section_enter(20);
+    internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
     if (handle != -1)
     {
         s_data_array *array = g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items;
@@ -161,7 +162,7 @@ static __forceinline void gui_custom_bitmap_widget_add_reference(int handle)
                 datum->reference_count = datum->reference_count + 1;
         }
     }
-    internal_critical_section_leave(20);
+    internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
 }
 
 // @address 0x4a9210 ?dispose@c_gui_custom_bitmap_widget@@UAAXXZ
@@ -304,14 +305,14 @@ void c_gui_custom_bitmap_widget::set_map_image(e_custom_map_image_type type, e_m
 
 void c_gui_custom_bitmap_storage_item::unload_rendered_bitmap()
 {
-    internal_critical_section_enter(20);
+    internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
     if (m_hardware_format_bitmap.valid())
     {
         c_rasterizer_texture_ref::release(m_hardware_format_bitmap);
         m_bitmap_data.internal_hardware_format = m_hardware_format_bitmap.get_datum_ref();
     }
     m_bitmap_ready = false;
-    internal_critical_section_leave(20);
+    internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
 }
 
 static __forceinline const bitmap_data *gui_custom_bitmap_widget_ready_bitmap(c_gui_custom_bitmap_storage_item *item)
@@ -388,7 +389,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                         unsigned int handle = m_storage_item_index;
                         if (handle != -1)
                         {
-                            internal_critical_section_enter(20);
+                            internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
                             // match: 0x4a93f8: the int copy keeps the second invalid-handle compare.
                             int storage_handle = (int)handle;
                             if (storage_handle != -1)
@@ -402,7 +403,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                                         datum->storage_item.unload_rendered_bitmap();
                                 }
                             }
-                            internal_critical_section_leave(20);
+                            internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
                             m_storage_item_index = -1;
                         }
                         reset();

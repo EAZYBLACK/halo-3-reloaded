@@ -1136,7 +1136,7 @@ bool actor_set_active_camo(long actor_index, bool camo)
     if (camo) {
       biped_datum *unit = (biped_datum *)object_get(actor->unit_index);
       if ((_rotl(unit->unit.unit_flags, 32 - _unit_active_camouflaged_bit) & 1) == 0)
-        actor_dialogue_event(actor_index, _dialogue_stealth, -1, 0);
+        actor_dialogue_event(actor_index, _dialogue_stealth, -1, NULL);
       unit_active_camouflage_enable(actor->unit_index, 4.0f, false);
     } else {
       unit_active_camouflage_disable(actor->unit_index, 4.0f);
@@ -1851,24 +1851,24 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
 }
 
 // 0x505818
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_actor_data_allocator>::deallocate(void *memory)
 {
   actor_data = 0;
-  restricted_region_free_member(1, m_member_index);
+  restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // 0x505778
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_actor_data_allocator>::allocate(unsigned int size, const char *name)
 {
-  return ((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+  return ((t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
       &__tls_set_g_actor_data_allocator> *)this)->reserve_memory(name, "", size, 0);
 }
 
 
 // 0x505838
-template void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_reference_frame_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment);
 
@@ -1881,18 +1881,18 @@ void c_ai_direction::flush_object(long object_index)
 }
 
 // @address 0x51f718 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_ai_reference_frame_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_reference_frame_data_allocator>::allocate(unsigned int size, const char *name)
 {
   return reserve_memory(name, "", size, 0);
 }
 
 // 0x5059b8
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_actor_firing_position_hash_allocator>::deallocate(void *address)
 {
   g_actor_firing_position_hash = 0;
-  restricted_region_free_member(1, m_member_index);
+  restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 /* ===== grown functions (wave 181) ===== */
@@ -2394,7 +2394,7 @@ void actors_initialize(void)
   actor_data = (s_data_array *)data_new("actor", 0x100, 0xa8c, 0, (c_allocation_base *)&g_actor_data_allocator);
   g_ai_reference_frame_data = (ai_reference_frame *)g_ai_reference_frame_data_allocator.reserve_memory("ai_reference_frame", 0, 0x4b0, 0);
   memset(g_ai_reference_frame_data, 0, sizeof(ai_reference_frame) * 150);
-  hash = (actors3_hash_table *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+  hash = (actors3_hash_table *)((t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
       &__tls_set_g_actor_firing_position_hash_allocator> *)(void *)&g_actor_firing_position_hash_allocator)
              ->allocate(offsetof(s_hash_table, buckets) + 0x400 * sizeof(s_hash_table_bucket *) + 0x100 * (4 + sizeof(s_hash_table_bucket)),
                  "actor firing-position owners");
@@ -2694,7 +2694,7 @@ static __forceinline void actors_set_attention_to_object(actor_datum *actor, lon
     attention_ticks = (short)game_seconds_to_ticks_round(2.0f);
     actor->glance_direction.direction_type = _ai_direction_object;
     actor->glance_direction.object_index = object_index;
-    actor->glance_priority = 2;
+    actor->glance_priority = _glance_priority_face;
   }
 }
 
@@ -3241,7 +3241,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
     long prop_index = prop_ref_get_by_object_index(actor_index, aggressor_unit_index, true, _clump_importance_critical);
     if (prop_index != -1)
     {
-      prop_perceive(actor_index, aggressor_unit_index, 0, _prop_stimulus_damage,
+      prop_perceive(actor_index, aggressor_unit_index, _perception_modality_none, _prop_stimulus_damage,
                     (short)game_seconds_to_ticks_round(k_actor_handle_damage_perceive_seconds),
                     prop_index, -1, -1);
       prop_ref_datum *prop_ref = &((prop_ref_datum *)((prop_ref_datum *)prop_ref_data->data))[(unsigned short)prop_index];
@@ -3301,10 +3301,10 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
     long unit_index = actor->unit_index;
     if (unit_index != -1)
     {
-      if (damage_type < 3 || (damage_type > 4 && damage_type != 9))
+      if (damage_type < _damage_category_grenade || (damage_type > _damage_category_highexplosive && damage_type != _damage_category_vehicle))
       {
         ai_sound_data sound;
-        sound.type = 0;
+        sound.type = _sound_type_speech;
         sound.volume = _ai_sound_volume_medium;
         ai_information_data information = {0};
         information.information_type = _ai_information_target_knowledge;
@@ -3317,7 +3317,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
     }
   }
 
-  if (damage_type == 11)
+  if (damage_type == _damage_category_needle)
   {
     actor_datum *actor = actor_damage_actor_get(actor_index);
     long unit_index = actor->unit_index;
@@ -3681,9 +3681,9 @@ long actor_new(long character_definition_index)
             for (short layer = 0; layer < 8; ++layer)
                 actor->behavior_state_offsets[layer] = -1;
             if (!actor->swarm)
-                behavior_change(actor_index, 0, 1, 0);
+                behavior_change(actor_index, 0, _root_behavior, 0);
             else
-                behavior_change(actor_index, 0, 142, 0);
+                behavior_change(actor_index, 0, _swarm_root_behavior, 0);
             for (short index = 0; index < 14; ++index)
                 actor->behavior_check_timer[index] = -1;
             for (short index = 0; index < 5; ++index)
@@ -3879,7 +3879,7 @@ static __forceinline void behavior_control(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     short behavior_index = actor_behavior_index_get(actor, actor->leaf_layer);
     Behavior_header *behavior = global_behavior_info[behavior_index].pointer;
-    if (behavior->type == 2 && static_cast<Primitive_behavior *>(behavior)->control != 0)
+    if (behavior->type == _behavior_type_primitive && static_cast<Primitive_behavior *>(behavior)->control != 0)
         static_cast<Primitive_behavior *>(behavior)->control(actor_index, actor_behavior_state_get(actor, actor->leaf_layer));
 }
 
@@ -3988,7 +3988,7 @@ static __forceinline real_point3d *actors_place_origin(real_point3d *(*const &ge
     action_request *request)
 {
     request->type = _action_perch;
-    request->perch.perch_type = _perch_state_center;
+    request->perch.perch_type = _perch_action_perch_left;
     return get(index, &request->perch.point);
 }
 static unsigned long *actors_place_random_seed_address()
@@ -4298,12 +4298,12 @@ long actor_place(long character_definition_index, short squad_index, short fire_
     return actor_index;
 }
 
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_actor_data_allocator> t_g_actor_data_allocator;
 t_g_actor_data_allocator g_actor_data_allocator;
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_reference_frame_data_allocator> t_g_ai_reference_frame_data_allocator;
 t_g_ai_reference_frame_data_allocator g_ai_reference_frame_data_allocator;
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_actor_firing_position_hash_allocator> t_g_actor_firing_position_hash_allocator;
 t_g_actor_firing_position_hash_allocator g_actor_firing_position_hash_allocator;

@@ -177,13 +177,6 @@ struct s_simulation_unit_exit_vehicle_event_data {
     long parent_seat_index;
     bool detach_on_exit;
 };
-// values of s_simulation_unit_throw_initiate_event_data::throw_type, s_simulation_unit_throw_release_event_data::throw_type
-enum
-{
-    _simulation_throw_type_grenade = 0,
-    _simulation_throw_type_equipment,
-    k_simulation_throw_type_count
-};
 
 struct s_simulation_unit_throw_initiate_event_data {
     short throw_type;

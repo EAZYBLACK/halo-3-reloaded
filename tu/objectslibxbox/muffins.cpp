@@ -332,22 +332,22 @@ void muffins_update(float dt)
 
 // @address 0x383270 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_muffin_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0), &__tls_set_g_muffin_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(3, name, "", size, 0,
+    m_member_index = restricted_region_register_member(k_game_state_shared_region, name, "", size, 0,
         &__tls_set_g_muffin_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x383310 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_muffin_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0), &__tls_set_g_muffin_data_allocator>::deallocate(void *memory)
 {
     tls_muffin_data() = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x382ed0 muffin_kill_muffin
@@ -493,6 +493,6 @@ bool muffin_create(long muffin_datum_index, long object_index)
     return true;
 }
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0), &__tls_set_g_muffin_data_allocator> muffin_allocation_manager;
 muffin_allocation_manager g_muffin_data_allocator;

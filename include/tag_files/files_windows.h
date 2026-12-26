@@ -3,6 +3,18 @@
 
 #include "tag_files/file_flags.h"
 
+enum
+{
+    _file_open_ok = 0,
+    _file_open_no_exist,
+    _file_open_access_denied,
+    _file_open_bad_path,
+    _file_open_bad_drive,
+    _file_open_sharing_violation,
+    _file_open_unknown_error,
+    NUMBER_OF_FILE_OPEN_ERROR_FLAGS
+};
+
 // Functions defined in tu/blamlibxbox/files_windows.cpp that other units call.
 
 struct s_file_last_modification_date;

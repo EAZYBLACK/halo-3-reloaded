@@ -173,6 +173,7 @@ struct D3DDevice;
 #include "game/game_skull_types.h"
 #include "interface/virtual_keyboard_task.h"
 #include "memory/physical_memory_map.h"
+#include "multithreading/registered_thread_types.h"
 extern "C" {
 
 
@@ -505,7 +506,7 @@ void publish_waiting_gamestate()
 {
     if (main_render_thread_enabled() && !g_main_gamestate_timing_data->publishing_flags_empty()) {
         main_time_mark_publishing_start_time();
-        if (main_restricted_region_publish_to_mirror(3)) {
+        if (main_restricted_region_publish_to_mirror(k_game_state_shared_region)) {
             rasterizer_main_wake_render_thread();
             g_main_gamestate_timing_data->reset();
             ::main_render_purge_pending_messages();
@@ -682,8 +683,8 @@ void unlock_resources_and_resume_render_thread(unsigned long token)
 {
     if ((token & 1) != 0) {
         c_rasterizer::rasterizer_device_release_thread();
-        restricted_region_unlock_primary(4);
-        restricted_region_unlock_primary(2);
+        restricted_region_unlock_primary(k_global_render_data_region);
+        restricted_region_unlock_primary(k_game_state_render_region);
     }
     if ((token & 2) != 0)
         g_render_thread_enabled.set_if_equal(1, 0);
@@ -833,7 +834,7 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
 {
     int result = 0;
     if (g_render_thread_enabled.peek() != 2 && g_thread_system_initialized.peek() != 0 &&
-        g_restricted_regions[2].initialized() && get_current_thread_index() != 2)
+        g_restricted_regions[k_game_state_render_region].initialized() && get_current_thread_index() != k_thread_render)
     {
         result = (g_render_thread_enabled.set_if_equal(0, 1) == 1) ? 2 : 0;
         if (result != 0)
@@ -841,21 +842,21 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
         if (!g_restricted_address[2])
         {
 #if defined(PORT_MACOS)
-            while (port_campaign_can_service_network() && !restricted_region_try_and_lock_primary(2))
+            while (port_campaign_can_service_network() && !restricted_region_try_and_lock_primary(k_game_state_render_region))
             {
                 port_campaign_service_network();
                 Sleep(1);
             }
 #endif
             if (!g_restricted_address[2])
-                ::restricted_region_lock_primary(2);
-            ::restricted_region_lock_primary(4);
+                ::restricted_region_lock_primary(k_game_state_render_region);
+            ::restricted_region_lock_primary(k_global_render_data_region);
             ::c_rasterizer::rasterizer_device_acquire_thread();
             result |= 1;
             if (g_crashed_thread_signal[2].peek() != 1)
             {
-                restricted_region_unlock_primary(3);
-                c_restricted_memory *queue = &g_restricted_regions[3];
+                restricted_region_unlock_primary(k_game_state_shared_region);
+                c_restricted_memory *queue = &g_restricted_regions[k_game_state_shared_region];
                 if (queue->m_internal_lock != -1)
                     internal_critical_section_enter(queue->m_internal_lock);
                 long count = queue->m_mirror_count;
@@ -869,17 +870,17 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
                         int time = ::tag_resources_lock_game();
                         process_published_game_state(false);
                         ::tag_resources_unlock_game((*(long *)(&time)));
-                        if (::restricted_region_mirror_locked_for_current_thread(3))
+                        if (::restricted_region_mirror_locked_for_current_thread(k_game_state_shared_region))
                         {
                             g_restricted_address[3] = 0;
                             queue->unlock_mirror();
                         }
                     }
                 }
-                ::restricted_region_lock_primary(3);
+                ::restricted_region_lock_primary(k_game_state_shared_region);
             }
         }
-        if (get_current_thread_index() == 1 && g_restricted_address[1])
+        if (get_current_thread_index() == k_thread_main && g_restricted_address[1])
             main_thread_process_pending_messages();
     }
     return (unsigned long)(result);
@@ -888,7 +889,7 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
 // @address 0x1b9be8 main_loop_pregame_disable
 extern "C" void main_loop_pregame_disable(unsigned char enter)
 {
-    bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 1;
+    bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == k_thread_main;
     if (!main_thread) return;
     if (enter) {
         main_globals.main_loop_pregame_entered++;
@@ -1214,13 +1215,13 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     int member_index = g_restricted_regions[k_region_index].add_member(name, type, size, 0,
-        k_region_index == 3 ? __tls_set_g_main_gamestate_timing_data_allocator : __tls_set_g_main_render_timing_data_allocator, k_adopt_function, k_post_copy_function);
+        k_region_index == k_game_state_shared_region ? __tls_set_g_main_gamestate_timing_data_allocator : __tls_set_g_main_render_timing_data_allocator, k_adopt_function, k_post_copy_function);
     unsigned int offset = ((s_field_layout *)g_restricted_regions)[k_region_index].fields[member_index].offset;
     void *address = g_restricted_address[k_region_index] + offset;
     int owner = get_current_thread_index();
     m_thread_id = owner;
     m_member_index = member_index;
-    if (k_region_index == 3)
+    if (k_region_index == k_game_state_shared_region)
         g_main_gamestate_timing_data = (s_game_tick_time_samples *)address;
     else
         g_main_render_timing_data = (s_game_tick_time_samples *)address;
@@ -1235,29 +1236,29 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
 }
 // @address 0x1badc0
 template void *
-t_restricted_allocation_manager<3, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_gamestate_timing_data_allocator>::reserve_memory(
     const char *, const char *, unsigned int, long);
 // @address 0x1bae68
 template void *
-t_restricted_allocation_manager<3, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_gamestate_timing_data_allocator>::allocate(
     unsigned int, const char *);
 // @address 0x1baea0
-template void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_render_timing_data_allocator>::reserve_memory(
     const char *, const char *, unsigned int, long);
 // @address 0x1baf40
-template void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_render_timing_data_allocator>::allocate(unsigned int, const char *);
 
 // @address 0x1baf58 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_main_render_timing_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_render_timing_data_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
     g_main_render_timing_data = 0;
-    restricted_region_free_member(2, value);
+    restricted_region_free_member(k_game_state_render_region, value);
 }
 
 
@@ -1303,14 +1304,14 @@ extern "C" void main_crash_handle_exception(long exception_code, s_exception_inf
     if (!g_fake_minidump_creation)
     {
         long mode = g_network_configuration.minidump_generation;
-        if (mode != 0 || g_minidump_always_force_regular_minidumps_with_ui)
+        if (mode != _minidump_generation_none || g_minidump_always_force_regular_minidumps_with_ui)
         {
             unsigned long flags = 0;
-            if (mode == 2)
+            if (mode == _minidump_generation_minimini)
                 flags |= 2;
             else
                 flags &= ~2;
-            if (mode == 1)
+            if (mode == _minidump_generation_regular)
                 flags |= 1;
             else
                 flags &= ~1;
@@ -1488,7 +1489,7 @@ extern "C" void upload_debug_start(void)
         }
     }
 
-    if (g_network_configuration.minidump_generation == 0)
+    if (g_network_configuration.minidump_generation == _minidump_generation_none)
     {
         crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string,
             crash_report_path.m_crash_folder_name.m_string, "crash_screenshot.dds");
@@ -1577,13 +1578,13 @@ void __tls_set_g_physics_constants_allocator(void *new_address)
 
 // @address 0x236f68 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_physics_constants_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_physics_constants_allocator>::deallocate(
     void *memory)
 {
     int value = m_member_index;
     g_physics_constants = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 
@@ -2668,14 +2669,14 @@ void main_loop_exit()
     main_render_purge_pending_messages_inline();
     g_exit_thread_signal[2].set(1);
     rasterizer_main_wake_render_thread();
-    wait_for_thread_to_exit(2, 0xffffffff);
+    wait_for_thread_to_exit(k_thread_render, 0xffffffff);
 #if !defined(_XBOX) || defined(__clang__)
     cache_files_windows_stop_copying();
     // The title's voice-update thread is separate from the host mixer.
     // Stop it while the current map and voice managers are still valid.
     g_exit_thread_signal[5].set(1);
     SetEvent(g_synch_globals.sync_event[5].handle);
-    wait_for_thread_to_exit(5, 0xffffffff);
+    wait_for_thread_to_exit(k_thread_audio, 0xffffffff);
 #endif
     main_game_unload_and_prepare_for_next_game(NULL);
 #if !defined(_XBOX) || defined(__clang__)
@@ -2739,8 +2740,8 @@ void main_loop_enter()
     c_rasterizer::end_frame();
     unlock_resources_and_resume_render_thread(lock);
     c_rasterizer::rasterizer_device_release_thread();
-    start_thread(2);
-    start_thread(5);
+    start_thread(k_thread_render);
+    start_thread(k_thread_audio);
 }
 
 
@@ -2757,7 +2758,7 @@ static __forceinline bool main_bink_playback_enabled()
 extern "C" void main_loop_pregame()
 {
     unsigned long now = GetTickCount();
-    bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 1;
+    bool main_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == k_thread_main;
     if (main_thread && (int)main_globals.main_loop_pregame_entered == 0) {
         unsigned long last = main_globals.main_loop_pregame_last_time;
         if (last != 0 && now - last >= 32) {
@@ -3120,8 +3121,8 @@ void main_loop()
     unsigned long lock_token;
 
     main_loop_enter();
-    restricted_region_unlock_primary(4);
-    restricted_region_unlock_primary(2);
+    restricted_region_unlock_primary(k_global_render_data_region);
+    restricted_region_unlock_primary(k_game_state_render_region);
     rasterizer_main_wake_render_thread();
 #if !defined(_XBOX) || defined(__clang__)
     port_game_loop_ready();
@@ -3206,8 +3207,8 @@ void main_loop()
     }
     if (g_render_thread_enabled.set_if_equal(0, 1) == 1)
         rasterizer_main_wake_render_thread();
-    restricted_region_lock_primary(2);
-    restricted_region_lock_primary(4);
+    restricted_region_lock_primary(k_game_state_render_region);
+    restricted_region_lock_primary(k_global_render_data_region);
     main_loop_exit();
 }
 
@@ -3218,7 +3219,7 @@ void main_loop()
 // @address 0x481e80 ?main_halt_and_display_errors@@YAXXZ
 void main_halt_and_display_errors()
 {
-    bool render_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 2;
+    bool render_thread = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == k_thread_render;
     if (render_thread)
     {
         if (main_rasterizer_thread_owns_device())
@@ -4138,9 +4139,9 @@ c_interlocked_long g_render_thread_enabled = c_interlocked_long(1);
 c_interlocked_long g_rasterizer_device_reset_flag;
 c_interlocked_long g_single_thread_request_flags;
 _main_globals main_globals;
-t_restricted_allocation_manager<3, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0), &__tls_set_g_main_gamestate_timing_data_allocator>
+t_restricted_allocation_manager<k_game_state_shared_region, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0), &__tls_set_g_main_gamestate_timing_data_allocator>
     g_main_gamestate_timing_data_allocator;
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_render_timing_data_allocator> g_main_render_timing_data_allocator;
 c_stop_watch g_main_status_timer;
 c_stop_watch g_uber_startup_timer;

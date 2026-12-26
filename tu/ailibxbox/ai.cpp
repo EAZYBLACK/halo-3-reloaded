@@ -411,7 +411,7 @@ void ai_handle_damage(long unit_index, long damage_owner_object_index, short dam
     const real_vector3d *damage_velocity, bool delayed)
 {
     if (ai_globals->ai_initialized_for_map && fraction >= 0.0f) {
-        long responsible_unit_index = ai_get_unit_responsible_for_damage(damage_owner_object_index, damage_category != 9);
+        long responsible_unit_index = ai_get_unit_responsible_for_damage(damage_owner_object_index, damage_category != _damage_category_vehicle);
         biped_datum *responsible_unit = responsible_unit_index == -1 ? 0 : ai_unit_get_and_verify_type(responsible_unit_index, _object_mask_unit);
         biped_datum *unit = ai_unit_get_and_verify_type(unit_index, _object_mask_unit);
         if (responsible_unit && responsible_unit->unit.actor_index != -1) {
@@ -432,7 +432,7 @@ void ai_handle_damage(long unit_index, long damage_owner_object_index, short dam
             }
         }
         if (unit->unit.actor_index != -1) {
-            if (!delayed && damage_category != 1 && unit->unit.actor_index != -1)
+            if (!delayed && damage_category != _damage_category_falling && unit->unit.actor_index != -1)
                 actor_handle_damage(unit->unit.actor_index, damage_category, damage_aftermath_flags, responsible_unit_index,
                     fraction, damage_velocity);
             if (responsible_unit)
@@ -442,21 +442,21 @@ void ai_handle_damage(long unit_index, long damage_owner_object_index, short dam
 }
 
 // @address 0x514988 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_ai_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_globals_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_ai_globals_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
+  int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_ai_globals_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
   void *address = g_restricted_address[3] + offset;
   int owner = g_registered_thread_index;
   m_thread_id = owner;
   m_member_index = member_index;
   ai_globals = (ai_globals_type *)address;
-  return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x514a28 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_ai_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_globals_allocator>::allocate(unsigned int size, const char *name)
 {
   return reserve_memory(name, "", size, 0);
@@ -465,12 +465,12 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 
 // @address 0x514a40 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_ai_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_globals_allocator>::deallocate(void *memory)
 {
   int member_index = m_member_index;
   ai_globals = 0;
-  restricted_region_free_member(3, member_index);
+  restricted_region_free_member(k_game_state_shared_region, member_index);
 }
 
 // Shared natural math helpers used by the AI queries.
@@ -674,11 +674,11 @@ static __forceinline void u_ai_actor_handle_weapon_trade(long actor_index, long 
   new_value = ((weapon_definition *)tag_get(0, ai_unit_get_and_verify_type(new_weapon, _object_mask_weapon)->object.definition_index))
                   ->scariness;
  if (new_value > old_value)
-  actor_dialogue_event(actor_index, _dialogue_weapon_trade_better, player->unit_index, 0);
+  actor_dialogue_event(actor_index, _dialogue_weapon_trade_better, player->unit_index, NULL);
  else if (new_value < old_value)
-  actor_dialogue_event(actor_index, _dialogue_weapon_trade_worse, player->unit_index, 0);
+  actor_dialogue_event(actor_index, _dialogue_weapon_trade_worse, player->unit_index, NULL);
  else
-  actor_dialogue_event(actor_index, _dialogue_weapon_trade_equal, player->unit_index, 0);
+  actor_dialogue_event(actor_index, _dialogue_weapon_trade_equal, player->unit_index, NULL);
 }
 void ai_handle_weapon_trade(long actor_index, long player_index, long old_weapon_index, long new_weapon_index)
 {
@@ -1452,10 +1452,10 @@ void ai_initialize()
     actors_initialize();
     g_swarm_data = data_new("swarm", 0x20, 0x34, 0, (c_allocation_base *)&g_swarm_data_allocator);
     g_swarm_spawners =
-        (s_swarm_spawner *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+        (s_swarm_spawner *)((t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
             &__tls_set_g_swarm_spawners_allocator> *)&g_swarm_spawner_allocator)
             ->reserve_memory("swarm_spawner", 0, 600, 0);
-    g_spawner_globals = (s_spawner_globals *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0),
+    g_spawner_globals = (s_spawner_globals *)((t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0),
         static_cast<void (*)(void *)>(0), &__tls_set_g_spawner_globals_allocator> *)&g_spawner_globals_allocator)
         ->reserve_memory("spawner_globals", 0, sizeof(s_spawner_globals), 0);
     prop_data = data_new("prop", 0x100, 0xc4, 0, (c_allocation_base *)&g_ai_props_allocator);
@@ -1484,7 +1484,7 @@ void ai_initialize()
             *count = (short)(*count + 1);
         } while (inner < 10);
     }
-    g_team_dialogue_state = (team_dialogue_state *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0),
+    g_team_dialogue_state = (team_dialogue_state *)((t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0),
         static_cast<void (*)(void *)>(0), &__tls_set_g_team_dialogue_state_allocator> *)&g_team_dialogue_state_layout)
         ->reserve_memory("vocalization timers", 0, 0xfb8, 0);
     vocalization_record_data = data_new("vocalization records", 0xf, 0x5c, 0, (c_allocation_base *)&g_ai_dialogue_records_allocator);
@@ -1854,7 +1854,7 @@ static __forceinline void ai_death_notify_clump(actor_datum *actor, long respons
                     ticks = (short)(long)(delay * (float)game_time_globals->tick_rate + 0.5f);
                     member->glance_direction.direction_type = _ai_direction_object;
                     member->glance_direction.object_index = responsible;
-                    member->glance_priority = 2;
+                    member->glance_priority = _glance_priority_face;
                 }
                 if (member->combat_status < _actor_combat_status_active && member->first_command_script_index == -1)
                     ai_death_set_state(iterator.index);
@@ -1899,12 +1899,12 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
     long actor_index = unit->unit.actor_index;
     if (actor_index == -1 && unit->unit.player_index == -1)
         return;
-    long responsible = ai_get_unit_responsible_for_damage(damage_owner_object_index, damage_category != 9);
+    long responsible = ai_get_unit_responsible_for_damage(damage_owner_object_index, damage_category != _damage_category_vehicle);
     bool suppress_dialogue = false;
     if (actor_index != -1 && responsible != -1) {
         actor_datum *actor = ai_death_actor_get(actor_index);
         biped_datum *killer = (biped_datum *)object_get(responsible);
-        if (damage_category == 6 && game_team_is_enemy(unit->unit.team_index, killer->unit.team_index) && actor->combat_status < _actor_combat_status_certain)
+        if (damage_category == _damage_category_melee && game_team_is_enemy(unit->unit.team_index, killer->unit.team_index) && actor->combat_status < _actor_combat_status_certain)
             suppress_dialogue = true;
         if (killer->unit.actor_index != -1) {
             actor_datum *killer_actor = ai_death_actor_get(killer->unit.actor_index);
@@ -1930,10 +1930,10 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
                 incident = (unsigned char)close;
             }
             switch (damage_category) {
-            case 4: case 9:
+            case _damage_category_highexplosive: case _damage_category_vehicle:
                 if (!incident) report = false;
                 break;
-            case 3:
+            case _damage_category_grenade:
                 if (!incident) report = false;
                 incident = false;
                 break;
@@ -1961,17 +1961,17 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
                 prop_ref_datum *reference = datum_get<prop_ref_datum>(prop_ref_data, prop);
                 if ((long)(reference->visibility_and_line_of_sight & 15) == 4)
                     prop = -1;
-                else if (damage_category >= 3) {
-                    if (damage_category <= 4)
+                else if (damage_category >= _damage_category_grenade) {
+                    if (damage_category <= _damage_category_highexplosive)
                         prop = -1;
-                    else if (damage_category == 9)
+                    else if (damage_category == _damage_category_vehicle)
                         prop = -1;
                 }
             }
             information.information_type = _ai_information_death_scream;
             information.pref_index = prop;
             ai_sound_data sound;
-            sound.type = 0;
+            sound.type = _sound_type_speech;
             sound.volume = _ai_sound_volume_medium;
             sound.comm = information;
             handle_sound(unit->unit.actor_index, unit_index, _recipients_clump, true, &sound);
@@ -1993,7 +1993,7 @@ void ai_handle_unit_effect(long owner_unit_index, e_sound_type effect_type, e_ai
             return;
         ai_sound_data sound;
         sound.volume = (short)volume;
-        sound.type = 1;
+        sound.type = _sound_type_shooting;
         memset(&sound.comm, 0, sizeof(sound.comm));
         unit->unit.last_unit_effect_type = 1;
         unit->unit.game_time_at_last_unit_effect = time;
@@ -2027,8 +2027,8 @@ static __forceinline void ai_actor_handle_projectile_attach(long actor_index, lo
 {
     projectile_definition *definition = ai_projectile_definition_get(projectile_index);
     if (definition->danger_radius > 0.0f) {
-        prop_perceive(actor_index, projectile_index, 5, _prop_stimulus_bump, 1, -1, -1, -1);
-        actor_dialogue_event(actor_index, _dialogue_panic_grenade_attached, projectile_index, 0);
+        prop_perceive(actor_index, projectile_index, _perception_modality_bump, _prop_stimulus_bump, 1, -1, -1, -1);
+        actor_dialogue_event(actor_index, _dialogue_panic_grenade_attached, projectile_index, NULL);
     }
     if (definition->targeting_flags_upper & 1)
         stimulus_register(actor_index, _stimulus_stuck_with_grenade, 30, _desire_important);
@@ -2126,7 +2126,7 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference p0_cl
    ai_set_vector3d(&side, start->y-end->y, end->x-start->x, 0.0f);
    if (normalize3d(&side) == 0.0f) side = *global_forward3d;
    flags.collision_flags |= FLAG(_collision_test_allow_early_out_bit);
-   if ((mode==1 && clear) || (mode==2 && !clear)) {
+   if ((mode==_ai_line_of_sight_expand_source_on_primary_success && clear) || (mode==_ai_line_of_sight_expand_source_on_primary_failure && !clear)) {
     real_point3d left, right;
     u_ai_point_from_line(start, &side, 0.25f, &left);
     u_ai_point_from_line(start, &side, -0.25f, &right);
@@ -2138,7 +2138,7 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference p0_cl
      extra_clear = !collision_test_line(flags,&left,end,ignore_object_index,ignore_object_index2,&collision);
      if (!extra_clear) extra_clear = !collision_test_line(flags,&right,end,ignore_object_index,ignore_object_index2,&collision);
     }
-   } else if (mode==3 && clear) {
+   } else if (mode==_ai_line_of_sight_expand_target && clear) {
     real_point3d left, right, down;
     u_ai_point_from_line(end, &side, 0.1f, &left);
     u_ai_point_from_line(end, &side, -0.1f, &right);
@@ -2189,7 +2189,7 @@ extern "C" bool ai_test_line_of_fire_geometry(long actor_index, long ignore_obje
         s_cluster_reference test_cluster = ai_scenario_find_cluster_index(&test_point, global_up3d);
         if (actor->unit_index != -1)
             parent_index = u_ai_root_object(actor->unit_index);
-        result = ai_test_line_of_sight(origin, start_cluster, &test_point, test_cluster, 0, true, ignore_object_index,
+        result = ai_test_line_of_sight(origin, start_cluster, &test_point, test_cluster, _ai_line_of_sight_normal, true, ignore_object_index,
             parent_index, false, false, 0, 0) == _ai_line_of_sight_clear;
     }
     return result;
@@ -2837,7 +2837,7 @@ s_ai_debug_throttled_global g_ai_debug_throttled_global = { 5, &tls_actor_global
 s_ai_debug_throttled_global g_ai_debug_throttled_global{ &tls_actor_globals()->fast_and_dumb_ai };
 #endif
 
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_globals_allocator> g_ai_globals_layout_allocation;
 ai_player_allocation_manager g_ai_players_allocator;
 

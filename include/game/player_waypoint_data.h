@@ -3,6 +3,18 @@
 
 #include "math/real_math_types.h"
 
+// values of s_player_navpoint_data::current_navpoint_action, s_player_navpoint_data::next_navpoint_action
+enum
+{
+    _player_navpoint_action_none = 0,
+    _player_navpoint_action_firing,
+    _player_navpoint_action_talking,
+    _player_navpoint_action_taking_damage,
+    _player_navpoint_action_ack_positive,
+    _player_navpoint_action_ack_negative,
+    k_player_navpoint_action_count
+};
+
 // What the marker over a team mate shows: where they died, when they return and what they are doing.
 struct s_player_navpoint_data
 {

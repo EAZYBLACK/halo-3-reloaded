@@ -29,12 +29,12 @@ struct s_gpu_constant_table_base;
 extern "C" void light_volume_gpu_set_buffer_address(void *value);
 
 template<>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &light_volume_gpu_set_buffer_address>::reserve_memory(const char *name, const char *type, unsigned int size,
     long alignment_bits);
 
 extern "C" {
-extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &light_volume_gpu_set_buffer_address> g_light_volume_gpu_buffer_allocation;
 }
 extern "C" void particle_block_initialize_spawn_slot_list(void);

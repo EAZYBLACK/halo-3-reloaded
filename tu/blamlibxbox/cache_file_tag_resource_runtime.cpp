@@ -2540,14 +2540,14 @@ extern "C" c_tag_resource_cache_file_access_cache *tag_resource_cache_thread_loc
 {
     c_tag_resource_cache_file_access_cache *result = 0;
     lock->m_access_cache_lock.read_lock();
-    internal_critical_section_enter(47);
+    internal_critical_section_enter(k_crit_section_resource_cache_publish);
     c_tag_resource_cache_thread_lock_lock_freeish::c_synchronized_access_cache *cache = lock->m_active_access_cache;
     __lwsync();
     if (cache) {
         _InterlockedIncrement(&cache->m_reference_count);
         result = (c_tag_resource_cache_file_access_cache *)cache;
     }
-    internal_critical_section_leave(47);
+    internal_critical_section_leave(k_crit_section_resource_cache_publish);
     return result;
 }
 

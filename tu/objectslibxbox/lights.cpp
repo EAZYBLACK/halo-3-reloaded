@@ -148,7 +148,7 @@ static __forceinline light_datum *lights_datum_get_inline(long light_index)
 
 static __forceinline bool lights_type_is_spherical(short type)
 {
-    return type == 0;
+    return type == _light_type_spherical;
 }
 
 
@@ -415,7 +415,7 @@ void light_build_intermediate_geometry(const real_point3d *position, const real_
     cross_product3d(forward, up, &geometry->basis_right);
     geometry->origin_offset = 0.0f;
     geometry->origin = *position;
-    if (geometry->geometry_type == 1 && intermediate->frustum.projection.i > 0.0001f)
+    if (geometry->geometry_type == _light_type_frustum && intermediate->frustum.projection.i > 0.0001f)
     {
         geometry->origin_offset = geometry->frustum_near_width / intermediate->frustum.projection.i / 2.0f;
         point_from_line3d(position, &intermediate->frustum.skew, -geometry->origin_offset, &geometry->origin);
@@ -1222,114 +1222,114 @@ void light_delete_internal(long light_index, bool maintain_unattached_list)
 }
 
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_first_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_add_member<s_first_data_publisher>(3, name, "", size, 0, __tls_set_g_light_first_data_allocator);
+    m_member_index = restricted_region_add_member<s_first_data_publisher>(k_game_state_shared_region, name, "", size, 0, __tls_set_g_light_first_data_allocator);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_first_data_allocator>::deallocate(void *allocation)
 {
     __tls_set_g_light_first_data_allocator(0);
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_data_reference_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_add_member<s_data_reference_publisher>(3, name, "", size, 0, __tls_set_g_light_data_reference_allocator);
+    m_member_index = restricted_region_add_member<s_data_reference_publisher>(k_game_state_shared_region, name, "", size, 0, __tls_set_g_light_data_reference_allocator);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_data_reference_allocator>::deallocate(void *allocation)
 {
     data_set_new_base_address_inline((s_data_array **)&light_cluster_partition.data_reference_data, 0);
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_cluster_reference_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_add_member<s_cluster_reference_publisher>(3, name, "", size, 0, __tls_set_g_light_cluster_reference_allocator);
+    m_member_index = restricted_region_add_member<s_cluster_reference_publisher>(k_game_state_shared_region, name, "", size, 0, __tls_set_g_light_cluster_reference_allocator);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_cluster_reference_allocator>::deallocate(void *allocation)
 {
     data_set_new_base_address_inline((s_data_array **)&light_cluster_partition.cluster_reference_data, 0);
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_data_allocator>::deallocate(void *allocation)
 {
     light_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[3].add_member(name, "", size, 0, __tls_set_g_light_data_allocator, 0, 0);
-    uint offset = restricted_region_get_member_offset(3, member_index);
+    int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, "", size, 0, __tls_set_g_light_data_allocator, 0, 0);
+    uint offset = restricted_region_get_member_offset(k_game_state_shared_region, member_index);
     data_set_new_base_address((s_data_array **)&light_data, (s_data_array *)(g_restricted_address[3] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, member_index);
 }
 
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_render_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_add_member<s_render_data_publisher>(2, name, type, size, 0, __tls_set_g_light_render_data_allocator);
+    m_member_index = restricted_region_add_member<s_render_data_publisher>(k_game_state_render_region, name, type, size, 0, __tls_set_g_light_render_data_allocator);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_render_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_render_data_allocator>::deallocate(void *allocation)
 {
     s_render_data_publisher::publish(0);
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x34b440 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_lights_game_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_lights_game_globals_allocator>::reserve_memory(
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_lights_game_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_add_member<s_game_globals_publisher>(3, name, type, size, 0, __tls_set_g_lights_game_globals_allocator);
+    m_member_index = restricted_region_add_member<s_game_globals_publisher>(k_game_state_shared_region, name, type, size, 0, __tls_set_g_lights_game_globals_allocator);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x34b4e0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_lights_game_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_lights_game_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1337,12 +1337,12 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 
 // @address 0x34b4f8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_lights_game_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_lights_game_globals_allocator>::deallocate(void *allocation)
 {
     long value = m_member_index;
     lights_game_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 void __tls_set_g_spawner_globals_allocator(void *new_address)
@@ -1638,7 +1638,7 @@ void light_build_visibility_projections(const real_vector3d *forward, const real
             negate_vector3d(forward, &projection->basis_to_world.rotation.up);
             projection->basis_to_world.position = geometry->origin;
             projection->basis_to_world.scale = 1.0f;
-            projection->parallel_projection_flag = geometry->geometry_type == 1 && geometry->field_of_view < 0.0001f;
+            projection->parallel_projection_flag = geometry->geometry_type == _light_type_frustum && geometry->field_of_view < 0.0001f;
             projection->near_bounded_flag = geometry->origin_offset > 0.0f;
             projection->near_distance = geometry->origin_offset;
             real_point3d near_point;

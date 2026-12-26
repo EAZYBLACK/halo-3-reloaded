@@ -462,7 +462,7 @@ e_motor_result hoist_task_submit(long biped_index, const c_motor_request *motor_
         }
     }
     if (result == _motor_persistent)
-        unit_grunt(biped_index, 17, -1, _dialogue_priority_react, 0);
+        unit_grunt(biped_index, _vocalization_lift, -1, _dialogue_priority_react, 0);
     return result;
 }
 
@@ -490,7 +490,7 @@ bool hoist_task_update(long biped_index, c_motor_task *task)
                 if (manager->interaction_target.valid() && biped->unit.actor_index != -1)
                 {
                     ai_handle_interaction_failure(biped->unit.actor_index, &manager->interaction_target);
-                    unit_grunt(biped_index, 20, -1, _dialogue_priority_react, 0);
+                    unit_grunt(biped_index, _vocalization_bump, -1, _dialogue_priority_react, 0);
                 }
                 result = false;
             }

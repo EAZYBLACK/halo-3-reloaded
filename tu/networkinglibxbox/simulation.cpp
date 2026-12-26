@@ -1121,21 +1121,21 @@ bool simulation_format_player_netdebug_data(long player_index, const s_simulatio
     if (netdebug_data->client_rtt_msec != 0 && g_simulation_globals.simulation_in_online_networked_session != 0) {
         valid = true;
     }
-    for (unsigned long metric = 0; metric < 4; ++metric) {
+    for (unsigned long metric = 0; metric < k_simulation_netdebug_axis_count; ++metric) {
         const s_simulation_range *range = &g_network_configuration.netdebug_axis_bounds[metric];
         float measured;
         switch (metric) {
-        case 0:
+        case _simulation_netdebug_axis_round_trip_time:
             measured = (float)netdebug_data->client_rtt_msec;
             break;
-        case 1:
+        case _simulation_netdebug_axis_packet_rate:
             measured = (float)netdebug_data->client_packet_rate * 0.1f;
             break;
-        case 2:
+        case _simulation_netdebug_axis_bandwidth_bps:
             measured = (float)netdebug_data->client_bandwidth_bps * 0.1f;
             measured *= 1024.0f;
             break;
-        case 3:
+        case _simulation_netdebug_axis_packet_loss:
             measured = (float)netdebug_data->client_packet_loss;
             break;
         default:

@@ -162,8 +162,8 @@ void c_animation_channel::set_frame_position(float frame_position)
     float last_frame = (float)(animation->frame_count - 1);
     this->m_frame_position = MIN(MAX(frame_position, k_real_zero), last_frame);
     this->m_frame_ratio = animation->get_playback_ratio_from_frame_position(this->m_frame_position);
-    this->internal_note_all_events(0);
-    this->internal_note_all_events(1);
+    this->internal_note_all_events(k_past_events);
+    this->internal_note_all_events(k_future_events);
     if (last_frame <= this->m_frame_position)
     {
         this->m_frame_ratio = k_real_one;
@@ -668,7 +668,7 @@ void c_animation_channel::internal_note_all_events(long past_or_future)
         if (!paused) {
         const c_model_animation *animation = get_dominant_animation();
         float frame = m_frame_position;
-        if (past_or_future == 1) {
+        if (past_or_future == k_future_events) {
             if (m_playback_speed >= 0.0f) {
                 long count = animation->frame_events.begin() ? animation->frame_events.count() : 0;
                 for (long i = 0; count > i; i++) {
@@ -682,7 +682,7 @@ void c_animation_channel::internal_note_all_events(long past_or_future)
                         m_future_event_flags.m_storage |= 1 << (short)animation->frame_events[i].event_type;
                 }
             }
-        } else if (past_or_future == 0) {
+        } else if (past_or_future == k_past_events) {
             if (m_playback_speed >= 0.0f) {
                 long count = animation->frame_events.begin() ? animation->frame_events.count() : 0;
                 for (long i = 0; count > i; i++) {
@@ -1061,7 +1061,7 @@ bool c_animation_channel::update_to_frame_position(
     float relative_start_frame = compute_relative_frame_index(primary_animation, dominant_animation, start_frame);
     float relative_end_frame = compute_relative_frame_index(primary_animation, dominant_animation, end_frame);
 
-    internal_note_all_events(0);
+    internal_note_all_events(k_past_events);
     m_past_event_flags |= m_event_flags;
     m_event_flags = c_flags<e_animation_frame_event_types, unsigned short, 13>(0);
     m_state_flags.set(_animation_state_active_bit, false);
@@ -1164,7 +1164,7 @@ bool c_animation_channel::update_to_frame_position(
         m_state_flags.set(_animation_state_playback_complete_bit, !animation_channel_looping_enabled(this));
     }
 
-    internal_note_all_events(1);
+    internal_note_all_events(k_future_events);
     return m_state_flags.test(_animation_state_active_bit);
 }
 

@@ -6,6 +6,7 @@
 #include "bitmaps/s3tc/s3tc.h"
 #include <string.h>
 #include "memory/data_inline.h"
+#include "memory/byte_swapping_types.h"
 
 using HaloS3TC::S3TC_COLOR;
 using HaloS3TC::S3TCBlockRGB;
@@ -99,7 +100,7 @@ void HaloS3TC::DecodeBlockRGB__single_pixel(const S3TCBlockRGB *pblockSrc, S3TC_
 void HaloS3TC::DecodeBlockAlpha3__single_pixel(const S3TCBlockAlpha3 *pblockSrc_raw,S3TC_COLOR *colorDst,short u,short v) {
  S3TCBlockAlpha3 block;
  memcpy(&block,pblockSrc_raw,sizeof(block));
- byte_swap_memory(&block,4,-2);
+ byte_swap_memory(&block,4,_2byte);
  const S3TCBlockAlpha3 *b=&block;
  HaloS3TC::DecodeBlockRGB__single_pixel(&b->rgb,colorDst,u,v,false);
  unsigned short alpha[8];

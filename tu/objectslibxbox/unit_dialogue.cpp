@@ -29,6 +29,7 @@
 #include "objects/object_header.h"
 #include "game/game_simulation_predicates.h"
 #include "math/random_math_range.h"
+#include "units/motor_request.h"
 // @address 0x368410 ?unit_dialogue_get_speech_duration@@YAFFJPBUs_game_sound_deterministic_permutation@@@Z
 // @address 0x24eba8 ?game_sound_deterministic_get_permutation_playing_time@@YAMJPBUs_game_sound_deterministic_permutation@@@Z
 // @address 0x53e1a8 ?ai_dialogue_queue_vocalization_interrupted@@YAXJJ@Z
@@ -385,7 +386,7 @@ bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index
     short involuntary = -1;
     bool result = false;
     bool major = false;
-    short damage_type = 0;
+    short damage_type = _damage_category_none;
     bool forced = false;
     if (damage_effect_definition_index != -1) {
         const s_damage_effect_definition *definition = (const s_damage_effect_definition *)tag_get('jpt!', damage_effect_definition_index);
@@ -407,36 +408,36 @@ bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index
             alive = true;
         }
         if (forced)
-            involuntary = 2;
-        else if (damage_type == 1)
+            involuntary = _vocalization_death_massive;
+        else if (damage_type == _damage_category_falling)
             involuntary = !game_simulation::game_is_predicted();
         else if (large)
-            involuntary = 8;
-        else if (damage_type == 3 || damage_type == 4 || damage_type == 9)
-            involuntary = 2;
-        else if (!alive && damage_type == 6)
-            involuntary = 5;
+            involuntary = _vocalization_death_thrown;
+        else if (damage_type == _damage_category_grenade || damage_type == _damage_category_highexplosive || damage_type == _damage_category_vehicle)
+            involuntary = _vocalization_death_massive;
+        else if (!alive && damage_type == _damage_category_melee)
+            involuntary = _vocalization_death_silent;
         else
-            involuntary = died_instantly ? 4 : 0;
+            involuntary = died_instantly ? _vocalization_death_headshot : _vocalization_death_default;
     } else if (state->damage_major_timer == 0) {
         bool alive = unit->object.recent_body_damage > 0.0f;
         long ping;
         unit_check_ping_thresholds(unit_index, shield_damage, body_damage, &ping);
-        major = ping == 2;
-        if (damage_type == 1)
-            involuntary = 13;
+        major = ping == _unit_ping_hard;
+        if (damage_type == _damage_category_falling)
+            involuntary = _vocalization_pain_impact;
         else if (major) {
             if (alive) {
                 if (((float)(random_seed_next(tls_random_seed()) >> 16) * (1.0f / 65535.0f)) < 0.6667f)
-                    involuntary = 10;
+                    involuntary = _vocalization_pain_medium;
                 else
-                    involuntary = 11;
+                    involuntary = _vocalization_pain_major;
             }
             else
-                involuntary = 12;
+                involuntary = _vocalization_pain_shield;
         } else if (state->damage_minor_timer == 0 && state->damage_minor_sounds < 3) {
             if (!state->current.priority || ((float)(random_seed_next(tls_random_seed()) >> 16) * (1.0f / 65535.0f)) < 0.4f)
-                involuntary = alive ? 9 : 12;
+                involuntary = alive ? _vocalization_pain_default : _vocalization_pain_shield;
         }
     }
     if (involuntary != -1) {

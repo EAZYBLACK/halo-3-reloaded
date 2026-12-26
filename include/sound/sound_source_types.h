@@ -35,6 +35,15 @@ enum e_sound_volume_type
     k_number_of_sound_volume_types
 };
 
+// values of s_sound_source::current_spatialization
+enum e_sound_spatialization_mode
+{
+    _sound_spatialization_mode_none = 0,
+    _sound_spatialization_mode_absolute,
+    _sound_spatialization_mode_relative,
+    NUMBER_OF_SOUND_SPATIALIZATION_MODES
+};
+
 // Complete sound source layout, also read by the sound manager's source
 // attenuation and listener-relative position routines. Spatialization packs
 // the two mode nibbles into one byte; an unspatialized source clears both.

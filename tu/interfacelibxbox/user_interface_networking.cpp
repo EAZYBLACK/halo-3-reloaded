@@ -1034,7 +1034,7 @@ bool user_interface_networking_handle_dialog_result(const c_dialog_result_messag
     const c_dialog_result_message *join_data = dialog_result_message;
     long join_kind = join_data->m_dialog_name - _string_id_gui_dialog__join_party_from_party_leader;
     switch (join_kind) {
-    case 0:
+    case _join_type_squad:
     case _string_id_gui_dialog__join_party_from_party_leader_in_campaign
         - _string_id_gui_dialog__join_party_from_party_leader:
     case _string_id_gui_dialog__join_party_from_party_leader_in_theater
@@ -1056,7 +1056,7 @@ bool user_interface_networking_handle_dialog_result(const c_dialog_result_messag
         }
         result = true;
         break;
-    case 1:
+    case _join_type_group:
     case _string_id_gui_dialog__join_party_from_party_member_in_campaign
         - _string_id_gui_dialog__join_party_from_party_leader:
     case _string_id_gui_dialog__join_party_from_party_leader_in_match

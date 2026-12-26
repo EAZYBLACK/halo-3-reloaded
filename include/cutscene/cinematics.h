@@ -76,17 +76,17 @@ enum e_scene_object_type;
 long cinematic_object_create(const char *object_name, long variant_name, long object_definition_index, e_scene_object_type group_tag);
 void __tls_set_g_cinematic_light_globals_allocator(void *new_address);
 void __tls_set_g_cinematic_new_globals_allocator(void *new_address);
-extern "C" t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern "C" t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_globals_allocator> g_cinematic_globals_allocator;
-extern "C" t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern "C" t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_new_globals_allocator> g_cinematic_new_globals_allocator;
-extern "C" t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern "C" t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_light_globals_allocator> g_cinematic_light_globals_allocator;
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_globals_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits);
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_new_globals_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits);
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_light_globals_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits);
 extern "C" const float k_widescreen_aspect_ratio;
 extern "C" const float k_cinematics_perspective_m22;

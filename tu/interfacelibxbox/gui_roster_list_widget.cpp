@@ -102,7 +102,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
             long team_index = -1;
             long player_state = 0;
             long status_frame = -1;
-            long status_type = 0;
+            long status_type = c_gui_roster_data::_voice_state_none;
             long voice_state = c_gui_roster_data::_voice_state_none;
             long experience_frame = -1;
             long skill_frame = -1;
@@ -215,12 +215,12 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                 else if (voice == c_gui_roster_data::_voice_state_muted)
                     voice_bitmap->set_sprite_frame(2);
 
-                if (status == 2)
+                if (status == c_gui_roster_data::_voice_state_talking)
                 {
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(5);
                 }
-                else if (status == 3)
+                else if (status == c_gui_roster_data::_voice_state_away_in_private_chat)
                 {
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(6);
@@ -230,12 +230,12 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(status_frame);
                 }
-                else if (status == 1)
+                else if (status == c_gui_roster_data::_voice_state_has_voice)
                 {
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(4);
                 }
-                else if (status == 4)
+                else if (status == c_gui_roster_data::_voice_state_muted)
                 {
                     status_bitmap->set_visible(true);
                     status_bitmap->set_sprite_frame(7);

@@ -151,6 +151,7 @@ typedef char search_time_offset[(offsetof(search_state, time) == 0x28) ? 1 : -1]
 
 #include "ai/actor_prop_ref_iterator.h"
 #include "ai/actor_types.h"
+#include "ai/dialogue_event_types.h"
 
 struct prop_prop_ref_iterator { long index; long next_index; };
 
@@ -178,8 +179,8 @@ bool prop_should_refresh_status(prop_ref_datum *prop_ref)
   prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref->prop_index);
   const prop_type *type = &global_prop_types[(int)prop_ref->type];
   bool result = false;
-  if (!(prop->status == _prop_status_acknowledged && type->update_policy == 0)) {
-    if (prop->status != _prop_status_acknowledged || type->track_policy >= 2 || prop->player != 0)
+  if (!(prop->status == _prop_status_acknowledged && type->update_policy == _prop_update_always)) {
+    if (prop->status != _prop_status_acknowledged || type->track_policy >= _prop_track_always || prop->player != 0)
       result = true;
   }
   return result;
@@ -573,13 +574,13 @@ void actor_prop_abandon_search(long actor_index, long prop_ref_index, short reas
                 if (reason != 2)
                 {
                     if (reason == 3)
-                        dialogue_index = 27;
+                        dialogue_index = _dialogue_abandoned_search_restricted;
                 }
                 else
-                    dialogue_index = 24;
+                    dialogue_index = _dialogue_abandoned_search_space;
             }
             else
-                dialogue_index = 25;
+                dialogue_index = _dialogue_abandoned_search_time;
             props_dialogue_abandoned(actor_index, prop_ref_index, dialogue_index);
         }
     }
@@ -763,8 +764,8 @@ namespace {
 template<void (*set_user_address)(void *)>
 static __forceinline long props_restricted_region_add_prop_ref_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, set_user_address, 0, 0);
-    void *address = restricted_region_get_member_address(1, member_index);
+    long member_index = g_restricted_regions[k_game_state_update_region].add_member(name, type, size, alignment_bits, set_user_address, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_update_region, member_index);
     set_user_address(address);
     return member_index;
 }
@@ -773,8 +774,8 @@ template<>
 __forceinline long props_restricted_region_add_prop_ref_member<&__tls_set_g_prop_data_allocator>(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, &__tls_set_g_prop_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(1, member_index);
+    long member_index = g_restricted_regions[k_game_state_update_region].add_member(name, type, size, alignment_bits, &__tls_set_g_prop_data_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_update_region, member_index);
     data_set_new_base_address(&prop_data, (s_data_array *)address);
     return member_index;
 }
@@ -783,8 +784,8 @@ template<>
 __forceinline long props_restricted_region_add_prop_ref_member<&__tls_set_g_tracking_data_allocator>(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, &__tls_set_g_tracking_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(1, member_index);
+    long member_index = g_restricted_regions[k_game_state_update_region].add_member(name, type, size, alignment_bits, &__tls_set_g_tracking_data_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_update_region, member_index);
     data_set_new_base_address((s_data_array **)&TLS_PROP_DATA, (s_data_array *)address);
     return member_index;
 }
@@ -792,48 +793,48 @@ __forceinline long props_restricted_region_add_prop_ref_member<&__tls_set_g_trac
 }
 
 template<>
-inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+inline void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_prop_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_prop_data_allocator>(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 template<>
-inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+inline void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_prop_ref_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_prop_ref_data_allocator>(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 template<>
-inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+inline void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_tracking_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_tracking_data_allocator>(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 template<>
-inline void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+inline void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_deterministic_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     m_member_index = props_restricted_region_add_prop_ref_member<&__tls_set_g_hs_thread_deterministic_data_allocator>(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // 0x553fa8
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_prop_data_allocator>::allocate(unsigned
     int size, const char *name)
 {
@@ -842,16 +843,16 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // 0x554048
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_prop_data_allocator>::deallocate(void *memory)
 {
     prop_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // 0x554068
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_prop_ref_data_allocator>::allocate(unsigned
     int size, const char *name)
 {
@@ -860,16 +861,16 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // 0x554108
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_prop_ref_data_allocator>::deallocate(void *memory)
 {
     prop_ref_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // 0x554128
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_tracking_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -877,16 +878,16 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // 0x5541c8
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_tracking_data_allocator>::deallocate(void *memory)
 {
     TLS_PROP_DATA = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // 0x24eb00
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_deterministic_data_allocator>::allocate(unsigned
     int size, const char *name)
 {
@@ -894,11 +895,11 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 }
 
 // 0x24eba0
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_deterministic_data_allocator>::deallocate(void *memory)
 {
     g_hs_thread_deterministic_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0xab0e0 ?normalize3d@@YAMPATreal_vector3d@@@Z
@@ -1277,7 +1278,7 @@ extern "C" void ai_handle_grenade_release(long unit_index, long grenade_object_i
                         if (datum_get<actor_datum>(actor_data, actor_index)->active) {
                             long target_prop_ref_index = prop_ref_get_by_object_index(actor_index, grenade_object_index, true, _clump_importance_extreme);
                             if (target_prop_ref_index != -1)
-                                prop_perceive(actor_index, grenade_object_index, 2, _prop_stimulus_none, 0, target_prop_ref_index, -1, -1);
+                                prop_perceive(actor_index, grenade_object_index, _perception_modality_sight, _prop_stimulus_none, 0, target_prop_ref_index, -1, -1);
                         }
                     }
                     prop_ref_index = next_prop_ref_index;
@@ -1474,12 +1475,12 @@ bool prop_acknowledge(long actor_index, long prop_ref_index, bool immediate)
     bool no_knowledge = !pref->status;
     pref->type = (signed char)prop->type;
     bool in_range = pref->status >= _prop_status_acknowledged ? pref->status <= _prop_status_becoming_orphaned : false;
-    if (!immediate && global_prop_types[pref->type].track_policy != 2)
+    if (!immediate && global_prop_types[pref->type].track_policy != _prop_track_always)
         immediate = true;
     pref->status = immediate ? _prop_status_acknowledged : _prop_status_orphan;
     if (!in_range)
     {
-        if (prop->status <= _prop_status_unacknowledged && global_prop_types[prop->type].acknowledgement_policy == 1)
+        if (prop->status <= _prop_status_unacknowledged && global_prop_types[prop->type].acknowledgement_policy == _prop_acknowledge_once)
         {
             prop->status = _prop_status_acknowledged;
             prop_state_refresh(&prop->state, prop->object_index, -1, 0);
@@ -1490,7 +1491,7 @@ bool prop_acknowledge(long actor_index, long prop_ref_index, bool immediate)
         if (actor_perception_find_sense_position(actor_index, &target_data.body_position, &sense_data))
         {
             actor_prop_state_refresh(actor_index, prop_ref_index, &sense_data, &target_data, true);
-            if (global_prop_types[pref->type].track_policy == 2 && pref->tracking_index == -1 &&
+            if (global_prop_types[pref->type].track_policy == _prop_track_always && pref->tracking_index == -1 &&
                 prop_track_weight(prop_ref_index) > datum_get<actor_datum>(actor_data, actor_index)->min_trackable_weight &&
                 prop_track(actor_index, prop_ref_index) != -1)
                 actor_prop_state_refresh(actor_index, prop_ref_index, &sense_data, &target_data, true);
@@ -1689,7 +1690,7 @@ bool prop_perceive(long actor_index, long object_index, short modality, e_prop_s
                         }
                     }
                     switch (modality) {
-                    case 2:
+                    case _perception_modality_sight:
                         actor_perception_find_target_data(prop_ref->object_index, &target_data);
                         if (actor_perception_find_sense_position(actor_index, &state->body_position, &sense_data)) {
                             prop_ref->visibility = _actor_perception_none;
@@ -1700,7 +1701,7 @@ bool prop_perceive(long actor_index, long object_index, short modality, e_prop_s
                                 prop_acknowledge(actor_index, current_prop_index, true);
                         }
                         break;
-                    case 3:
+                    case _perception_modality_sound:
                         actor_stimulus_prop_sound(actor_index, current_prop_index, new_acknowledge);
                         break;
                     }
@@ -1744,7 +1745,7 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
                     perceive = true;
                 else if (view)
                     perceive = view->last_perceived_time + 3 * tls_game_time_globals()->tick_rate < tls_game_time_globals()->time;
-                if (perceive && prop_perceive(actor_index, owner_object_index, 1, _prop_stimulus_none, 0, owner_prop_ref_index, NONE, NONE))
+                if (perceive && prop_perceive(actor_index, owner_object_index, _perception_modality_intuition, _prop_stimulus_none, 0, owner_prop_ref_index, NONE, NONE))
                 {
                     prop_state *state = prop_state_get(owner_prop_ref);
                     prop_view *owner_view = prop_view_from_reference(owner_prop_ref);
@@ -1781,10 +1782,10 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
     }
 }
 
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_prop_data_allocator> g_ai_props_allocator;
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_prop_ref_data_allocator> g_ai_prop_ref_allocator;
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_tracking_data_allocator> g_ai_prop_view_allocator;
 

@@ -692,25 +692,25 @@ short squad_placement_find_seat(long vehicle_index, short seat_type, long *vehic
             } else if (result == -1) {
                 bool usable = false;
                 short type = (short)seat->seat->ai_seat_type;
-                if (type != 0) {
+                if (type != _unit_ai_seat_none) {
                     switch (seat_type) {
                     case _ai_placement_seat_preference_default_bit:
-                        if (type != 3 && type != 4) usable = true;
+                        if (type != _unit_ai_seat_small_cargo && type != _unit_ai_seat_large_cargo) usable = true;
                         break;
                     case _ai_placement_seat_preference_passenger_bit:
-                        if (type == 1) usable = true;
+                        if (type == _unit_ai_seat_passenger) usable = true;
                         break;
                     case _ai_placement_seat_preference_gunner_bit:
-                        if (type == 2) usable = true;
+                        if (type == _unit_ai_seat_gunner) usable = true;
                         break;
                     case _ai_placement_seat_preference_driver_bit:
-                        if (type == 5) usable = true;
+                        if (type == _unit_ai_seat_driver) usable = true;
                         break;
                     case _ai_placement_seat_preference_small_cargo_bit:
-                        if (type == 3) usable = true;
+                        if (type == _unit_ai_seat_small_cargo) usable = true;
                         break;
                     case _ai_placement_seat_preference_large_cargo_bit:
-                        if (type == 4) usable = true;
+                        if (type == _unit_ai_seat_large_cargo) usable = true;
                         break;
                     case _ai_placement_seat_preference_no_driver_bit:
                     case _ai_placement_seat_preference_no_vehicle_bit:
@@ -1405,7 +1405,7 @@ void squad_attach_actor(long actor_index, short squad_index, bool has_previous_t
         if (squad->highest_rank < rank)
             squad->highest_rank = rank;
         if (::squad_valid_task((squad_datum *)(const squad_datum *)squad))
-            objective_update_leadership(squad->objective_index, squad->task_index, 0, actor_index);
+            objective_update_leadership(squad->objective_index, squad->task_index, _leadership_update_attach, actor_index);
     }
 }
 // @address 0x5678d8 ?squad_detach_actor@@YAXJ_N@Z
@@ -1582,39 +1582,39 @@ bool squad_ancestor_of_squad_group(unsigned int squad_index, int squad_group_ind
 
 // 0x54ea08
 template <>
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_squad_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // @address 0x568908 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_squad_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_squad_data_allocator>::deallocate(void *allocation)
 {
     squad_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x568928 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_squad_group_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 
 template <>
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_squad_group_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_squad_group_data_allocator> >(
-        1, name, "", size, 0, __tls_set_g_squad_group_data_allocator);
+        k_game_state_update_region, name, "", size, 0, __tls_set_g_squad_group_data_allocator);
     m_thread_id = g_registered_thread_index;
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // 0x54eb68
 template <>
-void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_squad_group_data_allocator>::deallocate(void *memory)
 {
     g_ai_squad_group_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // 0xa9a98 (dev ?squads_update_dirty_status@@YAXXZ)
@@ -1721,7 +1721,7 @@ void actor_update_squad_status(long actor_index)
 void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index)
 {
     unsigned long ai_type = (unsigned long)ai_index >> 29;
-    if (ai_type != 1 && ai_type != 2)
+    if (ai_type != _ai_index_squad && ai_type != _ai_index_squad_group)
         return;
     ai_index_squad_iterator squad_iterator;
     ::ai_index_squad_iterator_new(ai_index, &squad_iterator);
@@ -2562,6 +2562,6 @@ void squad_create(long squad_index, short scripted_fire_team_index, short script
     }
 }
 
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_squad_data_allocator> g_ai_squads_allocator;
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_squad_data_allocator> g_ai_squads_allocator;
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_squad_group_data_allocator> g_ai_squad_group_allocator;

@@ -233,14 +233,14 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
 // @address 0x227f28 ?reserve_memory@c_rumble_globals_allocator@@QAAPAXPBD0IJ@Z
 void *c_rumble_globals_allocator::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0, __tls_set_g_rumble_globals_allocator, 0, 0);
-  unsigned int offset = restricted_region_get_member_offset(1, member_index);
-  void *address = restricted_region_get_base_address(1) + offset;
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, 0, __tls_set_g_rumble_globals_allocator, 0, 0);
+  unsigned int offset = restricted_region_get_member_offset(k_game_state_update_region, member_index);
+  void *address = restricted_region_get_base_address(k_game_state_update_region) + offset;
   int owner = get_current_thread_index();
   m_owner = owner;
   m_member_index = member_index;
   g_rumble_globals = (s_rumble_globals *)address;
-  return restricted_region_get_base_address(1) + restricted_region_get_member_offset(1, member_index);
+  return restricted_region_get_base_address(k_game_state_update_region) + restricted_region_get_member_offset(k_game_state_update_region, member_index);
 }
 
 // @address 0x227fc8 ?allocate@c_rumble_globals_allocator@@UAAPAXIPBD@Z
@@ -255,7 +255,7 @@ void c_rumble_globals_allocator::deallocate(void *address)
 {
     int value = m_member_index;
     g_rumble_globals = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 // @address 0x1201f9c g_rumble_globals

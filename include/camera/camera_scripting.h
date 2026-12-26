@@ -1,6 +1,7 @@
 #ifndef CAMERA_CAMERA_SCRIPTING_H
 #define CAMERA_CAMERA_SCRIPTING_H
 
+#include "cache/restricted_memory_region_types.h"
 #include <stddef.h>
 #include "math/real_math_types.h"
 
@@ -10,7 +11,7 @@ long scripted_camera_get_first_person_camera_object(void);
 void __tls_set_g_camera_script_globals_allocator(void *new_address);
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_camera_script_globals_allocator> g_camera_script_globals_allocator;
 void scripted_camera_set_animation_relative_with_speed_loop_offset(long animation_graph_index, long animation_name_id, long unit_index,
     short flag_index, float animation_playback_speed, bool animation_loops, float animation_offset);

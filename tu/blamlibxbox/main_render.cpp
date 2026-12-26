@@ -1237,7 +1237,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
 {
     if (!g_active_structure_bsp_mask)
         return;
-    if (priority == 0) {
+    if (priority == _resource_demand_important_cinematic) {
         if (main_render_game_paused() && g_cinematic_prediction_enable) {
             c_potential_resource_collector visitor(demand_collector);
             s_cinematic_new_globals_definition *objects = cinematic_new_globals;
@@ -1247,7 +1247,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
                     cinematic_predict_shot(list, objects->shot_index, 300, &visitor);
             }
         }
-    } else if (priority == 6) {
+    } else if (priority == _resource_demand_predicted_cinematic) {
         if (main_render_game_paused() && g_cinematic_prediction_enable) {
             c_potential_resource_collector visitor(demand_collector);
             s_cinematic_new_globals_definition *objects = cinematic_new_globals;
@@ -1257,7 +1257,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
     } else {
         c_player_render_camera_iterator iterator;
         while (iterator.next()) {
-            if (priority == 1) {
+            if (priority == _resource_demand_first_person) {
                 if (!enable_first_person_prediction)
                     return;
                 c_simple_tag_resource_predictor predictor(m_print_this_frame, priority, demand_collector);
@@ -1284,12 +1284,12 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
                 main_render_camera_cluster_reference(&iterator, &cluster_reference);
                 if (scenario_cluster_reference_valid(&cluster_reference)) {
                     switch (priority) {
-                    case 2: {
+                    case _resource_demand_immediate_area_structure: {
                         c_simple_tag_resource_predictor predictor(m_print_this_frame, priority, demand_collector);
                         main_render_predict_structure(&predictor, scenario_index, &cluster_reference);
                         break;
                     }
-                    case 3:
+                    case _resource_demand_immediate_area_objects:
                         if (enable_cluster_objects_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, priority, demand_collector);
                             c_seam_cluster_iterator seams(scenario_index, cluster_reference);
@@ -1303,7 +1303,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
                                 predicted_resources_add_resources_from_object_index(&predictor, objects->m_predicted_object_indices.indices[index]);
                         }
                         break;
-                    case 4:
+                    case _resource_demand_immediate_area_structure_effects:
                         if (enable_structure_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, priority, demand_collector);
                             c_seam_cluster_iterator seams(scenario_index, cluster_reference);
@@ -1312,7 +1312,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
                                     seams.m_cluster_references.m_elements[seams.m_current_seam_cluster_index]);
                         }
                         break;
-                    case 5:
+                    case _resource_demand_immediate_area_objects_effects:
                         if (enable_cluster_objects_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, priority, demand_collector);
                             const c_main_render_object_collector *objects = &m_object_collector;
@@ -1321,7 +1321,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
                                 predicted_resources_add_attachment_resources_from_object_definition(&predictor, objects->m_predicted_object_definition_indices.indices[index]);
                         }
                         break;
-                    case 7:
+                    case _resource_demand_pvs_structure:
                         if (enable_structure_prediction && enable_entire_pvs_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, priority, demand_collector);
                             c_pvs_cluster_iterator pvs;
@@ -1343,7 +1343,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
                             }
                         }
                         break;
-                    case 8:
+                    case _resource_demand_pvs_objects:
                         if (enable_entire_pvs_prediction && enable_cluster_objects_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, priority, demand_collector);
                             c_pvs_cluster_iterator pvs;
@@ -1359,7 +1359,7 @@ void c_main_render_demand_callback::demand_callback(long priority, c_tag_resourc
                                 predicted_resources_add_resources_from_object_index(&predictor, objects->m_predicted_object_indices.indices[index]);
                         }
                         break;
-                    case 9:
+                    case _resource_demand_pvs_effects:
                         break;
                     default:
                         // match: 0x14fbd8: unreachable hint omits dead branch check
@@ -1427,7 +1427,7 @@ void main_render()
     if ((unsigned char)render_frame) {
         __int64 target_vblank;
         main_render_get_target_display_vblank_index(&target_vblank);
-        restricted_region_mirror_locked_for_current_thread(3);
+        restricted_region_mirror_locked_for_current_thread(k_game_state_shared_region);
         main_time_throttle(target_vblank);
 #if !defined(_XBOX) || defined(__clang__)
         port_d3d_set_frame_paced(main_time_is_throttled() && target_vblank != 0);

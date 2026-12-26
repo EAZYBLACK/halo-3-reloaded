@@ -8,7 +8,7 @@ One entry per file for 50 files about drawing. [How the picture is drawn](graphi
 
 ### Setting up drawing for a map
 
-**Understood** · [`render_initialize`](../../tu/graphicslibxbox/render.cpp#L168)
+**Understood** · [`render_initialize`](../../tu/graphicslibxbox/render.cpp#L169)
 
 Starts the drawing systems and gives them their own block of memory, far larger on PC than on the console. Keeps a fixed number of remembered lighting results for objects: 384 on the console and 2,048 on PC. It also hands shaders the numbers every picture needs, such as the camera, the screen size and the current fade. The loading screen ends once the smoothed progress has passed 90 percent and a short fade has finished, or when no progress has been reported for a few seconds.
 
@@ -20,7 +20,7 @@ Builds the camera for each kind of picture: the player's view, a full-screen vie
 
 ### One player's picture, from start to finish
 
-**Understood** · [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1810)
+**Understood** · [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1812)
 
 Runs once per player on the screen, up to four times. It works out the lighting, finds what can be seen, hands that list to the drawing code and then draws it in a fixed order. The world is drawn twice: first only its colours and surface directions, then again with the map's light applied. The player's own weapon has a separate camera, and is not drawn while zoomed. Water, see-through things, lens flares, blur and the HUD come later, in that order. On PC the same file also takes the extra pictures used for reflections.
 
@@ -76,7 +76,7 @@ See-through things must be drawn from back to front, or they hide each other wro
 
 ### The soft shadow under a character or vehicle
 
-**Understood** · [`render_lightmap_shadow_calculate_radius`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L109)
+**Understood** · [`render_lightmap_shadow_calculate_radius`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L110)
 
 Each object close enough gets its own shadow, cast along the main direction of the light it stands in. The object is drawn from the light into a small picture, whose size depends on how big the object looks on screen, and that picture then darkens the scene inside a box. Objects held by another object share one shadow with it. If more shadows are needed than the budget allows, the distance at which they fade is slowly pulled in, and it is let out again when there is room. Shadows are also tinted by the fog in front of them.
 
@@ -88,7 +88,7 @@ At most 16 lights compete, strongest first, and only a set number are drawn. A l
 
 ### Lens flares and glare around lights
 
-**Understood** · [`lens_flares_render`](../../tu/graphicslibxbox/render_lens_flares.cpp#L422)
+**Understood** · [`lens_flares_render`](../../tu/graphicslibxbox/render_lens_flares.cpp#L433)
 
 Up to 256 flares are remembered, and one that is not asked for is dropped after a frame. The game counts how many dots of a small shape at the light are visible, and compares that with how many there would be with nothing in the way. The flare is drawn only when more than 5 percent is visible, and its strength follows that share. Distance, angle, time and age can also change its strength, colour, size and turn. At the start of each frame this file also empties the memory used for bones.
 
@@ -134,7 +134,7 @@ Holds the distance that is in focus and how quickly things blur nearer or furthe
 
 ### Drifting patches of fog
 
-**Understood** · [`c_patchy_fog::render_patchy_fog`](../../tu/graphicslibxbox/render_patchy_fog.cpp#L263)
+**Understood** · [`c_patchy_fog::render_patchy_fog`](../../tu/graphicslibxbox/render_patchy_fog.cpp#L264)
 
 Draws eight flat sheets of fog, evenly spaced in front of the camera. The sheets keep their place in the world as the camera moves, and drift with their own wind. The scene's depth picture is handed to the shader, so solid things can cover the fog. It is used only where the atmosphere of the area asks for it.
 
@@ -166,7 +166,7 @@ Draws the simple shapes that other systems need: full-screen rectangles, triangl
 
 ### Glowing zones in multiplayer
 
-**Understood** · [`rasterizer_implicit_object_render_callback`](../../tu/graphicslibxbox/rasterizer_implicit_geometry.cpp#L145)
+**Understood** · [`rasterizer_implicit_object_render_callback`](../../tu/graphicslibxbox/rasterizer_implicit_geometry.cpp#L146)
 
 Draws simple see-through shapes: cylinders, spheres and boxes. VIP uses them to show the edge of a zone. The pattern on them moves once every three seconds. At most 64 can be drawn in a frame.
 

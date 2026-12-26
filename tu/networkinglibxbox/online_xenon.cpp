@@ -109,13 +109,13 @@ e_online_nat_type online_get_nat_type(void)
     long platformType = XOnlineGetNatType();
     e_online_nat_type type = _online_nat_type_unknown;
     switch (platformType) {
-    case 1:
+    case _online_nat_type_open:
         type = _online_nat_type_open;
         break;
-    case 2:
+    case _online_nat_type_moderate:
         type = _online_nat_type_moderate;
         break;
-    case 3:
+    case _online_nat_type_strict:
         type = _online_nat_type_strict;
         break;
     default:

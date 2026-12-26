@@ -83,6 +83,7 @@
 #include "interface/c_gui_list_item_widget.h"
 #include "interface/gui_data.h"
 #include "interface/session_game_mode_types.h"
+#include "networking/logic/squad_join_permission_types.h"
 
 // @address 0x572d8 ??_7c_gui_static_squad_roster_data@@6B@
 // @address 0x5040a8 ??_Gc_gui_static_squad_roster_data@@UAAPAXI@Z
@@ -172,7 +173,7 @@ void c_gui_game_details_menu_datasource::show_only_necessary_fields(const s_netw
         if (::user_interface_squad_exists() && !local_player && ::user_interface_squad_is_joinable() == _network_join_refuse_reason_none) {
             long maximum_player_count = ::network_squad_session_get_maximum_player_count();
             if (::user_interface_squad_get_player_count() < maximum_player_count && ::network_squad_session_get_session_class() == _network_session_class_xbox_live &&
-                user_interface_squad_get_join_mode() != 3)
+                user_interface_squad_get_join_mode() != _permission_game_closed)
                 invite = true;
         }
         profile = true;

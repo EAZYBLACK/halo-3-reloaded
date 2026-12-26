@@ -19,6 +19,15 @@ struct s_damage_response_directional_flash_definition
     float outer_scale;
     real_argb_color flash_color;
 };
+// values of s_damage_response_class_definition::type
+enum
+{
+    _damage_effect_player_response_type_shielded = 0,
+    _damage_effect_player_response_type_unshielded,
+    _damage_effect_player_response_type_all,
+    k_number_of_damage_effect_player_response_types
+};
+
 struct s_damage_response_class_definition
 {
     short type;

@@ -150,7 +150,7 @@ void c_fullscreen_view::render_blank_frame(const real_rgb_color *background_colo
     clear_color[1] = background_color->green * scale;
     clear_color[2] = background_color->blue * scale;
     clear_color[3] = 1.0f;
-    c_rasterizer::clearf(15, (const real_vector4d *)clear_color, 1.0f, 1);
+    c_rasterizer::clearf(c_rasterizer::_clear_target, (const real_vector4d *)clear_color, 1.0f, 1);
 }
 
 // @address 0x5a46b8 _blkmov

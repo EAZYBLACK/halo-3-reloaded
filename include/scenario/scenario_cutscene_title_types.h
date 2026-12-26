@@ -4,6 +4,16 @@
 #include <stddef.h>
 #include "math/real_math_types.h"
 
+// values of s_scenario_cutscene_title::vertical_justification
+enum e_text_vertical_justification
+{
+    _text_vertical_justification_default = 0,
+    _text_vertical_justification_top,
+    _text_vertical_justification_center,
+    _text_vertical_justification_bottom,
+    k_text_vertical_justification_count
+};
+
 struct s_scenario_cutscene_title
 {
     long name;

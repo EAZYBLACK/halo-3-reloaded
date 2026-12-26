@@ -670,7 +670,7 @@ void __tls_set_g_rasterizer_game_states_allocator(void *new_address)
 
 // @address 0x45e738 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_game_states_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -678,12 +678,12 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 
 // @address 0x45e750 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_game_states_allocator>::deallocate(void *allocation)
 {
     int value = m_member_index;
     g_rasterizer_game_states = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 static __forceinline widget_type_definition *widget_definition_get(short widget_type)
@@ -844,33 +844,33 @@ short first_person_get_markers_by_string_id(long user_index, long marker_name, o
 
 // @address 0x480ff8 ?reserve_memory@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_render_object_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_global_render_data_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_object_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    int member_index = g_restricted_regions[4].add_member(name, type, size, 0, __tls_set_g_render_object_globals_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[4].get_member_offset(member_index);
+    int member_index = g_restricted_regions[k_global_render_data_region].add_member(name, type, size, 0, __tls_set_g_render_object_globals_allocator, 0, 0);
+    unsigned int offset = g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
     void *address = g_restricted_address[4] + offset;
     int owner = g_registered_thread_index;
     m_thread_id = owner;
     m_member_index = member_index;
     g_render_object_globals = (s_render_object_globals *)address;
-    return g_restricted_address[4] + g_restricted_regions[4].get_member_offset(member_index);
+    return g_restricted_address[4] + g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
 }
 
 // @address 0x4810b0 ?deallocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_render_object_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_global_render_data_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_object_globals_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
     g_render_object_globals = 0;
-    restricted_region_free_member(4, value);
+    restricted_region_free_member(k_global_render_data_region, value);
 }
 
 // @address 0x481098 ?allocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_render_object_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_global_render_data_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_object_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return (void *)reserve_memory(name, "", size, 0);
@@ -1333,8 +1333,8 @@ bool use_command_buffers = true;
 // @address 0x18fb10 render_objects_render_transparent_pass
 extern "C" void render_objects_render_transparent_pass(c_player_view *view)
 {
-  render_method_submit_single_extern(3);
-  render_method_submit_single_extern(45);
+  render_method_submit_single_extern(_render_method_extern_texture_global_target_z);
+  render_method_submit_single_extern(_render_method_extern_scene_ldr_texture);
   c_lights_view *light_block = &view->m_lights_view;
   c_lights_view::submit_light_draw_list_to_shader(light_block->simple_light_data, light_block->m_simple_light_count);
   bool use_second_target = c_screen_postprocess::x_editable_settings.m_postprocess || screenshot_globals_get_header()->in_progress;
@@ -1970,7 +1970,7 @@ void c_object_renderer::render_shield_impact_mesh_part(const void *user_data, lo
         s_render_geometry *geometry = &model->render_geometry;
         s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[part->mesh_index];
         c_object_renderer::setup_shared_state_for_mesh_part(part, _entry_point_default);
-        c_rasterizer::set_explicit_shaders(61, static_cast<e_vertex_type>(mesh->vertex_type), _transfer_vertex_none, _entry_point_default);
+        c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_shield_impact, static_cast<e_vertex_type>(mesh->vertex_type), _transfer_vertex_none, _entry_point_default);
         render_method_submit_set_texture(0, shield->m_shield_impact_noise_texture1.index, 0);
         c_rasterizer::set_sampler_address_mode(
             0, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap, c_rasterizer::_sampler_address_wrap);
@@ -2432,8 +2432,8 @@ void c_player_view::render()
         {
             render_objects_set_hdr_alpha_blend(false);
             c_rasterizer::resolve_surface(c_rasterizer::_surface_accum_LDR, 0, 0, 0, 0);
-            render_method_submit_single_extern(45);
-            render_method_submit_single_extern(3);
+            render_method_submit_single_extern(_render_method_extern_scene_ldr_texture);
+            render_method_submit_single_extern(_render_method_extern_texture_global_target_z);
             water_renderer_render_underwater_fog();
             water_renderer_render_tessellation(screenshot_in_progress());
             c_water_renderer::render_shading();
@@ -2463,7 +2463,7 @@ void c_player_view::render()
         render_setup_window(get_rasterizer_camera(), get_rasterizer_projection());
         c_rasterizer::setup_targets_static_lighting(m_render_exposure, m_illum_render_scale, true, c_camera_fx_values::g_HDR_target_stops, false);
         c_screen_postprocess::resolve_frame_buffers(&get_rasterizer_camera()->window_pixel_bounds);
-        render_method_submit_single_extern(45);
+        render_method_submit_single_extern(_render_method_extern_scene_ldr_texture);
         render_weather_occlusion();
         if (screenshot_allow_ui_render())
         {
@@ -2508,5 +2508,5 @@ void c_lights_view::clear_simple_light_draw_list()
     memset(simple_light_data, 0, sizeof(simple_light_data));
 }
 
-t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_global_render_data_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_object_globals_allocator> g_render_object_globals_allocator;

@@ -41,6 +41,7 @@
 #include "saved_games/saved_game_item_metadata.h"
 #include "cseries/crt_xdk.h"
 #include "multithreading/synchronization_types.h"
+#include "cache/critical_sections_types.h"
 
 extern "C" {
 
@@ -105,7 +106,7 @@ long c_content_item_overlapped_task::start_content_close(void *platform_handle)
 unsigned long c_content_item_overlapped_task::start(void *platform_handle)
 {
     unsigned long result;
-    internal_critical_section_enter(21);
+    internal_critical_section_enter(k_crit_section_saved_game);
     switch (m_task_type) {
     case _content_item_task_type_create:
         result = start_content_create(platform_handle);

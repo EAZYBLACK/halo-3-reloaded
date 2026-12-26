@@ -514,7 +514,7 @@ void unit_scripting_magic_melee_attack()
         s_unit_scripting_request request;
         memset(&request, 0, sizeof(request));
         request.type = _action_melee_ai;
-        request.melee_ai.melee_direction = 0;
+        request.melee_ai.melee_direction = _unit_melee_direction_front;
         action_submit(unit_index, (const action_request *)&request);
     }
 }

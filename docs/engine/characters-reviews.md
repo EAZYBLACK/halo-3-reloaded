@@ -64,7 +64,7 @@ This turns a flying body towards its aim and picks the animation that fits its d
 
 ### Sitting on ledges and opening cover
 
-**Understood** · [`biped_perch_submit`](../../tu/objectslibxbox/biped_perch_motor_program.cpp#L179)
+**Understood** · [`biped_perch_submit`](../../tu/objectslibxbox/biped_perch_motor_program.cpp#L187)
 
 Flying enemies can sit on a prepared place and take off again. The same file has poses for closed and open cover and for leaning on a wall. It uses the mirrored pose when the target is more than 20 degrees to the other side.
 
@@ -98,7 +98,7 @@ Some enemies can shift to another place. The physics is switched off, the body s
 
 **Understood** · [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L994)
 
-A dead body is in one of three states: playing a death animation, limp, or frozen. It freezes once it is at rest and is woken when something disturbs it. A headshot or a melee kill makes it limp straight away. A headshot also adds a random spin around the middle of the body, strongest when the victim was running towards the shot. Only four limp bodies from ordinary deaths may move at the same time; headshot and melee kills may use a fifth place. When the places are full, the body stays in its animation. This is a fixed number in the code ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1804)), not a setting. The file also brings bodies back that left the map and lets the Flood or an ally revive them ([`biped_dead_resurrect_submit`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1665)).
+A dead body is in one of three states: playing a death animation, limp, or frozen. It freezes once it is at rest and is woken when something disturbs it. A headshot or a melee kill makes it limp straight away. A headshot also adds a random spin around the middle of the body, strongest when the victim was running towards the shot. Only four limp bodies from ordinary deaths may move at the same time; headshot and melee kills may use a fifth place. When the places are full, the body stays in its animation. This is a fixed number in the code ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1805)), not a setting. The file also brings bodies back that left the map and lets the Flood or an ally revive them ([`biped_dead_resurrect_submit`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1665)).
 
 ## Small creatures
 
@@ -130,6 +130,6 @@ This hands a creature to the physics as walking, flying or dead and brings the r
 
 ### What a character may say now
 
-**Understood** · [`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L58)
+**Understood** · [`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L59)
 
-A character says one line at a time. A more important line cuts off a less important one, and the dead can only say their death line. Cries of pain have their own timers so they do not repeat all the time ([`unit_make_damage_sound`](../../tu/objectslibxbox/unit_dialogue.cpp#L381)). The AI is told when a line starts and ends. What to say is decided [in the AI](ai.md).
+A character says one line at a time. A more important line cuts off a less important one, and the dead can only say their death line. Cries of pain have their own timers so they do not repeat all the time ([`unit_make_damage_sound`](../../tu/objectslibxbox/unit_dialogue.cpp#L382)). The AI is told when a line starts and ends. What to say is decided [in the AI](ai.md).

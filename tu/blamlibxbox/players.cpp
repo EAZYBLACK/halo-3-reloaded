@@ -226,6 +226,7 @@
 #include "simulation/game_interface/simulation_game_engine_player_types.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
 #include "simulation/simulation_world_types.h"
+#include "multithreading/registered_thread_types.h"
 
 
 // @address 0xa91c8 ?player_build_aiming_vector_from_facing@@YAXJPBTreal_euler_angles2d@@PATreal_vector3d@@@Z
@@ -808,9 +809,9 @@ void player_copy_object_appearance(long player_index, long object_index)
     ::game_engine_get_change_colors(player_index, &player->configuration.client.appearance,
         (e_game_team)team, (real_rgb_color *)colors, (bool *)(&valid));
     if (valid) {
-        object_set_base_change_color_by_index(object_index, 0, &colors[0]);
-        object_set_base_change_color_by_index(object_index, 1, &colors[1]);
-        object_set_base_change_color_by_index(object_index, 2, &colors[2]);
+        object_set_base_change_color_by_index(object_index, _object_change_color_primary, &colors[0]);
+        object_set_base_change_color_by_index(object_index, _object_change_color_secondary, &colors[1]);
+        object_set_base_change_color_by_index(object_index, _object_change_color_tertiary, &colors[2]);
     } else {
         object_set_initial_change_colors(object_index, 0, 0);
     }
@@ -1322,45 +1323,45 @@ class c_restricted_memory;
 
 
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_data_allocator>::allocate(unsigned int size, const char *name)
 {
-  int member_index = g_restricted_regions[3].add_member(name, "", size, 0, __tls_set_g_player_data_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
+  int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, "", size, 0, __tls_set_g_player_data_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
   data_set_new_base_address(&player_data, (s_data_array *)(g_restricted_address[3] + offset));
   m_member_index = member_index;
   m_thread_id = g_registered_thread_index;
-  return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 
 // @address 0x1f08d0 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_data_allocator>::deallocate(void *memory)
 {
     player_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_players_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long flags)
 {
-  int member_index = g_restricted_regions[3].add_member(name, type, size, 0, (field_proc_t)__tls_set_g_players_globals_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
+  int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, (field_proc_t)__tls_set_g_players_globals_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
   void *address = g_restricted_address[3] + offset;
   int owner = g_registered_thread_index;
   m_member_index = member_index;
   m_thread_id = owner;
   players_globals = (players_global_data *)address;
-  return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // The reservation of field layout 3 under an unnamed type.
 // @address 0x1f0990 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_players_globals_allocator>::allocate(unsigned int size, const char *name)
 {
   return reserve_memory(name, "", size, 0);
@@ -1380,12 +1381,12 @@ int player_get_team_index(unsigned int index)
 
 // @address 0x1f09a8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_players_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_players_globals_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
     players_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 #define FLAG_TEST(flags, bit) ((bool)(((flags) >> (bit)) & 1))
@@ -1756,24 +1757,24 @@ void player_mapping_output_user_set_unit(int output_user_index, int unit_index)
 // The reservation of players_globals in field layout 3.
 // @address 0x207fe0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_mapping_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_mapping_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long flags)
 {
-  int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_player_mapping_globals_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
+  int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_player_mapping_globals_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
   void *address = g_restricted_address[3] + offset;
   int owner = g_registered_thread_index;
   m_member_index = member_index;
   m_thread_id = owner;
   player_mapping_globals = (s_player_mapping_globals *)address;
-  return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // The allocate of player_mapping_globals' allocator (its vtable's slot): a reservation under no type.
 // @address 0x208080 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_mapping_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_mapping_globals_allocator>::allocate(unsigned int size, const char *name)
 {
   return reserve_memory(name, "", size, 0);
@@ -1782,13 +1783,13 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 // The deallocate of player_mapping_globals' allocator: clears the thread's handle and frees the member.
 // @address 0x208098 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_mapping_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_mapping_globals_allocator>::deallocate(void *object)
 {
     // match: 0x208098: pointer __restrict qualifier prevents alias reload
     t_restricted_allocation_manager * __restrict self = this;
     player_mapping_globals = 0;
-    restricted_region_free_member(3, self->m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, self->m_member_index);
 }
 
 
@@ -3060,7 +3061,7 @@ void player_forge_cleanup_on_death(long player_index)
             if (object_index != NONE) {
                 object_datum *object = (object_datum *)object_get(object_index);
                 if ((unsigned short)object->map_variant_index != 0xffff) {
-                    bool b = !g_havok_memory_allocator_locked && g_registered_thread_index == 1 && restricted_region_primary_locked_for_current_thread(3);
+                    bool b = !g_havok_memory_allocator_locked && g_registered_thread_index == k_thread_main && restricted_region_primary_locked_for_current_thread(k_game_state_shared_region);
                     bool nb = !b;
                     // match: 0x1ef5d0: volatile pointer cast preserves memory access order
                     game_engine_sandbox_stop_editing_object((short)*(volatile unsigned short *)&object->map_variant_index, 0.0f, nb);

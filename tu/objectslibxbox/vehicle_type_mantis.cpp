@@ -29,6 +29,7 @@
 #include "physics/physics_variable_types.h"
 #include "physics/havok_component_class.h"
 #include "math/integer_math_templates.h"
+#include "physics/walker_leg_definitions.h"
 
 void c_vehicle_type_mantis::calculate_throttle(long vehicle_index, real_vector3d *throttle)
 {
@@ -85,7 +86,7 @@ void c_vehicle_type_mantis::update_movement_leg_turn_and_displacment(long vehicl
         (definition->walker_physics_definition.walk_cycle_overshoot_fraction + 1.0f) * definition->walker_physics_definition.maximum_turn;
     if (forward_overtravel || lateral_overtravel || turn_overtravel)
     {
-        m_planted_leg_group = m_planted_leg_group != 1;
+        m_planted_leg_group = m_planted_leg_group != s_walker_physics_leg::_leg_group_secondary;
         m_forward_position = PIN(m_forward_position, -1.0f, 1.0f) * -1.0f;
         m_lateral_position = PIN(m_lateral_position, -1.0f, 1.0f) * -1.0f;
         m_turn_control = PIN(m_turn_control, -definition->walker_physics_definition.maximum_turn, definition->walker_physics_definition.maximum_turn) * -1.0f;
@@ -226,7 +227,7 @@ void c_vehicle_type_mantis::update_physics(long vehicle_index, s_havok_vehicle_p
     real_matrix4x3 foot_matrix;
     if (!c_walker_physics::calculate_foot_group_center_matrix(&definition->walker_physics_definition, vehicle_index, m_planted_leg_group, &foot_matrix))
         return;
-    long support_group = m_planted_leg_group == 0;
+    long support_group = m_planted_leg_group == s_walker_physics_leg::_leg_group_primary;
     m_last_up_vector = foot_matrix.up;
     float support_turn = turn * 0.5f;
     float stepping_turn = turn * -0.5f;

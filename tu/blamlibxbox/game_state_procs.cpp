@@ -82,7 +82,7 @@ extern "C" void game_state_compressor_unlock(s_game_state_compressed_buffer *buf
         buffer->compressed_game_state_buffer_size = 0;
         buffer->locked = 0;
         buffer->compressed_game_state_size = 0;
-        buffer->status = 0;
+        buffer->status = _game_state_compressor_idle;
     }
 }
 

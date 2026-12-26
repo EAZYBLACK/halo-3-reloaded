@@ -27,6 +27,7 @@ struct c_rasterizer_texture_ref {
 };
 using rasterizer_sampler_texture_reference_call = void (*)(int,const c_rasterizer_texture_ref &);
 struct c_rasterizer_globals {
+    enum { _shader_pixel_copy = 89 };
     c_rasterizer_texture_ref get_default_texture_rasterizer_texture_ref(int n) { return {n}; }
 } defaults;
 void *tag_get(int,long) { return &defaults; }

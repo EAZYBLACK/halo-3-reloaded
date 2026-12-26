@@ -563,28 +563,28 @@ void __tls_set_g_ai_reference_frame_data_allocator(void *new_address)
 }
 
 // @address 0x51f730 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_ai_reference_frame_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_reference_frame_data_allocator>::deallocate(void *address)
 {
     __tls_set_g_ai_reference_frame_data_allocator(0);
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x51f750 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_actor_firing_position_hash_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_actor_firing_position_hash_allocator>::allocate(unsigned int size, const char *name)
 {
     long member_index;
-    member_index = g_restricted_regions[1].add_member(name, "", size, 0, __tls_set_g_actor_firing_position_hash_allocator, 0, 0);
+    member_index = g_restricted_regions[k_game_state_update_region].add_member(name, "", size, 0, __tls_set_g_actor_firing_position_hash_allocator, 0, 0);
     char *address_value;
-    address_value = restricted_region_get_base_address(1) + g_restricted_regions[1].get_member_offset(member_index);
+    address_value = restricted_region_get_base_address(k_game_state_update_region) + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
     g_actor_firing_position_hash = (s_hash_table *)address_value;
-    if (restricted_region_get_base_address(1) + g_restricted_regions[1].get_member_offset(member_index) != 0) {
+    if (restricted_region_get_base_address(k_game_state_update_region) + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index) != 0) {
         hash_table_add((s_hash_table *)address_value);
     }
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_base_address(1) + g_restricted_regions[1].get_member_offset(member_index);
+    return restricted_region_get_base_address(k_game_state_update_region) + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 

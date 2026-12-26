@@ -31,6 +31,7 @@
 #include "cseries/byte_swapping.h"
 #include "networking/tools/blf_authentication_types.h"
 #include "cache/cache_file_codec_work.h"
+#include "cache/critical_sections_types.h"
 
 struct s_gui_custom_bitmap_storage_callback_task
 {
@@ -89,7 +90,7 @@ static_assert(offsetof(c_gui_custom_bitmap_storage_manager::s_bitmap_storage_han
 // @address 0x4bdd30 ?allocate_bitmap@c_gui_custom_bitmap_storage_manager@@QAAJJJ_N@Z
 long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long height, bool use_compressed_format)
 {
-    internal_critical_section_enter(0x14);
+    internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
     unsigned long index = datum_new(m_bitmap_storage_items);
     if (index != 0xffffffff)
     {
@@ -107,27 +108,27 @@ long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long heigh
             index = 0xffffffff;
         }
     }
-    internal_critical_section_leave(0x14);
+    internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
     return index;
 }
 
 // @address 0x4bdec0 ?release_bitmap@c_gui_custom_bitmap_storage_manager@@QAAXK@Z
 void c_gui_custom_bitmap_storage_manager::release_bitmap(unsigned long bitmap_storage_index)
 {
-    internal_critical_section_enter(0x14);
+    internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
     s_data_array *array = m_bitmap_storage_items;
     if (bitmap_storage_index != 0xffffffff && (long)(bitmap_storage_index & 0xffff) < array->count) {
         s_bitmap_storage_handle_datum *slot = (s_bitmap_storage_handle_datum *)(array->data + array->size * (bitmap_storage_index & 0xffff));
         if (slot->identifier != 0 && (int)slot->identifier == (int)bitmap_storage_index >> 16)
             slot->reference_count = slot->reference_count - 1;
     }
-    internal_critical_section_leave(0x14);
+    internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
 }
 
 // @address 0x4bdf58 ?get_bitmap@c_gui_custom_bitmap_storage_manager@@QAAPAVc_gui_custom_bitmap_storage_item@@K@Z
 c_gui_custom_bitmap_storage_item *c_gui_custom_bitmap_storage_manager::get_bitmap(unsigned long bitmap_storage_index)
 {
-    internal_critical_section_enter(0x14);
+    internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
     s_data_array *array = m_bitmap_storage_items;
     c_gui_custom_bitmap_storage_item *result = 0;
     if (bitmap_storage_index != 0xffffffff && (long)(bitmap_storage_index & 0xffff) < array->count) {
@@ -140,7 +141,7 @@ c_gui_custom_bitmap_storage_item *c_gui_custom_bitmap_storage_manager::get_bitma
             result = &slot->storage_item;
         }
     }
-    internal_critical_section_leave(0x14);
+    internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
     return result;
 }
 

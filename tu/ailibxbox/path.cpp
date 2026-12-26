@@ -478,9 +478,9 @@ bool path_state_traverse(path_state *state)
                 node->source = link->source;
                 switch ((short)node->source.type)
                 {
-                case 1:
-                case 5:
-                case 6:
+                case _hint_type_jump:
+                case _hint_type_hoist:
+                case _hint_type_wall_jump:
                     node->depth = cheapest_node->depth + 2;
                     break;
                 default:
@@ -1166,7 +1166,7 @@ short build_raw_path(long actor_index, path_state *state, path_result *path, sho
                     }
                 }
                 short hint = node->source.type;
-                if (hint == 1 || hint == 6 || hint == 5)
+                if (hint == _hint_type_jump || hint == _hint_type_wall_jump || hint == _hint_type_hoist)
                 {
                     path_node *parent = &state->node_list[node->parent_node_index];
                     raw_steps[node->depth - 1].type = hint;
@@ -1174,9 +1174,9 @@ short build_raw_path(long actor_index, path_state *state, path_result *path, sho
                     ai_hint_get_maneuver_point(actor_index, state->input.pathfinding_radius, node->source.sector_link_index, &parent->entry_point, parent->sector_ref,
                         &node->entry_point, &parent->sector_ref, &raw_steps[node->depth - 1].point, &raw_steps[node->depth - 1].sector_ref);
                 }
-                else if (hint == 8)
+                else if (hint == _hint_type_rail)
                 {
-                    raw_steps[node->depth - 1].type = 8;
+                    raw_steps[node->depth - 1].type = _hint_type_rail;
                     raw_steps[node->depth - 1].hint_ref.set(node->source.structure_index, (short)node->source.sector_link_index);
                 }
             }

@@ -268,7 +268,7 @@ void c_assault_engine::emit_object_returned_event(long object_id, bool returned_
     unsigned char flag = (assault_globals_get()->flags >> _ctf_shared_flag_neutral_object_gametype) & 1;
     int mode;
     if (flag)
-        mode = 17;
+        mode = _game_engine_general_event_1_minute_left;
     else
         mode = (returned_by_player == 0) + 3;
     request.event = mode;
@@ -642,7 +642,7 @@ void c_assault_engine::multiplayer_weapon_picked_up(long weapon_index, long unit
                 unit->unit.player_index & 0xffff, (e_game_team)player->configuration.host.team_index, _game_results_statistic_assault_bomb_grabs, 1);
             if (unit->unit.player_index != -1 && (unsigned long)team <= 8) {
                 s_game_engine_event_data event;
-                assault_event_initialize(_game_engine_event_type_assault, 1, &event);
+                assault_event_initialize(_game_engine_event_type_assault, _game_engine_assault_event_bomb_taken, &event);
                 assault_event_set_cause_player_and_team(unit->unit.player_index, &event);
                 event.effect_team_index = team;
                 game_engine_send_event((s_game_engine_event_data *)&event);
@@ -666,7 +666,7 @@ void c_assault_engine::multiplayer_weapon_dropped(long weapon_index, long unit_i
             }
             if (unit->unit.player_index != -1 && (assault_globals_get()->helper_flags & FLAG(_shared_helper_suppress_flag_dropped_message_bit)) == 0) {
                 s_game_engine_event_data event;
-                assault_event_initialize(_game_engine_event_type_assault, 2, &event);
+                assault_event_initialize(_game_engine_event_type_assault, _game_engine_assault_event_bomb_dropped, &event);
                 assault_event_set_cause_player_and_team(unit->unit.player_index, &event);
                 event.effect_team_index = team;
                 game_engine_send_event((s_game_engine_event_data *)&event);
@@ -901,13 +901,13 @@ void explode_bomb(long bomb_id)
                 if (game_engine_adjust_player_score(planter_index, 1))
                     assault_adjust_player_results_statistic(planter_index, true, _game_results_statistic_assault_bomb_detonations, 1);
                 s_game_engine_event_data event_data;
-                assault_event_initialize(_game_engine_event_type_assault, 5, &event_data);
+                assault_event_initialize(_game_engine_event_type_assault, _game_engine_assault_event_bomb_captured, &event_data);
                 assault_event_set_cause_player_and_team(planter_index, &event_data);
                 event_data.effect_team_index = team;
                 game_engine_send_event((s_game_engine_event_data *)&event_data);
                 assault_globals_get()->player_that_placed_bomb[bomb_id] = -1;
                 simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_player_that_placed_bomb_bit));
-                if (assault_variant_get_respawn(assault_variant) != 0)
+                if (assault_variant_get_respawn(assault_variant) != _assault_respawn_disabled)
                 {
                     c_player_in_game_iterator players;
                     players.begin();
@@ -919,15 +919,15 @@ void explode_bomb(long bomb_id)
                             bool respawn = false;
                             switch (assault_variant_get_respawn(assault_variant))
                             {
-                            case 1:
+                            case _assault_respawn_on_friendly_detonation:
                                 if (player->configuration.host.team_index == planter->configuration.host.team_index)
                                     respawn = true;
                                 break;
-                            case 2:
+                            case _assault_respawn_on_enemy_detonation:
                                 if (player->configuration.host.team_index != planter->configuration.host.team_index)
                                     respawn = true;
                                 break;
-                            case 3:
+                            case _assault_respawn_on_any_detonation:
                                 respawn = true;
                                 break;
                             }
@@ -962,7 +962,7 @@ void c_assault_engine::process_player_holding_object(long player_index, long obj
         if (!(assault_globals_get()->bomb_flags[object_id] & 4)) {
             if (assault_globals_get()->arming_or_disarming_timer[object_id] == -1) {
                 s_game_engine_event_data event_data;
-                assault_event_initialize(_game_engine_event_type_assault, 14, &event_data);
+                assault_event_initialize(_game_engine_event_type_assault, _game_engine_assault_event_bomb_arming_started, &event_data);
                 assault_event_set_cause_player_and_team(player_index, &event_data);
                 game_engine_send_event((s_game_engine_event_data *)&event_data);
             }
@@ -974,7 +974,7 @@ void c_assault_engine::process_player_holding_object(long player_index, long obj
                 assault_globals_get()->arming_or_disarming_timer[object_id] = assault_variant->m_bomb_disarming_time *
                     tls_game_time_globals()->tick_rate;
                 s_game_engine_event_data event_data2;
-                assault_event_initialize(_game_engine_event_type_assault, 15, &event_data2);
+                assault_event_initialize(_game_engine_event_type_assault, _game_engine_assault_event_bomb_arming_completed, &event_data2);
                 assault_event_set_cause_player_and_team(player_index, &event_data2);
                 game_engine_send_event((s_game_engine_event_data *)&event_data2);
                 simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_flags_bit));
@@ -1027,7 +1027,7 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
         simulation_action_game_engine_globals_update(FLAG(_simulation_assault_update_bomb_reset_timers_bit));
         {
             s_game_engine_event_data event_data;
-            assault_event_initialize(_game_engine_event_type_assault, 13, &event_data);
+            assault_event_initialize(_game_engine_event_type_assault, _game_engine_assault_event_bomb_placed_on_enemy_post, &event_data);
             assault_event_set_cause_player_and_team(player_index, &event_data);
             s_multiplayer_object_properties *properties = assault_object_try_and_get_multiplayer(area->get_object_index());
             event_data.effect_team_index = ((s_game_engine_globals *)tls_game_engine_globals())->team_designator_to_team_index[properties->team_designator];
@@ -1134,7 +1134,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                             game_results_statistic_increment(player_out & 0xffff, (e_game_team)disarmer->configuration.host.team_index,
                                 _game_results_statistic_assault_bomb_disarms, 1);
                         s_game_engine_event_data event;
-                        assault_event_initialize(_game_engine_event_type_assault, 12, &event);
+                        assault_event_initialize(_game_engine_event_type_assault, _game_engine_assault_event_bomb_disarmed, &event);
                         assault_event_set_cause_player_and_team(player_out, &event);
                         game_engine_send_event((s_game_engine_event_data *)&event);
                         defuse_bomb(type);

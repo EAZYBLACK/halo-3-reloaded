@@ -1613,7 +1613,7 @@ extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture
     long target_type = 0;
     switch (texture_type)
     {
-    case 1:
+    case _render_method_extern_texture_global_target_texaccum:
         {
             s_frame_texture_camera camera;
             if (frame_texture_get_source(_dynamic_render_target_type_texture_camera, &camera, 0))
@@ -1623,13 +1623,13 @@ extern "C" bool set_extern_texture(D3DDevice *device, long sampler, long texture
             }
         }
         break;
-    case 3:
+    case _render_method_extern_texture_global_target_z:
         target_type = 2;
         break;
-    case 4:
+    case _render_method_extern_texture_global_target_shadow_buffer1:
         target_type = 3;
         break;
-    case 2:
+    case _render_method_extern_texture_global_target_normal:
         if (TEST_BIT(c_render_flags::g_last_window, c_render_flags::_tron_effect_bit))
         {
             c_rasterizer::set_aliased_surface_as_texture(sampler, c_rasterizer::_surface_depth_camera);
@@ -1972,7 +1972,7 @@ extern "C" unsigned char render_method_submit_set_staged_constants(c_command_buf
                 }
                 else
                 {
-                    if (texture->extern_texture_mode != 0)
+                    if (texture->extern_texture_mode != _render_method_extern_none)
                     {
                         long globals_index = global_game_globals->rasterizer_globals_ref.index;
                         const c_rasterizer_globals *globals;

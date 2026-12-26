@@ -224,10 +224,10 @@ void network_storage_queue_update(void)
             long result = 0;
             long task = -1;
             switch (queue_index) {
-            case 0:
+            case _network_storage_upload_queue:
                 result = 1;
                 break;
-            case 1: {
+            case _network_storage_download_queue: {
                 short status = entry->item_instance->get_type();
                 if (status == _network_storage_item_package_file)
                     result = 1;

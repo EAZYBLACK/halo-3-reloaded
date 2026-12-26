@@ -495,7 +495,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                     radius_bonus = 0.5f;
                 }
                 else if (facing) {
-                    disc_flags.old_set(9, true);
+                    disc_flags.old_set(_disc_deceleration_bit, true);
                     ignorable = true;
                     radius_bonus = 0.3f;
                 }
@@ -575,11 +575,11 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                 }
             }
             else if (profile->swipable_size >= size && profile->broadly_moving_along_facing) {
-                disc_flags.old_set(4, true);
+                disc_flags.old_set(_disc_smashable_bit, true);
                 ignorable = true;
             }
             else if (profile->leapable_size_min <= size && profile->leapable_size_max >= size && obstacle_object_get_type(object) != _object_type_biped) {
-                disc_flags.old_set(5, true);
+                disc_flags.old_set(_disc_leapable_bit, true);
                 ignorable = true;
             }
         }
@@ -601,7 +601,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                                 vaultable = true;
                         }
                         if (vaultable) {
-                            disc_flags.old_set(6, true);
+                            disc_flags.old_set(_disc_vaultable_bit, true);
                             ignorable = true;
                             break;
                         }
@@ -625,7 +625,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                                 mountable = true;
                         }
                         if (mountable) {
-                            disc_flags.old_set(8, true);
+                            disc_flags.old_set(_disc_mountable_bit, true);
                             ignorable = true;
                             break;
                         }
@@ -637,7 +637,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                 short marker_count = ai_hint_get_hoist_markers(object_index, markers, 32, (short)profile->movement->hint_type_flags);
                 for (short marker_index = 0; marker_index < marker_count; marker_index++) {
                     if (ai_hint_marker_valid(&markers[marker_index])) {
-                        disc_flags.old_set(7, true);
+                        disc_flags.old_set(_disc_hoistable_bit, true);
                         ignorable = true;
                         break;
                     }
@@ -672,7 +672,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                                 approaching = true;
                             }
                             if (approaching) {
-                                disc_flags.old_set(9, true);
+                                disc_flags.old_set(_disc_deceleration_bit, true);
                                 ignorable = true;
                                 radius_bonus = 4.0f;
                             }
@@ -687,7 +687,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         return false;
     if ((ignorable && ignored_obstacles) || (!ignorable && obstacle_list)) {
         if (ai_properties && (profile->flags & FLAG(_obstacle_destructible_bit)) && (ai_properties->flags & FLAG(_object_ai_properties_pathfindable_on_destruction_bit)))
-            sphere_flags.old_set(3, true);
+            sphere_flags.old_set(_disc_destroyable_bit, true);
         if (definition->model.index != -1) {
             s_model_definition *model = (s_model_definition *)tag_get('hlmt', definition->model.index);
             if (model->collision_model_index != -1) {

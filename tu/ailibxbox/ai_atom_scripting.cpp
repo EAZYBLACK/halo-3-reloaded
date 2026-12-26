@@ -679,7 +679,7 @@ void cs_melee_direction(long actor_index, long cs_index, bool blocking, long uni
 {
     if (cs_index != -1 && actor_index != -1)
     {
-        if (unit_melee_direction >= 0 && unit_melee_direction < 6)
+        if (unit_melee_direction >= 0 && unit_melee_direction < k_unit_melee_direction_count)
         {
             cs_initialize_command(cs_index, _ai_atom_melee, blocking);
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);

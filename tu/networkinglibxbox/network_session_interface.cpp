@@ -118,6 +118,7 @@ extern "C" void port_write_error(const char *text);
 #include "networking/session/network_game_start_mode_types.h"
 #include "networking/session/network_session_peer_state_types.h"
 #include "game/game_engine_base_variant.h"
+#include "saved_games/saved_film_category_types.h"
 
 
 // @address 0x75a914 g_online_url_hopper_directory_key
@@ -645,7 +646,7 @@ bool network_life_cycle_in_matchmaking(void)
   long mode;
   long *mode_out = &mode;
   *mode_out = current_mode();
-  return mode == 7 || mode == 8 || mode == 9 || mode == 10 || mode == 11 || mode == 12 || mode == 13 || mode == 14 || mode == 15 || mode == 16 || mode == 17;
+  return mode == _life_cycle_state_matchmaking_start || mode == _life_cycle_state_matchmaking_find_match_client || mode == _life_cycle_state_matchmaking_find_match || mode == _life_cycle_state_matchmaking_find_and_assemble_match || mode == _life_cycle_state_matchmaking_assemble_match || mode == _life_cycle_state_matchmaking_arbitration || mode == _life_cycle_state_matchmaking_select_host || mode == _life_cycle_state_matchmaking_prepare_map || mode == _life_cycle_state_in_match || mode == _life_cycle_state_end_match_write_stats || mode == _life_cycle_state_post_match;
 }
 
 // 0x3b0980
@@ -926,9 +927,9 @@ extern "C" bool network_squad_session_set_game_variant(const s_network_session_i
         s_session_membership *parameters = network_session_interface_parameters(session);
         long mode;
         if (session->session_class() == _network_session_class_offline)
-            mode = 0;
+            mode = _gui_game_setup_mode_campaign;
         else
-            mode = game_variant ? 2 : 1;
+            mode = game_variant ? _gui_game_setup_mode_multiplayer : _gui_game_setup_mode_matchmaking;
         bool success = network_session_interface_game_variant_request_change(
             &parameters->game_variant, game_variant)
             &&((c_generic_network_session_parameter<e_network_game_simulation_protocol> *)&parameters->simulation_protocol)
@@ -2514,7 +2515,7 @@ extern "C" void network_session_update_local_specific_parameters(c_network_sessi
   if (parameters->film.get_allowed()) {
     const s_nsi_film_description *film = network_session_interface_parameter_data(&parameters->film);
     bool keep_film = false;
-    if (film->type == 0 || film->type == 6)
+    if (film->type == _saved_film_category_none || film->type == _saved_film_category_invalid)
       keep_film = true;
     else if (globals->film_reset_time != -1) {
       long last_reset = globals->film_reset_time;
@@ -2527,7 +2528,7 @@ extern "C" void network_session_update_local_specific_parameters(c_network_sessi
     if (!keep_film) {
       s_nsi_film_description empty;
       memset(&empty, 0, sizeof(empty));
-      empty.type = 0;
+      empty.type = _saved_film_category_none;
       empty.valid = 1;
       empty.film_index = -1;
       network_squad_session_set_film((const s_saved_film_description *)&empty);
@@ -2709,13 +2710,13 @@ static __forceinline void nsi_game_engine_get_timer(long *timer_type, long *time
     round_limit = nsi_current_game_variant()->round_limit;
   long rounds_remaining = round_limit - game_engine_get_round();
   if (nsi_current_game_variant()->round_time_limit_minutes * 60 != 0) {
-    *timer_type = 2;
+    *timer_type = _game_engine_timer_remaining;
     *timer_seconds = MAX(tls_game_engine_globals()->round_timer_in_seconds, 0);
   } else {
-    *timer_type = 1;
+    *timer_type = _game_engine_timer_elapsed;
     *timer_seconds = MAX(tls_game_engine_globals()->round_timer_in_seconds, 0);
   }
-  if (*timer_type == 2 && rounds_remaining > 1)
+  if (*timer_type == _game_engine_timer_remaining && rounds_remaining > 1)
     *timer_seconds += nsi_current_game_variant()->round_time_limit_minutes * (rounds_remaining - 1) * 60;
 }
 

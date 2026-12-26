@@ -110,6 +110,7 @@
 #include "interface/gui_screens/scoreboard/gui_screen_scoreboard_types.h"
 #include "tag_files/string_ids.h"
 #include "cache/cache_file_progress_types.h"
+#include "cache/critical_sections_types.h"
 
 
 extern "C" {
@@ -547,15 +548,29 @@ static __forceinline bool user_interface_unit_cinematic_in_progress()
   return result;
 }
 
+enum e_online_guide_toast_position
+{
+    _toast_position_top_left = 0,
+    _toast_position_top_center,
+    _toast_position_top_right,
+    _toast_position_center_left,
+    _toast_position_center,
+    _toast_position_center_right,
+    _toast_position_bottom_left,
+    _toast_position_bottom_center,
+    _toast_position_bottom_right,
+    k_toast_position_count
+};
+
 static __forceinline long user_interface_unit_pick_index()
 {
   if (tls_game_globals()->options.game_mode != _game_mode_ui_shell) {
     if (user_interface_unit_cinematic_in_progress())
-      return 2;
+      return _toast_position_top_right;
     if (tls_player_mapping_globals()->active_output_user_count > 1)
-      return 2;
+      return _toast_position_top_right;
   }
-  return 7;
+  return _toast_position_bottom_center;
 }
 
 // @address 0x485c78 user_interface_update_toast_position
@@ -707,12 +722,12 @@ void user_interface_initialize(void)
     g_window_manager.m_active_screens = first_array;
     first_array->valid = 1;
     data_delete_all(first_array);
-    internal_critical_section_enter(20);
+    internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
     second_array = data_new("gui bitmap storage", 32, 148, 0, heap);
     g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items = second_array;
     second_array->valid = 1;
     data_delete_all(second_array);
-    internal_critical_section_leave(20);
+    internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
     g_gui_error_manager.initialize();
     __lwsync();
     _InterlockedExchange(&g_user_interface_globals.flags.value, 0);
@@ -763,7 +778,7 @@ void c_gui_custom_bitmap_storage_manager::dispose_from_old_map()
   c_data_iterator<s_bitmap_storage_handle_datum> iterator;
   bool freed;
   do {
-    internal_critical_section_enter(20);
+    internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
     iterator.begin(m_bitmap_storage_items);
     freed = false;
     if (iterator.next()) {
@@ -771,7 +786,7 @@ void c_gui_custom_bitmap_storage_manager::dispose_from_old_map()
       if (slot->state != _bitmap_storage_state_loading) {
         c_gui_custom_bitmap_storage_item *item = &slot->storage_item;
         item->clear();
-        internal_critical_section_enter(20);
+        internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
         void *buffer = (void *)item->m_bitmap_pixel_buffer_allocation;
         if (buffer != 0) {
           user_interface_free(buffer);
@@ -813,12 +828,12 @@ void user_interface_dispose(void)
   user_interface_networking_globals.active_dialog = -1;
   user_interface_networking_globals.previous_join_alert = -1;
   content_catalogue_dispose();
-  internal_critical_section_enter(20);
+  internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
   if (g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items != 0) {
     data_dispose(g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items);
     g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items = 0;
   }
-  internal_critical_section_leave(20);
+  internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
   s_data_array *active_screens = g_window_manager.m_active_screens;
   if (active_screens != 0) {
     data_dispose(active_screens);

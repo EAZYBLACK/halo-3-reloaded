@@ -911,6 +911,14 @@ static const float actor_looking_idle_time_scale = 0.5f;
 
 
 
+enum
+{
+    _idle_vector_look = 0,
+    _idle_vector_aim,
+    _idle_vector_face,
+    k_num_idle_vector_types
+};
+
 // @address 0x582f68 actor_generate_idle_vector
 extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real_vector3d *input_facing_vector,
     unsigned char generate_minor_axis, short vector_type, real_vector3d *random_vector,
@@ -919,7 +927,7 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
     bool aim_adjusted;
     real_vector3d facing_vector;
     real_vector3d aim_vector;
-    bool combat = vector_type != 0;
+    bool combat = vector_type != _idle_vector_look;
     unsigned char combat_flag = combat;
     bool changed = false;
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
@@ -1081,7 +1089,7 @@ void actor_look_update(long actor_index)
             bool got_facing = false;
             if (posture == _ai_posture_none)
             {
-                if (has_override && actor->glance_priority >= 2)
+                if (has_override && actor->glance_priority >= _glance_priority_face)
                 {
                     if (actor->glance_direction.get(actor_index, _ai_direction_mode_alignment, 0, &reference, 0, 0))
                     {
@@ -1109,8 +1117,8 @@ void actor_look_update(long actor_index)
                 direction = actor->current_fire_target_aim_vector;
                 got_aim = normalize3d(&direction) > 0.0f;
             }
-            else if (has_override && (actor->glance_priority >= 2 ||
-                                      (actor->glance_priority >= 1 && actor->aim_type < _aim_type_facing_fixed)))
+            else if (has_override && (actor->glance_priority >= _glance_priority_face ||
+                                      (actor->glance_priority >= _glance_priority_aim && actor->aim_type < _aim_type_facing_fixed)))
             {
                 if (actor->glance_direction.get(actor_index, _ai_direction_mode_aim, 0, &direction, 0, 0))
                 {
@@ -1144,7 +1152,7 @@ void actor_look_update(long actor_index)
                     }
                 case _aim_type_idle:
                     if (allow_idle_looking(actor_index, true) &&
-                        actor_generate_idle_vector(actor_index, &reference, false, 1, &direction, 0, 0))
+                        actor_generate_idle_vector(actor_index, &reference, false, _idle_vector_aim, &direction, 0, 0))
                     {
                         if (!TEST_BIT(actor->flags, _actor_control_moving_bit))
                             unrestricted_aim = true;
@@ -1184,7 +1192,7 @@ void actor_look_update(long actor_index)
             else
             {
                 if (allow_idle_looking(actor_index, true) &&
-                    actor_generate_idle_vector(actor_index, &reference, false, 2, &direction, 0, 0))
+                    actor_generate_idle_vector(actor_index, &reference, false, _idle_vector_face, &direction, 0, 0))
                 {
                     got_aim = true;
                     used_idle = true;
@@ -1201,7 +1209,7 @@ void actor_look_update(long actor_index)
         {
             real_vector3d direction;
             bool got_look = false;
-            if (has_override && (actor->aim_type < _aim_type_facing_fixed || actor->glance_priority >= 2))
+            if (has_override && (actor->aim_type < _aim_type_facing_fixed || actor->glance_priority >= _glance_priority_face))
             {
                 if (actor->glance_direction.get(actor_index, _ai_direction_mode_look, 0, &direction,
                                                        &has_look_point, &look_point))
@@ -1220,7 +1228,7 @@ void actor_look_update(long actor_index)
                         !((short)actor->state_mode >= _actor_mode_combat && TEST_BIT(actor->flags, _actor_control_moving_bit)) &&
                         allow_idle_looking(actor_index, false))
                     {
-                        if (actor_generate_idle_vector(actor_index, &reference, true, 0, &direction, &has_look_point, &look_point))
+                        if (actor_generate_idle_vector(actor_index, &reference, true, _idle_vector_look, &direction, &has_look_point, &look_point))
                         {
                             used_idle = true;
                             got_look = true;
@@ -1258,7 +1266,7 @@ void actor_look_update(long actor_index)
     if (actor->glance_timer > 0)
     {
         if (--actor->glance_timer <= 0)
-            actor->glance_priority = 0;
+            actor->glance_priority = _glance_priority_look;
     }
     if (actor->emotion_ticks > 0)
     {

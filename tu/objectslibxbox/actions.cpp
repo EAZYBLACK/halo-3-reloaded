@@ -1521,12 +1521,12 @@ bool unit_action_melee_ai_submit(long unit_index, const action_request *request)
         {
             switch (request->melee_ai.melee_direction)
             {
-            case 0: melee_action = _string_id_global__melee; break;
-            case 1: melee_action = _string_id_global__melee_back; break;
-            case 4: melee_action = _string_id_global__melee_left; break;
-            case 5: melee_action = _string_id_global__melee_right; break;
-            case 2: melee_action = _string_id_global__melee_off_hand; break;
-            case 3: melee_action = _string_id_global__melee_tackle; break;
+            case _unit_melee_direction_front: melee_action = _string_id_global__melee; break;
+            case _unit_melee_direction_back: melee_action = _string_id_global__melee_back; break;
+            case _unit_melee_direction_left: melee_action = _string_id_global__melee_left; break;
+            case _unit_melee_direction_right: melee_action = _string_id_global__melee_right; break;
+            case _unit_melee_direction_offhand: melee_action = _string_id_global__melee_off_hand; break;
+            case _unit_melee_direction_tackle: melee_action = _string_id_global__melee_tackle; break;
             }
         }
         else melee_action = _string_id_global__melee_airborne;
@@ -2014,7 +2014,7 @@ bool action_vault_submit(long mover_index, const action_request *request)
         s_action_state *state = (s_action_state *)((char *)mover + mover->action_state_storage.offset);
         state->interaction_target = request->vault.target;
         if (((1 << mover->object.object_type) & _object_mask_unit) != 0)
-            unit_grunt(mover_index, 17, -1, _dialogue_priority_react, false);
+            unit_grunt(mover_index, _vocalization_lift, -1, _dialogue_priority_react, false);
         success = true;
     }
     return success;
@@ -2305,7 +2305,7 @@ void unit_action_berserk_finished(long unit_index, e_action action_type)
         has_stowed_weapon = false;
     if (has_stowed_weapon == 0)
         return;
-    unit_animation_set_weapon(unit_index, _string_id_global__unarmed, 0, true);
+    unit_animation_set_weapon(unit_index, _string_id_global__unarmed, _string_id_empty_string, true);
 }
 
 // @rdata 0x82022578
@@ -2728,21 +2728,21 @@ bool unit_action_ping_submit(long unit_index, const action_request *request)
     short ping_direction;
     if (fabsf(angle) < 0.7853982f)
     {
-        ping_direction = 3;
+        ping_direction = _animation_damage_direction_back;
     }
     else if (fabsf(angle) > 2.159845f)
     {
-        ping_direction = 0;
+        ping_direction = _animation_damage_direction_front;
     }
     else
     {
         if (angle > 0.0f)
-            ping_direction = 1;
+            ping_direction = _animation_damage_direction_left;
         else
-            ping_direction = 2;
+            ping_direction = _animation_damage_direction_right;
     }
     if (tls_game_globals()->options.game_mode == _game_mode_multiplayer && region == 2 && type == _unit_ping_death_hard)
-        ping_direction = 1;
+        ping_direction = _animation_damage_direction_left;
     if (region == -1)
         region = 0;
     if (type == _unit_ping_hard)

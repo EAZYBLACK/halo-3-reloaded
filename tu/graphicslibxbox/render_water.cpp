@@ -490,7 +490,7 @@ void c_water_renderer::ripple_update()
         c_rasterizer_vertex_buffer_factory_interface::unlock(&g_water_ripple_globals.vertex_buffer);
     }
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
-    c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_default);
+    c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_water_ripple, _vertex_type_ripple, _transfer_vertex_none, _entry_point_default);
     D3DDevice *device = g_rasterizer_device;
     D3DDevice_BeginExport(device, 0, g_water_ripple_globals.vertex_buffer.get_d3d_buffer(), 0);
 
@@ -527,7 +527,7 @@ void c_water_renderer::ripple_slope()
     water_renderer_set_alpha_blend_mode(c_rasterizer::_alpha_blend_opaque);
 
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
-    c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_dynamic_lighting);
+    c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_water_ripple, _vertex_type_ripple, _transfer_vertex_none, _entry_point_dynamic_lighting);
     c_rasterizer::set_aliased_surface_as_texture(1, c_rasterizer::_surface_aux_water_interaction_height);
     c_rasterizer::set_sampler_address_mode(1, (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_clamp),
         (c_rasterizer::e_sampler_address_mode)(c_rasterizer::_sampler_address_clamp),
@@ -584,17 +584,17 @@ void *t_restricted_allocation_manager<
     // match: 0x463708: add_member gets alignment_bits re-materialized as li r7,0 instead of the incoming r7
     __assume(alignment_bits == 0);
 #if !defined(_XBOX) || defined(__clang__)
-    long index = g_restricted_regions[3].add_member(name, type, size, alignment_bits,
+    long index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits,
         __tls_set_g_water_interaction_event_allocator,
         &water_interaction_events_pre_overwrite, &water_interaction_events_post_copy);
 #else
-    long index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_water_interaction_event_allocator, 0, 0);
+    long index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits, __tls_set_g_water_interaction_event_allocator, 0, 0);
 #endif
-    void *address = restricted_region_get_member_address(3, index);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, index);
     __tls_set_g_water_interaction_event_allocator(address);
     m_member_index = index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // The SDK's out-of-line matrix inverse uses the VMX128 implementation.
@@ -759,7 +759,7 @@ void t_restricted_allocation_manager<
 {
     long value = m_member_index;
     g_water_new_interaction_events = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 
@@ -1168,7 +1168,7 @@ extern "C" void water_renderer_render_underwater_fog()
         c_rasterizer::set_pixel_shader_constant(220, 1, &g_underwater_murkiness);
         c_rasterizer::set_pixel_shader_constant(221, 1, &underwater_color);
 #endif
-        c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_shadow_apply);
+        c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_water_ripple, _vertex_type_ripple, _transfer_vertex_none, _entry_point_shadow_apply);
         c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_accum_LDR);
         c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp,
             c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
@@ -1391,7 +1391,7 @@ void c_water_renderer::ripple_apply()
     c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
     c_rasterizer::clear(c_rasterizer::_clear_target, 0, one, 0);
     c_rasterizer::set_vertex_stream(&g_water_ripple_globals.vertex_buffer);
-    c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_albedo);
+    c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_water_ripple, _vertex_type_ripple, _transfer_vertex_none, _entry_point_albedo);
     const render_camera *camera = &c_player_view::get_global_player_view()->rasterizer_camera;
 #if defined(_XBOX) && !defined(__clang__)
     c_rasterizer::set_vertex_shader_constant(131, 1, (const real_vector4d *)&camera->position);
@@ -1560,7 +1560,7 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
         water_renderer_set_memexport_stream_constant(&stream_constant, (uintptr_t)address, 16384, 0, 7, 38, 2);
 
         c_rasterizer::set_vertex_stream(&g_new_ripple_buffer[source_buffer_index]);
-        c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_active_camo);
+        c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_water_ripple, _vertex_type_ripple, _transfer_vertex_none, _entry_point_active_camo);
         D3DDevice *device = g_rasterizer_device;
         D3DDevice_BeginExport(device, 0, destination_buffer->get_d3d_buffer(), 0);
         c_rasterizer::set_vertex_shader_constant(130, 1, &stream_constant.vector);
@@ -1596,7 +1596,7 @@ extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
     if (new_ripple_count)
     {
         c_rasterizer::set_vertex_stream(&g_new_ripple_buffer[WATER_RIPPLE_BUFFER_INDEX]);
-        c_rasterizer::set_explicit_shaders(58, _vertex_type_ripple, _transfer_vertex_none, _entry_point_active_camo);
+        c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_water_ripple, _vertex_type_ripple, _transfer_vertex_none, _entry_point_active_camo);
         D3DDevice *device = g_rasterizer_device;
         D3DDevice_BeginExport(device, 0, g_water_ripple_globals.vertex_buffer.get_d3d_buffer(), 0);
         c_rasterizer::set_vertex_shader_constant(130, 1, &ripple_stream_constant.vector);

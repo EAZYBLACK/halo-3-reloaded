@@ -14,6 +14,15 @@
 #include "objects/object_placement.h"
 
 
+// values of firing_position_attack_vector::type
+enum
+{
+    _firing_position_attack_vector_friend = 0,
+    _firing_position_attack_vector_friend_player,
+    _firing_position_attack_vector_dangerous_enemy,
+    NUMBER_OF_FIRING_POSITION_ATTACK_VECTOR_TYPES
+};
+
 // Combat tests and evaluation state for selecting an actor's firing position.
 struct firing_position_attack_vector {
  short type;

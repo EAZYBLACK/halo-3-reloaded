@@ -212,8 +212,8 @@ void leap_animation_update(long biped_index, s_animation_control_data *animation
         overlay = (float)pow(overlay, 2.0f);
         overlay = PIN(overlay * scale, 0.0f, biped_leap_animation_one);
         c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
-        c_mixing_board_slider *slider = animation->get_mixing_board_slider(0);
-        c_mixing_board_slider *overlay_slider = animation->get_mixing_board_slider(3);
+        c_mixing_board_slider *slider = animation->get_mixing_board_slider(_unit_slider_aim_screen);
+        c_mixing_board_slider *overlay_slider = animation->get_mixing_board_slider(_unit_slider_lower_weapon);
         overlay_slider->snap_to_target(_slider_target_off);
         slider->snap_to_position(overlay);
     }

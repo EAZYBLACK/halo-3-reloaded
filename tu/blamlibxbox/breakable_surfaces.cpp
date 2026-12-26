@@ -718,13 +718,13 @@ extern "C" {
 
 // 0x22d0e0
 template <>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void
     *)>(0),__tls_set_g_breakable_surface_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
-    m_member_index = restricted_region_register_member(3, name, type, size, 0, __tls_set_g_breakable_surface_globals_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(k_game_state_shared_region, name, type, size, 0, __tls_set_g_breakable_surface_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 extern "C" {
@@ -732,7 +732,7 @@ extern "C" {
 
 // 0x22d180
 template <>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void
     *)>(0),__tls_set_g_breakable_surface_globals_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -741,12 +741,12 @@ void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_
 
 // 0x22d198
 template <>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void
     *)>(0),__tls_set_g_breakable_surface_globals_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
     g_breakable_surface_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 

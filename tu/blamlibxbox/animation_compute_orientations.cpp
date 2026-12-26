@@ -1163,17 +1163,17 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   }
  }
 
- long blend_mode = 0;
+ long blend_mode = k_no_blend;
  bool full_weight = blend_weight > 0.9999f;
  if (animation->animation_type == 1)
   blend_mode = (full_weight == false) + 2;
  else if (!full_weight)
-  blend_mode = 1;
- if (blend_mode == 0 && build_object_space_correction_data(definition, animation, total_orientations, orientation_list,
+  blend_mode = k_interpolate_blend;
+ if (blend_mode == k_no_blend && build_object_space_correction_data(definition, animation, total_orientations, orientation_list,
   &correction_flags, workspace->ancillary_orientations))
-  blend_mode = 4;
+  blend_mode = k_retargeted_replacement_blend;
  real_orientation *destination = orientation_list;
- if (blend_mode != 0 || has_inheritance)
+ if (blend_mode != k_no_blend || has_inheritance)
   destination = workspace->orientations;
 
  c_node_component_flags static_flags;
@@ -1228,13 +1228,13 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   }
  }
 
- if (blend_mode != 4)
+ if (blend_mode != k_retargeted_replacement_blend)
  {
   if (static_flags.translation.test(0) ||
    animated_flags.translation.test(0))
    { z = destination[0].translation.z; real scaled_z = root_translation_scale * z; destination[0].translation.z = scaled_z; }
  }
- if (blend_mode == 0 && !has_inheritance)
+ if (blend_mode == k_no_blend && !has_inheritance)
   return;
  c_node_component_flags combined_flags;
  XMemCpy(&combined_flags, &static_flags, sizeof(c_node_component_flags));
@@ -1247,23 +1247,23 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
  {
   switch (blend_mode)
   {
-  case 0:
+  case k_no_blend:
   animation_blend_node_orientations<k_no_blend, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
-  case 1:
+  case k_interpolate_blend:
   animation_blend_node_orientations<k_interpolate_blend, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
-  case 2:
+  case k_overlay_blend:
   animation_blend_node_orientations<k_overlay_blend, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
-  case 3:
+  case k_weighted_overlay_blend:
   animation_blend_node_orientations<k_weighted_overlay_blend, false>(cca, inheritance, &correction_flags,
       workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
-  case 4:
+  case k_retargeted_replacement_blend:
   animation_blend_node_orientations<k_retargeted_replacement_blend, false>(cca, inheritance, &correction_flags,
       workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
@@ -1275,23 +1275,23 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
  {
   switch (blend_mode)
   {
-  case 0:
+  case k_no_blend:
   animation_blend_node_orientations<k_no_blend, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
-  case 1:
+  case k_interpolate_blend:
   animation_blend_node_orientations<k_interpolate_blend, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
-  case 2:
+  case k_overlay_blend:
   animation_blend_node_orientations<k_overlay_blend, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
       &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
-  case 3:
+  case k_weighted_overlay_blend:
   animation_blend_node_orientations<k_weighted_overlay_blend, true>(cca, inheritance, &correction_flags,
       workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
-  case 4:
+  case k_retargeted_replacement_blend:
   animation_blend_node_orientations<k_retargeted_replacement_blend, true>(cca, inheritance, &correction_flags,
       workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;

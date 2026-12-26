@@ -56,7 +56,7 @@ Only `assembly_name` carries an explicit opcode-to-name association. The optiona
 
 ## Which updates can cross co-op?
 
-[`simulation_campaign_state_record_global`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1090) checks the host role and [`hs_global_is_relayed`](../../tu/blamlibxbox/hs_runtime.cpp#L2347). The [`_command_set_global`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1504) receiver checks the argument count and the same filter before [`hs_global_set_from_host`](../../tu/blamlibxbox/hs_runtime.cpp#L2356) writes and reconciles. This is separate from the [function relay](campaign.md). Eligibility alone cannot show that a script assigned the value or a packet arrived.
+[`simulation_campaign_state_record_global`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1091) checks the host role and [`hs_global_is_relayed`](../../tu/blamlibxbox/hs_runtime.cpp#L2347). The [`_command_set_global`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1505) receiver checks the argument count and the same filter before [`hs_global_set_from_host`](../../tu/blamlibxbox/hs_runtime.cpp#L2356) writes and reconciles. This is separate from the [function relay](campaign.md). Eligibility alone cannot show that a script assigned the value or a packet arrived.
 
 - **220 eligible** entries have ordinary address initializers and permitted scalar types. One additional boolean needs the pointer check below.
 - **1,038** fail the pointer check. The upper bound excludes slot **1261** before the pointer check. That last slot also has a zero pointer. The different table and relay limits therefore exclude no additional backed variable in this checkout.
@@ -67,7 +67,7 @@ Only `assembly_name` carries an explicit opcode-to-name association. The optiona
 [`g_ai_debug_throttled_global`](../../tu/ailibxbox/ai.cpp#L2837) takes the address of [`fast_and_dumb_ai`](../../include/ai/actor_globals.h#L34). Its constructor's [`hs_global_external`](../../include/ai/ai_debug_throttled_global.h#L17) initializer stores the pointer as a boolean global. Two direct consumers explain what that field controls.
 
 - [`actors_update`](../../tu/ailibxbox/actors.cpp#L3364) normally budgets ten actor perception time slices. [`fast_and_dumb_ai`](../../tu/ailibxbox/actors.cpp#L3379) cuts the budget to five. The iterator starts after the previous actor and can wrap around.
-- During danger evaluation or a valid guard check, the firing-position code lowers [`maximum_line_of_sight_count`](../../tu/ailibxbox/actor_firing_position.cpp#L2516) from 40 to 10 when [`fast_and_dumb_ai`](../../tu/ailibxbox/actor_firing_position.cpp#L2517) is set.
+- During danger evaluation or a valid guard check, the firing-position code lowers [`maximum_line_of_sight_count`](../../tu/ailibxbox/actor_firing_position.cpp#L2524) from 40 to 10 when [`fast_and_dumb_ai`](../../tu/ailibxbox/actor_firing_position.cpp#L2525) is set.
 
 **Open question.** [`tls_actor_globals`](../../include/memory/tls_globals.h#L38) returns the thread-local pointer [`ai_globals`](../../tu/ailibxbox/ai.cpp#L201). AI setup assigns it during [`reserve_memory`](../../tu/ailibxbox/ai.cpp#L1448). The global constructor captures a member address once. A future focused check should compare that stored address with the current simulation thread's field address after AI setup and a map change, without writing to the field. No runtime observation yet establishes a stale pointer or a mission that accesses this slot.
 

@@ -293,10 +293,10 @@ void parse_controller_display_name_string(long, e_utf32 character, c_static_wcha
 {
     long controller_index;
     switch (character) {
-    case _unicode_private_use_player0_profile_name: controller_index = 0; break;
-    case _unicode_private_use_player1_profile_name: controller_index = 1; break;
-    case _unicode_private_use_player2_profile_name: controller_index = 2; break;
-    case _unicode_private_use_player3_profile_name: controller_index = 3; break;
+    case _unicode_private_use_player0_profile_name: controller_index = _controller0; break;
+    case _unicode_private_use_player1_profile_name: controller_index = _controller1; break;
+    case _unicode_private_use_player2_profile_name: controller_index = _controller2; break;
+    case _unicode_private_use_player3_profile_name: controller_index = _controller3; break;
     // match: 0x4aaad0: __assume(0) tells c2 the default is dead so it emits no default path
     default: __assume(0);
     }
@@ -737,28 +737,28 @@ void parse_controller_button_string(long user_index, e_utf32 character, c_static
     signed char action;
     switch (character)
     {
-    case _unicode_private_use_button_jump: action = 0; break;
-    case _unicode_private_use_button_switch_grenade: action = 1; break;
-    case _unicode_private_use_button_action_reload: action = 3; break;
-    case _unicode_private_use_button_switch_weapon: action = 2; break;
-    case _unicode_private_use_button_melee_attack: action = 5; break;
-    case _unicode_private_use_button_flashlight: action = 17; break;
-    case _unicode_private_use_button_throw_grenade: action = 7; break;
-    case _unicode_private_use_button_fire: action = 8; break;
-    case _unicode_private_use_button_start: action = 11; break;
-    case _unicode_private_use_button_back: action = 12; break;
-    case _unicode_private_use_button_crouch: action = 13; break;
-    case _unicode_private_use_button_scope_zoom: action = 14; break;
-    case _unicode_private_use_button_lean_left: action = 15; break;
-    case _unicode_private_use_button_lean_right: action = 16; break;
-    case _unicode_private_use_button_accept: action = 18; break;
-    case _unicode_private_use_button_cancel: action = 19; break;
+    case _unicode_private_use_button_jump: action = _button_jump; break;
+    case _unicode_private_use_button_switch_grenade: action = _button_switch_grenade; break;
+    case _unicode_private_use_button_action_reload: action = _button_action_weapon_primary; break;
+    case _unicode_private_use_button_switch_weapon: action = _button_switch_weapon; break;
+    case _unicode_private_use_button_melee_attack: action = _button_melee_attack; break;
+    case _unicode_private_use_button_flashlight: action = _button_integrated_flashlight; break;
+    case _unicode_private_use_button_throw_grenade: action = _button_throw_grenade; break;
+    case _unicode_private_use_button_fire: action = _button_fire_primary; break;
+    case _unicode_private_use_button_start: action = _button_start; break;
+    case _unicode_private_use_button_back: action = _button_back; break;
+    case _unicode_private_use_button_crouch: action = _button_crouch; break;
+    case _unicode_private_use_button_scope_zoom: action = _button_scope_zoom; break;
+    case _unicode_private_use_button_lean_left: action = _button_lean_left; break;
+    case _unicode_private_use_button_lean_right: action = _button_lean_right; break;
+    case _unicode_private_use_button_accept: action = _button_accept; break;
+    case _unicode_private_use_button_cancel: action = _button_cancel; break;
     case _unicode_private_use_button_fire_dual_weapon: action = -1; break;
     case _unicode_private_use_button_action_generic:
-    case _unicode_private_use_button_action_weapon_primary: action = 3; break;
-    case _unicode_private_use_button_action_weapon_secondary: action = 4; break;
-    case _unicode_private_use_button_push_to_talk: action = 26; break;
-    case _unicode_private_use_button_use_equipment: action = 6; break;
+    case _unicode_private_use_button_action_weapon_primary: action = _button_action_weapon_primary; break;
+    case _unicode_private_use_button_action_weapon_secondary: action = _button_action_weapon_secondary; break;
+    case _unicode_private_use_button_push_to_talk: action = _button_push_to_talk; break;
+    case _unicode_private_use_button_use_equipment: action = _button_equipment; break;
     // match: 0x4ab340: unreachable hint omits dead branch check
     default: __assume(0);
     }

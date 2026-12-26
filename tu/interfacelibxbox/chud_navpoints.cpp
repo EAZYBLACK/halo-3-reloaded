@@ -338,9 +338,9 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                             navpoint.flags |= FLAG(_chud_navpoint_speaking_bit);
                         } else {
                             switch (waypoint->current_navpoint_action) {
-                            case 1: navpoint.flags |= FLAG(_chud_navpoint_firing_bit); break;
-                            case 2: navpoint.flags |= FLAG(_chud_navpoint_speaking_bit); break;
-                            case 3: navpoint.flags |= FLAG(_chud_navpoint_taking_damage_bit); break;
+                            case _player_navpoint_action_firing: navpoint.flags |= FLAG(_chud_navpoint_firing_bit); break;
+                            case _player_navpoint_action_talking: navpoint.flags |= FLAG(_chud_navpoint_speaking_bit); break;
+                            case _player_navpoint_action_taking_damage: navpoint.flags |= FLAG(_chud_navpoint_taking_damage_bit); break;
                             }
                         }
                     } else {

@@ -40,6 +40,7 @@
 #include "main/game_preferences_types.h"
 #include "main/global_preferences_scope_lock_inlines.h"
 #include "tag_files/string_ids.h"
+#include "multithreading/registered_thread_types.h"
 
 
 
@@ -1134,7 +1135,7 @@ static __forceinline void start_menu_settings_controls_apply_lock(long value)
 {
     if (value < k_subtitle_setting_count)
     {
-        bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
+        bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == k_thread_async_io;
         if (!skip)
         {
             c_global_preferences_scope_lock lock;

@@ -13,6 +13,14 @@ enum e_projectile_possible_response_flags
     _projectile_possible_response_never_against_wuss_players_bit
 };
 
+// values of s_projectile_material_response_definition::scale_effects_by
+enum e_projectile_material_response_scale_modes
+{
+    _projectile_material_response_scale_effects_by_damage = 0,
+    _projectile_material_response_scale_effects_by_angle,
+    k_projectile_material_response_scale_modes_count
+};
+
 struct s_projectile_material_response_definition {
     __forceinline s_projectile_material_response_definition() : material_type(k_global_material_type_default) {}
     unsigned short flags;

@@ -1434,16 +1434,16 @@ static __forceinline long voice_xenon_get_observer_voice_state(long player_index
 {
     long voice_state;
     if (voice_xenon_observer_has_push_to_talk(player_index))
-        voice_state = 4;
+        voice_state = _voice_player_hud_configuration_open_channel;
     else
-        voice_state = 3;
+        voice_state = _voice_player_hud_configuration_push_to_talk;
 
-    if (voice_state == 3) {
+    if (voice_state == _voice_player_hud_configuration_push_to_talk) {
         if (voice_observer_get_player_push_to_talk_mask(&g_voice_observer, player_index) && voice_player_is_talking(player_index))
-            *talking_state = 1;
+            *talking_state = _voice_player_hud_status_broadcasting_push_to_talk;
     } else {
         if (voice_player_is_talking(player_index))
-            *talking_state = 2;
+            *talking_state = _voice_player_hud_status_broadcasting_open_channel;
     }
     return voice_state;
 }
@@ -1452,39 +1452,39 @@ static __forceinline long voice_xenon_get_observer_voice_state(long player_index
 // match: 0x128a48: pointer __restrict qualifier prevents alias reload
 extern "C" void voice_get_local_player_hud_state(long player_index, long * state, long *__restrict talking)
 {
-    long voice_state = _voice_player_hud_status_none;
-    long talking_state = 0;
+    long voice_state = _voice_player_hud_configuration_none;
+    long talking_state = _voice_player_hud_status_none;
     do {
     if (g_voice_interface_globals.initialized && game_in_progress()) {
         if (voice_xenon_player_is_valid(player_index) && voice_xenon_player_is_local(player_index)) {
             if (!voice_xenon_lifecycle_in_game()) {
-                voice_state = _voice_player_hud_status_broadcasting_open_channel;
+                voice_state = _voice_player_hud_configuration_unavailable_due_to_game;
                 break;
             }
             unsigned long flags = voice_get_player_flags(player_index);
             if (flags & FLAG(_voice_flag_device_inserted)) {
                 if (flags & FLAG(_voice_flag_disabled)) {
-                    voice_state = _voice_player_hud_status_broadcasting_push_to_talk;
+                    voice_state = _voice_player_hud_configuration_unavailable_due_to_user;
                     break;
                 }
                 if (flags & FLAG(_voice_flag_away_in_private_chat)) {
-                    voice_state = _voice_player_hud_status_broadcasting_push_to_talk;
+                    voice_state = _voice_player_hud_configuration_unavailable_due_to_user;
                     break;
                 }
                 if (flags & FLAG(_voice_flag_not_allowed)) {
-                    voice_state = _voice_player_hud_status_broadcasting_open_channel;
+                    voice_state = _voice_player_hud_configuration_unavailable_due_to_game;
                     break;
                 }
                 s_voice_hopper_settings settings;
                 if (voice_xenon_lifecycle_in_matchmaking() && voice_try_and_get_hopper_settings(&settings)) {
                     if (settings.in_match_voice_configuration == _hopper_voice_configuration_none ||
                         (!settings.teams && !voice_enforcing_team_restrictions() && settings.in_match_voice_configuration == _hopper_voice_configuration_team_only)) {
-                        voice_state = _voice_player_hud_status_broadcasting_open_channel;
+                        voice_state = _voice_player_hud_configuration_unavailable_due_to_game;
                         break;
                     }
                     if (!settings.teams && !voice_enforcing_team_restrictions() && voice_player_wants_team_only_chat_in_matchmaking(player_index) &&
                         count_bits<unsigned long>(voice_get_player_peer_mask(player_index)) <= 1) {
-                        voice_state = _voice_player_hud_status_broadcasting_push_to_talk;
+                        voice_state = _voice_player_hud_configuration_unavailable_due_to_user;
                         break;
                     }
                 }

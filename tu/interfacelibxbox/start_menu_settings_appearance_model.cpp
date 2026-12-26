@@ -414,19 +414,19 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
                     case _string_id_gui__model: profile->set_player_model_choice((e_player_model_choice)selection, 1); break;
                     case _string_id_gui__helmet:
                     profile->set_model_customization_selection(
-                        (e_player_model_choice)profile->get_player_model_choice(), 0, (char)selection, 1);
+                        (e_player_model_choice)profile->get_player_model_choice(), _customization_area_helmet, (char)selection, 1);
                     break;
                     case _string_id_gui__leftshoulder:
                     profile->set_model_customization_selection(
-                        (e_player_model_choice)profile->get_player_model_choice(), 1, (char)selection, 1);
+                        (e_player_model_choice)profile->get_player_model_choice(), _customization_area_leftshoulder, (char)selection, 1);
                     break;
                     case _string_id_gui__rightshoulder:
                     profile->set_model_customization_selection(
-                        (e_player_model_choice)profile->get_player_model_choice(), 2, (char)selection, 1);
+                        (e_player_model_choice)profile->get_player_model_choice(), _customization_area_rightshoulder, (char)selection, 1);
                     break;
                     case _string_id_global__body:
                     profile->set_model_customization_selection(
-                        (e_player_model_choice)profile->get_player_model_choice(), 3, (char)selection, 1);
+                        (e_player_model_choice)profile->get_player_model_choice(), _customization_area_body, (char)selection, 1);
                     break;
                     }
                     update_model_widget(1);
@@ -452,16 +452,16 @@ long get_current_model_customization_value(c_player_profile_interface *player_pr
         result = player_profile->get_player_model_choice();
         break;
     case _string_id_gui__helmet:
-        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 0);
+        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), _customization_area_helmet);
         break;
     case _string_id_gui__leftshoulder:
-        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 1);
+        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), _customization_area_leftshoulder);
         break;
     case _string_id_gui__rightshoulder:
-        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 2);
+        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), _customization_area_rightshoulder);
         break;
     case _string_id_global__body:
-        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), 3);
+        result = player_profile->get_model_customization_selection((e_player_model_choice)player_profile->get_player_model_choice(), _customization_area_body);
         break;
     }
     return result;
@@ -595,16 +595,16 @@ void c_start_menu_settings_appearance_model::submenu_invoked(c_gui_list_widget *
         value = profile->get_player_model_choice();
         break;
     case _string_id_global__body:
-        value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 3);
+        value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), _customization_area_body);
         break;
     case _string_id_gui__helmet:
-        value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 0);
+        value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), _customization_area_helmet);
         break;
     case _string_id_gui__leftshoulder:
-        value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 1);
+        value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), _customization_area_leftshoulder);
         break;
     case _string_id_gui__rightshoulder:
-        value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), 2);
+        value = profile->get_model_customization_selection((e_player_model_choice)profile->get_player_model_choice(), _customization_area_rightshoulder);
         break;
     default:
         return;

@@ -140,6 +140,7 @@ const float k_real_constant_pool_half[] = { 0.5f };
 #include "units/unit_seat_flags.h"
 #include "ai/ai_sound_volume_types.h"
 #include "ai/dialogue_state_types.h"
+#include "ai/sound_types.h"
 
 __declspec(thread) s_data_array *vocalization_record_data;
 __declspec(thread) team_dialogue_state *g_team_dialogue_state;
@@ -467,15 +468,15 @@ c_dialogue_event::c_dialogue_event(short event_type, long event_unit_index, long
         }
     }
     if (cause_team_index == NONE && subject_team_index == NONE)
-        hostility = 0;
+        hostility = _dialogue_hostility_none;
     else if (cause_team_index == subject_team_index)
-        hostility = 3;
+        hostility = _dialogue_hostility_friend;
     else if (::game_team_is_traitor((e_game_team)subject_team_index, (e_game_team)cause_team_index))
-        hostility = 5;
+        hostility = _dialogue_hostility_traitor;
     else if (!game_team_is_enemy((e_game_team)subject_team_index, (e_game_team)cause_team_index))
-        hostility = 3;
+        hostility = _dialogue_hostility_friend;
     else if (game_team_is_enemy((e_game_team)subject_team_index, (e_game_team)cause_team_index))
-        hostility = 4;
+        hostility = _dialogue_hostility_enemy;
 }
 
 // 0x51e658
@@ -869,9 +870,9 @@ long dialogue_find_speaker_joint(ai_dialogue_definitions *dialogue_globals, c_di
         short joint_layer = NONE;
         for (short layer = actor->leaf_layer; layer >= 0; layer--) {
             c_joint_behavior_data *state = (c_joint_behavior_data *)actor_behavior_state_get(actor, layer);
-            if (state && state->behavior_index >= 0 && state->behavior_index < 197) {
+            if (state && state->behavior_index >= 0 && state->behavior_index < NUMBER_OF_BEHAVIORS) {
                 Behavior_header *definition = ((behavior_info *)global_behavior_info)[state->behavior_index].pointer;
-                if ((short)definition->type == 2 || (short)definition->type == 1) {
+                if ((short)definition->type == _behavior_type_primitive || (short)definition->type == _behavior_type_mutex) {
                     if (static_cast<Behavior *>(definition)->joint) {
                         joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), state->jindex);
                         if (joint->joint_type == _joint_type_invitation) {
@@ -888,7 +889,7 @@ long dialogue_find_speaker_joint(ai_dialogue_definitions *dialogue_globals, c_di
                 joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), state->jindex);
                 for (short i = 0; i < 10; i++) {
                     participant_entry *participant = &joint->participants[i];
-                    if (participant->actor_index != NONE && participant->status == 3 &&
+                    if (participant->actor_index != NONE && participant->status == _joint_actor_accepted &&
                         participant->actor_index != event->subject_unit->unit.actor_index &&
                         (!leader || actor_is_leader(event->subject_unit->unit.actor_index, participant->actor_index)))
                     {
@@ -972,22 +973,22 @@ short dialogue_choose_option(c_dialogue_option *options, short num_options)
 
 // 0x523218
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_team_dialogue_state_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x53d088: value range assumption guides branch lowering
     __assume(alignment_bits == 0);
     valid();
-    m_member_index = dialogue_restricted_region_add_member(1, name, type, size, alignment_bits,
+    m_member_index = dialogue_restricted_region_add_member(k_game_state_update_region, name, type, size, alignment_bits,
                                                           __tls_set_g_team_dialogue_state_allocator);
     m_thread_id = get_current_thread_index();
-    return dialogue_restricted_region_get_member_address(1, m_member_index);
+    return dialogue_restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // 0x5232b8
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_team_dialogue_state_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -995,32 +996,32 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 }
 
 // @address 0x53d140 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_team_dialogue_state_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_team_dialogue_state_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
     g_team_dialogue_state = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 // @address 0x53d160 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_vocalization_record_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_vocalization_record_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[1].add_member(name, "", size, 0, __tls_set_g_vocalization_record_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
-    data_set_new_base_address((s_data_array **)&vocalization_record_data, (s_data_array *)(restricted_region_get_base_address(1) + offset));
+    int member_index = g_restricted_regions[k_game_state_update_region].add_member(name, "", size, 0, __tls_set_g_vocalization_record_allocator, 0, 0);
+    unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
+    data_set_new_base_address((s_data_array **)&vocalization_record_data, (s_data_array *)(restricted_region_get_base_address(k_game_state_update_region) + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_base_address(1) + g_restricted_regions[1].get_member_offset(member_index);
+    return restricted_region_get_base_address(k_game_state_update_region) + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 // @address 0x53d200 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_vocalization_record_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_vocalization_record_allocator>::deallocate(void *memory)
 {
     vocalization_record_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // ---------------------------------------------------------------------------
@@ -1371,9 +1372,9 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
         vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[pattern->vocalization_index];
         total_weight = vocalization->weight;
 
-        if (pattern->hostility == 0)
+        if (pattern->hostility == _dialogue_hostility_none)
         {
-            if (event->hostility != 0 && event->hostility != NONE)
+            if (event->hostility != _dialogue_hostility_none && event->hostility != NONE)
                 weight *= 0.8f;
         }
         else if (pattern->hostility != event->hostility)
@@ -1630,11 +1631,11 @@ static __forceinline void ai_dialogue_action_setup_animation(c_ai_action *action
 }
 static __forceinline void ai_dialogue_actor_look_at(actor_datum *actor, float seconds, const ai_information_packet *information)
 {
-    if (actor->glance_priority <= 1)
+    if (actor->glance_priority <= _glance_priority_aim)
     {
         actor->glance_timer = ai_dialogue_seconds_to_ticks_round(seconds);
         actor->glance_direction.to_object(information->listener_object_index);
-        actor->glance_priority = 1;
+        actor->glance_priority = _glance_priority_aim;
     }
 }
 
@@ -1868,30 +1869,30 @@ static __forceinline float ai_dialogue_danger_level(short level)
         s_ai_globals_definition *ai_globals = (s_ai_globals_definition *)game_globals->ai_globals.address;
         switch (level)
         {
-        case 0:
+        case _danger_none:
             break;
-        case 1:
+        case _danger_broadly_facing:
             result = ai_globals->danger_broadly_facing;
             break;
-        case 2:
+        case _danger_shooting_near:
             result = ai_globals->danger_shooting_near;
             break;
-        case 3:
+        case _danger_shooting_at:
             result = ai_globals->danger_shooting_at;
             break;
-        case 4:
+        case _danger_extremely_close:
             result = ai_globals->danger_extremely_close;
             break;
-        case 5:
+        case _danger_shield_damage:
             result = ai_globals->danger_shield_damage;
             break;
-        case 6:
+        case _danger_shield_extended_damage:
             result = ai_globals->danger_shield_extended_damage;
             break;
-        case 7:
+        case _danger_body_damage:
             result = ai_globals->danger_body_damage;
             break;
-        case 8:
+        case _danger_body_extended_damage:
             result = ai_globals->danger_body_extended_damage;
             break;
         default:
@@ -2180,7 +2181,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     }
                 }
             }
-            if (valid && pattern->danger_level > 0)
+            if (valid && pattern->danger_level > _danger_none)
             {
                 if (actor->perceived_danger < ai_dialogue_danger_level(pattern->danger_level))
                 {
@@ -2195,7 +2196,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     short attitude = ai_dialogue_actor_get_attitude(unit->unit.actor_index);
                     if (pattern->attitude != attitude)
                     {
-                        if (pattern->attitude == 0)
+                        if (pattern->attitude == _style_attitude_normal)
                         {
                             factor *= 0.6f;
                         }
@@ -2206,7 +2207,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                         }
                     }
                 }
-                else if (pattern->attitude != 0)
+                else if (pattern->attitude != _style_attitude_normal)
                 {
                     vocalization_index = NONE;
                     valid = false;
@@ -2363,7 +2364,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                     pattern.dialogue_type = -1;
                     pattern.vocalization_index = entry_vocalization;
                     pattern.speaker_type = _speaker_type_subject;
-                    pattern.hostility = 0;
+                    pattern.hostility = _dialogue_hostility_none;
                     pattern.vocalization_name = reply->vocalization_name;
                     pattern.flags = 0;
                     pattern.cause_actor_type = 0;
@@ -2371,7 +2372,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                     pattern.cause_ai_type_name = 0;
                     pattern.speaker_behavior = _speaker_behavior_any;
                     pattern.danger_level = -1;
-                    pattern.attitude = 0;
+                    pattern.attitude = _style_attitude_normal;
                     pattern.speaker_object_type = 0;
                     pattern.padding1a = 0;
                     pattern.speaker_subject_spatial_relation = _pattern_spatial_none;
@@ -2612,7 +2613,7 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
     if (data.information_type != _ai_information_none)
     {
         ai_sound_data sound;
-        sound.type = 0;
+        sound.type = _sound_type_speech;
         sound.volume = _ai_sound_volume_medium;
         sound.comm = data;
         handle_sound(unit->unit.actor_index, unit_index, clump_count, true, &sound);
@@ -2631,11 +2632,11 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
                     record = datum_get<s_vocalization_record>((s_data_array *)vocalization_record_data, record_index);
                 if (record)
                     seconds = ai_dialogue_ticks_to_seconds(record->duration) + 1.0f;
-                if (actor->glance_priority <= 1)
+                if (actor->glance_priority <= _glance_priority_aim)
                 {
                     actor->glance_timer = ai_dialogue_seconds_to_ticks_round(seconds);
                     actor->glance_direction.to_object(unit_index);
-                    actor->glance_priority = 1;
+                    actor->glance_priority = _glance_priority_aim;
                 }
                 if (vocalization && record && vocalization->listener_emotion > 0)
                     dialogue_emotion(target->unit.actor_index, vocalization->listener_emotion,
@@ -2646,8 +2647,8 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
 }
 
 extern "C" {
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_team_dialogue_state_allocator> g_team_dialogue_state_layout;
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_vocalization_record_allocator> g_ai_dialogue_records_allocator;
 }

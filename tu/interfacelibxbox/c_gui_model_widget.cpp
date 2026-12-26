@@ -257,11 +257,11 @@ static __forceinline void c_gui_model_widget_set_biped_change_colors(long object
     real_rgb_color colors[4];
     network_get_player_colors(team_index, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->change_color_index[0], colors);
     if (object_header_get(object_index)->object_type == _object_type_biped)
-        object_set_base_change_color_by_index(object_index, 0, &colors[0]);
+        object_set_base_change_color_by_index(object_index, _object_change_color_primary, &colors[0]);
     if (object_header_get(object_index)->object_type == _object_type_biped)
-        object_set_base_change_color_by_index(object_index, 1, &colors[1]);
+        object_set_base_change_color_by_index(object_index, _object_change_color_secondary, &colors[1]);
     if (object_header_get(object_index)->object_type == _object_type_biped)
-        object_set_base_change_color_by_index(object_index, 2, &colors[2]);
+        object_set_base_change_color_by_index(object_index, _object_change_color_tertiary, &colors[2]);
 }
 
 // @rdata 0x82025034

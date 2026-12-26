@@ -1412,7 +1412,7 @@ void objective_update_leadership(short objective_index, short task_index, short 
         short rank = ::actor_get_rank(actor_index);
         switch (action)
         {
-        case 0:
+        case _leadership_update_attach:
             if (record->highest_rank != NONE)
             {
                 if (rank > record->highest_rank)
@@ -1445,8 +1445,8 @@ void objective_update_leadership(short objective_index, short task_index, short 
                 return;
             }
             break;
-        case 1:
-        case 2:
+        case _leadership_update_detach:
+        case _leadership_update_death:
             if (actor_index != record->leader && rank > record->lowest_rank)
                 return;
             break;
@@ -1480,7 +1480,7 @@ void objective_update_leadership(short objective_index, short task_index, short 
 
     if (actor_count == 0)
     {
-        if (action == 2)
+        if (action == _leadership_update_death)
             objective_task_break_nearby(objective_index, task_index, datum_get<actor_datum>(actor_data, actor_index)->team_index, ::actor_get_rank(actor_index));
         record->leader = NONE;
         record->lowest_rank = NONE;
@@ -1488,7 +1488,7 @@ void objective_update_leadership(short objective_index, short task_index, short 
         return;
     }
 
-    if (highest_rank > lowest_rank && action != 2)
+    if (highest_rank > lowest_rank && action != _leadership_update_death)
     {
         if (leader_index == NONE)
         {
@@ -1533,7 +1533,7 @@ void objective_update_leadership(short objective_index, short task_index, short 
     record->highest_rank = highest_rank;
     record->lowest_rank = lowest_rank;
 
-    if (action == 2)
+    if (action == _leadership_update_death)
     {
         if (record->leader == NONE)
         {
@@ -1646,7 +1646,7 @@ void objective_task_request_group_grenade(short objective_index, short task_inde
                     ::actor_impulse_submit(leader, _string_id_global__order_attack, 0, 0);
                     requested = true;
                 }
-                actor_dialogue_event(leader, _dialogue_throwing_grenade_all, NONE, 0);
+                actor_dialogue_event(leader, _dialogue_throwing_grenade_all, NONE, NULL);
             }
             if (requested) record->group_grenade_time = ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time;
         }
@@ -2015,13 +2015,13 @@ namespace {
 static __forceinline void *restricted_region_get_task_member_address(long member_index)
 {
     char *base_address = g_restricted_address[1];
-    long offset = g_restricted_regions[1].get_member_offset(member_index);
+    long offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
     return base_address + offset;
 }
 
 static __forceinline long restricted_region_add_task_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, alignment_bits,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, alignment_bits,
         __tls_set_g_tasks_data_allocator, 0, 0);
     void *address = restricted_region_get_task_member_address(member_index);
     g_tasks_records = (s_task_record *)address;
@@ -2033,19 +2033,19 @@ static __forceinline long restricted_region_add_task_member(const char *name, co
 
 // 0x1be800
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_havok_game_state_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
     g_havok_game_state = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 namespace {
 static __forceinline long restricted_region_add_tasks_data_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     long member_index = restricted_memory_register_member(
-        &g_restricted_regions[1], name, type, size, alignment_bits, __tls_set_g_havok_game_state_allocator, 0, 0);
+        &g_restricted_regions[k_game_state_update_region], name, type, size, alignment_bits, __tls_set_g_havok_game_state_allocator, 0, 0);
     void *address = restricted_region_get_task_member_address(member_index);
     g_havok_game_state = (long *)address;
     return member_index;
@@ -2053,7 +2053,7 @@ static __forceinline long restricted_region_add_tasks_data_member(const char *na
 
 static __forceinline long restricted_region_add_objectives_data_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, alignment_bits,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, alignment_bits,
         __tls_set_g_objectives_data_allocator, 0, 0);
     void *address = restricted_region_get_task_member_address(member_index);
     data_set_new_base_address((s_data_array **)&g_objectives_data, (s_data_array *)address);
@@ -2063,7 +2063,7 @@ static __forceinline long restricted_region_add_objectives_data_member(const cha
 
 // 0x1be748
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_havok_game_state_allocator>::reserve_memory(
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_havok_game_state_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x1ce5d0: assume materializes the alignment_bits argument as li r7,0 for add_member
@@ -2075,7 +2075,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // 0x512190
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_objectives_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_objectives_data_member(name, "", size, 0);
@@ -2085,16 +2085,16 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // 0x512230
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_objectives_data_allocator>::deallocate(void *memory)
 {
     g_objectives_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // 0x512250
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_tasks_data_allocator>::reserve_memory(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
@@ -2107,7 +2107,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // 0x5122f0
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_tasks_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -2115,11 +2115,11 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // 0x512308
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_tasks_data_allocator>::deallocate(void *memory)
 {
     g_tasks_records = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 
@@ -2626,16 +2626,16 @@ extern "C" short ai_scripting_task_status(long ai_index) {
    short task=(ai_index>>16)&0x1fff;
    if(task>=0 && task<definition->tasks.count) {
     s_task_record *record=objective_get_task_record(objective,task);
-    if(!record->flags.test(_task_record_has_been_active_bit)) status=0;
+    if(!record->flags.test(_task_record_has_been_active_bit)) status=_task_status_never;
     else {
      ai_index_actor_iterator iterator;
      ai_index_actor_iterator_new(ai_index,&iterator);
-     if(ai_index_actor_iterator_next(&iterator)) status=1;
+     if(ai_index_actor_iterator_next(&iterator)) status=_task_status_occupied;
      else {
       bool exhausted;
-      if(::objective_task_test_activation(objective, task, 0, false, (bool *)(&exhausted))) status=2;
-      else if(exhausted) status=4;
-      else status=3;
+      if(::objective_task_test_activation(objective, task, 0, false, (bool *)(&exhausted))) status=_task_status_empty;
+      else if(exhausted) status=_task_status_exhausted;
+      else status=_task_status_inactive;
      }
     }
    }
@@ -2799,8 +2799,8 @@ void objective_update(long objective_index)
         ((s_objective_datum *)g_objectives_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(objective_index)].changed = false;
 }
 
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_objectives_data_allocator> g_ai_objectives_allocator;
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_tasks_data_allocator> g_ai_tasks_layout_allocation;
 

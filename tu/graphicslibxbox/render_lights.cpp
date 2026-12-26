@@ -220,7 +220,7 @@ extern "C" void add_simple_light_callback(int light_index, int player_window_ind
     const light_definition *definition = (const light_definition *)global_tag_instances[datum_index_to_absolute_index(datum->definition_index)].definition;
 
     float diffuse;
-    if (definition->geometry_type == 0) diffuse = render_lights_one;
+    if (definition->geometry_type == _light_type_spherical) diffuse = render_lights_one;
     else diffuse = definition->light_angular_ambient;
     float exponent = definition->light_angular_smoothness;
     float angle = definition->field_of_view;
@@ -295,7 +295,7 @@ bool c_lights_view::setup_shadow_camera_and_projection(light_state *light, light
     render_projection *projection = &view->rasterizer_projection;
     render_camera *camera = &view->rasterizer_camera;
     bool result = false;
-    if (geometry->field_of_view < 3.1414928f && (short)geometry->geometry_type != 0)
+    if (geometry->field_of_view < 3.1414928f && (short)geometry->geometry_type != _light_type_spherical)
     {
     float zoom;
     float aspect = 1.0f / geometry->intermediate.frustum.inverse_aspect;
@@ -434,7 +434,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float light_i
     render_lights_push_object_marker();
     render_submit_visibility();
     D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)1);
-    bool shadows = (definition->flags & FLAG(_light_definition_shadow_casting_bit)) != 0 && (short)geometry->geometry_type != 0;
+    bool shadows = (definition->flags & FLAG(_light_definition_shadow_casting_bit)) != 0 && (short)geometry->geometry_type != _light_type_spherical;
     if (shadows) {
         c_view::begin(this);
         render_setup_window((const render_camera *)&state->rasterizer_camera, (const render_projection *)&state->rasterizer_projection);

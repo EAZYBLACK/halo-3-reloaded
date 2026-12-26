@@ -349,7 +349,7 @@ void c_texture_camera_view::render()
         if (view->m_flags & FLAG(_render_structure_bit))
             c_structure_renderer::render_albedo();
         if (view->m_flags & FLAG(_render_objects_bit))
-            object_renderer_submit_and_render_sky(0, view->player_window_index);
+            object_renderer_submit_and_render_sky(_entry_point_default, view->player_window_index);
         c_player_view::render_albedo_decals((view->m_flags >> _render_objects_bit) & 1, 0);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_albedo_surface);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 1, view->m_normal_surface);
@@ -361,8 +361,8 @@ void c_texture_camera_view::render()
         c_rasterizer::resolve_entire_surface(texture, 1);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_render_surface);
         render_texture_camera_set_albedo_buffer_source_texture(view->m_albedo_texture, view->m_normal_texture);
-        render_method_submit_single_extern(1);
-        render_method_submit_single_extern(2);
+        render_method_submit_single_extern(_render_method_extern_texture_global_target_texaccum);
+        render_method_submit_single_extern(_render_method_extern_texture_global_target_normal);
         c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
         if (render_texture_camera_get_render_mode() == _render_texture_camera_mode_object || (view->m_flags & FLAG(_render_clear_lighting_buffer_bit)))
             c_rasterizer::clear(c_rasterizer::_clear_target, 0, k_render_texture_camera_one, 0);
@@ -378,7 +378,7 @@ void c_texture_camera_view::render()
         if (view->m_flags & FLAG(_render_structure_bit))
             structure_renderer_render_static_lighting();
         if (view->m_flags & FLAG(_render_objects_bit))
-            object_renderer_submit_and_render_sky(1, view->player_window_index);
+            object_renderer_submit_and_render_sky(_entry_point_albedo, view->player_window_index);
         c_rasterizer::begin_high_quality_blend();
     }
     else if (view->m_flags & FLAG(_render_shadow_generate_bit))

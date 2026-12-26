@@ -65,6 +65,7 @@
 #include "game/game_engine_variant_lookup.h"
 #include "tag_files/string_ids.h"
 #include "cache/cache_file_progress_types.h"
+#include "cache/critical_sections_types.h"
 class c_content_catalogue_item_iterator {
     s_content_item *m_datum;
     s_data_iterator m_iterator;
@@ -938,7 +939,7 @@ extern "C" void content_catalogue_close_all_dlc_packages(c_content_catalogue *ca
 extern "C" unsigned char content_catalogue_content_item_retrieve_saved_game_metadata_internal(c_content_catalogue *catalogue, int content_item_index)
 {
     bool result = false;
-    internal_critical_section_enter(21);
+    internal_critical_section_enter(k_crit_section_saved_game);
     if (content_catalogue_has_storage_device(catalogue))
     {
         s_content_item *item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
@@ -1041,7 +1042,7 @@ extern "C" bool content_catalogue_content_item_get_saved_game_metadata(
     const c_content_catalogue *catalogue, long content_item_index, s_saved_game_item_metadata *out_metadata)
 {
     bool result = false;
-    internal_critical_section_enter(21);
+    internal_critical_section_enter(k_crit_section_saved_game);
     if (content_catalogue_has_storage_device(catalogue))
     {
         s_content_item *item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);

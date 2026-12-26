@@ -480,11 +480,19 @@ static __forceinline float actor_firing_position_leader_distance(const real_poin
     actor_firing_position_leader_vector_from_points(a, b, &v);
     return sqrtf(actor_firing_position_leader_magnitude_squared(&v));
 }
+enum
+{
+    _evaluation_type_preference = 0,
+    _evaluation_type_avoidance,
+    _evaluation_type_sum,
+    k_evaluation_type_count
+};
+
 static __forceinline void actor_firing_position_leader_evaluate(firing_position *position, float value, short type)
 {
-    if (type == 0)
+    if (type == _evaluation_type_preference)
         position->preference += value;
-    else if (type == 1)
+    else if (type == _evaluation_type_avoidance)
         position->avoidance -= value;
 }
 // @address 0x578e98 ?pre_evaluator_leader_dist@@YAXJPAUfiring_position_evaluation_context@@FPAUfiring_position@@@Z
@@ -511,7 +519,7 @@ void pre_evaluator_leader_dist(long actor_index, firing_position_evaluation_cont
   for (position = firing_positions; index < firing_position_count; index++, position++) {
    if (position->valid) {
     distance = actor_firing_position_leader_distance(&position->world_position, &destination);
-    if (distance > leader_distance) actor_firing_position_leader_evaluate(position, actor_firing_position_leader_score, 1);
+    if (distance > leader_distance) actor_firing_position_leader_evaluate(position, actor_firing_position_leader_score, _evaluation_type_avoidance);
    }
   }
  }
@@ -1438,12 +1446,12 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
     float minimum_distance = 3.402823466e+38f;
     for (short test_index = 0; test_index < evaluation_context->attack_vector_count; test_index++) {
      float distance = 0.0f;
-     if (evaluation_context->attack_vectors[test_index].type == 0 || evaluation_context->attack_vectors[test_index].type == 1) {
+     if (evaluation_context->attack_vectors[test_index].type == _firing_position_attack_vector_friend || evaluation_context->attack_vectors[test_index].type == _firing_position_attack_vector_friend_player) {
       short blockage = actor_perception_aiming_vector_test_blockage(&evaluation_context->attack_vectors[test_index].point,
           &evaluation_context->attack_vectors[test_index].vector, &position->world_position, actor->unit_index, 0, &distance);
       if (distance < minimum_distance) minimum_distance = distance;
-      if (evaluation_context->attack_vectors[test_index].type == 0) secondary_blockage = MAX(secondary_blockage, blockage);
-      else if (evaluation_context->attack_vectors[test_index].type == 1) primary_blockage = MAX(primary_blockage, blockage);
+      if (evaluation_context->attack_vectors[test_index].type == _firing_position_attack_vector_friend) secondary_blockage = MAX(secondary_blockage, blockage);
+      else if (evaluation_context->attack_vectors[test_index].type == _firing_position_attack_vector_friend_player) primary_blockage = MAX(primary_blockage, blockage);
       if (blockage == _actor_aiming_clear && evaluation_context->find_direction_from_target) {
        short reverse = actor_perception_aiming_vector_test_blockage(&evaluation_context->attack_vectors[test_index].point, &position->direction_from_target,
            &position->world_position, evaluation_context->attack_vectors[test_index].object_index, 0, 0);
@@ -1563,7 +1571,7 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
    position->line_of_sight = ai_test_line_of_sight(&actor->position.head_position,
        (unsigned char)actor->position.body_location.cluster_reference.bsp_index != 255 ? actor->position.body_location.cluster_reference :
            actor_firing_position_invalid_cluster(), &estimated_position,
-       cluster, 0, true, -1, actor_firing_position_root(actor->unit_index), actor->root_vehicle_index != -1, true, 0, 0);
+       cluster, _ai_line_of_sight_normal, true, -1, actor_firing_position_root(actor->unit_index), actor->root_vehicle_index != -1, true, 0, 0);
   } else {
    position->line_of_sight = _ai_line_of_sight_obstructed;
   }
@@ -1576,7 +1584,7 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
   const real_vector3d *estimate_direction = 0;
   const real_vector3d *forward = 0;
   estimate_type = _unit_estimate_aiming_standing;
-  mode = 0;
+  mode = _ai_line_of_sight_normal;
   real_vector3d direction;
   if (weapon && evaluation_context->allow_crouching && (weapon->flags & FLAG(_character_weapon_crouch_to_shoot_bit))) {
    estimate_type = _unit_estimate_aiming_crouching;
@@ -1603,9 +1611,9 @@ void firing_position_compute_line_of_sight(long actor_index, firing_position_eva
    }
   }
   switch (evaluation_context->evaluation_mode) {
-  case _firing_point_evaluation_mode_panic: mode = 2; break;
+  case _firing_point_evaluation_mode_panic: mode = _ai_line_of_sight_expand_source_on_primary_failure; break;
   case _firing_point_evaluation_mode_cover: mode = (short)(((unsigned long)~position->definition->flags >> 3) & 2); break;
-  case _firing_point_evaluation_mode_uncover: mode = 1; break;
+  case _firing_point_evaluation_mode_uncover: mode = _ai_line_of_sight_expand_source_on_primary_success; break;
   }
   bool alternate;
   if (evaluation_context->evaluation_mode == _firing_point_evaluation_mode_cover || evaluation_context->evaluation_mode == _firing_point_evaluation_mode_panic) alternate = false;
@@ -2104,7 +2112,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
    if (pr->status >= _prop_status_acknowledged && sv->vehicle_index == -1 && sv->dead == 0 && pd->enemy == 0 && pd->player != 0 &&
        actor_player_is_attacking(pd->object_index, &aiming) != 0)
    {
-    evaluation_context->attack_vectors[evaluation_context->attack_vector_count].type = 1;
+    evaluation_context->attack_vectors[evaluation_context->attack_vector_count].type = _firing_position_attack_vector_friend_player;
     evaluation_context->attack_vectors[evaluation_context->attack_vector_count].point = sv->body_position;
     evaluation_context->attack_vectors[evaluation_context->attack_vector_count].vector = aiming;
     evaluation_context->attack_vectors[evaluation_context->attack_vector_count].object_index = pd->object_index;
@@ -2121,7 +2129,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
     cur = other->clump_next_actor_index;
     real_vector3d aiming;
     if (other != actor && other->root_vehicle_index == -1 && actor_attacking_target(idx, &aiming)) {
-     evaluation_context->attack_vectors[evaluation_context->attack_vector_count].type = 0;
+     evaluation_context->attack_vectors[evaluation_context->attack_vector_count].type = _firing_position_attack_vector_friend;
      evaluation_context->attack_vectors[evaluation_context->attack_vector_count].point = other->position.body_position;
      evaluation_context->attack_vectors[evaluation_context->attack_vector_count].vector = aiming;
      evaluation_context->attack_vectors[evaluation_context->attack_vector_count].object_index = other->unit_index;
@@ -2639,14 +2647,6 @@ __forceinline void c_combat_range::set_target(real_point3d *target_point, float 
   set_target(target_point);
   set_target_danger_radius(danger_radius);
  }
-enum
-{
-    _evaluation_type_preference = 0,
-    _evaluation_type_avoidance,
-    _evaluation_type_sum,
-    k_evaluation_type_count
-};
-
 static __forceinline void actor_firing_position_attack_add_evaluation(
     firing_position_evaluation_context *context, firing_position *position, float evaluation, short type, short mode)
 {
@@ -2749,7 +2749,7 @@ void pre_evaluator_attack(long actor_index, firing_position_evaluation_context *
   if (position->valid && evaluation_context->dangerous_enemy_attack_vector_count > 0) {
    float minimum_distance_squared = actor_firing_position_guard_maximum;
    for (short vector_index = 0; vector_index < evaluation_context->attack_vector_count; vector_index++) {
-    if (evaluation_context->attack_vectors[vector_index].type == 2) {
+    if (evaluation_context->attack_vectors[vector_index].type == _firing_position_attack_vector_dangerous_enemy) {
      real_vector3d vector;
      actor_firing_position_combat_vector_from_points3d(&evaluation_context->attack_vectors[vector_index].point, &position->world_position, &vector);
      float dot = actor_firing_position_attack_dot(&vector, &evaluation_context->attack_vectors[vector_index].vector);

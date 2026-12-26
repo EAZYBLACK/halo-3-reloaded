@@ -4828,7 +4828,7 @@ static __forceinline void ai_scripting_allegiance_remove(short team1_index, shor
 static __forceinline void ai_scripting_allegiance_break(short team1_index, short team2_index)
 {
     if (team1_index != -1 && team2_index != -1)
-        game_allegiance_incident((e_game_team)team1_index, (e_game_team)team2_index, 3);
+        game_allegiance_incident((e_game_team)team1_index, (e_game_team)team2_index, _allegiance_incident_critical);
 }
 }
 
@@ -5451,7 +5451,7 @@ static __forceinline long ai_vehicle_get(long ai_index)
 {
     long vehicle_index = -1;
     unsigned long type = (unsigned long)ai_index >> 29;
-    if (type == 3 || type == 4) {
+    if (type == _ai_index_actor || type == _ai_index_starting_location) {
         long actor_index = ai_index_get_actor(ai_index);
         if (actor_index != -1) {
             actor_datum *actor = (actor_datum *)datum_try_and_get(actor_data, actor_index);
@@ -6576,7 +6576,7 @@ static __forceinline short cs_number_queued(long ai_index)
 {
     short queued_count = 0;
     unsigned long type = (unsigned long)ai_index >> 29;
-    if (type == 3 || type == 4) {
+    if (type == _ai_index_actor || type == _ai_index_starting_location) {
         long actor_index = ai_index_get_actor(ai_index);
         if (actor_index != -1) {
             long command_script_index = datum_get<actor_datum>(actor_data, actor_index)->first_command_script_index;
@@ -12340,7 +12340,7 @@ void game_save_safe_evaluate(short function_index, long thread_index, bool initi
 // @address 0x2ed4d8 ?game_save_cancel_evaluate@@YAXFJ_N@Z
 void game_save_cancel_evaluate(short function_index, long thread_index, bool initialize)
 {
-    g_game_save_globals->save_priority = 0;
+    g_game_save_globals->save_priority = _game_save_priority_none;
     hs_return(thread_index, 0);
 }
 
@@ -12366,7 +12366,7 @@ void game_saving_evaluate(short function_index, long thread_index, bool initiali
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = main_globals.save_map != 0 || g_game_save_globals->save_priority != 0;
+    result.boolean_value = main_globals.save_map != 0 || g_game_save_globals->save_priority != _game_save_priority_none;
     hs_return(thread_index, result.long_value);
 }
 

@@ -8,9 +8,9 @@ One entry per file for 88 files about the map, walls, sight, the player, cameras
 
 ### Which maps and missions exist
 
-**Understood** · [`levels_add_level_from_configuration_file`](../../tu/blamlibxbox/levels.cpp#L731)
+**Understood** · [`levels_add_level_from_configuration_file`](../../tu/blamlibxbox/levels.cpp#L732)
 
-Reads the small information files next to the maps and builds the lists of campaigns, missions and multiplayer maps: name in the player's language, description, picture, number of players and the starting points of a mission. A downloaded map whose number is already in the multiplayer list is not added twice. The lists also say which mission comes next ([`levels_get_campaign_next_map_id`](../../tu/blamlibxbox/levels.cpp#L506)).
+Reads the small information files next to the maps and builds the lists of campaigns, missions and multiplayer maps: name in the player's language, description, picture, number of players and the starting points of a mission. A downloaded map whose number is already in the multiplayer list is not added twice. The lists also say which mission comes next ([`levels_get_campaign_next_map_id`](../../tu/blamlibxbox/levels.cpp#L507)).
 
 ### Which sky a room can see
 
@@ -56,9 +56,9 @@ Limits made of triangles that nobody sees. A camera or a Forge object that has g
 
 ### A Forge map
 
-**Understood** · [`map_variant_recover_from_promotion_to_simulation_authority`](../../tu/blamlibxbox/scenario_map_variant.cpp#L2091)
+**Understood** · [`map_variant_recover_from_promotion_to_simulation_authority`](../../tu/blamlibxbox/scenario_map_variant.cpp#L2092)
 
-A Forge map is a list with room for 640 objects: those of the original map, changed or not, and the added ones, with their place and spawn settings, and a budget for each kind. At the start of a match what was removed is not created ([`map_variant_can_place_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L449)), the rest is put in its place, and added objects are created. The function named above runs later, when another machine takes over as host: it compares the objects in the world with the list and creates the added ones again. The budget is counted again ([`c_map_variant::recalculate_quota`](../../tu/blamlibxbox/scenario_map_variant.cpp#L816)), and objects over the limit are taken out.
+A Forge map is a list with room for 640 objects: those of the original map, changed or not, and the added ones, with their place and spawn settings, and a budget for each kind. At the start of a match what was removed is not created ([`map_variant_can_place_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L450)), the rest is put in its place, and added objects are created. The function named above runs later, when another machine takes over as host: it compares the objects in the world with the list and creates the added ones again. The budget is counted again ([`c_map_variant::recalculate_quota`](../../tu/blamlibxbox/scenario_map_variant.cpp#L817)), and objects over the limit are taken out.
 
 ### Start of a recorded movement
 
@@ -412,9 +412,9 @@ Turns sticks and buttons into one action record per player: move, look, fire, gr
 
 ### Help with aiming
 
-**Understood** · [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L301)
+**Understood** · [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L302)
 
-Looks for up to 64 targets near the line of aim and picks the one with the best score that is not behind a wall. The score falls from one at half of the weapon's help angle to zero at its edge, and in the same way with distance. A target has three scores: two for bending shots, called autoaim, and one for slowing the view, called magnetism. A player who is more than 90 percent invisible is never a target, and neither is a dead one. When a shot is fired, its direction is bent towards the target and ahead of its movement by at most the time set for that projectile ([`player_aim_projectile`](../../tu/blamlibxbox/aim_assist.cpp#L1110)).
+Looks for up to 64 targets near the line of aim and picks the one with the best score that is not behind a wall. The score falls from one at half of the weapon's help angle to zero at its edge, and in the same way with distance. A target has three scores: two for bending shots, called autoaim, and one for slowing the view, called magnetism. A player who is more than 90 percent invisible is never a target, and neither is a dead one. When a shot is fired, its direction is bent towards the target and ahead of its movement by at most the time set for that projectile ([`player_aim_projectile`](../../tu/blamlibxbox/aim_assist.cpp#L1111)).
 
 ### Hints for new players
 
@@ -424,7 +424,7 @@ Decides when to show a hint such as "press this to reload". A hint needs the rig
 
 ### What a hit looks and feels like
 
-**Understood** · [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L307)
+**Understood** · [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L308)
 
 One hit can start a coloured flash, arrows towards the attacker, a tint, controller rumble and two kinds of camera movement. Which of them, and how strong, comes from data attached to the damage, with separate sets for shields up and shields down. A less important flash does not replace a more important one that would last longer. The port smooths the camera movement between ticks.
 
@@ -462,7 +462,7 @@ Each player has one director, and the director holds one camera. The director de
 
 ### The camera in normal play
 
-**Understood** · [`c_game_director::update`](../../tu/blamlibxbox/game_director.cpp#L380)
+**Understood** · [`c_game_director::update`](../../tu/blamlibxbox/game_director.cpp#L379)
 
 Alive on foot means first person; most vehicles, and weapons that ask for it, mean the camera behind. Dead means the death camera, and after a while an orbiting one around the body. If the player has no body or it left the world, the next living teammate is shown. The scoreboard while dead is opened here too.
 

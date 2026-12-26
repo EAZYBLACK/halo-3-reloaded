@@ -1,6 +1,7 @@
 #ifndef GAME_GAME_ENGINE_H
 #define GAME_GAME_ENGINE_H
 
+#include "cache/restricted_memory_region_types.h"
 #include "game/game_types.h"
 
 // Functions defined in tu/blamlibxbox/game_engine.cpp.
@@ -102,9 +103,9 @@ struct s_game_engine_ranking_cache;
 void __tls_set_g_local_game_engine_globals_allocator(void *new_address);
 extern "C" s_game_engine_ranking_cache g_game_engine_score_cache[2];
 extern "C" s_list_globals g_game_engine_globals_messages;
-extern t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_local_game_engine_globals_allocator> g_local_game_engine_globals_allocator;
-extern t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_engine_globals_allocator> g_game_engine_globals_allocator;
 void game_engine_end_game(e_game_engine_end_condition game_engine_end_condition);
 

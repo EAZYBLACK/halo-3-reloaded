@@ -3,6 +3,7 @@
 
 // Functions defined in tu/blamlibxbox/object_lists.cpp.
 
+#include "cache/restricted_memory_region_types.h"
 #include "memory/data.h"
 #include "objects/object_list_data.h"
 #include "objects/object_list_header_types.h"
@@ -36,11 +37,11 @@ void __tls_set_g_object_list_data_allocator(void *new_address);
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 
-typedef t_restricted_allocation_manager<3,
+typedef t_restricted_allocation_manager<k_game_state_shared_region,
 	static_cast<void (*)(void *)>(0),
 	static_cast<void (*)(void *)>(0),
 	&__tls_set_g_object_list_header_data_allocator> c_hs_object_list_header_allocator;
-typedef t_restricted_allocation_manager<3,
+typedef t_restricted_allocation_manager<k_game_state_shared_region,
 	static_cast<void (*)(void *)>(0),
 	static_cast<void (*)(void *)>(0),
 	&__tls_set_g_object_list_data_allocator> c_hs_object_list_reference_allocator;

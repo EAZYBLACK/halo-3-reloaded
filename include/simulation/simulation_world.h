@@ -1,6 +1,13 @@
 #ifndef SIMULATION_SIMULATION_WORLD_H
 #define SIMULATION_SIMULATION_WORLD_H
 
+enum e_network_synchronous_playback_control
+{
+    _network_synchronous_playback_control_revert = 0,
+    _network_synchronous_playback_control_end_playback,
+    k_network_synchronous_playback_control_count
+};
+
 // Functions defined in tu/networkinglibxbox/simulation_world.cpp.
 
 class c_simulation_world;

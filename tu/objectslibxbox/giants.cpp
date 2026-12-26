@@ -80,6 +80,7 @@ struct s_giant_foot_tracking_member
 
 #include "animations/animation_manager.h"
 #include "animations/animation_search_path_iterator.h"
+#include "objects/scenery.h"
 template float t_short_fixed<13>::export_real() const;
 
 extern "C" {
@@ -173,7 +174,7 @@ extern "C" float giant_buckling_magnitude_get(long giant_index)
     if ((unsigned char)giant_waiting_to_buckle_or_buckling(giant_index) != 0 && !flag_test(giant->flags, (long)k_giant_buckle_crouch_bit))
     {
         const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
-        result = animation->get_mixing_board_slider(6)->get_value().export_real();
+        result = animation->get_mixing_board_slider(_giant_slider_buckle)->get_value().export_real();
     }
     return result;
 }
@@ -187,17 +188,17 @@ void giant_place(long giant_index, s_scenario_giant *scenario_giant)
     short policy;
     switch (scenario_giant->pathfinding_policy)
     {
-    case 0:
-    case 1:
-    case 2:
-    case 4:
-        policy = 3;
+    case _scenario_scenery_pathfinding_default:
+    case _scenario_scenery_pathfinding_dynamic:
+    case _scenario_scenery_cut_out:
+    case _scenario_scenery_none:
+        policy = _pathfinding_policy_none;
         break;
-    case 3:
-        policy = 1;
+    case _scenario_scenery_pathfinding_static:
+        policy = _pathfinding_policy_static;
         break;
     }
-    if (policy == 1)
+    if (policy == _pathfinding_policy_static)
     {
         giant->object.object_flags |= 1 << _object_static_pathfinding_bit;
         object_refresh_reference_frames(giant_index);
@@ -522,7 +523,7 @@ extern "C" void giant_set_buckle_desire(long object_index)
     else if (giant->buckling_state == k_giant_buckle_state_ascending)
     {
         const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
-        c_mixing_board_slider *slider = animation->get_mixing_board_slider(6);
+        c_mixing_board_slider *slider = animation->get_mixing_board_slider(_giant_slider_buckle);
         giant->buckling_slider_start = slider->get_value().export_real();
         giant->buckling_state = k_giant_buckle_state_descending;
         float *velocity = &giant->buckling_slider_acceleration;
@@ -556,7 +557,7 @@ void giant_animation_setup_mixing_board(c_animation_manager *animation_manager)
     c_animation_channel *channel = animation_manager->get_mixing_board_animation_channel(3);
     channel->m_parent_slider_type = _mixing_board_parent_slider_regular;
     channel->m_parent_slider_index = 7;
-    c_mixing_board_slider *slider = animation_manager->get_mixing_board_slider(7);
+    c_mixing_board_slider *slider = animation_manager->get_mixing_board_slider(_giant_slider_buckle_overlay);
     slider->m_parent_slider_type = _mixing_board_parent_slider_regular;
     slider->m_parent_slider_index = 8;
 }
@@ -574,7 +575,7 @@ void giant_preprocess_node_orientations(long giant_index, const c_static_flags<2
         {
             real_quaternion rotation;
             quaternions_interpolate(&k_real_math_identity_orientation_storage.rotation, &giant->buckle_rotation,
-                animation->get_mixing_board_slider(6)->get_value().export_real(), &rotation);
+                animation->get_mixing_board_slider(_giant_slider_buckle)->get_value().export_real(), &rotation);
             quaternions_multiply(&node_orientations[giant->buckle_rotation_node_index].rotation, &rotation, &node_orientations[giant->buckle_rotation_node_index].rotation);
         }
     }

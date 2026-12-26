@@ -36,7 +36,7 @@ static __forceinline actor_datum *bugger_clump_actor_iterator_next(clump_actor_i
 
 short behavior_bugger_group_uncover_get_desire(long actor_index,const s_behavior_input *input,const s_behavior_arguments *arguments) {
  actor_datum *actor=(actor_datum*)bugger_datum_get(tls_actor_data(),actor_index,sizeof(actor_datum));
- short result=0;
+ short result=_desire_none;
  if(actor->clump_index!=-1) {
   clump_datum *clump=(clump_datum*)bugger_datum_get(tls_clump_data(),actor->clump_index,sizeof(clump_datum));
   short count=0;
@@ -50,7 +50,7 @@ short behavior_bugger_group_uncover_get_desire(long actor_index,const s_behavior
     if(actor_executing_layer(iterator.index,_presearch_behavior)!=-1) ++executing_count;
    }
   }
-  if((float)executing_count/(float)count>0.6f) result=3;
+  if((float)executing_count/(float)count>0.6f) result=_desire_important;
  }
  return result;
 }

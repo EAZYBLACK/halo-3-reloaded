@@ -260,6 +260,23 @@ enum
 
 class c_chud_update_user_data {
 public:
+    enum e_chud_definition_weapon_type
+    {
+        _chud_definition_type_weapon_primary = 0,
+        _chud_definition_type_weapon_secondary,
+        _chud_definition_type_weapon_backpack,
+        _chud_definition_type_weapon_support,
+        _chud_definition_type_weapon_parent,
+        _chud_definition_type_unit,
+        _chud_definition_type_unit_parent,
+        _chud_definition_type_equipment,
+        _chud_definition_type_scoreboard,
+        _chud_definition_type_sandbox,
+        _chud_definition_type_saved_film,
+        _chud_definition_type_multiplayer_intro,
+        k_chud_definition_type_count
+    };
+
     // bits of c_chud_update_user_data::autoaim_flags
     enum
     {

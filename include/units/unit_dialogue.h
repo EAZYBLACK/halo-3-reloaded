@@ -1,6 +1,48 @@
 #ifndef UNITS_UNIT_DIALOGUE_H
 #define UNITS_UNIT_DIALOGUE_H
 
+enum
+{
+    _vocalization_death_default = 0,
+    _vocalization_death_impact,
+    _vocalization_death_massive,
+    _vocalization_death_tormented,
+    _vocalization_death_headshot,
+    _vocalization_death_silent,
+    _vocalization_death_dramatic,
+    _vocalization_death_reanimated,
+    _vocalization_death_thrown,
+    _vocalization_pain_default,
+    _vocalization_pain_medium,
+    _vocalization_pain_major,
+    _vocalization_pain_shield,
+    _vocalization_pain_impact,
+    _vocalization_scream_flee,
+    _vocalization_scream_cower,
+    _vocalization_scream_fall,
+    _vocalization_lift,
+    _vocalization_dive,
+    _vocalization_dodge,
+    _vocalization_bump,
+    _vocalization_stun,
+    _vocalization_sigh,
+    _vocalization_contempt,
+    _vocalization_anger,
+    _vocalization_fear,
+    _vocalization_relief,
+    _vocalization_charge,
+    _vocalization_roar_melee,
+    _vocalization_roar_meleeleap,
+    _vocalization_roar_berserk,
+    _vocalization_kamikaze,
+    _vocalization_scream_reanimate,
+    _vocalization_injured,
+    _vocalization_captured,
+    _vocalization_peeing,
+    _vocalization_dozing,
+    k_vocalization_involuntary_count
+};
+
 // Functions defined in tu/objectslibxbox/unit_dialogue.cpp that other units call.
 
 struct ai_information_packet;

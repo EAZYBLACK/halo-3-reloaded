@@ -64,9 +64,9 @@ static __forceinline __int64 main_time_get_absolute_milliseconds()
 }
 static __forceinline long restricted_region_add_main_time_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, alignment_bits,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, alignment_bits,
         (field_proc_t)__tls_set_g_main_time_globals, 0, main_time_globals_post_copy_update);
-    void *address = restricted_region_get_member_address(3, member_index);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     g_main_time_globals = (s_main_time_globals *)address;
     return member_index;
 }
@@ -160,7 +160,7 @@ int main_time_get_vblank_rate()
 
 void __tls_set_g_main_time_globals_allocator(void *object);
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
     &__tls_set_g_main_time_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
@@ -168,12 +168,12 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_main_time_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x1b82f0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$1?main_time_globals_post_copy_update@@YAXPAX@Z$1?__tls_set_g_main_time_globals_allocator@@YAX0@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
     &__tls_set_g_main_time_globals_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -181,12 +181,12 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main
 }
 
 // @address 0x1b8308 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$1?main_time_globals_post_copy_update@@YAXPAX@Z$1?__tls_set_g_main_time_globals_allocator@@YAX0@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
     &__tls_set_g_main_time_globals_allocator>::deallocate(void *address)
 {
     int value = m_member_index;
     g_main_time_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 void __tls_set_g_game_save_globals_allocator(void *new_address)
@@ -352,5 +352,5 @@ float main_time_update()
 
 
 // @address 0x76b86c ?g_main_time_globals_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$1?main_time_globals_post_copy_update@@YAXPAX@Z$1?__tls_set_g_main_time_globals_allocator@@YAX0@Z@@A
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
     &__tls_set_g_main_time_globals_allocator> g_main_time_globals_allocator;

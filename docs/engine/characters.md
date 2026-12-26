@@ -80,7 +80,7 @@ Small creatures have their own two, for crawling and flying.
 | Headshot | Goes limp at once, with a random spin |
 | Melee, or hit by something heavy | Goes limp at once and takes the speed of the blow |
 
-A limp body freezes when it is at rest and wakes when something disturbs it. Only four bodies from ordinary deaths may be limp and moving at the same time, and a fifth place is open to headshots, melee kills and bodies hit by something heavy, such as a vehicle ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1804)). With all places taken, a body stays in its animation. That is why bodies in a large fight sometimes look stiff. The limit is written into the code.
+A limp body freezes when it is at rest and wakes when something disturbs it. Only four bodies from ordinary deaths may be limp and moving at the same time, and a fifth place is open to headshots, melee kills and bodies hit by something heavy, such as a vehicle ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1805)). With all places taken, a body stays in its animation. That is why bodies in a large fight sometimes look stiff. The limit is written into the code.
 
 An explosion throws a body like any other push ([`biped_accelerate`](../../tu/objectslibxbox/motor_tasks_common.cpp#L330)). A living body only takes half of it.
 
@@ -96,7 +96,7 @@ An explosion throws a body like any other push ([`biped_accelerate`](../../tu/ob
 | Why did the enemy stagger, or not? | [`unit_action_ping_submit`](../../tu/objectslibxbox/actions.cpp#L2702) |
 | Why is this body stiff? | [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L994) |
 | Why does the hand not hold the weapon? | [`unit_animation_allows_weapon_ik`](../../tu/objectslibxbox/unit_animation.cpp#L233) |
-| Why did the character say nothing? | [`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L58) |
+| Why did the character say nothing? | [`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L59) |
 
 ## Names that mislead
 
@@ -112,13 +112,13 @@ An explosion throws a body like any other push ([`biped_accelerate`](../../tu/ob
 
 ## Left in the source
 
-[`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L58) contains long sums whose result is only used if one number has two different values at the same time. That can never happen, so they do nothing.
+[`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L59) contains long sums whose result is only used if one number has two different values at the same time. That can never happen, so they do nothing.
 
 ## Oddities of the original game
 
 These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
-- The limit of five steps for a melee is not adjusted to the step rate. This changes nothing in normal play: the game takes 30 steps per second on PC as on the console ([`game_options_new`](../../tu/blamlibxbox/game.cpp#L969)), and extra frames are blended between steps. It would matter only if that rate were ever changed.
+- The limit of five steps for a melee is not adjusted to the step rate. This changes nothing in normal play: the game takes 30 steps per second on PC as on the console ([`game_options_new`](../../tu/blamlibxbox/game.cpp#L970)), and extra frames are blended between steps. It would matter only if that rate were ever changed.
 - The grenade appears after two steps, also without such an adjustment.
 - For one kind of death, a machine that only predicts picks a different cry from the host.
 

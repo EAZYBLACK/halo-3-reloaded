@@ -229,22 +229,22 @@ void c_rasterizer::cleanup_d3d_states(bool block_until_idle)
 // @address 0x7dbfc4 ?g_rasterizer_game_states_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@A
 // @address 0x7201a8 ??__Eg_effect_render_globals_allocator@@YAXXZ
 // @address 0x722b20 ??__Fg_effect_render_globals_allocator@@YAXXZ
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_game_states_allocator> g_rasterizer_game_states_allocator;
 
 // @address 0x45e698 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_game_states_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_rasterizer_game_states_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
+    int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_rasterizer_game_states_allocator, 0, 0);
+    unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
     void *address = g_restricted_address[3] + offset;
     int owner = get_current_thread_index();
     m_thread_id = owner;
     m_member_index = member_index;
     g_rasterizer_game_states = static_cast<s_rasterizer_game_states *>(address);
-    return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+    return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 
@@ -277,7 +277,7 @@ void rasterizer_main_initialize_render_thread_wake()
 bool rasterizer_main_render_busy()
 {
     const unsigned int generation = __atomic_load_n(&g_render_generation, __ATOMIC_ACQUIRE);
-    return (generation & 1u) || g_restricted_regions[3].has_unclaimed_mirror() ||
+    return (generation & 1u) || g_restricted_regions[k_game_state_shared_region].has_unclaimed_mirror() ||
         __atomic_load_n(&g_render_generation, __ATOMIC_ACQUIRE) != generation;
 }
 
@@ -341,11 +341,11 @@ static void rasterizer_main_wait_for_render_thread_work(unsigned int generation,
 
 static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const c_interlocked_long &should_exit)
 {
-    if (!restricted_region_try_and_lock_primary(2))
+    if (!restricted_region_try_and_lock_primary(k_game_state_render_region))
         return false;
 
     bool rendered = false;
-    if (restricted_region_try_and_lock_primary(4)) {
+    if (restricted_region_try_and_lock_primary(k_global_render_data_region)) {
         if (g_render_thread_enabled.peek() == 1 && should_exit.peek() != 1) {
 #if !defined(_XBOX) || defined(__clang__)
             __atomic_add_fetch(&g_render_generation, 1u, __ATOMIC_ACQ_REL);
@@ -368,7 +368,7 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
                     c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_resource_thread_access_lock;
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
-                if (restricted_region_mirror_locked_for_current_thread(3)) {
+                if (restricted_region_mirror_locked_for_current_thread(k_game_state_shared_region)) {
                     g_restricted_address[3] = 0;
                     region.unlock_mirror();
                 }
@@ -380,9 +380,9 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
                 SetEvent(g_render_complete_event);
 #endif
         }
-        restricted_region_unlock_primary(4);
+        restricted_region_unlock_primary(k_global_render_data_region);
     }
-    restricted_region_unlock_primary(2);
+    restricted_region_unlock_primary(k_game_state_render_region);
     return rendered;
 }
 
@@ -390,7 +390,7 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
 extern "C" bool render_thread_loop()
 {
     const c_interlocked_long &should_exit = g_exit_thread_signal[get_current_thread_index()];
-    c_restricted_memory &region = g_restricted_regions[3];
+    c_restricted_memory &region = g_restricted_regions[k_game_state_shared_region];
     for (;;) {
         const unsigned int generation = __atomic_load_n(&g_render_thread_wake_generation, __ATOMIC_ACQUIRE);
         if (should_exit.peek() == 1)
@@ -398,7 +398,7 @@ extern "C" bool render_thread_loop()
 
         const long render_thread_state = g_render_thread_enabled.peek();
         unsigned long timeout = 66;
-        if (render_thread_state == 1) {
+        if (render_thread_state == _render_thread_mode_enabled) {
             font_idle();
             if (region.has_available_mirror()) {
                 g_rasterizer_device_reset_flag.set(1);
@@ -409,7 +409,7 @@ extern "C" bool render_thread_loop()
                 timeout = 5;
             }
         }
-        else if (render_thread_state == 2) {
+        else if (render_thread_state == _render_thread_mode_loading_screen) {
             font_idle();
             timeout = 16;
         }
@@ -425,10 +425,10 @@ void main_loop_body_single_threaded()
     if (!g_main_gamestate_timing_data->publishing_flags_empty()) {
         font_idle();
         main_time_mark_publishing_start_time();
-        c_restricted_memory *region = &g_restricted_regions[3];
+        c_restricted_memory *region = &g_restricted_regions[k_game_state_shared_region];
         if (region->mirror_contents()) {
             main_render_update_last_milliseconds();
-            restricted_region_unlock_primary(3);
+            restricted_region_unlock_primary(k_game_state_shared_region);
             void *mirror = region->lock_mirror();
             g_restricted_address[3] = (char *)mirror;
             if (mirror != 0) {
@@ -441,12 +441,12 @@ void main_loop_body_single_threaded()
                     c_tag_resource_cache_thread_lock_lock_freeish *lock = manager->m_threaded_tag_resource_cache.m_resource_thread_access_lock;
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
-                if (restricted_region_mirror_locked_for_current_thread(3)) {
+                if (restricted_region_mirror_locked_for_current_thread(k_game_state_shared_region)) {
                     g_restricted_address[3] = 0;
                     region->unlock_mirror();
                 }
             }
-            restricted_region_lock_primary(3);
+            restricted_region_lock_primary(k_game_state_shared_region);
             g_main_gamestate_timing_data->reset();
             main_render_purge_pending_messages();
         }

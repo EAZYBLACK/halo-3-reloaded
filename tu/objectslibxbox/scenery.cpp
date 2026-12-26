@@ -58,7 +58,7 @@ void scenery_initialize_for_new_structure_bsp(long scenery_index)
 // @address 0x376e90 ?scenery_place@@YAXJPAUs_scenario_scenery@@@Z
 void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery)
 {
-  short pathfinding_policy = 3;
+  short pathfinding_policy = _pathfinding_policy_none;
   _scenery_datum *scenery = (_scenery_datum *)object_get_and_verify_type(scenery_index, _object_mask_scenery);
   scenery->object.flag_bits.set(_object_static_pathfinding_bit, false);
   scenery->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, false);
@@ -66,31 +66,31 @@ void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery)
   {
     switch (scenario_scenery->pathfinding_policy)
     {
-    case 0:
+    case _scenario_scenery_pathfinding_default:
       pathfinding_policy = TAG_GET('scen', scenery_definition, scenery->object.definition_index)->pathfinding_policy;
       break;
-    case 1:
-      pathfinding_policy = 2;
+    case _scenario_scenery_pathfinding_dynamic:
+      pathfinding_policy = _pathfinding_policy_dynamic;
       break;
-    case 2:
-      pathfinding_policy = 0;
+    case _scenario_scenery_cut_out:
+      pathfinding_policy = _pathfinding_policy_cut_out;
       break;
-    case 3:
-      pathfinding_policy = 1;
+    case _scenario_scenery_pathfinding_static:
+      pathfinding_policy = _pathfinding_policy_static;
       break;
     default:
-      pathfinding_policy = 3;
+      pathfinding_policy = _pathfinding_policy_none;
       break;
     }
   }
   scenery->pathfinding_policy = pathfinding_policy;
   switch (pathfinding_policy)
   {
-  case 1:
+  case _pathfinding_policy_static:
     scenery->object.flag_bits.set(_object_static_pathfinding_bit, true);
     // fall through
-  case 0:
-  case 3:
+  case _pathfinding_policy_cut_out:
+  case _pathfinding_policy_none:
     scenery->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);
     break;
   }
@@ -183,7 +183,7 @@ bool scenery_new(long object_index, object_placement_data *placement_data, bool 
       (scenery_definition *)tag_get(0, scenery->object.definition_index);
   scenery->lightmap_object_index = -1;
   scenery->animation_relative_object_index = -1;
-  scenery->pathfinding_policy = 3;
+  scenery->pathfinding_policy = _pathfinding_policy_none;
   ::object_set_at_rest(object_index, true);
   scenery_animation_start_idle(object_index);
   scenery->flags = 0;

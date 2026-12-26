@@ -235,24 +235,24 @@ void light_volume_destroy(int datum_index)
 // The owning unit still exports the legacy C entry point.
 
 // @address 0x2cc270 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_system_allocator>::allocate(unsigned int size, const char *name)
 {
-  int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_light_volume_system_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
+  int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_light_volume_system_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
   data_set_new_base_address((s_data_array **)&g_light_volume_system_data, (s_data_array *)(g_restricted_address[2] + offset));
   m_member_index = member_index;
   m_thread_id = get_current_thread_index();
-  return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
+  return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 
 // @address 0x2cc310 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_system_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_system_allocator>::deallocate(void *address)
 {
   g_light_volume_system_data = 0;
-  restricted_region_free_member(2, m_member_index);
+  restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 class c_particle;

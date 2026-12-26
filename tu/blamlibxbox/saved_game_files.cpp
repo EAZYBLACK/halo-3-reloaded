@@ -135,6 +135,7 @@
 #include "saved_games/campaign_autosave.h"
 #include "interface/user_interface_timespan_format_types.h"
 #include "interface/c_player_profile_storage.h"
+#include "multithreading/registered_thread_types.h"
 
 // @flags /TP /O2 /Oc
 // @address 0x1c6f80 ?in_use@c_controller_interface@@QBA_NXZ
@@ -282,7 +283,7 @@ typedef char saved_game_files_copy_last_state_offset[(sizeof(void *) != 4 || ((o
 
 static __forceinline bool saved_game_files_requests_blocked()
 {
-    return g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
+    return g_thread_system_initialized.peek() == 0 || get_current_thread_index() == k_thread_async_io;
 }
 
 __forceinline void c_saved_film::dispose()

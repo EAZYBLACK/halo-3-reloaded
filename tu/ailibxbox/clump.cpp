@@ -72,6 +72,7 @@
 #include "ai/clump_iterator.h"
 #include "ai/dialogue_event.h"
 #include "ai/joint_behavior.h"
+#include "ai/dialogue_event_types.h"
 
 
 // @address 0x1201ea0 clump_data
@@ -642,11 +643,11 @@ bool group_state_attacking_override(float *member_state_array, float *cumulative
 
 // @address 0x5735a8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_joint_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 void __tls_set_g_joint_data_allocator(void *new_address);
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_joint_data_allocator>::deallocate(void *memory)
 {
     joint_state_data() = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x571df8 clump_calculate_postombat_result
@@ -753,8 +754,8 @@ void clump_prop_update(long clump_index,long prop_index) {
     if(prop->status<_prop_status_acknowledged) {
         const void *state=0;
         bool acknowledge=false;
-        if(global_prop_types[prop->type].acknowledgement_policy==0) acknowledge=true;
-        else if(global_prop_types[prop->type].acknowledgement_policy==1 && best!=-1) { state=prop_state_get_by_index((int)best); acknowledge=true; }
+        if(global_prop_types[prop->type].acknowledgement_policy==_prop_acknowledge_always) acknowledge=true;
+        else if(global_prop_types[prop->type].acknowledgement_policy==_prop_acknowledge_once && best!=-1) { state=prop_state_get_by_index((int)best); acknowledge=true; }
         if(acknowledge) clump_prop_update_acknowledge(prop,state);
     }
 }
@@ -811,7 +812,7 @@ void clump_refresh_props(long clump_index)
    if(p->enemy) p->state.preferred_target=((u->unit.unit_flags>>_unit_preferred_target_bit)&1)!=0;
   }
   const prop_type *type=&global_prop_types[p->type];
-  if(type->update_policy==0 && p->status==_prop_status_acknowledged) prop_state_refresh(&p->state,p->object_index,-1,0);
+  if(type->update_policy==_prop_update_always && p->status==_prop_status_acknowledged) prop_state_refresh(&p->state,p->object_index,-1,0);
  }
 }
 
@@ -885,7 +886,7 @@ static __forceinline void clump_new_ref_init(prop_ref_datum *ref,prop_datum *pro
  ref->prop_index=-1; ref->actor_index=-1; ref->distance=clump_ref_initial_distance; ref->salience=0.0f;
  ref->flags.m_storage=0; ref->visibility_and_line_of_sight=_ai_line_of_sight_obstructed; ref->perception=_actor_perception_none;
  ref->actor_next_prop_ref_index=-1; ref->actor_prev_prop_ref_index=-1; ref->clump_next_prop_ref_index=-1; ref->clump_prev_prop_ref_index=-1;
- ref->stimulus_decay_ticks=0; ref->dialogue_event=_prop_dialogue_event_none; ref->dialogue_index=0; ref->dialogue_ticks=0;
+ ref->stimulus_decay_ticks=0; ref->dialogue_event=_prop_dialogue_event_none; ref->dialogue_index=_dialogue_none; ref->dialogue_ticks=0;
 }
 
 
@@ -1185,7 +1186,7 @@ void clump_new_prop_init(long clump_index,long prop_index,short type,float impor
  prop_datum *prop=datum_get<prop_datum>(::prop_data, prop_index);
  prop->type=type; prop->importance=importance; prop->salience=0.0f; prop->object_index=object_index; prop->next_prop_index=-1;
  const prop_type *type_definition=&global_prop_types[prop->type];
- if(type_definition->acknowledgement_policy==0) prop->status=_prop_status_acknowledged; else prop->status=_prop_status_unacknowledged;
+ if(type_definition->acknowledgement_policy==_prop_acknowledge_always) prop->status=_prop_status_acknowledged; else prop->status=_prop_status_unacknowledged;
  prop->forced_retention_time=-1; prop->first_prop_ref_index=-1;
  object_datum *object=(object_datum *)datum_get<s_object_header>(object_header_data, prop->object_index)->datum;
  clump_init_set_ai_flag(&object->ai_flags,_object_ai_perceived_bit,true);

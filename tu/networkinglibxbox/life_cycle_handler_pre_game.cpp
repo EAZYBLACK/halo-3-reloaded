@@ -299,7 +299,7 @@ void c_life_cycle_state_handler_pre_game::host_update_countdown()
     {
         const e_network_game_start_mode *mode_ptr = parameters->start_mode.get();
         switch (*mode_ptr) {
-        case 1: {
+        case _network_game_start_mode_custom_game: {
             bool map_ready = false;
             long map_ids[2];
             map_ids[0] = -1;
@@ -342,7 +342,7 @@ void c_life_cycle_state_handler_pre_game::host_update_countdown()
                 squad_session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_setup);
                 break;
         }
-        case 2: {
+        case _network_game_start_mode_matchmaking: {
             ((c_network_session_parameter_countdown_timer *)countdown)->set(false, 0, _network_game_countdown_delayed_reason_none, NULL);
             if (squad_session->m_session_class != _network_session_class_xbox_live)
                 break;

@@ -58,6 +58,7 @@
 #include "main/loading.h"
 #include "main/levels.h"
 #include "shell/shell.h"
+#include "multithreading/registered_thread_types.h"
 
 // @flags /TP /O2 /Oc
 // @address 0x7fc254 g_last_io_error
@@ -315,7 +316,7 @@ extern "C" bool cache_files_running_off_dvd()
 
 static __forceinline unsigned char cache_files_requests_blocked(void)
 {
-    return !(!((g_thread_system_initialized.value == 0)) && ((get_current_thread_index() != 3)));
+    return !(!((g_thread_system_initialized.value == 0)) && ((get_current_thread_index() != k_thread_async_io)));
 }
 
 static __forceinline int cache_files_thread_language_get(void)

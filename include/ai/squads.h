@@ -10,6 +10,17 @@
 
 enum
 {
+    _unit_ai_seat_none = 0,
+    _unit_ai_seat_passenger,
+    _unit_ai_seat_gunner,
+    _unit_ai_seat_small_cargo,
+    _unit_ai_seat_large_cargo,
+    _unit_ai_seat_driver,
+    k_unit_ai_seat_type_count
+};
+
+enum
+{
     _squad_major_upgrade_normal = 0,
     _squad_major_upgrade_few,
     _squad_major_upgrade_many,

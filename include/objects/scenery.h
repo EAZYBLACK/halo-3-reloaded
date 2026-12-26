@@ -13,6 +13,16 @@ enum
     _scenery_non_collision_model_physics_bit
 };
 
+// values of _scenery_datum::pathfinding_policy
+enum
+{
+    _pathfinding_policy_cut_out = 0,
+    _pathfinding_policy_static,
+    _pathfinding_policy_dynamic,
+    _pathfinding_policy_none,
+    k_scenery_pathfinding_count
+};
+
 struct _scenery_datum {
   object_datum object;
   long flags;

@@ -106,6 +106,25 @@ enum e_object_damage_aftermath_special_damage_type
     k_object_damage_aftermath_special_damage_type_count
 };
 
+// values of _unit_datum::delayed_damage_category, damage_definition::category
+enum
+{
+    _damage_category_none = 0,
+    _damage_category_falling,
+    _damage_category_bullet,
+    _damage_category_grenade,
+    _damage_category_highexplosive,
+    _damage_category_sniper,
+    _damage_category_melee,
+    _damage_category_flame,
+    _damage_category_mountedweapon,
+    _damage_category_vehicle,
+    _damage_category_plasma,
+    _damage_category_needle,
+    _damage_category_shotgun,
+    NUMBER_OF_DAMAGE_CATEGORIES
+};
+
 // Unit state following object_datum.
 struct _unit_datum {
     object_header_block_reference motor_tasks; // (unit_animation: object_header_block_get(unit, &unit->motor_tasks))

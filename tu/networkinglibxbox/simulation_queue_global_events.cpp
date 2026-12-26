@@ -97,37 +97,37 @@ extern "C" void simulation_queue_game_global_event_apply(const s_simulation_queu
     packet.begin_reading();
     unsigned long event_type = packet.read_integer("game-global-event-type", 4);
 #if !defined(_XBOX) || defined(__clang__)
-    if (!packet.error_occurred() && event_type == 5)
+    if (!packet.error_occurred() && event_type == _simulation_queue_game_global_event_type_save_and_quit)
         simulation_campaign_state_record_global_event((long)event_type);
 #endif
     if (!packet.error_occurred())
     {
         switch (event_type)
         {
-        case 0:
+        case _simulation_queue_game_global_event_type_claim_authority_gameworld:
             c_simulation_world::claim_authority_gameworld();
             break;
-        case 1:
+        case _simulation_queue_game_global_event_type_game_simulation_server:
             game_simulation_set(_game_simulation_distributed_server);
             break;
-        case 2:
+        case _simulation_queue_game_global_event_type_game_finish:
             game_won();
             break;
-        case 3:
+        case _simulation_queue_game_global_event_type_revert_map:
             main_globals.revert_map = true;
             break;
-        case 4:
+        case _simulation_queue_game_global_event_type_reset_map:
             main_globals.reset_map = true;
             main_globals.reset_map_random_seed = false;
             break;
-        case 5:
+        case _simulation_queue_game_global_event_type_save_and_quit:
             if (!simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map)
             {
                 simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map = true;
                 main_globals.save_map_and_exit = true;
             }
             break;
-        case 6:
+        case _simulation_queue_game_global_event_type_simulation_reset_complete:
             if (!game_is_playback())
             {
                 c_simulation_world *world = simulation_get_world();
@@ -136,10 +136,10 @@ extern "C" void simulation_queue_game_global_event_apply(const s_simulation_queu
             }
             simulation_globals_get()->simulation_reset_in_progress = false;
             break;
-        case 7:
+        case _simulation_queue_game_global_event_type_simulation_reset_initiate:
             simulation_globals_get()->simulation_reset_in_progress = true;
             break;
-        case 8:
+        case _simulation_queue_game_global_event_type_simulation_going_active:
             if (tls_game_globals()->options.game_mode == _game_mode_campaign && game_is_cooperative())
                 players_update_for_checkpoint();
             break;
@@ -154,10 +154,10 @@ void simulation_queue_game_global_event_apply_from_host(long event_type)
     NETWORK_TRACE("G host event=%ld", event_type);
     switch (event_type)
     {
-    case 2:
+    case _simulation_queue_game_global_event_type_game_finish:
         game_won();
         break;
-    case 5:
+    case _simulation_queue_game_global_event_type_save_and_quit:
         if (!simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map)
         {
             simulation_globals_get()->performed_main_save_and_exit_campaign_immediately_this_map = true;

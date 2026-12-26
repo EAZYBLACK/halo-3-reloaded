@@ -157,6 +157,7 @@ struct utf8;
 
 #include "cache/map_memory_configuration.h"
 #include "networking/tools/blf_authentication_types.h"
+#include "cache/critical_sections_types.h"
 
 class c_online_file_manager;
 struct s_online_files_writer_statistics {
@@ -1331,7 +1332,7 @@ bool c_online_files_active_transfer_tracker::get_transfer_status_by_slot(unsigne
     s_queued_work_item_status *out_transfer_status) const
 {
     bool result = false;
-    internal_critical_section_enter(29);
+    internal_critical_section_enter(k_crit_section_online_files);
     for (long index = 0; index < m_active_transfer_count; index++)
     {
         if (m_active_transfers[index].status.share_identifier == share_identifier && m_active_transfers[index].status.slot_index == slot_index)

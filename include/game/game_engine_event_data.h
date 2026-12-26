@@ -3,6 +3,29 @@
 
 #include <stddef.h>
 
+enum
+{
+    _game_engine_assault_event_game_start = 0,
+    _game_engine_assault_event_bomb_taken,
+    _game_engine_assault_event_bomb_dropped,
+    _game_engine_assault_event_bomb_returned_by_player,
+    _game_engine_assault_event_bomb_returned_by_timeout,
+    _game_engine_assault_event_bomb_captured,
+    _game_engine_assault_event_bomb_new_defensive_team,
+    _game_engine_assault_event_bomb_cannot_be_returned,
+    _game_engine_assault_event_side_switch_tick,
+    _game_engine_assault_event_side_switch_final_tick,
+    _game_engine_assault_event_side_switch_30_seconds,
+    _game_engine_assault_event_side_switch_10_seconds,
+    _game_engine_assault_event_bomb_disarmed,
+    _game_engine_assault_event_bomb_placed_on_enemy_post,
+    _game_engine_assault_event_bomb_arming_started,
+    _game_engine_assault_event_bomb_arming_completed,
+    _game_engine_assault_event_bomb_contested,
+    _game_engine_assault_event_neutral_bomb_returned,
+    k_number_of_game_engine_assault_events
+};
+
 // values of s_game_engine_event_data::event
 enum
 {

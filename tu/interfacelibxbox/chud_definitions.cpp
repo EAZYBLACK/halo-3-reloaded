@@ -2,6 +2,7 @@
 // @flags /TP /O2 /J /Oc
 #include "tag_files/tag_groups.h"
 #include "interface/chud/chud_definitions.h"
+#include "interface/chud/chud_draw_types.h"
 
 long s_chud_widget_animation_data::compute_type_duration_msec(long type_index, bool ignore_loops)
 {
@@ -29,13 +30,13 @@ long s_chud_widget_base::compute_state_duration_msec(long state_index, bool igno
     s_chud_widget_animation_data *anim = animation_data.count ? (s_chud_widget_animation_data *)animation_data.address : 0;
     long result = 0;
     switch (state_index) {
-    case 0: result = -1; break;
-    case 1: result = chud_animation_duration(anim, 0, ignore_loops); break;
-    case 2: result = anim ? anim->compute_type_duration_msec(1, ignore_loops) : -1; break;
-    case 3: result = chud_animation_duration(anim, 2, ignore_loops); break;
-    case 4: result = chud_animation_duration(anim, 3, ignore_loops); break;
-    case 5: result = chud_animation_duration(anim, 4, ignore_loops); break;
-    case 6: result = chud_animation_duration(anim, 5, ignore_loops); break;
+    case _widget_state_off: result = -1; break;
+    case _widget_state_initializing: result = chud_animation_duration(anim, _chud_widget_animation_type_initializing, ignore_loops); break;
+    case _widget_state_active: result = anim ? anim->compute_type_duration_msec(_chud_widget_animation_type_active, ignore_loops) : -1; break;
+    case _widget_state_flashing: result = chud_animation_duration(anim, _chud_widget_animation_type_flashing, ignore_loops); break;
+    case _widget_state_readying: result = chud_animation_duration(anim, _chud_widget_animation_type_readying, ignore_loops); break;
+    case _widget_state_unreadying: result = chud_animation_duration(anim, _chud_widget_animation_type_unreadying, ignore_loops); break;
+    case _widget_state_impulse: result = chud_animation_duration(anim, _chud_widget_animation_type_impulse, ignore_loops); break;
     }
     return result;
 }

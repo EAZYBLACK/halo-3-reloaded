@@ -19,6 +19,7 @@
 #include "objects/emblems.h"
 #include "rasterizer/rasterizer_main.h"
 #include "rasterizer/rasterizer_viewport_state.h"
+#include "rasterizer/rasterizer_global_definitions.h"
 #include "rasterizer/dx9/rasterizer_dx9_dynamic_geometry.h"
 #include "rasterizer/rasterizer_render_targets.h"
 #include "interface/c_gui_bitmap_widget.h"
@@ -671,7 +672,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             {
                 bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, 0, render_data->emblem.background_emblem_index, &texture);
                 secondary_bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, 0, render_data->emblem.foreground_emblem_index, &secondary_texture);
-                shader_index = 63;
+                shader_index = c_rasterizer_globals::_shader_player_emblem_screen;
             }
         }
         else if ((bool)(render_data->flags & FLAG(s_gui_widget_render_data::_render_as_custom_storage_bitmap_bit)))
@@ -686,7 +687,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                     if (bitmap)
                     {
                         texture = c_rasterizer_texture_ref(bitmap->internal_hardware_format);
-                        shader_index = 88;
+                        shader_index = c_rasterizer_globals::_shader_custom_gamma_correct;
                     }
                 }
             }
@@ -754,9 +755,9 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             flipped = bitmap ? TEST_BIT(bitmap->flags, _bitmap_flipped_axes_bit) : false;
             // TU2 (12070): see c_gui_bitmap_widget::assemble_render_data.
             if (TEST_BIT(render_data->flags, s_gui_widget_render_data::_render_as_au2_playlist_rating))
-                shader_index = -2;
+                shader_index = c_rasterizer_globals::_shader_hack_au2_playlist_rating;
             else if (TEST_BIT(render_data->flags, s_gui_widget_render_data::_render_as_au2_rank_tray))
-                shader_index = -3;
+                shader_index = c_rasterizer_globals::_shader_hack_au2_rank_tray;
         }
 
         bool bitmaps_ready = true;

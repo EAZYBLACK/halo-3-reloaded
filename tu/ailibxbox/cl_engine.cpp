@@ -212,11 +212,11 @@ short cs_helper(long actor_index,short mask,cl_engine_command_function function,
 {
     actor_datum *a=datum_get<actor_datum>(tls_actor_data(), actor_index);
     command_script_datum *s=datum_get<command_script_datum>(tls_command_script_data(), script_index);
-    short result=1;
+    short result=_cs_failed;
     if(a->swarm) {
         if(a->swarm_index!=-1) {
-            short success=0,failure=0,total=0;
-            result=1;
+            short failed_count=0,finished_count=0,total=0;
+            result=_cs_failed;
             swarm_creature_iterator iter;
             iter.next_creature_index = datum_get<swarm_datum>(tls_swarm_data(), a->swarm_index)->first_swarm_creature_index;
             iter.creature_index = -1;
@@ -227,13 +227,13 @@ short cs_helper(long actor_index,short mask,cl_engine_command_function function,
                     &c->creature.ai_state_storage):0;
                 if(state) {
                     state->obey.status=function(actor_index,iter.creature_index,cmd,&state->obey,script_index);
-                    if(state->obey.status==_cs_failed) success++;
-                    else if(state->obey.status==_cs_finished) failure++;
+                    if(state->obey.status==_cs_failed) failed_count++;
+                    else if(state->obey.status==_cs_finished) finished_count++;
                     total++;
                 }
             }
-            if((float)(success+failure)>=(float)total*0.8f) result=success>failure?1:0;
-            else result=2;
+            if((float)(failed_count+finished_count)>=(float)total*0.8f) result=failed_count>finished_count?_cs_failed:_cs_finished;
+            else result=_cs_executing;
         }
     } else {
         result=-1;
@@ -711,19 +711,19 @@ namespace {
 // (which every instantiating unit spells for itself) is not defined here.
 template<>
 inline void *
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_command_script_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    m_member_index = restricted_region_register_member(1, name, type, size, alignment_bits, __tls_set_g_command_script_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(k_game_state_update_region, name, type, size, alignment_bits, __tls_set_g_command_script_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 
 // 0x4fd538
 template <>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_command_script_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -731,11 +731,11 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // 0x4fd5d8
 template <>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_command_script_allocator>::deallocate(void *memory)
 {
     tls_command_script_data_slot() = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 
@@ -860,7 +860,7 @@ void cs_actor_execute_command_script(long actor_index, long cs_index, short *new
 bool cs_atom_executing(long actor_index, long cs_index, short channel_flags)
 {
     bool result = false;
-    if (cs_helper(actor_index, channel_flags, cs_control_query, cs_index) == 2) {
+    if (cs_helper(actor_index, channel_flags, cs_control_query, cs_index) == _cs_executing) {
         result = true;
     } else {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
@@ -1394,8 +1394,8 @@ void cs_apply_persistent_state(long actor_index)
                 }
                 if (found) {
                     if (script->shoot_at_target) {
-                        actor->move_target_type = 2;
-                        actor->move_target_point = destination;
+                        actor->fire_target_type = _actor_fire_target_manual_point;
+                        actor->fire_target_point = destination;
                         actor->disregard_visibility = true;
                         actor->override_firing_restrictions = true;
                     }
@@ -1429,5 +1429,5 @@ void cs_apply_persistent_state(long actor_index)
     }
 }
 
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_command_script_allocator> g_ai_command_script_allocator;

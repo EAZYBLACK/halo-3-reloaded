@@ -329,11 +329,12 @@ c_gui_screen_widget *port_allocate_settings_pane(long name);
 // user_interface_free: critical section 19 around memory_pool_block_free
 #include "memory/memory_pool_types.h"
 #include "interface/user_interface_memory_globals.h"
+#include "cache/critical_sections_types.h"
 class window_manager_ui_memory_lock
 {
 public:
-    __forceinline window_manager_ui_memory_lock() { window_manager_critical_section_enter(19); }
-    __forceinline ~window_manager_ui_memory_lock() { window_manager_critical_section_leave(19); }
+    __forceinline window_manager_ui_memory_lock() { window_manager_critical_section_enter(k_crit_section_ui_memory_lock); }
+    __forceinline ~window_manager_ui_memory_lock() { window_manager_critical_section_leave(k_crit_section_ui_memory_lock); }
 };
 
 namespace {
@@ -469,7 +470,7 @@ void c_gui_custom_bitmap_storage_manager::update_render()
     bool needs_rescan = true;
     while (needs_rescan) {
         c_data_iterator<s_bitmap_storage_handle_datum> iterator;
-        internal_critical_section_enter(20);
+        internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
         s_data_array *data = m_bitmap_storage_items;
         iterator.begin(data);
         needs_rescan = false;
@@ -478,19 +479,19 @@ void c_gui_custom_bitmap_storage_manager::update_render()
             if (slot->reference_count == 0 && slot->state != _bitmap_storage_state_loading) {
                 c_gui_custom_bitmap_storage_item *item = &slot->storage_item;
                 item->clear();
-                internal_critical_section_enter(20);
+                internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
                 if (item->m_bitmap_pixel_buffer_allocation != 0) {
                     user_interface_free((const void *)item->m_bitmap_pixel_buffer_allocation);
                     item->m_bitmap_pixel_buffer_allocation = 0;
                 }
                 item->m_bitmap_initialized = false;
-                window_manager_critical_section_leave(20);
+                window_manager_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
                 datum_delete(m_bitmap_storage_items, iterator.get_index());
                 needs_rescan = true;
                 break;
             }
         }
-        window_manager_critical_section_leave(20);
+        window_manager_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
     }
 }
 
@@ -604,14 +605,14 @@ void user_interface_controller_initialize()
          controller_index = window_manager_controller_next_switch(controller_index))
         user_interface_controller_reset(controller_index);
     controller_globals->suppressed = false;
-    window_manager_critical_section_enter(21);
+    window_manager_critical_section_enter(k_crit_section_saved_game);
     for (e_controller_index catalogue_index = _controller0; catalogue_index != k_no_controller;
          catalogue_index = window_manager_controller_next(catalogue_index)) {
         content_catalogue_initialize(&content_catalogues().user_catalogues[catalogue_index], catalogue_index);
         content_catalogues().user_storage_devices[catalogue_index].set_controller_index(catalogue_index);
     }
     content_catalogues().initialized = true;
-    window_manager_critical_section_leave(21);
+    window_manager_critical_section_leave(k_crit_section_saved_game);
     for (e_controller_index controller_index = _controller0; controller_index != k_no_controller;
          controller_index = window_manager_controller_next(controller_index)) {
         c_controller_interface *controller = &g_controller_globals.controller[controller_index];

@@ -381,14 +381,14 @@ long object_get_cached_render_state(long object_index)
 
 // @address 0x159a70 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_cached_object_render_states_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cached_object_render_states_allocator>::deallocate(void *memory)
 {
     g_cached_object_render_states = 0;
 #ifdef HALO3_64BIT
-    restricted_region_free_member(4, m_member_index);
+    restricted_region_free_member(k_global_render_data_region, m_member_index);
 #else
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 #endif
 }
 
@@ -451,9 +451,9 @@ float interpolate_value_perceptual(float from, float target_value, float speed)
 void render_object_update_change_colors(long object_index, bool force_update)
 {
 #ifdef HALO3_64BIT
-    if (!restricted_region_locked_for_current_thread(2) || !restricted_region_locked_for_current_thread(4))
+    if (!restricted_region_locked_for_current_thread(k_game_state_render_region) || !restricted_region_locked_for_current_thread(k_global_render_data_region))
 #else
-    if (!restricted_region_locked_for_current_thread(2))
+    if (!restricted_region_locked_for_current_thread(k_game_state_render_region))
 #endif
     {
         s_object_render_thread_message message;
@@ -618,25 +618,25 @@ void render_object_invalidate_render_state(long object_index)
 
 // @address 0x4665e8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_cached_object_render_states_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cached_object_render_states_allocator>::allocate(unsigned int size, const char *name)
 {
 #ifdef HALO3_64BIT
-    int member_index = g_restricted_regions[4].add_member(name, "", size, 0, __tls_set_g_cached_object_render_states_allocator, 0,
+    int member_index = g_restricted_regions[k_global_render_data_region].add_member(name, "", size, 0, __tls_set_g_cached_object_render_states_allocator, 0,
         0);
-    unsigned int offset = g_restricted_regions[4].get_member_offset(member_index);
+    unsigned int offset = g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
     data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)(g_restricted_address[4] + offset));
     m_member_index = member_index;
     m_thread_id = g_registered_thread_index;
-    return g_restricted_address[4] + g_restricted_regions[4].get_member_offset(member_index);
+    return g_restricted_address[4] + g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
 #else
-    int member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_cached_object_render_states_allocator, 0,
+    int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_cached_object_render_states_allocator, 0,
         0);
-    unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
+    unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
     data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)(g_restricted_address[2] + offset));
     m_member_index = member_index;
     m_thread_id = g_registered_thread_index;
-    return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
+    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 #endif
 }
 
@@ -2060,7 +2060,7 @@ extern "C" void object_refresh_lighting(long render_state_index, long object_ind
         state->render_info.shadow_direction.k = -0.1f;
 }
 
-typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cached_object_render_states_allocator>
     t_cached_object_render_states_allocator;
 t_cached_object_render_states_allocator g_cached_object_render_states_allocator;

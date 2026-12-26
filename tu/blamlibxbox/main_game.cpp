@@ -330,9 +330,9 @@ void main_menu_build_game_options(game_options *options)
 {
     game_options_new(options);
     options->game_mode = _game_mode_ui_shell;
-    internal_critical_section_enter(22);
+    internal_critical_section_enter(k_crit_section_levels);
     s_level_datum map = g_level_globals.main_menu;
-    internal_critical_section_leave(22);
+    internal_critical_section_leave(k_crit_section_levels);
     csstrnzcpy(options->scenario_path, map.scenario_file, sizeof(options->scenario_path));
     // tmp/probe: HALO3_PROBE_MAP=<campaign map file> (010_jungle) launches that campaign level (map id 3000 + its
     // number, as the campaign's level ids run), normal difficulty, first insertion point, instead of the main menu:

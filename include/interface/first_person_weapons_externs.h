@@ -2,6 +2,7 @@
 #define INTERFACE_FIRST_PERSON_WEAPONS_EXTERNS_H
 
 // External dependencies used by first_person_weapons.
+#include "cache/restricted_memory_region_types.h"
 #include "camera/director.h"
 
 void adopt_old_object_render_message_queue(void *);
@@ -11,10 +12,10 @@ extern "C" bool first_person_handle_raising_weapon(unsigned long user_index, lon
 #include "interface/first_person_weapons.h"
 
 void __tls_set_g_first_person_weapons_allocator(void *new_address);
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_first_person_weapons_allocator> first_person_weapons_allocation_manager;
 void __tls_set_g_first_person_weapon_orientations_allocator(void *new_address);
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_first_person_weapon_orientations_allocator> first_person_weapon_orientations_allocation_manager;
 
 class c_animation_manager;

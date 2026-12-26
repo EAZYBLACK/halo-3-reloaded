@@ -379,51 +379,51 @@ void __tls_set_g_decal_system_allocator(void *new_address)
 namespace {
 static __forceinline long restricted_region_add_effect_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_effect_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member);
+    long member = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment, __tls_set_g_effect_data_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member);
     __tls_set_g_effect_data_allocator(address);
     return member;
 }
 static __forceinline long restricted_region_add_event_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_event_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member);
+    long member = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment, __tls_set_g_event_data_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member);
     __tls_set_g_event_data_allocator(address);
     return member;
 }
 static __forceinline long effects_restricted_region_add_effect_location_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_effect_location_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member);
+    long member = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment, __tls_set_g_effect_location_data_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member);
     data_set_new_base_address((s_data_array **)&g_effect_location_data, (s_data_array *)address);
     return member;
 }
 static __forceinline long effects_restricted_region_add_contrail_location_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_effect_lightprobe_slot_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member);
+    long member = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment, __tls_set_g_effect_lightprobe_slot_data_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member);
     data_set_new_base_address((s_data_array **)&g_effect_lightprobe_slot_data, (s_data_array *)address);
     return member;
 }
 static __forceinline long restricted_region_add_message_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[3].add_member(name, type, size, alignment, __tls_set_g_effect_message_queue_allocator,
+    long member = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment, __tls_set_g_effect_message_queue_allocator,
         adopt_old_effect_render_message_queue, 0);
-    void *address = restricted_region_get_member_address(3, member);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member);
     g_effect_message_queue = address;
     return member;
 }
 static __forceinline long effects_restricted_region_add_counts_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[2].add_member(name, type, size, alignment, __tls_set_g_effect_lightprobe_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(2, member);
+    long member = g_restricted_regions[k_game_state_render_region].add_member(name, type, size, alignment, __tls_set_g_effect_lightprobe_data_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_render_region, member);
     effect_lightprobe_data = static_cast<s_effect_lightprobe *>(address);
     return member;
 }
 static __forceinline long effects_restricted_region_add_effect_counts_member(const char *name, const char *type, unsigned int size, long alignment)
 {
-    long member = g_restricted_regions[1].add_member(name, type, size, alignment, __tls_set_g_effect_counts_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(1, member);
+    long member = g_restricted_regions[k_game_state_update_region].add_member(name, type, size, alignment, __tls_set_g_effect_counts_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_update_region, member);
     g_effect_counts = (s_effect_counts *)address;
     return member;
 }
@@ -565,116 +565,116 @@ extern "C" void effect_queue_message(const s_effect_message *message)
 }
 
 // @address 0x24d1b8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     __tls_set_g_effect_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_effect_member(name, "", size, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
-template<> __forceinline void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> __forceinline void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     __tls_set_g_effect_data_allocator>::free_memory()
 {
     ::effect_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 // @address 0x24d258 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     __tls_set_g_effect_data_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
 // @address 0x24d278 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_event_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     __tls_set_g_event_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_event_member(name, "", size, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
-template<> __forceinline void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> __forceinline void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     __tls_set_g_event_data_allocator>::free_memory()
 {
     g_event_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 // @address 0x24d318 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_event_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     __tls_set_g_event_data_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
 // @address 0x24d338 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_location_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_location_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = effects_restricted_region_add_effect_location_member(name, "", size, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
-template<> __forceinline void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> __forceinline void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_location_data_allocator>::free_memory()
 {
     g_effect_location_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 // @address 0x24d3d8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_location_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_location_data_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
 // @address 0x24d3f8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_lightprobe_slot_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     __tls_set_g_effect_lightprobe_slot_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = effects_restricted_region_add_contrail_location_member(name, "", size, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
-template<> __forceinline void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> __forceinline void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     __tls_set_g_effect_lightprobe_slot_data_allocator>::free_memory()
 {
     g_effect_lightprobe_slot_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 // @address 0x24d498 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_lightprobe_slot_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     __tls_set_g_effect_lightprobe_slot_data_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
 // @address 0x24d4b8 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-template<> void *t_restricted_allocation_manager<2, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_lightprobe_data_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment)
 {
     // match: 0x24d4b8: value range assumption guides branch lowering
     __assume(alignment == 0);
     m_member_index = effects_restricted_region_add_counts_member(name, type, size, alignment);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 // @address 0x24d558 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_lightprobe_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
-template<> __forceinline void t_restricted_allocation_manager<2, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> __forceinline void t_restricted_allocation_manager<k_game_state_render_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_lightprobe_data_allocator>::free_memory()
 {
     effect_lightprobe_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 // @address 0x24d570 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_lightprobe_data_allocator>::deallocate(void *allocation)
 {
     free_memory();
 }
 // @address 0x24d590 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_counts_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_counts_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
@@ -682,24 +682,24 @@ void *t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_ca
     __assume(alignment == 0);
     m_member_index = effects_restricted_region_add_effect_counts_member(name, type, size, alignment);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 // @address 0x24d630 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_counts_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_counts_allocator>::allocate(
     unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
-template<> __forceinline void t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> __forceinline void t_restricted_allocation_manager<k_game_state_update_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_counts_allocator>::free_memory()
 {
     g_effect_counts = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 // @address 0x24d648 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_effect_counts_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_counts_allocator>::deallocate(void *allocation)
 {
     free_memory();
@@ -707,17 +707,17 @@ template<> void t_restricted_allocation_manager<1, static_cast<field_proc_t>(0),
 // @address 0x24d668 ?reserve_memory@?$t_restricted_allocation_manager@$02$1?adopt_old_effect_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_effect_message_queue_allocator@@YAX0@Z@@QAAPAXPBD0IJ@Z
 template<>
 void *
-t_restricted_allocation_manager<3, adopt_old_effect_render_message_queue, static_cast<field_proc_t>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, adopt_old_effect_render_message_queue, static_cast<field_proc_t>(0),
     __tls_set_g_effect_message_queue_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment)
 {
     m_member_index = restricted_region_add_message_member(name, type, size, alignment);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 // @address 0x24d708 ?allocate@?$t_restricted_allocation_manager@$02$1?adopt_old_effect_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_effect_message_queue_allocator@@YAX0@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, adopt_old_effect_render_message_queue, static_cast<field_proc_t>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, adopt_old_effect_render_message_queue, static_cast<field_proc_t>(0),
     __tls_set_g_effect_message_queue_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -725,16 +725,16 @@ void *t_restricted_allocation_manager<3, adopt_old_effect_render_message_queue, 
 }
 template<>
 __forceinline void
-t_restricted_allocation_manager<3, adopt_old_effect_render_message_queue, static_cast<field_proc_t>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, adopt_old_effect_render_message_queue, static_cast<field_proc_t>(0),
     __tls_set_g_effect_message_queue_allocator>::free_memory()
 {
     long member = m_member_index;
     g_effect_message_queue = 0;
-    restricted_region_free_member(3, member);
+    restricted_region_free_member(k_game_state_shared_region, member);
 }
 // @address 0x24d720 ?deallocate@?$t_restricted_allocation_manager@$02$1?adopt_old_effect_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_effect_message_queue_allocator@@YAX0@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, adopt_old_effect_render_message_queue, static_cast<field_proc_t>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, adopt_old_effect_render_message_queue, static_cast<field_proc_t>(0),
     __tls_set_g_effect_message_queue_allocator>::deallocate(
     void *allocation)
 {
@@ -1239,10 +1239,10 @@ long effect_location_get_next_valid_index(const effect_datum *effect, long locat
         bool desired = false;
         switch (type)
         {
-        case 1:
+        case _effect_camera_mode_first_person_only:
             desired = true;
             break;
-        case 3:
+        case _effect_camera_mode_both:
             desired = first_person;
             break;
         }
@@ -1779,7 +1779,7 @@ static __forceinline float effects_accelerate_normalize(real_vector3d *vector)
 }
 static __forceinline effect_location_datum *effects_accelerate_next_location(const effect_datum *effect, long *location_index)
 {
-    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, 0);
+    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, _effect_camera_mode_independent);
     effect_location_datum *location = 0;
     *location_index = next_location_index;
     if (next_location_index != -1) {
@@ -1914,7 +1914,7 @@ void effect_start(long effect_index)
     long sound_definition_index = definition->looping_sound.index;
     if (sound_definition_index != -1 && definition->looping_sound_location_index != -1 && !effect->flags.test(_effect_do_not_make_sounds_bit) && effect->looping_sound_index == -1) {
         long location_index = effect->location_datum_indices[definition->looping_sound_location_index];
-        effect_location_datum *location = effect_location_get_next_instance(effect, &location_index, 0);
+        effect_location_datum *location = effect_location_get_next_instance(effect, &location_index, _effect_camera_mode_independent);
         if (location)
             effect->looping_sound_index = game_looping_sound_new(sound_definition_index, effect_index);
     }
@@ -1941,7 +1941,7 @@ extern "C" const real_matrix4x3 *effect_get_first_valid_location(const effect_da
     for (long location_block_index = 0; location_block_index < definition->locations.count; location_block_index++) {
         long location_index = effect->location_datum_indices[location_block_index];
         if (location_index != -1) {
-            location = effects_next_location_instance(effect, &location_index, 0);
+            location = effects_next_location_instance(effect, &location_index, _effect_camera_mode_independent);
             break;
         }
     }
@@ -2211,7 +2211,7 @@ bool effect_update_attached_sound(long effect_index, real_point3d *out_position,
         const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
         if (definition->looping_sound_location_index != -1) {
             long location_index = effect->location_datum_indices[definition->looping_sound_location_index];
-            effect_location_datum *location = effect_location_get_next_instance(effect, &location_index, 0);
+            effect_location_datum *location = effect_location_get_next_instance(effect, &location_index, _effect_camera_mode_independent);
             if (location) {
                 real_matrix4x3 matrix;
                 const real_matrix4x3 *transform = effect_get_transformed_location(effect, location, &matrix);
@@ -2232,7 +2232,7 @@ bool effect_update_attached_sound(long effect_index, real_point3d *out_position,
 
 static __forceinline effect_location_datum *effects_handle_deleted_next_location(const effect_datum *effect, long *location_index)
 {
-    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, 0);
+    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, _effect_camera_mode_independent);
     effect_location_datum *location = 0;
     *location_index = next_location_index;
     if (next_location_index != -1) {
@@ -3381,7 +3381,7 @@ void effect_send_relocated_messages(long effect_index, bool restarted)
             const effect_location_definition *locations = (const effect_location_definition *)location_block->address;
             const effect_location_definition *location_definition = &locations[index];
             if ((bool)(_rotl(location_definition->flags, 32 - _effect_location_track_subframe_movements_bit) & 1)) {
-                long location_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[index], 0);
+                long location_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[index], _effect_camera_mode_independent);
                 while (location_index != -1) {
                     message.m_location_relocated.m_location_datum_index = location_index;
                     const effect_location_datum *location = effects_location_get(location_index);
@@ -3395,7 +3395,7 @@ void effect_send_relocated_messages(long effect_index, bool restarted)
                     } else matrix = &location->matrix;
                     memcpy(&message.m_location_relocated.m_matrix, matrix, sizeof(real_matrix4x3));
                     effects_add_render_message(&message);
-                    location_index = effect_location_get_next_valid_index(effect, location->next_instance_location_index, 0);
+                    location_index = effect_location_get_next_valid_index(effect, location->next_instance_location_index, _effect_camera_mode_independent);
                 }
             }
         }
@@ -3683,7 +3683,7 @@ void c_contrail_system::submit_all(long user_index, long pass)
                 long first_person_type = system->m_camera_mode;
                 bool visible = true;
                 bool user_bit = ((signed char)system->m_first_person_user_mask & (1 << user)) != 0;
-                if (first_person_type == 1 && !user_bit || first_person_type == 2 && user_bit)
+                if (first_person_type == _effect_camera_mode_first_person_only && !user_bit || first_person_type == _effect_camera_mode_third_person_only && user_bit)
                     visible = false;
                 if (visible) {
                     for (long location_index = system->m_first_location_index; location_index != -1; ) {
@@ -3721,7 +3721,7 @@ extern "C" void light_volume_system_submit(c_light_volume_system *system, long u
     long first_person_type = system->m_camera_mode;
     bool visible = true;
     bool user_bit = (system->m_first_person_user_mask & (1 << user)) != 0;
-    if (first_person_type == 1 && !user_bit || first_person_type == 2 && user_bit)
+    if (first_person_type == _effect_camera_mode_first_person_only && !user_bit || first_person_type == _effect_camera_mode_third_person_only && user_bit)
         visible = false;
     if (visible) {
         for (long volume_index = system->m_first_location_index; volume_index != -1; ) {
@@ -3857,7 +3857,7 @@ void event_create_particle_systems(long effect_index, long event_datum_index)
         if (environment_allowed) {
             bool disposition_allowed = effects_particle_disposition_test(
                                            system_definition->m_disposition, effect->flags.test(_effect_nonviolent_bit)) &&
-                (location_type != 1 || effect->flags.test(_effect_potentially_first_person_bit));
+                (location_type != _effect_camera_mode_first_person_only || effect->flags.test(_effect_potentially_first_person_bit));
             bool quality_allowed = disposition_allowed && !(low_quality && effects_particle_quality_bit(system_definition->m_flags));
             if (quality_allowed) {
                 s_effect_message create_message(effect_index, event_datum_index, system_definition->m_priority);
@@ -4031,7 +4031,7 @@ void effect_update_beam_system(c_beam_system *beam_system, float delta_time)
             fixed_secondary = ((const effect_location_definition *)definition->locations.address)
                                   [part->secondary_location_index].marker_name == _string_id_global__child;
             if (fixed_secondary)
-                secondary_type = 0;
+                secondary_type = _effect_camera_mode_independent;
             if (!fixed_secondary || effect->flags.test(_effect_child_location_valid_bit))
                 secondary_index = effect_location_get_next_valid_index(effect, effect->location_datum_indices[part->secondary_location_index], secondary_type);
         }
@@ -4234,7 +4234,7 @@ extern "C" void effect_new_unattached_from_markers_ex(c_tag_index definition_ind
 }
 static __forceinline effect_location_datum *effects_danger_next_location(const effect_datum *effect, long *location_index)
 {
-    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, 0);
+    long next_location_index = effect_location_get_next_valid_index(effect, *location_index, _effect_camera_mode_independent);
     effect_location_datum *location = 0;
     *location_index = next_location_index;
     if (next_location_index != -1) {
@@ -4434,7 +4434,7 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
             stop_sound = true;
         } else {
             long location_index = effect->location_datum_indices[definition->looping_sound_location_index];
-            if (!effect_location_get_next_instance(effect, &location_index, 0))
+            if (!effect_location_get_next_instance(effect, &location_index, _effect_camera_mode_independent))
                 stop_sound = true;
         }
         if (stop_sound) {
@@ -4993,7 +4993,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
         if (!weapon_aged_out && (effects_creation_flag_test(creation_data, _effect_creation_create_deterministic_bit) || effect_in_player_range(creation_data))) {
             long reuse_mode;
             effects_find_reusable_instance(creation_data, &reuse_mode, &effect_index);
-            if (reuse_mode == 0)
+            if (reuse_mode == _effect_reuse_none)
                 effect_index = effect_allocate(creation_data);
             if (effect_index != -1) {
                 effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
@@ -5050,7 +5050,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                     effect->particle_scale_b_state = creation_data->scale_b_index;
                 }
                 effect_build_locations(effect_index, effect->object_index, effect->first_person_weapon_user_mask != 0,
-                    creation_data->effect_vectors, creation_data->effect_vector_count, creation_data->node_index, reuse_mode != 0);
+                    creation_data->effect_vectors, creation_data->effect_vector_count, creation_data->node_index, reuse_mode != _effect_reuse_none);
                 if (effect->object_index != -1 && effects_creation_flag_test(creation_data, _effect_creation_create_attached_bit)) {
                     effect_get_location_from_object(effect);
                 } else if (effects_location_valid(&creation_data->location)) {
@@ -5073,9 +5073,9 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
                     && creation_data->collision->type != _collision_result_structure
                     && creation_data->collision->type != _collision_result_instanced_geometry)
                     effect->flags.set(_effect_skip_decals_bit, true);
-                if (reuse_mode != 0) {
-                    effect_ping(effect_index, creation_data->definition_index, creation_data->scale_a, creation_data->scale_b, reuse_mode == 2);
-                    if (reuse_mode == 2)
+                if (reuse_mode != _effect_reuse_none) {
+                    effect_ping(effect_index, creation_data->definition_index, creation_data->scale_a, creation_data->scale_b, reuse_mode == _effect_reuse_restart);
+                    if (reuse_mode == _effect_reuse_restart)
                         effect_send_restart_message(effect_index);
                 } else {
                     effect_start(effect_index);

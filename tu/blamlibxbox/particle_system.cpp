@@ -160,12 +160,12 @@ extern "C" {
 // @address 0x7203d0 ??__Eg_particle_emitter_gpu_proxy_allocator@@YAXXZ
 // @address 0x722c00 ??__Fg_particle_emitter_gpu_proxy_allocator@@YAXXZ
 // @address 0x7df1d0 g_particle_emitter_gpu_proxy_allocator
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_emitter_gpu_proxy_allocator> g_particle_emitter_gpu_proxy_allocator;
 // @address 0x7203f0 ??__Eg_particle_gpu_storage_allocator@@YAXXZ
 // @address 0x722c30 ??__Fg_particle_gpu_storage_allocator@@YAXXZ
 // @address 0x7df1e8 g_particle_gpu_storage_allocator
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &particle_emitter_gpu_set_storage_address> g_particle_gpu_storage_allocator;
 }
 long c_particle_system::create(const c_particle_system_definition *definition, long effect_index, c_tag_index tag_definition_index,
@@ -484,8 +484,8 @@ extern "C" long particle_system_calculate_pass(const c_particle_system *system, 
 
     unsigned short appearance = definition->m_camera_mode;
     *out_first_person = in_player_mask;
-    if (appearance >= 1) {
-        if (appearance != 1) {
+    if (appearance >= _effect_camera_mode_first_person_only) {
+        if (appearance != _effect_camera_mode_first_person_only) {
             if (appearance < 3 && in_player_mask)
                 visible = 0;
         } else if (!in_player_mask) {
@@ -554,26 +554,26 @@ namespace {
 static __forceinline long particle_system_particle_restricted_region_add_member(const char *name,
     const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[2], name, type, size,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_render_region], name, type, size,
         alignment_bits, __tls_set_g_memory_pool_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(2, member_index);
+    void *address = restricted_region_get_member_address(k_game_state_render_region, member_index);
     data_set_new_base_address((s_data_array **)&g_particle_data, (s_data_array *)address);
     return member_index;
 }
 }
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_memory_pool_allocator>::allocate(unsigned int size,
     const char *name)
 {
     m_member_index = particle_system_particle_restricted_region_add_member(name, "", size, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_memory_pool_allocator>::deallocate(void *address)
 {
     g_particle_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 void __tls_set_g_particle_system_data_array_allocator(void *new_address)
 {
@@ -641,18 +641,18 @@ void c_particle_system::remove_further_particle_locations(long parent_location_i
         next_index = next;
     }
 }
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_system_data_array_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(2, name, "", size, 0, __tls_set_g_particle_system_data_array_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(k_game_state_render_region, name, "", size, 0, __tls_set_g_particle_system_data_array_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_system_data_array_allocator>::deallocate(void *address)
 {
     g_particle_system_data_array = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 inline float particle_system_lod::compute_distance_fade(const c_particle_system *system, float distance)
 {
@@ -682,11 +682,11 @@ inline float particle_system_lod::compute_distance_fade(const c_particle_system 
     return 1.0f;
 #endif
 }
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_emitter_data_array_allocator>::deallocate(void *allocation)
 {
     g_particle_emitter_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 extern "C" {
@@ -714,31 +714,31 @@ static __forceinline unsigned int particle_emitter_gpu_storage_size(unsigned cha
 }
 // @address 0x476c48 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?particle_emitter_gpu_set_storage_address@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &particle_emitter_gpu_set_storage_address>::reserve_memory(const char *name, const char *type, unsigned int size,
     long alignment_bits)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[2], name, type, size, alignment_bits,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_render_region], name, type, size, alignment_bits,
         particle_emitter_gpu_set_storage_address, 0, 0);
-    particle_emitter_gpu_set_storage_address(restricted_region_get_member_address(2, member_index));
+    particle_emitter_gpu_set_storage_address(restricted_region_get_member_address(k_game_state_render_region, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, member_index);
 }
 
 // @address 0x476cd0 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?particle_emitter_gpu_set_storage_address@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &particle_emitter_gpu_set_storage_address>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 template<>
-void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &particle_emitter_gpu_set_storage_address>::deallocate(void *)
 {
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 void particle_emitter_gpu_initialize_for_game(void)
@@ -756,8 +756,8 @@ void particle_emitter_gpu_initialize_for_game(void)
     particle_block_refresh_vertex_buffers((void *)&c_particle_emitter_gpu::x_queued_buffer_system);
 }
 
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_memory_pool_allocator> g_particle_allocator;
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_system_data_array_allocator> g_particle_system_allocator;
 

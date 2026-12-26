@@ -324,9 +324,9 @@ bool c_game_engine::build_player_nav_point(long user_index, long target_player_i
                 navpoint->flags |= FLAG(_chud_navpoint_speaking_bit);
             } else {
                 switch ((signed char)waypoint->current_navpoint_action) {
-                case 1: navpoint->flags |= FLAG(_chud_navpoint_firing_bit); break;
-                case 2: navpoint->flags |= FLAG(_chud_navpoint_speaking_bit); break;
-                case 3: navpoint->flags |= FLAG(_chud_navpoint_taking_damage_bit); break;
+                case _player_navpoint_action_firing: navpoint->flags |= FLAG(_chud_navpoint_firing_bit); break;
+                case _player_navpoint_action_talking: navpoint->flags |= FLAG(_chud_navpoint_speaking_bit); break;
+                case _player_navpoint_action_taking_damage: navpoint->flags |= FLAG(_chud_navpoint_taking_damage_bit); break;
                 default: goto nav_point_complete;
                 }
             }

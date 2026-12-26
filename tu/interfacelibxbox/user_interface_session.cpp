@@ -412,13 +412,13 @@ long user_interface_squad_get_join_mode(void)
 {
   switch (user_interface_squad_get_join_permission()) {
   case _permission_game_open:
-    return 0;
+    return _permission_game_open;
   case _permission_game_friends:
-    return 1;
+    return _permission_game_friends;
   case _permission_game_invite:
-    return 2;
+    return _permission_game_invite;
   case _permission_game_closed:
-    return 3;
+    return _permission_game_closed;
   default:
     // match: 0x4825d0: without it a cmplwi 3 / bgt range check guards the join-permission jump table
     __assume(0);

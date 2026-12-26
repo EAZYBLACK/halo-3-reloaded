@@ -197,7 +197,7 @@ e_motor_result biped_stun_submit(long biped_index, const c_motor_request *reques
     biped->biped.stun_ticks = (unsigned char)(game_seconds_to_ticks_round(definition->stun_duration) < 255
             ? game_seconds_to_ticks_round(definition->stun_duration)
             : 255);
-    ::unit_scream(biped_index, 21, -1, _dialogue_priority_scream, 0, 0);
+    ::unit_scream(biped_index, _vocalization_stun, -1, _dialogue_priority_scream, 0, 0);
     if (biped->biped.stun_ticks > 1 && motor_tasks_common_biped_test_flag(definition, _biped_dead_physics_when_stunned_bit) && biped->biped.physics.get_mode() != c_character_physics_component::_mode_dead)
     {
         long half_ticks = biped->biped.stun_ticks >> 1;
@@ -269,7 +269,7 @@ static __forceinline c_motor_task *motor_tasks_common_motor_task_exit_seat(long 
 static __forceinline void motor_tasks_common_actor_handle_seat_exit_start(long actor_index)
 {
     if (tls_actor_globals()->ai_initialized_for_map)
-        actor_dialogue_event(actor_index, _dialogue_vehicle_exit, datum_get<actor_datum>(tls_actor_data(), actor_index)->root_vehicle_index, 0);
+        actor_dialogue_event(actor_index, _dialogue_vehicle_exit, datum_get<actor_datum>(tls_actor_data(), actor_index)->root_vehicle_index, NULL);
 }
 
 static __forceinline void motor_tasks_common_ai_player_handle_seat_exit_start(long player_index)
@@ -621,7 +621,7 @@ e_motor_result ping_task_submit(long unit_index, const c_motor_request *request)
 
     if (request->m_ping.ping_type >= _unit_ping_death_soft)
     {
-        bool enable_ping_direction = actual_direction == 3;
+        bool enable_ping_direction = actual_direction == _animation_damage_direction_back;
         if (enable_ping_direction)
             *ping_flags |= FLAG(_unit_animation_fallen_on_front_bit);
         else
@@ -642,16 +642,16 @@ e_motor_result ping_task_submit(long unit_index, const c_motor_request *request)
         real_vector3d facing;
         switch (actual_direction)
         {
-        case 3:
+        case _animation_damage_direction_back:
             facing = request->m_ping.alignment_vector;
             break;
-        case 0:
+        case _animation_damage_direction_front:
             negate_vector3d(&request->m_ping.alignment_vector, &facing);
             break;
-        case 1:
+        case _animation_damage_direction_left:
             cross_product3d(&unit->object.up, &request->m_ping.alignment_vector, &facing);
             break;
-        case 2:
+        case _animation_damage_direction_right:
             cross_product3d(&request->m_ping.alignment_vector, &unit->object.up, &facing);
             break;
         default:

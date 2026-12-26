@@ -183,7 +183,7 @@ short ranged_turtle_get_desire(long actor_index, s_behavior_input const *input, 
     character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
     float damage_threshold = 0.2f;
     float turtle_radius = 1.0f;
-    short desire = 0;
+    short desire = _desire_none;
     if (properties)
     {
         if (properties->ranged_turtle_damage_threshold > 0.0f)
@@ -194,15 +194,15 @@ short ranged_turtle_get_desire(long actor_index, s_behavior_input const *input, 
     if (actor->morph.turtle_delay_ticks <= 0)
     {
         if (flood_ranged_stimulus_test(actor_index, _stimulus_turtle))
-            desire = 3;
+            desire = _desire_important;
         else if (actor->recent_body_damage > damage_threshold)
-            desire = 3;
+            desire = _desire_important;
     }
-    if (desire > 0 && actor->target_prop_index != -1)
+    if (desire > _desire_none && actor->target_prop_index != -1)
     {
         prop_ref_datum *prop = (prop_ref_datum *)flood_ranged_datum_get(tls_prop_ref_data(), actor->target_prop_index, sizeof(prop_ref_datum));
         if (prop->distance < turtle_radius + 0.5f)
-            desire = 0;
+            desire = _desire_none;
     }
     return desire;
 }
@@ -241,13 +241,13 @@ static __forceinline char *flood_ranged_prop_view_get(const prop_ref_datum *ref)
 short pureform_ranged_uncover_get_desire(long actor_index, const s_behavior_input *, const s_behavior_arguments *)
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
-    short desire = 0;
+    short desire = _desire_none;
     if (actor->target_prop_index != -1 && ::actor_allowed_to_morph(actor_index, false, _pureform_stealth) &&
         ::actor_get_current_form(actor_index) != _pureform_stealth && !motor_animation_busy(actor->unit_index))
     {
         prop_ref_datum *ref = (prop_ref_datum *)flood_ranged_datum_get(tls_prop_ref_data(), actor->target_prop_index, sizeof(prop_ref_datum));
         if (flood_ranged_prop_view_get(ref) && ref->status >= _prop_status_orphan)
-            desire = 3;
+            desire = _desire_important;
     }
     return desire;
 }
@@ -255,7 +255,7 @@ short pureform_ranged_uncover_get_desire(long actor_index, const s_behavior_inpu
 short ranged_morph_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
-    short result = 0;
+    short result = _desire_none;
     int form = actor->morph.pending_form;
     if (form != -1 && !motor_animation_busy(actor->unit_index))
     {
@@ -266,7 +266,7 @@ short ranged_morph_get_desire(long actor_index, const s_behavior_input *input, c
         }
         else if (actor->pathfinding_timeslice)
         {
-            result = 3;
+            result = _desire_important;
         }
     }
     return result;

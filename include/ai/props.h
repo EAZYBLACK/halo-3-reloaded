@@ -4,6 +4,17 @@
 #include "ai/clump_importance_types.h"
 #include "ai/prop_stimulus_types.h"
 
+enum
+{
+    _perception_modality_none = 0,
+    _perception_modality_intuition,
+    _perception_modality_sight,
+    _perception_modality_sound,
+    _perception_modality_speech,
+    _perception_modality_bump,
+    k_perception_modality_count
+};
+
 extern e_clump_importance g_stimulus_clump_importance[];
 
 // Functions defined in tu/ailibxbox/props.cpp.

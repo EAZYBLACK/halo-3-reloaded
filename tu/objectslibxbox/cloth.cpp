@@ -335,25 +335,25 @@ void __tls_set_g_cloth_data_allocator(void *new_address)
 
 // @address 0x37ffa0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cloth_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<3,
+void *t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_cloth_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_add_member<s_cloth_data_publisher>(3, name, "", size, 0, __tls_set_g_cloth_data_allocator);
+    m_member_index = restricted_region_add_member<s_cloth_data_publisher>(k_game_state_shared_region, name, "", size, 0, __tls_set_g_cloth_data_allocator);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x380040 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cloth_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<3,
+void t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_cloth_data_allocator>::deallocate(void *allocation)
 {
     g_cloth_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 

@@ -6,6 +6,24 @@
 #include "math/real_math_types.h"
 #include "animations/animation_id.h"
 
+enum e_animation_frame_event_types
+{
+    _animation_frame_event_primary_key_frame_bit = 0,
+    _animation_frame_event_secondary_key_frame_bit,
+    _animation_frame_event_left_foot_bit,
+    _animation_frame_event_right_foot_bit,
+    _animation_frame_event_allow_interruption_bit,
+    _animation_frame_event_transition_frame_a_bit,
+    _animation_frame_event_transition_frame_b_bit,
+    _animation_frame_event_transition_frame_c_bit,
+    _animation_frame_event_transition_frame_d_bit,
+    _animation_frame_event_both_feet_shuffle_bit,
+    _animation_frame_event_body_impact_bit,
+    _animation_frame_event_left_back_foot_bit,
+    _animation_frame_event_right_back_foot_bit,
+    k_total_animation_frame_event_types
+};
+
 void *find_named_block_entry_with_size(const s_tag_block *block, long label, long element_size);
 
 class c_model_animation_graph;
@@ -148,8 +166,8 @@ public:
         }
         return -1;
     }
-    __forceinline short get_primary_key_frame_index() const { return find_first_key_of_type(0); }
-    __forceinline short get_secondary_key_frame_index() const { return find_first_key_of_type(1); }
+    __forceinline short get_primary_key_frame_index() const { return find_first_key_of_type(_animation_frame_event_primary_key_frame_bit); }
+    __forceinline short get_secondary_key_frame_index() const { return find_first_key_of_type(_animation_frame_event_secondary_key_frame_bit); }
     // March 82bfeeb8 reads the world-relative bit at +0x16.
     __forceinline bool animation_is_world_relative() const { return ((internal_flags >> _animation_world_relative_bit) & 1) != 0; }
 

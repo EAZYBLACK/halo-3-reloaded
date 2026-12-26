@@ -21,6 +21,7 @@
 
 #include "memory/data_inline.h"
 #include "cseries/pointer_utilities.h"
+#include "memory/byte_swapping_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "memory/checkpoint_array_owners.h"
 s_checkpoint_array_owners g_checkpoint_array_owners;
@@ -258,7 +259,7 @@ void data_connect(s_data_array *data, long maximum_count, void *datums)
     data->actual_count = 0;
     data->first_possibly_free_absolute_index = data->maximum_count;
     strncpy((char *)&data->next_identifier, data->name, 2);
-    byte_swap_memory(&data->next_identifier, 1, -2);
+    byte_swap_memory(&data->next_identifier, 1, _2byte);
     data->next_identifier |= 0x8000;
     short inverted = ~data->next_identifier;
     data->isolated_next_identifier = inverted | 0x8000U;
@@ -291,7 +292,7 @@ void data_delete_all(s_data_array *data)
     data->actual_count = 0;
     data->first_possibly_free_absolute_index = 0;
     strncpy((char *)&data->next_identifier, data->name, 2);
-    byte_swap_memory(&data->next_identifier, 1, -2);
+    byte_swap_memory(&data->next_identifier, 1, _2byte);
     data->next_identifier |= 0x8000;
     data->isolated_next_identifier = (short)~data->next_identifier;
     data->isolated_next_identifier |= 0x8000U;

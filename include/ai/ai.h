@@ -6,6 +6,15 @@
 #include "game/game_types.h"
 #include "objects/object_reference_types.h"
 
+enum
+{
+    _ai_line_of_sight_normal = 0,
+    _ai_line_of_sight_expand_source_on_primary_success,
+    _ai_line_of_sight_expand_source_on_primary_failure,
+    _ai_line_of_sight_expand_target,
+    NUMBER_OF_AI_LINE_OF_SIGHT_MODES
+};
+
 // Functions defined in tu/ailibxbox/ai.cpp.
 
 union real_point3d;

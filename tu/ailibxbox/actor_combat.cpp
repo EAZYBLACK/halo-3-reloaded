@@ -94,6 +94,7 @@
 #include "ai/actor_types.h"
 #include "ai/dialogue_event_types.h"
 #include "game/game_skull_types.h"
+#include "items/weapon_part_index_types.h"
 extern "C" {
 #include "math/real_math_constants.h"
 }
@@ -1247,7 +1248,7 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
      bool blocked = false;
      object_datum *mover_object = datum_get<s_object_header>(object_header_data, target_object)->datum;
      long mover_type = *(long *)((char *)mover_object + ((unit_datum *)mover_object)->unit.motor_offset);
-     if (mover_type == 7 || mover_type == 8)
+     if (mover_type == _motor_program_biped_climb || mover_type == _motor_program_biped_leap)
       blocked = true;
      if (blocked)
       break;
@@ -1601,7 +1602,7 @@ void actor_combat_update(long actor_index)
   {
    actor->current_fire_target_type_unsigned = _actor_fire_target_none;
    seat_prevents_firing = true;
-   actor_dialogue_event(actor_index, _dialogue_vehicle_slow_down, -1, 0);
+   actor_dialogue_event(actor_index, _dialogue_vehicle_slow_down, -1, NULL);
   }
  }
 
@@ -1667,7 +1668,7 @@ void actor_combat_update(long actor_index)
    }
    if (action_submit(actor->unit_index, _action_grenade))
    {
-    actor_dialogue_event(actor_index, _dialogue_throwing_grenade, -1, 0);
+    actor_dialogue_event(actor_index, _dialogue_throwing_grenade, -1, NULL);
     actor->grenade_last_throw_time = game_time_get();
     should_fire = false;
     thrown = true;
@@ -1840,7 +1841,7 @@ void actor_combat_update(long actor_index)
       ignore_index = object->object.parent_object_index;
      }
      actor->current_fire_target_line_of_sight = ai_test_line_of_sight(&actor->position.head_position, cluster, &target_position,
-      invalid_cluster, 0, true, -1, ignore_index, actor->root_vehicle_index != -1, target_valid, 0, 0);
+      invalid_cluster, _ai_line_of_sight_normal, true, -1, ignore_index, actor->root_vehicle_index != -1, target_valid, 0, 0);
     }
    }
    actor->flags &= ~FLAG(_actor_control_current_fire_target_superballistic_bit);
@@ -1848,7 +1849,7 @@ void actor_combat_update(long actor_index)
     actor->flags |= FLAG(_actor_control_current_fire_target_bombardment_bit);
    else
     actor->flags &= ~FLAG(_actor_control_current_fire_target_bombardment_bit);
-   if (!actor_weapon_aim(actor_index, weapon_index, 0, &gun_position, &target_position, TEST_BIT(actor->flags, _actor_control_current_fire_target_superballistic_bit),
+   if (!actor_weapon_aim(actor_index, weapon_index, _weapon_barrel_primary, &gun_position, &target_position, TEST_BIT(actor->flags, _actor_control_current_fire_target_superballistic_bit),
     &actor->current_fire_target_aim_vector, 0, &actor->current_fire_target_distance, 0, 0))
     actor->current_fire_target_type_unsigned = _actor_fire_target_none;
   }
@@ -2190,7 +2191,7 @@ fire_decided:
        if (actor->player_blocking_ticks < 0x7fff)
         actor->player_blocking_ticks++;
        if (actor->player_blocking_ticks == actor_combat_update_seconds_to_ticks(k_actor_combat_update_one))
-        actor_dialogue_event(actor_index, _dialogue_player_blocking, hit_ref->object_index, 0);
+        actor_dialogue_event(actor_index, _dialogue_player_blocking, hit_ref->object_index, NULL);
        actor->last_player_blocking_time = TLS_GAME_TIME_GLOBALS->time;
       }
      }

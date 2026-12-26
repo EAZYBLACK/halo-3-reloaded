@@ -313,7 +313,7 @@ void biped_falling_danger(long biped_index)
             (float)biped->biped.last_falling_communication_time + biped_airborne_game_seconds_to_ticks_real(5.0f) < (float)tls_game_time_globals()->time)
         {
             biped->biped.last_falling_communication_time = tls_game_time_globals()->time;
-            ::unit_scream(biped_index, 16, -1, _dialogue_priority_scream, 0, 0);
+            ::unit_scream(biped_index, _vocalization_scream_fall, -1, _dialogue_priority_scream, 0, 0);
         }
     }
 }

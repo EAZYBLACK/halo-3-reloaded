@@ -44,7 +44,7 @@ extern "C" void saved_film_manager_notify_reverted_gamestate_loaded(long history
     if (saved_film_manager_globals.seek_film_tick != -1 && saved_film_snippet_globals.current_state != _saved_film_snippet_state_none)
         saved_film_snippet_finished_revert_for_seek(update_number, gamestate, gamestate_size);
     if (game_in_progress_inline())
-        simulation_world_notify_playback_control(g_simulation_globals.world, 0, history_record_index, update_number);
+        simulation_world_notify_playback_control(g_simulation_globals.world, _network_synchronous_playback_control_revert, history_record_index, update_number);
 }
 
 // @address 0x291570 saved_film_history_record_manager_get_current_working_record_index

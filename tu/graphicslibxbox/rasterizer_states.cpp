@@ -879,7 +879,7 @@ void c_rasterizer::set_pixel_shader_constant(long constant_index, long _sym_p1, 
 // @address 0x45f4e8 rasterizer_rebuild_hierarchical_z_buffer
 void rasterizer_rebuild_hierarchical_z_buffer(void)
 {
-  c_rasterizer::set_explicit_shaders(0x33, _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
+  c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_copy, _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
   g_render_method_submit_cache = k_default_render_method_submit_cache;
   D3DDevice_SetPixelShader(c_rasterizer::get_device(),0);
   D3DDevice_SetRenderState_ZEnable(c_rasterizer::get_device(),1);
@@ -963,7 +963,7 @@ void rasterizer_setup_targets_distortion(const rectangle2d *pixel_bounds, unsign
     viewport.j = 16.0f;
     viewport.k = 0.0f;
     viewport.l = 0.0f;
-    c_rasterizer::clearf(1, &viewport, 0.0f, 0);
+    c_rasterizer::clearf(c_rasterizer::_clear_target0, &viewport, 0.0f, 0);
     c_rasterizer::set_viewport(*pixel_bounds, 0.0f, one);
     c_rasterizer::set_scissor_rect(pixel_bounds);
 }

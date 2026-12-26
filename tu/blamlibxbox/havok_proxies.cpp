@@ -56,7 +56,7 @@ namespace {
 }
 
 // @address 0x7a3250 g_havok_proxy_data_allocator
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_havok_proxy_data_allocator> g_havok_proxy_data_allocator;
 
 // @address 0x8e4a27 ?g_havok_proxy_rigid_bodies_active@@3_NA
@@ -198,23 +198,23 @@ long object_get_havok_proxy_index(long object_index)
     return havok_proxy_index;
 }
 
-template<> void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_havok_proxy_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(1, name, "", size, 0,
+    m_member_index = restricted_region_register_member(k_game_state_update_region, name, "", size, 0,
         __tls_set_g_havok_proxy_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 
 // @address 0x113180 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_proxy_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_havok_proxy_data_allocator>::deallocate(void *allocation)
 {
     g_havok_proxy_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x253418 ?set_angular_velocity@phys_rigid_body@@QAAXABVphys_vec4@@@Z

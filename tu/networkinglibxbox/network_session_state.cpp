@@ -40,6 +40,7 @@
 #include "networking/messages/network_message_gateway.h"
 #include "cseries/bit_operations.h"
 #include "networking/online/managed_session_status_flags.h"
+#include "interface/gui_game_mode_types.h"
 struct s_peer_leaving_state { int peer_reestablishment_state, leave_initiated_timestamp, last_leave_attempt_timestamp; };
 struct s_local_state_data_peer_established { long reserved; unsigned long established_timestamp; };
 struct s_joining_message { unsigned __int64 id; };
@@ -173,7 +174,7 @@ void c_network_session::change_local_state_host_handoff(long target_peer, bool h
             bool in_progress = false;
             if (globals && globals->game_in_progress && !globals->initializing && globals->map_active) in_progress = true;
             if (in_progress && globals->options.game_mode == _game_mode_ui_shell && !force_selection_for_game) handoff_mode = _host_preference_lobby;
-            else if (mode == 0 || mode == 4) handoff_mode = _host_preference_synchronous;
+            else if (mode == _gui_game_setup_mode_campaign || mode == _gui_game_setup_mode_theater) handoff_mode = _host_preference_synchronous;
             else handoff_mode = _host_preference_custom_game;
         }
         s_local_state_data_host_handoff state;

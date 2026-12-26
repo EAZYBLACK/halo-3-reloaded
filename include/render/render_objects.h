@@ -1,6 +1,7 @@
 #ifndef RENDER_RENDER_OBJECTS_H
 #define RENDER_RENDER_OBJECTS_H
 
+#include "cache/restricted_memory_region_types.h"
 #include "objects/object_reference_types.h"
 #include "math/real_math_types.h"
 #include "sky_atm/atmosphere_fog_interface.h"
@@ -12,7 +13,7 @@ void render_objects_reset_render_state(long game_state_proc_flags);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_global_render_data_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_object_globals_allocator> g_render_object_globals_allocator;
 
 struct render_lighting;

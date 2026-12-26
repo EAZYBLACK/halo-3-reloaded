@@ -18,6 +18,36 @@ struct aiming_speed_set_event_v1 { short type; unsigned short time_delta; signed
 struct control_flags_set_event_v1 { short type; unsigned short time_delta; unsigned short control_flags; };
 struct recorded_weapon_event { short type; unsigned short ticks; unsigned short index; };
 struct throttle_set_event_v1 { short type; unsigned short time_delta; real_vector2d throttle; };
+// values of angle_vector_set_event_v1::type, multi_vector_set_event_v1::type, animation_event_v1::type
+enum
+{
+    _playback_v1_nothing = 0,
+    _playback_v1_end,
+    _playback_v1_animation_seat_set,
+    _playback_v1_aiming_speed_set,
+    _playback_v1_control_flags_set,
+    _playback_v1_primary_weapon_index_set,
+    _playback_v1_throttle_set,
+    _playback_v1_vectors_synchronize,
+    _playback_v1_vectors_desynchronize,
+    _playback_v1_facing_vector_set,
+    _playback_v1_aiming_vector_set,
+    _playback_v1_looking_vector_set,
+    _playback_v1_facing_aiming_vector_set,
+    _playback_v1_facing_looking_vector_set,
+    _playback_v1_aiming_looking_vector_set,
+    _playback_v1_facing_aiming_looking_vector_set,
+    _playback_v1_facing_angles_set,
+    _playback_v1_aiming_angles_set,
+    _playback_v1_looking_angles_set,
+    _playback_v1_facing_aiming_angles_set,
+    _playback_v1_facing_looking_angles_set,
+    _playback_v1_aiming_looking_angles_set,
+    _playback_v1_facing_aiming_looking_angles_set,
+    _playback_v1_secondary_weapon_index_set,
+    NUMBER_OF_PLAYBACK_V1_EVENTS
+};
+
 struct angle_vector_set_event_v1 { unsigned short type; unsigned short time_delta; real_euler_angles2d angles; };
 struct multi_vector_set_event_v1 { unsigned short type; unsigned short time_delta; real_vector3d vector; };
 

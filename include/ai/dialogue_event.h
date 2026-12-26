@@ -6,6 +6,18 @@
 struct unit_datum;
 struct actor_datum;
 
+// values of c_dialogue_event::hostility, vocalization_pattern::hostility
+enum
+{
+    _dialogue_hostility_none = 0,
+    _dialogue_hostility_self,
+    _dialogue_hostility_neutral,
+    _dialogue_hostility_friend,
+    _dialogue_hostility_enemy,
+    _dialogue_hostility_traitor,
+    k_dialogue_hostility_count
+};
+
 // March 82eb77a8 constructs the event; prop_dialogue.cpp consumes this layout.
 class c_dialogue_event
 {

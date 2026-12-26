@@ -209,8 +209,8 @@ void c_chud_equipment_effect_manager::noisemaker_zone_calculate_blip(long zone_i
     float angle_phase = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.01f;
     float radius_phase = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.01f;
     float direction = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.001f > 0.5f ? 1.0f : -1.0f;
-    float angle = periodic_function_evaluate(10, angle_phase + time) * direction * 0.9424779f + angle_offset;
-    float radius = periodic_function_evaluate(10, radius_phase + time) * zone->blip_radius;
+    float angle = periodic_function_evaluate(_periodic_function_wander, angle_phase + time) * direction * 0.9424779f + angle_offset;
+    float radius = periodic_function_evaluate(_periodic_function_wander, radius_phase + time) * zone->blip_radius;
     blip_position->x = (float)cos(angle) * radius + zone->position.x;
     float sine = (float)sin(angle);
     blip_position->z = zone->position.z;

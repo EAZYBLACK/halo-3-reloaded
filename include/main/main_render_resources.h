@@ -4,6 +4,21 @@
 #include <string.h>
 #include "objects/objects_hierarchy_list.h"
 
+enum e_predicted_resource_demand_priority
+{
+    _resource_demand_important_cinematic = 0,
+    _resource_demand_first_person,
+    _resource_demand_immediate_area_structure,
+    _resource_demand_immediate_area_objects,
+    _resource_demand_immediate_area_structure_effects,
+    _resource_demand_immediate_area_objects_effects,
+    _resource_demand_predicted_cinematic,
+    _resource_demand_pvs_structure,
+    _resource_demand_pvs_objects,
+    _resource_demand_pvs_effects,
+    k_number_of_resource_demand_priorities
+};
+
 class c_tag_resource_demand_collector;
 
 class c_tag_resource_demand_callback

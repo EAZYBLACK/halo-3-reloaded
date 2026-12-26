@@ -24,13 +24,13 @@ For the twelve comparison cases run `python -B port/tools/tests/vitality.py --ts
 
 ## Follow the shot
 
-For an eligible object collision the projectile code [initializes the damage event](#projectile-entry), then calls [`object_cause_damage`](../../tu/objectslibxbox/projectiles.cpp#L2182). The fixture starts at the event, with the same mask 8 (bit 3). The projectile's collision gates and tracing are source observations here.
+For an eligible object collision the projectile code [initializes the damage event](#projectile-entry), then calls [`object_cause_damage`](../../tu/objectslibxbox/projectiles.cpp#L2183). The fixture starts at the event, with the same mask 8 (bit 3). The projectile's collision gates and tracing are source observations here.
 
 ### Projectile entry
 
-1. The projectile sets [`damage.flags`](../../tu/objectslibxbox/projectiles.cpp#L2162), fraction, reporting information, [`shot_id`](../../tu/objectslibxbox/projectiles.cpp#L2165), owner and direction. The predicted path has a separate [`projectile_supercombine_game_is_predicted`](../../tu/objectslibxbox/projectiles.cpp#L2157) gate.
+1. The projectile sets [`damage.flags`](../../tu/objectslibxbox/projectiles.cpp#L2163), fraction, reporting information, [`shot_id`](../../tu/objectslibxbox/projectiles.cpp#L2166), owner and direction. The predicted path has a separate [`projectile_supercombine_game_is_predicted`](../../tu/objectslibxbox/projectiles.cpp#L2158) gate.
 2. The damage dispatcher tests for valid player and shot IDs, calls [`port_bot_shot_landed`](../../tu/objectslibxbox/damage.cpp#L3910) and clears [`shot_id`](../../tu/objectslibxbox/damage.cpp#L3911). Our spy saw the call even with an edited target, blocked friendly fire and maximum resistance. Reusing the same event produced no second call. This is a call count before the statistics consumer's own filters. In the [blocked teammate case](../../port/tools/tests/projectile_receipts.h), the shooter unit, player and damage owner share the target's team. The [`unit_damage_aftermath_apply`](../../tu/objectslibxbox/damage.cpp#L2358) still occurred, with zero shield and body damage and no kill statistics request.
-3. Use the projectile trace's [`shields`](../../tu/objectslibxbox/projectiles.cpp#L2178), [`health`](../../tu/objectslibxbox/projectiles.cpp#L2179) and revalidated [`after`](../../tu/objectslibxbox/projectiles.cpp#L2188) object to distinguish actual state changes. The evidence record's [`!after`](../../tu/objectslibxbox/projectiles.cpp#L2192) case signals removal. A missing object does not supply a numeric post-hit vitality.
+3. Use the projectile trace's [`shields`](../../tu/objectslibxbox/projectiles.cpp#L2179), [`health`](../../tu/objectslibxbox/projectiles.cpp#L2180) and revalidated [`after`](../../tu/objectslibxbox/projectiles.cpp#L2189) object to distinguish actual state changes. The evidence record's [`!after`](../../tu/objectslibxbox/projectiles.cpp#L2193) case signals removal. A missing object does not supply a numeric post-hit vitality.
 
 ## Team and mode decisions
 
@@ -72,7 +72,7 @@ Multiplayer delegates to the engine. In campaign the [`game_team_is_enemy`](../.
 
 ### Attacker damage and friendly fire
 
-**Verified** · [`game_engine_get_damage_multiplier`](../../tu/blamlibxbox/game_engine_spawn_influencer.cpp#L88)
+**Verified** · [`game_engine_get_damage_multiplier`](../../tu/blamlibxbox/game_engine_spawn_influencer.cpp#L89)
 
 [`compute_total_damage`](../../tu/objectslibxbox/damage.cpp#L1728) multiplies the damage by the result. Distinct same-team players with social mask 1 clear yielded zero and cleared the event's [`area_of_effect_emp`](../../tu/objectslibxbox/damage.cpp#L1772) flag. Enabling the mask admitted the shooter's 200% modifier. The same player hitting themselves kept a factor of one. A request with bit 8 set skipped this adjustment, as seen in the [vehicle impact path](impact-reviews.md). Bit 8 is mask 256, distinct from the projectile's mask 8.
 
@@ -150,7 +150,7 @@ The [script adapter](../../port/tools/tests/vitality_script.h) supplies evaluate
 
 ## Recovery and damage history
 
-The object loop calls [`object_damage_update`](../../tu/objectslibxbox/objects.cpp#L6630). In the fixture, at both 30 and 60 ticks per second, a 90-point hit left half body and no shield. A one-second body delay expired before regeneration, which reached the configured 75% cap. A two-second shield delay reached zero on the last countdown tick. The next update restored the first fraction of shield.
+The object loop calls [`object_damage_update`](../../tu/objectslibxbox/objects.cpp#L6631). In the fixture, at both 30 and 60 ticks per second, a 90-point hit left half body and no shield. A one-second body delay expired before regeneration, which reached the configured 75% cap. A two-second shield delay reached zero on the last countdown tick. The next update restored the first fraction of shield.
 
 * A 200% recharge trait halved the [`shield_stun_time`](../../tu/objectslibxbox/damage.cpp#L3636) delay and doubled recovery speed. Zero recharge kept an empty shield empty. A negative 25% setting drained a full shield to 87.5% in one second with the test rate.
 * A [`0x7fff`](../../tu/objectslibxbox/damage.cpp#L4406) shield timer stayed frozen. Simulated prediction also left nonzero body and shield timers unchanged during the test.

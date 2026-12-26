@@ -18,6 +18,14 @@ enum
     _creature_control_shooting_bit
 };
 
+// values of s_creature_control_data::turning_speed
+enum
+{
+    _creature_turning_speed_alert = 0,
+    _creature_turning_speed_casual,
+    k_creature_turning_speeds_count
+};
+
 // March creature_control_verify: control_flags, turning_speed, throttle, forward and up.
 struct s_creature_control_data {
     long animation_mode;

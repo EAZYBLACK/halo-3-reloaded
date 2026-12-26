@@ -1,6 +1,16 @@
 #ifndef GAME_GAME_ENGINE_SIMULATION_H
 #define GAME_GAME_ENGINE_SIMULATION_H
 
+enum
+{
+    _game_engine_event_audience_cause_player = 0,
+    _game_engine_event_audience_cause_team,
+    _game_engine_event_audience_effect_player,
+    _game_engine_event_audience_effect_team,
+    _game_engine_event_audience_all,
+    k_number_of_game_engine_event_audiences
+};
+
 // Functions defined in tu/blamlibxbox/game_engine_simulation.cpp.
 
 struct s_game_engine_event_data;

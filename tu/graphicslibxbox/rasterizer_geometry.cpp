@@ -100,7 +100,7 @@ extern "C" c_rasterizer_index_buffer *render_geometry_get_index_buffer(const s_r
 bool c_rasterizer_index_buffer_factory_interface::unlock(c_rasterizer_index_buffer *buffer)
 {
     bool result = false;
-    if (restricted_region_locked_for_current_thread(2)) {
+    if (restricted_region_locked_for_current_thread(k_game_state_render_region)) {
         if (c_rasterizer::get_device()) {
             HRESULT unlock_result = buffer->get_d3d_buffer()->Unlock();
             result = unlock_result == S_OK;
@@ -125,7 +125,7 @@ bool c_rasterizer_vertex_buffer_factory_interface::unlock(c_rasterizer_vertex_bu
 {
     bool result = false;
     if (c_rasterizer::get_device() && buffer->get_vertex_count() > 0) {
-        if (restricted_region_locked_for_current_thread(2)) {
+        if (restricted_region_locked_for_current_thread(k_game_state_render_region)) {
             HRESULT unlock_result = buffer->get_d3d_buffer()->Unlock();
             result = unlock_result == S_OK;
         } else {

@@ -893,16 +893,16 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
         actor->danger_zone.danger_type = _actor_danger_zone_exploding;
         actor->danger_zone.object_index = prop_ref->object_index;
         actor->danger_zone.danger_radius = radius;
-        actor->danger_zone.hostility = 0;
+        actor->danger_zone.hostility = _actor_danger_hostility_enemy;
         actor->danger_zone.pref_index = prop_ref_index;
         if (object->damage_owner.damage_owner_object_index != -1) {
             unit_datum *parent = (unit_datum *)object_try_and_get_and_verify_type(object->damage_owner.damage_owner_object_index, -1);
             if (parent != 0 && ((1 << parent->object.object_type) & _object_mask_unit) != 0) {
                 parent_index = object->damage_owner.damage_owner_object_index;
                 if (actor->unit_index != -1 && parent_index == actor->unit_index)
-                    actor->danger_zone.hostility = 2;
+                    actor->danger_zone.hostility = _actor_danger_hostility_self;
                 else if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)parent->unit.team_index))
-                    actor->danger_zone.hostility = 1;
+                    actor->danger_zone.hostility = _actor_danger_hostility_friend;
             }
         }
         actor->danger_zone.owner_unit_index = parent_index;
@@ -982,11 +982,11 @@ bool actor_perception_assess_vehicle_danger(long actor_index, long prop_ref_inde
             actor->danger_zone.object_index = reference->object_index;
             actor->danger_zone.owner_unit_index = vehicle->unit.motion_control_unit_index;
             actor->danger_zone.danger_radius = definition->bounding_radius;
-            actor->danger_zone.hostility = 0;
+            actor->danger_zone.hostility = _actor_danger_hostility_enemy;
             actor->danger_zone.pref_index = prop_ref_index;
             if (actor->danger_zone.owner_unit_index != -1) {
                 unit_datum *driver = (unit_datum *)(*datum_get_typed<object_header_datum>(object_header_data, actor->danger_zone.owner_unit_index)).datum;
-                if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)driver->unit.team_index)) actor->danger_zone.hostility = 1;
+                if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)driver->unit.team_index)) actor->danger_zone.hostility = _actor_danger_hostility_friend;
             }
             actor_stimulus_switched_danger_zone(actor_index, reference->object_index);
             result = true;
@@ -1001,7 +1001,7 @@ bool actor_perception_assess_vehicle_danger(long actor_index, long prop_ref_inde
             actor->danger_zone.danger_type = _actor_danger_zone_exploding;
             actor->danger_zone.object_index = reference->object_index;
             actor->danger_zone.danger_radius = wreck_radius;
-            actor->danger_zone.hostility = 0;
+            actor->danger_zone.hostility = _actor_danger_hostility_enemy;
             actor->danger_zone.pref_index = prop_ref_index;
             actor->danger_zone.owner_unit_index = -1;
             actor_stimulus_switched_danger_zone(actor_index, reference->object_index);
@@ -1588,7 +1588,7 @@ void actor_acknowledged_props_update(long actor_index)
     prop_ref_datum *prop_ref;
     while ((prop_ref = (prop_ref_datum *)actor_prop_ref_iterator_next(&iterator)) != 0) {
         float weight = prop_track_weight(iterator.index);
-        if (weight > 0.0f && prop_ref->status >= _prop_status_acknowledged && global_prop_types[prop_ref->type].track_policy == 2) {
+        if (weight > 0.0f && prop_ref->status >= _prop_status_acknowledged && global_prop_types[prop_ref->type].track_policy == _prop_track_always) {
             tracks[track_count].prop_ref_index = iterator.index;
             tracks[track_count].score = weight;
             track_count++;
@@ -1957,7 +1957,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
         } else {
             ignore_b = -1;
         }
-        long mode = prop->player && prop->enemy ? 3 : 0;
+        long mode = prop->player && prop->enemy ? _ai_line_of_sight_expand_target : _ai_line_of_sight_normal;
         actor_position_data *sense = (actor_position_data *)sense_position;
         actor_position_data *target = (actor_position_data *)target_data;
         s_cluster_reference target_cluster = prop_status_position_cluster_reference_get(target);
@@ -1996,7 +1996,7 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
                     } else {
                         ignore_b2 = -1;
                     }
-                    long mode2 = prop->player && prop->enemy ? 3 : 0;
+                    long mode2 = prop->player && prop->enemy ? _ai_line_of_sight_expand_target : _ai_line_of_sight_normal;
                     s_cluster_reference state_cluster = prop_status_location_cluster_reference_get(
                         (const s_location *)&state->body_location);
                     s_cluster_reference sense_cluster2 = prop_status_position_cluster_reference_get(sense);
@@ -2095,7 +2095,7 @@ void actor_player_prop_state_refresh(long actor_index, long prop_ref_index)
         if (!(prop->flags & FLAG(_prop_flag_greeted))) {
             if (facing <= _prop_facing_central) {
                 if (TLS_GAME_TIME_GLOBALS->time - actor->spawn_time > game_seconds_to_ticks_round(4.0f))
-                    actor_dialogue_event(actor_index, _dialogue_greet, object_index, 0);
+                    actor_dialogue_event(actor_index, _dialogue_greet, object_index, NULL);
                 prop->flags |= FLAG(_prop_flag_greeted);
                 actor->player_looking_ticks = 0;
             }
@@ -2113,7 +2113,7 @@ void actor_player_prop_state_refresh(long actor_index, long prop_ref_index)
             }
         }
         if (!actor->greeting_stare) {
-            if (actor->root_vehicle_index == -1 && actor->combat_status <= _actor_combat_status_active && actor->glance_priority <= 1) {
+            if (actor->root_vehicle_index == -1 && actor->combat_status <= _actor_combat_status_active && actor->glance_priority <= _glance_priority_aim) {
                 actor_perception_refresh_register_impulse(actor, reference);
                 actor->greeting_stare = true;
             } else {
@@ -2152,7 +2152,7 @@ static __forceinline bool actor_perception_prop_should_refresh_state(const prop_
 static __forceinline bool actor_perception_prop_allow_state_update(prop_datum *prop)
 {
     bool allow = false;
-    if (global_prop_types[prop->type].update_policy == 1
+    if (global_prop_types[prop->type].update_policy == _prop_update_on_observation
         && game_time_get() > ((prop_datum *)prop)->state.last_update_time)
         allow = true;
     return allow;
@@ -2361,13 +2361,13 @@ void actor_perception_refresh_danger_zone(long actor_index)
                 // match: 0x57d0d0: unreachable hint omits dead branch check
                 __assume(0);
             }
-            if (!acknowledged && alerted && actor->glance_priority <= 0) {
+            if (!acknowledged && alerted && actor->glance_priority <= _glance_priority_look) {
                 actor->glance_timer = (short)game_seconds_to_ticks_round(2.0f);
                 actor->glance_direction.to_danger();
-                actor->glance_priority = 0;
+                actor->glance_priority = _glance_priority_look;
             }
-            if (!acknowledged && actor->danger_zone.pref_index != NONE && (actor->danger_zone.hostility != 0 || attached)) {
-                prop_perceive(actor_index, actor->danger_zone.object_index, 0, _prop_stimulus_none, 0, actor->danger_zone.pref_index, NONE, NONE);
+            if (!acknowledged && actor->danger_zone.pref_index != NONE && (actor->danger_zone.hostility != _actor_danger_hostility_enemy || attached)) {
+                prop_perceive(actor_index, actor->danger_zone.object_index, _perception_modality_none, _prop_stimulus_none, 0, actor->danger_zone.pref_index, NONE, NONE);
                 acknowledged = true;
             }
             actor->danger_zone.attached_to_us = attached;
@@ -2385,7 +2385,7 @@ static __forceinline bool actor_perception_prop_acknowledged_once(const prop_ref
     const prop_type *type = &global_prop_types[prop_ref->type];
     prop_datum *prop = datum_get_typed<prop_datum>(prop_data, prop_ref->prop_index);
     bool acknowledged_once = false;
-    if (prop->status == _prop_status_acknowledged && type->update_policy == 0)
+    if (prop->status == _prop_status_acknowledged && type->update_policy == _prop_update_always)
         acknowledged_once = true;
     return acknowledged_once;
 }

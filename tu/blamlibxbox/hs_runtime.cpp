@@ -1189,16 +1189,16 @@ namespace {
 }
 
 template<>
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_runtime_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x260300: value range assumption emits the li r7,0 that zeroes alignment_bits
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_register_member(1, name, type, size, alignment_bits,
+    m_member_index = restricted_region_register_member(k_game_state_update_region, name, type, size, alignment_bits,
         __tls_set_g_hs_runtime_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 void hs_runtime_initialize()
@@ -1948,88 +1948,88 @@ void hs_scripting_kill_running_thread(long thread_index)
 
 template<>
 // @address 0x260000 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_thread_tracking_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_tracking_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(1, name, "", size, 0,
+    m_member_index = restricted_region_register_member(k_game_state_update_region, name, "", size, 0,
         __tls_set_g_hs_thread_tracking_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 template<>
 // @address 0x2600a0 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_thread_tracking_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_tracking_data_allocator>::deallocate(void *memory)
 {
     tls_hs_thread_tracking_data() = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 template<>
 // @address 0x2600c0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_thread_non_deterministic_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_hs_thread_non_deterministic_data_allocator>::allocate(
+void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_hs_thread_non_deterministic_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(1, name, "", size, 0,
+    m_member_index = restricted_region_register_member(k_game_state_update_region, name, "", size, 0,
         __tls_set_g_hs_thread_non_deterministic_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 template<>
 // @address 0x260160 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_thread_non_deterministic_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_non_deterministic_data_allocator>::deallocate(void *memory)
 {
     tls_hs_thread_non_deterministic_data() = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 template<>
 // @address 0x260180 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_global_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_hs_global_data_allocator>::allocate(
+void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_hs_global_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(1, name, "", size, 0,
+    m_member_index = restricted_region_register_member(k_game_state_update_region, name, "", size, 0,
         __tls_set_g_hs_global_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 template<>
 // @address 0x260220 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_global_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_global_data_allocator>::deallocate(void *memory)
 {
     tls_hs_global_data() = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 template<>
 // @address 0x260240 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_distributed_global_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_distributed_global_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_register_member(1, name, "", size, 0,
+    m_member_index = restricted_region_register_member(k_game_state_update_region, name, "", size, 0,
         __tls_set_g_hs_distributed_global_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 template<>
 // @address 0x2602e0 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_distributed_global_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_distributed_global_data_allocator>::deallocate(void *memory)
 {
     tls_hs_distributed_global_data() = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 template<>
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_hs_runtime_globals_allocator>::allocate(
+void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_hs_runtime_globals_allocator>::allocate(
     unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -2037,11 +2037,11 @@ void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_
 
 template<>
 // @address 0x2603b8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_hs_runtime_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_runtime_globals_allocator>::deallocate(void *memory)
 {
     g_hs_runtime_globals = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 void __tls_set_g_contrail_profile_allocator(void *new_address)
@@ -2312,7 +2312,7 @@ void hs_evaluate_set(short function_index, long thread_index, bool initialize)
             memset(&destination, 0, sizeof(destination));
             destination.destination_type = _hs_destination_runtime_global;
             destination.stack_offset = (unsigned long)variable->data;
-            if ((short)global_type == 31) {
+            if ((short)global_type == _hs_type_object_list) {
                 long list_index = hs_global_evaluate((unsigned long)variable->data);
                 if (list_index != -1)
                     --(short &)hs_runtime_set_list_get(list_index)->reference_count;
@@ -2320,7 +2320,7 @@ void hs_evaluate_set(short function_index, long thread_index, bool initialize)
             hs_evaluate(thread_index, hs_runtime_syntax_get(expression_index)->next_node_index, destination, 0);
         } else {
             hs_global_reconcile_write((unsigned long)variable->data);
-            if ((short)global_type == 31) {
+            if ((short)global_type == _hs_type_object_list) {
                 long list_index = hs_global_evaluate((unsigned long)variable->data);
                 if (list_index != -1)
                     ++(short &)hs_runtime_set_list_get(list_index)->reference_count;
@@ -2643,15 +2643,15 @@ __declspec(thread) s_data_array *g_hs_distributed_global_data;
 __declspec(thread) s_hs_runtime_globals *g_hs_runtime_globals;
 __declspec(thread) s_data_array *g_hs_global_data;
 
-t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_deterministic_data_allocator> g_hs_thread_deterministic_data_allocator;
-t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_tracking_data_allocator> g_hs_thread_tracking_data_allocator;
-t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_non_deterministic_data_allocator> g_hs_thread_non_deterministic_data_allocator;
-t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_global_data_allocator> g_hs_global_data_allocator;
-t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_distributed_global_data_allocator> g_hs_distributed_global_data_allocator;
-t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_runtime_globals_allocator> g_hs_runtime_globals_allocator;

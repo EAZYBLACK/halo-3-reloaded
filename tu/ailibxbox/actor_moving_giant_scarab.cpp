@@ -204,7 +204,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
             bool slowing = (actor->flags & FLAG(_actor_control_moving_forced_by_aiming_bit)) != 0;
             if (slowing && dist > properties->ai_pathfinding_radius)
             {
-                float limit = actor->hovering_turn.last_mode == 0 ? scarab_properties->snap_forward_angle_max : scarab_properties->snap_forward_angle;
+                float limit = actor->hovering_turn.last_mode == _ghost_mode_move_and_turn_independent ? scarab_properties->snap_forward_angle_max : scarab_properties->snap_forward_angle;
                 limit = PIN(limit, 0.0f, 1.0f);
                 float dot = dot_product2d(&desired_movement_vector->xy, &actor->moving_forced_aim_direction.xy);
                 dot /= dist;
@@ -215,7 +215,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 (slowing || (dist < threshold && actor->destination_orders.m_flags.test(_destination_desired_facing_valid_bit))))
             {
                 real_vector3d movement_direction = *desired_movement_vector;
-                turn = 0;
+                turn = _ghost_mode_move_and_turn_independent;
                 if (slowing)
                 {
                     desired_facing = actor->moving_forced_aim_direction;
@@ -262,7 +262,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 desired_facing.k = 0.0f;
                 if (normalize3d(&desired_facing) == 0.0f)
                     desired_facing = actor->facing_vector;
-                turn = 1;
+                turn = _ghost_mode_direct_to_target;
             }
             bool aligned = true;
             if (actor->unit_index != -1 && actor_moving_giant_scarab_unit_pathfinding_is_attached(actor->unit_index) &&
@@ -274,7 +274,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
             if (aligned)
             {
                 float speed = 1.0f;
-                if (turn == 0)
+                if (turn == _ghost_mode_move_and_turn_independent)
                 {
                     throttle = free_movement;
                     scale_vector3d(&throttle, 1.0f / MAX(fabs(throttle.i), MAX(fabs(throttle.j), fabs(throttle.k))), &throttle);
@@ -285,7 +285,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 }
                 speed = actor_moving_vehicle_desired_speed(actor_index, unit_index, &origin.xy,
                     &move.xy, &desired_facing.xy, &facing.xy, NULL, dist,
-                    turn != 1);
+                    turn != _ghost_mode_direct_to_target);
                 if (properties->ai_max_throttle > 0.0f)
                     speed = PIN(speed, -properties->ai_max_throttle, properties->ai_max_throttle);
                 scale_vector3d(&throttle, speed, &throttle);

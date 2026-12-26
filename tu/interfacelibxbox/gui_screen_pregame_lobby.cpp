@@ -1345,7 +1345,7 @@ static __forceinline void campaign_settings_update_skull_items(c_gui_list_widget
         long value;
         gui_widget_set_use_alternate_ambient_state(item,
             (data->get_integer_value(item->get_element_handle(), value_name, &value) &&
-                value != 2 && value != 0)
+                value != _skull_disabled && value != _skull_locked)
                 ? false
                 : true);
     }

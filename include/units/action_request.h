@@ -27,6 +27,18 @@ enum
     k_unit_melee_player_type_count
 };
 
+// values of action_request::melee_direction
+enum
+{
+    _unit_melee_direction_front = 0,
+    _unit_melee_direction_back,
+    _unit_melee_direction_offhand,
+    _unit_melee_direction_tackle,
+    _unit_melee_direction_left,
+    _unit_melee_direction_right,
+    k_unit_melee_direction_count
+};
+
 // What a character is asked to do: the action, then the details that action needs.
 struct action_request {
     e_action type;

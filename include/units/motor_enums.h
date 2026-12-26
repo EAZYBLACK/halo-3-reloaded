@@ -1,7 +1,26 @@
 #ifndef UNITS_MOTOR_ENUMS_H
 #define UNITS_MOTOR_ENUMS_H
 
-// values of c_biped_perch_state::m_perch_state, c_motor_request::perch_type, action_request::perch_type
+enum
+{
+    _animation_damage_direction_front = 0,
+    _animation_damage_direction_left,
+    _animation_damage_direction_right,
+    _animation_damage_direction_back,
+    NUMBER_OF_ANIMATION_DAMAGE_DIRECTIONS
+};
+
+// values of action_request::perch_type, c_motor_request::perch_type
+enum
+{
+    _perch_action_perch_left = 0,
+    _perch_action_perch_right,
+    _perch_action_perch_center,
+    _perch_action_perch_ceiling,
+    k_action_perch_direction_count
+};
+
+// values of c_biped_perch_state::m_perch_state
 enum
 {
     _perch_state_center = 0,
@@ -176,6 +195,17 @@ enum e_motor_task {
     _motor_task_leap_recovery = 43,
     _motor_task_surge = 44,
     _motor_task_phase = 45
+};
+
+// which way a biped faces against the way it moves
+enum e_biped_facing_directions
+{
+    _biped_facing_forward = 0,
+    _biped_facing_backward,
+    _biped_facing_left,
+    _biped_facing_right,
+    _biped_facing_free,
+    NUMBER_OF_BIPED_FACINGS
 };
 
 enum e_motor_result {

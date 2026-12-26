@@ -27,6 +27,7 @@
 #include "units/vehicle_datum.h"
 #include "units/unit_definitions.h"
 #include "tag_files/tag_groups.h"
+#include "ai/pathfinding_geometry.h"
 
 // @rdata 0x82021d2c
 static const float k_nondirectional_ground_default_acceleration = 4.02f;
@@ -164,7 +165,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 short direct;
                 if (allow_direct == 0 && !(input_length < direct_threshold))
                 {
-                    direct = 1;
+                    direct = _ghost_mode_direct_to_target;
                     if (input_length == 0.0f)
                         desired = actor->facing_vector;
                     else
@@ -172,7 +173,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 }
                 else
                 {
-                    direct = 0;
+                    direct = _ghost_mode_move_and_turn_independent;
                     move_output = input_dir;
                     if (allow_direct != 0)
                     {
@@ -201,7 +202,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 if (on_path)
                 {
                     path_step *entry = &path->steps[path->step_index];
-                    if (entry->type == 1)
+                    if (entry->type == _hint_type_jump)
                     {
                         ai_point_get_position(&entry->point, &jump_point);
                         actor_moving_jump(actor_index, &jump_point, true);
@@ -223,14 +224,14 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 {
                     obs_ptr = 0;
                 }
-                else if (direct == 1)
+                else if (direct == _ghost_mode_direct_to_target)
                 {
                     actor_special_movement_new(actor_index, &temp.sp);
                     obstacles_get_discs_in_sphere(actor_index, FLAG(_obstacle_ignore_bit) | FLAG(_obstacle_decelerate_bit), 2, true, &temp.sp, &obs, 0,
                         &origin, 0, 20.0f, desired_movement_vector, 0, unit_index, -1);
                     obstacles_recompute(&obs, props->ai_pathfinding_radius);
                 }
-                if (direct == 1)
+                if (direct == _ghost_mode_direct_to_target)
                 {
                     actor_find_pathfinding_location(actor_index);
                     if (actor->pathfinding_location_valid && actor->sector_ref.valid())
@@ -245,20 +246,20 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                         test_turn(actor_index, &temp.turn, (unit_datum *)object, props, &origin, &facing_vec, &perp, props->ai_turning_radius, obs_ptr);
                         if (temp.turn.rating < 0.9f)
                         {
-                            direct = 0;
+                            direct = _ghost_mode_move_and_turn_independent;
                             actor_move_calculate_free(actor_index, false, &input_dir, &facing_vec, &free_result);
                             actor_unit_control_boost(actor_index, false);
                         }
                     }
                 }
                 float turn_offset = 0.0f;
-                if (desired_flag14 && direct == 1)
+                if (desired_flag14 && direct == _ghost_mode_direct_to_target)
                 {
                     turn_offset = actor_moving_vehicle_round_turn(actor_index, unit_index, desired_flag13 == false, &origin.xy,
                         &path->steps[path->step_index].point.m_point.xy, &test_dir.xy, obs_ptr);
                 }
                 steering_control(actor_index, unit_index, turn_offset, &facing_vec, &desired, &desired);
-                if (direct == 0)
+                if (direct == _ghost_mode_move_and_turn_independent)
                 {
                     movement = free_result;
                 }
@@ -268,7 +269,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                 }
                 real_vector2d *test_arg = desired_flag14 ? &test_dir.xy : NULL;
                 float desired_speed = actor_moving_vehicle_desired_speed(actor_index, unit_index, &origin.xy, &input_dir.xy,
-                    &desired.xy, &facing_vec.xy, test_arg, input_length, direct == 0);
+                    &desired.xy, &facing_vec.xy, test_arg, input_length, direct == _ghost_mode_move_and_turn_independent);
                 float projected = dot_product3d(&object->object.translational_velocity, &desired);
                 float max_speed = props->theoretical_max_speed;
                 float accel;

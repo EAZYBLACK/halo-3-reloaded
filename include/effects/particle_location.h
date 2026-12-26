@@ -1,5 +1,6 @@
 #ifndef EFFECTS_PARTICLE_LOCATION_H
 #define EFFECTS_PARTICLE_LOCATION_H
+#include "cache/restricted_memory_region_types.h"
 
 // Functions defined in tu/blamlibxbox/particle_location.cpp that other units call.
 
@@ -10,7 +11,7 @@ void __tls_set_g_particle_location_data_array_allocator(void *new_address);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_location_data_array_allocator> g_particle_location_data_array_allocator;
 
 struct s_particle_location_datum;

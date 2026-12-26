@@ -43,6 +43,7 @@
 #include "render/screen_postprocess_blur.h"
 // match: 0x2b59c8: retain full-register distortion argument; the owner bool declaration adds narrowing.
 #include "main/main_screenshot_composite.h"
+#include "rasterizer/rasterizer_global_definitions.h"
 
 static __forceinline void main_screenshot_set_memexport_stream(s_gpu_memexport_stream_constant *stream, void *buffer, long buffer_size)
 {
@@ -205,7 +206,7 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
     if (m_depth_of_field)
     {
         c_rasterizer::g_HDR_alpha_blend = false;
-        c_screen_postprocess::copy(51, c_rasterizer::_surface_accum_LDR, c_rasterizer::_surface_aux_depth_of_field_high_rez, c_rasterizer::_sampler_filter_bilinear,
+        c_screen_postprocess::copy(c_rasterizer_globals::_shader_copy, c_rasterizer::_surface_accum_LDR, c_rasterizer::_surface_aux_depth_of_field_high_rez, c_rasterizer::_sampler_filter_bilinear,
             c_rasterizer::_sampler_address_clamp, 1.0f, 1.0f, 1.0f, 1.0f, 0);
         c_rasterizer::resolve_surface(c_rasterizer::_surface_aux_depth_of_field_high_rez, 0, 0, 0, 0);
         float sigma = main_screenshot_blur_sigma() * 0.25f;
@@ -245,7 +246,7 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
     if (globals->raw_HDR)
         c_screen_postprocess::x_editable_settings.m_accum = 3;
     long distortion = !globals->raw_HDR && !globals->simple_screenshot && c_screen_postprocess::x_editable_settings.m_tone_curve;
-    long shader = m_depth_of_field && !globals->raw_HDR ? 41 : 28;
+    long shader = m_depth_of_field && !globals->raw_HDR ? c_rasterizer_globals::_shader_screenshot_combine_DOF : c_rasterizer_globals::_shader_screenshot_combine;
     screen_postprocess_postprocess_final_composite(shader, target, c_rasterizer::_surface_aux_small, 1.0f, distortion, !globals->raw_HDR, m_depth_of_field,
         m_view->get_rasterizer_camera()->z_near, m_view->get_rasterizer_camera()->z_far, 0, &bounds, 0);
     if (globals->render_ui && !globals->raw_HDR)
@@ -278,7 +279,7 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
     if (!globals->raw_HDR)
     {
         c_screen_postprocess::setup_rasterizer_for_postprocess(false);
-        c_screen_postprocess::copy(42, (c_rasterizer::e_surface)target, c_rasterizer::_surface_screenshot_composite_8bit, c_rasterizer::_sampler_filter_point,
+        c_screen_postprocess::copy(c_rasterizer_globals::_shader_gamma_correct, (c_rasterizer::e_surface)target, c_rasterizer::_surface_screenshot_composite_8bit, c_rasterizer::_sampler_filter_point,
             c_rasterizer::_sampler_address_clamp, 0.5128205f, 1.0f, 1.0f, 1.0f, 0);
         c_rasterizer::resolve_surface(c_rasterizer::_surface_screenshot_composite_8bit, 0, 0, 0, 0);
     }

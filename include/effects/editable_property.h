@@ -23,6 +23,15 @@ enum
 class c_editable_property_base
 {
 public:
+    // values of m_output_modifier_type
+    enum e_output_modifier
+    {
+        _output_modifier_none = 0,
+        _output_modifier_add,
+        _output_modifier_multiply,
+        k_output_modifier_count
+    };
+
     template<class T> __forceinline float evaluate(const T *states) const
     {
         if (m_flags & 0x20)
@@ -33,8 +42,8 @@ public:
         {
             switch (m_output_modifier_type)
             {
-            case 1: value += states->get_state_value(modifier_input); break;
-            case 2: value *= states->get_state_value(modifier_input); break;
+            case _output_modifier_add: value += states->get_state_value(modifier_input); break;
+            case _output_modifier_multiply: value *= states->get_state_value(modifier_input); break;
             }
         }
         return value;

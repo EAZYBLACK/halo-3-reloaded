@@ -38,6 +38,7 @@
 #include "networking/online/online_lsp_service_type.h"
 
 #include "tag_files/file_reference.h"
+#include "cache/critical_sections_types.h"
 #include <ppcintrinsics.h>
 
 extern "C" {
@@ -213,7 +214,7 @@ extern "C" int network_debug_dump_update_upload_queue()
     {
         if (!g_netdebug_globals.current_task.active)
         {
-            internal_critical_section_enter(4);
+            internal_critical_section_enter(k_crit_section_network_debug);
             if (!g_netdebug_globals.current_task.active)
             {
                 for (long task_index = 0; task_index < 10; ++task_index)

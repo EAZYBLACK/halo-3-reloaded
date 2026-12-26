@@ -77,20 +77,20 @@ void apply_angle_vector(unit_control_data *control, const animation_event_v1 *an
 {
     real_vector3d vector;
     vector3d_from_euler_angles2d(&vector, &((const angle_vector_set_event_v1 *)anim_event_v1)->angles);
-    if (((const angle_vector_set_event_v1 *)anim_event_v1)->type != 21) control->facing_vector = vector;
-    if (((const angle_vector_set_event_v1 *)anim_event_v1)->type != 20) control->aiming_vector = vector;
-    if (((const angle_vector_set_event_v1 *)anim_event_v1)->type != 19) control->looking_vector = vector;
+    if (((const angle_vector_set_event_v1 *)anim_event_v1)->type != _playback_v1_aiming_looking_angles_set) control->facing_vector = vector;
+    if (((const angle_vector_set_event_v1 *)anim_event_v1)->type != _playback_v1_facing_looking_angles_set) control->aiming_vector = vector;
+    if (((const angle_vector_set_event_v1 *)anim_event_v1)->type != _playback_v1_facing_aiming_angles_set) control->looking_vector = vector;
     *playback_stream += sizeof(angle_vector_set_event_v1);
 }
 
 // @address 0x2cf9a8 ?apply_multi_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
 void apply_multi_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    if (((const multi_vector_set_event_v1 *)anim_event_v1)->type != 14)
+    if (((const multi_vector_set_event_v1 *)anim_event_v1)->type != _playback_v1_aiming_looking_vector_set)
         control->facing_vector = ((const multi_vector_set_event_v1 *)anim_event_v1)->vector;
-    if (((const multi_vector_set_event_v1 *)anim_event_v1)->type != 13)
+    if (((const multi_vector_set_event_v1 *)anim_event_v1)->type != _playback_v1_facing_looking_vector_set)
         control->aiming_vector = ((const multi_vector_set_event_v1 *)anim_event_v1)->vector;
-    if (((const multi_vector_set_event_v1 *)anim_event_v1)->type != 12)
+    if (((const multi_vector_set_event_v1 *)anim_event_v1)->type != _playback_v1_facing_aiming_vector_set)
         control->looking_vector = ((const multi_vector_set_event_v1 *)anim_event_v1)->vector;
     *playback_stream += sizeof(multi_vector_set_event_v1);
 }
@@ -108,7 +108,7 @@ bool recorded_animation_apply_event_stream_v1(
 {
     bool result = true;
     const animation_event_v1 *event = (const animation_event_v1 *)*playback_stream;
-    while (*ticks >= event->time_delta && event->type != 1) {
+    while (*ticks >= event->time_delta && event->type != _playback_v1_end) {
         if (k_recorded_animation_apply_functions_v1[event->type])
             k_recorded_animation_apply_functions_v1[event->type](control, event, playback_stream);
         else
@@ -116,7 +116,7 @@ bool recorded_animation_apply_event_stream_v1(
         *ticks -= event->time_delta;
         event = (const animation_event_v1 *)*playback_stream;
     }
-    result = event->type != 1 || *ticks != event->time_delta;
+    result = event->type != _playback_v1_end || *ticks != event->time_delta;
     return result;
 }
 

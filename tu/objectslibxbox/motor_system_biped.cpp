@@ -82,6 +82,8 @@
 #include "game/game_time_inline.h"
 #include "units/unit_animation_types.h"
 #include "objects/damage_reporting_types.h"
+#include "ai/pathfinding_object_reference.h"
+#include "math/function_definition_types.h"
 extern "C" {
 #include "animations/animation_definition_storage.h"
 }
@@ -274,7 +276,7 @@ extern "C" float biped_get_player_specific_scale(long biped_index)
         if (elapsed_ticks > delay_ticks) {
             float fraction = (float)(elapsed_ticks - delay_ticks) / (float)(game_seconds_to_ticks_round(globals->sprint_seconds_to_full_speed) - 1);
             fraction = PIN(fraction, 0.0f, 1.0f);
-            ramp = transition_function_evaluate(1, fraction);
+            ramp = transition_function_evaluate(_transition_function_early, fraction);
             if (ramp > 0.0f) {
                 unit_flags->generic_flags |= FLAG(_motor_generic_temporary_sprinting_bit);
             }
@@ -680,8 +682,8 @@ void biped_move_calculate_controlled_by_aiming(long biped_index, const real_vect
             }
         }
     } else {
-        bool moving_forward = *facing_direction_ref == 0 || *facing_direction_ref == 1;
-        bool moving_sideways = *facing_direction_ref == 2 || *facing_direction_ref == 3;
+        bool moving_forward = *facing_direction_ref == _biped_facing_forward || *facing_direction_ref == _biped_facing_backward;
+        bool moving_sideways = *facing_direction_ref == _biped_facing_left || *facing_direction_ref == _biped_facing_right;
         negate_vector3d(&axes[0], &axes[1]);
         negate_vector3d(&axes[2], &axes[3]);
 
@@ -1466,7 +1468,7 @@ void biped_update_pathfinding_cache(long biped_index, s_character_physics_move_o
         long type = (long)(identifier >> 29);
         long index = (long)(identifier & 0xffff);
         switch (type) {
-        case 3: {
+        case _pathfinding_object_type_crate: {
         biped->biped.pathfinding_instanced_geometry_index = index;
         long material = contact->m_structure_bsp_index;
         biped->biped.pathfinding_surface_index = (long)((identifier >> 16) & 0x1fff);
@@ -1477,7 +1479,7 @@ void biped_update_pathfinding_cache(long biped_index, s_character_physics_move_o
         biped->biped.pathfinding_sector.clear();
         break;
         }
-        case 1: {
+        case _pathfinding_object_type_scenery: {
         biped->biped.pathfinding_instanced_geometry_index = -1;
         long material = contact->m_structure_bsp_index;
         biped->biped.pathfinding_surface_index = index;

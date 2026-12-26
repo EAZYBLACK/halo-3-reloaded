@@ -159,7 +159,7 @@ s_scenario_interpolator_state *scenario_get_interpolator_state(long name_id, lon
 void scenario_interpolators_initialize(void)
 {
     scenario_interpolator_globals = (s_scenario_interpolator_globals *)(
-        ((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+        ((t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
         &__tls_set_g_scenario_interpolator_globals_allocator>
                             *)&g_scenario_interpolator_globals_allocator)
                        ->reserve_memory("scenario interpolator globals", 0, 516, 0));
@@ -332,35 +332,35 @@ float hs_interpolator_evaluate_at_time_delta(long name_id, float time_delta, boo
 
 // @address 0x253dc8 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_scenario_interpolator_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_scenario_interpolator_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0,
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, 0,
       __tls_set_g_scenario_interpolator_globals_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
-  void *address = restricted_region_get_base_address(1) + offset;
+  unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
+  void *address = restricted_region_get_base_address(k_game_state_update_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   scenario_interpolator_globals = (s_scenario_interpolator_globals *)address;
-  return restricted_region_get_member_address(1, member_index);
+  return restricted_region_get_member_address(k_game_state_update_region, member_index);
 }
 
 // 0x2432b8
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_scenario_interpolator_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x2432d0
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_scenario_interpolator_globals_allocator>::deallocate(void *memory)
 {
     long member_index = m_member_index;
     scenario_interpolator_globals = 0;
-    restricted_region_free_member(1, member_index);
+    restricted_region_free_member(k_game_state_update_region, member_index);
 }
 
 

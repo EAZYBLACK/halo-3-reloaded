@@ -101,6 +101,17 @@ union s_banhammer_identifier_bytes
 
 
 
+// values of s_files_user_auto_download_queue_item::title_index
+enum e_bungie_title_index
+{
+    _bungie_title_index_halo3_legacy = 0,
+    _bungie_title_index_halo3,
+    _bungie_title_index_halo3_blue,
+    _bungie_title_index_halo3_black,
+    _bungie_title_index_halo3_shared_content,
+    k_bungie_title_index_count
+};
+
 // ==================== 0x401828 network_banhammer_update_controllers ====================
 struct s_files_user_auto_download_queue_item
 {
@@ -885,8 +896,8 @@ void network_banhammer_update_controllers()
                         {
                             s_files_user_auto_download_queue_item *entry = &file_chunk->entries[index];
                             if (entry->server_id != 0
-                                && (entry->title_index == 0 || entry->title_index == 1 || entry->title_index == 2
-                                    || entry->title_index == 4))
+                                && (entry->title_index == _bungie_title_index_halo3_legacy || entry->title_index == _bungie_title_index_halo3 || entry->title_index == _bungie_title_index_halo3_blue
+                                    || entry->title_index == _bungie_title_index_halo3_shared_content))
                             {
                                 c_static_string<33> identifier;
                                 identifier.print(identifier_format, entry->server_id);

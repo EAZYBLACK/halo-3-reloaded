@@ -550,19 +550,19 @@ extern "C" void flock_unperch(long flock_index)
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
 // @address 0x574d10 ?__tls_set_g_flocks_data_allocator@@YAXPAX@Z
 
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0), &__tls_set_g_flocks_data_allocator> t_ai_flocks_allocation_manager;
 
 // @address 0x578160 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_flocks_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
 void *t_ai_flocks_allocation_manager::allocate(unsigned int size, const char *name)
 {
-  long member_index = restricted_memory_register_member(&g_restricted_regions[1], name, "", size, 0, __tls_set_g_flocks_data_allocator, 0, 0);
-  unsigned int offset = restricted_region_get_member_offset(1, member_index);
-  data_set_new_base_address(&g_flocks_data, (s_data_array *)(restricted_region_get_base_address(1) + offset));
+  long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, "", size, 0, __tls_set_g_flocks_data_allocator, 0, 0);
+  unsigned int offset = restricted_region_get_member_offset(k_game_state_update_region, member_index);
+  data_set_new_base_address(&g_flocks_data, (s_data_array *)(restricted_region_get_base_address(k_game_state_update_region) + offset));
   m_member_index = member_index;
   m_thread_id = get_current_thread_index();
-  return restricted_region_get_base_address(1) + restricted_region_get_member_offset(1, member_index);
+  return restricted_region_get_base_address(k_game_state_update_region) + restricted_region_get_member_offset(k_game_state_update_region, member_index);
 }
 
 // @address 0x578200 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_flocks_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
@@ -570,7 +570,7 @@ template <>
 void t_ai_flocks_allocation_manager::deallocate(void *memory)
 {
     g_flocks_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x3b08c k_real_math_origin3d

@@ -130,7 +130,11 @@ struct s_atom_control
     {
         struct
         {
-            short jump_delay_ticks;
+            union
+            {
+                short jump_delay_ticks;
+                short directmovement_facing;     // e_biped_facing_directions, or -1
+            };
             short spare_after_index;
             real_vector3d directmovement_vector;
         };

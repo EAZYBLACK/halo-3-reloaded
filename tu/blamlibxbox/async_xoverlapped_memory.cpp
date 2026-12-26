@@ -14,6 +14,7 @@
 #include "memory/memory_pool.h"
 #include "multithreading/synchronized_value.h"
 #include "interface/user_interface_memory_globals.h"
+#include "cache/critical_sections_types.h"
 
 struct s_memory_pool;
 
@@ -54,7 +55,7 @@ void *overlapped_malloc_tracked(unsigned int allocation_size, const char *file_n
     unsigned char allocation_succeeded;
     void *allocated_block;
     void *allocation_address_storage[2];
-    internal_critical_section_enter(25);
+    internal_critical_section_enter(k_crit_section_async_xoverlapped_memory);
     overlapped_memory_pool = g_overlapped_memory_pool;
     allocation_succeeded = 0;
     block_handle = memory_pool_block_allocate_handle(g_overlapped_memory_pool, 0, allocation_size, 0, 0);
@@ -76,7 +77,7 @@ void overlapped_free(const void *block_address)
 {
     s_memory_pool *overlapped_pool;
     int block_offset;
-    internal_critical_section_enter(25);
+    internal_critical_section_enter(k_crit_section_async_xoverlapped_memory);
     overlapped_pool = g_overlapped_memory_pool;
     block_offset = (int)((const char *)block_address - (const char *)overlapped_pool);
     if (block_address == 0)

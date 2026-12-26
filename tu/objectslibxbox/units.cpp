@@ -314,6 +314,7 @@ typedef char emp_stun_shield_stun_offset[(offsetof(s_emp_stun_globals, shield_st
 #include "simulation/game_interface/simulation_game_object_data_types.h"
 #include "ai/actor_types.h"
 #include "interface/chud/chud_definitions.h"
+#include "items/weapon_part_index_types.h"
 
 struct s_seat_acceleration_entry { float seconds; float scale; };
 
@@ -960,7 +961,7 @@ bool unit_get_gun_position(long unit_index, bool primary_trigger, real_point3d *
     long weapon_index = unit_inventory_try_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index);
     bool result = false;
     if (weapon_index != NONE)
-        result = weapon_get_trigger_position(weapon_index, 0, gun_position);
+        result = weapon_get_trigger_position(weapon_index, _weapon_barrel_primary, gun_position);
     return result;
 }
 
@@ -1791,24 +1792,24 @@ __declspec(noalias) void unit_check_ping_thresholds(long unit_index, float shiel
 {
     unit_datum *unit = unit_get(unit_index);
     bool done = false;
-    *ping_type = 0;
+    *ping_type = _unit_ping_none;
     if (unit->unit.actor_index != NONE) {
         actor_datum *actor = datum_get<actor_datum>(actor_data, unit->unit.actor_index);
         character_vitality_properties *thresholds = character_definition_vitality_properties_get(actor->character_index);
         if (thresholds) {
             done = true;
             if (shield_damage > thresholds->hard_ping_with_shields_threshold || body_damage > thresholds->hard_ping_no_shields_threshold)
-                *ping_type = 2;
+                *ping_type = _unit_ping_hard;
             else if (shield_damage > thresholds->soft_ping_with_shields_threshold || body_damage > thresholds->soft_ping_no_shields_threshold)
-                *ping_type = 1;
+                *ping_type = _unit_ping_soft;
         }
     }
     if (!done) {
         unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
         if (body_damage > definition->hard_ping_threshold)
-            *ping_type = 2;
+            *ping_type = _unit_ping_hard;
         else if (body_damage > definition->soft_ping_threshold || shield_damage > definition->soft_ping_threshold)
-            *ping_type = 1;
+            *ping_type = _unit_ping_soft;
     }
 }
 
@@ -1953,7 +1954,7 @@ void unit_record_damage(long unit_index, float damage, short damage_category, bo
             attacker = unit_damage_try_get(damage_owner_object_index, _object_mask_unit);
         }
         if (attacker) {
-            long seat_unit_index = damage_category == 9 ? attacker->unit.motion_control_unit_index : attacker->unit.weapon_control_unit_index;
+            long seat_unit_index = damage_category == _damage_category_vehicle ? attacker->unit.motion_control_unit_index : attacker->unit.weapon_control_unit_index;
             if (seat_unit_index != NONE) {
                 attacker_index = seat_unit_index;
                 attacker = unit_get(seat_unit_index);
@@ -2956,7 +2957,7 @@ bool unit_update_damage(long unit_index)
         if (--unit->unit.delayed_damage_timer == 0) {
             ai_handle_damage(unit_index, unit->unit.delayed_damage_owner_object_index, unit->unit.delayed_damage_category, 0, unit->unit.delayed_damage_peak, 0, 1);
             unit->unit.delayed_damage_peak = 0.0f;
-            unit->unit.delayed_damage_category = 0;
+            unit->unit.delayed_damage_category = _damage_category_none;
             unit->unit.delayed_damage_owner_object_index = NONE;
         }
         changed = 1;
@@ -4589,7 +4590,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
     unit->unit.predicted_simulation_actor_starting_location_index = NONE;
     unit->unit.control_context_identifier = 0;
     unit->unit.persistent_control_timer = 0;
-    unit->unit.delayed_damage_category = 0;
+    unit->unit.delayed_damage_category = _damage_category_none;
     unit->unit.delayed_damage_timer = 0;
     unit->unit.delayed_damage_peak = 0.0f;
     unit->unit.delayed_damage_owner_object_index = NONE;
@@ -4657,7 +4658,7 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
             if (placement->parent_object_index != NONE)
             {
                 long marker = placement->parent_marker;
-                if (marker != NONE && marker != 0
+                if (marker != NONE && marker != _string_id_empty_string
                     && ((1 << object_header_get(placement->parent_object_index)->object_type) & _object_mask_unit) != 0)
                     unit_placement_try_to_put_unit_in_seat_using_marker_name(unit_index, placement->parent_object_index, marker);
             }
@@ -4818,7 +4819,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
         long waypoint_index = 0;
         while (iterator.next()) {
             if (iterator.get_index() == unit_player)
-                player_navpoint_data_set_action(&c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index], 3);
+                player_navpoint_data_set_action(&c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index], _player_navpoint_action_taking_damage);
             waypoint_index++;
         }
     }
@@ -4847,7 +4848,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
         case _damage_reporting_type_wraith_antiinfantry - _damage_reporting_type_banshee:
         case _damage_reporting_type_tank - _damage_reporting_type_banshee:
             if ((result_data->damage_reporting_info & 3) == _damage_reporting_modifier_collision_damage)
-                material = 9;
+                material = _damage_category_vehicle;
             break;
         default:
             break;
@@ -5949,7 +5950,7 @@ bool unit_update_weapons(long unit_index)
             {
                 unit_datum *animated_unit = unit_get(unit_index);
                 c_animation_manager *manager = (c_animation_manager *)((char *)animated_unit + animated_unit->object.animation.offset);
-                t_short_fixed<13> lowered = manager->get_slider_value_from_chain(3, _mixing_board_parent_slider_regular);
+                t_short_fixed<13> lowered = manager->get_slider_value_from_chain(_unit_slider_lower_weapon, _mixing_board_parent_slider_regular);
                 if (lowered.m_value != 8192)
                 {
                     unit_animation_lower_weapon(unit_index, 0.5f);
@@ -5971,7 +5972,7 @@ bool unit_update_weapons(long unit_index)
                 {
                     c_animation_manager *manager = (c_animation_manager *)object_header_block_get(
                         object_get(unit_index), &unit->object.animation);
-                    if (manager->get_mixing_board_slider(3)->get_target() != _slider_target_off)
+                    if (manager->get_mixing_board_slider(_unit_slider_lower_weapon)->get_target() != _slider_target_off)
                     {
                         long held = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_index);
                         if (held != NONE)

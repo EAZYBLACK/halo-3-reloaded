@@ -153,9 +153,9 @@ short pause_update(long actor_index, long object_index, cs_command *command, s_a
 {
     long result;
     if (simple_control->pause_timer <= 0)
-        result = 0;
+        result = _cs_finished;
     else
-        result = 2;
+        result = _cs_executing;
     return result;
 }
 
@@ -170,22 +170,22 @@ bool move_direction_start(long actor_index, long object_index, cs_command *comma
     object_get_origin(object_index, &simple_control->directmovement_start_position);
     vector3d_from_angle(&simple_control->directmovement_vector, command->parameter2 * 0.017453292f);
     simple_control->simple_control_flags |= FLAG(_simple_control_directmovement_bit);
-    simple_control->jump_delay_ticks = -1;
+    simple_control->directmovement_facing = -1;
     if (command->atom_modifier >= 0 && command->atom_modifier <= _ai_atom_move_direction_modifier_backward)
     {
         switch (command->atom_modifier)
         {
         case _ai_atom_move_direction_modifier_forward:
-            simple_control->jump_delay_ticks = 0;
+            simple_control->directmovement_facing = _biped_facing_forward;
             break;
         case _ai_atom_move_direction_modifier_left:
-            simple_control->jump_delay_ticks = 2;
+            simple_control->directmovement_facing = _biped_facing_left;
             break;
         case _ai_atom_move_direction_modifier_right:
-            simple_control->jump_delay_ticks = 3;
+            simple_control->directmovement_facing = _biped_facing_right;
             break;
         case _ai_atom_move_direction_modifier_backward:
-            simple_control->jump_delay_ticks = 1;
+            simple_control->directmovement_facing = _biped_facing_backward;
             break;
         }
     }
@@ -200,23 +200,23 @@ bool move_direction_start(long actor_index, long object_index, cs_command *comma
 void cs_directmovement_update_facing(long actor_index, long unit_index, s_atom_control *simple_control)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    long type;
+    long facing;
     real_vector3d direction;
     if (unit_index == actor->unit_index)
         direction = actor->facing_vector;
     else
         ::object_get_orientation(unit_index, &direction, 0);
-    type = simple_control->jump_delay_ticks;
-    switch (type)
+    facing = simple_control->directmovement_facing;
+    switch (facing)
     {
-    case 0:
+    case _biped_facing_forward:
         simple_control->directmovement_vector = direction;
         break;
-    case 1:
+    case _biped_facing_backward:
         negate_vector3d(&direction, &simple_control->directmovement_vector);
         break;
-    case 2:
-    case 3:
+    case _biped_facing_left:
+    case _biped_facing_right:
     {
         const real_vector3d up = { 0.0f, 0.0f, 1.0f };
         real_vector3d perpendicular;
@@ -228,7 +228,7 @@ void cs_directmovement_update_facing(long actor_index, long unit_index, s_atom_c
             if (::normalize3d(&perpendicular) == 0.0f)
                 perpendicular = global_identity4x3->forward;
         }
-        if (type == 2)
+        if (facing == _biped_facing_left)
             simple_control->directmovement_vector = perpendicular;
         else
             negate_vector3d(&perpendicular, &simple_control->directmovement_vector);
@@ -241,14 +241,14 @@ void cs_directmovement_update_facing(long actor_index, long unit_index, s_atom_c
 short move_direction_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    short result = 2;
+    short result = _cs_executing;
     real_point3d origin;
     real_vector3d displacement;
     object_get_origin(object_index, &origin);
     vector_from_points3d(&simple_control->directmovement_start_position, &origin, &displacement);
     float distance = dot_product3d(&displacement, &simple_control->directmovement_vector);
     if (distance > command->parameter1)
-        result = 0;
+        result = _cs_finished;
     if (simple_control->simple_control_flags & FLAG(_simple_control_directmovement_update_continuously_bit))
         cs_directmovement_update_facing(actor_index, object_index, simple_control);
     if (!actor->swarm)
@@ -265,20 +265,20 @@ short move_direction_update(long actor_index, long object_index, cs_command *com
         else
             up = &global_identity4x3->up;
         real_vector3d movement;
-        switch (simple_control->jump_delay_ticks)
+        switch (simple_control->directmovement_facing)
         {
-        case 0:
+        case _biped_facing_forward:
             movement = simple_control->directmovement_vector;
             break;
-        case 2:
+        case _biped_facing_left:
             cross_product3d(up, &simple_control->directmovement_vector, &movement);
             normalize3d(&movement);
             break;
-        case 3:
+        case _biped_facing_right:
             cross_product3d(&simple_control->directmovement_vector, up, &movement);
             normalize3d(&movement);
             break;
-        case 1:
+        case _biped_facing_backward:
             scale_vector3d(&simple_control->directmovement_vector, -1.0f, &movement);
             break;
         }
@@ -317,7 +317,7 @@ short grenade_update(long actor_index, long object_index, cs_command *command, s
         if (::actor_combat_plan_grenade_trajectory(actor_index, script->grenade_throw_trajectory_type, &script->grenade_target, -1, -1, FLAG(_plan_grenade_scripted_bit)))
             script->grenade_throw_started = true;
     }
-    return simple_control->pause_timer != 0 ? 2 : 0;
+    return simple_control->pause_timer != 0 ? _cs_executing : _cs_finished;
 }
 
 // @address 0x580388 ?actor_is_using_equipment@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
@@ -383,18 +383,18 @@ bool vehicle_atom_start(long actor_index, long object_index, cs_command *command
 
 short vehicle_atom_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    short result = 2;
+    short result = _cs_executing;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (!(simple_control->simple_control_flags & FLAG(_simple_control_executing_behavior)) && actor->root_vehicle_index == -1)
     {
         if (actor->attachment_status == _vehicle_attachment_locked && actor->attached_seat_unit_index != -1 && actor->attached_seat_index_unsigned != 0xffff)
         {
-            *global_new_behavior = 102;
+            *global_new_behavior = _enter_vehicle_behavior;
             simple_control->simple_control_flags |= FLAG(_simple_control_executing_behavior);
         }
     }
     else
-        result = 0;
+        result = _cs_finished;
     return result;
 }
 
@@ -409,21 +409,21 @@ void vehicle_atom_handle_deleted_object(long actor_index, long cs_index, long de
 
 short recording_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    short result = 0;
+    short result = _cs_finished;
     if (recorded_animation_controlling_unit(object_index))
-        result = 2;
+        result = _cs_executing;
     return result;
 }
 
 // @address 0x580b80 ?action_atom_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
 short action_atom_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    short result = 0;
+    short result = _cs_finished;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->actions.m_ai_action != _ai_action_none && actor->actions.m_ai_action == _ai_action_animation)
-        result = 2;
+        result = _cs_executing;
     else if (actor->unit_index != -1 && motor_animation_busy(actor->unit_index))
-        result = 2;
+        result = _cs_executing;
     return result;
 }
 
@@ -487,7 +487,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
 {
     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    short result = 2;
+    short result = _cs_executing;
     bool proceed = false;
     real_point3d origin;
     if (script->approach_pending)
@@ -560,7 +560,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
         }
         else
         {
-            result = 0;
+            result = _cs_finished;
         }
     }
     if (proceed && actor->pathfinding_timeslice && script->approach_object_index != -1)
@@ -623,7 +623,7 @@ short vocalize_atom_update(long actor_index, long object_index, cs_command *comm
 {
     s_unit_dialogue_datum *unit = (s_unit_dialogue_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
     s_unit_speech *dialogue = (s_unit_speech *)((char *)unit + unit->dialogue_offset);
-    return (dialogue->current.priority == _dialogue_priority_scripted) ? 2 : 0;
+    return (dialogue->current.priority == _dialogue_priority_scripted) ? _cs_executing : _cs_finished;
 }
 
 bool die_atom_start(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
@@ -639,10 +639,10 @@ bool die_atom_start(long actor_index, long object_index, cs_command *command, s_
 
 short behavior_atom_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    short result = 2;
+    short result = _cs_executing;
     short flags = simple_control->simple_control_flags;
     if (flags & FLAG(_simple_control_executing_behavior))
-        result = 0;
+        result = _cs_finished;
     else
     {
         simple_control->simple_control_flags = flags | FLAG(_simple_control_executing_behavior);
@@ -667,9 +667,9 @@ inline void ai_atoms_formation_setup(long actor_index, short formation, long ai_
 // @address 0x580d80 ?formation_atom_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
 short formation_atom_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    short result = 2;
+    short result = _cs_executing;
     if (simple_control->simple_control_flags & FLAG(_simple_control_executing_behavior))
-        result = 0;
+        result = _cs_finished;
     else
     {
         long point = command->ref_index;
@@ -682,22 +682,22 @@ short formation_atom_update(long actor_index, long object_index, cs_command *com
                 ai_atoms_formation_setup(actor_index, command->atom_modifier, command->integer_parameter1,
                     command->ref_index, command->ref_index2, state);
                 simple_control->simple_control_flags |= FLAG(_simple_control_executing_behavior);
-                *global_new_behavior = 192;
+                *global_new_behavior = _formation_behavior;
             }
             else
-                result = 1;
+                result = _cs_failed;
         }
         else
-            result = 1;
+            result = _cs_failed;
     }
     return result;
 }
 
 short deploy_atom_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    short result = 2;
+    short result = _cs_executing;
     if (simple_control->simple_control_flags & FLAG(_simple_control_executing_behavior))
-        result = 0;
+        result = _cs_finished;
     else
     {
         long target = command->ref_index;
@@ -710,10 +710,10 @@ short deploy_atom_update(long actor_index, long object_index, cs_command *comman
                 request->scripted_cs_index_valid = 1;
             }
             simple_control->simple_control_flags |= FLAG(_simple_control_executing_behavior);
-            *global_new_behavior = 196;
+            *global_new_behavior = _deploy_turret_behavior;
         }
         else
-            result = 1;
+            result = _cs_failed;
     }
     return result;
 }
@@ -742,14 +742,14 @@ void approach_atom_handle_deleted_object(long actor_index, long cs_index, long d
 short melee_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
     unsigned char executing = action_executing(datum_get<actor_datum>(actor_data, actor_index)->unit_index, _action_melee_ai);
-    return (executing != '\0') ? 2 : 0;
+    return (executing != '\0') ? _cs_executing : _cs_finished;
 }
 
 // @address 0x581550 ?smash_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
 short smash_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
     unsigned char executing = action_executing(datum_get<actor_datum>(actor_data, actor_index)->unit_index, _action_smash);
-    return (executing != '\0') ? 2 : 0;
+    return (executing != '\0') ? _cs_executing : _cs_finished;
 }
 
 struct s_attached_point;
@@ -914,7 +914,7 @@ short swarm_to_update(long actor_index, long object_index, cs_command *command, 
     object_get_origin(object_index, &origin);
     float distance = sqrtf(::ai_distance_squared3d((c_ai_point3d const *)((const s_attached_point *)&simple_control->jump_delay_ticks),
         (real_point3d const *)&origin));
-    short result = distance > simple_control->directmovement_start_position.x ? 2 : 0;
+    short result = distance > simple_control->directmovement_start_position.x ? _cs_executing : _cs_finished;
     return result;
 }
 // @address 0x581798 ?swarm_from_start@@YA_NJJPAUcs_command@@PAUs_atom_control@@J@Z
@@ -940,13 +940,13 @@ bool swarm_from_start(long actor_index,long object_index,cs_command *command,s_a
 // @address 0x581890 ?swarm_from_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
 short swarm_from_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    short result = 2;
+    short result = _cs_executing;
     real_point3d origin;
     real_vector3d vec1;
     object_get_origin(object_index, &origin);
     vector_from_points3d(&simple_control->directmovement_start_position, &origin, &vec1);
     if (dot_product3d(&simple_control->directmovement_vector, &vec1) > command->parameter1)
-        result = 0;
+        result = _cs_finished;
     return result;
 }
 
@@ -986,10 +986,10 @@ static const float ai_atoms_jump_low_threshold = 0.7f;
 // @address 0x580650 ?jump_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
 short jump_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    short result = 2;
+    short result = _cs_executing;
     short flags = simple_control->simple_control_flags;
     if (!(flags & FLAG(_simple_control_jump_bit)))
-        result = 0;
+        result = _cs_finished;
     else
     {
         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
@@ -998,7 +998,7 @@ short jump_update(long actor_index, long object_index, cs_command *command, s_at
         if (started && airborne)
             simple_control->pause_timer = 0;
         if (simple_control->pause_timer == 0)
-            result = 0;
+            result = _cs_finished;
         else
         {
             bool face = false;
@@ -1058,7 +1058,7 @@ static __forceinline float ai_atoms_move_dot(const real_vector2d *direction, con
 // @address 0x57f568 ?move_atom_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
 short move_atom_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    short result = 2;
+    short result = _cs_executing;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
     if (actor->swarm_index != NONE)
@@ -1068,24 +1068,24 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
             real_point3d origin;
             object_get_origin(object_index, &origin);
             if (ai_distance_squared3d((const c_ai_point3d *)&simple_control->jump_delay_ticks, &origin) < 1.0f)
-                result = 0;
+                result = _cs_finished;
         }
         else
         {
-            result = 1;
+            result = _cs_failed;
         }
         return result;
     }
     if ((simple_control->simple_control_flags & FLAG(_simple_control_started_path_bit)) == 0)
     {
-        result = 2;
+        result = _cs_executing;
         if (actor->pathfinding_timeslice)
         {
             bool failed = false;
             if (cs_movement_perform(actor_index, command, cs_index, &failed))
                 simple_control->simple_control_flags |= FLAG(_simple_control_started_path_bit);
             else if (!script->failsafe_pathfinding && !failed)
-                result = 1;
+                result = _cs_failed;
         }
     }
     if ((simple_control->simple_control_flags & FLAG(_simple_control_started_path_bit)) != 0)
@@ -1115,7 +1115,7 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
         if (facing)
         {
             actor_move_halt(actor_index);
-            result = 0;
+            result = _cs_finished;
         }
         else
         {
@@ -1274,7 +1274,7 @@ short move_towards_update(long actor_index, long object_index, cs_command *comma
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     long target_index = simple_control->object_index;
-    short result = 2;
+    short result = _cs_executing;
     if (object_try_and_get_and_verify_type(target_index, _object_mask_all))
     {
         if (!actor->swarm)
@@ -1307,7 +1307,7 @@ short move_towards_update(long actor_index, long object_index, cs_command *comma
                         // match: 0x57fe40: the request is cleared a second time before its type is set.
                         memset(&request, 0, sizeof(request));
                         request.type = _action_melee_ai;
-                        request.melee_ai.melee_direction = 0;
+                        request.melee_ai.melee_direction = _unit_melee_direction_front;
                         request.melee_ai.align_facing = true;
                         request.melee_ai.alignment_vector = direction.xy;
                         action_submit(actor->unit_index, &request);
@@ -1317,7 +1317,7 @@ short move_towards_update(long actor_index, long object_index, cs_command *comma
         }
     }
     else
-        result = 1;
+        result = _cs_failed;
     return result;
 }
 
@@ -1346,7 +1346,7 @@ bool smash_start(long actor_index, long object_index, cs_command *command, s_ato
 
 short die_atom_update(long actor_index, long object_index, cs_command *command, s_atom_control *simple_control, long cs_index)
 {
-    return 0;
+    return _cs_finished;
 }
 
 // unit_actor_try_use_equipment takes only the actor and unit; this gives it the atom start signature.

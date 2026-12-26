@@ -67,7 +67,7 @@ struct effect_location_iterator {
     const effect_datum *effect;
     long next_index;
     __forceinline const effect_location_datum *next() {
-        long index = effect_location_get_next_valid_index(effect, next_index, 3);
+        long index = effect_location_get_next_valid_index(effect, next_index, _effect_camera_mode_both);
         if (index == -1)
             return 0;
         const effect_location_datum *location = &((effect_location_datum *)g_effect_location_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(index)];
@@ -623,7 +623,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
         bool projection_sign = true;
         if (!sector_point)
         {
-            direct = input_steps[point_index].type == 6;
+            direct = input_steps[point_index].type == _hint_type_wall_jump;
             if (direct)
                 flags = 1;
         }

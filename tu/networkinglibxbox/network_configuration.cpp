@@ -1917,7 +1917,7 @@ void network_configuration_initialize_private(bool building_for_network_file_out
     block->maximum_multiplayer_split_screen = 4;
     block->alpha_ui_level = _alpha_ui_level_main;
     block->display_crash_handling_ui = 0;
-    block->minidump_generation = 2;
+    block->minidump_generation = _minidump_generation_minimini;
     block->lsp_configuration.port_range_start = 1001;
     block->lsp_configuration.port_range_count = 2;
     block->lsp_configuration.server_retry_count = 3;

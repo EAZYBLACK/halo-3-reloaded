@@ -3,6 +3,7 @@
 
 // Functions defined in tu/blamlibxbox/scenario_soft_ceilings.cpp that other units call.
 
+#include "cache/restricted_memory_region_types.h"
 #include <stddef.h>
 #include "math/real_math_types.h"
 #include "memory/static_arrays.h"
@@ -69,7 +70,7 @@ extern "C" void scenario_soft_ceilings_get_features(collision_feature_list *feat
 void __tls_set_g_scenario_soft_ceilings_allocator(void *new_address);
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_scenario_soft_ceilings_allocator> g_scenario_soft_ceilings_allocator;
 
 #endif // SCENARIO_SCENARIO_SOFT_CEILINGS_H

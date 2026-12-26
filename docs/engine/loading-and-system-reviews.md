@@ -8,7 +8,7 @@ One entry per file for 85 files. [How maps, memory and the system work](loading-
 
 ### One worker for slow jobs
 
-**Understood** · [`async_work_function`](../../tu/blamlibxbox/async.cpp#L216)
+**Understood** · [`async_work_function`](../../tu/blamlibxbox/async.cpp#L217)
 
 Slow jobs such as reading files are given to one worker thread, so that the game does not have to wait. There is room for 25 jobs. The list is kept in order of importance, and the worker takes the first job, does one step of it and looks again. That way a new and important job does not have to wait until a long one is finished.
 
@@ -20,13 +20,13 @@ The jobs themselves: read, write, copy, create, delete, and ask for a size. A co
 
 ### Requests to the console itself
 
-**Understood** · [`overlapped_update`](../../tu/blamlibxbox/async_xoverlapped.cpp#L271)
+**Understood** · [`overlapped_update`](../../tu/blamlibxbox/async_xoverlapped.cpp#L272)
 
 Signing in, looking up players, handling downloaded content and similar requests go to the console's own services. Up to 64 can be remembered and at most 3 run at the same time. Each frame this looks at which are finished and starts the next.
 
 ### Memory for those requests
 
-**Understood** · [`c_fallback_optional_cache_backend::initialize`](../../tu/blamlibxbox/async_xoverlapped_memory.cpp#L158)
+**Understood** · [`c_fallback_optional_cache_backend::initialize`](../../tu/blamlibxbox/async_xoverlapped_memory.cpp#L159)
 
 The requests share one block of memory of a fixed size. Optional stores have separate memory. Where that comes from and how big it is depends on where you are, for example in the menu or in a game.
 
@@ -40,13 +40,13 @@ While you are in the menu or play, the game prepares what probably comes next. T
 
 ### Opening a map file
 
-**Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L865)
+**Understood** · [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L866)
 
 A map is checked before it is used. The beginning must be correct, the build must be one of those accepted and the size may not be over the limit for that kind of map: about 150 MB for multiplayer and 500 MB for campaign. After that the definitions are read to a fixed place in memory, and Bungie's signature over them is checked. If anything is wrong the map is not used. The game then also clears its note of which version its stored map copies belong to. On PC the setting for modded maps lifts the size limit and the signature check.
 
 ### Copying maps to the hard drive
 
-**Understood** · [`cache_file_copy_do_action`](../../tu/blamlibxbox/cache_files_windows.cpp#L1420)
+**Understood** · [`cache_file_copy_do_action`](../../tu/blamlibxbox/cache_files_windows.cpp#L1421)
 
 On the console, maps are copied from the disc to the hard drive because that is faster. There is room for ten multiplayer maps, two missions, the menu and two shared files. A copy is made in steps and its beginning is written last, so a half copy never counts as a map. A map that failed three times is not tried again by itself. An update by itself does not throw the copies away in this version, because the running version is always on its own list of versions that fit. On PC maps are read where they are, and nothing is copied or deleted.
 
@@ -182,7 +182,7 @@ A block for pieces of different sizes, such as the changing data of objects. Pie
 
 ### The numbered lists used everywhere
 
-**Understood** · [`datum_new`](../../tu/blamlibxbox/data.cpp#L73)
+**Understood** · [`datum_new`](../../tu/blamlibxbox/data.cpp#L74)
 
 Players, objects, effects and almost everything else live in lists with a fixed number of places. A reference has two parts: the place and a serial number. When something is removed and the place is used again, the serial number is different. An old reference is then noticed instead of pointing to the wrong thing.
 
@@ -238,7 +238,7 @@ Calculates how far the game should move on. On the console, time is counted in r
 
 ### Pictures larger than the screen
 
-**Understood** · [`composite_single_tile`](../../tu/blamlibxbox/main_screenshot.cpp#L202)
+**Understood** · [`composite_single_tile`](../../tu/blamlibxbox/main_screenshot.cpp#L203)
 
 A big picture is made from tiles. The same moment is drawn again for each tile with the camera aimed at another part of the picture. Blur in the distance is made stronger to match the larger size.
 
@@ -288,7 +288,7 @@ The actual work for that lookup: the console keeps pictures in a shuffled order 
 
 ### Unpacking a small block
 
-**Understood** · [`decode_xenon_dxt5a_block_single_pixel`](../../tu/blamlibxbox/s3tc.cpp#L19)
+**Understood** · [`decode_xenon_dxt5a_block_single_pixel`](../../tu/blamlibxbox/s3tc.cpp#L20)
 
 Pictures are packed in blocks of four by four points. This unpacks one point of a block in one of those formats.
 
@@ -308,7 +308,7 @@ Loads the package of letters. Languages such as Japanese, Korean and Chinese nee
 
 ### Letters that are used now
 
-**Understood** · [`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L654)
+**Understood** · [`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L655)
 
 A package is too large to keep in memory. It is read in pages of 32 KB and only the pages used last are kept. When the package can not be opened or its first part is bad, the game tries again three times and then shows an error and stops. A single page that can not be read only leaves its letters out.
 
@@ -340,7 +340,7 @@ Much in the game follows a curve that was drawn by a designer: how an effect fad
 
 ### Flicker, waves and soft starts
 
-**Understood** · [`periodic_function_evaluate`](../../tu/blamlibxbox/periodic_functions.cpp#L1367)
+**Understood** · [`periodic_function_evaluate`](../../tu/blamlibxbox/periodic_functions.cpp#L1365)
 
 Shapes that repeat, such as a wave or a flicker, and shapes that go from one value to another. They are ready-made tables of 1,024 steps inside the program, and the game only looks values up and blends between two of them.
 
@@ -354,7 +354,7 @@ Mixes two colours. It can do that straight, or by going round the colour circle,
 
 ### Where the program begins
 
-**Understood** · [`main`](../../tu/blamlibxbox/shell_xenon.cpp#L175)
+**Understood** · [`main`](../../tu/blamlibxbox/shell_xenon.cpp#L176)
 
 The very first function. It takes about 420 MB of memory at once, starts every part of the game in order, runs the main loop until the game ends and then closes the parts again, roughly in the opposite order. It also finds out if the game runs from a disc.
 
@@ -366,7 +366,7 @@ Maps and saves carry the name of the build that made them. This has the list of 
 
 ### The workers and what each one does
 
-**Understood** · [`start_thread`](../../tu/blamlibxbox/threads.cpp#L285)
+**Understood** · [`start_thread`](../../tu/blamlibxbox/threads.cpp#L286)
 
 The game runs on several threads: the main one, one for drawing, one for files, one for sound and some for testing. When one crashes it lets go of what it holds, so that the others can still write a report. Only the first crash is kept, since later ones are often a result of it.
 

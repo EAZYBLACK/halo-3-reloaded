@@ -1,5 +1,6 @@
 #ifndef GAME_PLAYER_CONTROL_H
 #define GAME_PLAYER_CONTROL_H
+#include "cache/restricted_memory_region_types.h"
 
 // Functions defined in tu/blamlibxbox/player_control.cpp.
 
@@ -32,9 +33,9 @@ extern "C" void player_control_update_player(long player_index, long input_user_
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
 	&__tls_set_g_player_control_globals_allocator> t_player_control_globals_allocator;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
 	&__tls_set_g_player_control_globals_deterministic_allocator> t_player_control_globals_deterministic_allocator;
 extern t_player_control_globals_allocator g_player_control_globals_allocator;
 extern t_player_control_globals_deterministic_allocator g_player_control_globals_deterministic_allocator;

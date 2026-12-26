@@ -91,9 +91,9 @@ static __forceinline void network_message_connect_register_type(c_network_messag
 extern "C" void network_message_types_register_connect(c_network_message_type_collection *message_collection) {
  c_network_message_type_collection **home = &message_collection;
  c_network_message_type_collection *c=g_network_message_types;
- network_message_connect_register_type(c,4,"connect-request",0,8,8,&c_network_message_connect_request::encode,&c_network_message_connect_request::decode,0,0);
- network_message_connect_register_type(c,5,"connect-refuse",0,8,8,&c_network_message_connect_refuse::encode,&c_network_message_connect_refuse::decode,0,0);
+ network_message_connect_register_type(c,_network_message_connect_request,"connect-request",0,8,8,&c_network_message_connect_request::encode,&c_network_message_connect_request::decode,0,0);
+ network_message_connect_register_type(c,_network_message_connect_refuse,"connect-refuse",0,8,8,&c_network_message_connect_refuse::encode,&c_network_message_connect_refuse::decode,0,0);
  network_message_connect_register_type(
-     c, 6, "connect-establish", 0, 8, 8, &c_network_message_connect_establish::encode, &c_network_message_connect_establish::decode, 0, 0);
- network_message_connect_register_type(c,7,"connect-closed",0,12,12,&c_network_message_connect_closed::encode,&c_network_message_connect_closed::decode,0,0);
+     c, _network_message_connect_establish, "connect-establish", 0, 8, 8, &c_network_message_connect_establish::encode, &c_network_message_connect_establish::decode, 0, 0);
+ network_message_connect_register_type(c,_network_message_connect_closed,"connect-closed",0,12,12,&c_network_message_connect_closed::encode,&c_network_message_connect_closed::decode,0,0);
 }

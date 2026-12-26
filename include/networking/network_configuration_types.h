@@ -173,6 +173,15 @@ enum e_alpha_configuration_ui_level
     _alpha_ui_level_external_beta
 };
 
+// values of s_network_configuration::minidump_generation
+enum e_minidump_generation
+{
+    _minidump_generation_none = 0,
+    _minidump_generation_regular,
+    _minidump_generation_minimini,
+    k_minidump_generation_count
+};
+
 struct s_network_configuration
 {
     // config download:

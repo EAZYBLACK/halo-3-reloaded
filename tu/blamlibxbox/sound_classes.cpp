@@ -198,24 +198,24 @@ void sound_class_set_gain_db(const char *substring, real_decibel gain_db, float 
 
 // @address 0x20ba48 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_sound_class_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<1,
+void *t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_sound_class_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int member_index = restricted_memory_register_member(
-      &g_restricted_regions[1], name, type, size, 0, __tls_set_g_sound_class_data_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
-  void *address = restricted_region_get_base_address(1) + offset;
+      &g_restricted_regions[k_game_state_update_region], name, type, size, 0, __tls_set_g_sound_class_data_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
+  void *address = restricted_region_get_base_address(k_game_state_update_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   sound_class_data_set(address);
-  return restricted_region_get_member_address(1, member_index);
+  return restricted_region_get_member_address(k_game_state_update_region, member_index);
 }
 
 // 0x1fb398
-template<> void *t_restricted_allocation_manager<1,
+template<> void *t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_sound_class_data_allocator>::allocate(unsigned int size, const char *name)
 {
@@ -223,13 +223,13 @@ template<> void *t_restricted_allocation_manager<1,
 }
 
 // 0x1fb3b0
-template<> void t_restricted_allocation_manager<1,
+template<> void t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_sound_class_data_allocator>::deallocate(void *memory)
 {
     long member_index = m_member_index;
     sound_class_data_set(0);
-    restricted_region_free_member(1, member_index);
+    restricted_region_free_member(k_game_state_update_region, member_index);
 }
 
 

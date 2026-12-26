@@ -4,34 +4,25 @@
 #include "sound/game_sound_definitions.h"
 #include "sound/sound_xaudio_xenon_3d_voice_types.h"
 
-enum e_voice_speaker_channel {
-    _voice_speaker_channel_front_left,
-    _voice_speaker_channel_front_right,
-    _voice_speaker_channel_front_center,
-    _voice_speaker_channel_low_frequency,
-    _voice_speaker_channel_back_left,
-    _voice_speaker_channel_back_right
+enum e_xaudio_output_speaker {
+    _xaudio_output_front_left,
+    _xaudio_output_front_right,
+    _xaudio_output_center,
+    _xaudio_output_lfe,
+    _xaudio_output_back_left,
+    _xaudio_output_back_right
 };
 
-// bits of s_xaudio_source_state::status
+// bits of s_xaudio_source_state::xaudio2_flags
 enum e_sound_xaudio2_source_state_bit
 {
     _sound_xaudio2_source_state_using_3d_bit = 0
 };
 
 struct s_xaudio_source_state {
-    // bits of s_xaudio_source_state::xaudio2_flags
-    enum e_platform_source_bit
-    {
-        _platform_source_in_use_bit = 0,
-        _platform_source_is_paused_bit,
-        _platform_source_is_playing_bit,
-        _platform_source_no_more_packets_bit
-    };
-
     unsigned short flags;
-    unsigned short status;
-    unsigned long xaudio2_flags;
+    unsigned short xaudio2_flags;
+    unsigned long headset_output_mask;           // one bit for each controller's headset
     long speaker_encoding;
     long samples_per_second;
     float pitch;
@@ -44,7 +35,7 @@ struct s_xaudio_source_state {
     union { long f; real_decibel reverb_gain_db; };
     union { long h; real_decibel left_stereo_db; };
     union { long i; real_decibel right_stereo_db; };
-    long channel;
+    long radio_channel;
     real_decibel_volumes override_speaker_gain_db;
 };
 typedef char xaudio_source_state_size[(sizeof(s_xaudio_source_state) == 0x58) ? 1 : -1];

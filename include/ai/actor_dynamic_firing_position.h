@@ -7,6 +7,14 @@
 #include "ai/sector_ref.h"
 #include "ai/firing_position_definition.h"
 
+// values of dynamic_firing_set_datum::type
+enum
+{
+    _dynamic_set_automatic = 0,
+    _dynamic_set_cover_markers,
+    k_dynamic_set_type_count
+};
+
 struct dynamic_firing_set_datum
 {
     short identifier;

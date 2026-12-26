@@ -5,13 +5,14 @@
 #include "multithreading/synchronization_types.h"
 #include "multithreading/thread_tls.h"
 #include "cseries/crt_xdk.h"
+#include "cache/critical_sections_types.h"
 
 // Critical section 24 guards the async profile read/write storage in
 // tu/interfacelibxbox/c_player_profile_storage.cpp.
 namespace {
 class c_player_profile_storage_scope_lock {
 public:
-    __forceinline c_player_profile_storage_scope_lock() { internal_critical_section_enter(24); }
+    __forceinline c_player_profile_storage_scope_lock() { internal_critical_section_enter(k_crit_section_async_xoverlapped); }
     __forceinline ~c_player_profile_storage_scope_lock()
     {
         c_critical_section_data *section = &g_synch_globals.critical_section[24];

@@ -1,5 +1,6 @@
 #ifndef INTERFACE_USER_INTERFACE_OBJECTIVES_H
 #define INTERFACE_USER_INTERFACE_OBJECTIVES_H
+#include "cache/restricted_memory_region_types.h"
 
 // Functions defined in tu/interfacelibxbox/user_interface_objectives.cpp.
 
@@ -15,7 +16,7 @@ long secondary_objectives_string_id_from_index(long index);
 // Named allocator object defined in user_interface_objectives.cpp.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_objectives_allocator> g_objectives_allocator;
 
 // values of s_current_objective_state::primary_objective_states, s_current_objective_state::secondary_objective_states

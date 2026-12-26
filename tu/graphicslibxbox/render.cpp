@@ -55,6 +55,7 @@
 #include "render/views/player_view_types.h"
 #include "render/render_objects_globals.h"
 #include "render/render_visibility_cached_state_types.h"
+#include "cache/critical_sections_types.h"
 
 struct s_render_object_first_person_globals;
 class c_font_cache_base;
@@ -183,9 +184,9 @@ void render_initialize()
     const long k_cached_object_render_state_count = 384;
 #endif
     g_restricted_render_memory=::_physical_memory_malloc(_memory_stage_game_initialize, (char const *)(0), k_restricted_render_bytes, 0, (char const *)(0), -1);
-    g_restricted_render_memory_section.initialize(g_restricted_render_memory,k_restricted_render_bytes,32);
-    g_restricted_regions[4].initialize(4,&g_restricted_render_memory_section,31,0);
-    ::restricted_region_lock_primary(4);
+    g_restricted_render_memory_section.initialize(g_restricted_render_memory,k_restricted_render_bytes,k_crit_section_global_render_subsection);
+    g_restricted_regions[k_global_render_data_region].initialize(k_global_render_data_region,&g_restricted_render_memory_section,k_crit_section_global_render_region,0);
+    ::restricted_region_lock_primary(k_global_render_data_region);
     c_render_globals::set_frame_index(0);
     c_render_globals::set_frame_time(0.0f);
     g_cached_object_render_states=data_new("cached object render states",k_cached_object_render_state_count,sizeof(object_render_state),0,(c_allocation_base *)&g_cached_object_render_states_allocator);
@@ -216,8 +217,8 @@ void render_dispose_from_old_structure_bsp(unsigned long deactivating_structure_
 void render_dispose()
 {
     g_cached_object_render_states = 0;
-    restricted_region_unlock_primary(4);
-    ::restricted_region_destroy(4);
+    restricted_region_unlock_primary(k_global_render_data_region);
+    ::restricted_region_destroy(k_global_render_data_region);
     if (g_restricted_render_memory)
     {
         g_restricted_render_memory = 0;

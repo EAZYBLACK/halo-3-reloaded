@@ -66,6 +66,7 @@ class c_gui_list_item_widget;
 #include "saved_games/content_catalogue_types.h"
 #include "saved_games/content_catalogue_externs.h"
 #include "game/game_skull_types.h"
+#include "networking/logic/squad_join_permission_types.h"
 
 // @address 0x4c3040 ?handle_leave_game_response@c_start_menu_game_multiplayer@@SA_NPAVc_start_menu_pane_screen_widget@@PBVc_dialog_result_message@@@Z
 // @address 0x5b6148 XShowMarketplaceUI_thunk
@@ -104,10 +105,10 @@ bool parse_xml_ui_screen_party_privacy(void *context, wchar_t *output, long buff
         } else {
             campaign_mode = user_interface_squad_get_join_mode();
             switch (campaign_mode) {
-            case 0: string_id = _string_id_gui__privacy_open_to_public; break;
-            case 1: string_id = _string_id_gui__privacy_open_to_friends; break;
-            case 2: string_id = _string_id_gui__privacy_invite_only; break;
-            case 3: string_id = _string_id_gui__privacy_closed; break;
+            case _permission_game_open: string_id = _string_id_gui__privacy_open_to_public; break;
+            case _permission_game_friends: string_id = _string_id_gui__privacy_open_to_friends; break;
+            case _permission_game_invite: string_id = _string_id_gui__privacy_invite_only; break;
+            case _permission_game_closed: string_id = _string_id_gui__privacy_closed; break;
             // match: 0x49bcc8: assume keeps string_id in a register; without it string_id spills to stack and the frame grows
             default: __assume(0);
             }

@@ -77,6 +77,7 @@
 #include "render/render_camera_projection.h"
 #include "render/render_quality_settings.h"
 #include "game/director_perspective_types.h"
+#include "rasterizer/rasterizer_global_definitions.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "platform/renderer.h"
 #endif
@@ -179,7 +180,7 @@ bool c_lightmap_shadows_view::object_shadow_visible(long object_index, s_oriente
     if (normalize3d(&forward) == 0.0f)
         forward = *global_up3d;
 
-    geometry->geometry_type = 1;
+    geometry->geometry_type = _light_type_frustum;
     geometry->field_of_view = 0.0055555557f;
     geometry->frustum_height_scale = 1.0f;
     float width = MAX(ABS(forward.i), ABS(forward.j));
@@ -614,7 +615,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
     c_view::end();
     rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     render_lightmap_shadows_color_write(7);
-    if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position_only, _transfer_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_shadow_geometry, _vertex_type_tiny_position_only, _transfer_vertex_none, _entry_point_default))
     {
         render_mesh_submit_rigid_matrix(&view->m_projection_bounds.m_transform);
         real_vector4d bounds[2];
@@ -675,7 +676,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
     real_vector4d fade;
     render_lightmap_shadows_set_vector4d(&fade, shadow_alpha, shadow_alpha, shadow_alpha, shadow_alpha);
     c_rasterizer::set_pixel_shader_constant(11, 1, &fade);
-    if (c_rasterizer::set_explicit_shaders(53, _vertex_type_tiny_position_only, _transfer_vertex_none, _entry_point_albedo))
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_shadow_apply, _vertex_type_tiny_position_only, _transfer_vertex_none, _entry_point_albedo))
     {
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_off);
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 6);
@@ -951,7 +952,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, f
     rasterizer_setup_targets_static_lighting_alpha_blend(true, true);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 7);
-    if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position_only, _transfer_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_shadow_geometry, _vertex_type_tiny_position_only, _transfer_vertex_none, _entry_point_default))
     {
         render_mesh_submit_rigid_matrix(&m_projection_bounds.m_transform);
         real_vector4d constants[2];

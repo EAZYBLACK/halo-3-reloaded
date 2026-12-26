@@ -19,6 +19,17 @@ const c_game_engine *current_game_engine(void);
 void build_multiplayer_string(long player_index, wchar_t const * raw_string,
     struct s_game_engine_event_data const * event_data, long buffer_size, wchar_t * buffer);
 #include "game/game_engine_events.h"
+
+enum
+{
+    _game_engine_editor_biped_object = 0,
+    _game_engine_editor_helper_object,
+    _game_engine_game_object_ball,
+    _game_engine_game_object_flag,
+    _game_engine_game_object_bomb,
+    _game_engine_game_object_influence_area,
+    k_game_engine_game_object_count
+};
 short game_engine_get_multiplayer_weapon_selection_absolute_index(long weapon_name);
 long game_engine_get_multiplayer_weapon_selection_name(short absolute_index);
 long game_engine_get_game_object_definition_index(long game_object_index);

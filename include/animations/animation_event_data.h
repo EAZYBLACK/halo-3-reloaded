@@ -25,6 +25,21 @@ enum e_animation_key_event_types
     k_total_animation_key_event_types
 };
 
+// values of s_animation_event_data::dialogue_index
+enum e_animation_frame_dialogue_event_types
+{
+    _animation_frame_dialogue_event_bump_bit = 0,
+    _animation_frame_dialogue_event_dive_bit,
+    _animation_frame_dialogue_event_evade_bit,
+    _animation_frame_dialogue_event_lift_bit,
+    _animation_frame_dialogue_event_sigh_bit,
+    _animation_frame_dialogue_event_contempt_bit,
+    _animation_frame_dialogue_event_anger_bit,
+    _animation_frame_dialogue_event_fear_bit,
+    _animation_frame_dialogue_event_relief_bit,
+    k_animation_frame_dialogue_event_count
+};
+
 struct s_animation_event_data
 {
     long frame_index;

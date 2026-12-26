@@ -9,7 +9,7 @@ extern "C" void render_exposure_set_environment_darken(float stops);
 
 #include "cache/restricted_memory_regions.h"
 
-typedef t_restricted_allocation_manager<3,
+typedef t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_scripted_exposure_game_globals_allocator> camera_fx_settings_allocation_manager;

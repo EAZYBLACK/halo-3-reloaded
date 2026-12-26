@@ -220,7 +220,7 @@ void sandbox_engine_set_player_mode(class c_teleporter_area * _sym_p0, long play
     unsigned short flags = teleporter_sandbox_globals()->sandbox.player_role_bit_array;
     if (!player_in_edit_mode(player_index) != mode)
     {
-        if (mode == 0)
+        if (mode == _sandbox_player_mode_edit)
             flags |= (1 << absolute_index);
         else
             flags &= ~(1 << absolute_index);
@@ -228,7 +228,7 @@ void sandbox_engine_set_player_mode(class c_teleporter_area * _sym_p0, long play
         {
             teleporter_sandbox_globals()->sandbox.player_role_bit_array = flags;
             simulation_action_game_engine_globals_update(FLAG(_simulation_sandbox_update_player_roles_bit));
-            if (mode == 1)
+            if (mode == _sandbox_player_mode_play)
             {
                 if (player_index != -1)
                 {

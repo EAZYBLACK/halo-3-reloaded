@@ -77,7 +77,7 @@ static __forceinline bool game_engine_spawning_object_can_be_used_by_team(s_mult
 {
   long team_designator = multiplayer->team_designator;
   bool team_match;
-  if (team_designator == 8 || engine_team == _multiplayer_team_designator_neutral || team_designator == engine_team)
+  if (team_designator == _multiplayer_team_designator_neutral || engine_team == _multiplayer_team_designator_neutral || team_designator == engine_team)
     team_match = true;
   else
     team_match = false;

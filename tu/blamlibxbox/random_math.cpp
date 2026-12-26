@@ -1171,23 +1171,23 @@ real_vector3d *_distriubuite_vector_in_cone3d(unsigned long *seed, const char *p
 
 // @address 0x207840 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_deterministic_random_seed_ptr_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_deterministic_random_seed_ptr_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = g_restricted_regions[1].add_member(name, type, size, 0, __tls_set_g_deterministic_random_seed_ptr_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
+  int member_index = g_restricted_regions[k_game_state_update_region].add_member(name, type, size, 0, __tls_set_g_deterministic_random_seed_ptr_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
   void *address = g_restricted_address[1] + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   TLS_RANDOM_SEED = (unsigned long *)address;
-  return g_restricted_address[1] + g_restricted_regions[1].get_member_offset(member_index);
+  return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 
 // @address 0x2078e0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_deterministic_random_seed_ptr_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_deterministic_random_seed_ptr_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1195,12 +1195,12 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 
 
 // @address 0x2078f8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_deterministic_random_seed_ptr_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_deterministic_random_seed_ptr_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
     TLS_RANDOM_SEED = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 void random_math_initialize(void)

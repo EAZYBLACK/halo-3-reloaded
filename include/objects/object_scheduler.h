@@ -38,18 +38,18 @@ struct c_schedule_iterator
 extern "C" { extern __declspec(thread) s_object_schedule_globals *g_object_schedule_globals; }
 
 void __tls_set_g_object_schedule_globals_allocator(void *new_address);
-typedef t_restricted_allocation_manager<1,
+typedef t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_schedule_globals_allocator> object_schedule_globals_allocation_manager;
 template<>
-void *t_restricted_allocation_manager<1,
+void *t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_schedule_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits);
 template<>
-void t_restricted_allocation_manager<1,
+void t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_schedule_globals_allocator>::deallocate(void *memory);

@@ -3,6 +3,14 @@
 
 #include "math/real_math_types.h"
 
+// values of s_simulation_unit_throw_initiate_event_data::throw_type, s_simulation_unit_throw_release_event_data::throw_type
+enum
+{
+    _simulation_throw_type_grenade = 0,
+    _simulation_throw_type_equipment,
+    k_simulation_throw_type_count
+};
+
 enum
 {
     _simulation_query_control_motion = 0,

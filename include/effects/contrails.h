@@ -1,5 +1,6 @@
 #ifndef EFFECTS_CONTRAILS_H
 #define EFFECTS_CONTRAILS_H
+#include "cache/restricted_memory_region_types.h"
 
 // Functions defined in tu/blamlibxbox/contrails.cpp.
 
@@ -9,7 +10,7 @@ void __tls_set_g_particle_emitter_gpu_data_array_allocator(void *object);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_emitter_gpu_data_array_allocator> g_particle_emitter_gpu_allocator;
 
 class c_contrail_location;

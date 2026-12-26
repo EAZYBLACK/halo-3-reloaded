@@ -659,87 +659,87 @@ float c_editable_property<c_contrail_states>::evaluate(const c_contrail_states *
     {
         switch (m_output_modifier_type)
         {
-        case 1: value = states->m_state_values[modifier_input] + value; break;
-        case 2: value = states->m_state_values[modifier_input] * value; break;
+        case _output_modifier_add: value = states->m_state_values[modifier_input] + value; break;
+        case _output_modifier_multiply: value = states->m_state_values[modifier_input] * value; break;
         }
     }
     return value;
 }
 
 // @address 0x2cba10 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_system_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_system_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_contrail_system_allocator, 0, 0);
-    data_set_new_base_address(&g_contrail_system_data, (s_data_array *)restricted_region_get_member_address(2, member_index));
+    long member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_contrail_system_allocator, 0, 0);
+    data_set_new_base_address(&g_contrail_system_data, (s_data_array *)restricted_region_get_member_address(k_game_state_render_region, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cbab0 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_system_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_system_allocator>::deallocate(void *address)
 {
     g_contrail_system_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cbad0 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_location_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_location_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_contrail_location_allocator, 0, 0);
-    data_set_new_base_address(&g_contrail_location_data, (s_data_array *)restricted_region_get_member_address(2, member_index));
+    long member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_contrail_location_allocator, 0, 0);
+    data_set_new_base_address(&g_contrail_location_data, (s_data_array *)restricted_region_get_member_address(k_game_state_render_region, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cbb70 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_location_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_location_allocator>::deallocate(void *address)
 {
     g_contrail_location_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cbb90 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_contrail_allocator, 0, 0);
-    data_set_new_base_address(&g_contrail_data_array, (s_data_array *)restricted_region_get_member_address(2, member_index));
+    long member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_contrail_allocator, 0, 0);
+    data_set_new_base_address(&g_contrail_data_array, (s_data_array *)restricted_region_get_member_address(k_game_state_render_region, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cbc30 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_allocator>::deallocate(void *address)
 {
     g_contrail_data_array = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cbc50 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_profile_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_profile_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_contrail_profile_allocator, 0, 0);
-    data_set_new_base_address(&g_contrail_profile_data, (s_data_array *)restricted_region_get_member_address(2, member_index));
+    long member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_contrail_profile_allocator, 0, 0);
+    data_set_new_base_address(&g_contrail_profile_data, (s_data_array *)restricted_region_get_member_address(k_game_state_render_region, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cbcf0 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_profile_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_profile_allocator>::deallocate(void *address)
 {
     g_contrail_profile_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 void __tls_set_g_beam_location_allocator(void *new_address)
@@ -791,23 +791,23 @@ void c_contrail_system::frame_advance(float delta_time)
 
 
 // @address 0x476b88 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_data_array_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_emitter_gpu_data_array_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[2], name, "", size, 0,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_render_region], name, "", size, 0,
         __tls_set_g_particle_emitter_gpu_data_array_allocator, 0, 0);
     data_set_new_base_address((s_data_array **)&g_particle_emitter_gpu_data,
-        (s_data_array *)restricted_region_get_member_address(2, member_index));
+        (s_data_array *)restricted_region_get_member_address(k_game_state_render_region, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, member_index);
 }
 // @address 0x476c28 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_data_array_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_emitter_gpu_data_array_allocator>::deallocate(void *address)
 {
     g_particle_emitter_gpu_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 // @address 0x7df3d8 c_contrail_gpu::x_overall_storage
 // @address 0x7df3c0 g_contrail_gpu_row_allocator
@@ -1061,14 +1061,14 @@ void c_contrail::initialize_profile(c_contrail_profile *contrail_profile, c_cont
     contrail_profile->velocity = *global_zero_vector3d;
 }
 
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_system_allocator> g_contrail_system_allocator;
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_location_allocator> g_contrail_location_allocator;
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_contrail_allocator> g_contrail_allocator;
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_contrail_allocator> g_contrail_allocator;
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_profile_allocator> g_contrail_profile_allocator;
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_emitter_gpu_data_array_allocator> g_particle_emitter_gpu_allocator;
 
 

@@ -37,7 +37,7 @@ enum e_sound_class_gain_modifier
 
 // Named allocator objects owned by this unit.
 void __tls_set_g_sound_class_data_allocator(void *new_address);
-typedef t_restricted_allocation_manager<1,
+typedef t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_sound_class_data_allocator> t_sound_class_data_allocator;
 template<>

@@ -1097,7 +1097,7 @@ extern "C" void ai_scripting_flood_disperse(int ai_index, int ai_index_objective
 void ai_scripting_set_deaf(long ai_index, bool deaf) {
     if (ai_index != NONE) {
         unsigned long type = (unsigned long)ai_index >> 29;
-        if (type > 0 && (type <= 2 || type == 5)) {
+        if (type > _ai_index_null && (type <= _ai_index_squad_group || type == _ai_index_task)) {
             ai_index_squad_iterator iterator;
             ::ai_index_squad_iterator_new(ai_index, &iterator);
             squad_datum *squad;
@@ -1115,7 +1115,7 @@ void ai_scripting_set_deaf(long ai_index, bool deaf) {
 void ai_scripting_set_blind(long ai_index, bool blind) {
     if (ai_index != NONE) {
         unsigned long type = (unsigned long)ai_index >> 29;
-        if (type > 0 && (type <= 2 || type == 5)) {
+        if (type > _ai_index_null && (type <= _ai_index_squad_group || type == _ai_index_task)) {
             ai_index_squad_iterator iterator;
             ::ai_index_squad_iterator_new(ai_index, &iterator);
             squad_datum *squad;
@@ -1211,7 +1211,7 @@ long ai_scripting_count_internal(long ai_index, short count_type, long *original
     float health = 0.0f;
     float weight = 0.0f;
     long type = (unsigned long)ai_index >> 29;
-    if (type == 3 || type == 4) {
+    if (type == _ai_index_actor || type == _ai_index_starting_location) {
         long actor_index = ai_index_get_actor(ai_index);
         if (actor_index != NONE) {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
@@ -2127,7 +2127,7 @@ short ai_play_line_at_player(long ai_index, long line_name)
                     long ticks_value = (long)((float)ticks * 2.0f + rounding);
                     actor->glance_timer = (short)ticks_value;
                     ai_play_line_direction_to_object(&actor->glance_direction, best_ref->object_index);
-                    actor->glance_priority = 2;
+                    actor->glance_priority = _glance_priority_face;
 
                 }
             }
@@ -2205,12 +2205,12 @@ void ai_scripting_place_internal(long ai_index, bool multiplayer_cinematic)
 {
     if (ai_index != -1) {
         unsigned long type = (unsigned long)ai_index >> 29;
-        if (type == 1 || type == 2) {
+        if (type == _ai_index_squad || type == _ai_index_squad_group) {
             ai_index_squad_iterator iterator;
             ::ai_index_squad_iterator_new(ai_index, &iterator);
             while (ai_index_squad_iterator_next(&iterator)) ::squad_create(iterator.squad_index, -1, -1, -1, false, true, multiplayer_cinematic);
             ai_globals->last_squad_placed = ai_index;
-        } else if (type == 4) {
+        } else if (type == _ai_index_starting_location) {
             short squad_index = (short)((ai_index >> 16) & 0x1fff);
             if (squad_index >= 0 && squad_index < global_scenario_get()->ai_squads.count) {
                 squad_definition *definition = (squad_definition *)tag_block_get_element_with_size(

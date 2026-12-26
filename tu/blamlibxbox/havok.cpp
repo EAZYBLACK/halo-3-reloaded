@@ -544,8 +544,8 @@ void havok_build_environment_surface_mopp(long structure_bsp_index)
 // @address 0x1ccd48 ?havok_notify_thread_frame_started@@YAXJ@Z
 void havok_notify_thread_frame_started(long thread_index)
 {
-    restricted_region_add_alias(1);
-    restricted_region_add_alias(3);
+    restricted_region_add_alias(k_game_state_update_region);
+    restricted_region_add_alias(k_game_state_shared_region);
 }
 
 // @address 0x1cde78 ?havok_set_initial_simulation_island_activity@@YAXXZ
@@ -650,14 +650,14 @@ typedef void (*field_proc_t)(void *field);
 class c_restricted_memory;
 
 // @address 0x1ce670 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_havok_game_state_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // @address 0x76b930 ?g_havok_game_state_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_havok_game_state_allocator@@YAXPAX@Z@@A
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_havok_game_state_allocator> g_havok_game_state_allocator;
 
 // @address 0x259400 ?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z
@@ -684,7 +684,7 @@ static __forceinline long havok_game_state_add_member(long region, const char *n
 }
 
 // @address 0x25b948 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_impact_array_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -695,15 +695,15 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 }
 
 // @address 0x25b9e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_impact_array_data_allocator>::deallocate(void *address)
 {
     TLS_IMPACT_ARRAY_DATA = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x7a32a0 ?g_impact_array_data_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@A
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_impact_array_data_allocator> g_impact_array_data_allocator;
 
 // @address 0x271a08 ??0phys_critical_section_base@@IAA@H@Z
@@ -905,8 +905,8 @@ void havok_dispose_from_old_structure_bsp_internal(unsigned long deactivating_st
 
 void havok_notify_thread_frame_finished(long thread_index)
 {
-    restricted_region_remove_alias(3);
-    restricted_region_remove_alias(1);
+    restricted_region_remove_alias(k_game_state_shared_region);
+    restricted_region_remove_alias(k_game_state_update_region);
 }
 
 // @address 0x1cd418 ?havok_display_stats_printf@@YAX_NPBTreal_argb_color@@PBDZZ
@@ -1636,7 +1636,7 @@ class c_havok_memory;
 class c_allocation_base;
 
 // @address 0x7a32ac ?g_impacts_globals_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_globals_allocator@@YAXPAX@Z@@A
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_impact_globals_allocator> g_impacts_globals_allocator;
 
 // @address 0x1ca760 ?havok_initialize@@YAXXZ

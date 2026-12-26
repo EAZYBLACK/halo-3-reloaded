@@ -87,6 +87,7 @@
 #include "networking/session/network_session_parameters_base.h"
 #include "game/game_engine_base_variant.h"
 #include "game/game_engine_assault.h"
+#include "items/weapon_part_index_types.h"
 union real_point3d;
 union real_rectangle3d;
 struct s_player_predicted_aim_assist;
@@ -648,7 +649,7 @@ bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payloa
         valid = valid && data->unit_inventory_index >= 0 && data->unit_inventory_index < 4;
     data->weapon_definition_index = simulation_read_definition_index("weapon-definition", packet);
     data->barrel_index = packet->read_integer("barrel-index", 1);
-    valid = valid && data->barrel_index >= 0 && data->barrel_index < 2;
+    valid = valid && data->barrel_index >= 0 && data->barrel_index < k_weapon_barrel_count;
     data->barrel_should_recover = packet->read_bool("primary-trigger");
     data->predicted_impact_target_count = packet->read_integer("proj-impact-target-count", 4);
     for (long target_index = 0; target_index < data->predicted_impact_target_count; target_index++)

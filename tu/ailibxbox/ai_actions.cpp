@@ -65,6 +65,7 @@
 #include "tag_files/tag_groups.h"
 #include "ai/actor_perception.h"
 #include "units/bipeds.h"
+#include "items/weapon_part_index_types.h"
 
 // NB: actor_evade (0x54fa38) needs the DATUM_INDEX_TO_ABSOLUTE_INDEX macro form
 // from memory/data_types.h; datum_get/object_header_get break its bytes.
@@ -263,7 +264,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
                 actor_get_gun_position(actor_index, !TEST_BIT(actor->flags, _actor_control_fire_burst_secondary_bit), &origin);
 
             if (weapon_index != NONE)
-                success = actor_weapon_aim(actor_index, weapon_index, 0, &origin, &target_point, false, direction, NULL, NULL, NULL, NULL);
+                success = actor_weapon_aim(actor_index, weapon_index, _weapon_barrel_primary, &origin, &target_point, false, direction, NULL, NULL, NULL, NULL);
             else
                 success = false;
 
@@ -589,7 +590,7 @@ long actor_resurrect(long biped_index, short team_index, short resurrection_type
                 if (*(long *)((char *)unit + unit->unit.speech_storage.offset) == -1)
                     actor_select_character_voice(character_index, biped_index);
                 actor_customize_unit(character_index, biped_index, -1, -1, -1, -1);
-                ai_actions_actor_scream(actor_index, 32);
+                ai_actions_actor_scream(actor_index, _vocalization_scream_reanimate);
                 c_dialogue_event event(100, biped_index, -1, -1, -1, 0);
                 ai_dialogue_event(&event);
             } else {
@@ -747,7 +748,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
             {
                 memset(&request3, 0, sizeof(request3));
                 request3.type = _action_perch;
-                request3.perch.perch_type = _perch_state_center;
+                request3.perch.perch_type = _perch_action_perch_left;
                 if (m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &request3.perch.alignment, 0, 0))
                 {
                     ai_point_get_position(&m_point, &request3.perch.point);
@@ -864,7 +865,7 @@ bool process_pending_ground_actions(long actor_index)
                     request.berserk.stow_weapon = unit_get_current_backpack_weapon(actor->unit_index) == NONE && actor_has_ranged_weapon(actor_index);
                     if (action_submit(actor->unit_index, &request))
                     {
-                        ai_actions_actor_scream(actor_index, 30);
+                        ai_actions_actor_scream(actor_index, _vocalization_roar_berserk);
                         c_dialogue_event event(97, actor->unit_index, NONE, NONE, NONE, NULL);
                         ai_dialogue_event(&event);
                     }
@@ -999,23 +1000,23 @@ bool actor_evade(long actor_index)
 
         if (facing_dot > 0.4f)
         {
-            short evade_direction = ai_actions_mover_has_variable_camera_up(actor->unit_index) ? 5 : 4;
+            short evade_direction = ai_actions_mover_has_variable_camera_up(actor->unit_index) ? _actor_evade_random_all : _actor_evade_random_side;
             bool blocked;
             if (actor_move_find_evasion_direction(actor_index, &avoidance_vector, &alignment_vector, &evade_direction, 0.0f, &blocked))
             {
                 long impulse;
                 switch (evade_direction)
                 {
-                case 0:
+                case _actor_evade_left:
                     impulse = _string_id_global__evade_left;
                     break;
-                case 1:
+                case _actor_evade_right:
                     impulse = _string_id_global__evade_right;
                     break;
-                case 2:
+                case _actor_evade_forward:
                     impulse = _string_id_global__evade_front;
                     break;
-                case 3:
+                case _actor_evade_back:
                     impulse = _string_id_global__evade_back;
                     break;
                 default:

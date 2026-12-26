@@ -20,6 +20,17 @@ enum
     k_number_of_game_engine_event_inputs
 };
 
+// values of s_multiplayer_event_response_definition::splitscreen_suppression
+enum
+{
+    _game_engine_event_splitscreen_suppression_none = 0,
+    _game_engine_event_splitscreen_suppression_audio,
+    _game_engine_event_splitscreen_suppression_audio_if_overlapping,
+    _game_engine_event_splitscreen_suppression_text,
+    _game_engine_event_splitscreen_suppression_text_and_audio,
+    k_number_of_game_engine_event_splitscreen_suppressions
+};
+
 struct s_multiplayer_event_response_definition {
     unsigned short flags;
     short event_type;

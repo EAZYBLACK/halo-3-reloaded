@@ -215,10 +215,10 @@ static __forceinline e_controller_index user_interface_error_manager_controller_
     e_controller_index controller_index;
     switch (index)
     {
-    case 0: controller_index = _controller0; break;
-    case 1: controller_index = _controller1; break;
-    case 2: controller_index = _controller2; break;
-    case 3: controller_index = _controller3; break;
+    case _controller0: controller_index = _controller0; break;
+    case _controller1: controller_index = _controller1; break;
+    case _controller2: controller_index = _controller2; break;
+    case _controller3: controller_index = _controller3; break;
     default: controller_index = k_no_controller; break;
     }
     return controller_index;

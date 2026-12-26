@@ -86,6 +86,7 @@ typedef char file_share_slot_transfer_state_offset[(offsetof(s_gui_file_share_sl
 
 #include "networking/online/online_files_enumerator.h"
 #include "networking/logic/storage/network_http_request_queue.h"
+#include "cache/critical_sections_types.h"
 typedef s_file_share_slot s_file_share_enumerator_slot;
 
 
@@ -192,13 +193,13 @@ extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
         e_custom_map_image_type type = _custom_map_image_type_none;
         switch ((unsigned long)kind)
         {
-        case 0:
+        case _custom_map_image_type_normal:
             type = _custom_map_image_type_film;
             break;
-        case 1:
+        case _custom_map_image_type_small:
             type = _custom_map_image_type_film_clip;
             break;
-        case 2:
+        case _custom_map_image_type_variant:
             type = _custom_map_image_type_variant;
             break;
         }
@@ -866,9 +867,9 @@ extern "C" bool parse_xml_current_progress(void *context, wchar_t *buffer, unsig
     c_online_file_manager *manager = (c_online_file_manager *)(&g_online_file_manager);
     if (manager->m_active_transfer_tracker.m_active_transfer_count > 0)
     {
-        internal_critical_section_enter(29);
+        internal_critical_section_enter(k_crit_section_online_files);
         status = manager->m_active_transfer_tracker.m_active_transfers[0].status;
-        internal_critical_section_leave(29);
+        internal_critical_section_leave(k_crit_section_online_files);
     }
 
     text.print(L"%d", (long)(status.progress_ratio * 100.0f));
@@ -991,7 +992,7 @@ static __forceinline long gui_start_menu_hq_service_record_file_share_find_trans
     const c_online_files_active_transfer_tracker *tracker, unsigned __int64 owner_xuid, long slot)
 {
     long transfer_index = -1;
-    internal_critical_section_enter(29);
+    internal_critical_section_enter(k_crit_section_online_files);
     for (long index = 0; index < tracker->m_active_transfer_count; index++)
     {
         if (tracker->m_active_transfers[index].status.share_identifier == owner_xuid && tracker->m_active_transfers[index].status.slot_index == slot)

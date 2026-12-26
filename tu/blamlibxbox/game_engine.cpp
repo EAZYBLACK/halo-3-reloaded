@@ -432,7 +432,7 @@ void game_engine_update_after_game(void)
             {
                 if (game_engine_globals->round_index < 31)
                 {
-                    game_engine_set_desired_state(3);
+                    game_engine_set_desired_state(_game_engine_state_between_rounds);
                     game_engine_globals->candy_monitor_manager.dispose_from_old_round();
                 }
                 else
@@ -443,7 +443,7 @@ void game_engine_update_after_game(void)
             break;
         case _game_engine_state_between_rounds:
             if (--game_engine_globals->game_engine_state_timer <= 0)
-                game_engine_set_desired_state(1);
+                game_engine_set_desired_state(_game_engine_state_in_round);
             break;
         }
         game_engine_update_after_game_update_state();
@@ -755,7 +755,7 @@ bool game_engine_should_end_round(long *winner_index, bool *end_game_instead_of_
 {
     bool end_round = false;
     bool dead = false;
-    long reason = 0;
+    long reason = _game_engine_end_default;
     if (current_game_engine_entry())
     {
         long last_player = -1;
@@ -767,14 +767,14 @@ bool game_engine_should_end_round(long *winner_index, bool *end_game_instead_of_
             end_round |= living < 2;
             dead |= connecting < 2;
             if (end_round)
-                reason = 2;
+                reason = _game_engine_should_end_not_enough_living;
         }
         else
         {
             end_round = living <= 0;
             dead = connecting <= 0;
             if (end_round)
-                reason = 3;
+                reason = _game_engine_should_end_all_dead;
         }
         if (end_round && last_player != -1)
         {
@@ -789,7 +789,7 @@ bool game_engine_should_end_round(long *winner_index, bool *end_game_instead_of_
             if (engine->should_end_round(winner_index))
             {
                 end_round = true;
-                reason = 4;
+                reason = _game_engine_should_end_current_engine_override;
             }
         }
     }
@@ -1764,12 +1764,12 @@ void __tls_set_g_game_engine_globals_allocator(void *new_address)
 
 // @address 0x212d30 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_director_globals_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
     g_director_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 static __forceinline void *restricted_member_address(long region, long member_index)
@@ -1781,14 +1781,14 @@ static __forceinline void *restricted_member_address(long region, long member_in
 // These are the two inlined restricted-region registration paths, including their TLS setters.
 static __forceinline long register_local_game_engine_member(const char *name, const char *type, unsigned int size)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_local_game_engine_globals_allocator, 0, 0);
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_local_game_engine_globals_allocator, 0, 0);
     void *address = restricted_member_address(3, member_index);
     g_local_game_engine_globals = (s_local_game_engine_globals *)address;
     return member_index;
 }
 static __forceinline long register_game_engine_member(const char *name, const char *type, unsigned int size)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_game_engine_globals_allocator, 0, 0);
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_game_engine_globals_allocator, 0, 0);
     void *address = restricted_member_address(3, member_index);
     game_engine_globals = (s_game_engine_globals *)address;
     return member_index;
@@ -1814,7 +1814,7 @@ void game_engine_get_multiplayer_string(long string_index, c_static_wchar_string
 
 /* natural 0x20ce68 */
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_local_game_engine_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
@@ -1826,14 +1826,14 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 
 // @address 0x21d658 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_local_game_engine_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_local_game_engine_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_local_game_engine_globals_allocator>::deallocate(void *allocation)
 {
     free_memory();
@@ -1841,7 +1841,7 @@ void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static
 
 /* natural 0x20cf40 */
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_engine_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
@@ -1853,7 +1853,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 
 // @address 0x21d730 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_game_engine_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_engine_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1861,12 +1861,12 @@ void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_
 
 // @address 0x21d748 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_game_engine_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_engine_globals_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
     game_engine_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 // @address 0x21d768
@@ -1980,12 +1980,12 @@ extern "C" void player_navpoint_data_update(s_player_navpoint_data *player_navpo
     if (player_navpoint_data->current_navpoint_action_timer != 0) {
         player_navpoint_data->current_navpoint_action_timer--;
         if (player_navpoint_data->current_navpoint_action_timer == 0) {
-            if (player_navpoint_data->next_navpoint_action != 0) {
+            if (player_navpoint_data->next_navpoint_action != _player_navpoint_action_none) {
                 player_navpoint_data->current_navpoint_action = player_navpoint_data->next_navpoint_action;
                 player_navpoint_data->current_navpoint_action_timer = game_engine_seconds_to_ticks_round(game_engine_half_second);
-                player_navpoint_data->next_navpoint_action = 0;
+                player_navpoint_data->next_navpoint_action = _player_navpoint_action_none;
             } else {
-                player_navpoint_data->current_navpoint_action = 0;
+                player_navpoint_data->current_navpoint_action = _player_navpoint_action_none;
                 player_navpoint_data->current_navpoint_action_timer = 0;
             }
         }
@@ -3183,13 +3183,13 @@ static __forceinline signed char game_engine_navpoint_action_ticks(void)
 // @address 0x4a8e88 player_navpoint_data_set_action
 extern "C" s_player_navpoint_data *player_navpoint_data_set_action(s_player_navpoint_data *player_navpoint_data, signed char action)
 {
-    if (action == 0)
+    if (action == _player_navpoint_action_none)
     {
         player_navpoint_data->current_navpoint_action = action;
-        player_navpoint_data->next_navpoint_action = 0;
+        player_navpoint_data->next_navpoint_action = _player_navpoint_action_none;
         player_navpoint_data->current_navpoint_action_timer = 0;
     }
-    else if (player_navpoint_data->current_navpoint_action == 0)
+    else if (player_navpoint_data->current_navpoint_action == _player_navpoint_action_none)
     {
         player_navpoint_data->current_navpoint_action = action;
         player_navpoint_data->current_navpoint_action_timer = game_engine_navpoint_action_ticks();
@@ -3199,7 +3199,7 @@ extern "C" s_player_navpoint_data *player_navpoint_data_set_action(s_player_navp
         signed char next_action = player_navpoint_data->next_navpoint_action;
         if (action != next_action)
         {
-            if (next_action == 0 || player_navpoint_data->current_navpoint_action == 3)
+            if (next_action == _player_navpoint_action_none || player_navpoint_data->current_navpoint_action == _player_navpoint_action_taking_damage)
                 player_navpoint_data->next_navpoint_action = action;
             else
             {
@@ -3209,7 +3209,7 @@ extern "C" s_player_navpoint_data *player_navpoint_data_set_action(s_player_navp
             }
         }
     }
-    else if (action == 3 || player_navpoint_data->next_navpoint_action != 3)
+    else if (action == _player_navpoint_action_taking_damage || player_navpoint_data->next_navpoint_action != _player_navpoint_action_taking_damage)
         player_navpoint_data->current_navpoint_action_timer = game_engine_navpoint_action_ticks();
     return player_navpoint_data;
 }

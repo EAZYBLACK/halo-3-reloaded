@@ -34,6 +34,46 @@ extern "C" bool animation_manager_update_analog_movement_from_throttle(
 #include "animations/mixing_board/channels/animation_channel.h"
 #include "math/real_math_types.h"
 
+enum e_transition_types
+{
+    k_transition_none = -1,
+    k_transition_all,
+    k_transition_type_a,
+    k_transition_type_b,
+    k_transition_type_c,
+    k_transition_type_d,
+    k_total_transition_types
+};
+
+enum e_unit_sliders
+{
+    _unit_slider_aim_screen = 0,
+    _unit_slider_look_screen,
+    _unit_slider_overlay_weight,
+    _unit_slider_lower_weapon,
+    _unit_slider_use_look_weapon_down,
+    k_total_unit_sliders
+};
+
+// a biped's own sliders follow the ones every unit has
+enum e_biped_sliders
+{
+    _biped_slider_weapon_ik = k_total_unit_sliders,
+    _biped_slider_mode_ik,
+    _biped_slider_pendulum,
+    k_total_biped_sliders
+};
+
+// so do a giant's
+enum e_giant_mixing_board_sliders
+{
+    _giant_slider_speed = k_total_unit_sliders,
+    _giant_slider_buckle,
+    _giant_slider_buckle_overlay,
+    _giant_slider_buckle_overlay_max,
+    k_total_giant_mixing_board_sliders
+};
+
 class c_aiming_channel;
 class c_aiming_channel_settings;
 class c_auxilary_channel;

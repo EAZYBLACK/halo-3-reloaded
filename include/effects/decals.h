@@ -27,7 +27,7 @@ class c_decal_system;
 void __tls_set_g_decal_counts_allocator(void *new_address);
 #include "cache/restricted_memory_regions.h"
 #include "effects/decal_system_types.h"
-typedef t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_global_render_data_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_decal_counts_allocator> s_decals_restricted_allocation;
 extern s_decals_restricted_allocation g_decal_counts_allocator;
 extern "C" void *decals_reserve_counts_memory(s_decals_restricted_allocation *allocation, const char *name, const char *type, unsigned int size);

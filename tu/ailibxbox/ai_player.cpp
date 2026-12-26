@@ -137,15 +137,15 @@ bool ai_player_state_needs_vehicle(short index)
 template<> void *ai_player_allocation_manager::reserve_memory(const char *name, const char *type, unsigned int size,
     long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0,
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, 0,
       __tls_set_g_ai_players_allocator, 0, 0);
-  unsigned int offset = restricted_region_get_member_offset(1, member_index);
-  void *address = restricted_region_get_base_address(1) + offset;
+  unsigned int offset = restricted_region_get_member_offset(k_game_state_update_region, member_index);
+  void *address = restricted_region_get_base_address(k_game_state_update_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   TLS_AI_PLAYERS = (ai_player_state *)address;
-  return (char *)restricted_region_get_member_address(1, member_index);
+  return (char *)restricted_region_get_member_address(k_game_state_update_region, member_index);
 }
 
 // @address 0x515650 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_ai_players_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -371,14 +371,14 @@ void actor_player_looking_update(long actor_index)
                 if (count == wait_a) {
                     actor_dialogue_event(actor_index, _dialogue_player_look,
                         datum_get<player_datum>(player_data,
-                            TLS_AI_PLAYERS[actor->player_looking_index].player_index)->unit_index, 0);
+                            TLS_AI_PLAYERS[actor->player_looking_index].player_index)->unit_index, NULL);
                     return;
                 }
                 if (actor->player_looking_ticks != wait_b)
                     return;
                 actor_dialogue_event(actor_index, _dialogue_player_look_longtime,
                     datum_get<player_datum>(player_data,
-                        TLS_AI_PLAYERS[actor->player_looking_index].player_index)->unit_index, 0);
+                        TLS_AI_PLAYERS[actor->player_looking_index].player_index)->unit_index, NULL);
                 return;
             }
         }

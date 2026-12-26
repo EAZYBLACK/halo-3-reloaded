@@ -175,6 +175,20 @@ struct character_guardian_properties
 };
 typedef char character_guardian_properties_size[(sizeof(character_guardian_properties) == 0x18) ? 1 : -1];
 
+// values of character_equipment_usage::use_when
+enum
+{
+    _character_equipment_usage_when_combat = 0,
+    _character_equipment_usage_when_cover,
+    _character_equipment_usage_when_shield,
+    _character_equipment_usage_when_health,
+    _character_equipment_usage_when_uncover,
+    _character_equipment_usage_when_berserk,
+    _character_equipment_usage_when_investigate,
+    _character_equipment_usage_when_anti_vehicle,
+    k_character_equipment_usage_when_count
+};
+
 // Equipment selection weights and usage conditions.
 struct character_equipment_usage
 {

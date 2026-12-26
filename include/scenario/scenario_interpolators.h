@@ -1,5 +1,6 @@
 #ifndef SCENARIO_SCENARIO_INTERPOLATORS_H
 #define SCENARIO_SCENARIO_INTERPOLATORS_H
+#include "cache/restricted_memory_region_types.h"
 
 // Functions defined in tu/blamlibxbox/scenario_interpolators.cpp.
 
@@ -22,7 +23,7 @@ void scenario_interpolators_initialize_for_new_map(void);
 // Named allocator objects owned by this unit.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_scenario_interpolator_globals_allocator> g_scenario_interpolator_globals_allocator;
 
 void scenario_interpolators_dispose_from_old_map(void);

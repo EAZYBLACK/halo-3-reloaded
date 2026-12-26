@@ -56,12 +56,12 @@ The steps below run in roughly this order. Some, such as the walls in between, a
 
 | Order | Step | Start at |
 | --- | --- | --- |
-| 1 | Something asks for a sound | [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2895) and its neighbours |
+| 1 | Something asks for a sound | [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2890) and its neighbours |
 | 2 | Choose one of its recordings. Each gets its turn before any comes back, but a rare one can be passed over | [`sound_definition_next_permutation_deterministic`](../../tu/blamlibxbox/sound_definitions.cpp#L351) |
 | 3 | Is the recording loaded? If not, wait a little or drop it | [`sound_cache_start_loading_sound`](../../tu/blamlibxbox/xbox_sound_cache.cpp#L329) |
-| 4 | Is there room? The least important sound gives way | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2608) |
+| 4 | Is there room? The least important sound gives way | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2609) |
 | 5 | Walls, doors and water between you and it | [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
-| 6 | Loudness: class, distance, walls, fades, echo | [`c_sound_xaudio_xenon_mix_master::update_source_hardware_output`](../../tu/blamlibxbox/sound_xaudio_xenon_mix_master.cpp#L262) |
+| 6 | Loudness: class, distance, walls, fades, echo | [`c_sound_xaudio_xenon_mix_master::update_source_hardware_output`](../../tu/blamlibxbox/sound_xaudio_xenon_mix_master.cpp#L263) |
 | 7 | Share it over the speakers | [`c_xaudio_voice_speaker_datum::calculate`](../../tu/blamlibxbox/sound_xaudio_xenon_3d_voice.cpp#L41) |
 
 - **Background sound** comes from the area you stand in and those next to it, through the openings ([`game_sound_find_cluster_attributes`](../../tu/blamlibxbox/game_sound_spatialization.cpp#L52)).
@@ -73,8 +73,8 @@ The steps below run in roughly this order. Some, such as the walls in between, a
 
 | Question | Start at |
 | --- | --- |
-| Why did I not hear that? | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2608), then [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
-| Why did I not hear a bullet pass? | [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2137) |
+| Why did I not hear that? | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2609), then [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
+| Why did I not hear a bullet pass? | [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2132) |
 | Why does everything ring after a grenade? | [`game_sound_player_effects_update`](../../tu/blamlibxbox/game_sound_player_effects.cpp#L105) |
 | Why did the bullet hole disappear? | [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2538) and its limits |
 | Why is this the wrong sound for this floor? | [`material_effect_find_effects`](../../tu/blamlibxbox/material_effects.cpp#L201), then [`global_material_is_type`](../../tu/blamlibxbox/materials.cpp#L21) |

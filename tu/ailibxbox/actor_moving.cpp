@@ -452,7 +452,7 @@ void path_step_finish(long actor_index, short step_index)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     path_step *step = &actor->path.steps[step_index];
     switch (step->type) {
-    case 8:
+    case _hint_type_rail:
         if (actor->unit_index != -1 && step->hint_ref.valid() && step->sector_ref.valid()) {
             pathfinding_hint *hint = actor_moving_get_hint(&step->hint_ref);
             if ((short)hint->raw_data[1] & 1) {
@@ -547,7 +547,7 @@ extern "C" void actor_penalty_cache_new(long actor_index, s_hint_penalty_cache *
         for (short step_index = 0; step_index < path->step_count; step_index++)
         {
             path_step *step = &path->steps[step_index];
-            if (step->type != 5 || !step->hint_ref.valid())
+            if (step->type != _hint_type_hoist || !step->hint_ref.valid())
                 continue;
 
             short found = -1;
@@ -831,7 +831,7 @@ extern "C" bool actor_path_find_jump(long actor_index, float *distance_sq_out, r
             path_step *tr10;
             for (;;) {
                 tr10 = &tr31->steps[tr11];
-                if (tr10->type != 1) {
+                if (tr10->type != _hint_type_jump) {
                     tr30 = (short)(tr11 + 1);
                     tr11 = tr30;
                     if (tr11 < tr9) {
@@ -1825,7 +1825,7 @@ void actor_movement_update_posing(long actor_index)
         if (flags & FLAG(_actor_control_allow_poses_bit)) {
             int mode, state;
             if (::motor_animation_get_mode_and_state(actor->unit_index, (long *)(&mode), (long *)(&state)))
-                in_pose = state == 99;
+                in_pose = state == _string_id_global__posing;
         }
         if (actor->first_command_script_index != -1)
             posing = false;
@@ -3385,14 +3385,14 @@ bool actor_move_find_evasion_direction(long actor_index, real_vector3d *target_v
     short evade_direction = *evade_direction_reference;
     object = (object_datum *)((*object_header_get(evading_actor->unit_index)).object);
     const real_vector3d *up = &object->up;
-    if (evade_direction == 5)
+    if (evade_direction == _actor_evade_random_all)
     {
-        evade_direction = 0;
+        evade_direction = _actor_evade_left;
         direction_count = 4;
     }
-    else if (evade_direction == 4)
+    else if (evade_direction == _actor_evade_random_side)
     {
-        evade_direction = 0;
+        evade_direction = _actor_evade_left;
         direction_count = 2;
         if ((long)(evading_actor->flags & FLAG(_actor_control_moving_bit)))
         {
@@ -3401,12 +3401,12 @@ bool actor_move_find_evasion_direction(long actor_index, real_vector3d *target_v
             float projection = dot_product3d(&evading_actor->moving_towards_vector, &side);
             if (projection > 0.5f)
             {
-                evade_direction = 0;
+                evade_direction = _actor_evade_left;
                 direction_count = 1;
             }
             else if (projection < -0.5f)
             {
-                evade_direction = 1;
+                evade_direction = _actor_evade_right;
                 direction_count = 1;
             }
         }
@@ -3418,22 +3418,22 @@ bool actor_move_find_evasion_direction(long actor_index, real_vector3d *target_v
         long animation;
         switch (evade_direction)
         {
-        case 0:
+        case _actor_evade_left:
             cross_product3d(up, alignment_vector, &direction);
             animation = _string_id_global__evade_left;
             component = 1;
             break;
-        case 1:
+        case _actor_evade_right:
             cross_product3d(alignment_vector, up, &direction);
             animation = _string_id_global__evade_right;
             component = 1;
             break;
-        case 2:
+        case _actor_evade_forward:
             direction = *alignment_vector;
             animation = _string_id_global__evade_front;
             component = 0;
             break;
-        case 3:
+        case _actor_evade_back:
             scale_vector3d(alignment_vector, -1.0f, &direction);
             animation = _string_id_global__evade_back;
             component = 0;
@@ -3531,7 +3531,7 @@ e_movement_result actor_move_calculate_climbing_movement(
                         actor_exit_posture(actor_index);
                     handled = true;
                 }
-                if (!handled && step->type == 1 || step->type == 6)
+                if (!handled && step->type == _hint_type_jump || step->type == _hint_type_wall_jump)
                 {
                     bool jumping = false;
                     handled = true;
@@ -3612,7 +3612,7 @@ float actor_moving_vehicle_round_turn(long actor_index, long unit_index, short t
     // match: 0x5324c8: an early return for an unsupported type merges the restore paths and copies the turn angle into f22.
     for (;;)
     {
-        if (type == 0)
+        if (type == _actor_moving_round_turn_in)
         {
             real_vector2d next_perpendicular;
             next_perpendicular.i = -next_step_direction->j;
@@ -3622,7 +3622,7 @@ float actor_moving_vehicle_round_turn(long actor_index, long unit_index, short t
             else
                 point_from_line2d(target_point, &next_perpendicular, -radius, &center);
         }
-        else if (type == 1)
+        else if (type == _actor_moving_round_turn_average)
         {
             real_vector2d bisector;
             subtract_vectors2d(&direction, next_step_direction, &bisector);

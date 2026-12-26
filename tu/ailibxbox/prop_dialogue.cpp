@@ -45,6 +45,7 @@ struct s_dialogue_object;
 #include "ai/dialogue_event.h"
 
 #include "ai/dialogue_option.h"
+#include "ai/dialogue_event_types.h"
 
 static __forceinline short prop_dialogue_team_get(short team)
 {
@@ -97,18 +98,18 @@ bool prop_dialogue_event_play_allowed(long clump_index,long prop_index,e_prop_di
   if(prop) {
    if(!(prop->dialogue_ability_flags&FLAG(_prop_flag_dialogue_calculated))) prop_calculate_dialogue_flags(clump_index,prop_index);
    if((prop->dialogue_ability_flags&FLAG(_prop_anounce_bit)) && !(prop->dialogue_completed_flags&FLAG(_prop_anounce_bit))) {
-    dialogue_index=3;
+    dialogue_index=_dialogue_announce;
    } else if(clump->dialogue_state==_prop_dialogue_state_unacknowledged || clump->dialogue_state==_prop_dialogue_state_never_seen) {
     if(prop->type==_prop_type_enemy) {
-     if(!clump->enemy_sighted_vocalized) dialogue_index=6;
-     else if(valid && (!initial || !friendly || clump->behavior_current_state<_group_state_attacking)) dialogue_index=4;
+     if(!clump->enemy_sighted_vocalized) dialogue_index=_dialogue_sighted_first;
+     else if(valid && (!initial || !friendly || clump->behavior_current_state<_group_state_attacking)) dialogue_index=_dialogue_sighted_new;
     }
    } else if(clump->dialogue_state==_prop_dialogue_state_hidden || clump->dialogue_state==_prop_dialogue_state_abandoned) {
     if(valid && (!initial || !friendly || clump->behavior_current_state<_group_state_attacking)) {
-     if(prop->prop_class==_prop_class_none) dialogue_index=4;
+     if(prop->prop_class==_prop_class_none) dialogue_index=_dialogue_sighted_new;
      else if(prop->prop_class>_prop_class_dead_enemy && !special) {
-      if(clump->dialogue_state==_prop_dialogue_state_abandoned) dialogue_index=12;
-      else dialogue_index=11;
+      if(clump->dialogue_state==_prop_dialogue_state_abandoned) dialogue_index=_dialogue_found_unit_pursuit;
+      else dialogue_index=_dialogue_found_unit;
      }
     }
    }
@@ -117,18 +118,18 @@ bool prop_dialogue_event_play_allowed(long clump_index,long prop_index,e_prop_di
  case _prop_dialogue_event_heard:
   if(prop && valid && clump->behavior_current_state<_group_state_attacking) {
    allowed=true;
-   if(clump->dialogue_state==_prop_dialogue_state_unacknowledged) dialogue_index=8;
-   else dialogue_index=9;
+   if(clump->dialogue_state==_prop_dialogue_state_unacknowledged) dialogue_index=_dialogue_heard_new;
+   else dialogue_index=_dialogue_heard_old;
   }
   break;
  case _prop_dialogue_event_lost_contact:
-  if(prop && valid && !special && (initial || (prop->prop_class<_prop_class_visible_enemy && (!friendly || clump->behavior_current_state<_group_state_attacking)))) dialogue_index=20;
+  if(prop && valid && !special && (initial || (prop->prop_class<_prop_class_visible_enemy && (!friendly || clump->behavior_current_state<_group_state_attacking)))) dialogue_index=_dialogue_lost_contact;
   break;
  case _prop_dialogue_event_abandoned:
-  if(prop && valid && !special && (!friendly || clump->behavior_current_state<_group_state_attacking)) dialogue_index=27;
+  if(prop && valid && !special && (!friendly || clump->behavior_current_state<_group_state_attacking)) dialogue_index=_dialogue_abandoned_search_restricted;
   break;
  case _prop_dialogue_event_postcombat:
-  if(clump->behavior_current_state==_group_state_postcombat) dialogue_index=54;
+  if(clump->behavior_current_state==_group_state_postcombat) dialogue_index=_dialogue_postcombat_start;
   break;
  }
  allowed=dialogue_index!=-1;
@@ -373,7 +374,7 @@ void clump_dialogue_update(long clump_index) {
   while(prop_ref_datum *ref=actor_prop_ref_iterator_next(&refs)) {
    if(ref->flags.test(_prop_ref_process_event_bit)) {
     bool clear=true;
-    if(ref->dialogue_index==3) {
+    if(ref->dialogue_index==_dialogue_announce) {
      prop_datum *prop=datum_get<prop_datum>(tls_ai_prop_data(),ref->prop_index);
      if(!(prop->dialogue_completed_flags&FLAG(_prop_anounce_bit))) {
       if(!(_real_random_range(tls_random_seed(),0.0f,1.0f)<probability)) {
@@ -382,7 +383,7 @@ void clump_dialogue_update(long clump_index) {
       }
      }
     }
-    if(clear) { ref->dialogue_event=_prop_dialogue_event_none; ref->dialogue_index=0; }
+    if(clear) { ref->dialogue_event=_prop_dialogue_event_none; ref->dialogue_index=_dialogue_none; }
    }
    ref->flags.set(_prop_ref_process_event_bit,false);
   }

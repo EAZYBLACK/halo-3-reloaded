@@ -74,6 +74,7 @@ class c_gui_screen_widget;
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
 #include "interface/c_gui_screen_widget.h"
 #include "interface/c_gui_list_item_widget.h"
+#include "cache/critical_sections_types.h"
 
 
 
@@ -355,10 +356,10 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
 namespace {
 static __forceinline const char *get_transfer_name(const c_online_files_active_transfer_tracker *transfers, long transfer_index)
 {
-    internal_critical_section_enter(29);
+    internal_critical_section_enter(k_crit_section_online_files);
     const char *name = transfers->m_active_transfers[transfer_index].base_filename;
     if (transfer_index >= 0)
-        internal_critical_section_leave(29);
+        internal_critical_section_leave(k_crit_section_online_files);
     return name;
 }
 }

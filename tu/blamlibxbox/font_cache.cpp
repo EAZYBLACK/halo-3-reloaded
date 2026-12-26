@@ -95,6 +95,7 @@ enum e_font_cache_flags
 struct s_font_cache_out { long *ptr; };
 
 #include "text/font_cache_character_types.h"
+#include "cache/critical_sections_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "../../port/sdk/input/keycap.h"
 #endif
@@ -140,7 +141,7 @@ c_font_cache_scope_lock::c_font_cache_scope_lock()
 {
     m_master_lock = false;
     if (g_font_cache_globals == 0) {
-        internal_critical_section_enter(37);
+        internal_critical_section_enter(k_crit_section_font_cache);
         m_master_lock = true;
         g_font_cache_globals = &g_internal_font_cache_globals;
     }
@@ -201,7 +202,7 @@ extern "C" void font_cache_new(void)
         g_font_cache_globals->character_base_address = (char *)::runtime_state_malloc((char const *)(""), (char const *)(""), 0x14000);
         g_font_cache_globals->character_cache = (s_lruv_cache *)lruv_new("font character data lruv", 0x2800, 3, 0x320, 0,
             (void (*)(void *, long, bool))character_cache_delete_block_proc, (bool (*)(void *, long))character_cache_locked_block_proc, 0,
-            &g_runtime_state_allocation, 37);
+            &g_runtime_state_allocation, k_crit_section_font_cache);
         g_font_cache_globals->character_cache->hole_algorithm = _lruv_hole_algorithm_age;
     }
 

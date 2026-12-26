@@ -102,6 +102,7 @@
 #include "memory/data_typed_access.h"
 #include "objects/object_type_access.h"
 #include "units/unit_seat_flags.h"
+#include "items/weapon_part_index_types.h"
 
 __declspec(thread) s_player_mapping_globals *player_mapping_globals;
 
@@ -914,7 +915,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     query->flags = flags;
     query->melee_only = weapon_is_melee_only(primary_weapon_index);
     if (object_get_type(unit_index) != _object_type_vehicle
-        || !weapon_get_trigger_position(primary_weapon_index, 0, &query->position))
+        || !weapon_get_trigger_position(primary_weapon_index, _weapon_barrel_primary, &query->position))
         object_get_origin(unit_index, &query->position);
     if (query->melee_only)
     {

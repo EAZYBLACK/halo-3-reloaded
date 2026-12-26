@@ -61,9 +61,9 @@ void prepare_recycling_group_list(s_recycling_workspace *recycling_workspace);
 void objects_recycling_update(e_recycling_methods method);
 
 void __tls_set_g_recycling_volumes_allocator(void *new_address);
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_recycling_groups_allocator> c_recycling_groups_allocator;
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_recycling_volumes_allocator> c_recycling_volumes_allocator;
 // Allocators defined in tu/objectslibxbox/object_recycling.cpp (March object_recycling.obj
 // defines both under these C++ spellings; objects.cpp views them through these objects).

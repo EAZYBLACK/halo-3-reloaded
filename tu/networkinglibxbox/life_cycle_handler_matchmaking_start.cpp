@@ -170,7 +170,7 @@ void c_life_cycle_state_handler_matchmaking_start::handle_session_event(const s_
     }
     else if (event->type == 10)
     {
-        if (m_start_mode == 1)
+        if (m_start_mode == _matchmaking_start_mode_force_gather)
             manager->m_matchmaking_quality.m_gathering_by_force = true;
         else
             manager->m_matchmaking_quality.m_gathering = true;
@@ -384,7 +384,7 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
         default:
         {
             s_find_and_assemble_data request = {};
-            if (m_start_mode == 1)
+            if (m_start_mode == _matchmaking_start_mode_force_gather)
             {
                 request.force_seeker_to_desperation = true;
                 request.initial_desperation_sessions_found_count = m_entry_data.initial_desperation_sessions_found_count;
@@ -461,7 +461,7 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     {
         s_network_quality_data network_quality;
         long nat, value_a, value_b;
-        if (network_session_interface_get_live_connection_info(&network_quality, &nat, &value_a, &value_b) && nat != 1) {
+        if (network_session_interface_get_live_connection_info(&network_quality, &nat, &value_a, &value_b) && nat != _online_nat_type_open) {
             g_gui_error_manager.post_error_with_custom_message(_string_id_gui_alert__toast_matchmaking_bad_nat, 0, 0, k_any_controller, false, false);
             m_last_warning_toast_time = matchmaking_start_network_time_get();
         }
@@ -623,10 +623,10 @@ void c_life_cycle_state_handler_matchmaking_start::update()
                     {
                         switch (m_start_mode)
                         {
-                        case 0:
+                        case _matchmaking_start_mode_default:
                             m_matchmaking_find_match_role = determine_matchmaking_find_match_role(false);
                             break;
-                        case 1:
+                        case _matchmaking_start_mode_force_gather:
                             m_matchmaking_find_match_role = determine_matchmaking_find_match_role(true);
                             break;
                         default:

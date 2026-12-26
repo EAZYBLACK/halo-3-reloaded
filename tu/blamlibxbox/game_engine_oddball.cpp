@@ -168,7 +168,7 @@ void c_oddball_engine::dispose_from_old_map() const
 // @address 0x2fd388 ?prepare_for_new_state@c_oddball_engine@@UBAXJ@Z
 void c_oddball_engine::prepare_for_new_state(long new_state) const
 {
-    if ((new_state != 1)) return;
+    if ((new_state != _game_engine_state_in_round)) return;
     oddball_reset_all();
     return;
 }

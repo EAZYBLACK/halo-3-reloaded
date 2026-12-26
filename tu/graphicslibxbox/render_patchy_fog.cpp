@@ -25,6 +25,7 @@
 #include "render/views/patchy_fog.h"
 #include "sky_atm/weighted_atmosphere_parameters.h"
 #include "sky_atm/patchy_fog_atmosphere.h"
+#include "rasterizer/rasterizer_global_definitions.h"
 
 static __forceinline XMVECTOR patchy_fog_vector_set(float x,float y,float z,float w)
 {
@@ -109,7 +110,7 @@ void c_patchy_fog::set_rasterizer_state(const s_tag_reference *patchy_fog_textur
     c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_point);
     c_rasterizer::set_aliased_surface_as_texture(1, c_rasterizer::_surface_depth_stencil);
     c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, false);
-    c_rasterizer::set_explicit_shaders(56, _vertex_type_patchy_fog, _transfer_vertex_none, _entry_point_default);
+    c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_patchy_fog, _vertex_type_patchy_fog, _transfer_vertex_none, _entry_point_default);
 }
 
 static __forceinline real_vector4d *patchy_fog_vector4_to_real(XMVECTOR value, real_vector4d *result)

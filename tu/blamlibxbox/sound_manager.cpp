@@ -136,6 +136,7 @@
 #include "game/director_perspective_types.h"
 #include "ai/sound_types.h"
 #include "sound/sound_xaudio_xenon_output_manager.h"
+#include "multithreading/registered_thread_types.h"
 struct s_cache_file_sound_permutation;
 struct s_data_array;
 struct s_sound_permutation_chunk;
@@ -263,9 +264,9 @@ __forceinline real_vector3d *sound_scale_vector3d(const real_vector3d *vector, f
 float source_distance_squared(long listener_index, const s_sound_source *source)
 {
     switch (source->current_spatialization) {
-    case 0:
+    case _sound_spatialization_mode_none:
         return k_sound_real_zero;
-    case 1:
+    case _sound_spatialization_mode_absolute:
         {
             const s_sound_listener *listener = &g_sound_manager_globals->listeners[listener_index];
             switch ((signed char)source->volume_type_value) {
@@ -322,8 +323,8 @@ __forceinline long game_sound_get_platform_playback_label(long playback_designat
 {
     long label = -1;
     long type = (unsigned long)playback_designator >> 30;
-    if (type != 1) {
-        if (type == 2) {
+    if (type != _game_sound_platform_playback_global) {
+        if (type == _game_sound_platform_playback_scenario) {
             const scenario *scenario_data = global_scenario;
             if (scenario_data->sound_effect_collection_reference.index != -1) {
                 long element = playback_designator & 0x3fffffff;
@@ -912,7 +913,7 @@ static __forceinline bool sound_manager_sound_is_active(void)
 
 static __forceinline bool sound_manager_is_main_thread(void)
 {
-    return g_thread_system_initialized.peek() == 0 || g_registered_thread_index == 1;
+    return g_thread_system_initialized.peek() == 0 || g_registered_thread_index == k_thread_main;
 }
 
 static __forceinline bool sound_manager_flag_test16(unsigned short flags, long bit)
@@ -1098,7 +1099,7 @@ static __forceinline float sound_manager_game_sound_get_cluster_distance(s_clust
 bool sound_occluded_simply(long user_index, const s_sound_source *source, float occlusion_multiplier)
 {
     bool result = user_index + 1 == 0;
-    if (!result && !sound_manager_source_test(source, _sound_source_dont_obstruct_bit) && source->current_spatialization == 1)
+    if (!result && !sound_manager_source_test(source, _sound_source_dont_obstruct_bit) && source->current_spatialization == _sound_spatialization_mode_absolute)
     {
         result = true;
         const s_sound_listener *listener = sound_manager_get_listener(user_index);
@@ -1162,7 +1163,7 @@ long source_audible_internal(const s_sound_source *source, float silence_distanc
 {
     long best_listener_index = -1;
     float best_distance = 3.4028234663852886e+38f;
-    if (source->current_spatialization != 1)
+    if (source->current_spatialization != _sound_spatialization_mode_absolute)
     {
         if (!(silence_distance > 0.001f))
         {
@@ -2098,7 +2099,7 @@ void channel_properties_initialize_from_sound(
     sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_ambient_mix_bit, class_definition->stereo_playback_type == _sound_class_stereo_ambient);
     sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_suppress_global_effects_bit, sound_manager_class_flag_test(class_definition, _sound_class_bypass_global_effects_bit) || bypass);
     sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_ignore_stereo_headroom_bit, sound_manager_class_flag_test(class_definition, _sound_class_ignore_stereo_headroom_bit));
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_not_spatialized_yet_bit, sound->source.current_spatialization == 0);
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_not_spatialized_yet_bit, sound->source.current_spatialization == _sound_spatialization_mode_none);
     sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_fake_spatialization_if_no_object_bit,
         sound_manager_class_flag_test(class_definition, _sound_class_always_have_speaker_output_bit) && sound_manager_class_flag_test(class_definition, _sound_class_use_center_speaker_unspatialized_bit));
     sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_play_naked_bit, (sound->playback_flags & FLAG(_sound_playback_naked_bit)) != 0);
@@ -2786,13 +2787,13 @@ void channel_refresh_location(short channel_index, const s_sound_environment_par
     channel->last_update_output_flags = channel->output_flags;
     channel->output_flags.clear();
     long type = sound_manager_sound_get_source(sound)->current_spatialization;
-    if ((unsigned long)type >= 1) {
-        if ((unsigned long)type >= 3 || !(sound->playback_flags & FLAG(_sound_playback_3d_bit)) || channel->hardware_voice_index == -1) return;
+    if ((unsigned long)type >= _sound_spatialization_mode_absolute) {
+        if ((unsigned long)type >= NUMBER_OF_SOUND_SPATIALIZATION_MODES || !(sound->playback_flags & FLAG(_sound_playback_3d_bit)) || channel->hardware_voice_index == -1) return;
         s_sound_listener *listener = &sound_manager_globals_view_get()->listeners[sound->listener_index];
         s_platform_sound_voice_update_definition update;
         real_point3d position;
         real_vector3d velocity;
-        if (type == 1) {
+        if (type == _sound_spatialization_mode_absolute) {
             sound_source_get_world_position(sound_manager_sound_get_source(sound), sound->listener_index, &position);
             matrix4x3_inverse_transform_point(&listener->matrix, &position, &position);
             matrix4x3_inverse_transform_vector(&listener->matrix, &sound->source.translational_velocity, &velocity);
@@ -2948,9 +2949,9 @@ void touch_channels(s_game_sound_obstruction_parameters *out_obstruction_paramet
         if (channel->sound_index != -1 && !channel->paused && channel_touch((short)channel_index))
         {
             sound_datum *sound = datum_get<sound_datum>(g_sound_data, channel->sound_index);
-            bool spatial = sound->source.current_spatialization == 1 && !sound->flags.test(_sound_inaudible_bit)
+            bool spatial = sound->source.current_spatialization == _sound_spatialization_mode_absolute && !sound->flags.test(_sound_inaudible_bit)
                 && !sound_manager_source_test(&sound->source, _sound_source_dont_obstruct_with_objects_bit) && !sound_manager_source_test(&sound->source, _sound_source_dont_obstruct_bit);
-            bool ambient = sound->source.current_spatialization == 0 && !sound->flags.test(_sound_inaudible_bit)
+            bool ambient = sound->source.current_spatialization == _sound_spatialization_mode_none && !sound->flags.test(_sound_inaudible_bit)
                 && sound_manager_source_test(&sound->source, _sound_source_unspatialized_cluster_valid_bit) &&
                     structure_bsp_is_active(sound->source.location.cluster_reference.bsp_index);
             if (spatial)
@@ -3872,7 +3873,7 @@ void channel_update_spatialization(short channel_index, real_decibel *in_out_fad
     channel->output_flags.clear();
     sound_datum *sound = &sounds[DATUM_INDEX_TO_ABSOLUTE_INDEX(channel->sound_index)];
     switch (sound->source.current_spatialization) {
-    case 0:
+    case _sound_spatialization_mode_none:
         channel->output_flags.set(_sound_playback_first_person_bit, true);
         if (sound_manager_flag_test16(sound->source.flags, _sound_source_radioize_hack_bit))
             out_output_parameters->rolloff_factor = 0.0f;
@@ -3880,8 +3881,8 @@ void channel_update_spatialization(short channel_index, real_decibel *in_out_fad
             out_output_parameters->rolloff_factor = 1.0f;
         out_output_parameters->local_position = *global_origin3d;
         break;
-    case 1:
-    case 2:
+    case _sound_spatialization_mode_absolute:
+    case _sound_spatialization_mode_relative:
         sound_calculate_listener_relative_position_and_attenuation(sound->listener_index, &sound->source,
             sound->definition_index, &out_output_parameters->rolloff_factor, &out_output_parameters->cone_rolloff_factor,
             &out_output_parameters->local_position);

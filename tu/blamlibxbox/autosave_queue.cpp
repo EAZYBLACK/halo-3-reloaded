@@ -77,6 +77,7 @@ extern "C" void __cdecl levels_enumerate_local_mods();
 #include "saved_games/game_content_types.h"
 #include "game/game_engine_base_variant.h"
 #include "text/unicode.h"
+#include "cache/critical_sections_types.h"
 
 // match: 0x2392a8: the queue read calls the out-of-line CRT copy routine.
 #pragma function(memcpy)
@@ -107,7 +108,7 @@ class c_autosave_queue_scope_lock
 public:
     __forceinline c_autosave_queue_scope_lock()
     {
-        internal_critical_section_enter(21);
+        internal_critical_section_enter(k_crit_section_saved_game);
     }
     __forceinline ~c_autosave_queue_scope_lock()
     {

@@ -225,6 +225,7 @@
 #include "effects/effect_deterministic_types.h"
 #include "rasterizer/render_target_types.h"
 #include "objects/object_attachment_types.h"
+#include "multithreading/registered_thread_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_campaign_state.h"
 #endif
@@ -1444,12 +1445,12 @@ float c_player_trait_shield_vitality::get_maximum_shield_vitality() const
 {
     int multiplier;
     switch (m_shield_multiplier_setting - 1) {
-    case 0: multiplier = _shield_multiplier_unchanged; break;
-    case 1: multiplier = _shield_multiplier_0x; break;
+    case 0: multiplier = 0; break;
+    case 1: multiplier = 1; break;
     case 2: multiplier = 2; break;
-    case 3: multiplier = _shield_multiplier_2x; break;
-    case 4: multiplier = _shield_multiplier_3x; break;
-    default: multiplier = _shield_multiplier_0x; break;
+    case 3: multiplier = 3; break;
+    case 4: multiplier = 4; break;
+    default: multiplier = 1; break;
     }
     return (float)(double)multiplier;
 }
@@ -1623,7 +1624,7 @@ static __forceinline void objects_object_queue_render_thread_message(long object
 }
 void reset_object_cached_render_state(long object_index)
 {
-    if (!restricted_region_locked_for_current_thread(2))
+    if (!restricted_region_locked_for_current_thread(k_game_state_render_region))
         objects_object_queue_render_thread_message(object_index, 0, 0);
     else
         g_object_render_data[datum_index_to_absolute_index(object_index)] = -1;
@@ -2737,19 +2738,19 @@ void objects_setup_structure_bsp_fake_lightprobes(long structure_bsp_index)
 
 
 // @address 0x336b40 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_name_list_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_name_list_allocator>::deallocate(void *address)
 {
     g_object_name_list = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x336c18 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_object_render_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_render_data_allocator>::deallocate(void *address)
 {
     g_object_render_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_copy_function)(void *), void (*k_set_allocator_function)(void *)>
 void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_copy_function, k_set_allocator_function>::reserve_memory(
@@ -2793,7 +2794,7 @@ void objects_unregister_scenario_object(long object_index)
 // @address 0x336770 havok_state_is_accessible
 bool havok_state_is_accessible(void)
 {
-    return get_current_thread_index() == 1 && restricted_region_primary_locked_for_current_thread(3);
+    return get_current_thread_index() == k_thread_main && restricted_region_primary_locked_for_current_thread(k_game_state_shared_region);
 }
 
 // 0x320998
@@ -2820,20 +2821,20 @@ void adopt_old_object_render_message_queue(void *old_base_address)
 
 // 0x3209f0
 void __tls_set_g_object_message_queue_allocator(void *new_address);
-template<> void *t_restricted_allocation_manager<3, &adopt_old_object_render_message_queue, static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, &adopt_old_object_render_message_queue, static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_message_queue_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_object_message_queue_allocator> >(
-        3, name, type, size, alignment_bits, __tls_set_g_object_message_queue_allocator, adopt_old_object_render_message_queue, 0);
+        k_game_state_shared_region, name, type, size, alignment_bits, __tls_set_g_object_message_queue_allocator, adopt_old_object_render_message_queue, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // 0x320a90
 // @address 0x3368b8 ?allocate@?$t_restricted_allocation_manager@$02$1?adopt_old_object_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_object_message_queue_allocator@@YAX0@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, &adopt_old_object_render_message_queue, static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, &adopt_old_object_render_message_queue, static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_message_queue_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -2841,28 +2842,28 @@ void *t_restricted_allocation_manager<3, &adopt_old_object_render_message_queue,
 }
 
 // 0x320ac8
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x3368f0: zero-alignment assumption folds the member-registration path
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_object_globals_allocator> >(
-        3, name, type, size, alignment_bits, __tls_set_g_object_globals_allocator, 0, 0);
+        k_game_state_shared_region, name, type, size, alignment_bits, __tls_set_g_object_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // 0x320b68
 // @address 0x336990 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // @address 0x3369a8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_globals_allocator>::deallocate(void *address)
 {
     free_memory();
@@ -2873,91 +2874,91 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
 // 0x320c40
 
 // 0x320c60
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_name_list_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x336a88: zero-alignment assumption folds the member-registration path
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_object_name_list_allocator> >(
-        3, name, type, size, alignment_bits, __tls_set_g_object_name_list_allocator, 0, 0);
+        k_game_state_shared_region, name, type, size, alignment_bits, __tls_set_g_object_name_list_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // 0x320d00
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_name_list_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x320d38
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_render_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x336b60: zero-alignment assumption folds the member-registration path
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_object_render_data_allocator> >(
-        2, name, type, size, alignment_bits, __tls_set_g_object_render_data_allocator, 0, 0);
+        k_game_state_render_region, name, type, size, alignment_bits, __tls_set_g_object_render_data_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 
 // 0x320dd8
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_render_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x320e10
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &set_memory_pool_address>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 // 0x320ea8
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &set_memory_pool_address>::deallocate(void *address)
 {
     set_memory_pool_address(0);
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x320ee8
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_collideable_first_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // @address 0x336dc8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_collideable_first_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_collideable_first_data_allocator>::deallocate(void *address)
 {
     tls_collideable_object_cluster_partition().cluster_first_data_references = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x320fc8
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_collideable_data_reference_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // @address 0x336e90 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_collideable_data_reference_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_collideable_data_reference_allocator>::deallocate(void *address)
 {
     tls_collideable_object_cluster_partition().data_reference_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x321088
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_collideable_cluster_reference_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -2965,46 +2966,46 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 
 // 0x321130
 // @address 0x336f58 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_collideable_cluster_reference_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_collideable_cluster_reference_allocator>::deallocate(void *address)
 {
     tls_collideable_object_cluster_partition().cluster_reference_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x321158
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_noncollideable_first_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // @address 0x337038 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_noncollideable_first_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_noncollideable_first_data_allocator>::deallocate(void *address)
 {
     tls_noncollideable_object_cluster_partition().cluster_first_data_references = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x321238
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_noncollideable_data_reference_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // @address 0x337100 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_noncollideable_data_reference_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_noncollideable_data_reference_allocator>::deallocate(void *address)
 {
     tls_noncollideable_object_cluster_partition().data_reference_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x3212f8
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_noncollideable_cluster_reference_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -3013,11 +3014,11 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 
 // 0x3213a0
 // @address 0x3371c8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_noncollideable_cluster_reference_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_noncollideable_cluster_reference_allocator>::deallocate(void *address)
 {
     tls_noncollideable_object_cluster_partition().cluster_reference_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x3213c8
@@ -3060,31 +3061,31 @@ void __tls_set_g_damage_globals_allocator(void *new_address)
 }
 
 // 0x33e470
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_damage_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x354340: zero-alignment assumption folds the member-registration path
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_damage_globals_allocator> >(
-        1, name, type, size, alignment_bits, __tls_set_g_damage_globals_allocator, 0, 0);
+        k_game_state_update_region, name, type, size, alignment_bits, __tls_set_g_damage_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // 0x33e510
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_damage_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // @address 0x3543f8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_damage_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_damage_globals_allocator>::deallocate(void *address)
 {
     damage_globals = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 static __forceinline s_object_marker_globals *objects_get_object_marker_globals()
@@ -3938,7 +3939,7 @@ static __forceinline float objects_game_flashlight_magnitude()
 {
     float time = game_ticks_to_seconds((float)(game_time_get() - ((lights_game_globals_definition
         *)lights_game_globals)->game_time_at_last_flashlight_change));
-    float magnitude = transition_function_evaluate(5, time < k_objects_function_value_maximum ? time : k_objects_function_value_maximum);
+    float magnitude = transition_function_evaluate(_transition_function_cosine, time < k_objects_function_value_maximum ? time : k_objects_function_value_maximum);
     if (!((lights_game_globals_definition *)lights_game_globals)->can_use_flashlight)
         magnitude = k_objects_function_value_maximum - magnitude;
     return magnitude;
@@ -4287,11 +4288,11 @@ void object_set_garbage(long object_index, bool garbage, long garbage_timer)
 }
 
 // 0x241850
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_light_globals_allocator>::deallocate(void *address)
 {
     g_cinematic_light_globals = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x8129d4 object_memory_non_gamestate
@@ -4374,7 +4375,7 @@ bool object_function_get_function_value(long object_index, s_object_function_def
     float value = 0.0f;
     float scale;
     bool scale_deterministic;
-    bool periodic = ((const s_function_definition_internal *)(const void *)function->function_value.m_data.address)->m_function_type == 3;
+    bool periodic = ((const s_function_definition_internal *)(const void *)function->function_value.m_data.address)->m_function_type == c_function_definition::_function_type_periodic;
     bool active = object_get_function_value(object_index, function->import_name, function_owner_tag_index, &value, deterministic);
     if (periodic) {
         float seconds = game_ticks_to_seconds((float)game_time_get());
@@ -4441,18 +4442,18 @@ void handle_object_render_message(s_object_render_thread_message *object_render_
 }
 
 // 0x320ba0
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_header_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x320c40
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_header_data_allocator>::deallocate(void *address)
 {
     object_header_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // ==== claim 019 (u-objectslibxbox-objects-26): object delete-path functions ====
@@ -4842,13 +4843,13 @@ void attachments_delete(long object_index)
                 long datum = *(long *)cursor;
                 if (datum != -1) {
                     switch (type) {
-                    case 0:
+                    case _object_attachment_type_light:
                         light_delete_internal(datum, true);
                         break;
-                    case 1:
+                    case _object_attachment_type_looping_sound:
                         ::datum_delete(game_looping_sound_data, datum);
                         break;
-                    case 2:
+                    case _object_attachment_type_effect:
                         effect_handle_deleted_object(datum);
                         break;
                     }
@@ -5483,7 +5484,7 @@ void object_compute_bounding_sphere_recursive(long object_index, const real_poin
     const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     real_point3d recursive_center;
     float bound_radius;
-    bool check_havok_thread = get_current_thread_index() == 1 && restricted_region_primary_locked_for_current_thread(3);
+    bool check_havok_thread = get_current_thread_index() == k_thread_main && restricted_region_primary_locked_for_current_thread(k_game_state_shared_region);
     if (!(check_havok_thread
         && object->havok_component_index != -1
         && ((1 << object->identifier_type) & (1 << _object_type_crate)) != 0
@@ -6698,38 +6699,38 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
     }
     else if (event_data->event_type == _animation_event_dialogue_trigger
         && (short)event_data->dialogue_index >= 0
-        && (short)event_data->dialogue_index < 9
+        && (short)event_data->dialogue_index < k_animation_frame_dialogue_event_count
         && ((1 << object_header_get(user_param)->object_type) & _object_mask_unit) != 0)
     {
         short scream_type = -1;
         switch ((short)event_data->dialogue_index)
         {
-        case 0:
-            scream_type = 20;
+        case _animation_frame_dialogue_event_bump_bit:
+            scream_type = _vocalization_bump;
             break;
-        case 1:
-            scream_type = 18;
+        case _animation_frame_dialogue_event_dive_bit:
+            scream_type = _vocalization_dive;
             break;
-        case 2:
-            scream_type = 19;
+        case _animation_frame_dialogue_event_evade_bit:
+            scream_type = _vocalization_dodge;
             break;
-        case 3:
-            scream_type = 17;
+        case _animation_frame_dialogue_event_lift_bit:
+            scream_type = _vocalization_lift;
             break;
-        case 4:
-            scream_type = 22;
+        case _animation_frame_dialogue_event_sigh_bit:
+            scream_type = _vocalization_sigh;
             break;
-        case 5:
-            scream_type = 23;
+        case _animation_frame_dialogue_event_contempt_bit:
+            scream_type = _vocalization_contempt;
             break;
-        case 6:
-            scream_type = 24;
+        case _animation_frame_dialogue_event_anger_bit:
+            scream_type = _vocalization_anger;
             break;
-        case 7:
-            scream_type = 25;
+        case _animation_frame_dialogue_event_fear_bit:
+            scream_type = _vocalization_fear;
             break;
-        case 8:
-            scream_type = 26;
+        case _animation_frame_dialogue_event_relief_bit:
+            scream_type = _vocalization_relief;
             break;
         }
         if (scream_type == -1)

@@ -55,6 +55,7 @@
 #include "game/game_engine_ctf.h"
 #include "units/unit_seat_flags.h"
 #include "game/game_engine_base_variant.h"
+#include "items/weapon_part_index_types.h"
 
 template<typename t_object_type>
 class c_multiplayer_object_iterator : public c_object_iterator_base
@@ -1446,7 +1447,7 @@ bool game_engine_build_weapon_spawn_influencer(long object_index, s_dynamic_spaw
                 real_vector3d forward = ((unit_datum *)((s_object_header *)tls_object_header_data()->data)
                     [DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum)->unit.aiming_vector;
                 real_point3d position;
-                if (!weapon_get_trigger_position(current_weapon_index, 0, &position))
+                if (!weapon_get_trigger_position(current_weapon_index, _weapon_barrel_primary, &position))
                     position = out_influencer->transform.position;
                 real_vector3d up;
                 real_vector3d *up_vector = perpendicular3d(&forward, &up);

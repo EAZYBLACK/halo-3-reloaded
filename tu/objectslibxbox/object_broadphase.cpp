@@ -286,13 +286,13 @@ void __tls_set_g_object_broadphase_allocator(void *object);
 
 // @address 0x3491b8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$1?object_broadphase_post_copy_fixup@@YAXPAX@Z$1?__tls_set_g_object_broadphase_allocator@@YAX0@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &object_broadphase_post_copy_fixup,
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), &object_broadphase_post_copy_fixup,
     &__tls_set_g_object_broadphase_allocator>::deallocate(
     void *allocation)
 {
     long member_index = m_member_index;
     g_object_broadphase = 0;
-    restricted_region_free_member(3, member_index);
+    restricted_region_free_member(k_game_state_shared_region, member_index);
 }
 
 // @address 0x348be0 ?__tls_set_g_object_broadphase@@YAXPAUs_object_broadphase@@@Z
@@ -464,19 +464,19 @@ void object_calculate_broadphase_aabb(long object_index, phys_aabb *aabb)
 
 // @address 0x349110 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$1?object_broadphase_post_copy_fixup@@YAXPAX@Z$1?__tls_set_g_object_broadphase_allocator@@YAX0@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &object_broadphase_post_copy_fixup,
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), &object_broadphase_post_copy_fixup,
     &__tls_set_g_object_broadphase_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    m_member_index = restricted_region_add_member<s_object_broadphase_publisher>(3, name, type, size, alignment_bits,
+    m_member_index = restricted_region_add_member<s_object_broadphase_publisher>(k_game_state_shared_region, name, type, size, alignment_bits,
         (field_proc_t)__tls_set_g_object_broadphase, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x3491a0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$1?object_broadphase_post_copy_fixup@@YAXPAX@Z$1?__tls_set_g_object_broadphase_allocator@@YAX0@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &object_broadphase_post_copy_fixup,
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), &object_broadphase_post_copy_fixup,
     &__tls_set_g_object_broadphase_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -607,7 +607,7 @@ void object_broadphase_initialize_for_new_structure_bsp(unsigned long activating
     object_broadphase_add_all_objects();
 }
 
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &object_broadphase_post_copy_fixup, &__tls_set_g_object_broadphase_allocator>
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), &object_broadphase_post_copy_fixup, &__tls_set_g_object_broadphase_allocator>
     g_object_broadphase_allocator;
 
 // @address 0x1201ec0 g_object_broadphase

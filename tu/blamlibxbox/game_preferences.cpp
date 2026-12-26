@@ -54,6 +54,8 @@
 #include "main/game_preferences_inlines.h"
 #include "multithreading/synchronized_value.h"
 #include "multithreading/synchronization_types.h"
+#include "cache/critical_sections_types.h"
+#include "multithreading/registered_thread_types.h"
 
 extern "C" {
 // @address 0x8c3f06 g_utility_drive_was_formatted
@@ -101,7 +103,7 @@ void global_preferences_update(void)
 extern "C" s_gui_game_setup_storage *global_preferences_get_game_setup_storage(void)
 {
     s_gui_game_setup_storage *result = 0;
-    bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
+    bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == k_thread_async_io;
     if (!skip) {
         c_global_preferences_scope_lock lock;
         result = &global_preferences_thread_storage()->current.data.last_game_setup;
@@ -219,7 +221,7 @@ c_global_preferences_scope_lock::c_global_preferences_scope_lock()
 {
     this->m_master_lock = false;
     if (global_preferences_thread_storage() == 0) {
-        internal_critical_section_enter(57);
+        internal_critical_section_enter(k_crit_section_global_preferences);
         this->m_master_lock = true;
         global_preferences_thread_storage() = &g_global_preferences;
     }
@@ -320,7 +322,7 @@ void global_preferences_set_last_main_menu_item(long item)
 // 0x19f938
 extern "C" void global_preferences_update_last_game_setup(const s_gui_single_game_setup_storage *setup)
 {
-    bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
+    bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == k_thread_async_io;
     if (!skip) {
         c_global_preferences_scope_lock lock;
         s_gui_game_setup_storage &last_game_setup = global_preferences_thread_storage()->current.data.last_game_setup;

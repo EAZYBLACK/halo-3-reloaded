@@ -606,8 +606,8 @@ void c_matchmaking_seeker::update_online_session_search()
                     session_tracker_globals.session_tracker.get_session_status(index, (s_network_session_tracker_session_status *)buffer.status_data);
                     // match: 0x456018: retained accepted post-call status load for the restricted summary.
                     long type = buffer.status_data[0];
-                    if (type == 5) ++unsuitable;
-                    else if (type == 4) ++undesirable;
+                    if (type == _tracked_session_unsuitable) ++unsuitable;
+                    else if (type == _tracked_session_undesireable) ++undesirable;
                 }
                 if (unsuitable > 0 && unsuitable + undesirable == session_count) {
                     session_tracker_globals.session_tracker.clear_unsuitable_sessions();

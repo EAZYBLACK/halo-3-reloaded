@@ -20,20 +20,20 @@ bool training_is_completed(long user_index, long training_index);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<3,
+extern t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_training_globals_allocator> g_player_training_globals_allocator;
 
-template<> void *t_restricted_allocation_manager<3,
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_training_globals_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits);
-template<> void *t_restricted_allocation_manager<3,
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_training_globals_allocator>::allocate(unsigned int size, const char *name);
-template<> void t_restricted_allocation_manager<3,
+template<> void t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_training_globals_allocator>::deallocate(void *allocation);

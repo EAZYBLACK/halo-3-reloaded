@@ -810,7 +810,7 @@ extern "C" bool game_state_compressor_game_state_get_compressed(
     bool result = game_state_compressor_game_state_get_compressed_from_buffer(context, compression_level, buffer, k_game_state_file_size, compressed_game_state_out, compressed_size_out);
     game_state_call_after_save_procs(0);
     if (result)
-        context->status = 3;
+        context->status = _game_state_compressor_contains_compressed_gamestate;
     return result;
 }
 
@@ -838,7 +838,7 @@ extern "C" bool game_state_compressor_game_state_get_compressed_from_buffer(s_ga
             compression_level, context->scratch_buffer_size, context->scratch_buffer))
     {
         context->compressed_game_state_size = 0;
-        context->status = 4;
+        context->status = _game_state_compressor_compression_failed;
     } else {
         result = 1;
         context->compressed_game_state_size = compressed_size + sizeof(context->compressed_game_state_buffer->header_copy);
@@ -856,17 +856,17 @@ extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_ga
 {
     bool loaded = false;
     game_state_header *header = (game_state_header *)state->compressed_game_state_buffer->header_copy;
-    state->status = 2;
+    state->status = _game_state_compressor_decompressing_gamestate;
     if (state->compressed_game_state_size <= (long)sizeof(state->compressed_game_state_buffer->header_copy))
-        state->status = 9;
+        state->status = _game_state_compressor_buffer_too_small;
     else if (!game_state_header_valid(header))
-        state->status = 6;
+        state->status = _game_state_compressor_header_validation_failed;
     else
     {
         bool valid = false;
         game_options_validate(&header->options);
         if (!game_state_header_prepare_to_load(header, true, false, &valid))
-            state->status = 7;
+            state->status = _game_state_compressor_header_preparation_failed;
         else if (game_state_header_matches((const game_state_header *)game_state_globals.current_state, header))
           {
         unsigned long decompressed_size = 0;
@@ -877,7 +877,7 @@ extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_ga
             (unsigned long)state->compressed_game_state_size - sizeof(state->compressed_game_state_buffer->header_copy), destination, &decompressed_size, k_game_state_file_size,
             state->scratch_buffer_size, state->scratch_buffer);
         if (!decompressed)
-            state->status = 5;
+            state->status = _game_state_compressor_decompression_failed;
         else
             loaded = true;
         loaded &= game_state_security_verify_signature_internal(0, false);
@@ -894,10 +894,10 @@ extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_ga
         saved_film_manager_notify_gamestate_decompression_after_load_procs();
           }
           else
-            state->status = 8;
+            state->status = _game_state_compressor_header_mismatch;
     }
     if (loaded)
-        state->status = 0;
+        state->status = _game_state_compressor_idle;
     return loaded;
 }
 
@@ -1378,14 +1378,14 @@ void game_state_shell_dispose(void)
     saved_game_files_wait_for_async_autosave(-1);
     g_game_state_checkpoint_autosave_armed = false;
     g_game_state_autosave_rollback_pending = false;
-    restricted_region_unlock_primary(0);
-    restricted_region_unlock_primary(1);
-    restricted_region_unlock_primary(2);
-    restricted_region_unlock_primary(3);
-    restricted_region_destroy(0);
-    restricted_region_destroy(1);
-    restricted_region_destroy(2);
-    restricted_region_destroy(3);
+    restricted_region_unlock_primary(k_game_state_header_region);
+    restricted_region_unlock_primary(k_game_state_update_region);
+    restricted_region_unlock_primary(k_game_state_render_region);
+    restricted_region_unlock_primary(k_game_state_shared_region);
+    restricted_region_destroy(k_game_state_header_region);
+    restricted_region_destroy(k_game_state_update_region);
+    restricted_region_destroy(k_game_state_render_region);
+    restricted_region_destroy(k_game_state_shared_region);
 #if !defined(_XBOX) || defined(__clang__)
     g_checkpoint_array_owners.reset(0);
 #endif
@@ -1405,7 +1405,7 @@ void game_state_shell_dispose(void)
     game_state_globals.compressed.compressed_game_state_size = 0;
     game_state_globals.compressed.locked = false;
     game_state_globals.compressed.lock_pending = false;
-    game_state_globals.compressed.status = 0;
+    game_state_globals.compressed.status = _game_state_compressor_idle;
     game_state_close_save_files();
     memset(&game_state_globals, 0, sizeof(game_state_globals));
 }
@@ -1898,7 +1898,7 @@ void game_state_shell_initialize(void)
     game_state_globals.compressed.compressed_game_state_buffer_size = 0;
     game_state_globals.compressed.locked = false;
     game_state_globals.compressed.lock_pending = false;
-    game_state_globals.compressed.status = 0;
+    game_state_globals.compressed.status = _game_state_compressor_idle;
     game_state_globals.compressed.compressed_game_state_size = 0;
 
     if (g_utility_drive_mounted != 0)
@@ -1914,12 +1914,12 @@ void game_state_shell_initialize(void)
     g_optional_cache_globals.cache_users[_optional_cache_user_game_state_saving].callback = &g_game_state_saving_optional_cache_callback;
     g_optional_cache_globals.cache_users[_optional_cache_user_game_state_loading].callback = &g_game_state_loading_optional_cache_callback;
 
-    unsigned char *address = game_state_initialize_section(0, (unsigned char *)game_state_globals.game_state_buffer, 0x10000, 8);
-    address = game_state_initialize_section(1, address, 0x200000, 10);
-    address = game_state_initialize_section(2, address, 0x1d0000, 12);
-    address = game_state_initialize_section(3, address, 0x400000, 14);
-    address = game_state_initialize_section(4, address, 0x400000, 15);
-    game_state_initialize_section(5, address, 0x400000, 16);
+    unsigned char *address = game_state_initialize_section(0, (unsigned char *)game_state_globals.game_state_buffer, 0x10000, k_crit_section_header_subsection);
+    address = game_state_initialize_section(1, address, 0x200000, k_crit_section_update_subsection);
+    address = game_state_initialize_section(2, address, 0x1d0000, k_crit_section_render_subsection);
+    address = game_state_initialize_section(3, address, 0x400000, k_crit_section_shared_subsection);
+    address = game_state_initialize_section(4, address, 0x400000, k_crit_section_shared_subsection_mirror0);
+    game_state_initialize_section(5, address, 0x400000, k_crit_section_shared_subsection_mirror1);
     long buffer_count;
     if (g_utility_drive_mounted != 0)
         buffer_count = 2;
@@ -1927,22 +1927,22 @@ void game_state_shell_initialize(void)
         buffer_count = 1;
     game_state_globals.size = buffer_count;
 
-    game_state_restricted_region_create(0, &g_restricted_section[0], 7, &g_gamestate_deterministic_allocation_callbacks);
-    game_state_restricted_region_create(1, &g_restricted_section[1], 9, &g_gamestate_deterministic_allocation_callbacks);
-    game_state_restricted_region_create(2, &g_restricted_section[2], 11, &g_gamestate_nondeterministic_allocation_callbacks);
-    game_state_restricted_region_create(3, &g_restricted_section[3], 13, &g_gamestate_deterministic_allocation_callbacks);
-    game_state_restricted_region_add_mirror(3, &g_restricted_section[4]);
-    game_state_restricted_region_add_mirror(3, &g_restricted_section[5]);
+    game_state_restricted_region_create(k_game_state_header_region, &g_restricted_section[0], k_crit_section_header_region, &g_gamestate_deterministic_allocation_callbacks);
+    game_state_restricted_region_create(k_game_state_update_region, &g_restricted_section[1], k_crit_section_update_region, &g_gamestate_deterministic_allocation_callbacks);
+    game_state_restricted_region_create(k_game_state_render_region, &g_restricted_section[2], k_crit_section_render_region, &g_gamestate_nondeterministic_allocation_callbacks);
+    game_state_restricted_region_create(k_game_state_shared_region, &g_restricted_section[3], k_crit_section_shared_region, &g_gamestate_deterministic_allocation_callbacks);
+    game_state_restricted_region_add_mirror(k_game_state_shared_region, &g_restricted_section[4]);
+    game_state_restricted_region_add_mirror(k_game_state_shared_region, &g_restricted_section[5]);
 
-    restricted_region_lock_primary(0);
-    restricted_region_lock_primary(1);
-    restricted_region_lock_primary(2);
-    restricted_region_lock_primary(3);
+    restricted_region_lock_primary(k_game_state_header_region);
+    restricted_region_lock_primary(k_game_state_update_region);
+    restricted_region_lock_primary(k_game_state_render_region);
+    restricted_region_lock_primary(k_game_state_shared_region);
 
-    long header_member = g_restricted_regions[0].add_member(
+    long header_member = g_restricted_regions[k_game_state_header_region].add_member(
         "header", "game_state_header", sizeof(game_state_header), 0,
             game_state_set_header_address, 0, 0);
-    game_state_globals.current_state = (char *)restricted_region_get_member_address(0, header_member);
+    game_state_globals.current_state = (char *)restricted_region_get_member_address(k_game_state_header_region, header_member);
     game_state_globals.shell_initialized = true;
 }
 

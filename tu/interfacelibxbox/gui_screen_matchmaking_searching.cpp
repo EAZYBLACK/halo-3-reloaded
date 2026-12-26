@@ -471,13 +471,13 @@ void c_gui_screen_matchmaking_searching::update_status()
         set_text_widget_string_id(_string_id_gui__players_in_game, _string_id_gui__roster_status_need_more);
         set_text_widget_string_id(_string_id_global__title, _string_id_gui__title_searching_for_match);
         switch ((unsigned int)m_current_progress.give_up_time) {
-        case 0: set_text_widget_string_id(_string_id_gui__status_search_stage,
+        case _matchmaking_search_stage_strict_skill: set_text_widget_string_id(_string_id_gui__status_search_stage,
             _string_id_gui__status_search_stage_ideal); break;
-        case 1: set_text_widget_string_id(_string_id_gui__status_search_stage,
+        case _matchmaking_search_stage_skill: set_text_widget_string_id(_string_id_gui__status_search_stage,
             _string_id_gui__status_search_stage_close_skill); break;
-        case 2: set_text_widget_string_id(_string_id_gui__status_search_stage,
+        case _matchmaking_search_stage_any: set_text_widget_string_id(_string_id_gui__status_search_stage,
             _string_id_gui__status_search_stage_for_any); break;
-        case 3: set_text_widget_string_id(_string_id_gui__status_search_stage,
+        case _matchmaking_search_stage_desparation: set_text_widget_string_id(_string_id_gui__status_search_stage,
             _string_id_gui__status_search_stage_desperation); break;
         }
         if (m_current_progress.hopper_is_ranked) {

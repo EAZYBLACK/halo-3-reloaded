@@ -90,19 +90,19 @@ The game keeps three sessions: the **squad** (the lobby), the **group** (everyon
 
 ### When the host leaves
 
-If the host leaves in the normal way, [`c_network_session::idle_host_handoff`](../../tu/networkinglibxbox/network_session_state.cpp#L755) chooses the best machine with [`network_session_host_compute_peer_score`](../../tu/networkinglibxbox/network_session_host.cpp#L80) and hands over first. If it disappears, [`c_network_session::idle_election`](../../tu/networkinglibxbox/network_session_state.cpp#L626) asks everyone whom they can still reach, and the machine reached by most wins.
+If the host leaves in the normal way, [`c_network_session::idle_host_handoff`](../../tu/networkinglibxbox/network_session_state.cpp#L756) chooses the best machine with [`network_session_host_compute_peer_score`](../../tu/networkinglibxbox/network_session_host.cpp#L80) and hands over first. If it disappears, [`c_network_session::idle_election`](../../tu/networkinglibxbox/network_session_state.cpp#L627) asks everyone whom they can still reach, and the machine reached by most wins.
 
 The new host then has to take over the running game. [`c_replication_entity_manager::make_all_local`](../../tu/networkinglibxbox/replication_entity_manager.cpp#L108) marks every object as its own with a new reuse number, and the objects are promoted at the next step. Its version of the match becomes the true one, so anything the old host had not sent yet is lost.
 
 ## From lobby to match
 
-Every machine is in one of 18 states, run by [`c_life_cycle_state_manager::update`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L148). A custom game uses five of them:
+Every machine is in one of 18 states, run by [`c_life_cycle_state_manager::update`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L149). A custom game uses five of them:
 
 | State | What happens |
 | --- | --- |
 | Lobby | The leader's machine counts down ([`c_life_cycle_state_handler_pre_game::leader_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L248)). The host stops the count or starts the game at zero ([`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L275)). Maps already load in the background |
 | Starting | [`c_life_cycle_state_handler_start_game::update`](../../tu/networkinglibxbox/life_cycle_handler_start_game.cpp#L198) fixes the player list, then the host, then the random seed and rules version |
-| In game | [`life_cycle_state_handler_in_game_begin_load_map`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L470) turns the settings into the game's options |
+| In game | [`life_cycle_state_handler_in_game_begin_load_map`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L472) turns the settings into the game's options |
 | Results | [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L205) writes and sends the results. The host waits at most 30 seconds |
 | Leaving | [`c_life_cycle_state_handler_leaving::update`](../../tu/networkinglibxbox/life_cycle_handler_leaving.cpp#L48) closes the session or changes squad |
 
@@ -125,11 +125,11 @@ Voice shares the game's packets. [`c_voice_observer::update`](../../tu/networkin
 
 | Need | How it works | Start at |
 | --- | --- | --- |
-| Playlists, settings, messages | The server's list gives each file's hash. A file is downloaded only when no copy with that hash is on disk | [`c_http_buffer_downloader::update`](../../tu/networkinglibxbox/network_http_buffer_downloader.cpp#L60) |
-| Bans, highest skill, access | One file per player and one per machine | [`network_banhammer_update_controllers`](../../tu/networkinglibxbox/network_banhammer.cpp#L707) |
+| Playlists, settings, messages | The server's list gives each file's hash. A file is downloaded only when no copy with that hash is on disk | [`c_http_buffer_downloader::update`](../../tu/networkinglibxbox/network_http_buffer_downloader.cpp#L61) |
+| Bans, highest skill, access | One file per player and one per machine | [`network_banhammer_update_controllers`](../../tu/networkinglibxbox/network_banhammer.cpp#L718) |
 | EXP and skill | Read before a match, written after it | [`network_leaderboard_write_stats_internal`](../../tu/networkinglibxbox/network_leaderboard.cpp#L1232) |
 | Match reports | One upload at a time. The server must answer `DONE` | [`network_webstats_submit_buffer`](../../tu/networkinglibxbox/network_webstats.cpp#L107) |
-| File Share | One transfer at a time at the main menu. Continues after a restart | [`c_online_file_manager::update`](../../tu/networkinglibxbox/online_files.cpp#L712) |
+| File Share | One transfer at a time at the main menu. Continues after a restart | [`c_online_file_manager::update`](../../tu/networkinglibxbox/online_files.cpp#L713) |
 | Which server to use | The one with the fewest failures | [`c_online_lsp_manager::get_best_server_index`](../../tu/networkinglibxbox/online_lsp.cpp#L151) |
 
 A server for this game has to send a `Content-Length` with every reply, because [`c_http_client::do_work`](../../tu/networkinglibxbox/http_client.cpp#L153) treats a reply without one as a failure.
@@ -157,7 +157,7 @@ On PC, the port supplies the layer below these files: `port/sdk/online`, `port/s
 
 These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
-- [`network_session_update_team_indices`](../../tu/networkinglibxbox/network_session_interface.cpp#L2156) reads the entry before its list when a player has no team wish.
+- [`network_session_update_team_indices`](../../tu/networkinglibxbox/network_session_interface.cpp#L2157) reads the entry before its list when a player has no team wish.
 - [`network_join_flush_join_queue`](../../tu/networkinglibxbox/network_join.cpp#L1036) tells only the first party in the line that it was cleared, once for each party.
 - [`c_network_session_membership::remove_peer`](../../tu/networkinglibxbox/network_session_membership.cpp#L184) gives leadership to the machine that joined last, where the one waiting longest might be expected.
 - [`voice_xenon_remote_stop`](../../tu/networkinglibxbox/voice_xenon.cpp#L938) calls the function that starts a remote speaker.

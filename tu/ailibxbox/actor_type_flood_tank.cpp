@@ -47,7 +47,7 @@ static __forceinline e_pureform actor_type_flood_tank_get_current_form(long acto
 short tank_morph_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
     actor_datum *actor = actor_get(actor_index);
-    short result = 0;
+    short result = _desire_none;
     int form = actor->morph.pending_form;
 
     if (form != -1 && !motor_animation_busy(actor->unit_index) && actor_executing_layer(actor_index, _melee_charge_behavior) == -1)
@@ -59,7 +59,7 @@ short tank_morph_get_desire(long actor_index, const s_behavior_input *input, con
         }
         else if (actor->pathfinding_timeslice)
         {
-            result = 3;
+            result = _desire_important;
         }
     }
     return result;

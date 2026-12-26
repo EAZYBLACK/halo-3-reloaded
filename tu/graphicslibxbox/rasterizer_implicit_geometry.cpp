@@ -45,6 +45,7 @@ __declspec(thread) void *g_rasterizer_implicit_geometry_globals;
 struct s_weighted_atmosphere_parameters;
 #include "sky_atm/atmosphere_fog_interface.h"
 #include "render/render_player_view_globals.h"
+#include "rasterizer/rasterizer_global_definitions.h"
 extern "C" {
 // @address 0x8e6889 g_use_motion_blur_alpha_blend_mode
 bool g_use_motion_blur_alpha_blend_mode;
@@ -151,7 +152,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *user_data
     float scroll = seconds / 3.0f;
     float phase = scroll - floor(scroll);
 
-    if (c_rasterizer::set_explicit_shaders(64, _vertex_type_implicit_geometry, _transfer_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_implicit_hill, _vertex_type_implicit_geometry, _transfer_vertex_none, _entry_point_default))
     {
         D3DDevice *device = g_rasterizer_device;
         device->SetIndices(NULL);
@@ -326,35 +327,35 @@ void initialize_circle_strip()
 
 // @address 0x47e700 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_implicit_geometry_data_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0,
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, 0,
       __tls_set_g_rasterizer_implicit_geometry_data_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
-  void *address = restricted_region_get_base_address(3) + offset;
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  void *address = restricted_region_get_base_address(k_game_state_shared_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_rasterizer_implicit_geometry_globals = address;
-  return restricted_region_get_base_address(3) + g_restricted_regions[3].get_member_offset(member_index);
+  return restricted_region_get_base_address(k_game_state_shared_region) + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
 
 // @address 0x47e7b8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_implicit_geometry_data_allocator>::deallocate(void *memory)
 {
     g_rasterizer_implicit_geometry_globals = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x467980
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_implicit_geometry_data_allocator>::allocate(
     unsigned int size, const char *name)
 {

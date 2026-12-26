@@ -104,6 +104,7 @@
 #include "tag_files/string_ids.h"
 #include "game/director_perspective_types.h"
 #include "game/game_skulls.h"
+#include "interface/chud/chud_external_input_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "rasterizer/rasterizer_text_glyph_cache_types.h"
 #include "text/draw_string_globals.h"
@@ -565,6 +566,39 @@ void c_curved_hud_test::inverse_transform(real_point2d *source, float *x, float 
     }
 }
 
+enum
+{
+    _chud_skin_color_primary_background = 0,
+    _chud_skin_color_secondary_background,
+    _chud_skin_color_highlight,
+    _chud_skin_color_flash,
+    _chud_skin_color_crosshair_normal,
+    _chud_skin_color_crosshair_enemy,
+    _chud_skin_color_crosshair_friendly,
+    _chud_skin_color_blip_base,
+    _chud_skin_color_blip_self,
+    _chud_skin_color_blip_enemy,
+    _chud_skin_color_blip_neutral,
+    _chud_skin_color_blip_friend,
+    _chud_skin_color_blip_ping,
+    _chud_skin_color_blip_custom_onscreen,
+    _chud_skin_color_blip_custom_offscreen,
+    _chud_skin_color_navpoint_normal,
+    _chud_skin_color_navpoint_neutral,
+    _chud_skin_color_navpoint_enemy,
+    _chud_skin_color_navpoint_dead,
+    _chud_skin_color_message_flash_self,
+    _chud_skin_color_message_flash_friendly,
+    _chud_skin_color_message_flash_enemy,
+    _chud_skin_color_message_flash_neutral,
+    _chud_skin_color_invincible_shield_color,
+    _chud_skin_color_navpoint_standing_by,
+    _chud_skin_color_navpoint_firing,
+    _chud_skin_color_navpoint_taking_damage,
+    _chud_skin_color_navpoint_speaking,
+    k_chud_skin_color_count
+};
+
 // 0x18cf40
 unsigned long c_chud_navpoint_manager::get_managed_navpoint_arrow_color(s_managed_navpoint *managed_navpoint)
 {
@@ -573,16 +607,16 @@ unsigned long c_chud_navpoint_manager::get_managed_navpoint_arrow_color(s_manage
     switch (managed_navpoint->color_type)
     {
     case _chud_navpoint_color_type_normal:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 15);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_normal);
         break;
     case _chud_navpoint_color_type_neutral:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 16);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_neutral);
         break;
     case _chud_navpoint_color_type_enemy:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 17);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_enemy);
         break;
     case _chud_navpoint_color_type_dead:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 18);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_dead);
         break;
     default:
         break;
@@ -591,16 +625,16 @@ unsigned long c_chud_navpoint_manager::get_managed_navpoint_arrow_color(s_manage
     switch (managed_navpoint->flash_type)
     {
     case 1:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 24);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_standing_by);
         break;
     case 2:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 25);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_firing);
         break;
     case 3:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 26);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_taking_damage);
         break;
     case 4:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 27);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_speaking);
         break;
     default:
         break;
@@ -617,23 +651,23 @@ unsigned long c_chud_navpoint_manager::get_managed_navpoint_text_color(s_managed
     switch (managed_navpoint->color_type)
     {
     case _chud_navpoint_color_type_normal:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 15);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_normal);
         break;
     case _chud_navpoint_color_type_neutral:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 16);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_neutral);
         break;
     case _chud_navpoint_color_type_enemy:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 17);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_enemy);
         break;
     case _chud_navpoint_color_type_dead:
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 18);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_dead);
         break;
     default:
         break;
     }
 
     if (managed_navpoint->flash_type == 4)
-        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 27);
+        color = chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_navpoint_speaking);
 
     return color;
 }
@@ -1679,14 +1713,14 @@ void c_chud_motion_sensor::blip_build_geometry(s_widget_geometry_quad_fancy *qua
     unsigned long color;
     switch (blip->blip_type)
     {
-    case _blip_type_none: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, 7); break;
-    case _blip_type_self: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, 8); break;
-    case _blip_type_neutral: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, 10); break;
-    case _blip_type_friend: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, 11); break;
-    case _blip_type_enemy: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, 9); break;
-    case _blip_type_ping: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, 12); break;
-    case _blip_type_custom_onscreen: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, 13); break;
-    case _blip_type_custom_offscreen: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, 14); break;
+    case _blip_type_none: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, _chud_skin_color_blip_base); break;
+    case _blip_type_self: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, _chud_skin_color_blip_self); break;
+    case _blip_type_neutral: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, _chud_skin_color_blip_neutral); break;
+    case _blip_type_friend: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, _chud_skin_color_blip_friend); break;
+    case _blip_type_enemy: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, _chud_skin_color_blip_enemy); break;
+    case _blip_type_ping: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, _chud_skin_color_blip_ping); break;
+    case _blip_type_custom_onscreen: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, _chud_skin_color_blip_custom_onscreen); break;
+    case _blip_type_custom_offscreen: color = chud_draw_blip_skin_color(table, g_chud_draw_globals.user_skin_index, _chud_skin_color_blip_custom_offscreen); break;
     default: break;
     }
     color |= age_alpha << 24;
@@ -1746,12 +1780,12 @@ void chud_apply_widget_animation(s_chud_draw_widget_data *draw_widget_data, real
         long animation_index;
         switch (runtime->widget_state)
         {
-        case _widget_state_initializing: animation_index = 0; break;
-        case _widget_state_active: animation_index = 1; break;
-        case _widget_state_flashing: animation_index = 2; break;
-        case _widget_state_readying: animation_index = 3; break;
-        case _widget_state_unreadying: animation_index = 4; break;
-        case _widget_state_impulse: animation_index = 5; break;
+        case _widget_state_initializing: animation_index = _chud_widget_animation_type_initializing; break;
+        case _widget_state_active: animation_index = _chud_widget_animation_type_active; break;
+        case _widget_state_flashing: animation_index = _chud_widget_animation_type_flashing; break;
+        case _widget_state_readying: animation_index = _chud_widget_animation_type_readying; break;
+        case _widget_state_unreadying: animation_index = _chud_widget_animation_type_unreadying; break;
+        case _widget_state_impulse: animation_index = _chud_widget_animation_type_impulse; break;
         // match: 0x4b39e0: unreachable hint omits dead branch check
         default: __assume(0);
         }
@@ -2158,8 +2192,8 @@ extern "C" bool chud_compute_render_data(s_chud_draw_widget_data *draw_widget_da
     if (g_chud_default_widget_init_needed)
     {
         g_chud_default_widget_render_data.shader_type = _chud_shader_type_simple;
-        g_chud_default_widget_render_data.external_inputs[0] = 1;
-        g_chud_default_widget_render_data.external_inputs[1] = 1;
+        g_chud_default_widget_render_data.external_inputs[0] = _widget_render_external_input_one;
+        g_chud_default_widget_render_data.external_inputs[1] = _widget_render_external_input_one;
         g_chud_default_widget_render_data.color_outputs[0] = 14;
         g_chud_default_widget_render_data.color_outputs[1] = 15;
         g_chud_default_widget_render_data.color_outputs[2] = 16;
@@ -2446,7 +2480,7 @@ extern "C" void chud_render_data_fetch_color_output(long user_index, short color
     if (user->invincible_theta > 0.0f)
     {
         if (MAX(result->i, MAX(result->j, result->k)) > 0.0f &&
-            (render_data->external_inputs[0] == 4 || render_data->external_inputs[0] == 20 || render_data->external_inputs[0] == 22 || render_data->external_inputs[0] == 24))
+            (render_data->external_inputs[0] == _widget_render_external_input_shield_amount || render_data->external_inputs[0] == _widget_render_external_input_shield_amount_2 || render_data->external_inputs[0] == _widget_render_external_input_shield_amount_3 || render_data->external_inputs[0] == _widget_render_external_input_shield_amount_4))
         {
             real_vector4d color;
             chud_expand_pixel32(chud_draw_damage_skin_color((const s_chud_globals_definition *)chud_globals, draw_globals->user_skin_index), &color);
@@ -2993,6 +3027,21 @@ static __forceinline void chud_draw_loading_blend(long mode)
     }
 }
 
+enum e_global_shader_type
+{
+    _global_shader_screen_copy = 0,
+    _global_shader_yuv_to_rgb,
+    _global_shader_loading_screen,
+    _global_shader_loading_screen_lines,
+    _global_shader_loading_screen_points,
+    _global_shader_loading_screen_composite,
+    _global_shader_loading_screen_background,
+    _global_shader_pure_copy,
+    _global_shader_au2_playlist_rating,
+    _global_shader_au2_rank_tray,
+    k_number_of_global_shaders
+};
+
 // @address 0x468a38 chud_loading_draw_screen
 extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, float field_of_view, float near_plane, float far_plane,
     float progress, const real_vector3d *position, const real_vector3d *direction)
@@ -3021,7 +3070,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
     chud_draw_loading_pixel_constant(11, 1, &screen_parameters);
     c_rasterizer::set_gprs_allocation(c_rasterizer::_gpr_default);
     D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), loading_screen->declarations[0]);
-    chud_draw_set_shaders(3);
+    chud_draw_set_shaders(_global_shader_loading_screen_lines);
     D3DDevice_SetStreamSource(c_rasterizer::get_device(), 0, loading_screen->buffers[2], 0, 8, 1);
     int strips = 0;
     s_chud_loading_vertex_bool(4, 1, &strips);
@@ -3057,7 +3106,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
         D3DDevice_DrawVertices(c_rasterizer::get_device(), (D3DPRIMITIVETYPE)2, 0, 768);
     }
     D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), loading_screen->declarations[0]);
-    chud_draw_set_shaders(3);
+    chud_draw_set_shaders(_global_shader_loading_screen_lines);
     D3DDevice_SetStreamSource(c_rasterizer::get_device(), 0, loading_screen->buffers[3], 0, 8, 1);
     int rings = 1;
     s_chud_loading_vertex_bool(4, 1, &rings);
@@ -3090,7 +3139,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
         }
     }
     D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), loading_screen->declarations[1]);
-    chud_draw_set_shaders(4);
+    chud_draw_set_shaders(_global_shader_loading_screen_points);
     D3DDevice_SetStreamSource(c_rasterizer::get_device(), 0, loading_screen->buffers[1], 0, 20, 1);
     D3DDevice_SetRenderState_PointSpriteEnable(c_rasterizer::get_device(), 1);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 0, loading_screen->textures[3], 0x80000000);
@@ -3131,7 +3180,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
     D3DDevice_SetRenderState_PointSpriteEnable(c_rasterizer::get_device(), 0);
     c_rasterizer::set_gprs_allocation(c_rasterizer::_gpr_max_to_pixel_shader);
     D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), loading_screen->declarations[0]);
-    chud_draw_set_shaders(2);
+    chud_draw_set_shaders(_global_shader_loading_screen);
     D3DDevice_SetStreamSource(c_rasterizer::get_device(), 0, loading_screen->buffers[0], 0, 8, 1);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 0, loading_screen->textures[0], 0x80000000);
     c_rasterizer::set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_point);
@@ -3202,7 +3251,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
         c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 1, 0, 0x40000000);
     D3DDevice_SetTexture(c_rasterizer::get_device(), 2, 0, 0x20000000);
-    chud_draw_set_shaders(5);
+    chud_draw_set_shaders(_global_shader_loading_screen_composite);
     real_vector4d composite_color;
     chud_draw_loading_vector(&composite_color, 0.5875f, 0.65f, 0.8333333f, 1.0f);
     c_rasterizer::set_pixel_shader_constant(11, 1, &composite_color);
@@ -3234,7 +3283,7 @@ extern "C" void chud_loading_draw_screen(s_chud_loading_screen *loading_screen, 
         D3DDevice_SetTexture(c_rasterizer::get_device(), 1, 0, 0x40000000);
         D3DDevice_SetTexture(c_rasterizer::get_device(), 2, 0, 0x20000000);
         D3DDevice_SetVertexDeclaration(c_rasterizer::get_device(), loading_screen->declarations[2]);
-        chud_draw_set_shaders(6);
+        chud_draw_set_shaders(_global_shader_loading_screen_background);
         real_vector4d overlay_color;
         chud_draw_loading_vector(&overlay_color, far_plane, 0.45f, 0.8333333f, 1.0f);
         c_rasterizer::set_pixel_shader_constant(11, 1, &overlay_color);
@@ -3774,7 +3823,7 @@ void c_chud_messaging_manager::draw(long user_index)
             chud_draw_directional_anchor(user_index, 0, _chud_widget_anchor_messages, &basis);
             s_chud_render_data render_data;
             chud_build_custom_render_data(&render_data, _chud_shader_type_text_simple);
-            chud_expand_pixel32(chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 2), &render_data.chud_color_outputs[0]);
+            chud_expand_pixel32(chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_highlight), &render_data.chud_color_outputs[0]);
             chud_expand_pixel32(
                 chud_globals_definition_get_skin_color(chud_globals, g_chud_draw_globals.user_skin_index, message->context + 19),
                 &render_data.chud_color_outputs[1]);
@@ -3800,8 +3849,8 @@ void c_chud_messaging_manager::draw(long user_index)
             chud_compute_anchor_basis(user_index, 0, state_index + 25, &basis);
             s_chud_render_data render_data;
             chud_build_custom_render_data(&render_data, _chud_shader_type_text_simple);
-            chud_draw_expand_pixel32(chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 2), &render_data.chud_color_outputs[0]);
-            chud_draw_expand_pixel32(chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, 22), &render_data.chud_color_outputs[1]);
+            chud_draw_expand_pixel32(chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_highlight), &render_data.chud_color_outputs[0]);
+            chud_draw_expand_pixel32(chud_draw_get_skin_color(g_chud_draw_globals.user_skin_index, _chud_skin_color_message_flash_neutral), &render_data.chud_color_outputs[1]);
             render_data.chud_scalar_output_abcd.j = state->flash;
             render_data.chud_scalar_output_ef.l *= state->alpha;
             float anchor_x = 0.0f;

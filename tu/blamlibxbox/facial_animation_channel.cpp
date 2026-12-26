@@ -304,7 +304,7 @@ void c_facial_animation_channel::apply_node_orientations(
                         float track_scale = g_facial_animation_lipsync_frame_mapping[track].scale;
                         if (track_index != -1) {
                             float track_weight = phoneme_weights[track_index] * track_scale;
-                            if (track_index == 17) {
+                            if (track_index == k_facial_animation_track_blink) {
                                 track_weight = MAX(track_weight, m_blink_weight.export_real());
                             } else {
                                 track_weight = m_speaking_scale * track_weight;
@@ -337,13 +337,13 @@ void c_facial_animation_channel::apply_node_orientations(
             float gesture5 = PIN(m_cinematic_scale * sum5, k_min_eyebrow_negative_scale, 1.0f);
             float gesture6 = PIN(m_cinematic_scale * sum6, k_min_eyebrow_negative_scale, 1.0f);
             float gesture7 = PIN(m_cinematic_scale * sum7, 0.0f, 1.0f);
-            apply_gesture_orientations(render_model, gesture0, 185, 186, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
-            apply_gesture_orientations(render_model, gesture1, 187, 188, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
-            apply_gesture_orientations(render_model, gesture2, 189, 190, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
-            apply_gesture_orientations(render_model, gesture3, 191, 192, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
-            apply_gesture_orientations(render_model, gesture4, 193, 194, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
-            apply_gesture_orientations(render_model, gesture5, 195, 196, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
-            apply_gesture_orientations(render_model, gesture6, 197, 198, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
+            apply_gesture_orientations(render_model, gesture0, k_gesture_frame_head_pitch_pos, k_gesture_frame_head_pitch_neg, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
+            apply_gesture_orientations(render_model, gesture1, k_gesture_frame_head_roll_pos, k_gesture_frame_head_roll_neg, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
+            apply_gesture_orientations(render_model, gesture2, k_gesture_frame_head_yaw_pos, k_gesture_frame_head_yaw_neg, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
+            apply_gesture_orientations(render_model, gesture3, k_gesture_frame_eye_pitch_pos, k_gesture_frame_eye_pitch_neg, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
+            apply_gesture_orientations(render_model, gesture4, k_gesture_frame_eye_yaw_pos, k_gesture_frame_eye_yaw_neg, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
+            apply_gesture_orientations(render_model, gesture5, k_gesture_frame_eyebrow_raise_left, k_gesture_frame_eyebrow_lower_left, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
+            apply_gesture_orientations(render_model, gesture6, k_gesture_frame_eyebrow_raise_right, k_gesture_frame_eyebrow_lower_right, static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data);
             internal_apply_weighted_node_orientations(get_animation_id(), 4.0f, render_model,
                 (float)m_emotions[0].m_weight.m_value * gesture7 * (1.0f / 127.0f), static_flags, node_orientations_count, out_node_orientations, 0, profile_user_data,
                 false);

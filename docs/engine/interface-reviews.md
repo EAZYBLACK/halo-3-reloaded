@@ -8,15 +8,15 @@ One entry per file for the 115 menu and HUD files that no other page rates. [How
 
 ### One pass of the menu system
 
-**Understood** · [`user_interface_update`](../../tu/interfacelibxbox/user_interface.cpp#L173)
+**Understood** · [`user_interface_update`](../../tu/interfacelibxbox/user_interface.cpp#L174)
 
-Runs once per pass of the main loop, while a map is active. In order: controllers, saved files, platform messages, the scoreboard, every screen, errors, then networking dialogs. Button presses made in this pass are therefore handled by the screens in the same pass. The file also keeps the menus' own clock in milliseconds, which does not stop when the game pauses. [`attract_mode_should_start`](../../tu/interfacelibxbox/user_interface.cpp#L491) decides when the attract video plays: only on the main menu, with no lobby open, after 75 seconds unless the data says otherwise.
+Runs once per pass of the main loop, while a map is active. In order: controllers, saved files, platform messages, the scoreboard, every screen, errors, then networking dialogs. Button presses made in this pass are therefore handled by the screens in the same pass. The file also keeps the menus' own clock in milliseconds, which does not stop when the game pauses. [`attract_mode_should_start`](../../tu/interfacelibxbox/user_interface.cpp#L492) decides when the attract video plays: only on the main menu, with no lobby open, after 75 seconds unless the data says otherwise.
 
 ### Stacks of screens
 
-**Understood** · [`c_window_manager::update`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L2107)
+**Understood** · [`c_window_manager::update`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L2108)
 
-Screens live in five stacks: one for each split-screen player, and one shared "console" stack for the main menu, dialogs and pause menu. A stack holds up to ten screens. Each update lets every screen read its messages, handles what is left over, updates screens that are not leaving, animates them, sorts their pieces from far to near and removes the ones that have finished leaving. A button press goes to the topmost screen that accepts input ([`c_window_manager::get_responding_screen_in_window`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L410)); if that screen belongs to another controller, the press is not passed further down. A screen with code behind it must be in the list in [`c_window_manager::named_screen_defined_in_code`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1139); any other name still opens if the map contains its layout, but with no behaviour.
+Screens live in five stacks: one for each split-screen player, and one shared "console" stack for the main menu, dialogs and pause menu. A stack holds up to ten screens. Each update lets every screen read its messages, handles what is left over, updates screens that are not leaving, animates them, sorts their pieces from far to near and removes the ones that have finished leaving. A button press goes to the topmost screen that accepts input ([`c_window_manager::get_responding_screen_in_window`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L411)); if that screen belongs to another controller, the press is not passed further down. A screen with code behind it must be in the list in [`c_window_manager::named_screen_defined_in_code`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1140); any other name still opens if the map contains its layout, but with no behaviour.
 
 ### Messages between screens
 
@@ -38,7 +38,7 @@ Up to 32 messages wait in a list, sorted by importance and then by age. The most
 
 ### Memory for the menus
 
-**Understood** · [`user_interface_memory_initialize`](../../tu/interfacelibxbox/user_interface_memory.cpp#L61)
+**Understood** · [`user_interface_memory_initialize`](../../tu/interfacelibxbox/user_interface_memory.cpp#L62)
 
 All menus share one block of memory: 13 MB normally, and a much smaller one for three of the map memory configurations. If a request does not fit, it is tried once more and then fails. Screens check for this and simply do not appear, so a missing screen can mean the block is full.
 
@@ -50,7 +50,7 @@ Reads each controller and produces menu events. Only one button is reported per 
 
 ### Lists of data behind the menus
 
-**Understood** · [`c_gui_data_array::get_element`](../../tu/interfacelibxbox/user_interface_data.cpp#L218)
+**Understood** · [`c_gui_data_array::get_element`](../../tu/interfacelibxbox/user_interface_data.cpp#L219)
 
 Every list on screen reads from a data source: rows, each with named values. Some come ready-made from the map file, others are filled by code. A screen asks for a value by name and gets "not found" when the row does not have it. Rows can be switched off, and then the list skips them, which is how options disappear from a menu.
 
@@ -64,7 +64,7 @@ Small shared services: rank names and icons, dates, file sizes, percentages and 
 
 **Understood** · [`get_music_fade_time_milliseconds`](../../tu/interfacelibxbox/user_interface_main_menu_music.cpp#L16)
 
-Returns how long the menu music waits between changes. The normal wait comes from the game's data; just after a map load it is three seconds. The decision to play is in [`c_user_interface_main_menu_music::update_game_shell_music_state`](../../tu/interfacelibxbox/user_interface.cpp#L381), which stops the music when someone else joins the lobby or a countdown begins.
+Returns how long the menu music waits between changes. The normal wait comes from the game's data; just after a map load it is three seconds. The decision to play is in [`c_user_interface_main_menu_music::update_game_shell_music_state`](../../tu/interfacelibxbox/user_interface.cpp#L382), which stops the music when someone else joins the lobby or a countdown begins.
 
 ### Fitting menus to the screen
 
@@ -112,7 +112,7 @@ Each update looks for its words in order: the label of its list entry, a number,
 
 ### A picture on a screen
 
-**Understood** · [`c_gui_bitmap_widget::update_render_state`](../../tu/interfacelibxbox/c_gui_bitmap_widget.cpp#L186)
+**Understood** · [`c_gui_bitmap_widget::update_render_state`](../../tu/interfacelibxbox/c_gui_bitmap_widget.cpp#L187)
 
 Draws one frame of a picture set. The frame can be fixed, or can come from the row it belongs to, which is how one icon place can show a different icon in every row. The size normally comes from the picture and not from the layout. On PC, the grid of extra player colours is drawn here too, dimmed while the grid is not in use.
 
@@ -130,13 +130,13 @@ Three helpers rotate, scale and project the corners of a widget. Menus have dept
 
 ### Pictures loaded while the menu runs
 
-**Understood** · [`c_gui_custom_bitmap_widget::update`](../../tu/interfacelibxbox/gui_custom_bitmap_widget.cpp#L334)
+**Understood** · [`c_gui_custom_bitmap_widget::update`](../../tu/interfacelibxbox/gui_custom_bitmap_widget.cpp#L335)
 
 Map pictures, screenshots and downloaded pictures are not part of the map file. This widget loads one in the background and plays an animation when it is ready. Choosing another map picture waits for the present load to finish; a screenshot or a downloaded picture cancels it. If a picture cannot be loaded, the space stays empty.
 
 ### Sharing loaded pictures
 
-**Understood** · [`release_bitmap`](../../tu/interfacelibxbox/gui_custom_bitmap_storage.cpp#L106)
+**Understood** · [`release_bitmap`](../../tu/interfacelibxbox/gui_custom_bitmap_storage.cpp#L107)
 
 Up to 32 loaded pictures are kept, each with a count of who is using it. Two widgets can show the same picture without loading it twice. A picture is only removed later, when nobody uses it. The same file queues background reads that also check a file's fingerprint.
 
@@ -206,7 +206,7 @@ Once per update, for each local player, this gathers one snapshot of everything 
 
 ### How long display animations last
 
-**Understood** · [`s_chud_widget_base::compute_state_duration_msec`](../../tu/interfacelibxbox/chud_definitions.cpp#L27)
+**Understood** · [`s_chud_widget_base::compute_state_duration_msec`](../../tu/interfacelibxbox/chud_definitions.cpp#L28)
 
 Gives the length of each animation of a display piece: appearing, shown, flashing, leaving and the pickup pulse. An animation that loops is reported as lasting for ever. The file also blends between animation steps in a straight line.
 
@@ -218,9 +218,9 @@ Looks up one of 28 colours for the current character type. A request outside the
 
 ### Drawing the in-game display
 
-**Understood** · [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2518)
+**Understood** · [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2552)
 
-Turns each piece into picture tiles and places it relative to an anchor: a corner, the middle, the crosshair, a tracked object, a grenade slot, a score row or another piece. Pieces are cut into as many as 96 tiles so that the whole display can be bent into its curved shape. Navigation markers, messages, medals, the motion sensor, the red damage arrows, the cinematic strips and the ring shown while loading are all drawn here ([`chud_navpoint_manager_draw`](../../tu/interfacelibxbox/chud_draw.cpp#L3394), [`chud_loading_draw_screen`](../../tu/interfacelibxbox/chud_draw.cpp#L2997)). On PC, text in the display is drawn from sharp outlines at the real screen size, and falls back to the original letters if that fails ([`chud_draw_hd_characters`](../../tu/interfacelibxbox/chud_draw.cpp#L1859)).
+Turns each piece into picture tiles and places it relative to an anchor: a corner, the middle, the crosshair, a tracked object, a grenade slot, a score row or another piece. Pieces are cut into as many as 96 tiles so that the whole display can be bent into its curved shape. Navigation markers, messages, medals, the motion sensor, the red damage arrows, the cinematic strips and the ring shown while loading are all drawn here ([`chud_navpoint_manager_draw`](../../tu/interfacelibxbox/chud_draw.cpp#L3443), [`chud_loading_draw_screen`](../../tu/interfacelibxbox/chud_draw.cpp#L3046)). On PC, text in the display is drawn from sharp outlines at the real screen size, and falls back to the original letters if that fails ([`chud_draw_hd_characters`](../../tu/interfacelibxbox/chud_draw.cpp#L1893)).
 
 ### Messages, prompts and medals
 
@@ -242,9 +242,9 @@ Keeps up to 20 markers for each player: teammates, objectives, script markers an
 
 ### The weapon in your hands
 
-**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2384)
+**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2385)
 
-The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1637)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L766)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
+The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1638)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L767)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
 
 ## Players and profiles
 
@@ -290,7 +290,7 @@ Despite its name, this file holds no search settings. It has two small helpers f
 
 ### The details page of a found game
 
-**Understood** · [`c_gui_game_details_info_datasource::show_only_necessary_fields`](../../tu/interfacelibxbox/gui_game_details.cpp#L332)
+**Understood** · [`c_gui_game_details_info_datasource::show_only_necessary_fields`](../../tu/interfacelibxbox/gui_game_details.cpp#L333)
 
 Shows one game found in the browser, or the game another player is in. The details are copied when the page opens and are not refreshed. Only the rows that suit the kind of game are shown: campaign, matchmaking, custom game, Forge or film. The page offers to join only if the game is open, has room and does not already hold this player; an invitation needs Xbox Live and a free place in your own party. The connection icon uses the average quality of that party and appears only for Live games.
 
@@ -320,7 +320,7 @@ Each kind of lobby has its own remembered setup: level and difficulty, playlist,
 
 ### The main menu
 
-**Understood** · [`c_main_menu_screen_widget::set_list_elements`](../../tu/interfacelibxbox/gui_screen_main_menu.cpp#L233)
+**Understood** · [`c_main_menu_screen_widget::set_list_elements`](../../tu/interfacelibxbox/gui_screen_main_menu.cpp#L234)
 
 Decides which main menu items can be used. "Resume" takes the place of "Start new" when there is a saved game. The console offers it only when one player is signed in. On PC up to four can be, and the saved game has to be for that number of players. Choosing a mode does not open a lobby screen: it sets the party to that mode, and the menu system follows. The last choice is remembered, and input is ignored during a fade. On PC, the release version is shown, Quit is kept, and B opens the Guide.
 
@@ -604,7 +604,7 @@ Choosing a row follows its data: open another page, open a list beside it, or sh
 
 ### The pause menu in campaign
 
-**Understood** · [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L177)
+**Understood** · [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L178)
 
 Only the host can restart the level or go back to the last checkpoint. "Save and quit" is offered to a player who plays alone; otherwise the choice is to leave. On PC it is also offered when up to four players all play on the same PC. Restart and checkpoint put a request into the shared action queue. Saving and quitting starts the fade-out and closes the menu. The two objectives lists are filled in here. The file also handles choices on the Headquarters page. On PC, another machine in a predicted co-op game that picks restart or checkpoint is asked to leave instead, because only the host can do these.
 
@@ -624,7 +624,7 @@ Which warning appears before leaving depends on the mode, on ranked or not, on w
 
 **Understood** · [`c_start_menu_game_saved_film::handle_list_item_chosen`](../../tu/interfacelibxbox/start_menu_game_saved_film.cpp#L165)
 
-The leader can stop the film for everyone; others can only leave the party. If something is being uploaded, the question says so, and the upload is stopped after a yes. This page opens under a name that suggests co-op ([`c_window_manager::allocate_named_screen`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1488)).
+The leader can stop the film for everyone; others can only leave the party. If something is being uploaded, the question says so, and the upload is stopped after a yes. This page opens under a name that suggests co-op ([`c_window_manager::allocate_named_screen`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1489)).
 
 ### Headquarters and the service record
 
@@ -642,7 +642,7 @@ The Settings page is a list from the data. Appearance can be changed only on the
 
 ### Controls, voice, display and film settings
 
-**Understood** · [`c_start_menu_settings_controls::handle_controller_input_message`](../../tu/interfacelibxbox/start_menu_settings_controls.cpp#L1076)
+**Understood** · [`c_start_menu_settings_controls::handle_controller_input_message`](../../tu/interfacelibxbox/start_menu_settings_controls.cpp#L1077)
 
 Four settings pages in one file. Choosing a value writes it to the player's profile at once. Brightness is applied while the list is open, and goes back if the player leaves without choosing. Brightness and subtitles belong to the machine, not to the player. The voice page warns when the platform's own voice settings disagree. The starting values for a new profile are taken from the player's platform preferences here. Nothing else in this source reads the three switches for saving films automatically. On PC, the controls page gains this port's rows and a keyboard view.
 
@@ -686,7 +686,7 @@ Spartan or Elite, then helmet, two shoulders and body. The pieces come from the 
 
 ### A player's File Share
 
-**Understood** · [`c_gui_start_menu_hq_service_record_file_share::update`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share.cpp#L1158)
+**Understood** · [`c_gui_start_menu_hq_service_record_file_share::update`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share.cpp#L1159)
 
 Lists the places in a File Share, asked from the server when the page opens and again when a transfer or the owner's subscription changes. A place holds a file, a transfer in progress or nothing. Files being uploaded already count towards the space used. An empty place starts an upload only for the owner, and only with space left. The same page shows Bungie's own shares, which use reserved player numbers. If nobody is signed in or no cache drive is ready, it says which is missing.
 
@@ -710,9 +710,9 @@ Anyone can download the file, recommend it or view a screenshot; the owner can a
 
 ### The list of transfers
 
-**Understood** · [`c_gui_start_menu_hq_transfers::update`](../../tu/interfacelibxbox/gui_start_menu_hq_transfers.cpp#L305)
+**Understood** · [`c_gui_start_menu_hq_transfers::update`](../../tu/interfacelibxbox/gui_start_menu_hq_transfers.cpp#L306)
 
-Shows what the transfer code reports: each file, its state and how far it is. Transfers only run on the main menu, so during a game the page says they are paused ([`online_file_manager_is_running`](../../tu/networkinglibxbox/online_files.cpp#L704)).
+Shows what the transfer code reports: each file, its state and how far it is. Transfers only run on the main menu, so during a game the page says they are paused ([`online_file_manager_is_running`](../../tu/networkinglibxbox/online_files.cpp#L705)).
 
 ### Cancelling or moving up a transfer
 

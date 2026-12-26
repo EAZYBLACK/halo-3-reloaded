@@ -93,7 +93,7 @@ A Forge map is a list with room for 640 objects: those of the original map, chan
 | Holds | A copy of the game's memory, just under 8 MB | The state at the start, then every input |
 | Going back | Copy it back | Load the nearest copy before that moment and run forward from there |
 | Can fail when | The checksum is wrong | The version of the game computes something else |
-| Start at | [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L464) | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2239) |
+| Start at | [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L464) | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2241) |
 
 Two checkpoints are kept. After five deaths within eight seconds of one, the older is used. Because a film is played by running the game again, a film is also a test: if a change to the rules makes an old film end differently, the change was not harmless.
 
@@ -110,7 +110,7 @@ Two checkpoints are kept. After five deaths within eight seconds of one, the old
 | Why was there no achievement? | [`game_conditions_allow_achievement`](../../tu/blamlibxbox/game_achievements.cpp#L54) |
 | Why can this player not be thrown out? | [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L82) |
 | Why this map in this playlist? | [`multiplayer_game_hoppers_pick_one_entry`](../../tu/blamlibxbox/multiplayer_game_hopper.cpp#L274) |
-| Why will this film not play? | [`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1485) |
+| Why will this film not play? | [`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1487) |
 
 ## Names that mislead
 

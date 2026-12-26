@@ -72,6 +72,7 @@
 #include "game/multiplayer_game_hopper.h" // multiplayer_game_hopper_check_required_files
 #include "tag_files/string_ids.h"
 #include "networking/session/network_session_peer_state_types.h"
+#include "cache/critical_sections_types.h"
 // @address 0xa3cb8 ?current_state_ready_for_state_transition_or_query@c_life_cycle_state_manager@@QBA_NXZ
 // @address 0x3e2e80 ?all_peers_established@c_network_session_membership@@QBA_NXZ
 // @address 0x3f6050 ?get_minimum_player_count@c_hopper_configuration@@QBAJXZ
@@ -815,11 +816,11 @@ extern "C" void life_cycle_state_handler_update_main_menu_precaching(void)
     if (globals != 0 && globals->game_in_progress && !globals->initializing && globals->map_active)
         active = true;
     if (active && globals->options.game_mode == _game_mode_multiplayer && globals->game_finished != 0) {
-        internal_critical_section_enter(22);
+        internal_critical_section_enter(k_crit_section_levels);
         path[0] = 0;
         strncpy(path, g_level_globals.main_menu.scenario_file, 128);
         path[127] = 0;
-        internal_critical_section_leave(22);
+        internal_critical_section_leave(k_crit_section_levels);
         main_load_map_with_insertion_point(-1, path, _map_load_type_pending);
     }
 }
@@ -841,7 +842,7 @@ static __forceinline void life_cycle_manager_extract_machine_identifier(const s_
 static __forceinline bool life_cycle_manager_participants_available(long session_type, const c_network_session_parameters *parameters)
 {
     bool result = false;
-    if (session_type == 1 && parameters->m_parameters.initial_participants.get_allowed())
+    if (session_type == _network_session_type_squad && parameters->m_parameters.initial_participants.get_allowed())
     {
         const game_machine_options *machines = 0;
         const game_player_options *players = 0;
@@ -853,7 +854,7 @@ static __forceinline bool life_cycle_manager_participants_available(long session
 
 static __forceinline bool life_cycle_manager_session_is_squad(long type)
 {
-    unsigned char result = type == 1;
+    unsigned char result = type == _network_session_type_squad;
     return result;
 }
 

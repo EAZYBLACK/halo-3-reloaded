@@ -69,7 +69,7 @@ bool g_beam_last_allocation_succeeded[4];
 
 
 // @address 0x2cc330 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_location_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2,
+template<> void *t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_location_allocator>::allocate(unsigned int size, const char *name)
 {
@@ -77,16 +77,16 @@ template<> void *t_restricted_allocation_manager<2,
 }
 
 // @address 0x2cc3d0 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_location_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2,
+template<> void t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_location_allocator>::deallocate(void *memory)
 {
     g_light_volume_location_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cc3f0 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2,
+template<> void *t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_allocator>::allocate(unsigned int size, const char *name)
 {
@@ -94,12 +94,12 @@ template<> void *t_restricted_allocation_manager<2,
 }
 
 // @address 0x2cc490 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2,
+template<> void t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_allocator>::deallocate(void *memory)
 {
     g_light_volume_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cc4b0 ?__tls_set_g_beam_system_allocator@@YAXPAX@Z
@@ -313,13 +313,13 @@ extern "C" void beam_system_submit(c_beam_system *system, long first_person_user
     bool visible = true;
     long mode = system->m_camera_mode;
     bool user_bit = (system->m_first_person_user_mask & (1 << first_person_user_index)) != 0;
-    if ((mode == 1 && !user_bit) || (mode == 2 && user_bit))
+    if ((mode == _effect_camera_mode_first_person_only && !user_bit) || (mode == _effect_camera_mode_third_person_only && user_bit))
         visible = false;
     if (pass != _effect_pass_transparent)
         visible = false;
     if (visible)
     {
-        bool first_person = user_bit && mode != 0;
+        bool first_person = user_bit && mode != _effect_camera_mode_independent;
         for (long location_index = system->m_first_location_index; location_index != -1; )
         {
             c_beam_location *location = c_beam_location::get(location_index);
@@ -494,7 +494,7 @@ float c_editable_property<c_beam_states>::evaluate(const c_beam_states *states) 
 
 
 // @address 0x2cd228 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_system_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2,
+template<> void *t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_beam_system_allocator>::allocate(unsigned int size, const char *name)
 {
@@ -502,52 +502,52 @@ template<> void *t_restricted_allocation_manager<2,
 }
 
 // @address 0x2cd2c8 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_system_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2,
+template<> void t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_beam_system_allocator>::deallocate(void *memory)
 {
     g_beam_system_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cd2e8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_location_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2,
+template<> void *t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_beam_location_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = beams_restricted_region_add_member(name, "", size, 0,
         __tls_set_g_beam_location_allocator, (s_data_array **)&g_beam_location_data);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cd388 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_location_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2,
+template<> void t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_beam_location_allocator>::deallocate(void *memory)
 {
     g_beam_location_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cd3a8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2,
+template<> void *t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_beam_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = beams_restricted_region_add_member(name, "", size, 0,
         __tls_set_g_beam_allocator, (s_data_array **)&g_beam_data);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cd448 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2,
+template<> void t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_beam_allocator>::deallocate(void *memory)
 {
     g_beam_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x2cd000 ?render@c_beam@@QBAXXZ

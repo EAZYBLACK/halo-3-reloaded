@@ -229,10 +229,10 @@ bool game_allegiance_incident(e_game_team aggressor_team_index, e_game_team vict
                 if (now - entry->last_incident_time > game_allegiance_seconds_to_ticks_round(0.2f)) {
                     entry->last_incident_time = now;
                     switch (incident) {
-                    case 0: delta = 1; break;
-                    case 1: delta = 3; break;
-                    case 2: delta = -1; break;
-                    case 3: delta = entry->incident_threshold - entry->current_incidents < 1 ? 1 : entry->incident_threshold - entry->current_incidents; break;
+                    case _allegiance_incident_accident: delta = 1; break;
+                    case _allegiance_incident_betrayal: delta = 3; break;
+                    case _allegiance_incident_forgive: delta = -1; break;
+                    case _allegiance_incident_critical: delta = entry->incident_threshold - entry->current_incidents < 1 ? 1 : entry->incident_threshold - entry->current_incidents; break;
                     }
                     entry->current_incidents += delta;
                     if (entry->incident_decay_time != -1) entry->current_incident_decay_time = entry->incident_decay_time;
@@ -311,33 +311,33 @@ void game_allegiance_broken(game_allegiance *allegiance, bool currently_broken, 
 
 
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_allegiance_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0, __tls_set_g_game_allegiance_globals_allocator,
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, 0, __tls_set_g_game_allegiance_globals_allocator,
       0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
   void *address = g_restricted_address[3] + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   tls_game_allegiance_globals_set((s_game_allegiance_globals *)address);
-  return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_allegiance_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_allegiance_globals_allocator>::deallocate(void *memory)
 {
     int value = m_member_index;
     tls_game_allegiance_globals_set(0);
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 // @address 0x1201f14 g_game_allegiance_globals

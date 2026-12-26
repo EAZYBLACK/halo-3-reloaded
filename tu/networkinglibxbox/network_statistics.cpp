@@ -12,6 +12,7 @@
 #include "networking/network_statistics.h"
 #include "networking/network_time_types.h"
 #include "networking/network_statistics.h"
+#include "cache/critical_sections_types.h"
 
 
 
@@ -45,7 +46,7 @@ void c_network_time_statistics::check_interval_rollover()
     unsigned long now = NS_NETWORK_TIME_GET();
     if (last == 0 || (long)(now - last) >= m_interval_duration_msec)
     {
-        ::internal_critical_section_enter(55);
+        ::internal_critical_section_enter(k_crit_section_network_statistics);
         last = m_current_interval_start_timestamp;
         long elapsed = NS_NETWORK_TIME_GET() - last;
         if (m_current_interval_start_timestamp == 0)

@@ -3,6 +3,16 @@
 
 enum
 {
+    _ai_index_null = 0,
+    _ai_index_squad,
+    _ai_index_squad_group,
+    _ai_index_actor,
+    _ai_index_starting_location,
+    _ai_index_task
+};
+
+enum
+{
     _ai_count_living = 0,
     _ai_count_swarm,
     _ai_count_nonswarm,

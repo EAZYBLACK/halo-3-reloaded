@@ -65,14 +65,16 @@
 #include "ai/clump_iterator.h"
 #include "scenario/cluster_reference_helpers.h"
 #include "ai/ai_sound_volume_types.h"
+#include "ai/sound_types.h"
+#include "units/unit_dialogue.h"
 
 static __forceinline void event_handling_stimulus_environmental_noise(long index, long object) {
- if (datum_get<actor_datum>(actor_data, index)->glance_priority <= 0) {
+ if (datum_get<actor_datum>(actor_data, index)->glance_priority <= _glance_priority_look) {
   datum_get<actor_datum>(actor_data, index)->glance_timer = (short)game_seconds_to_ticks_round(4.0f);
   actor_datum *actor = datum_get<actor_datum>(actor_data, index);
   actor->glance_direction.direction_type = _ai_direction_object;
   actor->glance_direction.object_index = object;
-  datum_get<actor_datum>(actor_data, index)->glance_priority = 0;
+  datum_get<actor_datum>(actor_data, index)->glance_priority = _glance_priority_look;
  }
 }
 
@@ -81,11 +83,11 @@ extern "C" void actor_handle_sound(long actor_index, long actor_source_index, lo
  if (!actor_is_deaf(actor_index) && datum_get<actor_datum>(actor_data,
      actor_index)->position.body_location.cluster_reference.bsp_index != NONE) {
   switch (sound->type) {
-  case 0: actor_handle_speech(actor_index, actor_source_index, &sound->comm); break;
-  case 1: actor_stimulus_heard_shooting(actor_index, prop_ref_source_index, actor_source_index); break;
-  case 2: break;
-  case 3: ::prop_perceive(actor_index, object_source_index, 3, _prop_stimulus_none, 0, -1, -1, -1); ::actor_initiate_combat(actor_index); break;
-  case 4: event_handling_stimulus_environmental_noise(actor_index, object_source_index); break;
+  case _sound_type_speech: actor_handle_speech(actor_index, actor_source_index, &sound->comm); break;
+  case _sound_type_shooting: actor_stimulus_heard_shooting(actor_index, prop_ref_source_index, actor_source_index); break;
+  case _sound_type_weapon_impact: break;
+  case _sound_type_weapon_detonation: ::prop_perceive(actor_index, object_source_index, _perception_modality_sound, _prop_stimulus_none, 0, -1, -1, -1); ::actor_initiate_combat(actor_index); break;
+  case _sound_type_environmental_noise: event_handling_stimulus_environmental_noise(actor_index, object_source_index); break;
   }
  }
 }
@@ -155,7 +157,7 @@ void clump_handle_sound(long clump_index, long actor_source_index, long object_s
  unit_datum *object = (unit_datum *)object_get(object_source_index);
  ai_information_data *information = &sound->comm;
  bool handle = true;
- if (sound->type == 0) {
+ if (sound->type == _sound_type_speech) {
   switch (information->information_type) {
   case _ai_information_allegiance:
    game_allegiance_incident((e_game_team)information->allegiance.team1_index,
@@ -282,7 +284,7 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
   if (unit->unit.player_index != -1)
    team = datum_get<player_datum>(player_data, unit->unit.player_index)->configuration.host.team;
  }
- if (sound->type == 1 && object->object.object_type == _object_type_biped) {
+ if (sound->type == _sound_type_shooting && object->object.object_type == _object_type_biped) {
   unit_datum *unit = object;
   if (unit->unit.player_index != -1) {
    ai_player_state *state = ai_player_state_get(unit->unit.player_index);
@@ -292,7 +294,7 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
  }
  if (test_audibility && event_handling_location_valid(location))
   pas = calculate_pas(location->cluster_reference);
- if (sound->type == 0)
+ if (sound->type == _sound_type_speech)
   range = 30.0f;
  else
   range = 40.0f;
@@ -310,9 +312,9 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
     clump_handle_sound(iterator.index, actor_source_index, object_source_index, test_audibility, pas, sound);
   }
  }
- if (sound->type == 3) {
+ if (sound->type == _sound_type_weapon_detonation) {
   flocks_handle_weapon_detonation(&origin);
- } else if (sound->type == 1) {
+ } else if (sound->type == _sound_type_shooting) {
   if (((1 << object->object.object_type) & _object_mask_unit) && object->unit.player_index != -1)
    ai_globals->last_player_shooting_time = game_time_get();
  }
@@ -321,9 +323,9 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
 
 void handle_intuition(long actor_index, long source_object_index, long source_prop_index, short recipients)
 {
- prop_perceive(actor_index, source_object_index, 1, _prop_stimulus_none, 0, source_prop_index, NONE, NONE);
+ prop_perceive(actor_index, source_object_index, _perception_modality_intuition, _prop_stimulus_none, 0, source_prop_index, NONE, NONE);
  ai_sound_data sound;
- sound.type = 0;
+ sound.type = _sound_type_speech;
  sound.volume = _ai_sound_volume_medium;
  ai_information_data *information = &sound.comm;
  information->information_type = _ai_information_target_knowledge;
@@ -351,7 +353,7 @@ void actor_handle_bump(long actor_index, long source_unit_index)
   enemy = game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)other->team_index);
  }
  if (enemy) {
-  prop_perceive(actor_index, source_unit_index, 5, _prop_stimulus_bump, (short)game_seconds_to_ticks_round(1.0f), NONE,
+  prop_perceive(actor_index, source_unit_index, _perception_modality_bump, _prop_stimulus_bump, (short)game_seconds_to_ticks_round(1.0f), NONE,
       NONE, NONE);
   long prop_ref_index = prop_ref_get_by_object_index(actor_index, source_unit_index, false, _clump_importance_ignore);
   if (prop_ref_index != NONE) {
@@ -363,5 +365,5 @@ void actor_handle_bump(long actor_index, long source_unit_index)
   }
  }
  if (actor->root_vehicle_index == NONE && object->unit.player_index != NONE)
-  actor_grunt(actor_index, 20);
+  actor_grunt(actor_index, _vocalization_bump);
 }

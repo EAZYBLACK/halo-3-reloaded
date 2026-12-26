@@ -257,7 +257,7 @@ bool mover_update(long mover_index)
     }
     bool changed = result;
     {
-        c_motor_task *task0 = mover_update_task_get(mover_index, 0);
+        c_motor_task *task0 = mover_update_task_get(mover_index, _motor_resource_state);
         c_animation_channel *channel0 = motor_animation_resource_get_channel(mover_index, _motor_resource_state);
         if (mover_channel_valid(channel0)) {
             if (task0 != 0 && task0->valid()) {
@@ -274,7 +274,7 @@ bool mover_update(long mover_index)
         }
     }
     if (!manager->paused()) {
-        c_motor_task *task1 = mover_update_task_get(mover_index, 1);
+        c_motor_task *task1 = mover_update_task_get(mover_index, _motor_resource_overlay);
         c_animation_channel *channel1 = motor_animation_resource_get_channel(mover_index, _motor_resource_overlay);
         if (channel1 != 0) {
             if (mover_channel_valid(channel1)) {
@@ -295,7 +295,7 @@ bool mover_update(long mover_index)
         }
     }
     if (!manager->paused()) {
-        c_motor_task *task2 = mover_update_task_get(mover_index, 2);
+        c_motor_task *task2 = mover_update_task_get(mover_index, _motor_resource_primary_impulse);
         c_animation_channel *channel2 = motor_animation_resource_get_channel(mover_index, _motor_resource_primary_impulse);
         if (channel2 != 0) {
             if (mover_channel_valid(channel2)) {
@@ -320,7 +320,7 @@ bool mover_update(long mover_index)
         }
     }
     if (!manager->paused()) {
-        c_motor_task *task3 = mover_update_task_get(mover_index, 3);
+        c_motor_task *task3 = mover_update_task_get(mover_index, _motor_resource_secondary_impulse);
         c_animation_channel *channel3 = mover_update_channel3_get(mover_index);
         if (channel3 != 0 && mover_channel_valid(channel3)) {
             long saved_definition = channel3->m_impulse_name;

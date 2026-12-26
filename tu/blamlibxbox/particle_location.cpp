@@ -189,22 +189,22 @@ extern "C" void particle_location_destroy(unsigned long location_index)
     ::datum_delete((s_data_array *)g_particle_location_data_array, location_index);
 }
 // @address 0x2cbe00 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_location_data_array_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_location_data_array_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_member<c_particle_location_data_publisher>(
-        2, name, "", size, 0, __tls_set_g_particle_location_data_array_allocator, 0, 0);
+        k_game_state_render_region, name, "", size, 0, __tls_set_g_particle_location_data_array_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 // @address 0x2cbea0 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_location_data_array_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_location_data_array_allocator>::deallocate(void *address)
 {
     g_particle_location_data_array = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_location_data_array_allocator> g_particle_location_data_array_allocator;
 

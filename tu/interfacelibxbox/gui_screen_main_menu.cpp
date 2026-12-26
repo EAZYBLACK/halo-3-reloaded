@@ -58,6 +58,7 @@
 #include "main/game_preferences_game_setup.h"
 #include "main/game_preferences_game_setup_copy.h"
 #include "tag_files/string_ids.h"
+#include "multithreading/registered_thread_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "interface/c_gui_text_widget.h"
 #include "interface/user_interface_startup_motd.h"
@@ -140,7 +141,7 @@ void c_main_menu_screen_widget::post_initialize()
     main_menu_screen_widget_compute_active_players(this, this->m_last_active_players);
     if (found) {
         long id = 0;
-        bool skip = g_thread_system_initialized.value == 0 || get_current_thread_index() == 3;
+        bool skip = g_thread_system_initialized.value == 0 || get_current_thread_index() == k_thread_async_io;
         if (!skip) {
             c_global_preferences_scope_lock lock;
             id = thread_global_preferences->current.data.last_main_menu_item;

@@ -608,28 +608,28 @@ int compare_by_infection_time(const void *player_index_1, const void *player_ind
     c_game_statborg *statborg=infection_comparison_statborg();
     long player_a=*(const long *)player_index_1;
     long player_b=*(const long *)player_index_2;
-    long a_infection_time=infection_get_player_stat(statborg,player_a,8);
-    long b_infection_time=infection_get_player_stat(statborg,player_b,8);
-    if(a_infection_time == b_infection_time) {
-        long a_zombie_time=infection_get_player_stat(statborg,player_a,9);
-        long b_zombie_time=infection_get_player_stat(statborg,player_b,9);
-        long a_human_time=infection_get_player_stat(statborg,player_a,10);
-        long b_human_time=infection_get_player_stat(statborg,player_b,10);
+    long a_time_as_human=infection_get_player_stat(statborg,player_a,_statborg_entry_infection_round_time_as_human);
+    long b_time_as_human=infection_get_player_stat(statborg,player_b,_statborg_entry_infection_round_time_as_human);
+    if(a_time_as_human == b_time_as_human) {
+        long a_infections=infection_get_player_stat(statborg,player_a,_statborg_entry_infection_round_infections);
+        long b_infections=infection_get_player_stat(statborg,player_b,_statborg_entry_infection_round_infections);
+        long a_zombie_kills=infection_get_player_stat(statborg,player_a,_statborg_entry_infection_round_zombie_kills);
+        long b_zombie_kills=infection_get_player_stat(statborg,player_b,_statborg_entry_infection_round_zombie_kills);
         if(infection_engine_globals()->infection.first_zombie_flags.test((unsigned short)player_a)) {
-            return b_zombie_time-a_zombie_time;
+            return b_infections-a_infections;
         }
         bool a_is_zombie=player_is_zombie(player_a);
         if(a_is_zombie && player_is_zombie(player_b)) {
-            return a_human_time+a_zombie_time-b_human_time-b_zombie_time;
+            return a_zombie_kills+a_infections-b_zombie_kills-b_infections;
         } else if(a_is_zombie) {
             return -1;
         } else if(player_is_zombie(player_b)) {
             return 1;
         } else {
-            return a_human_time-b_human_time;
+            return a_zombie_kills-b_zombie_kills;
         }
     } else {
-        return a_infection_time-b_infection_time;
+        return a_time_as_human-b_time_as_human;
     }
 }
 // @address 0x9d3b8 qsort
@@ -638,7 +638,7 @@ struct s_game_engine_event_data;
 // @address 0x3084b8 ?prepare_for_new_state@c_infection_engine@@UBAXJ@Z
 void c_infection_engine::prepare_for_new_state(long new_state) const
 {
-    if (infection_is_authoritative() && new_state == 3) {
+    if (infection_is_authoritative() && new_state == _game_engine_state_between_rounds) {
         s_game_engine_score_list score_list;
         game_engine_scoring_build_score_list(&score_list, 0, false);
         switch ((unsigned long)(signed char)((c_game_engine_infection_variant *)infection_variant)->m_next_zombie) {

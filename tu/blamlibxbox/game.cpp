@@ -191,6 +191,7 @@ class c_bitstream;
 #include "networking/logic/life_cycle/life_cycle_globals_types.h"
 #include "networking/session/network_session.h"
 #include "game/game_runtime_dependencies.h"
+#include "simulation/simulation_queue_global_event_types.h"
 extern "C" {
 #include "cseries/crt_xdk.h"
 }
@@ -345,8 +346,8 @@ extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_
         bool mode_hit = false;
         void *session;
         if (network_life_cycle_in_session(&session)) {
-            int mode = static_cast<c_network_session *>(session)->m_local_state;
-            if (mode == 8 || mode == 10) mode_hit = true;
+            int session_state = static_cast<c_network_session *>(session)->m_local_state;
+            if (session_state == _network_session_state_host_handoff || session_state == _network_session_state_election) mode_hit = true;
         }
         if (mode_hit) {
             reason = 3;
@@ -360,8 +361,8 @@ extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_
             } else {
                 bool wanted_mode = false;
                 if ((*network_life_cycle_globals_get()).initialized != 0) {
-                    int mode = (*network_life_cycle_globals_get()).manager.m_current_state;
-                    if (mode == 4 || mode == 16) wanted_mode = true;
+                    int life_cycle_state = (*network_life_cycle_globals_get()).manager.m_current_state;
+                    if (life_cycle_state == _life_cycle_state_end_game_write_stats || life_cycle_state == _life_cycle_state_end_match_write_stats) wanted_mode = true;
                 }
                 if (wanted_mode) {
                     reason = 2;
@@ -1834,19 +1835,19 @@ class c_restricted_memory;
 
 // @address 0x1c9ce8 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_game_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_game_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = g_restricted_regions[3].add_member((const char *)name, (const char *)type, size, 0,
+  int member_index = g_restricted_regions[k_game_state_shared_region].add_member((const char *)name, (const char *)type, size, 0,
       __tls_set_g_game_globals_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
   void *address = g_restricted_address[3] + offset;
   int owner = g_registered_thread_index;
   m_thread_id = owner;
   m_member_index = member_index;
   game_globals = (game_globals_storage *)address;
-  return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
@@ -1855,7 +1856,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 void game_time_get_date_and_time(s_date_and_time *date_and_time)
 {
     memset(date_and_time, 0, sizeof(s_date_and_time));
-    restricted_region_primary_locked_for_current_thread(1);
+    restricted_region_primary_locked_for_current_thread(k_game_state_update_region);
     SYSTEMTIME local_time;
     GetLocalTime(&local_time);
     date_and_time->year = local_time.wYear;
@@ -1953,7 +1954,7 @@ extern "C" float compute_holiday(void)
 
 // 0x1b9e28
 template <>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_game_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1961,12 +1962,12 @@ void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_
 
 // 0x1b9e40
 template <>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_game_globals_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
     game_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 // @address 0x1f1ad0 saved_film_manager_request_end_film
@@ -2137,7 +2138,7 @@ void game_won(void)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // A predicted campaign host's win (its script's) reaches its clients.
-    simulation_campaign_state_record_global_event(2);
+    simulation_campaign_state_record_global_event(_simulation_queue_game_global_event_type_game_finish);
 #endif
     if (game_in_progress())
     {
@@ -2405,5 +2406,5 @@ extern "C" unsigned long game_options_decode(c_bitstream *bitstream, game_option
     return decoded;
 }
 
-t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_game_globals_allocator> g_game_globals_allocator;

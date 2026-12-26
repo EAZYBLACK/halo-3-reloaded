@@ -335,41 +335,41 @@ static __forceinline long restricted_region_add_recycling_groups_member(long reg
 }
 // @address 0x37a560 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_recycling_groups_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_recycling_groups_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_add_recycling_groups_member(1, name, "", size, 0, __tls_set_g_recycling_groups_allocator);
+    m_member_index = restricted_region_add_recycling_groups_member(k_game_state_update_region, name, "", size, 0, __tls_set_g_recycling_groups_allocator);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x37a600 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_recycling_groups_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_recycling_groups_allocator>::deallocate(void *memory)
 {
     tls_recycling_groups() = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x37a620 recycling_volumes_reserve_memory
 void *recycling_volumes_reserve_memory(c_recycling_volumes_allocator *allocation,
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size,
+    int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size,
         0, __tls_set_g_recycling_volumes_allocator, 0, 0);
-    unsigned int offset = restricted_region_get_member_offset(1, member_index);
-    void *address = restricted_region_get_base_address(1) + offset;
+    unsigned int offset = restricted_region_get_member_offset(k_game_state_update_region, member_index);
+    void *address = restricted_region_get_base_address(k_game_state_update_region) + offset;
     int owner = get_current_thread_index();
     allocation->m_thread_id = owner;
     allocation->m_member_index = member_index;
     g_recycling_volumes = address;
-    return restricted_region_get_base_address(1) + restricted_region_get_member_offset(1, member_index);
+    return restricted_region_get_base_address(k_game_state_update_region) + restricted_region_get_member_offset(k_game_state_update_region, member_index);
 }
 
 // @address 0x37a6c0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_recycling_volumes_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_recycling_volumes_allocator>::allocate(unsigned int size, const char *name)
 {
     return recycling_volumes_reserve_memory(this, name, "", size, 0);
@@ -377,12 +377,12 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // @address 0x122b10 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_recycling_volumes_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_recycling_volumes_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
     g_recycling_volumes = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 static __forceinline void object_recycling_update_group_list(s_recycling_workspace *work) {
@@ -794,7 +794,7 @@ void update_active_recycling_volumes(s_recycling_workspace *recycling_workspace)
                             }
                             if (group->member_count > maximum) {
                                 long release_count = group->member_count - maximum;
-                                long flags[] = { 0, 1, 3 };
+                                long flags[] = { 0, FLAG(_recycling_object_waiting), FLAG(_recycling_object_waiting) | FLAG(_recycling_object_onscreen) };
                                 long method = 0;
                                 if (remaining > 0) {
                                     if (release_count > 0) {
@@ -849,24 +849,24 @@ s_recycling_filter_functions g_recycling_filter_functions[10] = {
     { k_recycling_method_name_setup, -1, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))setup_recycling_workspace, 0 },
     { k_recycling_method_name_remove_active0, 4, 0, 0,
-        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, 4 },
+        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_active_only) },
     { k_recycling_method_name_remove_active1, 4, 0, 0,
-        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, 5 },
+        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_active_only) | FLAG(_recycling_object_waiting) },
     { k_recycling_method_name_remove_active2, 4, 0, 0,
-        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, 7 },
+        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_active_only) | FLAG(_recycling_object_waiting) | FLAG(_recycling_object_onscreen) },
     { k_recycling_method_name_remove_worst0, 3, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, 0 },
     { k_recycling_method_name_remove_worst1, 3, 0, 0,
-        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, 1 },
+        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_waiting) },
     { k_recycling_method_name_remove_swarms, 8, 1, 0,
         (long (*)(long, void *, long, bool *, char *, long))ai_release_inactive_swarms, 0 },
     { k_recycling_method_name_remove_squads, 8, 1,
         (void (*)(long, void *, long))ai_find_inactive_squads,
         (long (*)(long, void *, long, bool *, char *, long))ai_release_inactive_squads, 0 },
     { k_recycling_method_name_remove_worst2, 8, 0, 0,
-        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, 2 },
+        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_onscreen) },
     { k_recycling_method_name_remove_worst3, 8, 0, 0,
-        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, 3 },
+        (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_waiting) | FLAG(_recycling_object_onscreen) },
 };
 // @address 0x122858 ?objects_recycling_update@@YAXW4e_recycling_methods@@@Z
 void objects_recycling_update(e_recycling_methods method)
@@ -882,8 +882,8 @@ void objects_recycling_update(e_recycling_methods method)
         prepare_recycling_group_list(workspace);
         long flags;
         switch (method) {
-        case _recycle_everything_ready_excluding_visible: flags = 1; break;
-        case _recycle_everything_ready_including_visible: flags = 3; break;
+        case _recycle_everything_ready_excluding_visible: flags = FLAG(_recycling_object_waiting); break;
+        case _recycle_everything_ready_including_visible: flags = FLAG(_recycling_object_waiting) | FLAG(_recycling_object_onscreen); break;
         default: flags = 0; break;
         }
         long released = 0;

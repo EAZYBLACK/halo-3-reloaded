@@ -1,6 +1,17 @@
 #ifndef GAME_GAME_SAVE_GLOBALS_H
 #define GAME_GAME_SAVE_GLOBALS_H
 
+// values of s_game_save_globals::save_priority
+enum
+{
+    _game_save_priority_none = 0,
+    _game_save_priority_safe,
+    _game_save_priority_no_timeout,
+    _game_save_priority_immediate,
+    _game_save_priority_cinematic_skip,
+    NUMBER_OF_GAME_SAVE_PRIORITIES
+};
+
 struct s_game_save_globals
 {
     long save_priority;

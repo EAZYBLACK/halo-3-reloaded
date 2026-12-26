@@ -629,7 +629,7 @@ void update_territory_flag_color(long territory_index)
                 (e_multiplayer_team_designator)(*territories_globals())[territory_index].controlling_team_designator);
             real_rgb_color color;
             territories_game_engine_get_team_color(team_index, &color);
-            object_set_base_change_color_by_index(tracker->weapon_index, 0, &color);
+            object_set_base_change_color_by_index(tracker->weapon_index, _object_change_color_primary, &color);
         }
     }
 }

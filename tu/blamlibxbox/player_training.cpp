@@ -509,7 +509,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                     long state;
                     long talking;
                     voice_get_local_player_hud_state(absolute_player_index, &state, &talking);
-                    if (state == 3)
+                    if (state == _voice_player_hud_configuration_push_to_talk)
                         result = true;
                 }
                 break;
@@ -583,17 +583,17 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 break;
             case _player_training_ghost_guns:
             case _player_training_ghost_boost:
-                if (unit_in_driving_seat(player->unit_index, 3, false))
+                if (unit_in_driving_seat(player->unit_index, _player_training_vehicle_type_ghost, false))
                     result = true;
                 break;
             case _player_training_banshee_boost:
             case _player_training_banshee_bomb:
             case _player_training_banshee_trick:
-                if (unit_in_driving_seat(player->unit_index, 4, false))
+                if (unit_in_driving_seat(player->unit_index, _player_training_vehicle_type_banshee, false))
                     result = true;
                 break;
             case _player_training_warthog_slide:
-                if (unit_in_driving_seat(player->unit_index, 1, false))
+                if (unit_in_driving_seat(player->unit_index, _player_training_vehicle_type_warthog, false))
                     result = true;
                 break;
             case _player_training_low_shields_take_cover:
@@ -617,7 +617,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                     if (vehicle &&
                         ((vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(vehicle->object.definition_index)]
                                 .definition)
-                                ->physics.player_training_vehicle_type != 0)
+                                ->physics.player_training_vehicle_type != _player_training_vehicle_type_none)
                         result = true;
                 }
                 break;
@@ -853,7 +853,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     long state;
                     long talking;
                     voice_get_local_player_hud_state(absolute_player_index, &state, &talking);
-                    if (talking == 1)
+                    if (talking == _voice_player_hud_status_broadcasting_push_to_talk)
                         result = true;
                 }
                 break;
@@ -911,7 +911,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     result = true;
                 break;
             case _player_training_banshee_trick:
-                if (unit_in_driving_seat(player->unit_index, 4, false) && vehicle_is_running_trick(unit->object.parent_object_index))
+                if (unit_in_driving_seat(player->unit_index, _player_training_vehicle_type_banshee, false) && vehicle_is_running_trick(unit->object.parent_object_index))
                     result = true;
                 break;
             case _player_training_banshee_bomb:
@@ -1009,7 +1009,7 @@ bool unit_in_driving_seat(long unit_index, long desired_vehicle_type, bool any_v
         unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
         if ((bool)(_rotl(seat->flags, 32 - _unit_seat_is_driver_bit) & 1)
             && (definition->physics.player_training_vehicle_type == desired_vehicle_type || (any_valid_vehicle_type &&
-                definition->physics.player_training_vehicle_type != 0)))
+                definition->physics.player_training_vehicle_type != _player_training_vehicle_type_none)))
             result = true;
     }
     return result;
@@ -1043,21 +1043,21 @@ void player_training_notify_kill(long killing_player_index, long dead_object_ind
 typedef unsigned int uint;
 class c_restricted_memory;
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_player_training_globals_allocator>::
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_player_training_globals_allocator>::
 reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x236c80: folding alignment_bits to 0 keeps li r7,0 in the add_member argument setup
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_add_member<s_player_training_globals_publisher>(3, name, type, size, alignment_bits,
+    m_member_index = restricted_region_add_member<s_player_training_globals_publisher>(k_game_state_shared_region, name, type, size, alignment_bits,
         __tls_set_g_player_training_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x236d20 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_training_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_player_training_globals_allocator>::
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_player_training_globals_allocator>::
 allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1065,12 +1065,12 @@ allocate(unsigned int size, const char *name)
 
 // @address 0x236d38 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_training_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_player_training_globals_allocator>::
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),&__tls_set_g_player_training_globals_allocator>::
 deallocate(void *allocation)
 {
     int value = m_member_index;
     player_training_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 static __forceinline long player_training_first_input_user(void)
@@ -1506,6 +1506,6 @@ void player_training_update_player(long player_index)
     }
 }
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_training_globals_allocator> t_player_training_globals_allocator;
 t_player_training_globals_allocator g_player_training_globals_allocator;

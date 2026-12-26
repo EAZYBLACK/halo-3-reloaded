@@ -8,6 +8,7 @@
 #include "networking/online/online_lsp.h"
 
 #include "networking/online/online_lsp_service_type.h"
+#include "cache/critical_sections_types.h"
 
 // March networking\online\online_lsp.cpp (asserts at lines 145..609). The public and private
 // out-of-line methods are declared below; the layout is the one the manager implementation
@@ -30,10 +31,10 @@ public:
     void update();
     __forceinline void go_into_crash_mode()
     {
-        internal_critical_section_enter(28);
+        internal_critical_section_enter(k_crit_section_lsp_manager);
         reset();
         m_crash_mode = true;
-        internal_critical_section_leave(28);
+        internal_critical_section_leave(k_crit_section_lsp_manager);
     }
     e_online_lsp_server_acquire_result acquire_server(e_online_lsp_service_type service_type,
         long *out_connection_token, long *ip_address, unsigned short *port, const char *system_description);

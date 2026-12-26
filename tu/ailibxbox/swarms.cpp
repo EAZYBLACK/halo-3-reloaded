@@ -226,27 +226,27 @@ creature_datum *swarm_creature_iterator_next(swarm_creature_iterator *__restrict
 }
 
 template<>
-void *t_restricted_allocation_manager<1,
+void *t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_spawner_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x542220: assume materializes the alignment_bits argument as li r7,0 for add_member
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_register_member(1, name, type, size, alignment_bits, __tls_set_g_spawner_globals_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(k_game_state_update_region, name, type, size, alignment_bits, __tls_set_g_spawner_globals_allocator, 0, 0);
     m_thread_id = g_registered_thread_index;
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x53e408 ?__tls_set_g_swarm_spawners_allocator@@YAXPAX@Z
 
 // @address 0x237118 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_scenario_kill_trigger_volumes_state_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_scenario_kill_trigger_volumes_state_allocator>::deallocate(void *allocation)
 {
     int value = m_member_index;
     g_scenario_kill_trigger_volumes_state = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 // 0x524580
@@ -334,56 +334,56 @@ void swarm_creature_control(long creature_index)
 }
 
 // @address 0x542128 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_swarm_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_swarm_data_allocator>::deallocate(void *allocation)
 {
     g_swarm_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x5422d8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_spawner_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_spawner_globals_allocator>::deallocate(void *allocation)
 {
     g_spawner_globals = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x542148 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_swarm_spawners_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_swarm_spawners_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0,
+    int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, 0,
         __tls_set_g_swarm_spawners_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
+    unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
     void *address = g_restricted_address[1] + offset;
     int owner = g_registered_thread_index;
     m_thread_id = owner;
     m_member_index = member_index;
     g_swarm_spawners = (s_swarm_spawner *)address;
-    return g_restricted_address[1] + g_restricted_regions[1].get_member_offset(member_index);
+    return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 // @address 0x5421e8 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_swarm_spawners_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_swarm_spawners_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // @address 0x542200 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_swarm_spawners_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_swarm_spawners_allocator>::deallocate(void *allocation)
 {
     int value = m_member_index;
     g_swarm_spawners = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 // @address 0x5422c0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_spawner_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_spawner_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -646,7 +646,7 @@ void swarm_handle_creature_death(long creature_index, long damage_owner_object_i
     swarm_creature_state *link = creature_link(creature);
     if (link != 0 && link->actor_index != -1 && link->swarm_index != -1) {
         swarm_datum *swarm = swarm_get(link->swarm_index);
-        long responsible_unit = ai_get_unit_responsible_for_damage(damage_owner_object_index, damage_category != 9);
+        long responsible_unit = ai_get_unit_responsible_for_damage(damage_owner_object_index, damage_category != _damage_category_vehicle);
         float damage = 1.0f / swarm->member_count;
         swarm->num_killed++;
         swarm->last_kill_time = game_time_get();
@@ -1178,16 +1178,16 @@ void swarm_creature_handle_action_finished(long creature_index, long, long)
 }
 
 // @address 0x542088 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_swarm_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_swarm_data_allocator>::allocate(unsigned int size, const char *name)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, "", size, 0,
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, "", size, 0,
                                   __tls_set_g_swarm_data_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
+  unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
   data_set_new_base_address(&g_swarm_data, (s_data_array *)(g_restricted_address[1] + offset));
   m_member_index = member_index;
   m_thread_id = g_registered_thread_index;
-  return g_restricted_address[1] + g_restricted_regions[1].get_member_offset(member_index);
+  return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
@@ -1363,7 +1363,7 @@ void swarm_movement_update(long actor_index, long creature_index)
             float threshold = actor->combat_status <= _actor_combat_status_idle ? properties->perlin_idle_movement_threshold : properties->perlin_combat_movement_threshold;
             if (fabsf(offset.point.x) < threshold) offset.point.x = 0.0f;
             if (fabsf(offset.point.y) < threshold) offset.point.y = 0.0f;
-            if (state->last_action == 0) {
+            if (state->last_action == _swarm_action_none) {
                 if (normalize3d(&offset.vector) > 0.0f) {
                     state->desired_forward = offset.vector;
                     creature_generate_up_vector(creature_index, state);
@@ -1556,11 +1556,11 @@ void swarm_creature_update(long actor_index, long creature_index)
     real_point3d target_point2;
     object_marker marker;
     if (TEST_BIT(state->flags, _swarm_creature_attached_to_object_bit)) {
-        mode = 4;
+        mode = _swarm_action_attached_to_enemy;
         target_type = _swarm_target_object;
         target = creature->object.parent_object_index;
         } else if (state->infection_target_pref_index != -1) {
-        mode = 5;
+        mode = _swarm_action_infect;
         target_type = _swarm_target_prop;
         target = state->infection_target_pref_index;
         }
@@ -1576,7 +1576,7 @@ void swarm_creature_update(long actor_index, long creature_index)
     else
         state->action_ticks++;
     switch (mode) {
-    case 0: {
+    case _swarm_action_none: {
         if (swarm->anchor_valid == 0) {
             swarm->anchor = swarm->swarm_center;
             swarm->anchor_valid = 1;
@@ -1597,8 +1597,8 @@ void swarm_creature_update(long actor_index, long creature_index)
         }
         break;
     }
-    case 1:
-    case 2: {
+    case _swarm_action_attack_target:
+    case _swarm_action_swarm_target: {
         bool advance = false;
         if (target_available) {
             if (!target_acting) {
@@ -1635,7 +1635,7 @@ void swarm_creature_update(long actor_index, long creature_index)
         if (!advance)
             break;
     }
-    case 3: {
+    case _swarm_action_hound: {
         if (!target_available)
             break;
         real_vector3d toward;
@@ -1669,15 +1669,15 @@ void swarm_creature_update(long actor_index, long creature_index)
         state->perlin.previous_random_offset.x = 0.0f;
         break;
     }
-    case 4: {
+    case _swarm_action_attached_to_enemy: {
         swarms_update_attached_creature(creature_index, creature, state, target_object, target_available, target_point);
         break;
     }
-    case 5: {
+    case _swarm_action_infect: {
         swarms_update_infection_target(creature_index, creature, state, target_object, target_available, (&state->desired_forward), (&state->throttle));
         break;
     }
-    case 6: {
+    case _swarm_action_scatter: {
         if (!target_available)
             break;
         real_vector3d toward;
@@ -1706,24 +1706,24 @@ void swarm_creature_update(long actor_index, long creature_index)
         }
         break;
     }
-    case 7: {
+    case _swarm_action_obey: {
         swarm_action_execute_command_script(actor_index, creature_index, (&state->desired_forward), (&state->throttle));
     }
     }
     state->last_action = mode;
-    if (mode != 0)
+    if (mode != _swarm_action_none)
         swarm->anchor_valid = 0;
     creature_generate_up_vector(creature_index, state);
 }
 
 extern "C" {
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_swarm_data_allocator> c_swarm_data_allocator;
 c_swarm_data_allocator g_swarm_data_allocator;
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_swarm_spawners_allocator> c_swarm_spawner_allocator;
 c_swarm_spawner_allocator g_swarm_spawner_allocator;
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_spawner_globals_allocator> c_swarm_nondeterministic_counter_allocator;
 c_swarm_nondeterministic_counter_allocator g_spawner_globals_allocator;
 }

@@ -4,19 +4,19 @@
 
 ## Getting onto the scheduler
 
-1. System 76 registers [`hs_initialize_for_new_map`](../../tu/blamlibxbox/game.cpp#L750). Its [`hs_initialize_for_new_map`](../../tu/blamlibxbox/hs.cpp#L2314) overload can connect scenario syntax nodes, postprocess compiled syntax and verify AI scripts. It initializes object lists and calls [`hs_runtime_initialize_for_new_map`](../../tu/blamlibxbox/hs_runtime.cpp#L1885).
+1. System 76 registers [`hs_initialize_for_new_map`](../../tu/blamlibxbox/game.cpp#L751). Its [`hs_initialize_for_new_map`](../../tu/blamlibxbox/hs.cpp#L2314) overload can connect scenario syntax nodes, postprocess compiled syntax and verify AI scripts. It initializes object lists and calls [`hs_runtime_initialize_for_new_map`](../../tu/blamlibxbox/hs_runtime.cpp#L1885).
 2. The runtime validates thread arrays and marks itself initialized. With a scenario present, it creates a temporary global initializer thread, evaluates each global root, reconciles writes and deletes that thread before creating scenario threads. A script event during loading can come from this temporary thread.
 3. [`hs_runtime_initialize_threads`](../../tu/blamlibxbox/hs_runtime.cpp#L1238) selects scenario script types 0, 1 and 2 on the non-predicted path. When `game_is_predicted()` is true, it selects **only type 1**. [`hs_thread_new`](../../tu/blamlibxbox/hs_runtime.cpp#L253) allocates from the deterministic array. Type 1 starts dormant at `sleep_until = -2`. The other two start at zero. `PD_SCRIPT` records the allocation attempt and success, not each execution of the body.
 4. The [system table](lifecycle.md) is one route into this code. The game engine can also dispose and [`hs_runtime_initialize_for_new_map`](../../tu/blamlibxbox/game_engine.cpp#L3722) again before object creation. Seeing two sets of thread creations does not by itself prove duplicate execution.
 
 ## Order inside a tick
 
-[`game_tick`](../../tu/blamlibxbox/game.cpp#L2228) builds an update, records it for films and applies the before-game phase. Bit 0 of `update.flags` gates the following ordered subsequence.
+[`game_tick`](../../tu/blamlibxbox/game.cpp#L2229) builds an update, records it for films and applies the before-game phase. Bit 0 of `update.flags` gates the following ordered subsequence.
 
 | Phase | Relevant operations |
 | --- | --- |
 | Before scripting | Player pre-update, deterministic seed pulse, AI, recorded animations, game engine and results |
-| Scripting | [`hs_runtime_update`](../../tu/blamlibxbox/game.cpp#L2275) followed by visibility and water ripple updates |
+| Scripting | [`hs_runtime_update`](../../tu/blamlibxbox/game.cpp#L2276) followed by visibility and water ripple updates |
 | Objects and physics | Activation regions, object update, acceleration flush, proxy update, Havok step, proxy movement, object movement and post-update |
 | Later in the tick | Player post-update, game loss, save processing, cinematic update and scripted camera tick |
 
@@ -41,7 +41,7 @@ At the baseline, 1,465 slots reference 917 distinct named evaluator bodies plus 
 
 Use the [script name lookup](script-names.md) to go from public command to opcode or from an evaluator to its script spellings. Preserve the opcode in traces. Four pairs of abort commands have identical public names and argument types but write to different places.
 
-The PC host records zero-argument calls at dispatch and records evaluated arguments in [`hs_arguments_evaluate`](../../tu/blamlibxbox/hs_runtime.cpp#L1382). [`simulation_campaign_state_record_call`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1062) checks host role, relay membership, argument count and encoding. [`relay_flags`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L233) matches evaluator pointers in [`k_campaign_relay_functions`](../../tu/blamlibxbox/hs_function_definitions.cpp#L2914). This explains why 292 entries cover 295 slots.
+The PC host records zero-argument calls at dispatch and records evaluated arguments in [`hs_arguments_evaluate`](../../tu/blamlibxbox/hs_runtime.cpp#L1382). [`simulation_campaign_state_record_call`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1063) checks host role, relay membership, argument count and encoding. [`relay_flags`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L234) matches evaluator pointers in [`k_campaign_relay_functions`](../../tu/blamlibxbox/hs_function_definitions.cpp#L2914). This explains why 292 entries cover 295 slots.
 
 | Policy at baseline | Slots | Meaning in the receiver |
 | --- | ---: | --- |
@@ -50,7 +50,7 @@ The PC host records zero-argument calls at dispatch and records evaluated argume
 | Local | 5 | Skip missing or already replicated objects on the local-only path |
 | Unlisted | 1,170 | No call through this relay. Other replication paths may still carry the result. |
 
-[`simulation_campaign_state_apply`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1446) requires a client and an established authority view. [`make_call`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L410) checks the command and decodes arguments. When applying a call, the evaluator receives thread index -1, reads the supplied arguments and bypasses the usual [`hs_return`](../../tu/blamlibxbox/hs_runtime.cpp#L576) stack write. The index describes eligibility. Delivery, object availability and application require separate evidence.
+[`simulation_campaign_state_apply`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L1447) requires a client and an established authority view. [`make_call`](../../tu/networkinglibxbox/simulation_campaign_state.cpp#L411) checks the command and decodes arguments. When applying a call, the evaluator receives thread index -1, reads the supplied arguments and bypasses the usual [`hs_return`](../../tu/blamlibxbox/hs_runtime.cpp#L576) stack write. The index describes eligibility. Delivery, object availability and application require separate evidence.
 
 Global assignments have a [separate relay filter](script-globals.md). For a missing value, check the encoded global index, its backing storage and any aliases before looking at the function relay.
 
@@ -64,4 +64,4 @@ Slot 914 queries save safety. Slots 917, 919, 920 and 1251 request states 1 (saf
 
 [`game_save_update`](../../tu/blamlibxbox/game_save.cpp#L197) processes only state 4 during a cinematic. Outside one, positive requests are active. Immediate requests cancel when the game is lost. Ordinary requests need three consecutive successful safety checks, with a countdown reset to the tick equivalent of 0.33 seconds between checks. State 1 can time out after eight seconds. State 2 bypasses that timeout. A pending request can outlive a cinematic. The timer uses the original request time.
 
-`PD_CHECKPOINT` records the save or cancellation decision before [`main_save_map`](../../tu/blamlibxbox/game_save.cpp#L287). [`save_map`](../../tu/blamlibxbox/game_save.cpp#L193) is the flag set by this helper. [`main_loop_process_global_state_changes`](../../tu/blamlibxbox/main.cpp#L3346) checks zone and scenario changes before consuming the flag. It calls [`game_state_save`](../../tu/blamlibxbox/main.cpp#L3440) only while a game is in progress, then clears the request. The separate shutdown flag gates save-and-exit. A save decision alone does not establish that a persistent write finished or that a checkpoint can be reopened.
+`PD_CHECKPOINT` records the save or cancellation decision before [`main_save_map`](../../tu/blamlibxbox/game_save.cpp#L287). [`save_map`](../../tu/blamlibxbox/game_save.cpp#L193) is the flag set by this helper. [`main_loop_process_global_state_changes`](../../tu/blamlibxbox/main.cpp#L3347) checks zone and scenario changes before consuming the flag. It calls [`game_state_save`](../../tu/blamlibxbox/main.cpp#L3441) only while a game is in progress, then clears the request. The separate shutdown flag gates save-and-exit. A save decision alone does not establish that a persistent write finished or that a checkpoint can be reopened.

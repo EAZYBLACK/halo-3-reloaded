@@ -2036,14 +2036,14 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
     long active_components = 0;
     if (animation_definition != NULL)
     {
-        for (long component_index = 0; component_index < 7; component_index++)
+        for (long component_index = 0; component_index < k_number_of_animated_widget_components; component_index++)
         {
             bool component_finished = true;
             const s_widget_component_animation_definition *component;
             long keyframe_size;
             switch (component_index)
             {
-            case 0:
+            case _widget_color:
                 if (animation_definition->color_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
                         animation_definition->color_animation.group_tag, animation_definition->color_animation.index);
@@ -2051,7 +2051,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                     component = NULL;
                 keyframe_size = 32;
                 break;
-            case 1:
+            case _widget_position:
                 if (animation_definition->position_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
                         animation_definition->position_animation.group_tag, animation_definition->position_animation.index);
@@ -2059,7 +2059,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                     component = NULL;
                 keyframe_size = 28;
                 break;
-            case 2:
+            case _widget_scale:
                 if (animation_definition->scale_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
                         animation_definition->scale_animation.group_tag, animation_definition->scale_animation.index);
@@ -2067,7 +2067,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                     component = NULL;
                 keyframe_size = 36;
                 break;
-            case 3:
+            case _widget_rotation:
                 if (animation_definition->rotation_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
                         animation_definition->rotation_animation.group_tag, animation_definition->rotation_animation.index);
@@ -2075,7 +2075,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                     component = NULL;
                 keyframe_size = 32;
                 break;
-            case 4:
+            case _widget_texture_coordinates:
                 if (animation_definition->texture_coordinate_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
                         animation_definition->texture_coordinate_animation.group_tag, animation_definition->texture_coordinate_animation.index);
@@ -2083,7 +2083,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                     component = NULL;
                 keyframe_size = 24;
                 break;
-            case 5:
+            case _widget_sprite_frame:
                 if (animation_definition->sprite_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
                         animation_definition->sprite_animation.group_tag, animation_definition->sprite_animation.index);
@@ -2091,7 +2091,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
                     component = NULL;
                 keyframe_size = 20;
                 break;
-            case 6:
+            case _widget_font:
                 if (animation_definition->font_animation.index != -1)
                     component = (const s_widget_component_animation_definition *)tag_get(
                         animation_definition->font_animation.group_tag, animation_definition->font_animation.index);
@@ -2184,31 +2184,31 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
 
             switch (component_index)
             {
-            case 0:
+            case _widget_color:
                 apply_color_animation(transform, progress, combinative, (const s_color_keyframe_block *)keyframes[0],
                     (const s_color_keyframe_block *)keyframes[1], function);
                 break;
-            case 1:
+            case _widget_position:
                 apply_position_animation(transform, progress, combinative, aspect_ratio_scale,
                     (const s_position_keyframe_block *)keyframes[0], (const s_position_keyframe_block *)keyframes[1], function);
                 break;
-            case 2:
+            case _widget_scale:
                 apply_scale_animation(widget, transform, progress, combinative, (const s_scale_keyframe_block *)keyframes[0],
                     (const s_scale_keyframe_block *)keyframes[1], function);
                 break;
-            case 3:
+            case _widget_rotation:
                 apply_rotation_animation(widget, transform, progress, combinative,
                     (const s_rotation_keyframe_block *)keyframes[0], (const s_rotation_keyframe_block *)keyframes[1], function);
                 break;
-            case 4:
+            case _widget_texture_coordinates:
                 apply_texture_coordinate_animation(transform, progress, combinative, (const s_texture_coordinate_keyframe_block *)keyframes[0],
                     (const s_texture_coordinate_keyframe_block *)keyframes[1], function);
                 break;
-            case 5:
+            case _widget_sprite_frame:
                 apply_sprite_animation(transform, progress, combinative, (const s_sprite_keyframe_block *)keyframes[0],
                     (const s_sprite_keyframe_block *)keyframes[1], function);
                 break;
-            case 6:
+            case _widget_font:
                 transform->font = PIN(keyframes[0]->anchoring, 0, 10);
                 break;
             default:

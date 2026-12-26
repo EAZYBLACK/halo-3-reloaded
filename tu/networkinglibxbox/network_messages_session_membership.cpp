@@ -611,18 +611,18 @@ extern "C" void network_message_types_register_session_membership(c_network_mess
 {
     c_network_message_type_collection **home = &message_collection;
     c_network_message_type_collection *c = g_network_message_types;
-    session_membership_register_type(c, 26, "membership-update", 0, 10184, 10184, &c_network_message_membership_update::encode,
+    session_membership_register_type(c, _network_message_membership_update, "membership-update", 0, 10184, 10184, &c_network_message_membership_update::encode,
         &c_network_message_membership_update::decode, 0, 0);
-    session_membership_register_type(c, 27, "peer-properties", 0, 240, 240, &c_network_message_peer_properties::encode,
+    session_membership_register_type(c, _network_message_peer_properties, "peer-properties", 0, 240, 240, &c_network_message_peer_properties::encode,
         &c_network_message_peer_properties::decode, 0, 0);
-    session_membership_register_type(c, 28, "delegate-leadership", 0, 44, 44, &c_network_message_delegate_leadership::encode,
+    session_membership_register_type(c, _network_message_delegate_leadership, "delegate-leadership", 0, 44, 44, &c_network_message_delegate_leadership::encode,
         &c_network_message_delegate_leadership::decode, 0, 0);
-    session_membership_register_type(c, 29, "boot-machine", 0, 48, 48, &c_network_message_boot_machine::encode, &c_network_message_boot_machine::decode, 0, 0);
-    session_membership_register_type(c, 30, "player-add", 0, 240, 240, &c_network_message_player_add::encode, &c_network_message_player_add::decode, 0, 0);
+    session_membership_register_type(c, _network_message_boot_machine, "boot-machine", 0, 48, 48, &c_network_message_boot_machine::encode, &c_network_message_boot_machine::decode, 0, 0);
+    session_membership_register_type(c, _network_message_player_add, "player-add", 0, 240, 240, &c_network_message_player_add::encode, &c_network_message_player_add::decode, 0, 0);
     session_membership_register_type(
-        c, 31, "player-refuse", 0, 24, 24, &c_network_message_player_refuse::encode, &c_network_message_player_refuse::decode, 0, 0);
+        c, _network_message_player_refuse, "player-refuse", 0, 24, 24, &c_network_message_player_refuse::encode, &c_network_message_player_refuse::decode, 0, 0);
     session_membership_register_type(
-        c, 32, "player-remove", 0, 12, 12, &c_network_message_player_remove::encode, &c_network_message_player_remove::decode, 0, 0);
-    session_membership_register_type(c, 33, "player-properties", 0, 232, 232, &c_network_message_player_properties::encode,
+        c, _network_message_player_remove, "player-remove", 0, 12, 12, &c_network_message_player_remove::encode, &c_network_message_player_remove::decode, 0, 0);
+    session_membership_register_type(c, _network_message_player_properties, "player-properties", 0, 232, 232, &c_network_message_player_properties::encode,
         &c_network_message_player_properties::decode, 0, 0);
 }

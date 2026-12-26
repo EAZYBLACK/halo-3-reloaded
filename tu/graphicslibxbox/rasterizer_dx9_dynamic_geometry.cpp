@@ -374,7 +374,7 @@ bool rasterizer_set_explicit_debug_shader(long explicit_shader)
         c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE
             ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index)
             : NULL;
-        const c_rasterizer_globals::s_explicit_shader *shader = rasterizer_globals->get_explicit_shaders(1);
+        const c_rasterizer_globals::s_explicit_shader *shader = rasterizer_globals->get_explicit_shaders(c_rasterizer_globals::_shader_debug2d);
         const s_tag_reference *vertex_shader_ref = &shader->vertex_shader;
         const s_tag_reference *pixel_shader_ref = &shader->pixel_shader;
 
@@ -457,8 +457,8 @@ void c_rasterizer::draw_textured_transparent_quad(const rasterizer_vertex_transp
     c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE
         ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index)
         : NULL;
-    const s_tag_reference *vertex_shader_ref = &rasterizer_globals->get_explicit_shaders(20)->vertex_shader;
-    const s_tag_reference *pixel_shader_ref = &rasterizer_globals->get_explicit_shaders(20)->pixel_shader;
+    const s_tag_reference *vertex_shader_ref = &rasterizer_globals->get_explicit_shaders(c_rasterizer_globals::_shader_transparent)->vertex_shader;
+    const s_tag_reference *pixel_shader_ref = &rasterizer_globals->get_explicit_shaders(c_rasterizer_globals::_shader_transparent)->pixel_shader;
 
     if (pixel_shader_ref->index != NONE && vertex_shader_ref->index != NONE)
     {
@@ -762,7 +762,7 @@ void c_screenshot_render_engine::initialize_render_display()
     constants.j = 0.0f;
     constants.k = 0.0f;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, constants.n, 1);
-    rasterizer_draw_fullscreen_pass(1, 50);
+    rasterizer_draw_fullscreen_pass(1, c_rasterizer_globals::_shader_apply_color_matrix);
     c_rasterizer::resolve_surface(c_rasterizer::_surface_display, 0, 0, 0, 0);
 }
 
@@ -868,7 +868,7 @@ void c_screenshot_render_engine::copy_composited_tile_to_display(long tile_x, lo
     tint.i = tint.j = tint.k = screenshot_globals.raw_HDR ? 0.0f : 1.0f;
     tint.l = g_screenshot_gamma;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, tint.n, 1);
-    crop_render_to_tile_size((c_rasterizer::e_surface)source, c_rasterizer::_surface_screenshot_display, engine->m_tile_width, engine->m_tile_height, 38);
+    crop_render_to_tile_size((c_rasterizer::e_surface)source, c_rasterizer::_surface_screenshot_display, engine->m_tile_width, engine->m_tile_height, c_rasterizer_globals::_shader_screenshot_display);
 
     float width = (float)(*engine_reference)->m_tile_width;
     float height = (float)(*engine_reference)->m_tile_height;
@@ -888,7 +888,7 @@ void c_screenshot_render_engine::copy_composited_tile_to_display(long tile_x, lo
     color.k = color.l = 0.0f;
     color.i = 1.0f;
     c_rasterizer::get_device()->SetPixelShaderConstantF(3, color.n, 1);
-    rasterizer_draw_fullscreen_pass(1, 40);
+    rasterizer_draw_fullscreen_pass(1, c_rasterizer_globals::_shader_crop);
     if (c_rasterizer::get_current_alpha_blend_mode() != c_rasterizer::_alpha_blend_additive)
     {
         D3DDevice *device = c_rasterizer::get_device();
@@ -906,7 +906,7 @@ void c_screenshot_render_engine::copy_composited_tile_to_display(long tile_x, lo
     offset.j = 0.5f - ((float)tile_y + 0.5f) * (float)(*engine_reference)->m_tile_height * height_scale / (float)(*engine_reference)->m_screenshot_height;
     offset.k = offset.l = 0.0f;
     c_rasterizer::set_pixel_shader_constant(3, 1, &offset);
-    c_screen_postprocess::apply_binary_op_ex(30, c_rasterizer::_surface_screenshot_display, c_rasterizer::_surface_none, c_rasterizer::_surface_display,
+    c_screen_postprocess::apply_binary_op_ex(c_rasterizer_globals::_shader_rotate_2d, c_rasterizer::_surface_screenshot_display, c_rasterizer::_surface_none, c_rasterizer::_surface_display,
         c_rasterizer::_sampler_filter_bilinear, c_rasterizer::_sampler_address_border, width_scale, 0.0f, 0.0f, height_scale, NULL);
     c_rasterizer::resolve_surface(c_rasterizer::_surface_display, 0, NULL, 0, 0);
     if (c_rasterizer::get_current_alpha_blend_mode() != c_rasterizer::_alpha_blend_opaque)
@@ -949,7 +949,7 @@ extern "C" void rasterizer_export_screenshot_tile(
     constant_one.n[3] = 1.0f;
     constant_one.n[0] = 1.0f;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, constant_one.n, 1);
-    c_screenshot_render_engine::crop_render_to_tile_size((c_rasterizer::e_surface)surface, c_rasterizer::_surface_screenshot_composite_8bit, tile_width, tile_height, 38);
+    c_screenshot_render_engine::crop_render_to_tile_size((c_rasterizer::e_surface)surface, c_rasterizer::_surface_screenshot_composite_8bit, tile_width, tile_height, c_rasterizer_globals::_shader_screenshot_display);
     float width_scale = (float)tile_width;
     float height_scale = (float)tile_height;
     c_screenshot_render_engine::preshrink_surface(width_scale, height_scale,
@@ -957,7 +957,7 @@ extern "C" void rasterizer_export_screenshot_tile(
         (float)tile_height / (float)image_height * (float)description.Height, c_rasterizer::_surface_screenshot_composite_8bit);
     D3DDevice *device = c_rasterizer::get_device();
     device->BeginExport(0, texture, 1);
-    if (c_rasterizer::set_explicit_shaders(83, _vertex_type_screen, _transfer_vertex_none, _entry_point_default))
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_screenshot_memexport, _vertex_type_screen, _transfer_vertex_none, _entry_point_default))
     {
         c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)surface);
         c_rasterizer::set_sampler_address_mode(
@@ -1073,19 +1073,19 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
     // PC: should shared shader 8 or 9 not have been created, a bitmap that asks for one (the lobby's rank badges and
     // player bitmaps in matchmaking) is drawn the way TU0 drew it, with the default explicit shader, instead of not at
     // all.
-    if ((explicit_shader_index == -2 && !g_rasterizer_shared_shader_cache.pixel_shaders[8]) ||
-        (explicit_shader_index == -3 && !g_rasterizer_shared_shader_cache.pixel_shaders[9]))
+    if ((explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_playlist_rating && !g_rasterizer_shared_shader_cache.pixel_shaders[8]) ||
+        (explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_rank_tray && !g_rasterizer_shared_shader_cache.pixel_shaders[9]))
         explicit_shader_index = NONE;
 #endif
-    bool shared_shader = explicit_shader_index == -2 || explicit_shader_index == -3;
+    bool shared_shader = explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_playlist_rating || explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_rank_tray;
     const c_rasterizer_vertex_shader *vertex_shader = NULL;
     const c_rasterizer_pixel_shader *pixel_shader = NULL;
     if (!shared_shader)
     {
         const s_tag_reference *vertex_reference = &rasterizer_globals->get_explicit_shaders(
-            explicit_shader_index == NONE ? 2 : explicit_shader_index)->vertex_shader;
+            explicit_shader_index == NONE ? c_rasterizer_globals::_shader_copy_scaled : explicit_shader_index)->vertex_shader;
         const s_tag_reference *pixel_reference = &rasterizer_globals->get_explicit_shaders(
-            explicit_shader_index == NONE ? 2 : explicit_shader_index)->pixel_shader;
+            explicit_shader_index == NONE ? c_rasterizer_globals::_shader_copy_scaled : explicit_shader_index)->pixel_shader;
         vertex_shader = vertex_reference->index != NONE ? c_rasterizer_vertex_shader::get(vertex_reference->index) : NULL;
         pixel_shader = pixel_reference->index != NONE ? c_rasterizer_pixel_shader::get(pixel_reference->index) : NULL;
     }
@@ -1095,12 +1095,12 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
         {
             if (shared_shader)
             {
-                if (explicit_shader_index == -2)
+                if (explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_playlist_rating)
                 {
                     D3DDevice_SetPixelShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.pixel_shaders[8]);
                     D3DDevice_SetVertexShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.vertex_shaders[8]);
                 }
-                else if (explicit_shader_index == -3)
+                else if (explicit_shader_index == c_rasterizer_globals::_shader_hack_au2_rank_tray)
                 {
                     D3DDevice_SetPixelShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.pixel_shaders[9]);
                     D3DDevice_SetVertexShader(c_rasterizer::get_device(), g_rasterizer_shared_shader_cache.vertex_shaders[9]);
@@ -1217,7 +1217,7 @@ void c_rasterizer::draw_full_window_displacement(const rectangle2d *bounds, s_di
         c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE
             ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index)
             : NULL;
-        const long &explicit_shader_index = motion_blur ? 81 : 37;
+        const long &explicit_shader_index = motion_blur ? c_rasterizer_globals::_shader_displacement_motion_blur : c_rasterizer_globals::_shader_displacement;
         const c_rasterizer_globals::s_explicit_shader *shader = rasterizer_globals->get_explicit_shaders(explicit_shader_index);
         c_rasterizer::set_vertex_shader(
             c_rasterizer_vertex_shader::get(shader->vertex_shader.index), _vertex_type_screen, _transfer_vertex_none, _entry_point_default);

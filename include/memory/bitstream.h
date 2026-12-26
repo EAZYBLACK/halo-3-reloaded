@@ -149,7 +149,7 @@ public:
         write_value_internal((unsigned long)quantize_unit_vector3d(value), 19);
     }
     const unsigned char *get_data(long *data_length) const { *data_length = m_data_size_bytes; return m_data; }
-    void begin_reading() { reset(3); }
+    void begin_reading() { reset(_bitstream_state_read); }
     void finish_reading() { m_state = _bitstream_state_read_finished; }
     void discard_remaining_data()
     {
@@ -248,7 +248,7 @@ public:
         m_data = data;
         m_data_max = data + data_length;
         m_data_size_bytes = data_length;
-        reset(0);
+        reset(_bitstream_state_none);
     }
     void begin_writing(long data_size_alignment = 1)
     {
@@ -325,7 +325,7 @@ static __forceinline void bitstream_construct(c_bitstream *packet, unsigned char
     packet->m_data = buffer;
     packet->m_data_max = buffer + buffer_size;
     packet->m_data_size_bytes = buffer_size;
-    packet->reset(0);
+    packet->reset(_bitstream_state_none);
 }
 
 // Reads up to 64 bits from the window.

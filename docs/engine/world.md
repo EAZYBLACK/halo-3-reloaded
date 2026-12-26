@@ -2,7 +2,7 @@
 
 This page explains what a map is made of, how the game finds out what is where, how the player's input becomes movement, and what decides the picture. Look up a single file in [the world, player and camera file reviews](world-reviews.md). The movement of characters and vehicles has pages of its own: [bipeds](biped-motion.md), [vehicles](vehicle-reviews.md) and [contacts](havok-contacts.md).
 
-A **piece** is a part of a map that can be loaded separately; the line test goes through up to 16. A **room** is a part of a piece (the source says cluster); an open field is cut into rooms as well. An **opening** joins two rooms (the source says portal). A **step** is one update of the game. Its default is half of the screen's refresh rate, so 30 a second at 60 Hz ([`game_options_new`](../../tu/blamlibxbox/game.cpp#L969)).
+A **piece** is a part of a map that can be loaded separately; the line test goes through up to 16. A **room** is a part of a piece (the source says cluster); an open field is cut into rooms as well. An **opening** joins two rooms (the source says portal). A **step** is one update of the game. Its default is half of the screen's refresh rate, so 30 a second at 60 Hz ([`game_options_new`](../../tu/blamlibxbox/game.cpp#L970)).
 
 ## The short version
 
@@ -14,17 +14,17 @@ A **piece** is a part of a map that can be loaded separately; the line test goes
 
 ## One step of the game
 
-[`game_tick`](../../tu/blamlibxbox/game.cpp#L2228) does everything in a fixed order. It explains many "one step late" effects:
+[`game_tick`](../../tu/blamlibxbox/game.cpp#L2229) does everything in a fixed order. It explains many "one step late" effects:
 
 | Order | What | Start at |
 | --- | --- | --- |
-| 1 | Input of all players, and what came over the network. The film records it here | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2239) |
-| 2 | Players act on it | [`players_update_before_game`](../../tu/blamlibxbox/players.cpp#L5006) |
+| 1 | Input of all players, and what came over the network. The film records it here | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2241) |
+| 2 | Players act on it | [`players_update_before_game`](../../tu/blamlibxbox/players.cpp#L5007) |
 | 3 | [Enemies and allies](ai.md) decide | [`ai_update`](../../tu/ailibxbox/ai.cpp#L2411) |
 | 4 | Recorded movements, then [match rules](game-rules.md) | [`recorded_animations_update`](../../tu/blamlibxbox/recorded_animations.cpp#L211) |
 | 5 | [Mission scripts](campaign.md) | [`hs_runtime_update`](../../tu/blamlibxbox/hs_runtime.cpp#L790) |
-| 6 | Which rooms are active | [`game_update_pvs`](../../tu/blamlibxbox/game.cpp#L1648) |
-| 7 | Objects update, then physics moves everything, then objects take their new places | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6442), [`havok_update`](../../tu/blamlibxbox/havok.cpp#L2108) |
+| 6 | Which rooms are active | [`game_update_pvs`](../../tu/blamlibxbox/game.cpp#L1649) |
+| 7 | Objects update, then physics moves everything, then objects take their new places | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6443), [`havok_update`](../../tu/blamlibxbox/havok.cpp#L2108) |
 | 8 | Broken glass, effects, lights | [`effects_update`](../../tu/blamlibxbox/effects.cpp#L4793) |
 | 9 | Campaign scoring, checkpoint, cutscene | [`game_save_update`](../../tu/blamlibxbox/game_save.cpp#L197) |
 
@@ -72,7 +72,7 @@ Closed doors close their opening. How much is drawn therefore depends on where t
 1. [`input_xinput_update_gamepad`](../../tu/blamlibxbox/input_xinput.cpp#L59) cleans the raw values: dead zones and how long each button is down.
 2. [`input_abstraction_update`](../../tu/blamlibxbox/input_abstraction.cpp#L377) gives buttons a meaning. Keyboard and mouse join here.
 3. [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2062) makes the record: move, look, fire, grenade, weapon, zoom.
-4. [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L301) looks for a target. It slows the view near one (magnetism), and when a shot is fired it bends its direction (autoaim).
+4. [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L302) looks for a target. It slows the view near one (magnetism), and when a shot is fired it bends its direction (autoaim).
 
 | Aim help | What the code does |
 | --- | --- |
@@ -107,12 +107,12 @@ When the camera jumps, look first for a change of kind without blend time, or a 
 | Why do two things not touch each other? | [`havok_initialize_collision_filter`](../../tu/blamlibxbox/havok_collision_filter.cpp#L532) |
 | Why does something vanish at the edge of the screen? | [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L161) |
 | Why is a room missing behind a door? | [`portal_activation_door_portal_search_for_doors`](../../tu/blamlibxbox/visibility_portal_activation.cpp#L153) |
-| Why did the aim stick, or not? | [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L301) |
+| Why did the aim stick, or not? | [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L302) |
 | Why did a tap on a button get lost? | [`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1998) |
-| Why is the view shaking or tinted? | [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L307) |
+| Why is the view shaking or tinted? | [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L308) |
 | Why does the controller not vibrate? | [`rumble_calculate`](../../tu/blamlibxbox/player_rumble.cpp#L159) |
 | Why does this hint show, or not? | [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1222) |
-| Is this object from the map or from Forge? | [`map_variant_can_place_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L449) |
+| Is this object from the map or from Forge? | [`map_variant_can_place_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L450) |
 
 ## Names that mislead
 

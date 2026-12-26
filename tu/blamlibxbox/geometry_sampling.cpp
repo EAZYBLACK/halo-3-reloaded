@@ -205,7 +205,7 @@ const void *c_rasterizer_vertex_buffer_factory_interface::read_lock(c_rasterizer
     const void *result = 0;
     if (g_rasterizer_device && buffer->get_vertex_count() > 0) {
         D3DVertexBuffer *d3d_buffer = buffer->get_d3d_buffer();
-        if (restricted_region_locked_for_current_thread(2))
+        if (restricted_region_locked_for_current_thread(k_game_state_render_region))
             result = D3DVertexBuffer_Lock(d3d_buffer, 0, buffer->get_vertex_count() * buffer->get_vertex_stride(), 17);
         else
             result = rasterizer_gpu_cpu_to_cached_readonly(
@@ -974,7 +974,7 @@ static __forceinline const unsigned short *geometry_sampling_index_buffer_read_l
     const void *result = 0;
     if (g_rasterizer_device)
     {
-        if (restricted_region_locked_for_current_thread(2))
+        if (restricted_region_locked_for_current_thread(k_game_state_render_region))
             result = D3DIndexBuffer_Lock(buffer->get_d3d_buffer(), 0, 0, 17);
         else
 #if !defined(_XBOX) || defined(__clang__)

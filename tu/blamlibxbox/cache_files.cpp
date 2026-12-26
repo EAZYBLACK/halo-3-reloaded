@@ -59,6 +59,7 @@
 #include "objects/object_definitions.h"
 #include "cache/physical_memory_map.h"
 #include "networking/session/network_session_interface_globals_types.h"
+#include "multithreading/registered_thread_types.h"
 
 // @address 0x11bcb74 g_maps_directory
 const char *g_maps_directory;
@@ -768,7 +769,7 @@ static __forceinline bool cache_file_header_verify_and_version(const s_cache_fil
 }
 static __forceinline void global_preferences_invalidate_maps()
 {
-    bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
+    bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == k_thread_async_io;
     if (!skip) {
         c_global_preferences_scope_lock lock;
         s_global_preferences_internals_type *preferences = global_preferences_thread_storage();

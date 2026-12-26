@@ -4,6 +4,15 @@
 #include "effects/event_status_types.h"
 #include "math/real_math_types.h"
 
+enum
+{
+    _effect_camera_mode_independent = 0,
+    _effect_camera_mode_first_person_only,
+    _effect_camera_mode_third_person_only,
+    _effect_camera_mode_both,
+    NUMBER_OF_EFFECT_CAMERA_MODES
+};
+
 // Functions defined in tu/blamlibxbox/effects.cpp.
 
 class c_beam_system;

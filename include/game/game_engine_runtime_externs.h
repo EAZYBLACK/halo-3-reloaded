@@ -11,9 +11,9 @@
 #include "cache/restricted_memory_regions.h"
 #include "game/game_engine.h"
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_local_game_engine_globals_allocator> c_local_game_engine_globals_allocation_manager;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_engine_globals_allocator> c_game_engine_globals_allocation_manager;
 
 template<>

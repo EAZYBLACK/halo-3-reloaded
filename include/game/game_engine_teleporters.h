@@ -2,6 +2,13 @@
 #ifndef GAME_GAME_ENGINE_TELEPORTERS_H
 #define GAME_GAME_ENGINE_TELEPORTERS_H
 
+enum e_sandbox_edit_mode
+{
+    _sandbox_player_mode_edit = 0,
+    _sandbox_player_mode_play,
+    k_number_of_sandbox_edit_modes
+};
+
 // Functions defined in tu/blamlibxbox/game_engine_teleporters.cpp.
 
 class c_teleporter_area;

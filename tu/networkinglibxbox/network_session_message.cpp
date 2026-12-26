@@ -94,9 +94,9 @@ void c_network_session::handle_peer_connect(const transport_address *incoming_ad
                     ->get_peer_from_incoming_address(incoming_address);
     int reason;
     if (!(this)->is_host()) {
-        reason = 4;
+        reason = _network_join_refuse_reason_session_not_found;
     } else if (index == slots->m_local_peer_index) {
-        reason = 11;
+        reason = _network_join_refuse_reason_address_invalid;
     } else if (index != -1) {
         if (slots->m_shared_network_membership.peers[index].join_nonce != network_message_peer_connect->join_nonce
             || slots->m_shared_network_membership.peers[index].peer_connection_state != _network_session_peer_state_reserved)
@@ -110,7 +110,7 @@ void c_network_session::handle_peer_connect(const transport_address *incoming_ad
             ->observer_channel_initiate_connection((e_network_observer_owner)m_session_index, slots->m_local_peer_state[index].observer_channel_index);
         return;
     } else {
-        reason = 17;
+        reason = _network_join_refuse_reason_no_reservation;
     }
     int key[3];
     memset(key, 0, sizeof(key));

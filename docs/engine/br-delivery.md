@@ -61,6 +61,6 @@ Verbose round times are generation, first eligible packet, committed packet, mod
 
 ## Next evidence needed
 
-The local [`hit_evidence::fire`](../../tu/objectslibxbox/weapons.cpp#L5022) and [`hit_evidence::launch`](../../tu/objectslibxbox/weapons.cpp#L5348) records carry shot IDs. The host [`hit_evidence::queue`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1566) record sets both ID fields to −1. Its [`struct queue`](../../include/items/hit_evidence.h#L17) contains no packet sequence. Joining by weapon, slot and order alone cannot prove a particular packet caused a missed hit.
+The local [`hit_evidence::fire`](../../tu/objectslibxbox/weapons.cpp#L5030) and [`hit_evidence::launch`](../../tu/objectslibxbox/weapons.cpp#L5356) records carry shot IDs. The host [`hit_evidence::queue`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1567) record sets both ID fields to −1. Its [`struct queue`](../../include/items/hit_evidence.h#L17) contains no packet sequence. Joining by weapon, slot and order alone cannot prove a particular packet caused a missed hit.
 
 For a future paired capture, record report readiness, first opportunity, commit or rollback and packet sequence on the sender. Match the sequence and event ordinal to receive, queue insertion, application, first contact and shield change on the host. Keep retry attempts separate. Compare intervals on each machine before comparing clocks across machines. Include evenly spaced bursts and stationary controls before considering changes to scheduling or weapon behaviour.

@@ -22,6 +22,7 @@
 #include "render/render_texture_camera_globals.h"
 #include "ai/ai_reference_frame.h"
 #include "physics/havok_component_class.h"
+#include "objects/scenery.h"
 
 static __forceinline void crates_flags_set(unsigned long *flags, long bit, bool value)
 {
@@ -86,27 +87,27 @@ void crate_place(long crate_index, s_scenario_crate *scenario_crate)
     short policy = -1;
     switch (scenario_crate->pathfinding_policy)
     {
-    case 0:
-    case 1:
-        policy = 2;
+    case _scenario_scenery_pathfinding_default:
+    case _scenario_scenery_pathfinding_dynamic:
+        policy = _pathfinding_policy_dynamic;
         break;
-    case 2:
-        policy = 0;
+    case _scenario_scenery_cut_out:
+        policy = _pathfinding_policy_cut_out;
         break;
-    case 3:
-        policy = 1;
+    case _scenario_scenery_pathfinding_static:
+        policy = _pathfinding_policy_static;
         break;
-    case 4:
-        policy = 3;
+    case _scenario_scenery_none:
+        policy = _pathfinding_policy_none;
         break;
     }
     switch (policy)
     {
-    case 0:
-    case 3:
+    case _pathfinding_policy_cut_out:
+    case _pathfinding_policy_none:
         crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);
         break;
-    case 1:
+    case _pathfinding_policy_static:
         crate->object.flag_bits.set(_object_static_pathfinding_bit, true);
         object_refresh_reference_frames(crate_index);
         crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);

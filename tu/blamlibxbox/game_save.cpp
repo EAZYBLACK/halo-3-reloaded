@@ -46,7 +46,7 @@ __declspec(thread) s_game_save_globals *g_game_save_globals;
 void game_save_initialize(void)
 {
     g_game_save_globals =
-        (s_game_save_globals *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+        (s_game_save_globals *)((t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
             &__tls_set_g_game_save_globals_allocator> *)&g_game_save_globals_allocator)
             ->reserve_memory("game save globals", 0, 24, 0);
 }
@@ -75,24 +75,24 @@ void game_save_dispose_from_old_map(void)
 
 // @address 0x254258 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_game_save_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_save_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, 0, __tls_set_g_game_save_globals_allocator, 0, 0);
-  unsigned int offset = restricted_region_get_member_offset(1, member_index);
-  void *address = restricted_region_get_base_address(1) + offset;
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, 0, __tls_set_g_game_save_globals_allocator, 0, 0);
+  unsigned int offset = restricted_region_get_member_offset(k_game_state_update_region, member_index);
+  void *address = restricted_region_get_base_address(k_game_state_update_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_game_save_globals = (s_game_save_globals *)address;
-  return restricted_region_get_base_address(1) + restricted_region_get_member_offset(1, member_index);
+  return restricted_region_get_base_address(k_game_state_update_region) + restricted_region_get_member_offset(k_game_state_update_region, member_index);
 }
 
 
 // 0x243748
 template <>
-void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_game_save_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -100,12 +100,12 @@ void *t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_
 
 // 0x243760
 template <>
-void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_game_save_globals_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
     g_game_save_globals = 0;
-    ::restricted_region_free_member(1, value);
+    ::restricted_region_free_member(k_game_state_update_region, value);
 }
 
 
@@ -204,13 +204,13 @@ void game_save_update(void)
 
     if (cinematic_in_progress())
     {
-        active = g_game_save_globals->save_priority == 4;
+        active = g_game_save_globals->save_priority == _game_save_priority_cinematic_skip;
         immediate = active;
     }
-    else if (g_game_save_globals->save_priority > 0)
+    else if (g_game_save_globals->save_priority > _game_save_priority_none)
     {
         active = true;
-        immediate = g_game_save_globals->save_priority >= 3;
+        immediate = g_game_save_globals->save_priority >= _game_save_priority_immediate;
     }
 
     if (active)
@@ -224,7 +224,7 @@ void game_save_update(void)
             else
             {
                 save = true;
-                cinematic_skip = g_game_save_globals->save_priority == 4;
+                cinematic_skip = g_game_save_globals->save_priority == _game_save_priority_cinematic_skip;
             }
         }
         else
@@ -246,7 +246,7 @@ void game_save_update(void)
                 }
                 g_game_save_globals->ticks_until_next_save_check = game_seconds_to_ticks_round(0.33f);
             }
-            if (!save && g_game_save_globals->save_priority != 2 && game_ticks_to_seconds(game_time_get() - g_game_save_globals->save_start_time) >= 8.0f)
+            if (!save && g_game_save_globals->save_priority != _game_save_priority_no_timeout && game_ticks_to_seconds(game_time_get() - g_game_save_globals->save_start_time) >= 8.0f)
                 cancel = true;
         }
     }
@@ -261,7 +261,7 @@ void game_save_update(void)
 #endif
     if (save)
     {
-        g_game_save_globals->save_priority = 0;
+        g_game_save_globals->save_priority = _game_save_priority_none;
         if (cinematic_skip)
         {
             director_reset();
@@ -293,7 +293,7 @@ void game_save_update(void)
     }
     else if (cancel)
     {
-        g_game_save_globals->save_priority = 0;
+        g_game_save_globals->save_priority = _game_save_priority_none;
     }
 }
 

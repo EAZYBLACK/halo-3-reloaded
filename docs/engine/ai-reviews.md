@@ -14,27 +14,27 @@ Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L
 
 ### What a group and its members remember
 
-**Understood** · [`prop_perceive`](../../tu/ailibxbox/props.cpp#L1625)
+**Understood** · [`prop_perceive`](../../tu/ailibxbox/props.cpp#L1626)
 
-Noises, bumps, damage and tips from others call this to create or refresh a record. Records of ordinary things nearby are made by the group, and sight refreshes them elsewhere. The group's record, the actor's own record and the tracking record have separate lifetimes, and [`prop_track`](../../tu/ailibxbox/props.cpp#L1031) gives an actor about four tracking records. A record can therefore survive for the group after one actor has dropped it.
+Noises, bumps, damage and tips from others call this to create or refresh a record. Records of ordinary things nearby are made by the group, and sight refreshes them elsewhere. The group's record, the actor's own record and the tracking record have separate lifetimes, and [`prop_track`](../../tu/ailibxbox/props.cpp#L1032) gives an actor about four tracking records. A record can therefore survive for the group after one actor has dropped it.
 
 ### How nearby actors become a group
 
-**Understood** · [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1496)
+**Understood** · [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1497)
 
-Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2411). Membership follows distance to the group's centre, within 5 units (15 for giants) or by a score further out. [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1298) keeps 20 objects within 50 units, or further if a member can see further, [`clump_actor_berserk_allowed`](../../tu/ailibxbox/clump.cpp#L2121) limits who may rage, and [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1799) decides when the fight is over.
+Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2411). Membership follows distance to the group's centre, within 5 units (15 for giants) or by a score further out. [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1299) keeps 20 objects within 50 units, or further if a member can see further, [`clump_actor_berserk_allowed`](../../tu/ailibxbox/clump.cpp#L2122) limits who may rage, and [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1800) decides when the fight is over.
 
 ### Who hears a noise
 
-**Understood** · [`handle_sound`](../../tu/ailibxbox/event_handling.cpp#L265)
+**Understood** · [`handle_sound`](../../tu/ailibxbox/event_handling.cpp#L267)
 
-Offers a sound to the maker's own group or to every group in range, 30 or 40 units beyond the group's radius. [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L203) caches which map clusters can hear the source. [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L342) treats contact as certain notice. Whether one actor reacts is decided later in [`actor_audibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L710).
+Offers a sound to the maker's own group or to every group in range, 30 or 40 units beyond the group's radius. [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L205) caches which map clusters can hear the source. [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L344) treats contact as certain notice. Whether one actor reacts is decided later in [`actor_audibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L710).
 
 ### Short events that trigger special reactions
 
 **Understood** · [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L179)
 
-Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7576). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L215) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
+Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7584). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L215) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
 
 ### Danger, and where character settings come from
 
@@ -60,7 +60,7 @@ Holds the table of actor types and which type leads which. The leader test compa
 
 **Understood** · [`behavior_plan_grenade_throw`](../../tu/ailibxbox/behavior_misc.cpp#L166)
 
-Finds an arc for a requested throw and rejects one that would catch friends. [`behavior_try_to_throw_grenade`](../../tu/ailibxbox/behavior_misc.cpp#L218) finishes the throw later, from [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1538). [`behavior_blind_panic_activate`](../../tu/ailibxbox/behavior_misc.cpp#L279) tests eight directions, five units each, and prefers a clear one close to the way it already faces.
+Finds an arc for a requested throw and rejects one that would catch friends. [`behavior_try_to_throw_grenade`](../../tu/ailibxbox/behavior_misc.cpp#L218) finishes the throw later, from [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1539). [`behavior_blind_panic_activate`](../../tu/ailibxbox/behavior_misc.cpp#L279) tests eight directions, five units each, and prefers a clear one close to the way it already faces.
 
 ### Acts that several actors agree on
 
@@ -84,7 +84,7 @@ Contains only per-thread storage for triggers. Orders and tasks themselves are h
 
 ### Which position an actor walks to
 
-**Understood** · [`actor_select_firing_position_internal`](../../tu/ailibxbox/actor_firing_position.cpp#L2297)
+**Understood** · [`actor_select_firing_position_internal`](../../tu/ailibxbox/actor_firing_position.cpp#L2305)
 
 Behaviors request a position for a purpose. Unreachable ones are dropped, evaluators from two tables score the rest, and the best 40 (10 when throttled) get line-of-sight tests. Repeated failure raises `isolation_count`, which starts the unstuck behavior. Scores depend on positions placed in the map.
 
@@ -116,15 +116,15 @@ A bounds-checked lookup in the scenario. Squad code uses it when it lists the ar
 
 ### Where the head, body and gun point
 
-**Understood** · [`actor_look_update`](../../tu/ailibxbox/actor_looking.cpp#L1051)
+**Understood** · [`actor_look_update`](../../tu/ailibxbox/actor_looking.cpp#L1059)
 
 Called after movement. A burst in progress wins, then a strong distraction, the behavior's order, the direction of travel and an idle glance. [`actor_update_look_interest`](../../tu/ailibxbox/actor_looking.cpp#L523) scores things worth a glance. Turning limits come from the character and its animation state.
 
 ### When an actor shoots and throws
 
-**Understood** · [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1538)
+**Understood** · [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1539)
 
-Moves through first-burst delay, burst and pause. Holds fire without a valid target, with friends near an explosive hit, or when the seat forbids it. [`actor_aim_projectile`](../../tu/ailibxbox/actor_combat.cpp#L1022), called by the weapon, bends the shot by up to 30 degrees. Burst lengths, error and lead are character data. Difficulty changes the waits before and between bursts, and how fast the actor moves to its second firing pattern.
+Moves through first-burst delay, burst and pause. Holds fire without a valid target, with friends near an explosive hit, or when the seat forbids it. [`actor_aim_projectile`](../../tu/ailibxbox/actor_combat.cpp#L1023), called by the weapon, bends the shot by up to 30 degrees. Burst lengths, error and lead are character data. Difficulty changes the waits before and between bursts, and how fast the actor moves to its second firing pattern.
 
 ## Moving on foot
 
@@ -154,9 +154,9 @@ Called by [`actor_move_calculate_ground_movement`](../../tu/ailibxbox/actor_movi
 
 ### Physical actions such as jumping, hoisting and berserking
 
-**Understood** · [`c_ai_action::execute`](../../tu/ailibxbox/ai_actions.cpp#L689)
+**Understood** · [`c_ai_action::execute`](../../tu/ailibxbox/ai_actions.cpp#L690)
 
-Scripts and dialogue queue gestures, and [`process_pending_ground_actions`](../../tu/ailibxbox/ai_actions.cpp#L839) plays them when the body is free. Jumps, climbs and actions at the end of a path are started directly by the movement code. The file also starts berserking, evading, stowing the weapon and reviving a body. An action can fail if the animation is missing.
+Scripts and dialogue queue gestures, and [`process_pending_ground_actions`](../../tu/ailibxbox/ai_actions.cpp#L840) plays them when the body is free. Jumps, climbs and actions at the end of a path are started directly by the movement code. The file also starts berserking, evading, stowing the weapon and reviving a body. An action can fail if the animation is missing.
 
 ### Walking on things that move
 
@@ -222,7 +222,7 @@ Walks the map's two-dimensional tree down to the sector under a point. Only [`co
 
 ### Which objects carry walkable ground
 
-**Understood** · [`find_pathfinding_objects`](../../tu/ailibxbox/sector_environment_objects.cpp#L68)
+**Understood** · [`find_pathfinding_objects`](../../tu/ailibxbox/sector_environment_objects.cpp#L56)
 
 Lists the machines, crates and giants (such as Scarabs) placed in the map, 4,000 at most, and links each to its live object. [`ai_refresh_reference_frames`](../../tu/ailibxbox/ai_reference_frame.cpp#L75) uses the list to find moving ground. Objects that were not placed in the map are left out.
 
@@ -278,7 +278,7 @@ Used for craft whose definition says they fly and can slide. Facing is separate 
 
 ### Hovering ground vehicles
 
-**Understood** · [`actor_move_calculate_nondirectional_ground_movement`](../../tu/ailibxbox/actor_moving_vehicle_nondirectional_ground.cpp#L73)
+**Understood** · [`actor_move_calculate_nondirectional_ground_movement`](../../tu/ailibxbox/actor_moving_vehicle_nondirectional_ground.cpp#L74)
 
 Used for ground vehicles that can slide sideways. It looks ahead along the current velocity to decide when a path point is reached, gives no throttle while airborne, and turns on the spot when it has nowhere to go.
 
@@ -318,7 +318,7 @@ Finds a named line, picks the variant for the speaker's voice, plays it on that 
 
 ### Picking a line for an event
 
-**Understood** · [`ai_dialogue_event_internal`](../../tu/ailibxbox/ai_dialogue.cpp#L609)
+**Understood** · [`ai_dialogue_event_internal`](../../tu/ailibxbox/ai_dialogue.cpp#L610)
 
 Matches an event to patterns, finds a speaker within 15 units, weighs options by distance to the player and picks at random among those with at least 60% of the best score. Started lines can trigger replies and can tell listeners about an enemy. Patterns are map data.
 
@@ -330,9 +330,9 @@ Friends of the players share one queue and everyone else shares the other. [`que
 
 ### Stopping a group from repeating itself
 
-**Understood** · [`clump_dialogue_event_allowed`](../../tu/ailibxbox/prop_dialogue.cpp#L140)
+**Understood** · [`clump_dialogue_event_allowed`](../../tu/ailibxbox/prop_dialogue.cpp#L141)
 
-Keeps a group's calls about its enemies in order. Most kinds of call are allowed only from certain earlier states, so a group does not start again from the beginning in the middle of a fight. [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1799) and its neighbours ask before raising a line. It only blocks or allows speech.
+Keeps a group's calls about its enemies in order. Most kinds of call are allowed only from certain earlier states, so a group does not start again from the beginning in the middle of a fight. [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1800) and its neighbours ask before raising a line. It only blocks or allows speech.
 
 ## Characters with their own rules
 
@@ -392,7 +392,7 @@ Dashes to a place at least 5 units from itself and 3 from the target. Closeness,
 
 ### Which weapon an Enforcer uses
 
-**Understood** · [`sentinel_enforcer_weapon_control_get_impulse`](../../tu/ailibxbox/actor_type_sentinel.cpp#L65)
+**Understood** · [`sentinel_enforcer_weapon_control_get_impulse`](../../tu/ailibxbox/actor_type_sentinel.cpp#L72)
 
 Chooses by distance, by whether the target is a vehicle and by how many enemies stand together. It only sets the wanted weapon. Two of the three cases read the same weapon slot, which was not checked against the Xbox code.
 

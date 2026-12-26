@@ -50,6 +50,8 @@ enum e_controller_index;
 #include "networking/session/network_session_peer_properties_status_flags_types.h"
 #include "networking/session/session_game_start_error_types.h"
 #include "simulation/simulation_world_types.h"
+#include "interface/gui_game_mode_types.h"
+#include "networking/session/network_game_simulation_protocol_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" void port_write_error(const char *text);
 #endif
@@ -420,7 +422,7 @@ void c_life_cycle_state_handler_in_game::enter(c_life_cycle_state_handler *from_
                 &squad->get_session_parameters()->m_parameters.ui_game_mode;
             if (parameter->get_allowed()) {
                 const e_gui_game_mode *mode = parameter->get();
-                if (mode != 0 && *mode == 3)
+                if (mode != 0 && *mode == _gui_game_setup_mode_mapeditor)
                     network_session_set_privacy_details(
                         session, -1, -1, -1, g_network_configuration.maximum_players_in_forge);
             }
@@ -498,7 +500,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
     if (!map)
         valid = false;
     if (game_mode) {
-        if (*game_mode != 4) {
+        if (*game_mode != _gui_game_setup_mode_theater) {
             game_instance = parameters->game_instance.get();
             if (!game_instance) valid = false;
             random_seed = parameters->random_seed.get();
@@ -506,7 +508,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
             simulation_protocol = parameters->simulation_protocol.get();
             if (!simulation_protocol) valid = false;
             else if ((long)*simulation_protocol < 0) valid = false;
-            else if ((long)*simulation_protocol >= 3) valid = false;
+            else if ((long)*simulation_protocol >= k_network_game_simulation_protocol_count) valid = false;
             const game_machine_options *initial_machines = 0;
             const game_player_options *initial_players = 0;
             bool players_available = life_cycle_in_game_load_players_get(&parameters->initial_participants, &initial_machines, &initial_players);
@@ -527,7 +529,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                     valid = false;
             } else valid = false;
         }
-        if (*game_mode == 0) {
+        if (*game_mode == _gui_game_setup_mode_campaign) {
             language = parameters->language.get();
             determinism_version = parameters->determinism_version.get();
             campaign_difficulty = parameters->campaign_difficulty.get();
@@ -560,9 +562,9 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
         peer_count = membership->get_peer_count();
     }
     if (valid && game_mode) {
-        if (*game_mode == 0) {
+        if (*game_mode == _gui_game_setup_mode_campaign) {
             if (player_count > 4) valid = false;
-        } else if (*game_mode != 4 && !game_variant) valid = false;
+        } else if (*game_mode != _gui_game_setup_mode_theater && !game_variant) valid = false;
     }
     if (valid && matchmaking_options) {
         if (matchmaking_options->experience_base_increment < 0) valid = false;
@@ -570,9 +572,9 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
         if (valid && matchmaking_options->xlast_index >= 32) valid = false;
     }
     if (valid && game_mode) {
-        if (*game_mode == 0)
+        if (*game_mode == _gui_game_setup_mode_campaign)
             network_group_session_set_disable_host_election(_network_session_closed_campaign);
-        if (*game_mode == 4) {
+        if (*game_mode == _gui_game_setup_mode_theater) {
             if (parameters->saved_film.get_allowed()) {
                 film = life_cycle_in_game_load_film_get(&parameters->saved_film);
                 if (host) {
@@ -603,8 +605,8 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
         } else {
             long protocol;
             switch (*simulation_protocol) {
-            case 0: protocol = _game_simulation_local; break;
-            case 1: protocol = host ? _game_simulation_synchronous_server : _game_simulation_synchronous_client; break;
+            case _network_game_simulation_protocol_local: protocol = _game_simulation_local; break;
+            case _network_game_simulation_protocol_synchronous: protocol = host ? _game_simulation_synchronous_server : _game_simulation_synchronous_client; break;
             default: protocol = host ? _game_simulation_distributed_server : _game_simulation_distributed_client; break;
             }
             game_options_new(&options);
@@ -620,7 +622,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
             }
             options.game_instance = *game_instance;
             options.random_seed = *random_seed;
-            if (*game_mode == 0) {
+            if (*game_mode == _gui_game_setup_mode_campaign) {
                 options.game_mode = _game_mode_campaign;
                 short difficulty = (short)*campaign_difficulty;
                 short scoring = *metagame_scoring;

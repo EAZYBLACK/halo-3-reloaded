@@ -1,6 +1,13 @@
 #ifndef NETWORKING_LOGIC_STORAGE_NETWORK_STORAGE_QUEUE_H
 #define NETWORKING_LOGIC_STORAGE_NETWORK_STORAGE_QUEUE_H
 
+enum e_network_storage_queues
+{
+    _network_storage_upload_queue = 0,
+    _network_storage_download_queue,
+    k_total_network_storage_queues
+};
+
 // Functions defined in tu/networkinglibxbox/network_storage_queue.cpp that other units call.
 
 class c_network_storage_item_interface;

@@ -72,6 +72,19 @@ enum
     _havok_vehicle_physics_definition_invalid_bit = 0
 };
 
+// values of s_havok_vehicle_physics_definition::player_training_vehicle_type
+enum player_training_vehicle_type
+{
+    _player_training_vehicle_type_none = 0,
+    _player_training_vehicle_type_warthog,
+    _player_training_vehicle_type_warthog_turret,
+    _player_training_vehicle_type_ghost,
+    _player_training_vehicle_type_banshee,
+    _player_training_vehicle_type_tank,
+    _player_training_vehicle_type_wraith,
+    k_player_training_vehicle_type_count
+};
+
 struct s_havok_vehicle_physics_definition
 {
     long flags;

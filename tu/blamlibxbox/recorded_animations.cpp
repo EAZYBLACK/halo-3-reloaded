@@ -258,43 +258,43 @@ void recorded_animations_update()
 namespace {
 static __forceinline long animation_threads_add_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size,
         alignment_bits, __tls_set_g_animation_threads_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     data_set_new_base_address(&animation_threads_data(), (s_data_array *)address);
     return member_index;
 }
 
 }
-template<> __forceinline void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> __forceinline void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_animation_threads_allocator>::reserve_memory(const char *name, const char *type, unsigned int size,
     long alignment_bits)
 {
     m_member_index = animation_threads_add_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 // @address 0x2523e8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_light_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_light_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 // @address 0x252b48 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_animation_threads_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_animation_threads_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 // @address 0x252be8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_animation_threads_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_animation_threads_allocator>::deallocate(void *allocation)
 {
     animation_threads_data() = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 void __tls_set_g_light_volume_gpu_allocator(void *object)
 {
@@ -303,9 +303,9 @@ void __tls_set_g_light_volume_gpu_allocator(void *object)
 
 
 extern "C" {
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_light_globals_allocator> g_cinematic_light_globals_allocator;
 }
-t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     __tls_set_g_animation_threads_allocator> g_animation_threads_allocator;
 

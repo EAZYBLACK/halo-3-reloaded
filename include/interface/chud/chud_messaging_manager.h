@@ -26,6 +26,15 @@ struct s_state_message
 
 struct c_chud_messaging_manager
 {
+    enum e_chud_state_text_placement
+    {
+        _chud_state_text_right = 0,
+        _chud_state_text_left,
+        _chud_state_text_bottom_state,
+        _chud_state_text_bottom_primary,
+        k_chud_state_placement_count
+    };
+
     s_chud_medal_message m_medals[k_medal_count];
     s_normal_message m_normal_messages[k_normal_message_count];
     s_state_message m_state_messages[4];

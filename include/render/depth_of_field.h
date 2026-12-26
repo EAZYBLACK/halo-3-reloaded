@@ -8,7 +8,7 @@ void __tls_set_g_depth_of_field_game_globals_allocator(void *new_address);
 #include "cache/restricted_memory_regions.h"
 #include "render/depth_of_field_types.h"
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_depth_of_field_game_globals_allocator> depth_of_field_allocation_manager;
 
 extern depth_of_field_allocation_manager g_depth_of_field_game_globals_allocator;
@@ -24,7 +24,7 @@ struct s_observer_depth_of_field;
 extern "C" __declspec(thread) s_depth_of_field *g_depth_of_field_game_globals;
 
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_depth_of_field_game_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits);
 

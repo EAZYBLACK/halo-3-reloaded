@@ -878,24 +878,24 @@ void __tls_set_g_chud_persistent_user_data_allocator(void *new_address)
 
 // @address 0x489fa0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_user_data_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_user_data_allocator>::reserve_memory(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
     // match: 0x489fa0: folding alignment_bits to 0 keeps li r7,0 in the add_member argument setup
     __assume(alignment_bits == 0);
-    long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, alignment_bits,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, alignment_bits,
         __tls_set_g_chud_persistent_user_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     __tls_set_g_chud_persistent_user_data_allocator(address);
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, member_index);
 }
 
 // @address 0x48a040 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_user_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_user_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -903,18 +903,18 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 
 // @address 0x48a058 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_user_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_user_data_allocator>::deallocate(void *allocation)
 {
     __tls_set_g_chud_persistent_user_data_allocator(0);
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x4e7b8 ??_7?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_user_data_allocator@@YAXPAX@Z@@6B@
 // @tu0-address 0x70a488 ??__Eg_chud_persistent_user_data_allocator@@YAXXZ
 // @address 0x722df0 ??__Fg_chud_persistent_user_data_allocator@@YAXXZ
 // @address 0x7e2574 ?g_chud_persistent_user_data_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_user_data_allocator@@YAXPAX@Z@@A
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_user_data_allocator> g_chud_persistent_user_data_allocator;
 
 // 0x471690
@@ -1000,11 +1000,11 @@ extern "C" long chud_get_current_resolution(long user_index)
     if (!widescreen) {
         if (player_count > 1) {
             if (player_count >= 3 && (player_count != 3 || player_index != 0))
-                return 7;
+                return _chud_window_state_480i_quarterscreen;
             else
-                return 5;
+                return _chud_window_state_480_halfscreen;
         } else {
-            return 3;
+            return _chud_window_state_480i_fullscreen;
         }
     } else {
         rectangle2d bounds;
@@ -1014,20 +1014,20 @@ extern "C" long chud_get_current_resolution(long user_index)
         if (width * width < height * height * 2.3703704f) {
             if (player_count > 1) {
                 if (player_count >= 3 && (player_count != 3 || player_index != 0))
-                    return 6;
+                    return _chud_window_state_480p_quarterscreen;
                 else
-                    return 5;
+                    return _chud_window_state_480_halfscreen;
             } else {
-                return 2;
+                return _chud_window_state_480p_fullscreen;
             }
         } else {
             if (player_count > 1) {
                 if (player_count >= 3 && (player_count != 3 || player_index != 0))
-                    return 4;
+                    return _chud_window_state_720p_quarterscreen;
                 else
-                    return 1;
+                    return _chud_window_state_720p_halfscreen;
             } else {
-                return 0;
+                return _chud_window_state_720p_fullscreen;
             }
         }
     }
@@ -1110,11 +1110,11 @@ void chud_get_widget_collection_and_definition(
 }
 
 // @address 0x1bae80 ?deallocate@?$t_restricted_allocation_manager@$02$1?main_thread_combine_timing_data@@YAXPAX@Z$0A@$1?__tls_set_g_main_gamestate_timing_data_allocator@@YAX0@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_gamestate_timing_data_allocator>::deallocate(void *allocation)
 {
     g_main_gamestate_timing_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x472a10
@@ -1170,7 +1170,7 @@ void chud_play_sound(long user_index, long type_flags, s_tag_block *sounds, long
 // 0x472cf8
 // @address 0x489c70 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_0@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_0>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1180,7 +1180,7 @@ void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_
 // 0x472db8
 // @address 0x489d30 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_1@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_1>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1189,17 +1189,17 @@ void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_
 // 0x472e60
 // @address 0x489dd8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_1@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_1>::deallocate(void *allocation)
 {
     g_chud_widget_data[1] = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x472e88
 // @address 0x489e00 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_2@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_2>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1208,17 +1208,17 @@ void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_
 // 0x472f30
 // @address 0x489ea8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_2@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_2>::deallocate(void *allocation)
 {
     g_chud_widget_data[2] = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x472f58
 // @address 0x489ed0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_3@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_3>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1227,11 +1227,11 @@ void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_
 // 0x473000
 // @address 0x489f78 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_user_widget_allocator_3@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_3>::deallocate(void *allocation)
 {
     g_chud_widget_data[3] = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x473100
@@ -1239,19 +1239,19 @@ void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_c
 template<>
 void *t_chud_persistent_global_data_allocator::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_chud_persistent_global_data_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_chud_persistent_global_data_allocator, 0, 0);
+    unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
     void *address = g_restricted_address[3] + offset;
     m_thread_id = get_current_thread_index();
     m_member_index = member_index;
     __tls_set_g_chud_persistent_global_data_allocator(address);
-    return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+    return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // 0x4731a0
 // @address 0x48a118 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_global_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_global_data_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1260,12 +1260,12 @@ void *t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_
 // 0x4731b8
 // @address 0x48a130 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_chud_persistent_global_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_chud_persistent_global_data_allocator>::deallocate(void *allocation)
 {
     long value = m_member_index;
     c_chud_manager::x_persistent_global_data = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 // 0x487820
@@ -1357,11 +1357,11 @@ void *c_chud_state_allocator::reserve_memory(const char *name, const char *type,
 {
     // match: 0x49fca8: value range assumption guides branch lowering
     __assume(alignment_bits == 0);
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_cortana_globals_allocator, 0, 0);
-    __tls_set_g_cortana_globals_allocator(restricted_region_get_member_address(3, member_index));
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits, __tls_set_g_cortana_globals_allocator, 0, 0);
+    __tls_set_g_cortana_globals_allocator(restricted_region_get_member_address(k_game_state_shared_region, member_index));
     m_member_index = member_index;
     m_owner_thread_index = get_current_thread_index();
-    return restricted_region_get_member_address(3, member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, member_index);
 }
 
 // 0x488a78
@@ -1376,7 +1376,7 @@ void *c_chud_state_allocator::allocate(unsigned int size, const char *name)
 void c_chud_state_allocator::deallocate(void *allocation)
 {
     __tls_set_g_cortana_globals_allocator(0);
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x4e4618
@@ -1774,7 +1774,7 @@ s_tentacle_config g_tentacle_config = { -1.5f, 1.0f, 0.17f, 0.03f, -0.1f, 0.05f,
 
 static __forceinline float chud_strip_scales(long strip_index, float *center_scale, float *width_scale)
 {
-    short function = 10;
+    short function = _periodic_function_wander;
     float bias = 1.0f;
     float half = 0.5f;
     float strip_spacing = 53.4070778f;
@@ -1857,11 +1857,11 @@ extern "C" void cortana_effect_build_tentacle(long tentacle_index, s_cortana_ten
             (g_tentacle_config.k_y_max - g_tentacle_config.k_y_min) * t * center_scale;
         float width_t = (float)pow((double)t, 0.5);
         float wave_phase = g_tentacle_config.k_delta_time * t + phase;
-        float y = (periodic_function_evaluate(10, wave_phase + 1.0f) - 0.5f) *
+        float y = (periodic_function_evaluate(_periodic_function_wander, wave_phase + 1.0f) - 0.5f) *
                 (g_tentacle_config.k_y_wobble_min +
                     (g_tentacle_config.k_y_wobble_max - g_tentacle_config.k_y_wobble_min) * t) +
             center;
-        float x = (periodic_function_evaluate(10, wave_phase) - 0.5f) *
+        float x = (periodic_function_evaluate(_periodic_function_wander, wave_phase) - 0.5f) *
             (g_tentacle_config.k_x_wobble_min +
                 (g_tentacle_config.k_x_wobble_max - g_tentacle_config.k_x_wobble_min) * t);
         point->position.x = x;
@@ -3499,7 +3499,7 @@ long c_chud_update_user_data::compute_actual_widget_state(
             switch (current_widget_state) {
             case _widget_state_active:
             case _widget_state_flashing:
-                if (get_widget_animation_duration(base, 5)) result = _widget_state_unreadying;
+                if (get_widget_animation_duration(base, _widget_state_unreadying)) result = _widget_state_unreadying;
                 break;
             case _widget_state_initializing:
             case _widget_state_readying:
@@ -3512,8 +3512,8 @@ long c_chud_update_user_data::compute_actual_widget_state(
         case _widget_state_active:
             switch (current_widget_state) {
             case _widget_state_off:
-                if (initializing && get_widget_animation_duration(base, 1)) result = _widget_state_initializing;
-                else if (get_widget_animation_duration(base, 4)) result = _widget_state_readying;
+                if (initializing && get_widget_animation_duration(base, _widget_state_initializing)) result = _widget_state_initializing;
+                else if (get_widget_animation_duration(base, _widget_state_readying)) result = _widget_state_readying;
                 break;
             case _widget_state_initializing:
             case _widget_state_readying:
@@ -3728,8 +3728,8 @@ extern "C" void cortana_effect_render_composite_pass(void)
         / (float)game_time_globals->tick_rate;
     chud_screen_set_rectangle2d(&bounds, -horizontal_radius, horizontal_radius, -vertical_radius, vertical_radius);
     real_vector2d wave;
-    wave.i = periodic_function_evaluate(10, phase + 97.38937f) - 0.5f;
-    wave.j = periodic_function_evaluate(10, phase + 84.823006f) - 0.5f;
+    wave.i = periodic_function_evaluate(_periodic_function_wander, phase + 97.38937f) - 0.5f;
+    wave.j = periodic_function_evaluate(_periodic_function_wander, phase + 84.823006f) - 0.5f;
     real_rectangle2d texture_bounds;
     chud_screen_texture_bounds(&texture_bounds, &wave, &texture_scale);
     cortana_effect_draw_quad(&bounds, &position, &up, &left, &texture_bounds, set_texture_proc_render_composite, _chud_shader_type_cortana_composite);
@@ -3767,19 +3767,19 @@ void c_chud_update_user_data::compute_weapon_update(long weapon_index, long chud
     update->armed_state = 0;
     update->crosshair_state = 0;
     switch (chud_definition_type) {
-    case 0:
+    case _chud_definition_type_weapon_primary:
         update->armed_state |= (1 << _chud_weapon_armed_state_right_hand);
         break;
-    case 1:
+    case _chud_definition_type_weapon_secondary:
         update->armed_state |= (1 << _chud_weapon_armed_state_left_hand);
         break;
-    case 2:
+    case _chud_definition_type_weapon_backpack:
         update->armed_state |= (1 << _chud_weapon_armed_state_backpack);
         break;
-    case 3:
+    case _chud_definition_type_weapon_support:
         update->armed_state |= (1 << _chud_weapon_armed_state_right_hand);
         break;
-    case 4:
+    case _chud_definition_type_weapon_parent:
         update->armed_state |= (1 << _chud_weapon_armed_state_right_hand);
         break;
     }
@@ -3953,7 +3953,7 @@ extern "C" void chud_draw_turbulence(long user_index)
         g_rasterizer_alpha_blend_mode = c_rasterizer::_alpha_blend_additive;
         rasterizer_set_alpha_blend_mode(device, c_rasterizer::_alpha_blend_additive);
     }
-    c_rasterizer::clearf(1, &color, 0.0f, 0);
+    c_rasterizer::clearf(c_rasterizer::_clear_target0, &color, 0.0f, 0);
 
     long index = data_next_index((s_data_array *)g_chud_widget_data[user_index], -1);
     if (index != -1)
@@ -4236,7 +4236,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
                 }
                 if (weapon_index != -1)
                 {
-                    compute_weapon_update(weapon_index, 4, targeting);
+                    compute_weapon_update(weapon_index, _chud_definition_type_weapon_parent, targeting);
                     m_incoming_definition_infos[6].weapon_index = m_incoming_definition_infos[4].weapon_index;
                 }
             }
@@ -4244,14 +4244,14 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         if (!weapons_hidden && unit_get_current_weapon_verified(player->unit_index) != -1)
         {
             long weapon_index = unit_get_current_weapon_verified(current_unit_index);
-            compute_weapon_update(weapon_index, weapon_is_support_weapon(weapon_index) ? 3 : 0, targeting);
+            compute_weapon_update(weapon_index, weapon_is_support_weapon(weapon_index) ? _chud_definition_type_weapon_support : _chud_definition_type_weapon_primary, targeting);
         }
         if (!weapons_hidden && chud_unit_get_dual_weapon(player->unit_index) != -1)
-            compute_weapon_update(chud_unit_get_dual_weapon(current_unit_index), 1,
+            compute_weapon_update(chud_unit_get_dual_weapon(current_unit_index), _chud_definition_type_weapon_secondary,
                 targeting);
         long backpack_weapon_index = chud_compute_unit_backpack_weapon_index(player->unit_index);
         if (!weapons_hidden && backpack_weapon_index != -1)
-            compute_weapon_update(backpack_weapon_index, 2, targeting);
+            compute_weapon_update(backpack_weapon_index, _chud_definition_type_weapon_backpack, targeting);
     }
 
     if (game_globals->options.game_mode == _game_mode_multiplayer)
@@ -4356,12 +4356,12 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
     long voice_state;
     long voice_talking;
     voice_get_local_player_hud_state((unsigned short)this->player_index, &voice_state, &voice_talking);
-    SET_BIT(active_flags[2], _chud_voice_no_voice_icon, voice_state == 0);
-    SET_BIT(active_flags[2], _chud_voice_banned_voice_icon, voice_state == 1 || voice_state == 2);
-    SET_BIT(active_flags[2], _chud_voice_radio_voice_icon, voice_state == 3 && voice_talking == 0);
-    SET_BIT(active_flags[2], _chud_voice_radio_broadcasting_icon, voice_state == 3 && voice_talking == 1);
-    SET_BIT(active_flags[2], _chud_voice_open_icon, voice_state == 4 && voice_talking == 0);
-    SET_BIT(active_flags[2], _chud_voice_open_broadcasting_icon, voice_state == 4 && voice_talking == 2);
+    SET_BIT(active_flags[2], _chud_voice_no_voice_icon, voice_state == _voice_player_hud_configuration_none);
+    SET_BIT(active_flags[2], _chud_voice_banned_voice_icon, voice_state == _voice_player_hud_configuration_unavailable_due_to_user || voice_state == _voice_player_hud_configuration_unavailable_due_to_game);
+    SET_BIT(active_flags[2], _chud_voice_radio_voice_icon, voice_state == _voice_player_hud_configuration_push_to_talk && voice_talking == _voice_player_hud_status_none);
+    SET_BIT(active_flags[2], _chud_voice_radio_broadcasting_icon, voice_state == _voice_player_hud_configuration_push_to_talk && voice_talking == _voice_player_hud_status_broadcasting_push_to_talk);
+    SET_BIT(active_flags[2], _chud_voice_open_icon, voice_state == _voice_player_hud_configuration_open_channel && voice_talking == _voice_player_hud_status_none);
+    SET_BIT(active_flags[2], _chud_voice_open_broadcasting_icon, voice_state == _voice_player_hud_configuration_open_channel && voice_talking == _voice_player_hud_status_broadcasting_open_channel);
     switch ((unsigned long)chud_get_active_skin_type(user_index))
     {
     case _chud_skin_type_default: active_flags[1] |= FLAG(_chud_skin_state_spartan); break;
@@ -4955,16 +4955,16 @@ void c_chud_directional_damage::update(long user_index, float dt)
     }
 }
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_0> t_chud_user_data_allocator_0;
 t_chud_user_data_allocator_0 g_user_widget_allocator_0;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_1> t_chud_user_data_allocator_1;
 t_chud_user_data_allocator_1 g_user_widget_allocator_1;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_2> t_chud_user_data_allocator_2;
 t_chud_user_data_allocator_2 g_user_widget_allocator_2;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_user_widget_allocator_3> t_chud_user_data_allocator_3;
 t_chud_user_data_allocator_3 g_user_widget_allocator_3;
 t_chud_persistent_global_data_allocator g_chud_persistent_global_data_allocator;

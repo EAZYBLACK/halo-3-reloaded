@@ -165,7 +165,7 @@ static __forceinline void actor_type_flood_stalker_actor_path_clear(actor_datum 
 // @address 0x58b928 ?stealth_morph_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short stealth_morph_get_desire(long actor_index, s_behavior_input const *input, s_behavior_arguments const *arguments)
 {
-    short desire = 0;
+    short desire = _desire_none;
     actor_datum *actor = stalker_actor_get(actor_index);
     if (actor->morph.pending_form != -1 && actor->pathfinding_timeslice)
     {
@@ -173,11 +173,11 @@ short stealth_morph_get_desire(long actor_index, s_behavior_input const *input, 
         {
         case _pureform_ranged:
         case _pureform_tank:
-            desire = 3;
+            desire = _desire_important;
             break;
         case _pureform_stealth:
             if (actor->morph.pending_form_priority >= _morph_priority_order_change)
-                desire = 3;
+                desire = _desire_important;
             else
                 actor_type_flood_stalker_cancel_morph(actor_index);
             break;
@@ -352,7 +352,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
 short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
-    if (behavior_search_get_desire(actor_index, 0, 0) > 0 && ::actor_allowed_to_morph(actor_index, false, _pureform_stealth) &&
+    if (behavior_search_get_desire(actor_index, 0, 0) > _desire_none && ::actor_allowed_to_morph(actor_index, false, _pureform_stealth) &&
         ((int)::actor_get_current_form(actor_index)) != _pureform_stealth && !motor_animation_busy(actor->unit_index))
     {
         prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
@@ -438,7 +438,7 @@ short behavior_stealth_stalk_next(long actor_index, c_behavior_state *data, c_be
         if (ref->status >= _prop_status_acknowledged && ref->status <= _prop_status_becoming_orphaned && actor->arrived && ref->distance < properties->stalk_range_max &&
             view->prop_class >= _prop_class_certain_orphan && view->quantized_facing >= _prop_facing_peripheral && view->awareness_of_me < 0.8f)
             charge = true;
-        if (charge && ::behavior_melee_charge_get_desire(actor_index, 0, 0) > 0)
+        if (charge && ::behavior_melee_charge_get_desire(actor_index, 0, 0) > _desire_none)
             result = -1;
     }
     return result;
@@ -482,13 +482,13 @@ void behavior_stealth_stalk_control(long actor_index, c_behavior_state *data)
 // @address 0x58c860 ?behavior_charge_recover_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_charge_recover_get_desire(long actor_index, s_behavior_input const *input, s_behavior_arguments const *arguments)
 {
-    short desire = 0;
+    short desire = _desire_none;
     actor_datum *actor = stalker_actor_get(actor_index);
     if (actor->target_prop_index != -1)
     {
         prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
         if (prop->distance < 3.0f)
-            desire = 3;
+            desire = _desire_important;
     }
     return desire;
 }
@@ -510,11 +510,11 @@ void behavior_charge_recover_control(long actor_index, c_behavior_state *data)
 short behavior_stealth_stalk_group_get_desire(long actor_index, s_behavior_input const *input, s_behavior_arguments const *arguments)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
-    unsigned short desire = 0;
+    unsigned short desire = _desire_none;
     if (actor->target_prop_index != -1) {
         prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
         if (prop->line_of_sight >= _ai_line_of_sight_occluded)
-            desire = 3;
+            desire = _desire_important;
     }
     return desire;
 }
@@ -531,7 +531,7 @@ short behavior_stealth_stalk_group_decide(long actor_index, short layer, c_behav
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
     c_stalker_stalk_group_data *group_state = (c_stalker_stalk_group_data *)actor_behavior_state_get(actor, layer);
     if (group_state->selected_child != -1 &&
-        actor_behavior_state_get(actor, (short)(layer + 1))->behavior_index == 27 &&
+        actor_behavior_state_get(actor, (short)(layer + 1))->behavior_index == _melee_charge_behavior &&
         actor->target_prop_index != -1)
     {
         prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);

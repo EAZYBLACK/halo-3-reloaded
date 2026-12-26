@@ -20,7 +20,7 @@ extern "C" unsigned char actor_player_is_attacking(long player_unit_index, real_
 #include "cache/restricted_memory_regions.h"
 
 void __tls_set_g_ai_players_allocator(void *new_address);
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_players_allocator> ai_player_allocation_manager;
 extern ai_player_allocation_manager g_ai_players_allocator;
 

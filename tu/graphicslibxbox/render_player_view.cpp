@@ -151,6 +151,8 @@ class c_rasterizer;
 #include "rasterizer/rasterizer_sampler_texture_calls.h"
 #include "game/director_perspective_types.h"
 #include "effects/contrail_system.h"
+#include "rasterizer/global_shader_parameter_types.h"
+#include "rasterizer/rasterizer_global_definitions.h"
 
 
 
@@ -640,18 +642,18 @@ void render_texture_camera_set_position_and_direction(bool enable, const real_po
 
 // @address 0x464360 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_render_texture_camera_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_texture_camera_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_render_texture_camera_globals_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
+  int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_render_texture_camera_globals_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
   void *address = g_restricted_address[3] + offset;
   int owner = g_registered_thread_index;
   m_thread_id = owner;
   m_member_index = member_index;
   g_render_texture_camera_globals = (s_render_texture_camera_globals *)address;
-  return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
+  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 
@@ -665,17 +667,17 @@ extern "C" {
 
 // @address 0x464418 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_render_texture_camera_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_texture_camera_globals_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
     g_render_texture_camera_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 // @address 0x464400 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_render_texture_camera_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_texture_camera_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -797,7 +799,7 @@ void c_player_view::submit_occlusion_tests(bool occlusion, bool conditional)
 // @address 0x463cb0 player_view_draw_static_lighting_composite
 extern "C" void player_view_draw_static_lighting_composite(const c_player_view *params)
 {
-    if (c_rasterizer::set_explicit_shaders(68, _vertex_type_screen, _transfer_vertex_none, _entry_point_default)) {
+    if (c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_ldr_hdr_depth_restore, _vertex_type_screen, _transfer_vertex_none, _entry_point_default)) {
         c_rasterizer::set_render_target(0, c_rasterizer::_surface_depth_stencil_fill);
         c_rasterizer::set_render_target(1, c_rasterizer::_surface_accum_LDR);
         c_rasterizer::set_render_target(2, c_rasterizer::_surface_accum_HDR);
@@ -1203,8 +1205,8 @@ extern "C" {
 void c_object_renderer::render_static_lighting(long mesh_part_flags)
 {
     c_rasterizer::set_z_buffer_mode(g_using_albedo_sampler ? c_rasterizer::_z_buffer_mode_read : c_rasterizer::_z_buffer_mode_write);
-    render_method_submit_single_extern(1);
-    render_method_submit_single_extern(2);
+    render_method_submit_single_extern(_render_method_extern_texture_global_target_texaccum);
+    render_method_submit_single_extern(_render_method_extern_texture_global_target_normal);
     if (use_command_buffers) {
         if (!g_use_motion_blur_alpha_blend_mode && g_rasterizer_alpha_blend_mode != c_rasterizer::_alpha_blend_opaque) {
             g_rasterizer_alpha_blend_mode = c_rasterizer::_alpha_blend_opaque;
@@ -1882,12 +1884,12 @@ extern "C" void object_renderer_submit_and_render_sky(unsigned int entry_point_t
     c_transparency_renderer::transparent_sorted_order.set_count(count);
     c_visible_items::push_marker();
     c_visibility_collection::expand_sky_object(player_window_index);
-    c_object_renderer::submit_visibility(entry_point_type == 2);
-    if (entry_point_type >= 1)
+    c_object_renderer::submit_visibility(entry_point_type == _entry_point_static_lighting_default);
+    if (entry_point_type >= _entry_point_albedo)
     {
-        if (entry_point_type != 1)
+        if (entry_point_type != _entry_point_albedo)
         {
-            if (entry_point_type < 3)
+            if (entry_point_type < _entry_point_static_lighting_per_pixel)
             {
                 render_player_view_sort_transparents();
                 c_transparency_renderer::render(1);
@@ -2131,7 +2133,7 @@ extern "C" void tron_effect_resolve_and_process_z_camera(long player_window_inde
     real_rectangle2d texcoords = { x_offset * 0.003125f, x_extent * 0.003125f, y_offset * 0.0052083335f, y_extent * 0.0052083335f };
 #endif
     c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_none);
-    c_screen_postprocess::copy(60, c_rasterizer::_surface_depth_camera_depth, c_rasterizer::_surface_depth_camera, c_rasterizer::_sampler_filter_point,
+    c_screen_postprocess::copy(c_rasterizer_globals::_shader_sniper_scope, c_rasterizer::_surface_depth_camera_depth, c_rasterizer::_surface_depth_camera, c_rasterizer::_sampler_filter_point,
         c_rasterizer::_sampler_address_clamp, global_invalid_dead_point.z, 1000.0f, global_invalid_dead_point.z, 1.0f, &texcoords);
     c_rasterizer::resolve_surface(c_rasterizer::_surface_depth_camera, 0, 0, 0, 0);
 }
@@ -2184,7 +2186,7 @@ extern "C" void player_view_submit_distortions(c_player_view *player_view)
             bounds.y1 *= 2;
             break;
         }
-        render_method_submit_single_extern(3);
+        render_method_submit_single_extern(_render_method_extern_texture_global_target_z);
         c_player_render_camera_iterator camera_iterator;
         bool special = !c_rasterizer::get_is_tiling_enabled() && camera_iterator.get_window_count() == 1;
         rasterizer_setup_targets_distortion(&bounds, special);
@@ -2325,7 +2327,7 @@ bool c_player_view::render_albedo()
         render_first_person();
     c_object_renderer::render_albedo(FLAG(_render_object_mesh_part_lit_bit));
     c_structure_renderer::render_albedo();
-    object_renderer_submit_and_render_sky(0, player_window_index);
+    object_renderer_submit_and_render_sky(_entry_point_default, player_window_index);
     c_rasterizer::disown_vertex_shader_constants(16, 212);
     c_render_globals::set_skinning_constants_owned(false);
     c_player_view::render_albedo_decals(true, true);
@@ -2436,7 +2438,7 @@ void c_player_view::render_static_lighting()
         }
         c_object_renderer::render_static_lighting(FLAG(_render_object_mesh_part_lit_bit));
         structure_renderer_render_static_lighting();
-        object_renderer_submit_and_render_sky(1, player_window_index);
+        object_renderer_submit_and_render_sky(_entry_point_albedo, player_window_index);
         if (g_motion_blur_enabled)
         {
             g_use_motion_blur_alpha_blend_mode = false;
@@ -2448,7 +2450,7 @@ void c_player_view::render_static_lighting()
         c_screen_postprocess::setup_rasterizer_for_postprocess(false);
         if (render_debug_depth_render < 0)
             set_alpha_blend_mode_cached(c_rasterizer::_alpha_blend_additive);
-        long shader = abs(render_debug_depth_render) == 1 ? 54 : 59;
+        long shader = abs(render_debug_depth_render) == 1 ? c_rasterizer_globals::_shader_gradient : c_rasterizer_globals::_shader_double_gradient;
         if (c_rasterizer::set_explicit_shaders(shader, _vertex_type_screen, _transfer_vertex_none, _entry_point_default))
         {
             c_rasterizer::set_aliased_surface_as_texture(0, c_rasterizer::_surface_depth_stencil);
@@ -2519,8 +2521,8 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
 
     if (!render_effects)
     {
-        render_method_submit_single_extern(1);
-        render_method_submit_single_extern(2);
+        render_method_submit_single_extern(_render_method_extern_texture_global_target_texaccum);
+        render_method_submit_single_extern(_render_method_extern_texture_global_target_normal);
     }
     c_first_person_view *first_person_view = &view->m_first_person_view;
     first_person_view->override_projection(true);
@@ -2554,8 +2556,8 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
     {
         effects_render_pass(view->user_index, _effect_pass_first_person);
         c_rasterizer::set_using_albedo_sampler(false);
-        render_method_submit_single_extern(3);
-        render_method_submit_single_extern(45);
+        render_method_submit_single_extern(_render_method_extern_texture_global_target_z);
+        render_method_submit_single_extern(_render_method_extern_scene_ldr_texture);
         render_player_view_initialize_window_bounds(&rasterizer_camera->window_pixel_bounds, &rasterizer_camera->render_pixel_bounds);
         render_player_view_sort_transparents();
         c_transparency_renderer::render(true);
@@ -2568,5 +2570,5 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
     c_rasterizer::set_using_albedo_sampler(c_rasterizer::surface_valid(c_rasterizer::_surface_albedo));
 }
 
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_texture_camera_globals_allocator> g_render_texture_camera_globals_allocator;

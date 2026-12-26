@@ -394,7 +394,7 @@ void c_simulation_projectile_entity_definition::prepare_creation_data_for_gamewo
 // 0x4360e0
 bool c_simulation_projectile_entity_definition::handle_delete_object(long projectile_index)
 {
-  simulation_game_projectiles_projectile_set_action(projectile_index, 2);
+  simulation_game_projectiles_projectile_set_action(projectile_index, _projectile_action_disappear);
   return false;
 }
 
@@ -1143,7 +1143,7 @@ bool c_simulation_projectile_supercombine_request_event_definition::apply_game_e
                     projectile_datum *projectile = ((projectile_datum *)object_get_and_verify_type(projectile_index, _object_mask_projectile));
                     simulation_game_projectiles_flags_set(&projectile->projectile.flags.m_storage, _projectile_super_combine_on_detonation_bit, true);
                     simulation_game_projectiles_flags_set(&projectile->projectile.flags.m_storage, _projectile_super_combine_from_networking_bit, true);
-                    simulation_game_projectiles_projectile_set_action(projectile_index, 1);
+                    simulation_game_projectiles_projectile_set_action(projectile_index, _projectile_action_detonate);
                 }
             }
         }

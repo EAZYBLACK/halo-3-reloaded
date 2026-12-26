@@ -132,7 +132,7 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
   return reserve_memory(name, "", size, 0);
 }
 
-template void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_campaing_metagame_allocator>::allocate(
     unsigned int size, const char *name);
 
@@ -657,18 +657,18 @@ template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_co
 void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_copy_function, k_set_allocator_function>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int field_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0,
+  int field_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, 0,
                                 __tls_set_g_campaing_metagame_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(field_index);
-  void *address = restricted_region_get_base_address(3) + offset;
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(field_index);
+  void *address = restricted_region_get_base_address(k_game_state_shared_region) + offset;
   int owner_thread = get_current_thread_index();
   m_thread_id = owner_thread;
   m_member_index = field_index;
   g_campaign_metagame_runtime_globals = (s_campaign_metagame_runtime_globals *)address;
-  return restricted_region_get_base_address(3) + g_restricted_regions[3].get_member_offset(field_index);
+  return restricted_region_get_base_address(k_game_state_shared_region) + g_restricted_regions[k_game_state_shared_region].get_member_offset(field_index);
 }
 
-template void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_campaing_metagame_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits);
 
@@ -1329,7 +1329,7 @@ extern "C" void campaign_metagame_process_kill(
                         if (medal != -1 && controller_index >= 0)
                             chud_messaging_post_metagame_medal(controller_index, medal);
                         if (event->emp_kill && controller_index >= 0)
-                            chud_messaging_post_metagame_medal(controller_index, 7);
+                            chud_messaging_post_metagame_medal(controller_index, _campaign_metagame_style_type_emp_kill);
                     }
                 }
             }
@@ -1481,7 +1481,7 @@ void campaign_metagame_update()
     }
 }
 
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_campaing_metagame_allocator> g_campaing_metagame_allocator;
 
 // @address 0x1201ec4 g_campaign_metagame_runtime_globals

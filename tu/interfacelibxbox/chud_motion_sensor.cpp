@@ -276,13 +276,13 @@ void c_chud_motion_sensor::update_user_properties()
             set_tracking_distance((float)(long)((float)ceilf(radar_distance) + 0.5f));
             long setting = player->player_traits.m_sensors.m_motion_tracker_setting;
             bool a = false, b = false, c = false, d = false, e = false;
-            if (setting == 0)
-                setting = 3;
+            if (setting == _motion_tracker_unchanged)
+                setting = k_default_motion_tracker_setting;
             m_multiplayertracking_flags = 0;
             switch (setting) {
-            case 2: a = true; e = true; break;
-            case 3: a = true; b = true; e = true; break;
-            case 4: a = true; b = true; c = true; d = true; e = true; break;
+            case _motion_tracker_moving_friends_moving_neutral_vehicles: a = true; e = true; break;
+            case _motion_tracker_moving_friends_enemies_neutral_vehicles: a = true; b = true; e = true; break;
+            case _motion_tracker_all_friends_enemies_moving_neutral_vehicles: a = true; b = true; c = true; d = true; e = true; break;
             }
             chud_motion_sensor_flags_set(m_multiplayertracking_flags, _track_moving_friendlies_bit, a);
             chud_motion_sensor_flags_set(m_multiplayertracking_flags, _track_moving_enemies_bit, b);
@@ -666,7 +666,7 @@ bool c_chud_motion_sensor::entity_create_blip(
         const s_action_state *action = (const s_action_state *)object_header_block_get(unit, &((unit_datum
             *)unit)->unit.action);
         signed char seat = action->throw_state;
-        if (seat != 0 && seat != 3)
+        if (seat != _throw_idle && seat != _throw_ending)
             occupied = true;
     }
     if (delayed || activity || moving || occupied)

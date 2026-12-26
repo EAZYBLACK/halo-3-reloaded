@@ -19,6 +19,7 @@
 #include "networking/tools/http_stream.h"
 #include "networking/logic/storage/network_http_request_hash.h"
 #include "networking/transport/transport_endpoint_winsock.h"
+#include "cache/critical_sections_types.h"
 
 
 // @address 0x45910 ??_7c_http_get_stream@@6B@
@@ -84,7 +85,7 @@ e_network_http_request_result c_network_http_request_queue::acquire_server(c_net
 // @address 0x41cf98 ?cancel_request@c_network_http_request_queue@@QAAXJ@Z
 void c_network_http_request_queue::cancel_request(long request_cookie)
 {
-    internal_critical_section_enter(27);
+    internal_critical_section_enter(k_crit_section_http_request_queue);
     for (long request_index = 0; request_index < m_file_queue_count; ++request_index) {
         if (m_network_http_request_items[request_index].get_request_cookie() == request_cookie) {
             if (m_network_http_request_items[request_index].get_request_state() == _network_http_request_state_running)
@@ -185,7 +186,7 @@ void make_url(const char *url, char *out_url)
 e_network_http_request_result c_network_http_request_queue::is_fill_buffer_complete(long request_cookie, long *bytes_read,
     s_network_http_request_hash *out_file_hash, e_network_http_request_queue_failure_reason *out_failure_reason)
 {
-    internal_critical_section_enter(27);
+    internal_critical_section_enter(k_crit_section_http_request_queue);
     c_network_http_request_item *request_item = find_http_request_item_from_cookie(request_cookie);
     char *fill_buffer = request_item->get_fill_buffer();
     long fill_buffer_length = request_item->get_fill_buffer_length();
@@ -212,7 +213,7 @@ e_network_http_request_result c_network_http_request_queue::is_fill_buffer_compl
             network_http_request_cache_add_file_to_cache(&request_description, fill_buffer, new_progress, 0);
         }
     }
-    internal_critical_section_leave(27);
+    internal_critical_section_leave(k_crit_section_http_request_queue);
     return result;
 }
 
@@ -268,7 +269,7 @@ e_network_http_request_result c_network_http_request_queue::read_bytes_internal(
     c_network_http_request_item *request_item, char *buffer, long buffer_length, long *out_bytes_read,
     bool *out_item_was_removed, e_network_http_request_queue_failure_reason *out_failure_reason)
 {
-    internal_critical_section_enter(27);
+    internal_critical_section_enter(k_crit_section_http_request_queue);
     e_network_http_request_result result = _network_http_request_result_failed;
     e_network_http_request_queue_failure_reason failure_reason = _network_http_request_queue_failure_reason_unknown;
     long request_item_index = find_http_request_item_index(request_item);
@@ -324,7 +325,7 @@ e_network_http_request_result c_network_http_request_queue::read_bytes_internal(
             }
         }
     }
-    internal_critical_section_leave(27);
+    internal_critical_section_leave(k_crit_section_http_request_queue);
     return result;
 }
 

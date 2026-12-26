@@ -5,11 +5,9 @@
 #include <ppcintrinsics.h>
 #include "cseries/cseries.h"
 #include "math/periodic_functions.h"
+#include "math/function_definition_types.h"
 
-const float k_real_zero = 0.0f;
-const float k_real_one = 1.0f;
 const float k_real_tenth = 0.1f;
-const float k_real_half = 0.5f;
 extern "C" {
 // @address 0x7690f0 transition_function_tables
 unsigned char transition_function_tables[8][1024] = {
@@ -1347,7 +1345,7 @@ const float k_byte_scale = 1.0f / 255.0f;
 float transition_function_evaluate(short function_type, float value)
 {
   value = CLAMP(value, k_real_zero, k_real_one);
-  if (function_type != 0) {
+  if (function_type != _transition_function_linear) {
     float scaled = value * 1023.0f;
     short index = (short)(long)(scaled - k_real_tenth + k_real_half);
     float fraction = (float)(scaled - __fcfid(__fctidz(scaled)));
@@ -1366,7 +1364,7 @@ float transition_function_evaluate(short function_type, float value)
 
 float periodic_function_evaluate(short function_type, float time)
 {
-  if (function_type == 0)
+  if (function_type == _periodic_function_one)
     return k_one;
   float position = time * (256.0f / 7.0f);
   float fraction = (float)(position - __fcfid(__fctidz(position)));

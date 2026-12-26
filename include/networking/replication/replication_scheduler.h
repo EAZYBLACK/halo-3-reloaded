@@ -6,6 +6,14 @@
 #include "networking/delivery/network_channel_client.h"
 #include "networking/replication/replication_scheduler_client.h"
 
+enum
+{
+    _replication_scheduler_client_index_event_manager_view = 0,
+    _replication_scheduler_client_index_entity_manager_view,
+    _replication_scheduler_client_index_control_view,
+    k_replication_scheduler_client_count
+};
+
 class c_bitstream;
 class c_simulation_view_telemetry_provider;
 enum e_network_channel_closure_reason;

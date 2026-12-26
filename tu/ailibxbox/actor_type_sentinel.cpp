@@ -62,6 +62,13 @@ static __forceinline character_weapon_properties *actor_weapon_properties_get(lo
     return character_weapon_properties_get(actor->character_index, weapon->definition_index);
 }
 
+enum
+{
+    _enforcer_weapon_beam = 0,
+    _enforcer_weapon_rockets,
+    _enforcer_weapon_needlers
+};
+
 short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
@@ -96,32 +103,32 @@ short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_
 
         if (first_properties && majorly_scary &&
             (!third_properties || distance < third_properties->minimum_firing_range ||
-             current_weapon_index == 0 && distance < 1.5f * third_properties->minimum_firing_range))
+             current_weapon_index == _enforcer_weapon_beam && distance < 1.5f * third_properties->minimum_firing_range))
         {
-            weapon_index = 0;
+            weapon_index = _enforcer_weapon_beam;
         }
         else if (first_properties && !second_properties &&
             (!third_properties || target->distance < third_properties->minimum_firing_range))
         {
-            weapon_index = 0;
+            weapon_index = _enforcer_weapon_beam;
         }
         else if (third_properties && distance >= third_properties->minimum_firing_range &&
             (actor_executing(actor_index, _suppress_behavior) || majorly_scary))
         {
-            weapon_index = 1;
+            weapon_index = _enforcer_weapon_rockets;
         }
         else if (third_properties && !second_properties)
         {
-            weapon_index = 1;
+            weapon_index = _enforcer_weapon_rockets;
         }
         else if (second_properties)
         {
-            weapon_index = 2;
+            weapon_index = _enforcer_weapon_needlers;
             if (third_properties)
             {
                 short count = 0;
                 if (actor_combat_check_collateral_damage(actor_index, 2.5f, 3.0f, &target_state->body_position, &count, 0) && count > 3)
-                    weapon_index = 1;
+                    weapon_index = _enforcer_weapon_rockets;
             }
         }
 

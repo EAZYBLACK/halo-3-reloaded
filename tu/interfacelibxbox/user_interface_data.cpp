@@ -43,6 +43,7 @@ struct s_datasource_definition
 class c_gui_selected_item;
 
 #include "interface/c_gui_data_array_test.h"
+#include "cache/critical_sections_types.h"
 
 static __forceinline long data_previous_index(s_data_array *data, long index)
 {
@@ -242,7 +243,7 @@ void c_gui_data_array::set_element(long element_handle, const void *element, lon
 // @address 0x4b8540 ?initialize@c_gui_data_array_test@@UAA_NJ@Z
 bool c_gui_data_array_test::initialize(long name)
 {
-    internal_critical_section_enter(19);
+    internal_critical_section_enter(k_crit_section_ui_memory_lock);
     s_data_array *data = data_new("test data array", 101, 4, 0, get_user_interface_allocation());
     _InterlockedDecrement(&g_synch_globals.critical_section[19].lock_count.value);
     RtlLeaveCriticalSection(&g_synch_globals.critical_section[19].critical_section);

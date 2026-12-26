@@ -332,7 +332,7 @@ void network_message_types_register_simulation_synchronous(class c_network_messa
     c_network_message_type_collection *volatile *home = &message_collection;
     c_network_message_type_collection *collection = g_network_message_types;
 #ifdef HALO3_64BIT
-    network_messages_simulation_synchronous_register_type(collection, 38, "synchronous-update", 0,
+    network_messages_simulation_synchronous_register_type(collection, _network_message_synchronous_update, "synchronous-update", 0,
         sizeof(s_network_message_synchronous_update), sizeof(s_network_message_synchronous_update),
         (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_update_encode,
         (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_update_decode,
@@ -345,23 +345,23 @@ void network_message_types_register_simulation_synchronous(class c_network_messa
         c_network_message_synchronous_update::compare,
         c_network_message_synchronous_update::dispose);
 #endif
-    network_messages_simulation_synchronous_register_type(collection, 39, "synchronous-playback-control", 0, 12, 12,
+    network_messages_simulation_synchronous_register_type(collection, _network_message_synchronous_playback_control, "synchronous-playback-control", 0, 12, 12,
         (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_playback_control_encode,
         (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_playback_control_decode,
         0, 0);
-    network_messages_simulation_synchronous_register_type(collection, 40, "synchronous-actions", 0, 480, 480,
+    network_messages_simulation_synchronous_register_type(collection, _network_message_synchronous_actions, "synchronous-actions", 0, 480, 480,
         network_message_synchronous_actions_encode, network_message_synchronous_actions_decode,
         c_network_message_synchronous_actions::compare,
         c_network_message_synchronous_actions::dispose);
-    network_messages_simulation_synchronous_register_type(collection, 41, "synchronous-acknowledge", 0, 4, 4,
+    network_messages_simulation_synchronous_register_type(collection, _network_message_synchronous_acknowledge, "synchronous-acknowledge", 0, 4, 4,
         (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_encode_update_received,
         (network_messages_simulation_synchronous_decode_proc)network_message_synchronous_acknowledge_decode,
         0, 0);
-    network_messages_simulation_synchronous_register_type(collection, 42, "synchronous-gamestate", 1, 16, 65536,
+    network_messages_simulation_synchronous_register_type(collection, _network_message_synchronous_gamestate, "synchronous-gamestate", 1, 16, 65536,
         (network_messages_simulation_synchronous_encode_proc)network_message_synchronous_gamestate_encode,
         c_network_message_synchronous_gamestate::decode,
         0, 0);
-    network_messages_simulation_synchronous_register_type(collection, 44, "synchronous-client-ready", 2, 0, 0,
+    network_messages_simulation_synchronous_register_type(collection, _network_message_synchronous_client_ready, "synchronous-client-ready", 2, 0, 0,
         0, 0, 0, 0);
 }
 

@@ -1138,7 +1138,7 @@ void game_engine_player_damaged_player(long killing_player_index, long killing_o
     if (notifications_datum_try_and_get(tls_player_data(), dead_player_index) == 0)
         dead_player_index = -1;
     else
-        game_engine_set_player_waypoint_action(dead_player_index, 3);
+        game_engine_set_player_waypoint_action(dead_player_index, _player_navpoint_action_taking_damage);
     if (game_engine_get() != 0 && dead_player_index != -1)
     {
         const c_game_engine *engine = current_game_engine();

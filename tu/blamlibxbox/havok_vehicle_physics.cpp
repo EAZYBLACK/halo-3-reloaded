@@ -484,7 +484,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                 {
                     float frequency = 0.9f + (float)((index + 1) / physics->anti_gravity_points.count) * (1.0f - 0.9f);
                     float phase = (float)index * 42.0f + frequency * 0.3f * (float)TLS_GAME_TIME_GLOBALS->time * TLS_GAME_TIME_GLOBALS->tick_length;
-                    float oscillation = point->antigrav_error * (0.45f + (1.0f - 0.45f) * periodic_function_evaluate(8, phase));
+                    float oscillation = point->antigrav_error * (0.45f + (1.0f - 0.45f) * periodic_function_evaluate(_periodic_function_noise, phase));
                     spring_force *= 1.0f - oscillation;
                 }
                 point_from_line3d(&point->powered_force, &ray_test.collision_normal, spring_force, &point->powered_force);

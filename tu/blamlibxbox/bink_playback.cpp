@@ -165,7 +165,7 @@ enum e_bink_playback_vertex_index
     k_bink_playback_vertex_count = 4
 };
 
-typedef t_restricted_allocation_manager<1,
+typedef t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_bink_globals_allocator> t_bink_restricted_allocation_manager;

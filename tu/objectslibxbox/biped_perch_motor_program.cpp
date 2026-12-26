@@ -60,6 +60,14 @@ struct c_biped_perch_state {
     unsigned char m_translate_origin;
     real_point3d m_translation;
 };
+// values of c_biped_bunker_state::m_bunker_state
+enum
+{
+    _bunker_state_open = 0,
+    _bunker_state_closed,
+    k_bunker_state_count
+};
+
 struct c_biped_bunker_state {
     c_motor_program_state motor;
     bool m_evicted;
@@ -182,10 +190,10 @@ e_motor_result biped_perch_submit(long unit_index, const c_motor_request *reques
     long animation = -1;
     short perch_type = _perch_state_center;
     switch (request->m_perch.perch_type) {
-    case _perch_state_center: animation = _string_id_global__perch_wall_left; perch_type = _perch_state_left; break;
-    case _perch_state_left: animation = _string_id_global__perch_wall_right; perch_type = _perch_state_right; break;
-    case _perch_state_right: animation = _string_id_global__perch_wall_center; perch_type = _perch_state_center; break;
-    case _perch_state_ceiling: animation = _string_id_global__perch_wall_ceiling; perch_type = _perch_state_ceiling; break;
+    case _perch_action_perch_left: animation = _string_id_global__perch_wall_left; perch_type = _perch_state_left; break;
+    case _perch_action_perch_right: animation = _string_id_global__perch_wall_right; perch_type = _perch_state_right; break;
+    case _perch_action_perch_center: animation = _string_id_global__perch_wall_center; perch_type = _perch_state_center; break;
+    case _perch_action_perch_ceiling: animation = _string_id_global__perch_wall_ceiling; perch_type = _perch_state_ceiling; break;
     }
     if (animation != -1) {
         long movement_type = ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped))->biped.physics.m_mode;
@@ -248,17 +256,17 @@ void biped_update_perch_animation(long object_index, e_animation_state animation
     biped_datum *unit = ((biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped));
     c_biped_perch_state *block = (c_biped_perch_state *)((char *)unit + unit->unit.motor_offset);
     switch (block->m_perch_state) {
-    case _perch_state_center: *perch_value = 0x1ed; break;
-    case _perch_state_left: *perch_value = 0x1df; break;
-    case _perch_state_right: *perch_value = 0x1e0; break;
-    case _perch_state_ceiling: *perch_value = 0x1e1; break;
-    case _perch_state_moving: *perch_value = 188; break;
+    case _perch_state_center: *perch_value = _string_id_global__perch_wall_center; break;
+    case _perch_state_left: *perch_value = _string_id_global__perch_wall_left; break;
+    case _perch_state_right: *perch_value = _string_id_global__perch_wall_right; break;
+    case _perch_state_ceiling: *perch_value = _string_id_global__perch_wall_ceiling; break;
+    case _perch_state_moving: *perch_value = _string_id_global__climb; break;
     }
-    if (*perch_state == 12) {
+    if (*perch_state == _string_id_global__idle) {
         switch (animation_state) {
-        case s_character_physics_update_output_datum::_state_climb_down: *perch_state = 30; break;
-        case s_character_physics_update_output_datum::_state_climb_up: *perch_state = 29; break;
-        case _unfocused_ambient: *perch_state = 12; break;
+        case s_character_physics_update_output_datum::_state_climb_down: *perch_state = _string_id_global__climb_down; break;
+        case s_character_physics_update_output_datum::_state_climb_up: *perch_state = _string_id_global__climb_up; break;
+        case _unfocused_ambient: *perch_state = _string_id_global__idle; break;
         }
         if (animation_state != _focused_ambient) *perch_flag = value;
     }
@@ -274,7 +282,7 @@ e_motor_result biped_bunker_close_submit(long unit_index, const c_motor_request 
     long result = _motor_failed;
     biped_datum *unit = ((biped_datum *)object_get_and_verify_type(unit_index, _object_mask_biped));
     c_biped_bunker_state *block = (c_biped_bunker_state *)((char *)unit + unit->unit.motor_offset);
-    if (block->m_bunker_state != 1) {
+    if (block->m_bunker_state != _bunker_state_closed) {
         int state;
         int mode;
         if (::motor_animation_get_mode_and_state(unit_index, (long *)(&mode), (long *)(&state)) && state == _string_id_global__idle) {
@@ -289,7 +297,7 @@ e_motor_result biped_bunker_close_submit(long unit_index, const c_motor_request 
                 c_motor_task *task = motor_task_set_mode_and_state(
                     unit_index, _motor_task_bunker_close, (e_action)request->m_action, mode, _string_id_global__idle, 0.1f, _motor_resource_mask_all, 0, 31, request->force());
                 result = (task != 0) + 1;
-                block->m_bunker_state = 1;
+                block->m_bunker_state = _bunker_state_closed;
             }
         }
     } else {
@@ -318,7 +326,7 @@ e_motor_result biped_bunker_open_submit(long unit_index, const c_motor_request *
                 c_motor_task *task = motor_task_set_mode_and_state(
                     unit_index, _motor_task_bunker_open, (e_action)request->m_action, mode, _string_id_global__idle, 0.1f, _motor_resource_mask_all, 0, 31, request->force());
                 result = (task != 0) + 1;
-                block->m_bunker_state = 0;
+                block->m_bunker_state = _bunker_state_open;
             }
         }
     } else {
@@ -333,7 +341,7 @@ bool biped_bunker_activate(long biped_index)
     c_biped_bunker_state *block = (c_biped_bunker_state *)((char *)unit + unit->unit.motor_offset);
     block->motor.generic_flags = 0;
     block->m_evicted = false;
-    block->m_bunker_state = 1;
+    block->m_bunker_state = _bunker_state_closed;
     block->m_bunker_type = _action_bunker;
     return true;
 }

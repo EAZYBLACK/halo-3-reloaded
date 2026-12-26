@@ -8,7 +8,7 @@ void portal_activation_clear_portals(void);
 
 #include "cache/restricted_memory_regions.h"
 
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0), &__tls_set_g_active_portal_bitvectors_allocator> g_active_portal_bitvectors_allocator;
 
 void portal_activation_initialize(void);

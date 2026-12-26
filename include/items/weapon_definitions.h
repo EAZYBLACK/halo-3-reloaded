@@ -85,6 +85,25 @@ enum
     k_weapon_trigger_behavior_count
 };
 
+// values of weapon_trigger_definition::secondary_action, weapon_trigger_definition::primary_action
+enum
+{
+    _weapon_trigger_autofire_action_fire = 0,
+    _weapon_trigger_autofire_action_charge,
+    _weapon_trigger_autofire_action_track,
+    _weapon_trigger_autofire_action_fire_other,
+    k_weapon_trigger_autofire_action_count
+};
+
+// values of weapon_trigger_definition::overcharged_action
+enum
+{
+    _weapon_trigger_overcharged_action_none = 0,
+    _weapon_trigger_overcharged_action_explodes,
+    _weapon_trigger_overcharged_action_fire,
+    k_weapon_trigger_overcharged_action_count
+};
+
 struct weapon_trigger_definition {
     long flags;
     short input;

@@ -150,22 +150,22 @@ typedef unsigned int uint;
 
 template<>
 // @address 0x3469d0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_object_activation_regions_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_activation_regions_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_member<c_object_placement_data_publisher>(
-        1, name, "", size, 0, __tls_set_g_object_activation_regions_allocator, 0, 0);
+        k_game_state_update_region, name, "", size, 0, __tls_set_g_object_activation_regions_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 template<>
 // @address 0x346a70 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_object_activation_regions_allocator@@YAXPAX@Z@@UAAXPAX@Z
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_activation_regions_allocator>::deallocate(void *allocation)
 {
     g_object_activation_regions = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 void object_placement_initialize_for_new_map(void)
@@ -256,16 +256,16 @@ e_object_bsp_placement_policy get_runtime_object_placement_policy(const s_scenar
 
 
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_placement_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x348650: assume folds the alignment_bits argument into li r7,0 before the add_member call
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_member<c_object_placement_globals_publisher>(
-        1, name, type, size, alignment_bits, __tls_set_g_object_placement_globals_allocator, 0, 0);
+        k_game_state_update_region, name, type, size, alignment_bits, __tls_set_g_object_placement_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x81d3a0 g_scenario_object_offsets
@@ -327,7 +327,7 @@ bool scenario_object_has_persistent_state(scenario *scenario_data, const s_scena
 }
 
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_placement_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -336,12 +336,12 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
 
 // @address 0x348708 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_object_placement_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_placement_globals_allocator>::deallocate(void *allocation)
 {
     long member_index = m_member_index;
     object_placement_globals = 0;
-    restricted_region_free_member(1, member_index);
+    restricted_region_free_member(k_game_state_update_region, member_index);
 }
 
 
@@ -568,12 +568,12 @@ void *t_restricted_allocation_manager<
 {
     // match: 0x346730: add_member gets alignment_bits re-materialized as li r7,0 instead of the incoming r7
     __assume(alignment_bits == 0);
-    long index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, __tls_set_g_object_schedule_globals_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(1, index);
+    long index = g_restricted_regions[k_game_state_update_region].add_member(name, type, size, alignment_bits, __tls_set_g_object_schedule_globals_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_update_region, index);
     __tls_set_g_object_schedule_globals_allocator(address);
     m_member_index = index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x3467d0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_object_schedule_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -587,12 +587,12 @@ void *t_restricted_allocation_manager<
 
 // @address 0x3467e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_object_schedule_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_schedule_globals_allocator>::deallocate(void *allocation)
 {
     long member_index = m_member_index;
     g_object_schedule_globals = 0;
-    restricted_region_free_member(1, member_index);
+    restricted_region_free_member(k_game_state_update_region, member_index);
 }
 
 

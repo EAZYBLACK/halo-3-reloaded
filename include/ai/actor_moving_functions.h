@@ -5,6 +5,23 @@
 
 enum
 {
+    _actor_evade_left = 0,
+    _actor_evade_right,
+    _actor_evade_forward,
+    _actor_evade_back,
+    _actor_evade_random_side,
+    _actor_evade_random_all
+};
+
+enum
+{
+    _actor_moving_round_turn_in = 0,
+    _actor_moving_round_turn_average,
+    _actor_moving_round_turn_out
+};
+
+enum
+{
     _character_jump_none = 0,
     _character_jump_down,
     _character_jump_step,

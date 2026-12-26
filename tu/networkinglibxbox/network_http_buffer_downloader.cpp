@@ -37,6 +37,7 @@
 
 #include "networking/logic/storage/network_http_request_queue.h"
 #include "networking/online/online_service_record.h"
+#include "cache/critical_sections_types.h"
 
 
 // @address 0x41cc78 ??0c_network_http_request_description@@QAA@PBDW4e_http_request_type@@@Z
@@ -233,28 +234,28 @@ static __forceinline long network_http_buffer_downloader_find_cache_entry(long r
 void c_http_buffer_downloader::stop_cache_retrieve()
 {
     long request_cookie = m_cache_task_token;
-    internal_critical_section_enter(50);
+    internal_critical_section_enter(k_crit_section_web_cache);
     if (g_network_storage_cache.m_initialized)
     {
         long index = network_http_buffer_downloader_find_cache_entry(request_cookie);
         if (index != -1)
             g_network_storage_cache.cancel_io_internal(index);
     }
-    internal_critical_section_leave(50);
+    internal_critical_section_leave(k_crit_section_web_cache);
     m_cache_task_token = -1;
     m_internal_status = _internal_status_none;
 }
 void c_http_buffer_downloader::stop_cache_submit()
 {
     long request_cookie = m_cache_task_token;
-    internal_critical_section_enter(50);
+    internal_critical_section_enter(k_crit_section_web_cache);
     if (g_network_storage_cache.m_initialized)
     {
         long index = network_http_buffer_downloader_find_cache_entry(request_cookie);
         if (index != -1)
             g_network_storage_cache.cancel_io_internal(index);
     }
-    internal_critical_section_leave(50);
+    internal_critical_section_leave(k_crit_section_web_cache);
     m_cache_task_token = -1;
     m_internal_status = _internal_status_none;
 }
@@ -264,7 +265,7 @@ void c_http_buffer_downloader::update_cache_retrieve()
     bool data_ready = false;
     bool handled = false;
     long request_cookie = m_cache_task_token;
-    internal_critical_section_enter(50);
+    internal_critical_section_enter(k_crit_section_web_cache);
     if (g_network_storage_cache.m_initialized)
     {
         long index = network_http_buffer_downloader_find_cache_entry(request_cookie);
@@ -279,7 +280,7 @@ void c_http_buffer_downloader::update_cache_retrieve()
             }
         }
     }
-    internal_critical_section_leave(50);
+    internal_critical_section_leave(k_crit_section_web_cache);
     if (handled)
     {
         if (!data_ready)
@@ -300,7 +301,7 @@ void c_http_buffer_downloader::update_cache_submit()
     bool in_flight = false;
     bool handled = false;
     long request_cookie = m_cache_task_token;
-    internal_critical_section_enter(50);
+    internal_critical_section_enter(k_crit_section_web_cache);
     if (g_network_storage_cache.m_initialized)
     {
         long index = network_http_buffer_downloader_find_cache_entry(request_cookie);
@@ -315,7 +316,7 @@ void c_http_buffer_downloader::update_cache_submit()
             }
         }
     }
-    internal_critical_section_leave(50);
+    internal_critical_section_leave(k_crit_section_web_cache);
     if (handled)
     {
         if (in_flight)

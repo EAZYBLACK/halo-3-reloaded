@@ -1,5 +1,6 @@
 #ifndef OBJECTS_WIDGETS_CLOTH_H
 #define OBJECTS_WIDGETS_CLOTH_H
+#include "cache/restricted_memory_region_types.h"
 
 // Functions defined in tu/objectslibxbox/cloth.cpp.
 
@@ -15,7 +16,7 @@ template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_co
 class t_restricted_allocation_manager;
 
 void __tls_set_g_cloth_data_allocator(void *new_address);
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cloth_data_allocator> t_cloth_data_allocator;
 extern t_cloth_data_allocator g_cloth_data_allocator;
 

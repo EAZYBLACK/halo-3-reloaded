@@ -26,6 +26,18 @@ extern "C" c_gui_list_item_widget *gui_widget_get_parent_list_item(c_gui_widget 
 extern "C" void gui_widget_add_child_widget(c_gui_widget *parent, c_gui_widget *child);
 extern "C" bool gui_widget_leaf_node_of_widget(c_gui_widget *object, c_gui_widget *branch_widget);
 #include "interface/gui_widget_navigation.h"
+
+enum e_animated_component_type
+{
+    _widget_color = 0,
+    _widget_position,
+    _widget_scale,
+    _widget_rotation,
+    _widget_texture_coordinates,
+    _widget_sprite_frame,
+    _widget_font,
+    k_number_of_animated_widget_components
+};
 void scale_and_position_rectangle_for_display_resolution(e_gui_widget_type widget_type, real_rectangle2d *rectangle, e_widget_anchoring anchoring);
 extern "C" void *robust_pointer_resolve_majority_value(void **values);
 extern "C" void gui_screen_widget_pre_update(c_gui_screen_widget *p0);

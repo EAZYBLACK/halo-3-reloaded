@@ -955,25 +955,25 @@ void c_impact::update_vehicle_impact_sound_only(long impact_datum_index)
 
 // @address 0x25b888 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_impact_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[1].add_member((const char *)name, "", size, 0, __tls_set_g_impact_data_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
+    int member_index = g_restricted_regions[k_game_state_update_region].add_member((const char *)name, "", size, 0, __tls_set_g_impact_data_allocator, 0, 0);
+    unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
     data_set_new_base_address((s_data_array **)&TLS_IMPACT_DATA, (s_data_array *)(g_restricted_address[1] + offset));
     m_member_index = member_index;
     m_thread_id = g_registered_thread_index;
-    return g_restricted_address[1] + g_restricted_regions[1].get_member_offset(member_index);
+    return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 // @address 0x25b928 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_impact_data_allocator>::deallocate(void *address)
 {
     TLS_IMPACT_DATA = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_impact_data_allocator> g_impact_data_allocator;
 template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_copy_function)(void *), void
     (*k_set_allocator_function)(void *)>
@@ -990,11 +990,11 @@ void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_c
     m_thread_id = g_registered_thread_index;
     return g_restricted_address[k_region_index] + g_restricted_regions[k_region_index].get_member_offset(m_member_index);
 }
-template void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_impact_globals_allocator>::reserve_memory(const char *, const char *, unsigned int, long);
 // @address 0x25ba08 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x25baa8 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_impact_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
@@ -1002,34 +1002,34 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 
 // @address 0x476ac8 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_proxy_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_particle_emitter_gpu_proxy_allocator>::allocate(unsigned int size, const char *name)
 {
-    long member_index = g_restricted_regions[2].add_member(name, "", size, 0, __tls_set_g_particle_emitter_gpu_proxy_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(2, member_index);
+    long member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_particle_emitter_gpu_proxy_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_render_region, member_index);
     data_set_new_base_address(&g_particle_emitter_gpu_proxy_data, (s_data_array *)address);
     m_member_index = member_index;
     m_thread_id = g_registered_thread_index;
-    return restricted_region_get_member_address(2, m_member_index);
+    return restricted_region_get_member_address(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x476b68 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_particle_emitter_gpu_proxy_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_particle_emitter_gpu_proxy_allocator>::deallocate(void *address)
 {
     g_particle_emitter_gpu_proxy_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x1258a8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_impact_globals_allocator>::deallocate(void *address)
 {
     long value = m_member_index;
     g_impacts_globals = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 // @address 0x25a8e8 ?remove_reference@c_impact@@QAAXJ_N@Z

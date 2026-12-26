@@ -708,7 +708,7 @@ static __forceinline void game_engine_ctf_flag_update_color(long weapon_index)
         long team = (weapon->multiplayer_weapon_identifier >= 0 && weapon->multiplayer_weapon_identifier < k_multiplayer_team_count) ?
             weapon->multiplayer_weapon_identifier : -1;
         real_rgb_color color = network_get_team_color((e_game_team)team);
-        object_set_base_change_color_by_index(weapon_index, 0, &color);
+        object_set_base_change_color_by_index(weapon_index, _object_change_color_primary, &color);
     }
 }
 
@@ -992,7 +992,7 @@ bool c_ctf_engine::build_player_nav_point(long user_index, long target_player_in
 // @address 0x2fb418 ?prepare_for_new_state@c_ctf_engine@@UBAXJ@Z
 void c_ctf_engine::prepare_for_new_state(long new_state) const
 {
-    if (new_state == 1) {
+    if (new_state == _game_engine_state_in_round) {
         long team = game_engine_next_active_team((e_game_team)ctf_globals_get()->defensive_team_index);
         if (team == -1)
             team = game_engine_next_active_team(-1);

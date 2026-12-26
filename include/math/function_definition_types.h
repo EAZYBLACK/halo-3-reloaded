@@ -5,6 +5,19 @@
 #include "math/periodic_functions.h"
 #include "math/function_definitions.h"
 
+enum e_transition_function
+{
+    _transition_function_linear = 0,
+    _transition_function_early,
+    _transition_function_very_early,
+    _transition_function_late,
+    _transition_function_very_late,
+    _transition_function_cosine,
+    _transition_function_one,
+    _transition_function_zero,
+    k_transition_functions_count
+};
+
 // bits of s_function_definition_internal::m_flags
 enum
 {

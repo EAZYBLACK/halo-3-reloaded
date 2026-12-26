@@ -93,7 +93,7 @@ bool c_replication_scheduler::write_to_packet(long packet_sequence_number, c_bit
     bool overflow = false;
 
     telemetry = m_telemetry_provider->get_telemetry_for_for_view();
-    for (long client_index = 0; client_index < 3; ++client_index)
+    for (long client_index = 0; client_index < k_replication_scheduler_client_count; ++client_index)
     {
         c_replication_scheduler_client *client = m_clients[client_index];
         if (client != 0 && client->has_data_to_transmit())
@@ -125,7 +125,7 @@ bool c_replication_scheduler::write_to_packet(long packet_sequence_number, c_bit
     } client_storage;
     usable_remaining_bits -= m_total_terminator_bits;
 
-    for (long client_index = 0; client_index < 3; ++client_index)
+    for (long client_index = 0; client_index < k_replication_scheduler_client_count; ++client_index)
     {
         c_bitstream *client_packet = &client_storage.client_packets[client_index];
         long offset = client_index * 1536;
@@ -167,7 +167,7 @@ bool c_replication_scheduler::write_to_packet(long packet_sequence_number, c_bit
         }
     }
 
-    for (long client_index = 0; client_index < 3; ++client_index)
+    for (long client_index = 0; client_index < k_replication_scheduler_client_count; ++client_index)
     {
         c_replication_scheduler_client *client = m_clients[client_index];
         c_bitstream *client_packet = &client_storage.client_packets[client_index];
@@ -177,7 +177,7 @@ bool c_replication_scheduler::write_to_packet(long packet_sequence_number, c_bit
         }
     }
 
-    for (long client_index = 0; client_index < 3; ++client_index)
+    for (long client_index = 0; client_index < k_replication_scheduler_client_count; ++client_index)
     {
         c_replication_scheduler_client *client = m_clients[client_index];
         c_bitstream *client_packet = &client_storage.client_packets[client_index];

@@ -26,9 +26,9 @@ void __cdecl havok_error_stub(char const *, void *);
 
 #include "cache/restricted_memory_regions.h"
 void __tls_set_g_impact_data_allocator(void *new_address);
-extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_impact_globals_allocator> g_impacts_globals_allocator;
-extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_impact_data_allocator> g_impact_data_allocator;
 
 #endif

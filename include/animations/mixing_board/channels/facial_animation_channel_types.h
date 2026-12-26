@@ -20,6 +20,64 @@ enum e_facial_animation_state_flags
 
 #include "animations/mixing_board/channels/facial_animation_value.h"
 
+enum e_facial_animation_track_list
+{
+    k_facial_animation_track_silence = 0,
+    k_facial_animation_track_eat,
+    k_facial_animation_track_earth,
+    k_facial_animation_track_if,
+    k_facial_animation_track_ox,
+    k_facial_animation_track_oat,
+    k_facial_animation_track_wet,
+    k_facial_animation_track_size,
+    k_facial_animation_track_church,
+    k_facial_animation_track_fave,
+    k_facial_animation_track_though,
+    k_facial_animation_track_told,
+    k_facial_animation_track_bump,
+    k_facial_animation_track_new,
+    k_facial_animation_track_roar,
+    k_facial_animation_track_cage,
+    k_facial_animation_track_eyebrow_raise,
+    k_facial_animation_track_blink,
+    k_facial_animation_track_orientation_head_pitch,
+    k_facial_animation_track_orientation_head_roll,
+    k_facial_animation_track_orientation_head_yaw,
+    k_facial_animation_track_emphasis_head_pitch,
+    k_facial_animation_track_emphasis_head_roll,
+    k_facial_animation_track_emphasis_head_yaw,
+    k_facial_animation_track_eyes_pitch,
+    k_facial_animation_track_eyes_yaw,
+    k_facial_animation_track_happy,
+    k_facial_animation_track_sad,
+    k_facial_animation_track_angry,
+    k_facial_animation_track_disgusted,
+    k_facial_animation_track_scared,
+    k_facial_animation_track_surprised,
+    k_facial_animation_track_pain,
+    k_facial_animation_track_shout,
+    k_facial_animation_track_count
+};
+
+enum e_facial_animation_gesture_frame_list
+{
+    k_gesture_frame_head_pitch_pos = 185,
+    k_gesture_frame_head_pitch_neg,
+    k_gesture_frame_head_roll_pos,
+    k_gesture_frame_head_roll_neg,
+    k_gesture_frame_head_yaw_pos,
+    k_gesture_frame_head_yaw_neg,
+    k_gesture_frame_eye_pitch_pos,
+    k_gesture_frame_eye_pitch_neg,
+    k_gesture_frame_eye_yaw_pos,
+    k_gesture_frame_eye_yaw_neg,
+    k_gesture_frame_eyebrow_raise_left,
+    k_gesture_frame_eyebrow_lower_left,
+    k_gesture_frame_eyebrow_raise_right,
+    k_gesture_frame_eyebrow_lower_right,
+    k_gesture_frame_count
+};
+
 extern "C" const long g_facial_animation_emotion_names[9];
 
 class c_facial_animation_channel : public c_channel_base

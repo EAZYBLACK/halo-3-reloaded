@@ -3,6 +3,20 @@
 #include <stddef.h>
 #include "tag_files/tag_types.h"
 
+enum
+{
+    _pathfinding_object_type_none = -1,
+    _pathfinding_object_type_environment,
+    _pathfinding_object_type_scenery,
+    _pathfinding_object_type_machine,
+    _pathfinding_object_type_crate,
+    _pathfinding_object_type_giant,
+    _pathfinding_object_type_poop,
+    _pathfinding_object_type_volume,
+    _pathfinding_object_type_polygon,
+    k_pathfinding_object_type_count
+};
+
 struct environment_object_bsp_reference
 {
     unsigned long bsp_reference;

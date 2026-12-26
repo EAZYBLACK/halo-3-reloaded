@@ -267,7 +267,7 @@ bool player_in_edit_mode(unsigned long player_index)
     long unit_index = ((player_datum *)((s_data_array *)player_data)->data)[absolute_index].unit_index;
     if (unit_index == -1 ||
         ((object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum)->definition_index !=
-        game_engine_get_game_object_definition_index(0))
+        game_engine_get_game_object_definition_index(_game_engine_editor_biped_object))
       return false;
   }
   return result;
@@ -692,7 +692,7 @@ bool object_needs_soft_ceiling_check(long object_index)
   bool result = false;
   if (block) {
     char type = block->type;
-    if (type == 9 || type == 10 || type == 11 || type == 12)
+    if (type == _teleporter_2way || type == _teleporter_sender || type == _teleporter_receiver || type == _player_spawn_location)
       result = true;
   }
   return result;
@@ -774,7 +774,7 @@ extern "C" bool detach_biped_from_player(long player_index)
     real_point3d offset;
     real_point3d new_camera;
     object_placement_data placement;
-    object_placement_data_new(&placement, game_engine_get_game_object_definition_index(0), -1, 0);
+    object_placement_data_new(&placement, game_engine_get_game_object_definition_index(_game_engine_editor_biped_object), -1, 0);
     unit_get_camera_position(unit_index, &camera);
     unit_datum *camera_unit = (unit_datum *)object_get(unit_index);
     float zero = k_real_zero_storage;
@@ -1246,7 +1246,7 @@ void game_engine_sandbox_variant_properties_change_enqueue(long player_index, lo
 
 void c_sandbox_engine::prepare_for_new_state(long new_state) const
 {
-  if (!sandbox_game_is_playback() && new_state == 2) {
+  if (!sandbox_game_is_playback() && new_state == _game_engine_state_post_round) {
     c_player_in_game_iterator iterator;
     iterator.begin();
     while (iterator.next()) {
@@ -1717,14 +1717,14 @@ void c_sandbox_engine::player_just_spawned(long player_index) const
 {
   if ((((s_game_engine_globals *)game_engine_globals)->sandbox.player_role_bit_array & (1 << (player_index & 0xffff))) != 0) {
     if (!sandbox_game_is_playback() && !detach_biped_from_player(player_index))
-      ::sandbox_engine_set_player_mode((c_teleporter_area *)this, player_index, 1);
+      ::sandbox_engine_set_player_mode((c_teleporter_area *)this, player_index, _sandbox_player_mode_play);
   }
 }
 // @address 0x281230 ?player_left@c_sandbox_engine@@UBAXJ@Z
 void c_sandbox_engine::player_left(long player_index) const
 {
   if (!sandbox_game_is_playback())
-    ::sandbox_engine_set_player_mode((c_teleporter_area *)this, player_index, 1);
+    ::sandbox_engine_set_player_mode((c_teleporter_area *)this, player_index, _sandbox_player_mode_play);
 }
 
 
@@ -1736,9 +1736,9 @@ void c_sandbox_engine::toggle_player_mode(long player_index) const
     predicted = true;
   if (predicted == 0) {
     if (player_in_edit_mode(player_index))
-      ::sandbox_engine_set_player_mode((c_teleporter_area *)(const c_game_engine *)this, player_index, 1);
+      ::sandbox_engine_set_player_mode((c_teleporter_area *)(const c_game_engine *)this, player_index, _sandbox_player_mode_play);
     else
-      ::sandbox_engine_set_player_mode((c_teleporter_area *)(const c_game_engine *)this, player_index, 0);
+      ::sandbox_engine_set_player_mode((c_teleporter_area *)(const c_game_engine *)this, player_index, _sandbox_player_mode_edit);
     return;
   }
   long absolute_index = datum_index_to_absolute_index(player_index);
@@ -1838,7 +1838,7 @@ void c_sandbox_engine::promote_to_simulation_authority(void) const
         }
         simulation_action_game_engine_globals_update(FLAG(_simulation_sandbox_update_player_roles_bit));
       } else {
-        ::sandbox_engine_set_player_mode((c_teleporter_area *)this, player_index, 1);
+        ::sandbox_engine_set_player_mode((c_teleporter_area *)this, player_index, _sandbox_player_mode_play);
       }
     }
   }

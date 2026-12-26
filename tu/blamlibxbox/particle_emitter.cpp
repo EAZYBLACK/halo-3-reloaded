@@ -240,15 +240,15 @@ void __tls_set_g_particle_emitter_data_array_allocator(void *new_address)
 
 
 // @address 0x316380 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_particle_emitter_data_array_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<2,
+template<> void *t_restricted_allocation_manager<k_game_state_render_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_particle_emitter_data_array_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    int index = restricted_memory_register_member(&g_restricted_regions[2], name, "", size, 0, __tls_set_g_particle_emitter_data_array_allocator, 0, 0);
-    data_set_new_base_address((s_data_array **)&g_particle_emitter_data, (s_data_array *)restricted_region_get_member_address(2, index));
+    int index = restricted_memory_register_member(&g_restricted_regions[k_game_state_render_region], name, "", size, 0, __tls_set_g_particle_emitter_data_array_allocator, 0, 0);
+    data_set_new_base_address((s_data_array **)&g_particle_emitter_data, (s_data_array *)restricted_region_get_member_address(k_game_state_render_region, index));
     m_member_index = index;
     m_thread_id = g_registered_thread_index;
-    return restricted_region_get_member_address(2, index);
+    return restricted_region_get_member_address(k_game_state_render_region, index);
 }
 static __forceinline c_particle_emitter *particle_emitter_get(long index)
 {
@@ -553,7 +553,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *particle_st
     if ((bool)((effect_flags >> _effect_object_deleted_bit) & 1))
     {
         collision_event.initialize(&particle->m_position, &particle->m_velocity, &global_identity4x3->up, c_global_material_type::_base_type_default);
-        particle_play_attachments(particle, 0, emitter->m_particle_list_head, &collision_event, particle_states);
+        particle_play_attachments(particle, _particle_attachment_type_birth, emitter->m_particle_list_head, &collision_event, particle_states);
     }
 
     if (emitter_def->is_gpu())
@@ -770,7 +770,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                 if (particle_emitter_frame_test_long_flag(def2->m_main_flags, _particle_has_death_attachment_bit)) {
                     particle->m_age = 1.0f;
                     particle_state_list_set_particle(particle_states, (const c_particle *)particle);
-                    particle_play_attachments(particle, 2, -1, 0, particle_states);
+                    particle_play_attachments(particle, _particle_attachment_type_death, -1, 0, particle_states);
                 }
                 particle->m_next_particle = -1;
                 emitter->m_particle_cpu_count = emitter->m_particle_cpu_count + 0xffff;

@@ -238,7 +238,7 @@ bool firing_set_update(long firing_set_index)
         {
             real_vector3d forward, up;
             object_get_orientation(set->support_object_index, &forward, &up);
-            if (set->type == 1)
+            if (set->type == _dynamic_set_cover_markers)
             {
                 if (dot_product3d(&up, &set->up) < 0.9f)
                     result = false;
@@ -247,7 +247,7 @@ bool firing_set_update(long firing_set_index)
             }
             if (result)
             {
-                float distance_squared = set->type == 1 ? 0.0025000002f : 0.040000003f;
+                float distance_squared = set->type == _dynamic_set_cover_markers ? 0.0025000002f : 0.040000003f;
                 c_sector_ref sector;
                 c_ai_point3d position;
                 object_get_pathfinding_location(set->support_object_index, &sector, &position);
@@ -437,7 +437,7 @@ short object_get_dynamic_cover_points(long support_object_index, object_marker *
     if (marker_types)
     {
         for (short marker_index = 0; marker_index < marker_count; marker_index++)
-            marker_types[marker_index] = 2;
+            marker_types[marker_index] = _action_corner_right;
     }
     if (marker_count < 32)
     {
@@ -446,7 +446,7 @@ short object_get_dynamic_cover_points(long support_object_index, object_marker *
         if (marker_types)
         {
             for (short marker_index = marker_count; marker_index < marker_count + added_count; marker_index++)
-                marker_types[marker_index] = 1;
+                marker_types[marker_index] = _action_corner_left;
         }
         marker_count = (short)(marker_count + added_count);
     }
@@ -457,7 +457,7 @@ short object_get_dynamic_cover_points(long support_object_index, object_marker *
         if (marker_types)
         {
             for (short marker_index = marker_count; marker_index < marker_count + added_count; marker_index++)
-                marker_types[marker_index] = 3;
+                marker_types[marker_index] = _action_bunker;
         }
         marker_count = (short)(marker_count + added_count);
     }
@@ -466,23 +466,23 @@ short object_get_dynamic_cover_points(long support_object_index, object_marker *
 
 
 // @address 0x574a28 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_dynamic_firing_set_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1,
+template<> void *t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_dynamic_firing_set_allocator>::allocate(unsigned int size, const char *name)
 {
-    m_member_index = restricted_region_add_member<s_dynamic_firing_set_data_publisher>(1, name, "", size, 0,
+    m_member_index = restricted_region_add_member<s_dynamic_firing_set_data_publisher>(k_game_state_update_region, name, "", size, 0,
         __tls_set_g_dynamic_firing_set_allocator);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x574ac8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_dynamic_firing_set_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1,
+template<> void t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_dynamic_firing_set_allocator>::deallocate(void *address)
 {
     dynamic_firing_set_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 // match: noalias declaration preserves caller live registers
@@ -515,7 +515,7 @@ extern "C" bool dynamic_firing_position_find_test_point(long actor_index, long f
     bool attached = false;
     bool result = false;
     dynamic_firing_set_datum *set = datum_get<dynamic_firing_set_datum>(dynamic_firing_set_data, firing_set_index);
-    if ((unsigned short)set->type == 1) {
+    if ((unsigned short)set->type == _dynamic_set_cover_markers) {
         real_vector3d test_point = marker->matrix.left;
         test_point.k = 0.0f;
         if (normalize3d(&test_point) > 0.0f) {
@@ -778,7 +778,7 @@ void actor_dynamic_firing_positions_update(long actor_index)
     }
 }
 
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_dynamic_firing_set_allocator> dynamic_firing_set_allocation_manager;
 dynamic_firing_set_allocation_manager g_ai_dynamic_firing_set_allocator;
 

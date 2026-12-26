@@ -161,7 +161,7 @@ void actor_stimulus_allegiance_update(long actor_index, long prop_ref_index)
             if (dead && prop_ref->stimulus == _prop_stimulus_damage)
                 respond = true;
             if (respond) {
-                actor_dialogue_event(actor_index, _dialogue_betray, prop->object_index, 0);
+                actor_dialogue_event(actor_index, _dialogue_betray, prop->object_index, NULL);
                 prop->flags &= ~FLAG(_prop_flag_ally_status_changed);
             }
         }
@@ -247,7 +247,7 @@ void actor_stimulus_surprise(long actor_index, short surprise_level, long prop_i
                 object_index = prop_ref->object_index;
             }
             stimulus_register(actor_index, _stimulus_surprise, 1, _desire_important);
-            actor_dialogue_event(actor_index, _dialogue_surprised, object_index, 0);
+            actor_dialogue_event(actor_index, _dialogue_surprised, object_index, NULL);
             if (surprise_vector && actor->unit_index != NONE && !motor_animation_busy(actor->unit_index)) {
                 real_vector2d direction = surprise_vector->xy;
                 if (normalize2d(&direction) != 0.0f) {
@@ -309,7 +309,7 @@ void actor_stimulus_prop_sighted(long actor_index, long prop_ref_index, unsigned
     if (view && prop_ref_index == actor->target_prop_index
         && (float)(game_time_get() - view->orphaned_time) * game_time_globals_get()->tick_length > 2.0f
         && ((view->flags & FLAG(_actor_view_abandoned_search_bit)) || view->location.type == _pursuit_location_position))
-        dialogue_index = 12;
+        dialogue_index = _dialogue_found_unit_pursuit;
     prop_dialogue_event_internal(actor_index, prop_ref_index, _prop_dialogue_event_sighted, dialogue_index, 0.3f);
 }
 
@@ -348,7 +348,7 @@ void actor_stimulus_friend_body_sighted(long actor_index, long prop_ref_index)
         }
         if (closest_prop_ref_index != NONE) {
             prop_ref = datum_get<prop_ref_datum>(prop_ref_data, closest_prop_ref_index);
-            if (::prop_perceive(actor_index, prop_ref->object_index, 1, (e_prop_stimulus)NONE, 0, closest_prop_ref_index, NONE, NONE)) {
+            if (::prop_perceive(actor_index, prop_ref->object_index, _perception_modality_intuition, (e_prop_stimulus)NONE, 0, closest_prop_ref_index, NONE, NONE)) {
                 prop_state *body_state = prop_state_get(body_ref);
                 prop_state *state = prop_state_get(prop_ref);
                 if (body_state && state) {
@@ -418,16 +418,16 @@ void actor_stimulus_tracking_or_locking(long actor_index, long tracking_object_i
             actor->danger_zone.danger_type = _actor_danger_zone_tracking_projectile;
             actor->danger_zone.object_index = tracking_object_index;
             actor->danger_zone.danger_radius = actor_stimulus_one;
-            actor->danger_zone.hostility = 0;
+            actor->danger_zone.hostility = _actor_danger_hostility_enemy;
             actor->danger_zone.pref_index = NONE;
             if (projectile->damage_owner.damage_owner_object_index != NONE) {
                 unit_datum *source = (unit_datum *)object_try_and_get_and_verify_type(projectile->damage_owner.damage_owner_object_index, NONE);
                 if (source && ((1 << source->object.type) & _object_mask_unit)) {
                     source_object_index = projectile->damage_owner.damage_owner_object_index;
                     if (actor->unit_index != NONE && source_object_index == actor->unit_index)
-                        actor->danger_zone.hostility = 2;
+                        actor->danger_zone.hostility = _actor_danger_hostility_self;
                     else if (!game_team_is_enemy((e_game_team)actor->team_index, source->unit.team_index))
-                        actor->danger_zone.hostility = 1;
+                        actor->danger_zone.hostility = _actor_danger_hostility_friend;
                 }
             }
             actor->danger_zone.owner_unit_index = source_object_index;
@@ -442,9 +442,9 @@ void actor_stimulus_switched_danger_zone(long actor_index, long object_index)
     actor->danger_zone.allow_brace_evasion = false;
     if (actor->danger_zone.attached_to_us) {
         actor->danger_zone.allow_dive_evasion = false;
-        actor_dialogue_event(actor_index, _dialogue_panic_grenade_attached, object_index, 0);
+        actor_dialogue_event(actor_index, _dialogue_panic_grenade_attached, object_index, NULL);
     } else {
-        if (actor->danger_zone.hostility == 0 && actor->danger_zone.danger_type != _actor_danger_zone_suicide && !flag_test(actor_stimulus_campaign_flags(), 2L)) {
+        if (actor->danger_zone.hostility == _actor_danger_hostility_enemy && actor->danger_zone.danger_type != _actor_danger_zone_suicide && !flag_test(actor_stimulus_campaign_flags(), 2L)) {
             character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
             actor->danger_zone.allow_dive_evasion = _real_random_range(tls_random_seed(), 0.0f, 1.0f) < movement->grenade_dive_chance;
         } else {
@@ -454,11 +454,11 @@ void actor_stimulus_switched_danger_zone(long actor_index, long object_index)
             actor->danger_zone.allow_brace_evasion = true;
         switch (actor->danger_zone.danger_type) {
         case _actor_danger_zone_suicide:
-            actor_dialogue_event(actor_index, _dialogue_flood_boom, object_index, 0);
+            actor_dialogue_event(actor_index, _dialogue_flood_boom, object_index, NULL);
             break;
         case _actor_danger_zone_exploding:
             if ((1 << object_get_type(object_index)) & _object_mask_vehicle)
-                actor_dialogue_event(actor_index, _dialogue_vehicle_boom, object_index, 0);
+                actor_dialogue_event(actor_index, _dialogue_vehicle_boom, object_index, NULL);
             break;
         }
     }
@@ -501,7 +501,7 @@ void actor_stimulus_heard_shooting(long actor_index, long prop_ref_index, long a
         prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     actor_initiate_combat(actor_index);
     if (prop_ref && datum_get<prop_datum>(prop_data, prop_ref->prop_index)->enemy) {
-        ::prop_perceive(actor_index, prop_ref->object_index, 3, _prop_stimulus_shooting,
+        ::prop_perceive(actor_index, prop_ref->object_index, _perception_modality_sound, _prop_stimulus_shooting,
             (short)game_seconds_to_ticks_round(1.0f), prop_ref_index, NONE, NONE);
         prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
         prop_state *state = prop_state_get(prop_ref);
@@ -525,7 +525,7 @@ void actor_stimulus_heard_shooting(long actor_index, long prop_ref_index, long a
                         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
                         unit_datum *target_unit = (unit_datum *)object_get_and_verify_type(player->aim_assist_object_index, _object_mask_unit);
                         if (game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)target_unit->unit.team_index))
-                            ::prop_perceive(actor_index, player->aim_assist_object_index, 1, (e_prop_stimulus)NONE, 0, NONE, NONE, NONE);
+                            ::prop_perceive(actor_index, player->aim_assist_object_index, _perception_modality_intuition, (e_prop_stimulus)NONE, 0, NONE, NONE, NONE);
                     }
                 }
             } else if (unit->unit.actor_index != NONE) {
@@ -535,7 +535,7 @@ void actor_stimulus_heard_shooting(long actor_index, long prop_ref_index, long a
                     long target_prop_index = shooter->target_prop_index;
                     if (target_prop_index != NONE) {
                         prop_ref_datum *target_prop_ref = datum_get<prop_ref_datum>(prop_ref_data, target_prop_index);
-                        ::prop_perceive(actor_index, target_prop_ref->object_index, 1, (e_prop_stimulus)NONE, 0, NONE,
+                        ::prop_perceive(actor_index, target_prop_ref->object_index, _perception_modality_intuition, (e_prop_stimulus)NONE, 0, NONE,
                             unit->unit.actor_index, target_prop_index);
                     }
                 }
@@ -551,7 +551,7 @@ void actor_stimulus_prop_just_killed(long actor_index, long prop_ref_index, long
     actor_datum *killed = datum_get<actor_datum>(actor_data, actor_source_index);
     if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)killed->team_index)) {
         if (prop_ref_index != NONE)
-            ::prop_perceive(actor_index, datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index)->object_index, 3,
+            ::prop_perceive(actor_index, datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index)->object_index, _perception_modality_sound,
                 _prop_stimulus_shooting, (short)game_seconds_to_ticks_round(1.0f), NONE, NONE, NONE);
         if (distance_squared3d(&killed->position.body_position, &actor->position.body_position) < 64.0f) {
             if (actor->squad_index != NONE && squad_get_leader((short)actor->squad_index) == actor_source_index)
@@ -580,7 +580,7 @@ void actor_stimulus_vehicle_eviction(long actor_index, long player_index)
             if (!actor->gunner)
                 dialogue_event = _dialogue_vehicle_evict_passenger;
         }
-        actor_dialogue_event(actor_index, dialogue_event, player->unit_index, 0);
+        actor_dialogue_event(actor_index, dialogue_event, player->unit_index, NULL);
         if (action_submit(actor->unit_index, _action_vehicle_exit)) {
             game_time_globals_definition *time = game_time_globals_get();
             actor->recent_vehicle_disallow_ticks = (short)(time->tick_rate * 15);

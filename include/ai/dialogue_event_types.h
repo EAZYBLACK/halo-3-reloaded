@@ -7,7 +7,7 @@ enum e_dialogue_event_type
     _dialogue_none = 0,
     _dialogue_death,
     _dialogue_damage,
-    _dialogue_anounce,
+    _dialogue_announce,
     _dialogue_sighted_new,
     _dialogue_sighted_new_major,
     _dialogue_sighted_first,

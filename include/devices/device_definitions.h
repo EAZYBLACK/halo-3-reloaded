@@ -53,6 +53,16 @@ enum
     NUMBER_OF_MACHINE_TYPES
 };
 
+// values of machine_definition::pathfinding_policy
+enum
+{
+    _machine_pathfinding_policy_discs = 0,
+    _machine_pathfinding_policy_sectors,
+    _machine_pathfinding_policy_cut_out,
+    _machine_pathfinding_policy_none,
+    k_machine_pathfinding_policy_type_count
+};
+
 // Machine tag layout shared by reference-frame and device-machine code.
 struct machine_definition : device_definition
 {

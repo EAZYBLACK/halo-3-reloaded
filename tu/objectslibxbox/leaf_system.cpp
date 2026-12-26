@@ -68,6 +68,7 @@
 #include "multithreading/thread_tls.h"
 #include "animations/animation_definition_storage.h"
 #include "visibility/visibility_projections_and_volumes.h"
+#include "rasterizer/rasterizer_global_definitions.h"
 // bits of s_leaf::flags
 enum
 {
@@ -333,7 +334,7 @@ void leaf_system_sample_lighting(long leaf_system_index)
 // @address 0x381bf8 ?leaf_system_setup_shader@@YA_NJ@Z
 bool leaf_system_setup_shader(long leaf_system_index)
 {
-    bool result = c_rasterizer::set_explicit_shaders(55, _vertex_type_world, _transfer_vertex_none, _entry_point_default);
+    bool result = c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_alpha_test, _vertex_type_world, _transfer_vertex_none, _entry_point_default);
     ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
     s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
     struct { float x, y, z, w; } color;
@@ -354,30 +355,30 @@ bool leaf_system_setup_shader(long leaf_system_index)
 namespace {
 static __forceinline long restricted_region_add_leaf_member(const char *name, unsigned int size)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, "", size, 0,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, "", size, 0,
         __tls_set_g_leaf_system_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     data_set_new_base_address(&g_leaf_system_data, (s_data_array *)address);
     return member_index;
 }
 }
 
 // @address 0x381ce0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_leaf_system_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_leaf_system_data_allocator>::allocate(unsigned int size, const char *name)
 {
     long member_index = restricted_region_add_leaf_member(name, size);
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, member_index);
 }
 
 // @address 0x381d80 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_leaf_system_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_leaf_system_data_allocator>::deallocate(void *address)
 {
     g_leaf_system_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x563ef0 ?__tls_set_g_squad_group_data_allocator@@YAXPAX@Z
@@ -916,7 +917,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
     }
 }
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_leaf_system_data_allocator> t_leaf_system_data_allocator;
 t_leaf_system_data_allocator g_leaf_system_data_allocator;
 

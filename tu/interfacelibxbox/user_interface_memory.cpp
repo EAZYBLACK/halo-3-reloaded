@@ -14,6 +14,7 @@
 #include "cseries/crt_xdk.h"
 #include "cache/map_memory_configuration.h"
 #include "memory/physical_memory_map.h"
+#include "cache/critical_sections_types.h"
 extern "C" {
 
 // @address 0x11bccd5 g_user_interface_memory_allocation_failed
@@ -35,7 +36,7 @@ namespace {
 class c_ui_memory_scope_lock
 {
 public:
-    __forceinline c_ui_memory_scope_lock() { internal_critical_section_enter(19); }
+    __forceinline c_ui_memory_scope_lock() { internal_critical_section_enter(k_crit_section_ui_memory_lock); }
     __forceinline ~c_ui_memory_scope_lock()
     {
         c_critical_section_data *section = &g_synch_globals.critical_section[19];

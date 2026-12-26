@@ -46,6 +46,7 @@
 #include "camera/director.h"
 #include "effects/player_effect_types.h"
 #include "effects/player_effect_globals_types.h"
+#include "math/function_definition_types.h"
 extern "C" {
 // @address 0x80b954 g_screen_fade_color
 }
@@ -314,7 +315,7 @@ extern "C" void player_effect_start_response(long unit_index, long user_index, l
         bool shielded = object->object.shield_vitality > 0.0f;
         for (long i = 0; i < definition->classes.count(); ++i) {
             s_damage_response_class_definition *r = &definition->classes[i];
-            if ((shielded && r->type != 1) || (!shielded && r->type != 0)) {
+            if ((shielded && r->type != _damage_effect_player_response_type_unshielded) || (!shielded && r->type != _damage_effect_player_response_type_shielded)) {
                 unsigned char apply = (unsigned char)any_damage_dealt;
                 if (!apply && (r->flags & 1)) break;
                 if (apply) {
@@ -424,7 +425,7 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *__rest
         screen_flash->color.rgb = g_screen_fade_color;
         screen_flash->color.alpha = 1.0f;
         screen_flash->intensity = globals->screen_fade_ticks > 0
-            ? transition_function_evaluate(5, PIN((float)(game_time_get() - globals->screen_fade_start_time) / (float)globals->screen_fade_ticks, 0.0f, 1.0f))
+            ? transition_function_evaluate(_transition_function_cosine, PIN((float)(game_time_get() - globals->screen_fade_start_time) / (float)globals->screen_fade_ticks, 0.0f, 1.0f))
             : 1.0f;
         if (!globals->screen_fading_out)
             screen_flash->intensity = 1.0f - screen_flash->intensity;
@@ -500,24 +501,24 @@ void player_effect_update_camera_shake(long user_index, player_effect_datum *dat
 
 // @address 0x24fe08 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_effect_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effect_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, 0,
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, 0,
       __tls_set_g_player_effect_globals_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
-  void *address = restricted_region_get_base_address(3) + offset;
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  void *address = restricted_region_get_base_address(k_game_state_shared_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_player_effect_globals = (s_player_effect_globals *)address;
-  return restricted_region_get_base_address(3) + g_restricted_regions[3].get_member_offset(member_index);
+  return restricted_region_get_base_address(k_game_state_shared_region) + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 
 // @address 0x24fea8 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_player_effect_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effect_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);

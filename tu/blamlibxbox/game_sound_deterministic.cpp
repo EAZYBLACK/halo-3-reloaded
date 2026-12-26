@@ -274,24 +274,24 @@ bool game_sound_deterministic_permutation_valid(long sound_definition_index, con
 }
 
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_future_development_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   int field_index = restricted_memory_register_member(
-      &g_restricted_regions[1], name, type, size, 0,
+      &g_restricted_regions[k_game_state_update_region], name, type, size, 0,
       __tls_set_g_future_development_allocator, 0, 0);
-  unsigned int offset = restricted_region_get_member_offset(1, field_index);
-  void *address = restricted_region_get_base_address(1) + offset;
+  unsigned int offset = restricted_region_get_member_offset(k_game_state_update_region, field_index);
+  void *address = restricted_region_get_base_address(k_game_state_update_region) + offset;
   int owner_thread = get_current_thread_index();
   m_thread_id = owner_thread;
   m_member_index = field_index;
   g_game_sound_deterministic_multiplayer_globals = (s_game_sound_deterministic_globals *)address;
-  return restricted_region_get_member_address(1, field_index);
+  return restricted_region_get_member_address(k_game_state_update_region, field_index);
 }
 
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_future_development_allocator>::allocate(unsigned int size, const char *name)
 {
   return reserve_memory(name, "", size, 0);
@@ -305,12 +305,12 @@ static __forceinline void game_sound_deterministic_set_future_allocator(void *ad
 
 // @address 0x24ee08 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_future_development_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_future_development_allocator>::deallocate(void *allocation)
 {
     long allocation_member_index = m_member_index;
     game_sound_deterministic_set_future_allocator(0);
-    restricted_region_free_member(1, allocation_member_index);
+    restricted_region_free_member(k_game_state_update_region, allocation_member_index);
 }
 
 

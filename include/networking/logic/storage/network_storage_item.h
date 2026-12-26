@@ -72,6 +72,15 @@ enum e_network_storage_item_type
     k_total_network_storage_item_types
 };
 
+// values of c_network_storage_item_interface::m_last_action, c_network_storage_item_interface::m_current_action
+enum e_network_storage_item_current_action
+{
+    _network_storage_item_idle = 0,
+    _network_storage_item_downloading,
+    _network_storage_item_uploading,
+    k_network_storage_item_online_status_count
+};
+
 class c_network_storage_item_interface {
 public:
     s_network_storage_item_definition *m_definition;

@@ -1859,10 +1859,10 @@ static __forceinline bool simulation_game_action_grenade_type_valid(short hand, 
     bool valid = false;
     switch (hand)
     {
-    case 0:
+    case _simulation_throw_type_grenade:
         valid = grenade_type >= 0 && grenade_type < 4;
         break;
-    case 1:
+    case _simulation_throw_type_equipment:
         valid = grenade_type != -1;
         break;
     }

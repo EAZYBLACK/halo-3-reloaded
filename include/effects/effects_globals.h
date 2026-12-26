@@ -52,28 +52,28 @@ extern bool g_light_volume_system_last_allocation_succeeded[3];
 }
 
 void __tls_set_g_effect_data_allocator(void *new_address);
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_effect_data_allocator> t_effect_data_allocator;
-typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_effect_lightprobe_data_allocator> t_effect_lightprobe_allocator;
 extern t_effect_lightprobe_allocator g_effect_lightprobe_data_allocator;
 
 extern t_effect_data_allocator g_effect_data_allocator;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_event_data_allocator> t_event_data_allocator;
 extern t_event_data_allocator g_event_data_allocator;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_effect_location_data_allocator> t_effect_location_data_allocator;
 extern t_effect_location_data_allocator g_effect_location_data_allocator;
 void __tls_set_g_effect_lightprobe_slot_data_allocator(void *new_address);
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_effect_lightprobe_slot_data_allocator> t_effect_lightprobe_slot_data_allocator;
 extern t_effect_lightprobe_slot_data_allocator g_effect_lightprobe_slot_data_allocator;
 void __tls_set_g_effect_counts_allocator(void *new_address);
-typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_effect_counts_allocator> t_effect_counts_allocator;
 extern t_effect_counts_allocator g_effect_counts_allocator;
-typedef t_restricted_allocation_manager<3, adopt_old_effect_render_message_queue, static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, adopt_old_effect_render_message_queue, static_cast<void (*)(void *)>(0),
     __tls_set_g_effect_message_queue_allocator> t_effect_message_queue_allocator;
 extern t_effect_message_queue_allocator g_effect_message_queue_allocator;
 

@@ -1,6 +1,23 @@
 #ifndef AI_OBJECTIVES_H
 #define AI_OBJECTIVES_H
 
+enum
+{
+    _task_status_never = 0,
+    _task_status_occupied,
+    _task_status_empty,
+    _task_status_inactive,
+    _task_status_exhausted,
+    k_task_status_count
+};
+
+enum
+{
+    _leadership_update_attach = 0,
+    _leadership_update_detach,
+    _leadership_update_death
+};
+
 enum e_task_movement
 {
     _task_movement_default = 0,

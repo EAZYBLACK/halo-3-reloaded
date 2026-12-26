@@ -641,7 +641,7 @@ bool pureform_pathfind_to_firing_position(long actor_index, e_pureform target_fo
                                 actor_path *corner_array = &actor->path;
                                 for (short i = 0; i < corner_array->step_count; i++) {
                                     path_step *corner = &corner_array->steps[i];
-                                    if (corner->type == 6)
+                                    if (corner->type == _hint_type_wall_jump)
                                         *needs_wall_ref = true;
                                     else if (corner->sector_ref.valid()) {
                                         *needs_wall_ref = (pathfinding_get_sector(corner->sector_ref)->flags & FLAG(_sector_floor)) == 0;
@@ -750,7 +750,7 @@ bool actor_handle_morph(long actor_index, long old_unit_index, long character_de
         object_delete(old_unit_index);
         if (actor_index != -1) {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-            behavior_change(actor_index, 0, 1, 0);
+            behavior_change(actor_index, 0, _root_behavior, 0);
             if (form >= 0 && form < k_pureform_count) {
                 s_game_globals *game_globals = global_game_globals;
                 if (game_globals && game_globals->ai_globals.count() > 0)
@@ -761,7 +761,7 @@ bool actor_handle_morph(long actor_index, long old_unit_index, long character_de
             } else {
                 long unit_index = datum_get<actor_datum>(actor_data, actor_index)->unit_index;
                 if (unit_index != -1)
-                    unit_scream(unit_index, 32, -1, _dialogue_priority_scream, 0, 0);
+                    unit_scream(unit_index, _vocalization_scream_reanimate, -1, _dialogue_priority_scream, 0, 0);
             }
             actor->morph.currently_in_default_form = 0;
             actor->morph.last_morph_time = TLS_GAME_TIME_GLOBALS->time;

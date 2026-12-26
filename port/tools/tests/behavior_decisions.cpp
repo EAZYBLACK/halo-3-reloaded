@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 constexpr short NONE = -1;
+enum { NUMBER_OF_BEHAVIORS = 197 };
 struct s_behavior_arguments { short script_index, pad; float distance; };
 struct s_behavior_input { short type; };
 struct c_behavior_state { short selected_child; int activation_time; s_behavior_input input; };

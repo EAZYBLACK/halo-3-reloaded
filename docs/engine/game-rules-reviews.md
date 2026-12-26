@@ -250,31 +250,31 @@ Holds the list of playlists that came from the server. From the chosen playlist 
 
 ### Settings of the machine
 
-**Understood** · [`global_preferences_write`](../../tu/blamlibxbox/game_preferences.cpp#L360)
+**Understood** · [`global_preferences_write`](../../tu/blamlibxbox/game_preferences.cpp#L362)
 
 Keeps the last menu choices, brightness, subtitles and language in one small file with a checksum. Changes are written only when the earlier write is finished and something really changed.
 
 ### Files the player owns
 
-**Understood** · [`saved_game_files_write_atomic_target`](../../tu/blamlibxbox/saved_game_files.cpp#L2373)
+**Understood** · [`saved_game_files_write_atomic_target`](../../tu/blamlibxbox/saved_game_files.cpp#L2374)
 
-Everything around the files a player can keep: game types, maps, films, screenshots and campaign saves. It reads and writes their titles and authors and finds a free name by adding a number up to 999. For campaign saves the port writes a new pair of files next to the old ones and swaps them at the end; the old save stays until the new one is complete. An interrupted swap is repaired at the next load ([`saved_game_files_recover_pair`](../../tu/blamlibxbox/saved_game_files.cpp#L2260)).
+Everything around the files a player can keep: game types, maps, films, screenshots and campaign saves. It reads and writes their titles and authors and finds a free name by adding a number up to 999. For campaign saves the port writes a new pair of files next to the old ones and swaps them at the end; the old save stays until the new one is complete. An interrupted swap is repaired at the next load ([`saved_game_files_recover_pair`](../../tu/blamlibxbox/saved_game_files.cpp#L2261)).
 
 ### Recent games kept without being asked
 
-**Understood** · [`async_do_enumerate`](../../tu/blamlibxbox/autosave_queue.cpp#L776)
+**Understood** · [`async_do_enumerate`](../../tu/blamlibxbox/autosave_queue.cpp#L777)
 
 The last played game types, maps and films are kept in one folder: up to 25 of each kind, and each kind also has its own size limit. When a new one needs room, the files are listed, the ones that cannot be read are deleted, and the oldest goes. The work is done on the background thread, one file at a time, and can be stopped between two files. Part of the code that reads the list of maps also lives in this file.
 
 ### List of a player's saved items
 
-**Understood** · [`content_catalogue_open_dlc`](../../tu/blamlibxbox/content_catalogue.cpp#L515)
+**Understood** · [`content_catalogue_open_dlc`](../../tu/blamlibxbox/content_catalogue.cpp#L516)
 
 Holds up to 151 items for each controller. The list is built in the background when the player signs in or the storage changes. Before a file is read, its package must be opened; this function finds the package from the path and opens it.
 
 ### Background jobs for saved items
 
-**Understood** · [`start_content_create`](../../tu/blamlibxbox/content_catalogue_tasks.cpp#L179)
+**Understood** · [`start_content_create`](../../tu/blamlibxbox/content_catalogue_tasks.cpp#L180)
 
 Small job objects for making, opening, closing, writing and deleting packages, and for listing them. Each one starts a system call that finishes later, and then marks the item as open, closed or damaged. Items are listed in two passes, first the player's own and then the other kind.
 
@@ -292,9 +292,9 @@ Handles the player's choice of hard drive or memory unit. If the device answers 
 
 ### Recording and playing films
 
-**Understood** · [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2239)
+**Understood** · [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2241)
 
-A film does not hold pictures. It holds the starting state of the game and then every update the simulation received, tick by tick. Playing it means running the game again with the same inputs, so a film only plays in a version that computes the same results ([`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1485)). To jump back in a multiplayer film, up to 16 full copies of the game are kept while watching ([`saved_film_history_notify_initial_gamestate_loaded`](../../tu/blamlibxbox/saved_film.cpp#L1707)). If writing fails, recording stops and the game goes on.
+A film does not hold pictures. It holds the starting state of the game and then every update the simulation received, tick by tick. Playing it means running the game again with the same inputs, so a film only plays in a version that computes the same results ([`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1487)). To jump back in a multiplayer film, up to 16 full copies of the game are kept while watching ([`saved_film_history_notify_initial_gamestate_loaded`](../../tu/blamlibxbox/saved_film.cpp#L1709)). If writing fails, recording stops and the game goes on.
 
 ### Jumping to a moment in a film
 

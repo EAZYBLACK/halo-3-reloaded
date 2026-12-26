@@ -232,8 +232,8 @@ void c_replication_entity_manager_view::write_to_packet(
         }
     }
     if (!m_fatal_error) {
-        if (request_type != 1) {
-            if (request_type != 2) {
+        if (request_type != _replication_entity_packet_code_creation) {
+            if (request_type != _replication_entity_packet_code_deletion) {
                 write_update_to_packet((long)request_identifier, telemetry_data, packet, must_leave_space_bits);
                 return;
             }
@@ -465,7 +465,7 @@ void c_replication_entity_manager_view::process_incoming_request(s_replication_i
     long index = r->entity_index;
     long absolute = index & 1023;
     switch (r->request_type) {
-    case 1: {
+    case _replication_entity_packet_code_creation: {
         bool success = true;
         if (!handle_incoming_creation(data->entity_index, data->entity_creation_type, r->blocks)) {
             success = false;
@@ -477,7 +477,7 @@ void c_replication_entity_manager_view::process_incoming_request(s_replication_i
         }
         break;
     }
-    case 2:
+    case _replication_entity_packet_code_deletion:
         if (m_entity_data[absolute].state != _replication_entity_view_state_none
             && m_entity_data[absolute].entity_index == index
             && m_entity_data[absolute].state == _replication_entity_view_state_active) {
@@ -485,7 +485,7 @@ void c_replication_entity_manager_view::process_incoming_request(s_replication_i
             m_entity_manager->notify_delete_remote_entity(index, false);
         }
         break;
-    case 3: {
+    case _replication_entity_packet_code_update: {
         replication_entity_manager_view_process_update(m_entity_manager, index, data->entity_update_mask, r->block_count, r->blocks);
         break;
     }
@@ -726,12 +726,12 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *tele
                         const long &state_word = m_entity_data[absolute_index].state;
                         // match: 0x431360: const reference binding preserves temporary lifetime
                         const unsigned long &state_value = (unsigned short)state_word;
-                        if (state_value == 3) {
+                        if (state_value == _replication_entity_view_state_active) {
                             long entity_index = m_entity_data[absolute_index].entity_index;
                             long entity_slot = entity_index & 1023;
                             if (m_entity_manager->m_entity_data[entity_slot].deletion_mask & view_mask) {
                                 replication_entity_manager_view_initialize_request(
-                                    request, absolute_index, 2, m_client_index);
+                                    request, absolute_index, _replication_entity_packet_code_deletion, m_client_index);
                                 c_simulation_entity_database *database =
                                     (c_simulation_entity_database *)m_entity_manager->get_client();
                                 if (replication_entity_manager_view_deletion_requirements(
@@ -741,7 +741,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *tele
                                 }
                             } else {
                                 replication_entity_manager_view_initialize_request(
-                                    request, absolute_index, 3, m_client_index);
+                                    request, absolute_index, _replication_entity_packet_code_update, m_client_index);
                                 c_simulation_entity_database *update_database =
                                     (c_simulation_entity_database *)m_entity_manager->get_client();
                                 const s_simulation_entity *update_entity = &update_database->m_entity_data[entity_slot];
@@ -757,7 +757,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *tele
                         } else {
                             long creation_entity_index = m_entity_data[absolute_index].entity_index;
                             replication_entity_manager_view_initialize_request(
-                                request, absolute_index, 1, m_client_index);
+                                request, absolute_index, _replication_entity_packet_code_creation, m_client_index);
                             long size = m_entity_manager->get_client()->c_simulation_entity_database::calculate_creation_requirements(
                                 creation_entity_index, m_entity_data[absolute_index].update_mask, telemetry_data, &request->fixed_point_priority);
                             if (size != -1) {

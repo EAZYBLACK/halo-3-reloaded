@@ -1,5 +1,6 @@
 #ifndef SOUND_GAME_SOUND_H
 #define SOUND_GAME_SOUND_H
+#include "cache/restricted_memory_region_types.h"
 
 // Functions defined in tu/blamlibxbox/game_sound.cpp.
 
@@ -102,11 +103,11 @@ extern const s_sound_tracker g_weapon_sound_tracker;
 #endif
 extern c_static_flags<256> g_combined_pas;
 extern c_static_flags<32> g_valid_skies;
-extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_looping_sound_data_allocator> g_game_looping_sound_data_allocator;
-extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_globals_allocator> g_game_sound_globals_allocator;
-extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_scripted_impulses_allocator> g_game_sound_scripted_impulses_allocator;
 extern "C" {
 extern s_music_identifier_generator g_game_sound_identifier_generator;

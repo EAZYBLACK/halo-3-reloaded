@@ -44,6 +44,7 @@ struct utf8;
 #include "game/multiplayer_game_hopper.h"
 #include "networking/network_configuration.h"
 #include "game/game_engine_base_variant.h"
+#include "networking/online/online_service_record.h"
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" void port_matchmaking_note_disband(const char *where, int line);
 #define PORT_NOTE_DISBAND(where) port_matchmaking_note_disband(where, __LINE__),
@@ -60,30 +61,30 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_prepar
     c_life_cycle_state_manager *state_manager = m_manager;
     c_network_session *group = state_manager->m_group_session;
     c_network_session *squad = state_manager->m_active_squad_session;
-    long transition = 0;
+    long transition = _life_cycle_state_transition_unhandled;
     switch (group->get_session_parameters()->m_parameters.session_mode.get()) {
     case _network_session_mode_matchmaking_choosing_game:
-        transition = 1;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_matchmaking_disbanding:
         if (((c_network_session *)squad)->is_host())
             squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_start);
-        transition = 1;
+        transition = _life_cycle_state_transition_unchanged;
         break;
     case _network_session_mode_in_game:
         state_manager->request_state_change(_life_cycle_state_in_match, 0, 0);
-        transition = 2;
+        transition = _life_cycle_state_transition_change_requested;
         break;
     }
-    if (transition == 1) {
-        transition = 0;
+    if (transition == _life_cycle_state_transition_unchanged) {
+        transition = _life_cycle_state_transition_unhandled;
         switch (squad->get_session_parameters()->m_parameters.session_mode.get()) {
         case _network_session_mode_matchmaking_slave:
-            transition = 1;
+            transition = _life_cycle_state_transition_unchanged;
             break;
         case _network_session_mode_matchmaking_start:
             state_manager->request_state_change(_life_cycle_state_matchmaking_start, 12, k_default_matchmaking_start_data);
-            transition = 2;
+            transition = _life_cycle_state_transition_change_requested;
             break;
         }
     }
@@ -203,13 +204,13 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::exit(c_life_cycle_state
 namespace {
 static __forceinline long prepare_map_map_variant_download_status()
 {
-    long status = 0;
+    long status = _http_download_status_none;
     if (multiplayer_game_hopper_globals.map_variant_failed)
-        status = 3;
+        status = _http_download_status_failed;
     else if (multiplayer_game_hopper_globals.map_variant_valid)
-        status = 2;
+        status = _http_download_status_succeeded;
     else if (!multiplayer_game_hopper_globals.map_variant_downloader.get_url()->is_empty())
-        status = 1;
+        status = _http_download_status_pending;
     return status;
 }
 }
@@ -362,17 +363,17 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_countdown(s_repl
 // @address 0x402fc8 life_cycle_state_handler_matchmaking_prepare_map_update_game_variant_download
 extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_game_variant_download(c_life_cycle_state_handler_matchmaking_prepare_map *handler)
 {
-    long status = 0;
+    long status = _http_download_status_none;
     if (multiplayer_game_hopper_globals.game_variant_failed != 0)
-        status = 3;
+        status = _http_download_status_failed;
     else if (multiplayer_game_hopper_globals.game_variant_valid != 0)
-        status = 2;
+        status = _http_download_status_succeeded;
     else if (!multiplayer_game_hopper_globals.game_variant_downloader.get_url()->is_empty())
-        status = 1;
+        status = _http_download_status_pending;
     bool result = false;
-    if (status == 1)
+    if (status == _http_download_status_pending)
         result = true;
-    else if (status == 2)
+    else if (status == _http_download_status_succeeded)
     {
         c_network_session *group_session = (c_network_session *)handler->get_manager()->m_group_session;
         c_network_session_parameters *parameters = group_session->get_session_parameters();
@@ -392,9 +393,9 @@ extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_map_vari
 {
     long status = prepare_map_map_variant_download_status();
     bool result = false;
-    if (status == 1)
+    if (status == _http_download_status_pending)
         result = true;
-    else if (status == 2)
+    else if (status == _http_download_status_succeeded)
     {
         c_network_session *group_session = (c_network_session *)handler->get_manager()->m_group_session;
         c_network_session_parameters *parameters = group_session->get_session_parameters();

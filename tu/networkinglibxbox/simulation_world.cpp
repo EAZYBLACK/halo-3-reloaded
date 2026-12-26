@@ -641,8 +641,8 @@ extern "C" int simulation_world_handle_synchronous_playback_control(c_simulation
     long received_time, long update_number)
 {
     int result = 0;
-    if (type >= 1) {
-        if (type == 1) {
+    if (type >= _network_synchronous_playback_control_end_playback) {
+        if (type == _network_synchronous_playback_control_end_playback) {
             bool game_ready = false;
             game_globals_storage *game = tls_game_globals();
             if (game != 0 && game->game_in_progress != 0 && game->initializing == 0 && game->map_active != 0)
@@ -1622,8 +1622,8 @@ void c_simulation_world::update_client_join_progress()
         } else if (view->m_synchronous_catchup_buffer_offset != -1) {
             if (view->m_synchronous_catchup_stage == _synchronous_catchup_client_decompressing_gamestate) {
                 long state = game_state_globals.catchup_state;
-                if (state != 1 && state != 2) {
-                if (state == 0) {
+                if (state != _join_progress_ready && state != _join_progress_complete) {
+                if (state == _join_progress_waiting) {
                     view->synchronous_catchup_complete();
                     view->send_message(_network_message_synchronous_client_ready, 0, 0, false);
                 } else {

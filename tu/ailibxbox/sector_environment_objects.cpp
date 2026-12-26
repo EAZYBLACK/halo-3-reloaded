@@ -16,6 +16,7 @@
 #include "scenario/scenario_objects.h"
 #include "objects/object_header.h"
 #include "scenario/scenario.h"
+#include "ai/pathfinding_object_reference.h"
 
 const float sector_neg_max = -3.4028234663852886e+38f;
 const float sector_pos_max = 3.4028234663852886e+38f;
@@ -51,19 +52,6 @@ static __forceinline void pathfinding_object_initialize(c_pathfinding_object *pa
 }
 
 
-enum
-{
-    _pathfinding_object_type_none = -1,
-    _pathfinding_object_type_environment,
-    _pathfinding_object_type_scenery,
-    _pathfinding_object_type_machine,
-    _pathfinding_object_type_crate,
-    _pathfinding_object_type_giant,
-    _pathfinding_object_type_poop,
-    _pathfinding_object_type_volume,
-    _pathfinding_object_type_polygon,
-    k_pathfinding_object_type_count
-};
 
 long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *pathfinding_objects, long, bool)
 {

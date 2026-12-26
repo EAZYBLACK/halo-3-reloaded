@@ -1063,7 +1063,7 @@ bool unit_action_weapon_stow_immediate(long unit_index, bool update_animation)
             ((unit_datum *)object_get(unit_index))->unit.desired_weapon_indices[0] = -1;
             result = true;
             if (update_animation)
-                unit_animation_set_weapon(unit_index, _string_id_global__unarmed, 0, true);
+                unit_animation_set_weapon(unit_index, _string_id_global__unarmed, _string_id_empty_string, true);
         }
     }
     return result;

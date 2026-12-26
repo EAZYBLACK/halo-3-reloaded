@@ -176,8 +176,8 @@ void c_recruiting_seeker::update_online_session_search()
                     session_tracker_globals.session_tracker.get_session_status(session_index,
                         (s_network_session_tracker_session_status *)buffer.status_data);
                     long tracker_status_type = buffer.status_data[0];
-                    if (tracker_status_type == 5) unsuitable_count++;
-                    else if (tracker_status_type == 4) undesirable_count++;
+                    if (tracker_status_type == _tracked_session_unsuitable) unsuitable_count++;
+                    else if (tracker_status_type == _tracked_session_undesireable) undesirable_count++;
                 }
                 if (unsuitable_count > 0 && unsuitable_count + undesirable_count == session_count) session_tracker_globals.session_tracker.clear_unsuitable_sessions();
             }

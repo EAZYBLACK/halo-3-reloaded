@@ -184,9 +184,11 @@ enum e_motion_tracker_setting
     _motion_tracker_unchanged = 0,
     _motion_tracker_off,
     _motion_tracker_moving_friends_moving_neutral_vehicles,
-    k_default_motion_tracker_setting,
+    _motion_tracker_moving_friends_enemies_neutral_vehicles,
     _motion_tracker_all_friends_enemies_moving_neutral_vehicles,
-    k_number_of_motion_tracker_settings
+    k_number_of_motion_tracker_settings,
+
+    k_default_motion_tracker_setting = _motion_tracker_moving_friends_enemies_neutral_vehicles
 };
 enum e_motion_tracker_range_setting
 {

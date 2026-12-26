@@ -5,9 +5,9 @@
 #include "main/main.h"
 #include "main/main_time.h"
 
-extern t_restricted_allocation_manager<3, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0), &__tls_set_g_main_gamestate_timing_data_allocator>
+extern t_restricted_allocation_manager<k_game_state_shared_region, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0), &__tls_set_g_main_gamestate_timing_data_allocator>
     g_main_gamestate_timing_data_allocator;
-extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_render_timing_data_allocator> g_main_render_timing_data_allocator;
 
 struct D3DDevice;
@@ -21,10 +21,10 @@ extern "C" long _InterlockedAnd(long volatile *destination, long value);
 // Specializations supplied by main_time.cpp and main.cpp, respectively.
 void __tls_set_g_main_time_globals_allocator(void *object);
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), &main_time_globals_post_copy_update,
     &__tls_set_g_main_time_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits);
-template<> void t_restricted_allocation_manager<3, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, &main_thread_combine_timing_data, static_cast<void (*)(void *)>(0),
     &__tls_set_g_main_gamestate_timing_data_allocator>::deallocate(void *memory);
 
 #endif

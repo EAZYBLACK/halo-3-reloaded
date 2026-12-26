@@ -18,9 +18,9 @@ extern __declspec(thread) s_observer_globals *g_observer_globals;
 
 #include "cache/restricted_memory_regions.h"
 #include "camera/director.h"
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_director_globals_allocator>::deallocate(void *memory);
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_director_camera_scripted_allocator>::deallocate(void *memory);
 
 #endif

@@ -151,6 +151,7 @@
 #include "game/game_state_procs_types.h"
 #include "sound/sound_effect_manager_internals.h"
 #include "game/director_perspective_types.h"
+#include "memory/byte_swapping_types.h"
 struct s_music_identifier_generator {
     short salt;
     short index;
@@ -165,12 +166,6 @@ struct s_music_identifier_generator {
         index = (short)(identifier_index + 1) % 1021;
         return result;
     }
-};
-enum e_sound_spatialization_mode
-{
-    _sound_spatialization_mode_none = 0,
-    _sound_spatialization_mode_absolute = 1,
-    _sound_spatialization_mode_relative = 2
 };
 struct s_first_person_stereo_identifiers {
     __int64 identifiers[3];
@@ -237,15 +232,15 @@ struct s_looping_sound_update_snapshot
 namespace {
 static __forceinline long restricted_region_add_game_sound_globals_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, __tls_set_g_game_sound_globals_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(1, member_index);
+    long member_index = g_restricted_regions[k_game_state_update_region].add_member(name, type, size, alignment_bits, __tls_set_g_game_sound_globals_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_update_region, member_index);
     g_game_sound_globals = (s_game_sound_globals *)address;
     return member_index;
 }
 static __forceinline long restricted_region_add_game_sound_scripted_impulses_member(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, __tls_set_g_game_sound_scripted_impulses_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(1, member_index);
+    long member_index = g_restricted_regions[k_game_state_update_region].add_member(name, type, size, alignment_bits, __tls_set_g_game_sound_scripted_impulses_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_update_region, member_index);
     g_game_sound_scripted_impulses = (s_game_sound_impulse_datum *)address;
     return member_index;
 }
@@ -547,7 +542,7 @@ void game_sound_dispose()
 }
 
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
@@ -555,11 +550,11 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_game_sound_globals_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 template<>
-void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_scripted_impulses_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
@@ -567,7 +562,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_game_sound_scripted_impulses_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 void __tls_set_g_ai_players_allocator(void *new_address)
@@ -1036,7 +1031,7 @@ void update_spatialization_if_first_person(long owner_object_index, char *in_out
     bool first_person = false;
     if (out_optional_user_index)
         *out_optional_user_index = -1;
-    if ((unsigned char)*in_out_new_spatialization == 1) {
+    if ((unsigned char)*in_out_new_spatialization == _sound_spatialization_mode_absolute) {
         for (long user = 0; user < 4; ++user) {
 #if !defined(_XBOX) || defined(__clang__)
             // PC: a Campaign bot is nobody's ears: its sounds are heard where it is, like a squadmate's.
@@ -1058,7 +1053,7 @@ void update_spatialization_if_first_person(long owner_object_index, char *in_out
         }
     }
     if (first_person)
-        *in_out_new_spatialization = 0;
+        *in_out_new_spatialization = _sound_spatialization_mode_none;
 }
 
 // @address 0x211170 ?data_mine_insert_sp_audio_event@@YAXPBDJJM@Z
@@ -1070,50 +1065,50 @@ void data_mine_insert_sp_audio_event(const char *event_name, long definition_ind
 }
 
 // @address 0x2111d0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_game_looping_sound_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_looping_sound_data_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[1].add_member(name, "", size, 0, __tls_set_g_game_looping_sound_data_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
+    int member_index = g_restricted_regions[k_game_state_update_region].add_member(name, "", size, 0, __tls_set_g_game_looping_sound_data_allocator, 0, 0);
+    unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
     data_set_new_base_address(&game_looping_sound_data.get_restricted_data_array_address(), (s_data_array *)(g_restricted_address[1] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[1] + g_restricted_regions[1].get_member_offset(member_index);
+    return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 // @address 0x211270 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_game_looping_sound_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_looping_sound_data_allocator>::deallocate(void *allocation)
 {
     game_looping_sound_data = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 // @address 0x211330 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_game_sound_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 // @address 0x211348 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_game_sound_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_globals_allocator>::deallocate(void *allocation)
 {
     int value = m_member_index;
     g_game_sound_globals = 0;
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 // @address 0x211408 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_game_sound_scripted_impulses_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_scripted_impulses_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 // @address 0x211420 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_game_sound_scripted_impulses_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_scripted_impulses_allocator>::deallocate(void *allocation)
 {
     g_game_sound_scripted_impulses = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 
@@ -1149,7 +1144,7 @@ template<> void ai_player_allocation_manager::deallocate(void *allocation)
 {
     int value = m_member_index;
     tls_ai_players_set(0);
-    restricted_region_free_member(1, value);
+    restricted_region_free_member(k_game_state_update_region, value);
 }
 
 // @address 0x71df88 game_sound_register_shared_empty_destructor
@@ -1911,7 +1906,7 @@ void game_sound_initialize_for_new_map()
         globals->global_environment_parameters.timeline_duck = 0.0f;
     }
     strncpy((char *)&g_game_sound_identifier_generator, "music", 2);
-    byte_swap_memory(&g_game_sound_identifier_generator.salt, 1, -2);
+    byte_swap_memory(&g_game_sound_identifier_generator.salt, 1, _2byte);
     g_game_sound_identifier_generator.index = 0;
     g_game_sound_identifier_generator.salt |= 0x8000;
     if (game_engine_running()) {
@@ -2365,7 +2360,7 @@ void game_looping_sound_get_source(long game_looping_sound_index, s_sound_source
     sound_source->volume_type = _sound_volume_sphere;
     switch (datum->type.m_value) {
     case _game_looping_sound_impact:
-        sound_source->current_spatialization = 1;
+        sound_source->current_spatialization = _sound_spatialization_mode_absolute;
         if (!game_sound_looping_source_flag(datum->flags.m_storage, _game_looping_sound_unattached_stop_bit)) {
             c_impact *impact = datum_get<c_impact>(tls_impact_data(), datum->impact.impact_index);
             impact->update_looping_sound((s_sound_location *)&sound_source->position, &sound_source->scale);
@@ -2380,7 +2375,7 @@ void game_looping_sound_get_source(long game_looping_sound_index, s_sound_source
         break;
     case _game_looping_sound_effect: {
         bool valid = true;
-        sound_source->current_spatialization = 1;
+        sound_source->current_spatialization = _sound_spatialization_mode_absolute;
         if (!game_sound_looping_source_flag(datum->flags.m_storage, _game_looping_sound_unattached_stop_bit)) {
             real_point3d *position = &sound_source->position;
             valid = !effect_update_attached_sound(datum->effect.effect_index, position, &effect_vector, &sound_source->scale);
@@ -2454,18 +2449,18 @@ void game_looping_sound_get_source(long game_looping_sound_index, s_sound_source
             game_sound_get_object_velocity(game_sound_looping_source_object_index(datum), &sound_source->translational_velocity);
             object_get_location(game_sound_looping_source_object_index(datum), (s_location *)&sound_source->location);
             long object_index_for_spatialization = game_sound_looping_source_object_index(datum);
-            char spatialization = 1;
+            char spatialization = _sound_spatialization_mode_absolute;
             update_spatialization_if_first_person(object_index_for_spatialization, &spatialization, 0);
             sound_source->current_spatialization = spatialization;
-            if ((definition->flags & (1 << _looping_sound_always_spatialized_bit)) && sound_source->current_spatialization == 0) {
+            if ((definition->flags & (1 << _looping_sound_always_spatialized_bit)) && sound_source->current_spatialization == _sound_spatialization_mode_none) {
                 sound_source->source_flags.set(_sound_source_dont_obstruct_bit, true);
-                sound_source->current_spatialization = 1;
+                sound_source->current_spatialization = _sound_spatialization_mode_absolute;
             }
             if (sound_attachment_is_sky(game_sound_looping_source_object_index(datum)))
                 sound_source->source_flags.set(_sound_source_use_huge_object_transmission_bit, true);
         }
         else {
-            sound_source->current_spatialization = 0;
+            sound_source->current_spatialization = _sound_spatialization_mode_none;
         }
         if (game_sound_looping_source_flag(datum->flags.m_storage, _game_looping_sound_started_scripted_bit))
             sound_source->source_flags.set(_sound_source_override_sound_class_disabled_bit, true);
@@ -3778,11 +3773,11 @@ __forceinline game_sound_render_message_queue::~game_sound_render_message_queue(
 extern "C" {
 game_sound_render_message_queue g_render_sound_messages;
 }
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_looping_sound_data_allocator> g_game_looping_sound_data_allocator;
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_globals_allocator> g_game_sound_globals_allocator;
-t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_sound_scripted_impulses_allocator> g_game_sound_scripted_impulses_allocator;
 
 // @address 0x1201fc0 g_game_sound_scripted_impulses

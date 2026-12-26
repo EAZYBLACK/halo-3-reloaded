@@ -1,5 +1,6 @@
 #ifndef OBJECTS_WIDGETS_LEAF_SYSTEM_H
 #define OBJECTS_WIDGETS_LEAF_SYSTEM_H
+#include "cache/restricted_memory_region_types.h"
 
 // Functions defined in tu/objectslibxbox/leaf_system.cpp.
 
@@ -18,7 +19,7 @@ void leaf_system_dispose_from_old_map(void);
 void leaf_system_dispose(void);
 void leaf_system_get_location(long leaf_system_index, real_point3d *position, s_location *location, long *object_index);
 void __tls_set_g_leaf_system_data_allocator(void *new_address);
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_leaf_system_data_allocator> g_leaf_system_data_allocator;
 extern "C" float g_leaf_system_time;
 void leaf_system_update(float delta);

@@ -298,23 +298,23 @@ void c_short_quaternion::get_real_matrix4x3(real_matrix4x3 *matrix) const
 
 // the restricted-memory allocator family (region 3, layout 3): the template as camera_scripting.cpp declares it
 
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_widget_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, "", size, 0,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, "", size, 0,
         __tls_set_g_widget_data_allocator, 0, 0);
-    data_set_new_base_address(&g_widget_data, (s_data_array *)restricted_region_get_member_address(3, member_index));
+    data_set_new_base_address(&g_widget_data, (s_data_array *)restricted_region_get_member_address(k_game_state_shared_region, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, member_index);
 }
 
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_widget_data_allocator>::deallocate(void *memory)
 {
     g_widget_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // the object's widgets, one widget_type_new_on_object per element of its definition's list
@@ -347,7 +347,7 @@ void widgets_new(long object_index)
     }
 }
 
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_widget_data_allocator> t_widget_data_allocator;
 // @address 0x7bdbb8 ?g_widget_data_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_widget_data_allocator@@YAXPAX@Z@@A
 t_widget_data_allocator g_widget_data_allocator;

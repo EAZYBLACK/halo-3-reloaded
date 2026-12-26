@@ -67,6 +67,15 @@ enum
     NUMBER_OF_ACTOR_DANGER_ZONE_TYPES
 };
 
+// values of actor_danger_zone::hostility
+enum
+{
+    _actor_danger_hostility_enemy = 0,
+    _actor_danger_hostility_friend,
+    _actor_danger_hostility_self,
+    NUMBER_OF_ACTOR_DANGER_ZONE_HOSTILITIES
+};
+
 // The danger the actor is currently reacting to (actor_datum + 0x4c4), filled by the assess_*_danger functions.
 struct actor_danger_zone {
     short danger_type;
@@ -135,6 +144,14 @@ struct turn_info {
     float last_urgency;
     float current_yaw_angle;
     bool valid;
+};
+
+// values of hovering_turn_info::last_mode
+enum
+{
+    _ghost_mode_move_and_turn_independent = 0,
+    _ghost_mode_direct_to_target,
+    k_nondirectional_ground_movement_mode_count
 };
 
 // Steering history of a nondirectional ground vehicle or a giant (actor_datum + 0x85c).
@@ -615,6 +632,28 @@ enum
     NUMBER_OF_ACTOR_COMBAT_STATUS_LEVELS
 };
 
+// values of actor_datum::swarm_action, swarm_creature_state::last_action
+enum
+{
+    _swarm_action_none = 0,
+    _swarm_action_attack_target,
+    _swarm_action_swarm_target,
+    _swarm_action_hound,
+    _swarm_action_attached_to_enemy,
+    _swarm_action_infect,
+    _swarm_action_scatter,
+    _swarm_action_obey,
+    k_swarm_action_count
+};
+
+// values of actor_datum::glance_priority
+enum
+{
+    _glance_priority_look = 0,
+    _glance_priority_aim,
+    _glance_priority_face
+};
+
 // Actor state stored in the actor_data pool.
 struct actor_datum {
     short identifier;                             // datum salt
@@ -886,8 +925,8 @@ struct actor_datum {
         bool bombard_target;
         bool abort_burst;
         bool override_firing_restrictions;
-        union { long move_target_type; long fire_target_type; };
-        union { c_ai_point3d move_target_point; c_ai_point3d fire_target_point; long fire_target_prop_index; long move_target_prop_index; };
+        long fire_target_type;
+        union { c_ai_point3d fire_target_point; long fire_target_prop_index; };
         bool disregard_visibility;
         bool use_secondary_trigger;
         union { bool lower_weapon; bool lower_weapon_alternate; };

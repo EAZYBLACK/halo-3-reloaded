@@ -1,5 +1,6 @@
 #ifndef OBJECTS_OBJECT_EARLY_MOVERS_H
 #define OBJECTS_OBJECT_EARLY_MOVERS_H
+#include "cache/restricted_memory_region_types.h"
 
 template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_copy_function)(void *),
     void (*k_set_allocator_function)(void *)>
@@ -35,7 +36,7 @@ bool object_get_early_mover_local_space_velocity(long object_index, const real_p
     bool check_owner, bool primary);
 bool object_move_in_early_mover_local_space(long index, real_vector3d *mover_velocity, real_vector3d *object_velocity, bool use_physics);
 
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_early_movers_globals_allocator> g_object_early_movers_globals_allocator;
 
 #endif // OBJECTS_OBJECT_EARLY_MOVERS_H

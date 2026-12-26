@@ -8,6 +8,14 @@
 
 struct s_walker_physics_leg
 {
+    // values of c_vehicle_type_mantis::m_planted_leg_group
+    enum e_leg_group
+    {
+        _leg_group_primary = 0,
+        _leg_group_secondary,
+        k_leg_group_count
+    };
+
     // bits of s_walker_physics_leg::flags
     enum e_flag
     {

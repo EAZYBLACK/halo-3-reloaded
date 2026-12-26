@@ -511,7 +511,7 @@ c_animation_id c_animation_manager::locate_transition_animation(long source_mode
     *frame_delay = 0;
     c_animation_id result;
     c_animation_id default_transition = animation_manager_get_graph(this)->find_transition(
-        source_mode_name, m_goal_settings.weapon_class, m_goal_settings.weapon_type, source_state_name, -1, -1, dest_mode_name, dest_state_name, -1, -1, 0);
+        source_mode_name, m_goal_settings.weapon_class, m_goal_settings.weapon_type, source_state_name, -1, -1, dest_mode_name, dest_state_name, -1, -1, k_transition_all);
     const c_model_animation *animation = get_state_animation();
     c_animation_id best_transition = default_transition;
     long best_frame_delay = 0;
@@ -519,15 +519,15 @@ c_animation_id c_animation_manager::locate_transition_animation(long source_mode
     if (animation) {
         long best_distance = animation->get_frame_count();
         long frame = (long)m_state_channel.get_frame_position();
-        for (long type = 1; type <= 4; ++type) {
+        for (long type = 1; type <= k_transition_type_d; ++type) {
             c_animation_id transition = animation_manager_get_graph(this)->find_transition(source_mode_name, m_goal_settings.weapon_class,
                 m_goal_settings.weapon_type, source_state_name, -1, -1, dest_mode_name, dest_state_name, -1, -1, (char)type);
             if (transition.valid()) {
-                long key_type = 5;
-                if (type == 1) key_type = 5;
-                else if (type == 2) key_type = 6;
-                else if (type == 3) key_type = 7;
-                else if (type == 4) key_type = 8;
+                long key_type = _animation_frame_event_transition_frame_a_bit;
+                if (type == k_transition_type_a) key_type = _animation_frame_event_transition_frame_a_bit;
+                else if (type == k_transition_type_b) key_type = _animation_frame_event_transition_frame_b_bit;
+                else if (type == k_transition_type_c) key_type = _animation_frame_event_transition_frame_c_bit;
+                else if (type == k_transition_type_d) key_type = _animation_frame_event_transition_frame_d_bit;
                 long key_frame = animation->find_next_key_of_type(key_type, -1);
                 while (key_frame != -1) {
                     found_key = true;
@@ -2141,7 +2141,7 @@ extern "C" void process_weapon_ik(long unit_index, long weapon_index, long node_
  object_datum *object = ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum;
  const c_animation_manager *manager = (const c_animation_manager *)((char *)object + object->animation.offset);
  if (manager->valid() && weapon_index != -1) {
-  t_short_fixed<13> slider_value = manager->get_slider_value_from_chain(6, _mixing_board_parent_slider_regular);
+  t_short_fixed<13> slider_value = manager->get_slider_value_from_chain(_biped_slider_mode_ik, _mixing_board_parent_slider_regular);
   bool active = slider_value.m_value > 0;
   float weight = slider_value.export_real();
   if (active) {

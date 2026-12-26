@@ -297,20 +297,20 @@ void s_gpu_shader<c_contrail_gpu::s_update_vertex_shader_constant_list>::initial
 
 // @address 0x478e50 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_gpu_allocator>::deallocate(void *)
 {
     g_contrail_gpu_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x478f10 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_row_gpu_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_row_gpu_allocator>::deallocate(void *)
 {
     g_contrail_gpu_row_data = 0;
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 s_queued_gpu_buffer_system<c_contrail_gpu::s_layout, 128> c_contrail_gpu::x_queued_buffer_system;
 // @address 0x7204d0 ??__E?x_layout@c_contrail_gpu@@2Us_layout@1@A@@YAXXZ
@@ -355,30 +355,30 @@ extern "C" void contrail_gpu_refresh_vertex_buffers(void)
 
 // @address 0x478db0 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_gpu_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[2].add_member(name, "", size, 0,
+    int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0,
         (field_proc_t)__tls_set_g_contrail_gpu_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
+    unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
     data_set_new_base_address((s_data_array **)&g_contrail_gpu_data, (s_data_array *)(g_restricted_address[2] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
+    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x478e70 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_row_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_row_gpu_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[2].add_member(name, "", size, 0,
+    int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0,
         (field_proc_t)__tls_set_g_contrail_row_gpu_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
+    unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
     data_set_new_base_address((s_data_array **)&g_contrail_gpu_row_data, (s_data_array *)(g_restricted_address[2] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
+    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // (render-target vertex layout: three entries side by side in one vertex)
@@ -770,30 +770,30 @@ s_gpu_buffer c_light_volume_gpu::x_overall_storage = { 0x13, 0x10, 0xa0 };
 
 // @address 0x47ab70 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_gpu_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[2].add_member(name, "", size, 0,
+    int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0,
         (field_proc_t)__tls_set_g_light_volume_gpu_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
+    unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
     data_set_new_base_address((s_data_array **)&g_light_volume_gpu_data, (s_data_array *)(g_restricted_address[2] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
+    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x47ac30 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_row_gpu_allocator>::allocate(unsigned int size, const char *name)
 {
-    int member_index = g_restricted_regions[2].add_member(name, "", size, 0,
+    int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0,
         __tls_set_g_light_volume_row_gpu_allocator, 0, 0);
-    unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
+    unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
     data_set_new_base_address((s_data_array **)&g_light_volume_gpu_row_data, (s_data_array *)(g_restricted_address[2] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
+    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // 0x463f88: the render constant table of the shader instance at g_light_volume_gpu_render_shader
@@ -970,29 +970,29 @@ void c_contrail_gpu::set_shader_functions<c_contrail_gpu::s_update_vertex_shader
 
 // @address 0x720458 ??__Eg_contrail_gpu_allocator@@YAXXZ
 // @address 0x722c48 ??__Fg_contrail_gpu_allocator@@YAXXZ
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_gpu_allocator> g_contrail_gpu_allocator;
 
 extern "C" {
 // @address 0x720468 ??__Eg_contrail_gpu_row_allocator@@YAXXZ
 // @address 0x722c60 ??__Fg_contrail_gpu_row_allocator@@YAXXZ
 // @address 0x7df3c0 g_contrail_gpu_row_allocator
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_contrail_row_gpu_allocator> g_contrail_gpu_row_allocator;
 // @address 0x720478 ??__Eg_contrail_gpu_emitter_allocator@@YAXXZ
 // @address 0x722c78 ??__Fg_contrail_gpu_emitter_allocator@@YAXXZ
 // @address 0x7df3cc g_contrail_gpu_emitter_allocator
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &contrail_gpu_set_buffer_address> g_contrail_gpu_emitter_allocator;
 // @address 0x7204e0 ??__Eg_light_volume_gpu_main_allocator@@YAXXZ
 // @address 0x722c90 ??__Fg_light_volume_gpu_main_allocator@@YAXXZ
 // @address 0x7dfd30 g_light_volume_gpu_main_allocator
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_gpu_allocator> g_light_volume_gpu_main_allocator;
 // @address 0x7204f0 ??__Eg_light_volume_gpu_row_allocator@@YAXXZ
 // @address 0x722ca8 ??__Fg_light_volume_gpu_row_allocator@@YAXXZ
 // @address 0x7dfd3c g_light_volume_gpu_row_allocator
-t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_light_volume_row_gpu_allocator> g_light_volume_gpu_row_allocator;
 }
 
@@ -1222,32 +1222,32 @@ unsigned long c_contrail_gpu::allocate_profile(unsigned long priority, const c_c
 }
 // @address 0x478f30 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?contrail_gpu_set_buffer_address@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &contrail_gpu_set_buffer_address>::reserve_memory(const char *name, const char *type, unsigned int size,
     long alignment_bits)
 {
-    long member_index = g_restricted_regions[2].add_member(name, type, size, alignment_bits,
+    long member_index = g_restricted_regions[k_game_state_render_region].add_member(name, type, size, alignment_bits,
         contrail_gpu_set_buffer_address, 0, 0);
-    unsigned int offset = g_restricted_regions[2].get_member_offset(member_index);
+    unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
     contrail_gpu_set_buffer_address(g_restricted_address[2] + offset);
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[2].get_member_offset(member_index);
+    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x478fb8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?contrail_gpu_set_buffer_address@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
-void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &contrail_gpu_set_buffer_address>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 template<>
-void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &contrail_gpu_set_buffer_address>::deallocate(void *)
 {
-    restricted_region_free_member(2, m_member_index);
+    restricted_region_free_member(k_game_state_render_region, m_member_index);
 }
 
 // @address 0x479168 ??0?$s_queued_gpu_buffer@Us_layout@c_contrail_gpu@@$0IA@@@QAA@XZ

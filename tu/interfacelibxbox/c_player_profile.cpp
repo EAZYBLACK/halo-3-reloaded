@@ -746,7 +746,7 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
                 && c_player_profile_gamer_has_achievement_by_name((e_controller_index)m_controller_index, unlockable_name))
             || c_player_profile_unlock_all_hidden_unlockables();
         // TU2 (12070): permutation 4 of the elite's regions 1 and 2 is always unlocked.
-        if (!unlocked && model_choice == _player_model_choice_elite && (area_index == 1 || area_index == 2) && model_area_selection == 4)
+        if (!unlocked && model_choice == _player_model_choice_elite && (area_index == _customization_area_leftshoulder || area_index == _customization_area_rightshoulder) && model_area_selection == 4)
             unlocked = true;
         break;
     }

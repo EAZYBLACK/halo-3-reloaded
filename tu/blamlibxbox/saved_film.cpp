@@ -217,6 +217,8 @@ struct simulation_update;
 #include "networking/logic/network_search_types.h"
 #include "networking/online/online_service_record.h"
 #include "saved_games/game_state_compression_types.h"
+#include "cache/critical_sections_types.h"
+#include "multithreading/registered_thread_types.h"
 
 #ifdef HALO3_64BIT
 #include "saved_games/game_state_constants.h"
@@ -366,7 +368,7 @@ extern "C" int saved_film_history_record_manager_chapter_count(const s_saved_fil
 extern "C" long global_preferences_get_xbox_live_private_privacy_setting(void)
 {
     long result = _network_advertise_xbox_live_public;
-    bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
+    bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == k_thread_async_io;
     if (!skip) {
         c_global_preferences_scope_lock lock;
         result = thread_global_preferences->current.data.last_xbox_live_private_privacy_setting;
@@ -956,7 +958,7 @@ extern "C" wchar_t *levels_get_active_session_map_name(wchar_t *map_name_buffer,
         long selected_map = map_id;
         if (selected_map != -1)
         {
-            internal_critical_section_enter(22);
+            internal_critical_section_enter(k_crit_section_levels);
             iterator.iterator.data = campaign_id == -1 ? g_level_globals.multiplayer_levels : g_level_globals.campaign_levels;
             iterator.iterator.absolute_index = -1;
             iterator.iterator.index = -1;
@@ -968,7 +970,7 @@ extern "C" wchar_t *levels_get_active_session_map_name(wchar_t *map_name_buffer,
                     break;
                 }
             }
-            internal_critical_section_leave(22);
+            internal_critical_section_leave(k_crit_section_levels);
         }
     }
     return map_name_buffer;
@@ -2163,7 +2165,7 @@ extern "C" void dispose_progress_spinner_if_active(void)
 extern "C" int content_catalogue_first_content_item_index(const c_content_catalogue *content_catalogue)
 {
     int result = -1;
-    internal_critical_section_enter(21);
+    internal_critical_section_enter(k_crit_section_saved_game);
     if (content_catalogue_has_storage_device(content_catalogue) && content_catalogue_enumeration_is_complete(content_catalogue))
         result = ::data_next_index(content_catalogue->m_content_item_data_array, -1);
     // match: volatile pointer cast preserves memory access order
@@ -2183,7 +2185,7 @@ extern "C" void saved_film_manager_end_film_internal(void)
         if (game_is_authoritative_playback())
         {
             if (game_in_progress_inline())
-                simulation_world_notify_playback_control(simulation_globals_get()->world, 1, -1, -1);
+                simulation_world_notify_playback_control(simulation_globals_get()->world, _network_synchronous_playback_control_end_playback, -1, -1);
         }
     }
 }

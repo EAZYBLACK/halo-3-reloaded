@@ -2785,7 +2785,7 @@ void object_damage_body(long object_index, const damage_definition *damage, s_da
 
     if (body_damage > 0.0f)
     {
-        float maximum_body_vitality = object_get_maximum_body_vitality(object_index, damage->category == 1);
+        float maximum_body_vitality = object_get_maximum_body_vitality(object_index, damage->category == _damage_category_falling);
         float inverse_vitality = maximum_body_vitality > 0.0f ? 1.0f / maximum_body_vitality : 0.0f;
 
         const s_model_material *material = damage_response_data->model_material;
@@ -3493,7 +3493,7 @@ void object_damage_shield(long object_index, const damage_definition *damage_def
     if ((unsigned char)((obj_flags >> _object_shield_over_charging_bit) & 1)) {
         body_damage = 0.0f;
     } else if (!(unsigned char)((obj_flags >> _object_cannot_take_damage_bit) & 1)) {
-        max_shield = object_get_maximum_shield_vitality(object_index, damage_definition->category == 1);
+        max_shield = object_get_maximum_shield_vitality(object_index, damage_definition->category == _damage_category_falling);
         c_global_material_type material = unit_override_damage_info_material_type(
             object_index, ((const s_model_damage_info *)damage_response_data->damage_info)->runtime_global_shield_material_type);
         material_definition = damage_global_get_material(material.m_index);

@@ -82,7 +82,7 @@ A piece of equipment can have more than one effect. This returns the filled-in s
 
 ### Crates, barriers and other loose things
 
-**Understood** · [`crate_new`](../../tu/objectslibxbox/crates.cpp#L33)
+**Understood** · [`crate_new`](../../tu/objectslibxbox/crates.cpp#L34)
 
 A crate is anything loose without a job of its own, from a box to a fusion coil. It must have a shape for the physics. A type can say that it never moves or that it disappears after a time. How characters should walk around it is set where it is placed in the map. A crate can also serve as the camera whose picture is shown on a screen in the map.
 
@@ -114,7 +114,7 @@ Cloth is a net of points that keep fixed distances. Each step moves the points w
 
 ### Falling leaves
 
-**Understood** · [`leaf_system_update`](../../tu/objectslibxbox/leaf_system.cpp#L391)
+**Understood** · [`leaf_system_update`](../../tu/objectslibxbox/leaf_system.cpp#L392)
 
 A place in the map can let leaves fall, up to 64 at a time per place. A leaf starts at a random moment close to the place. In calm air it swings, in wind it tumbles, and it goes after a set time. The wind is the same as for cloth but never lifts a leaf. Leaves far away are not drawn, and those that belong to the map itself are hidden during cutscenes. They are only for looks.
 

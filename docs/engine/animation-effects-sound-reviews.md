@@ -190,7 +190,7 @@ A particle can start a new effect or a sound when it hits a surface or when its 
 
 ### How particles move
 
-**Understood** · [`c_particle_controller::update_particles_collider`](../../tu/blamlibxbox/particle_movement_definitions.cpp#L367)
+**Understood** · [`c_particle_controller::update_particles_collider`](../../tu/blamlibxbox/particle_movement_definitions.cpp#L368)
 
 A particle can fall and slow down in air, bounce off walls, swarm around and be blown by wind, in any combination. When it bounces, part of the speed towards the wall and part of the speed along the wall is lost. Which things can be hit (walls, water, objects) is a setting. These are visual only and do not push anything.
 
@@ -240,13 +240,13 @@ Draws a smooth curve through four values. The only caller that was found in the 
 
 ### What the game asks for
 
-**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2895)
+**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2890)
 
-The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2137) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
+The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2132) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
 
 ### Who gets to be heard
 
-**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2608)
+**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2609)
 
 There are only so many channels, so sounds compete. The priority comes from the class of the sound and rises when it is close by. A full channel is taken from the least important sound. If the same sound already plays too often, or too often on one object, it may replace the oldest one of its kind. A sound that is not yet loaded is dropped or waits a little, depending on its class. Sounds behind walls are made duller and softer.
 
@@ -356,7 +356,7 @@ Asks the console's own library how a sound at a place should be shared between s
 
 ### The final numbers for each sound
 
-**Understood** · [`c_sound_xaudio_xenon_mix_master::update_source_hardware_output`](../../tu/blamlibxbox/sound_xaudio_xenon_mix_master.cpp#L262)
+**Understood** · [`c_sound_xaudio_xenon_mix_master::update_source_hardware_output`](../../tu/blamlibxbox/sound_xaudio_xenon_mix_master.cpp#L263)
 
 Brings together all that changes the loudness of a sound (its class, distance, walls, fades, echo) and sends the result for each speaker. Only values that changed are sent.
 

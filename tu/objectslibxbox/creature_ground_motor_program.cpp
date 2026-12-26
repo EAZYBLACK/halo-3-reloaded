@@ -138,7 +138,7 @@ bool infect_task_update(long object_index, c_motor_task *task)
         if (action_submit(target_index, &request))
         {
           if (target->unit.actor_index != -1)
-            ::unit_scream(task->object_index, 7, -1, _dialogue_priority_scream, 0, 0);
+            ::unit_scream(task->object_index, _vocalization_death_reanimated, -1, _dialogue_priority_scream, 0, 0);
         }
         else
           object_delete(task->object_index);
@@ -321,7 +321,7 @@ void creature_update_turning(long creature_index)
   {
     float velocity = definition->turning_velocity_maximum;
     float acceleration = definition->turning_acceleration_maximum;
-    if (creature->creature.control_data.turning_speed == 1) {
+    if (creature->creature.control_data.turning_speed == _creature_turning_speed_casual) {
       velocity *= definition->casual_turning_modifier;
       acceleration *= definition->casual_turning_modifier;
     }

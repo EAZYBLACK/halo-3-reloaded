@@ -38,7 +38,7 @@ struct s_behavior_arguments;
 // @address 0x5839d0 ?behavior_flood_eject_parasite_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_flood_eject_parasite_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
-    short result = 0;
+    short result = _desire_none;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if (actor->unit_index != -1)
     {
@@ -51,7 +51,7 @@ short behavior_flood_eject_parasite_get_desire(long actor_index, const s_behavio
             if (datum->inhibited_flags & FLAG(_object_melee_attack_inhibited_bit))
             {
                 if (datum->inhibited_flags & FLAG(_object_ranged_attack_inhibited_bit))
-                    result = 3;
+                    result = _desire_important;
             }
         }
     }

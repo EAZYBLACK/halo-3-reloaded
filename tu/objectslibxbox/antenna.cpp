@@ -231,26 +231,26 @@ void __tls_set_g_antenna_data_allocator(void *new_address)
 
 // @address 0x37df18 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_antenna_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0), &__tls_set_g_antenna_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, "", size, 0, __tls_set_g_antenna_data_allocator, 0, 0);
-    data_set_new_base_address(&g_antenna_data, (s_data_array *)restricted_region_get_member_address(3, member_index));
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, "", size, 0, __tls_set_g_antenna_data_allocator, 0, 0);
+    data_set_new_base_address(&g_antenna_data, (s_data_array *)restricted_region_get_member_address(k_game_state_shared_region, member_index));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 
 // @address 0x37dfb8 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_antenna_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0), &__tls_set_g_antenna_data_allocator>::deallocate(
     void *allocation)
 {
     g_antenna_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // match: 0x136b00: external storage preserves antennas_update code; owner: __real@3d086595

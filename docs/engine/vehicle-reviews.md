@@ -104,7 +104,7 @@ This flying code keeps separate speeds for forwards, sideways and up. The separa
 
 ### A walking vehicle
 
-**Understood** · [`update_leg_turn_and_displacment`](../../tu/objectslibxbox/vehicle_type_mantis.cpp#L137)
+**Understood** · [`update_leg_turn_and_displacment`](../../tu/objectslibxbox/vehicle_type_mantis.cpp#L138)
 
 A legged machine with two groups of legs that step in turn. The length and height of a step are fixed settings; the speed decides how quickly the steps follow each other. It can crouch, leap and recover, and feet that hold on keep it steady. The code is complete, but no vehicle that uses it was identified here.
 
@@ -124,9 +124,9 @@ A turret can be told to choose its own target among the players. After it change
 
 ### Legs that find the ground
 
-**Understood** · [`giant_update_foot_tracking`](../../tu/objectslibxbox/giants.cpp#L416)
+**Understood** · [`giant_update_foot_tracking`](../../tu/objectslibxbox/giants.cpp#L417)
 
-The Scarab is moved by its walking animation. For each foot this looks ahead in the animation to where it will come down and searches for ground there. The body rises and sinks with the average of its feet, and the legs are bent so that they reach ([`giant_ik_foot_chain`](../../tu/objectslibxbox/giants.cpp#L794)). Before it goes down on its knees, the ground below is measured as a grid and many tilts are tried, and the body settles in the one that fits best ([`giant_setup_buckling_parameters`](../../tu/objectslibxbox/giants.cpp#L981)).
+The Scarab is moved by its walking animation. For each foot this looks ahead in the animation to where it will come down and searches for ground there. The body rises and sinks with the average of its feet, and the legs are bent so that they reach ([`giant_ik_foot_chain`](../../tu/objectslibxbox/giants.cpp#L795)). Before it goes down on its knees, the ground below is measured as a grid and many tilts are tried, and the body settles in the one that fits best ([`giant_setup_buckling_parameters`](../../tu/objectslibxbox/giants.cpp#L982)).
 
 ### Walking, going down and getting up
 

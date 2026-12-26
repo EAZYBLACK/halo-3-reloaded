@@ -21,6 +21,21 @@ enum
     _pattern_speaker_is_infantry_bit
 };
 
+// values of vocalization_pattern::danger_level
+enum
+{
+    _danger_none = 0,
+    _danger_broadly_facing,
+    _danger_shooting_near,
+    _danger_shooting_at,
+    _danger_extremely_close,
+    _danger_shield_damage,
+    _danger_shield_extended_damage,
+    _danger_body_damage,
+    _danger_body_extended_damage,
+    k_danger_level_count
+};
+
 struct vocalization_pattern {
     short dialogue_type;
     short vocalization_index;

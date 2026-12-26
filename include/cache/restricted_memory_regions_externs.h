@@ -16,7 +16,7 @@ static __forceinline void render_game_globals_set_address(void *address) { rende
 static __forceinline void restricted_camera_fx_set_address(void *address) { scripted_exposure_game_globals = (s_scripted_exposure *)address; }
 
 #include "cache/restricted_memory_regions.h"
-typedef t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_game_globals_allocator> render_game_globals_allocation_manager;
 
 #endif // CACHE_RESTRICTED_MEMORY_REGIONS_EXTERNS_H

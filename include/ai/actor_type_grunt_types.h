@@ -32,6 +32,15 @@ typedef char pursuit_location_position_offset[(offsetof(pursuit_location, positi
 
 struct joint_invitation_iterator { long actor_index; short invitation_index; short behavior_index; bool checking_clump; };
 
+// values of participant_entry::status
+enum
+{
+    _joint_actor_undecided = 0,
+    _joint_actor_refused,
+    _joint_actor_rejected,
+    _joint_actor_accepted
+};
+
 struct participant_entry { long actor_index; unsigned short status; short joint_priority; float grade; };
 
 struct joint_vehicle_flip_data {

@@ -247,7 +247,7 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref fir
             if (position->posture_flags & 4)
             {
                 corner = collision.point;
-                type = 3;
+                type = _action_bunker;
                 result = true;
             }
             else
@@ -255,12 +255,12 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref fir
                 float offset = 0.0f;
                 if (position->posture_flags & 1)
                 {
-                    type = 1;
+                    type = _action_corner_left;
                     offset = -0.2f;
                 }
                 else if (position->posture_flags & 2)
                 {
-                    type = 2;
+                    type = _action_corner_right;
                     offset = 0.2f;
                 }
                 real_vector3d up;

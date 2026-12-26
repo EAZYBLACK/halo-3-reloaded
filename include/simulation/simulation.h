@@ -1,6 +1,15 @@
 #ifndef SIMULATION_SIMULATION_H
 #define SIMULATION_SIMULATION_H
 
+enum
+{
+    _simulation_netdebug_axis_round_trip_time = 0,
+    _simulation_netdebug_axis_packet_rate,
+    _simulation_netdebug_axis_bandwidth_bps,
+    _simulation_netdebug_axis_packet_loss,
+    k_simulation_netdebug_axis_count
+};
+
 // Functions defined in tu/networkinglibxbox/simulation.cpp.
 
 class c_network_channel;

@@ -14,7 +14,7 @@ A **thread** is a worker inside the program; several work at the same time. A **
 
 ## Start and end of the program
 
-[`main`](../../tu/blamlibxbox/shell_xenon.cpp#L175) takes about 420 MB, starts every part in order, and runs the main loop. At the end it closes them again, roughly in the opposite order.
+[`main`](../../tu/blamlibxbox/shell_xenon.cpp#L176) takes about 420 MB, starts every part in order, and runs the main loop. At the end it closes them again, roughly in the opposite order.
 
 | Thread | Work |
 | --- | --- |
@@ -25,13 +25,13 @@ A **thread** is a worker inside the program; several work at the same time. A **
 | Network tests | Sends test files, when a test build asks for it |
 | Three more | Named for measuring, logging and the network, but without any work in this source |
 
-They are all listed in [`start_thread`](../../tu/blamlibxbox/threads.cpp#L285). Most locks and signals between them come from one fixed list ([`internal_critical_section_enter`](../../tu/blamlibxbox/synchronization.cpp#L168)).
+They are all listed in [`start_thread`](../../tu/blamlibxbox/threads.cpp#L286). Most locks and signals between them come from one fixed list ([`internal_critical_section_enter`](../../tu/blamlibxbox/synchronization.cpp#L168)).
 
 ## Loading a map
 
 1. [`main_loading_get_action`](../../tu/blamlibxbox/loading.cpp#L103) decides what to fetch next. It does that before you ask: the main shared file, the menu, the opening mission if it is set to start, the shared campaign file, then the likely next map.
-2. On the console [`cache_file_copy_do_action`](../../tu/blamlibxbox/cache_files_windows.cpp#L1420) copies the map from the disc to the hard drive. The beginning of the file is written last, so half a copy never counts.
-3. [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L865) checks the beginning, the build and the size. It then reads the definitions to a fixed place and checks Bungie's signature over them.
+2. On the console [`cache_file_copy_do_action`](../../tu/blamlibxbox/cache_files_windows.cpp#L1421) copies the map from the disc to the hard drive. The beginning of the file is written last, so half a copy never counts.
+3. [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L866) checks the beginning, the build and the size. It then reads the definitions to a fixed place and checks Bungie's signature over them.
 4. Every system prepares itself for the map ([in this order](lifecycle.md)).
 5. The first part of the map asks for its resources, and the loading screen stays until they are there.
 
@@ -56,7 +56,7 @@ Many resources have a coarse part that is required and a finer part that is opti
 | Kind | Used for | Start at |
 | --- | --- | --- |
 | Layers | Everything large. Taken off layer by layer | [`_physical_memory_malloc`](../../tu/blamlibxbox/physical_memory_map.cpp#L48) |
-| Numbered lists | Players, objects, effects and almost everything else | [`datum_new`](../../tu/blamlibxbox/data.cpp#L73) |
+| Numbered lists | Players, objects, effects and almost everything else | [`datum_new`](../../tu/blamlibxbox/data.cpp#L74) |
 | Tidy box | The changing data of objects. Can be pushed together | [`memory_pool_compact`](../../tu/blamlibxbox/memory_pool.cpp#L226) |
 | Stores | Resources, sounds, letters. Always full, the oldest goes | [`lruv_cache_find_hole`](../../tu/blamlibxbox/lruv_cache.cpp#L308) |
 | For good | Things that live as long as the program | [`runtime_state_malloc`](../../tu/blamlibxbox/runtime_state.cpp#L69) |
@@ -74,12 +74,12 @@ All of the game's own state sits in one block. That is what makes checkpoints, f
 ## Text, fonts and films
 
 - Words are kept per language in the map, and only one language is loaded ([`security_validate_hash`](../../tu/blamlibxbox/text_group.cpp#L93)).
-- Letters are read in pages of 32 KB, and only those used last stay ([`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L654)). If the package itself can not be opened, the game stops with an error.
+- Letters are read in pages of 32 KB, and only those used last stay ([`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L655)). If the package itself can not be opened, the game stops with an error.
 - Films can be opened ahead of time so that they start at once ([`bink_playback_start_internal`](../../tu/blamlibxbox/bink_playback.cpp#L775)).
 
 ## When it crashes
 
-1. The thread that crashed lets go of its locks and waits ([`thread_execution_crash_handler`](../../tu/blamlibxbox/threads.cpp#L198)). Only the first crash is kept.
+1. The thread that crashed lets go of its locks and waits ([`thread_execution_crash_handler`](../../tu/blamlibxbox/threads.cpp#L199)). Only the first crash is kept.
 2. All other threads are held ([`suspend_non_calling_threads`](../../tu/blamlibxbox/retail_minidump_info_provider.cpp#L66)).
 3. A report is written with the threads, parts of the memory and the whole state of the game ([`xenon_minidump_get_game_state_region`](../../tu/blamlibxbox/xenon_minidump.cpp#L18)).
 
@@ -89,12 +89,12 @@ This is the original code for the console. The PC version has its own crash repo
 
 | Question | Start at |
 | --- | --- |
-| Why does this map not load? | [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L865) |
+| Why does this map not load? | [`scenario_tags_load`](../../tu/blamlibxbox/cache_files.cpp#L866) |
 | Why is this texture blurred? | [`populate_access_cache`](../../tu/blamlibxbox/tag_resource_cache_address_cache.cpp#L89) |
-| Why does the game stop for a moment in a new area? | [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3263), then [`async_work_function`](../../tu/blamlibxbox/async.cpp#L216) |
-| Why was nothing created? | [`datum_new`](../../tu/blamlibxbox/data.cpp#L73): the list may be full |
+| Why does the game stop for a moment in a new area? | [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3263), then [`async_work_function`](../../tu/blamlibxbox/async.cpp#L217) |
+| Why was nothing created? | [`datum_new`](../../tu/blamlibxbox/data.cpp#L74): the list may be full |
 | Is this save from a version that fits? | [`shell_build_string_is_compatible`](../../tu/blamlibxbox/shell.cpp#L40) |
-| Why is a letter missing? | [`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L654) |
+| Why is a letter missing? | [`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L655) |
 | Where does this line break come from? | [`utf32_can_line_break`](../../tu/blamlibxbox/unicode.cpp#L486) |
 | How is this value packed for the network? | [`c_bitstream::write_axes`](../../tu/blamlibxbox/bitstream.cpp#L238), [`quantize_real`](../../tu/blamlibxbox/real_math.cpp#L290) |
 | Is this random number shared by all machines? | [`_distriubuite_vector_in_cone3d`](../../tu/blamlibxbox/random_math.cpp#L1150) and the seed that is passed to it |

@@ -32,6 +32,7 @@ enum e_thread_priority { _thread_priority_default = 0 };
 
 #include "multithreading/thread_definitions.h"
 #include "cseries/cseries.h"
+#include "multithreading/registered_thread_types.h"
 
 // @address 0x3af38 k_thread_default_definitions
 // @rdata 0x8203af38..0x8203b014
@@ -237,7 +238,7 @@ void initialize_thread_management()
         g_exit_thread_signal[thread_index].set(0);
     }
     g_thread_globals.thread_handle[0] = (void *)-1;
-    set_current_thread_index(1);
+    set_current_thread_index(k_thread_main);
     g_thread_globals.thread_id[0] = -1;
     g_thread_globals.thread_handle[1] = (void *)-2;
     g_thread_globals.thread_id[1] = GetCurrentThreadId();

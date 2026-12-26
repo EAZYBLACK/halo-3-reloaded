@@ -469,20 +469,20 @@ void cinematic_camera_set_easing_out(float easing_out_time)
 }
 
 // @address 0x2a46d0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_camera_script_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_camera_script_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits) {
     // match: 0x2a46d0: value range assumption guides branch lowering
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_register_member(3, name, type, size, alignment_bits,
+    m_member_index = restricted_region_register_member(k_game_state_shared_region, name, type, size, alignment_bits,
         __tls_set_g_camera_script_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // 0x293318
 template <>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_camera_script_globals_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -491,12 +491,12 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 
 // 0x293330
 template <>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_camera_script_globals_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
     g_camera_script_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 namespace {
@@ -1331,6 +1331,6 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
     observer_validate_camera_command(command);
 }
 
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_camera_script_globals_allocator> g_camera_script_globals_allocator;
 

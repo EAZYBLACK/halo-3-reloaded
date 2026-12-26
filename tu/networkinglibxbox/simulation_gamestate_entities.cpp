@@ -62,18 +62,18 @@ void __tls_set_g_breakable_surface_set_broken_event_allocator(void *new_address)
 static __forceinline long restricted_region_add_simulation_gamestate_entity_member(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, alignment_bits,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, alignment_bits,
         __tls_set_g_breakable_surface_set_broken_event_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     data_set_new_base_address(&g_breakable_surface_event_data, (s_data_array *)address);
     return member_index;
 }
 static __forceinline long restricted_region_add_object_member(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
-    long member_index = restricted_memory_register_member(&g_restricted_regions[1], name, type, size, alignment_bits,
+    long member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, alignment_bits,
         __tls_set_g_simulation_gamestate_entity_data_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(1, member_index);
+    void *address = restricted_region_get_member_address(k_game_state_update_region, member_index);
     data_set_new_base_address(&tls_simulation_gamestate_entity_data_slot(), (s_data_array *)address);
     return member_index;
 }
@@ -81,24 +81,24 @@ static __forceinline long restricted_region_add_object_member(const char *name, 
 
 // 0x22d1b8
 template <>
-void *t_restricted_allocation_manager<3,
+void *t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_breakable_surface_set_broken_event_allocator>::allocate(
     unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_simulation_gamestate_entity_member(name, "", size, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // 0x22d258
 template <>
-void t_restricted_allocation_manager<3,
+void t_restricted_allocation_manager<k_game_state_shared_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     __tls_set_g_breakable_surface_set_broken_event_allocator>::deallocate(void *memory)
 {
     g_breakable_surface_event_data = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x3c5398 ?__tls_set_g_simulation_gamestate_entity_data_allocator@@YAXPAX@Z
@@ -176,23 +176,23 @@ long simulation_gamestate_entity_get_object_index_type_safe(long gamestate_index
 
 // 0x3af200
 template <>
-void *t_restricted_allocation_manager<1,
+void *t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_simulation_gamestate_entity_data_allocator>::allocate(unsigned int size, const char *name)
 {
     m_member_index = restricted_region_add_object_member(name, "", size, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
+    return restricted_region_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // 0x3af2a0
 template <>
-void t_restricted_allocation_manager<1,
+void t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_simulation_gamestate_entity_data_allocator>::deallocate(void *memory)
 {
     tls_simulation_gamestate_entity_data_slot() = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 
@@ -265,7 +265,7 @@ bool c_simulation_map_variant_entity_definition::update_game_entity(long gamesta
     return result;
 }
 
-typedef t_restricted_allocation_manager<1,
+typedef t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_simulation_gamestate_entity_data_allocator> simulation_gamestate_entity_data_allocation_manager;
 simulation_gamestate_entity_data_allocation_manager g_simulation_gamestate_entity_data_allocator;

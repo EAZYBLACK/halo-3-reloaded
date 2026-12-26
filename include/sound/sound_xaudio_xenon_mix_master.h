@@ -7,6 +7,15 @@
 #include <math.h>
 #include <string.h>
 
+// how much of a sound goes through the radio
+enum e_radio_state
+{
+    _radio_state_none = 0,
+    _radio_state_3d,
+    _radio_state_full_radio,
+    _radio_state_effect_component
+};
+
 struct s_platform_sound_source_properties;
 struct s_platform_sound_playback_submit_parameters;
 struct s_xaudio_platform_output;

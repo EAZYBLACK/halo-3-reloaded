@@ -1,6 +1,7 @@
 #ifndef GAME_CAMPAIGN_METAGAME_H
 #define GAME_CAMPAIGN_METAGAME_H
 
+#include "cache/restricted_memory_region_types.h"
 #include "game/campaign_metagame_level_types.h"
 
 extern "C" c_level campaign_metagame_get_highest_level(void);
@@ -57,7 +58,7 @@ extern "C" void campaign_metagame_dispose_atexit(void);
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 void __tls_set_g_campaing_metagame_allocator(void *allocation);
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_campaing_metagame_allocator> g_campaing_metagame_allocator;
 extern "C" void campaign_metagame_initialize_for_saved_game(unsigned int game_state_proc_flags);
 

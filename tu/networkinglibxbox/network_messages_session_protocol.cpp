@@ -519,40 +519,40 @@ void network_message_types_register_session_protocol(c_network_message_type_coll
     c_network_message_type_collection *c = g_network_message_types;
     (void)home;
     network_messages_session_protocol_register_type(
-        c, 8, "join-request", 0, 0x890, 0x890, &c_network_message_join_request::encode, &c_network_message_join_request::decode, 0, 0);
+        c, _network_message_join_request, "join-request", 0, 0x890, 0x890, &c_network_message_join_request::encode, &c_network_message_join_request::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 9, "peer-connect", 0, 24, 24, &c_network_message_peer_connect::encode, &c_network_message_peer_connect::decode, 0, 0);
+        c, _network_message_peer_connect, "peer-connect", 0, 24, 24, &c_network_message_peer_connect::encode, &c_network_message_peer_connect::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 10, "join-abort", 0, 16, 16, &c_network_message_join_abort::encode, &c_network_message_join_abort::decode, 0, 0);
+        c, _network_message_join_abort, "join-abort", 0, 16, 16, &c_network_message_join_abort::encode, &c_network_message_join_abort::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 11, "join-refuse", 0, 12, 12, &c_network_message_join_refuse::encode, &c_network_message_join_refuse::decode, 0, 0);
-    network_messages_session_protocol_register_type(c, 12, "leave-session", 0, 8, 8, &c_network_message_peer_reestablish::encode,
+        c, _network_message_join_refuse, "join-refuse", 0, 12, 12, &c_network_message_join_refuse::encode, &c_network_message_join_refuse::decode, 0, 0);
+    network_messages_session_protocol_register_type(c, _network_message_leave_session, "leave-session", 0, 8, 8, &c_network_message_peer_reestablish::encode,
         (session_protocol_decode_proc)ui_game_mode_decode_function, 0, 0);
-    network_messages_session_protocol_register_type(c, 13, "leave-acknowledge", 0, 8, 8, &c_network_message_peer_reestablish::encode,
+    network_messages_session_protocol_register_type(c, _network_message_leave_acknowledge, "leave-acknowledge", 0, 8, 8, &c_network_message_peer_reestablish::encode,
         (session_protocol_decode_proc)ui_game_mode_decode_function, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 14, "session-disband", 0, 8, 8, &c_network_message_peer_reestablish::encode, &c_network_message_session_disband::decode, 0, 0);
+        c, _network_message_session_disband, "session-disband", 0, 8, 8, &c_network_message_peer_reestablish::encode, &c_network_message_session_disband::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 15, "session-boot", 0, 12, 12, &c_network_message_session_boot::encode, &c_network_message_session_boot::decode, 0, 0);
+        c, _network_message_session_boot, "session-boot", 0, 12, 12, &c_network_message_session_boot::encode, &c_network_message_session_boot::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 16, "host-handoff", 0, 46, 46, &c_network_message_host_handoff::encode, &c_network_message_host_handoff::decode, 0, 0);
+        c, _network_message_host_handoff, "host-handoff", 0, 46, 46, &c_network_message_host_handoff::encode, &c_network_message_host_handoff::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 17, "peer-handoff", 0, 46, 46, &c_network_message_host_handoff::encode, &c_network_message_host_handoff::decode, 0, 0);
+        c, _network_message_peer_handoff, "peer-handoff", 0, 46, 46, &c_network_message_host_handoff::encode, &c_network_message_host_handoff::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 18, "host-transition", 0, 8, 8, &c_network_message_peer_reestablish::encode, &c_network_message_session_disband::decode, 0, 0);
-    network_messages_session_protocol_register_type(c, 19, "host-reestablish", 0, 72, 72, &c_network_message_host_reestablish::encode,
+        c, _network_message_host_transition, "host-transition", 0, 8, 8, &c_network_message_peer_reestablish::encode, &c_network_message_session_disband::decode, 0, 0);
+    network_messages_session_protocol_register_type(c, _network_message_host_reestablish, "host-reestablish", 0, 72, 72, &c_network_message_host_reestablish::encode,
         &c_network_message_host_reestablish::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 20, "host-decline", 0, 48, 48, &c_network_message_host_decline::encode, &c_network_message_host_decline::decode, 0, 0);
+        c, _network_message_host_decline, "host-decline", 0, 48, 48, &c_network_message_host_decline::encode, &c_network_message_host_decline::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 21, "peer-reestablish", 0, 8, 8, &c_network_message_peer_reestablish::encode, &c_network_message_session_disband::decode, 0, 0);
+        c, _network_message_peer_reestablish, "peer-reestablish", 0, 8, 8, &c_network_message_peer_reestablish::encode, &c_network_message_session_disband::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 22, "peer-establish", 0, 8, 8, &c_network_message_peer_reestablish::encode, &c_network_message_session_disband::decode, 0, 0);
+        c, _network_message_peer_establish, "peer-establish", 0, 8, 8, &c_network_message_peer_reestablish::encode, &c_network_message_session_disband::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 23, "election", 0, 0x2b4, 0x2b4, &c_network_message_election::encode, &c_network_message_election::decode, 0, 0);
+        c, _network_message_election, "election", 0, 0x2b4, 0x2b4, &c_network_message_election::encode, &c_network_message_election::decode, 0, 0);
     network_messages_session_protocol_register_type(
-        c, 24, "election-refuse", 0, 52, 52, &c_network_message_election_refuse::encode, &c_network_message_election_refuse::decode, 0, 0);
-    network_messages_session_protocol_register_type(c, 25, "time-synchronize", 0, 28, 28, &c_network_message_time_synchronize::encode,
+        c, _network_message_election_refuse, "election-refuse", 0, 52, 52, &c_network_message_election_refuse::encode, &c_network_message_election_refuse::decode, 0, 0);
+    network_messages_session_protocol_register_type(c, _network_message_time_synchronize, "time-synchronize", 0, 28, 28, &c_network_message_time_synchronize::encode,
         &c_network_message_time_synchronize::decode, &c_network_message_time_synchronize::compare,
         (session_protocol_dispose_proc)&halo_external_breakpoint);
 }

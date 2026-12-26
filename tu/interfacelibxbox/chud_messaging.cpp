@@ -506,10 +506,10 @@ void c_chud_messaging_manager::clear_messages()
         s_normal_message *message = &m_normal_messages[message_index];
         message->valid = false;
     }
-    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 1);
-    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 0);
-    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 2);
-    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 3);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, _chud_state_text_left);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, _chud_state_text_right);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, _chud_state_text_bottom_state);
+    set_state_text_from_buffer((const wchar_t *)L"", -1, -1, _chud_state_text_bottom_primary);
 }
 
 // @address 0x491ef8 chud_set_state_text
@@ -554,9 +554,9 @@ extern "C" bool chud_messaging_clamp_index(s_chud_messaging_handle handle, long 
 // @address 0x491708 chud_messaging_post_metagame_medal
 extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_index)
 {
-    if (user_index < 4 && campaign_metagame_enabled() && medal_index != 2)
+    if (user_index < 4 && campaign_metagame_enabled() && medal_index != _campaign_metagame_style_type_melee_kill)
     {
-        if (medal_index > 2)
+        if (medal_index > _campaign_metagame_style_type_melee_kill)
             medal_index--;
         c_chud_messaging_manager *manager = chud_messaging_user_manager(user_index);
         long result;
@@ -830,12 +830,12 @@ void chud_post_action_response(long user_index)
     if (chud_debug_messages == 0)
     {
         if (!secondary_posted)
-            chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 1);
+            chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, c_chud_messaging_manager::_chud_state_text_left);
         if (!primary_posted)
-            chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 0);
+            chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, c_chud_messaging_manager::_chud_state_text_right);
     }
     if (game_engine_hud_get_state_message(user_index, text_buffer, 256, true))
-        chud_messaging_user_manager(user_index)->set_state_text_from_buffer(text_buffer, -1, -1, 2);
+        chud_messaging_user_manager(user_index)->set_state_text_from_buffer(text_buffer, -1, -1, c_chud_messaging_manager::_chud_state_text_bottom_state);
     else
-        chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, 2);
+        chud_messaging_user_manager(user_index)->set_state_text_from_buffer((const wchar_t *)L"", -1, -1, c_chud_messaging_manager::_chud_state_text_bottom_state);
 }

@@ -716,7 +716,7 @@ bool track_loop_detail_impulse_sound(long looping_sound_index, long definition_i
     }
     else if (loop)
     {
-        if (looping_sound_location_get(loop->spatialization_mode) != 0)
+        if (looping_sound_location_get(loop->spatialization_mode) != _sound_spatialization_mode_none)
         {
             source->translational_velocity = loop->translational_velocity;
             source->orientation = loop->orientation;
@@ -737,7 +737,7 @@ bool track_loop_detail_impulse_sound(long looping_sound_index, long definition_i
             detail_sound_initialize_orientation(source);
         }
         source->position = track_data->offset;
-        if (looping_sound_location_get(source->spatialization) == 1 && looping_sound_location_get(loop->spatialization_mode) == 1)
+        if (looping_sound_location_get(source->spatialization) == _sound_spatialization_mode_absolute && looping_sound_location_get(loop->spatialization_mode) == _sound_spatialization_mode_absolute)
         {
             source->position.x += loop->position.x;
             source->position.y += loop->position.y;
@@ -1814,7 +1814,7 @@ bool detail_sound_build_impulse_definition(looping_sound_detail *detail_definiti
     out_impulse_definition->sound_playback_flags = encoding == _sound_encoding_mono ? 2 : 0;
     if ((loop->spatialization_mode & 0xf0) == 0x10) {
         result = true;
-        source->current_spatialization = 1;
+        source->current_spatialization = _sound_spatialization_mode_absolute;
         loop_impulse_sound_tracking_data tracking;
         detail_sound_random_offset(detail_definition, &tracking.position_offset);
         tracking.detail_flags = detail_definition->flags;
@@ -1840,7 +1840,7 @@ bool detail_sound_build_impulse_definition(looping_sound_detail *detail_definiti
         s_sound_listener *listener = &((s_sound_manager_globals *)g_sound_manager_globals)->listeners[user];
         if (listener->valid) {
             result = true;
-            source->current_spatialization = 1;
+            source->current_spatialization = _sound_spatialization_mode_absolute;
             loop_impulse_sound_tracking_data tracking;
             detail_sound_random_offset(detail_definition, &tracking.position_offset);
             detail_sound_point_from_offset(&listener->matrix.position, 1.0f, &tracking.offset, &source->position);

@@ -45,6 +45,7 @@
 #include "render/views/player_view_types.h"
 #include "render/render_view.h"
 #include "effects/decal_types.h"
+#include "rasterizer/rasterizer_global_definitions.h"
 
 typedef c_simple_hash_table<s_lens_flare, 256, 3307, 3, 337> c_lens_flare_hash_table;
 struct s_render_visibility_collection_globals;
@@ -148,6 +149,16 @@ static __forceinline bitmap_data *render_lens_flares_bitmap_get(const s_tag_bloc
     return &((bitmap_data *)block->address)[index];
 }
 
+enum
+{
+    _lens_flare_corona_rotation_function_none = 0,
+    _lens_flare_corona_rotation_function_eye_in_light_space,
+    _lens_flare_corona_rotation_function_light_in_eye_space,
+    _lens_flare_corona_rotation_function_eye_to_light_in_light_space,
+    _lens_flare_corona_rotation_function_eye_to_light_in_eye_space,
+    k_lens_flare_corona_rotation_function_count
+};
+
 extern "C" float lens_flares_evaluate_corona_rotation_function(int rotation_function, float scale_in_radians,
     const real_point3d *position, const real_vector3d *forward)
 {
@@ -160,36 +171,36 @@ extern "C" float lens_flares_evaluate_corona_rotation_function(int rotation_func
     real_vector3d projected_direction;
     switch (rotation_function)
     {
-    case 1:
+    case _lens_flare_corona_rotation_function_eye_in_light_space:
         cross_product3d(forward, &projection->view_to_world.forward, &projected_direction);
         cross_product3d(&projected_direction, forward, &projected_direction);
         incident_direction = camera->forward;
         sine = dot_product3d(&incident_direction, &projected_direction);
         cosine = -dot_product3d(&incident_direction, forward);
         break;
-    case 2:
+    case _lens_flare_corona_rotation_function_light_in_eye_space:
         negate_vector3d(forward, &incident_direction);
         sine = dot_product3d(&incident_direction, &projection->view_to_world.forward);
         cosine = -dot_product3d(&incident_direction, &projection->view_to_world.up);
         break;
-    case 3:
+    case _lens_flare_corona_rotation_function_eye_to_light_in_light_space:
         cross_product3d(forward, &projection->view_to_world.forward, &projected_direction);
         cross_product3d(&projected_direction, forward, &projected_direction);
         vector_from_points3d(&camera->position, position, &incident_direction);
         sine = dot_product3d(&incident_direction, &projected_direction);
         cosine = -dot_product3d(&incident_direction, forward);
         break;
-    case 4:
+    case _lens_flare_corona_rotation_function_eye_to_light_in_eye_space:
         vector_from_points3d(&camera->position, position, &incident_direction);
         sine = dot_product3d(&incident_direction, &projection->view_to_world.forward);
         cosine = -dot_product3d(&incident_direction, &projection->view_to_world.up);
         break;
-    case 0:
+    case _lens_flare_corona_rotation_function_none:
         break;
     default:
         return 0;
     }
-    if (rotation_function != 0 && sine != 0.0f)
+    if (rotation_function != _lens_flare_corona_rotation_function_none && sine != 0.0f)
         rotation = (float)atan2((double)sine, (double)cosine) * scale_in_radians * 0.31830987f;
     return rotation;
 }
@@ -378,7 +389,7 @@ extern "C" void lens_flares_submit_occlusions(long user_index, int rendering_typ
 {
     c_lens_flare_hash_table *table = (c_lens_flare_hash_table *)&g_lens_flare_globals;
     lens_flare_globals *globals = &g_lens_flare_globals;
-    c_rasterizer::set_explicit_shaders(17, _vertex_type_world, _transfer_vertex_none, _entry_point_default);
+    c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_misc_write_depth, _vertex_type_world, _transfer_vertex_none, _entry_point_default);
     g_render_method_submit_cache = k_default_render_method_submit_cache;
     D3DDevice_SetPixelShader(c_rasterizer::get_device(), 0);
     if (c_rasterizer::g_current_alpha_blend_mode != c_rasterizer::_alpha_blend_opaque) {
@@ -424,7 +435,7 @@ void lens_flares_render(long user_index)
     c_lens_flare_hash_table *table = (c_lens_flare_hash_table *)&g_lens_flare_globals;
     lens_flare_globals *globals = &g_lens_flare_globals;
     ::c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
-    c_rasterizer::set_explicit_shaders(46, _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
+    c_rasterizer::set_explicit_shaders(c_rasterizer_globals::_shader_lens_flare_render, _vertex_type_screen, _transfer_vertex_none, _entry_point_default);
     for (long index = table->iterator_next(-1); index != -1; index = table->iterator_next(index)) {
         long occlusion[2];
         occlusion[0] = 0;

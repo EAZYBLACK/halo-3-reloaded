@@ -87,15 +87,15 @@ float game_time_get_safe_in_seconds()
 
 void __tls_set_g_game_time_globals_allocator(void *new_address);
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_time_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x1e6d30: assumption keeps the zero alignment-bits load (li r7,0) in reserve_memory.
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_register_member(3, name, type, size, alignment_bits, __tls_set_g_game_time_globals_allocator, 0, 0);
+    m_member_index = restricted_region_register_member(k_game_state_shared_region, name, type, size, alignment_bits, __tls_set_g_game_time_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 void game_time_initialize()
@@ -249,7 +249,7 @@ extern "C" void game_time_update_paused_flags(void)
     game_time_pause_flag_set(0, false);
 }
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_time_globals_allocator>::allocate(
     unsigned int size, const char *name)
 {
@@ -262,13 +262,13 @@ void __tls_set_g_cinematic_globals_allocator(void *new_address)
 
 // @address 0x1e7310 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_game_time_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_time_globals_allocator>::deallocate(
     void *allocation)
 {
     long member_index = m_member_index;
     game_time_globals = 0;
-    restricted_region_free_member(3, member_index);
+    restricted_region_free_member(k_game_state_shared_region, member_index);
 }
 
 

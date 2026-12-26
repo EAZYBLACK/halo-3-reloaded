@@ -14,22 +14,20 @@ extern "C" bool animation_channel_update_analog_blend_from_velocity(
     bool force_walking);
 extern "C" void animation_channel_initialize_and_disable(c_animation_channel *channel);
 
+#include "animations/animation_definition_types.h"
 #include "animations/mixing_board/channels/channel_base.h"
 #include "math/short_fixed.h"
+
+enum e_past_or_future
+{
+    k_past_events = 0,
+    k_future_events
+};
 
 class c_animation_manager;
 struct s_animation_event_data;
 struct real_matrix4x3;
 union real_point3d;
-
-enum e_animation_frame_event_types {
-    _animation_frame_event_primary_key_frame_bit,
-    _animation_frame_event_left_foot_bit = 2,
-    _animation_frame_event_right_foot_bit = 3,
-    _animation_frame_event_allow_interruption_bit = 4,
-    _animation_frame_event_both_feet_shuffle_bit = 9,
-    _animation_frame_event_body_impact_bit = 10,
-};
 
 enum e_animation_state_flag_bits {
     _animation_state_paused_bit,

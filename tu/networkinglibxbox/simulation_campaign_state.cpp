@@ -1,4 +1,5 @@
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "simulation/simulation_queue_global_event_types.h"
 // PC only (no retail counterpart): the host's scripts in a predicted campaign game. See
 // include/networking/simulation_campaign_state.h.
 #if !defined(_XBOX) || defined(__clang__)
@@ -1095,7 +1096,7 @@ void simulation_campaign_state_record_global(short global_index, long value)
 
 void simulation_campaign_state_record_global_event(long event_type)
 {
-    if (event_type != 2 && event_type != 5)
+    if (event_type != _simulation_queue_game_global_event_type_game_finish && event_type != _simulation_queue_game_global_event_type_save_and_quit)
         return;
     record_simple(_command_global_event, 1, event_type, 0);
     send_log(true); // the game can be over before the next simulation update

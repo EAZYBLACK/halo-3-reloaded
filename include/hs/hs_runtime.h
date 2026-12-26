@@ -1,3 +1,4 @@
+#include "cache/restricted_memory_region_types.h"
 #include "hs/hs_runtime_data.h"
 #ifndef HS_HS_RUNTIME_H
 #define HS_HS_RUNTIME_H
@@ -91,17 +92,17 @@ extern bool debug_globals;
 extern bool debug_scripting;
 void __tls_set_g_hs_thread_deterministic_data_allocator(void *new_address);
 void __tls_set_g_hs_thread_non_deterministic_data_allocator(void *new_address);
-extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_deterministic_data_allocator> g_hs_thread_deterministic_data_allocator;
-extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_tracking_data_allocator> g_hs_thread_tracking_data_allocator;
-extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_thread_non_deterministic_data_allocator> g_hs_thread_non_deterministic_data_allocator;
-extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_global_data_allocator> g_hs_global_data_allocator;
-extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_distributed_global_data_allocator> g_hs_distributed_global_data_allocator;
-extern t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region,static_cast<void (*)(void *)>(0),static_cast<void (*)(void *)>(0),
     &__tls_set_g_hs_runtime_globals_allocator> g_hs_runtime_globals_allocator;
 long hs_data_to_void(long value);
 extern "C" bool g_hs_set_inspect_override;

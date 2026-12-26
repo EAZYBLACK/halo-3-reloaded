@@ -50,7 +50,6 @@ class c_gui_list_widget;
 #include "camera/game_director_internals.h"
 #include "memory/datum_index.h"
 enum e_director_perspective;
-enum e_seat_state;
 // @address 0xaa1a0 ?director_game_desired_perspective@@YA?AW4e_director_perspective@@JPAW4e_seat_state@@@Z
 // @address 0x13abb8 try_and_get_camera_list_screen_for_window
 // @address 0x2122d0 ?player_set_desired_respawn_player@@YAXJJ@Z
@@ -83,7 +82,7 @@ __forceinline bool weapon_uses_3rd_person_camera(long weapon_index)
 // match: 0xaa1a0: seat_state stores keep global_tag_instances in r11; removal emits an extra lwz reload of it
 enum e_director_perspective director_game_desired_perspective(long unit_index, enum e_seat_state * __restrict seat_state) {
  long perspective=_director_perspective_first_person;
- *((long *)seat_state)=0;
+ *((long *)seat_state)=_not_in_seat;
  if(unit_index!=-1) {
   unit_datum *unit=(unit_datum *)object_get(unit_index);
   if(unit->object.parent!=-1) {
@@ -96,16 +95,16 @@ enum e_director_perspective director_game_desired_perspective(long unit_index, e
     special_seat=(bool)((s->flags>>_unit_seat_third_person_on_enter_bit)&1);
     if((bool)((s->flags>>_unit_seat_has_third_person_camera_bit)&1)) perspective=_director_perspective_third_person;
    }
-   if(special_seat && mover_is_in_entering_state(unit_index)) *((long *)seat_state)=1;
-   else if(special_seat && (animation_state==_string_id_global__exit || animation_state==_string_id_global__exit_and_detach)) *((long *)seat_state)=3;
-   else *((long *)seat_state)=2;
+   if(special_seat && mover_is_in_entering_state(unit_index)) *((long *)seat_state)=_entering_seat;
+   else if(special_seat && (animation_state==_string_id_global__exit || animation_state==_string_id_global__exit_and_detach)) *((long *)seat_state)=_exiting_seat;
+   else *((long *)seat_state)=_seat_idle;
   }
   short slot=((unit_datum *)object_get(unit_index))->unit.current_weapon_index;
   long weapon=-1;
   if(slot!=-1) weapon=((unit_datum *)object_get(unit_index))->unit.weapon_object_indices[slot];
-  if(weapon!=-1 && weapon_uses_3rd_person_camera(weapon)) *((long *)seat_state)=4;
+  if(weapon!=-1 && weapon_uses_3rd_person_camera(weapon)) *((long *)seat_state)=_support_weapon_seat;
  }
- if(*((long *)seat_state)==1 || *((long *)seat_state)==3 || *((long *)seat_state)==4) perspective=_director_perspective_third_person;
+ if(*((long *)seat_state)==_entering_seat || *((long *)seat_state)==_exiting_seat || *((long *)seat_state)==_support_weapon_seat) perspective=_director_perspective_third_person;
  return (e_director_perspective)perspective;
 }
 

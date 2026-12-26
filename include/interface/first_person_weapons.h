@@ -1,5 +1,6 @@
 #ifndef INTERFACE_FIRST_PERSON_WEAPONS_H
 #define INTERFACE_FIRST_PERSON_WEAPONS_H
+#include "cache/restricted_memory_region_types.h"
 
 // Functions defined in tu/interfacelibxbox/first_person_weapons.cpp.
 
@@ -50,9 +51,9 @@ void first_person_weapon_attach_weapon_slot(long user_index, long slot_index, co
 // Named allocator objects owned by first_person_weapons.obj.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_first_person_weapons_allocator> g_first_person_weapons_allocator;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_first_person_weapon_orientations_allocator> g_first_person_weapon_orientations_allocator;
 
 enum e_unit_messages;

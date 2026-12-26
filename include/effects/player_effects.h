@@ -41,7 +41,7 @@ void player_effect_get_screen_flash(long user_index, render_screen_flash *flash)
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 void __tls_set_g_player_effect_globals_allocator(void *new_address);
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effect_globals_allocator> t_player_effect_globals_allocator;
 template<>
 void *t_player_effect_globals_allocator::reserve_memory(

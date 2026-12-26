@@ -228,7 +228,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
         mask |= 1 << event->event_type;
         if (callback) {
           s_animation_range_event_data data;
-          data.type = 0;
+          data.type = _animation_event_key_frame;
           data.frame = event->frame_index;
           data.u.key.index = (short)i;
           data.u.key.type = event->event_type;
@@ -254,7 +254,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
               valid = false;
             if (valid) {
               s_animation_range_event_data data;
-              data.type = 1;
+              data.type = _animation_event_sound_trigger;
               data.frame = event->frame_index;
               data.u.asset.marker = event->marker_name;
               data.u.asset.flags = ref->flags;
@@ -272,7 +272,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
         float frame = (float)event->frame_index;
         if (frame >= lower && frame < upper) {
           s_animation_range_event_data data;
-          data.type = 3;
+          data.type = _animation_event_dialogue_trigger;
           data.frame = event->frame_index;
           data.u.dialogue = event->dialogue_event_index;
           callback(&data, context);
@@ -297,7 +297,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
               valid = false;
             if (valid && callback) {
               s_animation_range_event_data data;
-              data.type = 2;
+              data.type = _animation_event_effect_trigger;
               data.frame = event->frame_index;
               data.u.asset.marker = event->marker_name;
               data.u.asset.flags = ref->flags;
@@ -866,7 +866,7 @@ static __forceinline short animation_definitions_get_key_frame(const c_model_ani
         const s_frame_event *event = animation->frame_events.begin();
         do
         {
-            if (event->event_type == 0)
+            if (event->event_type == _animation_frame_event_primary_key_frame_bit)
                 return event->frame_index;
             ++index;
             ++event;

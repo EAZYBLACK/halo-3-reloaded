@@ -163,6 +163,7 @@
 #include "physics/collision_result_types.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
 #include "objects/damage_reporting_types.h"
+#include "math/function_definition_types.h"
 
 enum e_biped_default_movement_type { _biped_default_movement_none, _biped_default_movement_ground, _biped_default_movement_flying };
 
@@ -920,7 +921,7 @@ void biped_compute_lean(long biped_index, real_point3d *camera_position, real_ve
     {
         sign = 0;
     }
-    float function_value = transition_function_evaluate(1, fabs(lean_input)) * (float)sign;
+    float function_value = transition_function_evaluate(_transition_function_early, fabs(lean_input)) * (float)sign;
     float turn = global_lean_turn_angle * function_value;
     float lean = global_lean_angle * function_value;
     float return_angle = lean * -0.6f;
@@ -1000,7 +1001,7 @@ extern "C" void biped_offset_first_person_camera(long biped_index, real_point3d 
             angle = 0.0f;
         float t = (angle - definition->fp_camera_interpolation_start_angle) / range;
         t = PIN(t, 0.0f, 1.0f);
-        weight = transition_function_evaluate(5, t);
+        weight = transition_function_evaluate(_transition_function_cosine, t);
     }
     if (!(weight <= 0.0f) && TEST_BIT(biped->biped.flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 2)], _biped_player_accept_melee_aiming_from_unit_bit))
         {
@@ -1961,7 +1962,7 @@ void process_mode_ik(long unit_index, long parent_object_index, long node_matric
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
     if (animation->valid() && parent_object_index != NONE)
     {
-        t_short_fixed<13> slider = animation->get_slider_value_from_chain(5, _mixing_board_parent_slider_regular);
+        t_short_fixed<13> slider = animation->get_slider_value_from_chain(_biped_slider_weapon_ik, _mixing_board_parent_slider_regular);
         bool active = slider > 0;
         float weight = slider.export_real();
         if (active)
@@ -3224,10 +3225,10 @@ void biped_postprocess_node_matrices(long biped_index, long node_matrices_count,
         bool interpolate = !unit_animations_find_playback_flag(biped_index, _disable_interpolation_in);
         if (bipeds_unit_is_dual_wielding(biped_index))
             weapon_ik = false;
-        c_mixing_board_slider *vehicle_slider = animation->get_mixing_board_slider(6);
+        c_mixing_board_slider *vehicle_slider = animation->get_mixing_board_slider(_biped_slider_mode_ik);
         const float interpolation_time = bipeds_update_vehicle_ik_slider(vehicle_slider, vehicle_ik, interpolate,
             ((float)k_standard_interpolation_time));
-        c_mixing_board_slider *weapon_slider = animation->get_mixing_board_slider(5);
+        c_mixing_board_slider *weapon_slider = animation->get_mixing_board_slider(_biped_slider_weapon_ik);
         if (weapon_ik)
         {
             weapon_slider->move_to_target(_slider_target_on, _movement_pattern_full_ease_in, 0.13333334f);
@@ -3258,7 +3259,7 @@ void biped_postprocess_node_matrices(long biped_index, long node_matrices_count,
             aiming_ik = false;
         if (biped->biped.pendulum_scale < k_biped_aiming_vector_minimum_magnitude)
             aiming_ik = false;
-        c_mixing_board_slider *aiming_slider = animation->get_mixing_board_slider(7);
+        c_mixing_board_slider *aiming_slider = animation->get_mixing_board_slider(_biped_slider_pendulum);
         if (aiming_ik)
         {
             aiming_slider->move_to_target(_slider_target_on, _movement_pattern_light_ease_in_and_out, interpolation_time);

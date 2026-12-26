@@ -79,6 +79,7 @@
 #include "game/player_in_game_iterator.h"
 #include "scenario/scenario_objects.h"
 #include "simulation/game_interface/simulation_game_object_data_types.h"
+#include "items/weapon_part_index_types.h"
 // @address 0x1dfdb0 ?encode@c_map_variant@@QBAXPAVc_bitstream@@@Z
 // @address 0x231b78 ?compare_axes@c_bitstream@@SA_NPBTreal_vector3d@@000@Z
 // @address 0x1aefc8 ?security_calculate_hash@@YA_NPBDK_NPAUs_network_http_request_hash@@@Z
@@ -624,7 +625,7 @@ void c_map_variant::setup_object_properties(s_variant_object_datum *variant_obje
         if (magazine) {
           long rounds_maximum = magazine->rounds_loaded_maximum;
           if (rounds_maximum != 0)
-            variant_object->multiplayer_game_object_properties.shared_storage = (unsigned char)(weapon_get_rounds_inventory(variant_object->object_index, 0, true) / rounds_maximum);
+            variant_object->multiplayer_game_object_properties.shared_storage = (unsigned char)(weapon_get_rounds_inventory(variant_object->object_index, _weapon_magazine_primary, true) / rounds_maximum);
         }
       }
     } else {
@@ -2073,7 +2074,7 @@ void map_variant_create_helper_object(long map_variant_index)
             if (variant_object.helper_object_index != -1)
                 object_delete(variant_object.helper_object_index);
             object_placement_data placement;
-            object_placement_data_new(&placement, game_engine_get_game_object_definition_index(1), -1, 0);
+            object_placement_data_new(&placement, game_engine_get_game_object_definition_index(_game_engine_editor_helper_object), -1, 0);
             variant_object.helper_object_index = object_new(&placement);
             if (variant_object.helper_object_index != -1)
             {

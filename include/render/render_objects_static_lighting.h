@@ -1,6 +1,7 @@
 #ifndef RENDER_RENDER_OBJECTS_STATIC_LIGHTING_H
 #define RENDER_RENDER_OBJECTS_STATIC_LIGHTING_H
 
+#include "cache/restricted_memory_region_types.h"
 #include "effects/transparent_sort_layer_types.h"
 #include "math/real_math_trigonometry.h"
 #include "render/render_transparents.h"
@@ -20,7 +21,7 @@ void __tls_set_g_cached_object_render_states_allocator(void *new_address);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cached_object_render_states_allocator> g_cached_object_render_states_allocator;
 render_lighting *object_update_cached_render_lighting(long object_index, float level_of_detail_pixels);
 void render_object_calculate_lod_transparency(long object_index, const real_point3d *object_center, float, long object_type,

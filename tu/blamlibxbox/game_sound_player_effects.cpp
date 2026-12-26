@@ -34,20 +34,20 @@ __declspec(thread) s_game_sound_player_effects_globals *g_game_sound_player_effe
 
 // @address 0x24eea8 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_effects_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<1,
+void *t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effects_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = restricted_memory_register_member(&g_restricted_regions[1],
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region],
       name, type, size, 0, __tls_set_g_player_effects_globals_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
+  unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
   void *address = g_restricted_address[1] + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_game_sound_player_effects_globals = (s_game_sound_player_effects_globals *)address;
-  return g_restricted_address[1] + g_restricted_regions[1].get_member_offset(member_index);
+  return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 void game_sound_player_effects_initialize(void)
@@ -73,7 +73,7 @@ void game_sound_player_effects_dispose_from_old_map(void)
 }
 
 template<>
-void *t_restricted_allocation_manager<1,
+void *t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effects_globals_allocator>::allocate(unsigned int size, const char *name)
 {
@@ -83,12 +83,12 @@ void *t_restricted_allocation_manager<1,
 // Clears the thread's slot 0x120, then restricted_region_free_member(1) with the object's word 4.
 // @address 0x24ef60 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_effects_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
-void t_restricted_allocation_manager<1,
+void t_restricted_allocation_manager<k_game_state_update_region,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effects_globals_allocator>::deallocate(void *memory)
 {
     g_game_sound_player_effects_globals = 0;
-    restricted_region_free_member(1, m_member_index);
+    restricted_region_free_member(k_game_state_update_region, m_member_index);
 }
 
 

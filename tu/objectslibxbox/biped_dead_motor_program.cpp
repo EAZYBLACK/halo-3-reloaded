@@ -1720,7 +1720,7 @@ e_motor_result biped_dead_resurrect_submit(long biped_index, const c_motor_reque
         if (state != -1)
         {
             if (biped_dead_resurrect_is_unarmed(biped_index))
-                unit_animation_set_weapon(biped_index, _string_id_global__unarmed, 0, true);
+                unit_animation_set_weapon(biped_index, _string_id_global__unarmed, _string_id_empty_string, true);
             c_motor_task *task = motor_task_set_mode_and_state(biped_index, _motor_task_resurrect,
                 request->m_action, _string_id_global__combat, state, k_biped_relaxation_key_scale, _motor_resource_mask_all, 0, 31,
                 request->force());

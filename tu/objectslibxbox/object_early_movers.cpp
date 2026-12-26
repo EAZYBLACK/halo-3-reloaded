@@ -63,7 +63,7 @@ typedef collision_model_bsp early_mover_bsp_block;
 typedef collision_model_permutation early_mover_permutation;
 typedef collision_model_region early_mover_region;
 typedef collision_model_definition early_mover_collision_definition;
-typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_early_movers_globals_allocator> early_movers_allocation_manager;
 struct s_object_early_mover_obb { real_rectangle3d aabb; real_matrix4x3 transform; };
 struct s_object_early_mover_obb_definition {
@@ -181,25 +181,25 @@ bool object_get_early_mover_local_space_velocity(long moving_object_index, const
 
 // @address 0x345c38 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_early_movers_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_early_movers_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
   // match: 0x345c38: value range assumption guides branch lowering
   __assume(alignment_bits == 0);
-  int member_index = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, alignment_bits,
+  int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, alignment_bits,
       __tls_set_g_object_early_movers_globals_allocator, 0, 0);
-  unsigned int offset = restricted_region_get_member_offset(3, member_index);
-  void *address = restricted_region_get_base_address(3) + offset;
+  unsigned int offset = restricted_region_get_member_offset(k_game_state_shared_region, member_index);
+  void *address = restricted_region_get_base_address(k_game_state_shared_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_object_early_movers_globals = (s_object_early_movers_globals *)address;
-  return restricted_region_get_base_address(3) + restricted_region_get_member_offset(3, member_index);
+  return restricted_region_get_base_address(k_game_state_shared_region) + restricted_region_get_member_offset(k_game_state_shared_region, member_index);
 }
 
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_early_movers_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);

@@ -1,6 +1,7 @@
 #ifndef EFFECTS_PARTICLE_SYSTEM_H
 #define EFFECTS_PARTICLE_SYSTEM_H
 
+#include "cache/restricted_memory_region_types.h"
 #include "effects/particle_states.h"
 #include "objects/object_reference_types.h"
 #include "math/real_math_types.h"
@@ -123,9 +124,9 @@ template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 void __tls_set_g_memory_pool_allocator(void *new_address);
 void __tls_set_g_particle_system_data_array_allocator(void *new_address);
-extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_memory_pool_allocator> g_particle_allocator;
-extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_render_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_system_data_array_allocator> g_particle_system_allocator;
 
 

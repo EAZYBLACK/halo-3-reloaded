@@ -33,6 +33,7 @@ struct s_particle_system_state;
 
 #include "cseries/bit_operations.h"
 #include "physics/collision_result_types.h"
+#include "effects/effects.h"
 
 // c_particle_movement_definition::update_particles
 
@@ -326,7 +327,7 @@ void c_particle_controller::update_particles_wind(
                 if (!((unsigned long)m_runtime_data[0] & (1 << parameter_index)))
                     parameters[parameter_index] = parameter_list[parameter_index].get_property().evaluate(&state_list);
             }
-            float wind = periodic_function_evaluate(10, (float)tls_game_time_globals()->time * tls_game_time_globals()->tick_length + delta_time * parameters[1]);
+            float wind = periodic_function_evaluate(_periodic_function_wander, (float)tls_game_time_globals()->time * tls_game_time_globals()->tick_length + delta_time * parameters[1]);
             wind -= 0.5f;
             wind *= delta_time;
             particle->m_angular_velocity += wind * parameters[2];
@@ -429,8 +430,8 @@ void c_particle_controller::update_particles_collider(
                             particle->m_velocity.k = perpendicular.k * elasticity - parallel.k * friction;
                             particle->m_angular_velocity *= elasticity;
                             if (!TEST_BIT(particle->m_flags, c_particle::_particle_flag_potentially_at_rest_bit)) {
-                                if (system->get_particle_system_definition()->get_camera_mode() != 1 && definition->get_particle_has_collision_attachment())
-                                    particle_play_attachments(particle, 1, -1, &collision_event, &state_list);
+                                if (system->get_particle_system_definition()->get_camera_mode() != _effect_camera_mode_first_person_only && definition->get_particle_has_collision_attachment())
+                                    particle_play_attachments(particle, _particle_attachment_type_collision, -1, &collision_event, &state_list);
                                 particle->m_flags |= FLAG(c_particle::_particle_flag_potentially_at_rest_bit);
                             }
                             SET_BIT(particle->m_flags, 7, collision.plane.n.k > 0.8f);

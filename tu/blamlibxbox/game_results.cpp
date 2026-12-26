@@ -1934,19 +1934,19 @@ static void game_results_update_legendary_achievements(long absolute_player_inde
 
     const s_game_results_player_statistics *statistics = &results->statistics.player[absolute_player_index];
     e_controller_index controller_index = (e_controller_index)game_results_player_try_and_get(absolute_player_index)->machine_controller_index;
-    if (game_results_medal_count(statistics, 2) >= 2)
+    if (game_results_medal_count(statistics, _game_results_medal_multiple_kill_2) >= 2)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_double_double, true);
-    if (game_results_medal_count(statistics, 50) >= 3)
+    if (game_results_medal_count(statistics, _game_results_medal_oddball_carrier_kill_player) >= 3)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_alas_poor_yorick, true);
-    if (game_results_medal_count(statistics, 42) >= 3)
+    if (game_results_medal_count(statistics, _game_results_medal_bashbehind_kill) >= 3)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_came_from_behind, true);
-    if (game_results_medal_count(statistics, 53) >= 1)
+    if (game_results_medal_count(statistics, _game_results_medal_ctf_flag_carrier_kill_player) >= 1)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_defend_this, true);
-    if (game_results_medal_count(statistics, 52) >= 2)
+    if (game_results_medal_count(statistics, _game_results_medal_ctf_flag_player_kill_carrier) >= 2)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_flag_dropped, true);
     if (game_results_damage_kills(statistics, _damage_reporting_type_warthog_gunner_gauss) + game_results_damage_kills(statistics, _damage_reporting_type_warthog_gunner) >= 5)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_road_rage, true);
-    if (game_results_medal_count(statistics, 21) >= 1)
+    if (game_results_medal_count(statistics, _game_results_medal_collision_kill_5) >= 1)
         game_grant_achievement_to_local_player(controller_index, _achievement_dlc_look_both_ways, true);
 }
 
@@ -1992,11 +1992,11 @@ static void game_results_update_mythic_achievements(long absolute_player_index)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_hammer_time, true);
             break;
         case 740: // Citadel
-            if (game_results_medal_count(statistics, 19) >= 1)
+            if (game_results_medal_count(statistics, _game_results_medal_shotgun_kill_5) >= 1)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_pull, true);
             break;
         case 720: // Heretic
-            if (game_results_medal_count(statistics, 23) >= 1)
+            if (game_results_medal_count(statistics, _game_results_medal_sword_kill_5) >= 1)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_blades_of_fury, true);
             break;
         case 440: // Longshore
@@ -2004,19 +2004,19 @@ static void game_results_update_mythic_achievements(long absolute_player_index)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_ghost_patrol, true);
             break;
         case 500: // Orbital
-            if (game_results_medal_count(statistics, 37) >= 2)
+            if (game_results_medal_count(statistics, _game_results_medal_deadplayer_kill) >= 2)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_post_mortem, true);
             break;
         }
-        if (game_results_medal_count(statistics, 33) >= 1)
+        if (game_results_medal_count(statistics, _game_results_medal_shotgun_kill_sword) >= 1)
             game_grant_achievement_to_local_player(controller_index, _achievement_dlc_get_the_horns, true);
-        if (game_results_medal_count(statistics, 38) >= 1)
+        if (game_results_medal_count(statistics, _game_results_medal_player_kill_spreeplayer) >= 1)
             game_grant_achievement_to_local_player(controller_index, _achievement_dlc_awww_too_bad, true);
-        if (game_results_medal_count(statistics, 5) >= 1)
+        if (game_results_medal_count(statistics, _game_results_medal_multiple_kill_5) >= 1)
             game_grant_achievement_to_local_player(controller_index, _achievement_dlc_killtacular, true);
-        if (game_results_medal_count(statistics, 0) >= 1)
+        if (game_results_medal_count(statistics, _game_results_medal_extermination) >= 1)
             game_grant_achievement_to_local_player(controller_index, _achievement_dlc_have_fun_respawning, true);
-        if (game_results_medal_count(statistics, 1) >= 1)
+        if (game_results_medal_count(statistics, _game_results_medal_perfection) >= 1)
             game_grant_achievement_to_local_player(controller_index, _achievement_dlc_save_this_film, true);
         if (statistics->game_statistics[_game_results_statistic_infection_infections].value >= 2)
             game_grant_achievement_to_local_player(controller_index, _achievement_dlc_delicious_brains, true);

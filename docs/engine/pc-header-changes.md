@@ -39,7 +39,7 @@ Each of these headers makes room for a change in the source files. In the "Kind"
 | start_menu_settings_appearance_colors.h<br>[`update_render_state`](../../include/interface/gui_screens/start_menu/panes/settings_appearance_colors/start_menu_settings_appearance_colors.h#L18) | Added | The frame around the chosen color takes on that color, including the extra armor colors, which are off by default. |
 | gui_start_menu_hq_service_record_file_share.h<br>[`update_slots`](../../include/interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share.h#L71) | Added | The file share page can be built upon by the pages of the Blam Network menu. |
 | life_cycle_handler_pre_game.h<br>[`LIFE_CYCLE_PRE_GAME_MAXIMUM_CAMPAIGN_LOCAL_PLAYERS`](../../include/networking/logic/life_cycle/life_cycle_handler_pre_game.h#L11) | Different | Up to four players on one PC can start a campaign, a setting that is on by default. The console allows two. |
-| simulation.h<br>[`simulation_campaign_starting_on_channel`](../../include/simulation/simulation.h#L26) | Added | For the predicted campaign: tells that a machine is still loading, so the wait for it is not taken for a lost connection. |
+| simulation.h<br>[`simulation_campaign_starting_on_channel`](../../include/simulation/simulation.h#L35) | Added | For the predicted campaign: tells that a machine is still loading, so the wait for it is not taken for a lost connection. |
 | simulation_view.h<br>[`reopen`](../../include/simulation/simulation_view.h#L134) | Added | For the predicted campaign: after a checkpoint is loaded, the host sends everything to the other machines again, without a new connection. |
 | scenario.h<br>[`scenario_try_commit_zone_resources`](../../include/scenario/scenario.h#L46) | Fix | Loading a part of a level can report that it failed, so the game can go back to the menu. |
 | game_state.h<br>[`game_state_header_valid`](../../include/saved_games/game_state.h#L60) | Added | A save can be checked before "Resume" is offered. |
@@ -92,11 +92,11 @@ In some records the same place was described as a true or false value and as a n
 | --- | --- |
 | effect_datum.h<br>[`first_person_weapon_user_mask`](../../include/effects/effect_datum.h#L63) | Which of the four players see an effect as their own. As a true/false value it only worked for the first: players 2 to 4 in split screen had no muzzle flash. |
 | weapon_datum_types.h<br>[`predicted_delay_timer`](../../include/ai/weapon_datum_types.h#L176) | A number of steps. |
-| actor_type_grunt_types.h<br>[`status`](../../include/ai/actor_type_grunt_types.h#L75) | The stage of an action that several characters do together, from 0 to 3. |
+| actor_type_grunt_types.h<br>[`status`](../../include/ai/actor_type_grunt_types.h#L84) | The stage of an action that several characters do together, from 0 to 3. |
 | path_types.h<br>[`ignore_broken_surfaces`](../../include/ai/path_types.h#L26) | The kind of route a character looks for. |
 | observer_globals_types.h<br>[`updated_for_frame`](../../include/camera/observer_globals_types.h#L52) | The state of each player's camera. |
 | impact.h<br>[`m_vehicle_friction_point_sound_only`](../../include/physics/impact.h#L33) | What is known about a collision between objects, and for how long it was not used. |
-| unit_types.h<br>[`impulse_vehicle_from_seat_ticks`](../../include/units/unit_types.h#L228) | A number of steps, used when a character gets into or out of a seat. |
+| unit_types.h<br>[`impulse_vehicle_from_seat_ticks`](../../include/units/unit_types.h#L247) | A number of steps, used when a character gets into or out of a seat. |
 | saved_film_globals.h<br>[`has_saved_film_name`](../../include/saved_games/saved_film_globals.h#L13) | The first letter of a film's name lies in the same place. |
 
 ### Room for longer addresses

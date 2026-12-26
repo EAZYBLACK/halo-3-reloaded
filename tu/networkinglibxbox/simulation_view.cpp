@@ -768,7 +768,7 @@ static __forceinline unsigned long simulation_view_crc_new()
 
 static __forceinline bool simulation_view_get_compressed_game_state(c_simulation_view *view)
 {
-    if (game_state_globals.catchup_state == 3)
+    if (game_state_globals.catchup_state == _synchronous_catchup_in_progress)
         return true;
     if (game_is_playback())
         return saved_film_manager_load_pending_gamestate_to_compressor();
@@ -819,7 +819,7 @@ bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_syn
                         size = 0x400000 - offset;
                     memcpy((char *)game_state_globals.compressed_buffer + offset, gamestate_data, size);
                 }
-                game_state_globals.catchup_state = 1;
+                game_state_globals.catchup_state = _synchronous_catchup_intiate;
                 success = true;
                 m_synchronous_catchup_buffer_offset = message->chunk_size + message->chunk_offset;
             }
@@ -978,7 +978,7 @@ static __forceinline long simulation_view_next_active_entity(const c_replication
     for (; index < 1024; ++index)
     {
         short state = view->m_entity_data[index].state;
-        if (state == 1 || state == 2)
+        if (state == _replication_entity_view_state_ready || state == _replication_entity_view_state_replicating)
         {
             result = view->m_entity_data[index].entity_index;
             break;
@@ -1342,13 +1342,13 @@ void c_simulation_view::attach_observer_channel(c_network_observer *observer, lo
         simulation_view_initialize_telemetry_provider(&m_distributed_view->m_telemetry_provider, this);
         simulation_view_register_telemetry_provider(&m_distributed_view->m_replication_scheduler, &m_distributed_view->m_telemetry_provider);
         simulation_view_initialize_event_view(&m_distributed_view->m_event_view, m_world_view_index, event_manager);
-        m_distributed_view->m_replication_scheduler.register_client(0, &m_distributed_view->m_event_view);
+        m_distributed_view->m_replication_scheduler.register_client(_replication_scheduler_client_index_event_manager_view, &m_distributed_view->m_event_view);
         simulation_view_register_event_view(event_manager, m_world_view_index, &m_distributed_view->m_event_view);
         simulation_view_initialize_entity_view(&m_distributed_view->m_entity_view, m_world_view_index, entity_manager);
-        m_distributed_view->m_replication_scheduler.register_client(1, &m_distributed_view->m_entity_view);
+        m_distributed_view->m_replication_scheduler.register_client(_replication_scheduler_client_index_entity_manager_view, &m_distributed_view->m_entity_view);
         entity_manager->register_view(m_world_view_index, &m_distributed_view->m_entity_view);
         ((c_replication_control_view *)&m_distributed_view->m_control_view)->initialize(&m_distributed_view->m_telemetry_provider);
-        m_distributed_view->m_replication_scheduler.register_client(2, (c_replication_scheduler_client *)&m_distributed_view->m_control_view);
+        m_distributed_view->m_replication_scheduler.register_client(_replication_scheduler_client_index_control_view, (c_replication_scheduler_client *)&m_distributed_view->m_control_view);
         simulation_view_initialize_results_replicator(&m_distributed_view->m_game_results_replicator, this);
     }
     long client_count = 0;

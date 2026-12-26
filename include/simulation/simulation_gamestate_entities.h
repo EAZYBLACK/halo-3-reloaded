@@ -3,6 +3,7 @@
 
 // Functions defined in tu/networkinglibxbox/simulation_gamestate_entities.cpp.
 
+#include "cache/restricted_memory_region_types.h"
 #include <stddef.h>
 
 // Each entity slot holds an entity index and an object index. The entity manager rotates entity_index;
@@ -35,7 +36,7 @@ long simulation_gamestate_entity_get_object_index_type_safe(long gamestate_index
 void __tls_set_g_simulation_gamestate_entity_data_allocator(void *new_address);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)> class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_simulation_gamestate_entity_data_allocator> g_simulation_gamestate_entity_data_allocator;
 
 #endif // SIMULATION_SIMULATION_GAMESTATE_ENTITIES_H

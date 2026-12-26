@@ -288,9 +288,11 @@ private:
     friend class c_simulation_view;
     enum e_join_progress
     {
-        _join_progress_waiting,
+        _join_progress_waiting = 0,
         _join_progress_ready,
-        _join_progress_failed = 3
+        _join_progress_complete,
+        _join_progress_failed,
+        k_join_progress_count
     };
     e_join_progress update_joining_view(c_simulation_view *);
     void update_client_join_progress();

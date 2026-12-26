@@ -63,6 +63,7 @@
 #include "saved_games/game_state_procs_externs.h"
 #include "saved_games/game_state_procs_types.h"
 #include "cache/physical_memory_map.h"
+#include "multithreading/registered_thread_types.h"
 extern "C" {
 #include "sound/sound_xaudio_xenon_imports.h"
 #include "cseries/xenon_platform_api.h"
@@ -306,7 +307,7 @@ extern "C" void shell_dispose(void)
     g_exit_thread_signal[4].set(1);
 #endif
     SetEvent(g_synch_globals.sync_event[2].handle);
-    wait_for_thread_to_exit(4, 0xffffffff);
+    wait_for_thread_to_exit(k_thread_netdebug, 0xffffffff);
     ResetEvent(g_synch_globals.sync_event[2].handle);
 
     memset(&g_netdebug_globals, 0, sizeof(g_netdebug_globals));
@@ -319,7 +320,7 @@ extern "C" void shell_dispose(void)
     port_renderer_shutdown();
     g_exit_thread_signal[3].set(1);
     internal_semaphore_release(0);
-    wait_for_thread_to_exit(3, 0xffffffff);
+    wait_for_thread_to_exit(k_thread_async_io, 0xffffffff);
 #endif
     g_rasterizer_main_initialized = false;
     if (g_runtime_state_globals.base_address)

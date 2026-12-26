@@ -33,7 +33,7 @@ extern scenario *global_scenario;
 extern unsigned long g_active_structure_bsp_mask;
 extern c_restricted_memory g_restricted_regions[];
 void __tls_set_g_havok_game_state_allocator(void *new_address);
-extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_havok_game_state_allocator> g_havok_game_state_allocator;
 void havok_compute_memory_in_use(s_havok_memory_usage *havok_memory_usage);
 extern "C" void havok_penetration_collector_add_cd_body_pair(s_penetration_collector *self, const phys_collision_proxy &body_a,

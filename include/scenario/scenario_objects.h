@@ -83,6 +83,17 @@ struct s_scenario_scenery : s_scenario_object_datum
     short ai_squad_index;
 };
 
+// values of s_scenario_crate::pathfinding_policy, s_scenario_giant::pathfinding_policy, s_scenario_scenery::pathfinding_policy
+enum
+{
+    _scenario_scenery_pathfinding_default = 0,
+    _scenario_scenery_pathfinding_dynamic,
+    _scenario_scenery_cut_out,
+    _scenario_scenery_pathfinding_static,
+    _scenario_scenery_none,
+    k_scenario_scenery_pathfinding_count
+};
+
 struct s_scenario_crate : s_scenario_object_datum
 {
     long variant_id;
@@ -103,6 +114,17 @@ enum
     _scenario_machine_one_sided_for_player_bit,
     _scenario_machine_does_not_close_automatically_bit,
     _scenario_machine_ignores_player_bit
+};
+
+// values of s_scenario_machine::pathfinding_policy
+enum e_scenario_machine_pathfinding_policy
+{
+    _scenario_machine_pathfinding_policy_default = 0,
+    _scenario_machine_pathfinding_policy_discs,
+    _scenario_machine_pathfinding_policy_sectors,
+    _scenario_machine_pathfinding_policy_cut_out,
+    _scenario_machine_pathfinding_policy_none,
+    k_scenario_machine_pathfinding_policy_count
 };
 
 // device_machines.cpp reads the machine flags at +0x5c and the pathfinding policy at +0x6c.

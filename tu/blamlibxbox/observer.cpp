@@ -175,17 +175,17 @@ namespace {
 static __forceinline long restricted_region_add_observer_member(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_observer_globals_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits, __tls_set_g_observer_globals_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     g_observer_globals = (s_observer_globals *)address;
     return member_index;
 }
 static __forceinline long restricted_region_add_observer_gamestate_member(const char *name, const char *type,
     unsigned int size, long alignment_bits)
 {
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits,
+    long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits,
         __tls_set_g_observer_gamestate_globals_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(3, member_index);
+    void *address = restricted_region_get_member_address(k_game_state_shared_region, member_index);
     g_observer_gamestate_globals = address;
     return member_index;
 }
@@ -335,7 +335,7 @@ void observer_clear_global_update_list()
 }
 
 // 0x205948
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
@@ -343,11 +343,11 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_observer_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // 0x205a20
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
@@ -355,7 +355,7 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
     __assume(alignment_bits == 0);
     m_member_index = restricted_region_add_observer_gamestate_member(name, type, size, alignment_bits);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // 0x202cf8
@@ -544,7 +544,7 @@ s_collision_test_flags observer_collision_flags_get(int user_index)
 #pragma optimize("", on)
 
 // 0x2059e8
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_globals_allocator>::allocate(unsigned int size,
     const char *name)
 {
@@ -552,15 +552,15 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 }
 
 // 0x205a00
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_globals_allocator>::deallocate(void *address)
 {
     g_observer_globals = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x205ac0
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator>::allocate(unsigned
     int size, const char *name)
 {
@@ -568,11 +568,11 @@ template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)
 }
 
 // 0x205ad8
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator>::deallocate(void *address)
 {
     g_observer_gamestate_globals = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // 0x23e278
@@ -1884,9 +1884,9 @@ typedef char observer_parameter_times_offset[(offsetof(s_observer, last_command)
     == 0xc8) ? 1 : -1];
 #endif
 
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_globals_allocator> g_observer_globals_allocator;
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator> g_observer_gamestate_globals_allocator;
 
 // @address 0x781494 ?k_default_horizontal_field_of_view@@3MA

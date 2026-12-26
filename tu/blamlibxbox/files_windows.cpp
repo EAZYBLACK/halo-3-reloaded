@@ -124,7 +124,7 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *__res
     bool success = false;
     unsigned long *error_code = error;
 
-    *error_code = 0;
+    *error_code = _file_open_ok;
     file_location_get_full_path(file->location, file->path, path, 256);
     if ((flags & FLAG(_permission_read_bit)) != 0)
         access |= GENERIC_READ;
@@ -149,13 +149,13 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *__res
         success = true;
     } else {
         switch (GetLastError()) {
-        case ERROR_FILE_NOT_FOUND: *error_code = 1; break;
-        case ERROR_PATH_NOT_FOUND: *error_code = 3; break;
-        case ERROR_INVALID_DRIVE: *error_code = 4; break;
-        case ERROR_ACCESS_DENIED: *error_code = 2; break;
-        case ERROR_SHARING_VIOLATION: *error_code = 5; break;
-        case ERROR_INVALID_NAME: *error_code = 6; break;
-        default: *error_code = 6; break;
+        case ERROR_FILE_NOT_FOUND: *error_code = _file_open_no_exist; break;
+        case ERROR_PATH_NOT_FOUND: *error_code = _file_open_bad_path; break;
+        case ERROR_INVALID_DRIVE: *error_code = _file_open_bad_drive; break;
+        case ERROR_ACCESS_DENIED: *error_code = _file_open_access_denied; break;
+        case ERROR_SHARING_VIOLATION: *error_code = _file_open_sharing_violation; break;
+        case ERROR_INVALID_NAME: *error_code = _file_open_unknown_error; break;
+        default: *error_code = _file_open_unknown_error; break;
         }
     }
     if (success && (flags & FLAG(_permission_write_append_bit)) != 0) {

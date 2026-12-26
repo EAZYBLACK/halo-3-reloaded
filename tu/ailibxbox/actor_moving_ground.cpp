@@ -107,7 +107,7 @@ long actor_ground_path_step_movement(long actor_index, const real_vector3d *move
         float zero = 0.0f;
         if (!indices_equal) {
 
-            if (leg->type == 1 || leg->type == 6) {
+            if (leg->type == _hint_type_jump || leg->type == _hint_type_wall_jump) {
                 real_vector3d leg_vector;
                 ai_vector_from_points3d(&positions->point, &leg->point, &leg_vector);
                 if (dot_product3d(movement_vector, &leg_vector) < zero)
@@ -664,7 +664,7 @@ e_movement_result actor_move_calculate_ground_movement(
         short next_hint_step = actor_get_next_hint_step(actor_index);
         if (next_hint_step != -1) {
             path_step *step = &movement->steps[next_hint_step];
-            if ((step->type == 1 || step->type == 6 || step->type == 5) &&
+            if ((step->type == _hint_type_jump || step->type == _hint_type_wall_jump || step->type == _hint_type_hoist) &&
                 actor_path_distance_remaining(actor_index, next_hint_step) < 1.0f &&
                 actor->aim_type < _aim_type_facing_fixed) {
                 real_vector3d step_vector;
@@ -691,8 +691,8 @@ e_movement_result actor_move_calculate_ground_movement(
         hint_handled = true;
         const real_vector3d *facing = &actor->facing_vector;
         switch (current_step->type) {
-        case 1:
-        case 6:
+        case _hint_type_jump:
+        case _hint_type_wall_jump:
             actor_find_pathfinding_location(actor_index);
             *desired_facing_vector = movement_vector;
             *desired_throttle = *global_zero_vector3d;
@@ -702,16 +702,16 @@ e_movement_result actor_move_calculate_ground_movement(
                 result = _movement_complete;
             } else {
                 bool can_jump = false;
-                if (movement_props != 0 && TEST_BIT(movement_props->flags, _character_movement_prefer_wall_movement) && current_step->type == 6) {
+                if (movement_props != 0 && TEST_BIT(movement_props->flags, _character_movement_prefer_wall_movement) && current_step->type == _hint_type_wall_jump) {
                     can_jump = true;
                 } else if (TEST_BIT(actor->flags, _actor_control_moving_bit)) {
-                    if (TEST_BIT(actor->flags, _actor_control_moving_forced_by_aiming_bit) && current_step->type != 6) {
+                    if (TEST_BIT(actor->flags, _actor_control_moving_forced_by_aiming_bit) && current_step->type != _hint_type_wall_jump) {
                         can_jump = true;
                     } else {
                         can_jump = actor_ground_dot3d_yzx(facing, &movement_vector) > 0.95;
                     }
                 }
-                if (can_jump && current_step->type == 1 && hint_data != 0 && TEST_BIT(hint_data->raw_data[2], _jump_control_magic_lift_bit)) {
+                if (can_jump && current_step->type == _hint_type_jump && hint_data != 0 && TEST_BIT(hint_data->raw_data[2], _jump_control_magic_lift_bit)) {
                     can_jump = false;
                 }
                 if (can_jump) {
@@ -736,7 +736,7 @@ e_movement_result actor_move_calculate_ground_movement(
                 }
             }
             break;
-        case 5:
+        case _hint_type_hoist:
             if (TEST_BIT(actor->flags, _actor_control_moving_bit) && hint_data != 0) {
                 actor_find_pathfinding_location(actor_index);
                 *desired_facing_vector = movement_vector;
@@ -880,7 +880,7 @@ e_movement_result actor_move_calculate_ground_movement(
                 submitted = action_submit(actor->unit_index, &request);
             }
             if (submitted) {
-                actor_dialogue_event(actor_index, _dialogue_leap, -1, 0);
+                actor_dialogue_event(actor_index, _dialogue_leap, -1, NULL);
             } else {
                 actor_ground_calc_actor_get(actor_index)->output_control_flags |= FLAG(_unit_control_jump_bit);
             }

@@ -314,12 +314,12 @@ long game_engine_get_game_object_definition_index(long game_object_index)
             switch (game_object_index) {
             // match: 0x261480: default __assume(0) omits the cmplwi type,5 / bgt default guard before the jump table
             default: __assume(0);
-            case 2: result = references->ball_reference.index; break;
-            case 3: result = references->flag_reference.index; break;
-            case 4: result = references->assault_bomb_reference.index; break;
-            case 5: result = references->vip_influence_area_reference.index; break;
-            case 0: result = references->editor_biped_reference.index; break;
-            case 1: result = references->editor_helper_reference.index; break;
+            case _game_engine_game_object_ball: result = references->ball_reference.index; break;
+            case _game_engine_game_object_flag: result = references->flag_reference.index; break;
+            case _game_engine_game_object_bomb: result = references->assault_bomb_reference.index; break;
+            case _game_engine_game_object_influence_area: result = references->vip_influence_area_reference.index; break;
+            case _game_engine_editor_biped_object: result = references->editor_biped_reference.index; break;
+            case _game_engine_editor_helper_object: result = references->editor_helper_reference.index; break;
             }
         }
     }

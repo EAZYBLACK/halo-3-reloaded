@@ -120,6 +120,14 @@ bool weapon_owner_autoaimed_on_lockable_target(long weapon_index, long *target_i
 
 enum
 {
+    _weapon_movement_penalty_always = 0,
+    _weapon_movement_penalty_when_zoomed,
+    _weapon_movement_penalty_when_zoomed_or_reloading,
+    NUMBER_OF_WEAPON_MOVEMENT_PENALTY_MODES
+};
+
+enum
+{
     _weapon_barrel_effect_firing_effect = 0,
     _weapon_barrel_effect_overheated_effect,
     _weapon_barrel_effect_empty_effect,

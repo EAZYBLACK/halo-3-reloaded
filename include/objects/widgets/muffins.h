@@ -13,7 +13,7 @@ struct s_muffin_type;
 void __tls_set_g_muffin_data_allocator(void *new_address);
 
 // The muffin data allocator (restricted region 3), defined in muffins.cpp.
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_muffin_data_allocator> g_muffin_data_allocator;
 
 // The muffin data array (thread-local slot; muffins_initialize creates it, "muffin", 10 x 0x1890).

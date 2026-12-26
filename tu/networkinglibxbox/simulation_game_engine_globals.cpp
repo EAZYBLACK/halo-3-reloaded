@@ -501,7 +501,8 @@ long c_simulation_game_engine_event_definition::minimum_required_bits(
     bits += (event_data->effect_team_index != NONE ? 4 : 0) + 1;
     bits += count_bits;
 
-    if (event_data->event == 9)
+    // the original looks at the event here, though the encoder sends these bits by event_type
+    if (event_data->event == _game_engine_event_type_territories)
         bits += 4;
 
     return bits;

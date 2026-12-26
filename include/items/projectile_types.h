@@ -8,6 +8,16 @@
 #include "items/projectile_flags.h"
 #include "simulation/game_interface/simulation_game_projectiles.h"
 
+// values of _projectile_datum::action
+enum e_projectile_actions
+{
+    _projectile_action_none = 0,
+    _projectile_action_detonate,
+    _projectile_action_disappear,
+    _projectile_action_attempt_supercombine,
+    k_projectile_actions_count
+};
+
 // Projectile-specific state stored with its object datum.
 struct _projectile_datum {
 c_flags_no_init<e_projectile_flags, unsigned long, 21> flags;

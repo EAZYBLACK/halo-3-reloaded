@@ -750,58 +750,58 @@ extern "C" void iterate_future_shots(long ticks, cinematics_shot_proc_t shot_pro
 }
 
 // 0x2415e8
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x252198: alignment_bits==0 assumption folds the forwarded argument to li r7,0
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_register_member(3, name, type, size, alignment_bits,
+    m_member_index = restricted_region_register_member(k_game_state_shared_region, name, type, size, alignment_bits,
         __tls_set_g_cinematic_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x252238 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x2416c0
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_new_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x252270: alignment_bits==0 assumption folds the forwarded argument to li r7,0
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_register_member(3, name, type, size, alignment_bits,
+    m_member_index = restricted_region_register_member(k_game_state_shared_region, name, type, size, alignment_bits,
         __tls_set_g_cinematic_new_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x252310 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_new_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_new_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
 // 0x241798
-template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_light_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x252348: alignment_bits==0 assumption folds the forwarded argument to li r7,0
     __assume(alignment_bits == 0);
-    long member = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, alignment_bits,
+    long member = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, alignment_bits,
         __tls_set_g_cinematic_light_globals_allocator, 0, 0);
-    g_cinematic_light_globals = static_cast<s_cinematic_light_globals *>(restricted_region_get_member_address(3, member));
+    g_cinematic_light_globals = static_cast<s_cinematic_light_globals *>(restricted_region_get_member_address(k_game_state_shared_region, member));
     m_member_index = member;
     m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(3, m_member_index);
+    return restricted_region_get_member_address(k_game_state_shared_region, m_member_index);
 }
 
 
@@ -890,32 +890,32 @@ bool subtitle_should_render(void)
 
 
 // @address 0x252250 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_globals_allocator>::deallocate(void *allocation)
 {
     cinematic_globals = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 // @address 0x252328 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_cinematic_new_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
-template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+template<> void t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_new_globals_allocator>::deallocate(void *allocation)
 {
     int value = m_member_index;
     cinematic_new_globals = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 
 extern "C" {
 // @address 0x7a321c g_cinematic_globals_allocator
 // @address 0x71e310 ??__Eg_cinematic_globals_allocator@@YAXXZ
 // @address 0x721ed0 ??__Fg_cinematic_globals_allocator@@YAXXZ
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_globals_allocator> g_cinematic_globals_allocator;
 // @address 0x7a3228 g_cinematic_new_globals_allocator
 // @address 0x71e320 ??__Eg_cinematic_new_globals_allocator@@YAXXZ
 // @address 0x721ee8 ??__Fg_cinematic_new_globals_allocator@@YAXXZ
-t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_cinematic_new_globals_allocator> g_cinematic_new_globals_allocator;
 }
 
@@ -2071,14 +2071,14 @@ extern "C" void cinematic_render(bool letterbox, bool render_titles)
 
                             switch (definition->vertical_justification)
                             {
-                            case 1:
+                            case _text_vertical_justification_top:
                                 draw.m_flags.set_unsafe(draw.m_flags.get_unsafe() & ~(FLAG(c_draw_string::_draw_text_center_vertically_bit) | FLAG(c_draw_string::_draw_text_align_bottom_vertically_bit)));
                                 break;
-                            case 2:
+                            case _text_vertical_justification_center:
                                 draw.m_flags.set(c_draw_string::_draw_text_center_vertically_bit, true);
                                 break;
-                            case 0:
-                            case 3:
+                            case _text_vertical_justification_default:
+                            case _text_vertical_justification_bottom:
                                 draw.m_flags.set(c_draw_string::_draw_text_align_bottom_vertically_bit, true);
                                 break;
                             }

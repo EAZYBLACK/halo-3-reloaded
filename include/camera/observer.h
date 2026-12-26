@@ -1,6 +1,7 @@
 #ifndef CAMERA_OBSERVER_H
 #define CAMERA_OBSERVER_H
 
+#include "cache/restricted_memory_region_types.h"
 #include "objects/object_type_enums.h"
 #include "math/real_constant_pool.h"
 
@@ -43,9 +44,9 @@ extern "C" void observer_perform_collision(long user_index, float *focus, float 
 // Named allocator objects owned by this unit.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_globals_allocator> g_observer_globals_allocator;
-extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+extern t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_observer_gamestate_globals_allocator> g_observer_gamestate_globals_allocator;
 
 class c_map_variant;

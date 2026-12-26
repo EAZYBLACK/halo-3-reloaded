@@ -30,11 +30,12 @@ struct s_memory_pool;
 // @address 0x90608 GetTickCount
 #include "multithreading/synchronization_types.h"
 #include "cseries/async_xoverlapped_globals.h"
+#include "cache/critical_sections_types.h"
 namespace {
 class c_async_xoverlapped_scope_lock {
 public:
-    __forceinline c_async_xoverlapped_scope_lock() { internal_critical_section_enter(24); }
-    __forceinline ~c_async_xoverlapped_scope_lock() { internal_critical_section_leave(24); }
+    __forceinline c_async_xoverlapped_scope_lock() { internal_critical_section_enter(k_crit_section_async_xoverlapped); }
+    __forceinline ~c_async_xoverlapped_scope_lock() { internal_critical_section_leave(k_crit_section_async_xoverlapped); }
 };
 
 // match: 0x21ee58: direct keyboard access emits a separate pool lis instead of sharing the r30 base for both slots.
@@ -191,7 +192,7 @@ void overlapped_task_wait_for_all_tasks_to_finish()
         s_task_slot *slot = &g_overlapped_globals.overlapped[slot_index];
         if (slot->task && slot->task->get_task_state() == _overlapped_task_state_pending)
             task_block_until_finished(slot);
-        internal_critical_section_leave(24);
+        internal_critical_section_leave(k_crit_section_async_xoverlapped);
     }
 }
 
@@ -248,7 +249,7 @@ extern "C" void task_now_finished(s_task_slot *task_slot,unsigned long return_re
 #if !defined(_XBOX) || defined(__clang__)
  async_xoverlapped_critical_section_enter(24);
  memset(task_slot,0,sizeof(*task_slot));
- internal_critical_section_leave(24);
+ internal_critical_section_leave(k_crit_section_async_xoverlapped);
 #else
  memset(task_slot,0,sizeof(*task_slot));
 #endif
@@ -298,7 +299,7 @@ void overlapped_update()
                     update_task = slot->task;
                 }
             }
-            internal_critical_section_leave(24);
+            internal_critical_section_leave(k_crit_section_async_xoverlapped);
             if (finished)
                 task_now_finished(slot, return_result, calling_result, overlapped_error, overlapped_extended_error);
             else if (update_task)
@@ -334,7 +335,7 @@ void overlapped_update()
                     g_overlapped_globals.last_task_launching_time = start_time;
                 }
             }
-            internal_critical_section_leave(24);
+            internal_critical_section_leave(k_crit_section_async_xoverlapped);
         }
     }
 }

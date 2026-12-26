@@ -327,7 +327,7 @@ void actor_handle_seat_entry(long actor_index, long parent_unit_index, short par
         if (!::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_boarding_bit)) {
             long root_vehicle = ai_get_root_vehicle(parent_unit_index);
             if ((short)ai_vehicle_seat_count(root_vehicle, 0) > 1)
-                actor_dialogue_event(actor_index, _dialogue_vehicle_enter, root_vehicle, 0);
+                actor_dialogue_event(actor_index, _dialogue_vehicle_enter, root_vehicle, NULL);
         }
         actor_unit_control_crouch(actor_index, false);
         memset(&actor->turn, 0, sizeof(actor->turn));

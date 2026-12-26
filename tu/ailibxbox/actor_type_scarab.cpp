@@ -107,11 +107,11 @@ static __forceinline void actor_type_scarab_flag_clear(short *flags, int mask)
 
 short behavior_scarab_cure_isolation_get_desire(long actor_index, const s_behavior_input *, const s_behavior_arguments *)
 {
-    short result = 0;
+    short result = _desire_none;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->pathfinding_currently_invalid != 0) {
         if (actor->last_valid_sector.valid())
-            result = 3;
+            result = _desire_important;
     }
     return result;
 }
@@ -209,12 +209,12 @@ bool behavior_scarab_fight_activate(long actor_index, c_behavior_state *behavior
 
 short behavior_scarab_combat_get_desire(long actor_index, const s_behavior_input *, const s_behavior_arguments *)
 {
-    short result = 0;
+    short result = _desire_none;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->target_prop_index != -1) {
         bool locked = (actor->stimulus_flags & FLAG(_stimulus_enemy_vehicle)) != 0;
         if (locked)
-            result = 3;
+            result = _desire_important;
     }
     return result;
 }
@@ -243,7 +243,7 @@ void behavior_scarab_combat_deactivate(long actor_index, c_behavior_state *)
 
 short behavior_scarab_search_get_desire(long actor_index, const s_behavior_input *, const s_behavior_arguments *)
 {
-    short result = 0;
+    short result = _desire_none;
     long first_index = datum_get<actor_datum>(actor_data, actor_index)->target_prop_index;
     if (first_index != -1) {
         prop_ref_datum *first = datum_get<prop_ref_datum>(prop_ref_data, first_index);
@@ -255,7 +255,7 @@ short behavior_scarab_search_get_desire(long actor_index, const s_behavior_input
                 if (flags != 0) {
                     if (first->status >= _prop_status_orphan) {
                         if ((*flags & 16) == 0) {
-                            result = 3;
+                            result = _desire_important;
                         }
                     }
                 }
@@ -617,8 +617,8 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
                 actor->look_type = _look_type_default;
                 actor->look_direction.to_point(&point);
                 actor->disregard_visibility = 1;
-                actor->move_target_type = 2;
-                actor->move_target_point = view->last_visible_position;
+                actor->fire_target_type = _actor_fire_target_manual_point;
+                actor->fire_target_point = view->last_visible_position;
                 return true;
             }
             if (select_firing_position)

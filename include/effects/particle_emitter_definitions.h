@@ -16,6 +16,15 @@ class c_particle_system;
 class c_particle_emitter_definition
 {
 public:
+    // values of c_particle_emitter_definition::m_particle_reference_axis
+    enum e_emission_reference_axis
+    {
+        _emission_reference_axis_x = 0,
+        _emission_reference_axis_y,
+        _emission_reference_axis_z,
+        k_emission_reference_axis_count
+    };
+
     // bits of c_particle_emitter_definition::m_flags
     enum e_emitter_flags
     {

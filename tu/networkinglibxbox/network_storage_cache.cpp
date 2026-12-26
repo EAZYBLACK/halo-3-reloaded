@@ -32,6 +32,7 @@
 #include "networking/online/online_url.h"
 #include "networking/logic/network_storage_cache_services.h"
 #include "cseries/byte_swapping.h"
+#include "cache/critical_sections_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include <stdlib.h>
 #include "interface/custom_map_image_port.h"
@@ -87,12 +88,12 @@ namespace {
 static __forceinline void network_storage_cache_leave_add_buffer_lock(long index);
 class c_network_storage_cache_add_buffer_scope_lock {
 public:
- __forceinline c_network_storage_cache_add_buffer_scope_lock() { internal_critical_section_enter(50); }
+ __forceinline c_network_storage_cache_add_buffer_scope_lock() { internal_critical_section_enter(k_crit_section_web_cache); }
  __forceinline ~c_network_storage_cache_add_buffer_scope_lock() { network_storage_cache_leave_add_buffer_lock(50); }
 };
 struct s_network_storage_cache_scope_lock {
- __forceinline s_network_storage_cache_scope_lock() { internal_critical_section_enter(50); }
- __forceinline ~s_network_storage_cache_scope_lock() { internal_critical_section_leave(50); }
+ __forceinline s_network_storage_cache_scope_lock() { internal_critical_section_enter(k_crit_section_web_cache); }
+ __forceinline ~s_network_storage_cache_scope_lock() { internal_critical_section_leave(k_crit_section_web_cache); }
 };
 static __forceinline void network_storage_cache_leave_add_buffer_lock(long index)
 {
@@ -594,7 +595,7 @@ bool c_gui_custom_bitmap_storage_manager::load_bitmap_from_buffer(
     long bitmap_storage_index, const void *buffer, unsigned long buffer_length, long aspect_ratio)
 {
     bool result = false;
-    internal_critical_section_enter(20);
+    internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
     s_data_array *array = m_bitmap_storage_items;
     s_bitmap_storage_handle_datum *slot = 0;
     if (bitmap_storage_index != -1 && (bitmap_storage_index & 0xffff) < array->count)
@@ -606,15 +607,15 @@ bool c_gui_custom_bitmap_storage_manager::load_bitmap_from_buffer(
             slot->state = _bitmap_storage_state_loading;
         }
     }
-    internal_critical_section_leave(20);
+    internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
     if (slot != 0)
     {
         long limit = m_d3dx_scratch_buffer_length;
         void *base = m_d3dx_scratch_buffer;
         result = slot->storage_item.load_from_file_or_buffer(0, buffer, buffer_length, base, limit, aspect_ratio);
-        internal_critical_section_enter(20);
+        internal_critical_section_enter(k_crit_section_ui_custom_bitmaps_lock);
         slot->state = result ? _bitmap_storage_state_ready : _bitmap_storage_state_none;
-        internal_critical_section_leave(20);
+        internal_critical_section_leave(k_crit_section_ui_custom_bitmaps_lock);
     }
     return result;
 }

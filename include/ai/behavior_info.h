@@ -13,6 +13,15 @@ typedef void (*behavior_firing_position_proc)(long, c_behavior_state *, bool);
 typedef void (*behavior_clear_state_proc)(c_behavior_state *);
 typedef short (*behavior_decide_proc)(long, short, c_behavior_state *);
 
+// values of Behavior_header::type
+enum
+{
+    _behavior_type_impulse = 0,
+    _behavior_type_mutex,
+    _behavior_type_primitive,
+    NUMBER_OF_BEHAVIOR_TYPES
+};
+
 class Behavior_header
 {
 public:

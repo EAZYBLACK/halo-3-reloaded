@@ -23,7 +23,7 @@ enum
     _desire_important,
     _desire_very_important,
     _desire_critical,
-    _desire_absolutely_criticial,
+    _desire_absolutely_critical,
     _desire_always,
     k_desire_count
 };

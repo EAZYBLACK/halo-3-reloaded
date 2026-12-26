@@ -303,45 +303,45 @@ void machine_place(long machine_index, s_scenario_machine *scenario_machine)
     machine->object_flag_bits().set(_object_static_pathfinding_bit, false);
     machine->object_flag_bits().set(_object_dynamic_pathfinding_disabled_bit, false);
     long definition_index = machine->definition_index;
-    short policy = 3;
+    short policy = _machine_pathfinding_policy_none;
     switch (scenario_machine->pathfinding_policy)
     {
-    case 0:
+    case _scenario_machine_pathfinding_policy_default:
         if (definition_index != -1)
         {
             const machine_definition *definition =
                 (const machine_definition *)tag_get('mach', definition_index);
             switch (definition->pathfinding_policy)
             {
-            case 0:
-                policy = 2;
+            case _machine_pathfinding_policy_discs:
+                policy = _machine_pathfinding_policy_cut_out;
                 break;
-            case 1:
-                policy = 1;
+            case _machine_pathfinding_policy_sectors:
+                policy = _machine_pathfinding_policy_sectors;
                 break;
-            case 2:
-                policy = 0;
+            case _machine_pathfinding_policy_cut_out:
+                policy = _machine_pathfinding_policy_discs;
                 break;
             }
         }
         break;
-    case 1:
-        policy = 2;
+    case _scenario_machine_pathfinding_policy_discs:
+        policy = _machine_pathfinding_policy_cut_out;
         break;
-    case 2:
-        policy = 1;
+    case _scenario_machine_pathfinding_policy_sectors:
+        policy = _machine_pathfinding_policy_sectors;
         break;
-    case 3:
-        policy = 0;
+    case _scenario_machine_pathfinding_policy_cut_out:
+        policy = _machine_pathfinding_policy_discs;
         break;
     }
     switch (policy)
     {
-    case 0:
-    case 3:
+    case _machine_pathfinding_policy_discs:
+    case _machine_pathfinding_policy_none:
         machine->object_flag_bits().set(_object_dynamic_pathfinding_disabled_bit, true);
         break;
-    case 1:
+    case _machine_pathfinding_policy_sectors:
         machine->object_flag_bits().set(_object_static_pathfinding_bit, true);
         object_refresh_reference_frames(machine_index);
         machine->object_flag_bits().set(_object_dynamic_pathfinding_disabled_bit, true);

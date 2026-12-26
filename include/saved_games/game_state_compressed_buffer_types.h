@@ -3,6 +3,23 @@
 
 struct s_game_state_compression_buffer;
 
+// values of s_game_state_compressed_buffer::status
+enum e_game_state_compressor_status
+{
+    _game_state_compressor_idle = 0,
+    _game_state_compressor_pending_gamestate_decompress,
+    _game_state_compressor_decompressing_gamestate,
+    _game_state_compressor_contains_compressed_gamestate,
+    _game_state_compressor_compression_failed,
+    _game_state_compressor_decompression_failed,
+    _game_state_compressor_header_validation_failed,
+    _game_state_compressor_header_preparation_failed,
+    _game_state_compressor_header_mismatch,
+    _game_state_compressor_buffer_too_small,
+    _game_state_compressor_buffer_too_big,
+    k_game_state_compressor_status_count
+};
+
 struct s_game_state_compressed_buffer
 {
     __forceinline void initialize()
@@ -12,7 +29,7 @@ struct s_game_state_compressed_buffer
         compressed_game_state_buffer = 0;
         compressed_game_state_buffer_size = 0;
         compressed_game_state_size = 0;
-        status = 0;
+        status = _game_state_compressor_idle;
     }
 
     unsigned char locked;

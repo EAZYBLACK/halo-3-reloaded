@@ -5,6 +5,7 @@
 #include "game/director_perspective_types.h"
 #include "animations/animation_playback_flags.h"
 #include "motor/state_change_flag_bits_types.h"
+#include "items/weapon_part_index_types.h"
 // @address 0x12020d4 g_first_person_weapon_orientation_data
 // interfacelibxbox/first_person_weapons.obj: from the records 0x111620 0x1538e0 0x22e628 0x2dd4c0 0x2dd548 0x2dd5c0 0x317478 0x320aa8 0x4731d8 0x4731e8 0x4731f8 0x4733b8 0x473418 0x4735a0 0x473750 0x473768 0x473780 0x4738c0 0x4739b8 0x473b48 0x473ba0 0x473da8 0x474178 0x474c00 0x474c60 0x474d58 0x474f30 0x474ff0 0x475c10 0x475ce0 0x476988 0x476ca0 0x476d28 0x476f50 0x477600 0x477868 0x477980 0x477c88 0x477ce8 0x477d50 0x477e90 0x478078 0x478170 0x4782d0 0x478448 0x4784e8 0x478500 0x478520 0x4785c0 0x4785d8 0x57a920
 // @flags /TP /O2
@@ -248,14 +249,14 @@ void *t_restricted_allocation_manager<
     &__tls_set_g_first_person_weapons_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_first_person_weapons_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
-  void *address = restricted_region_get_base_address(3) + offset;
+  int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_first_person_weapons_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  void *address = restricted_region_get_base_address(k_game_state_shared_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_first_person_weapon_data = (fpw_first_person *)address;
-  return restricted_region_get_base_address(3) + g_restricted_regions[3].get_member_offset(member_index);
+  return restricted_region_get_base_address(k_game_state_shared_region) + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x48f498 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_first_person_weapon_orientations_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
@@ -265,14 +266,14 @@ void *t_restricted_allocation_manager<
     &__tls_set_g_first_person_weapon_orientations_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-  int member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_first_person_weapon_orientations_allocator, 0, 0);
-  unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
-  void *address = restricted_region_get_base_address(3) + offset;
+  int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, alignment_bits, __tls_set_g_first_person_weapon_orientations_allocator, 0, 0);
+  unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  void *address = restricted_region_get_base_address(k_game_state_shared_region) + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_first_person_weapon_orientation_data = address;
-  return restricted_region_get_base_address(3) + g_restricted_regions[3].get_member_offset(member_index);
+  return restricted_region_get_base_address(k_game_state_shared_region) + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x48f460 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_first_person_weapons_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -291,7 +292,7 @@ void t_restricted_allocation_manager<
 {
     int value = m_member_index;
     g_first_person_weapon_data = 0;
-    restricted_region_free_member(3, value);
+    restricted_region_free_member(k_game_state_shared_region, value);
 }
 // @address 0x48f538 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_first_person_weapon_orientations_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
@@ -311,7 +312,7 @@ void t_restricted_allocation_manager<
     &__tls_set_g_object_message_queue_allocator>::deallocate(void *allocation)
 {
     g_object_message_queue = 0;
-    restricted_region_free_member(3, m_member_index);
+    restricted_region_free_member(k_game_state_shared_region, m_member_index);
 }
 
 template<>
@@ -321,7 +322,7 @@ void t_restricted_allocation_manager<
 {
     long member_index = m_member_index;
     __tls_set_g_first_person_weapon_orientations_allocator(0);
-    restricted_region_free_member(3, member_index);
+    restricted_region_free_member(k_game_state_shared_region, member_index);
 }
 
 
@@ -770,7 +771,7 @@ short weapon_get_deterministic_first_person_animation_duration_ticks(long weapon
     if (model_animation)
     {
         long frame_count = model_animation->get_frame_count();
-        long last_frame = model_animation->find_first_key_of_type(4);
+        long last_frame = model_animation->find_first_key_of_type(_animation_frame_event_allow_interruption_bit);
         long frame_duration = 0;
         switch (mode)
         {
@@ -1942,7 +1943,7 @@ void first_person_weapon_build_node_matrices(long user_index, long weapon_slot)
                     {
                         const weapon_magazine_definition *magazine = TAG_BLOCK_GET_ELEMENT(&weapon_tag->magazines, 0, weapon_magazine_definition);
                         float scale = MIN((float)(ticks - 44) / 5.0f, 1.0f);
-                        short rounds = (short)first_person_weapons_get_rounds_total(weapon_index, 0);
+                        short rounds = (short)first_person_weapons_get_rounds_total(weapon_index, _weapon_magazine_primary);
                         short maximum = MIN(rounds, magazine->rounds_loaded_maximum);
                         frame += (short)((float)(maximum - frame) * scale);
                     }
@@ -2343,9 +2344,9 @@ static inline bool first_person_weapons_slider_active(const c_animation_manager 
     const c_mixing_board_definition *definition = NULL;
     if ((unsigned long)board->board <= 2)
         definition = &g_mixing_board_definition_list[board->board];
-    t_short_fixed<13> value = manager->get_slider_value_from_chain(5, _mixing_board_parent_slider_regular);
+    t_short_fixed<13> value = manager->get_slider_value_from_chain(_biped_slider_weapon_ik, _mixing_board_parent_slider_regular);
     const unsigned char *slider = (const unsigned char *)manager + definition->m_component_data[0].offset
-        + (c_mixing_board_definition::get_component_size(_mixing_board_slider) + 37) * 5;
+        + (c_mixing_board_definition::get_component_size(_mixing_board_slider) + 37) * _biped_slider_weapon_ik;
     // match: 0x48bf68: u64/u32 ref pair pins register colors; plain values recolor r25/r26, r20-r23, r19/r28
     const unsigned __int64 &wide_slider_state = (unsigned char)*slider;
     // match: 0x48bf68: u64/u32 ref pair pins register colors; plain values recolor r25/r26, r20-r23, r19/r28

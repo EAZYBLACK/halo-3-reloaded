@@ -266,7 +266,7 @@ void game_engine_promote_to_simulation_authority(void)
         players.begin();
         while (players.next()) {
             long player_index = players.m_player_iterator.m_iterator.index;
-            game_engine_set_player_waypoint_action(player_index, 0);
+            game_engine_set_player_waypoint_action(player_index, _player_navpoint_action_none);
             if (players.m_player_iterator.m_datum->unit_index == -1) {
                 long ticks = game_engine_simulation_ticks_per_second();
                 players.m_player_iterator.m_datum->respawn_timer = GAME_ENGINE_MAX(ticks, players.m_player_iterator.m_datum->respawn_timer_seconds * ticks);
@@ -396,27 +396,27 @@ s_multiplayer_event_response_definition *audience_member_find_response(long play
     s_multiplayer_event_response_definition *result;
     player_datum *player = datum_get<player_datum>(tls_player_data(), player_index);
     if (player_index == event_data->cause_player_index) {
-        result = find_event_response(player_index, event_data, 0);
+        result = find_event_response(player_index, event_data, _game_engine_event_audience_cause_player);
         if (result)
             return result;
     }
     if (player_index == event_data->effect_player_index) {
-        result = find_event_response(player_index, event_data, 2);
+        result = find_event_response(player_index, event_data, _game_engine_event_audience_effect_player);
         if (result)
             return result;
     }
     long team_index = player->configuration.host.team_index;
     if (team_index == event_data->cause_team_index) {
-        result = find_event_response(player_index, event_data, 1);
+        result = find_event_response(player_index, event_data, _game_engine_event_audience_cause_team);
         if (result)
             return result;
     }
     if (team_index == event_data->effect_team_index) {
-        result = find_event_response(player_index, event_data, 3);
+        result = find_event_response(player_index, event_data, _game_engine_event_audience_effect_team);
         if (result)
             return result;
     }
-    return find_event_response(player_index, event_data, 4);
+    return find_event_response(player_index, event_data, _game_engine_event_audience_all);
 }
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -532,7 +532,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
         long result = players_get_active_user_count();
         unsigned char suppressed;
         if (result > 1) {
-            suppressed = (response_definition->splitscreen_suppression == 3 || response_definition->splitscreen_suppression == 4);
+            suppressed = (response_definition->splitscreen_suppression == _game_engine_event_splitscreen_suppression_text || response_definition->splitscreen_suppression == _game_engine_event_splitscreen_suppression_text_and_audio);
         } else {
             suppressed = 0;
         }
@@ -576,7 +576,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
                     event_data, 256, (wchar_t *)(alternate_text));
                 if (!game_engine_simulation_player_index_out_of_range(perspective)) {
                     long ticks = (long)((float)tls_game_time_globals()->tick_rate * (float)response_definition->primary_string_duration_in_seconds + 0.5f);
-                    ((s_chud_text_block *)&chud_persistent_user_data()[perspective].m_messaging_manager)->set_state_text_from_buffer(alternate_text, ticks, -1, 3);
+                    ((s_chud_text_block *)&chud_persistent_user_data()[perspective].m_messaging_manager)->set_state_text_from_buffer(alternate_text, ticks, -1, c_chud_messaging_manager::_chud_state_text_bottom_primary);
                 }
             }
         }
@@ -616,7 +616,7 @@ extern "C" void player_submit_event_response_sounds(long player_index, const s_g
             }
         }
     }
-    bool blocked = players_get_active_user_count() > 1 && (response_definition->splitscreen_suppression == 1 || response_definition->splitscreen_suppression == 4);
+    bool blocked = players_get_active_user_count() > 1 && (response_definition->splitscreen_suppression == _game_engine_event_splitscreen_suppression_audio || response_definition->splitscreen_suppression == _game_engine_event_splitscreen_suppression_text_and_audio);
     if (sound != -1 && !blocked)
         game_engine_play_multiplayer_sound(sound, delay, event_data, localized);
 }

@@ -187,7 +187,7 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
                 nearest_index = iterator.index;
             }
             if (nearest_index != -1) {
-                result = joint_new(actor_index, 193, (c_joint_behavior_data *)behavior_state);
+                result = joint_new(actor_index, _scared_by_leader_behavior, (c_joint_behavior_data *)behavior_state);
                 if (result != -1) {
                     joint_state_datum *joint = datum_get<joint_state_datum>(tls_joint_state_data(), result);
                     joint->scared_actor_index = actor_index;
@@ -202,7 +202,7 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
         joint_invitation_iterator iterator;
         iterator.actor_index = actor_index;
         iterator.invitation_index = (short)result;
-        iterator.behavior_index = 193;
+        iterator.behavior_index = _scared_by_leader_behavior;
         iterator.checking_clump = false;
         invitation_data *invitation = joint_invitation_iterator_next(&iterator);
         if (invitation != 0) {
