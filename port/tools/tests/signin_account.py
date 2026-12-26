@@ -51,7 +51,8 @@ typedef struct { char legacy_path[LIVE_ACCOUNT_PATH_MAX]; u32 generation; int si
 static struct { live_user users[4]; char server_origin[64], data_path[64]; int data_path_fits, use_tls; } g_live =
     { .server_origin = LIVE_SECURE_ORIGIN, .data_path = "data", .data_path_fits = 1 };
 typedef struct { int kind; char name[16]; } port_profile_user_info;
-static live_account saved, elsewhere, shared, pending;
+static live_account saved, elsewhere, shared, pending, second_copy;
+static int unreadable;
 static const char *served_name = "";   // the service's name for the account
 static int service_status, signed_in, connecting, logs, writes, locked;
 static char sent_name[32], sent_token[LIVE_TOKEN_CAPACITY], last_log[512], last_json[512], last_path[512];
@@ -65,6 +66,7 @@ static int live_host_write_file(const char *p, const char *d, unsigned n) {
 }
 static void account_path_begin(sbuf *p, char *out) { sb_init(p, out, LIVE_ACCOUNT_PATH_MAX); sb_str(p, "data/"); }
 static int read_account(const char *path, live_account *a) {
+    if (!strcmp(path, "other") && second_copy.token[0]) { *a = second_copy; return 1; }
     if (!strcmp(path, "profile.pending") && pending.token[0]) { *a = pending; return 1; }
     if (!strcmp(path, "shared") && shared.token[0]) { *a = shared; return 1; }
     if (strcmp(path, "profile") || !saved.token[0]) return 0;
@@ -184,6 +186,10 @@ int main(void) {
     r = go("Skorge", &a);
     assert(r.status == PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT && !sent_token[0]);
     assert(go("Somebody", &a).status == PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT && !sent_name[0]);
+    // A damaged file must never be replaced by an anonymous registration.
+    unreadable = 1;
+    assert(go("Skorge", &a).status == PORT_LIVE_AUTH_STORAGE_ERROR && !sent_name[0]);
+    unreadable = 0;
     // The Guide, command line and automatic sign-in cannot request a second gamertag for this profile.
     sign_in_account("profile", "Skorge", "Somebody", 1, 0, 0, &a, &r);
     assert(r.status == PORT_LIVE_AUTH_PROFILE_HAS_ACCOUNT && !sent_name[0]);

@@ -36,7 +36,7 @@ static int link_identity(const char *json, u64 *id, char name[16])
     char xuid[17];
     return account_json_string(json, "xuid", xuid, sizeof(xuid)) && str_len(xuid) == 16 &&
         parse_hex_u64(xuid, id) && *id && account_json_string(json, "name", name, 16) &&
-        port_profile_gamertag_valid(name);
+        port_profile_stored_name_valid(name);
 }
 
 // A pending key survives a restart but is neither a normal account nor a candidate for account discovery.
@@ -89,7 +89,7 @@ static int read_profile_owner(const char *path, char owner[16])
 {
     char name[17];
     int n = live_host_read_file(path, name, sizeof(name));
-    if (n <= 0 || n > 15 || str_len(name) != (unsigned)n || !port_profile_gamertag_valid(name))
+    if (n <= 0 || n > 15 || str_len(name) != (unsigned)n || !port_profile_stored_name_valid(name))
         return 0;
     __builtin_memcpy(owner, name, n + 1);
     return 1;
@@ -118,8 +118,8 @@ void port_live_profile_spelling(char name[16])
         __builtin_memcpy(name, owner, str_len(owner) + 1);
 }
 
-// Older installs have just the sign-in files. Prefer the matching profile, then an existing save under a
-// former name. Never use the currently selected controller as the destination of a profile download.
+// On upgrade, preserve the profile that actually signed in if its saved key belongs to this XUID.
+// When downloading, look for the server name or an existing save under a former name.
 static int profile_owner(const live_account *account, const char *fallback, char owner[16], int remember)
 {
     char path[LIVE_ACCOUNT_PATH_MAX];
@@ -127,14 +127,17 @@ static int profile_owner(const live_account *account, const char *fallback, char
         return 0;
     if (port_host_entry_kind(path) != PORT_HOST_MISSING)
         return read_profile_owner(path, owner);
-    if (!port_profile_gamertag_valid(fallback))
+    if (!port_profile_stored_name_valid(fallback))
         return 0;
     __builtin_memcpy(owner, fallback, str_len(fallback) + 1);
-    const unsigned long count = port_profile_count();
+    char local[LIVE_ACCOUNT_PATH_MAX];
+    live_account old;
+    profile_account_path(fallback, local);
+    const int existing = remember && read_account(local, &old) && old.xuid == account->xuid;
+    const unsigned long count = existing ? 0 : port_profile_count();
     int found = 0;
     for (unsigned long i = 0; i < count; i++) {
-        char name[16], local[LIVE_ACCOUNT_PATH_MAX];
-        live_account old;
+        char name[16];
         if (!port_profile_get(i, name, 0))
             continue;
         const int same = same_text_ci(name, account->gamertag);
@@ -301,7 +304,7 @@ const char *port_live_link_device(int action, port_live_link *link)
     if (action == PORT_LINK_FINISH) {
         char path[LIVE_ACCOUNT_PATH_MAX];
         profile_account_path(link->profile, path);
-        if (!path[0] || !port_profile_gamertag_valid(link->profile) || !port_profile_gamertag_valid(link->name))
+        if (!path[0] || !port_profile_stored_name_valid(link->profile) || !port_profile_stored_name_valid(link->name))
             return "Check the profile and try again.";
         if (!link->xuid)
             return "Enter a code from the first device.";

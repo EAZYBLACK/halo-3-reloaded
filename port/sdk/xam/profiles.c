@@ -18,6 +18,7 @@ char *getenv(const char *name);
 
 #include "xam_profile.h"
 #include "../kernel/storage.h"
+#include "../kernel/storage_host.h"
 #include "../online/live.h"
 #include "../runtime/port_config.h"
 #include "../runtime/port_runtime.h"
@@ -107,18 +108,28 @@ static profile_qword gamertag_xuid(const char *gamertag)
     return 0xE000000000000000ull | (fnv1a(0xcbf29ce484222325ull, gamertag) & 0x0000ffffffffffffull) | 2;
 }
 
-int port_profile_gamertag_valid(const char *gamertag)
+int port_profile_stored_name_valid(const char *gamertag)
 {
-    if (gamertag == 0 || !((gamertag[0] >= 'a' && gamertag[0] <= 'z') || (gamertag[0] >= 'A' && gamertag[0] <= 'Z')))
+    if (!gamertag || !gamertag[0] || gamertag[0] == ' ')
         return 0;
     unsigned long n = 0;
     for (; gamertag[n] != 0; n++) {
         const char c = gamertag[n];
         const int letter_or_digit = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
-        if (n >= PORT_PROFILE_GAMERTAG_MAX || !(letter_or_digit || (c == ' ' && gamertag[n - 1] != ' ')))
+        if (n >= PORT_PROFILE_GAMERTAG_MAX || (!letter_or_digit && c != ' '))
             return 0;
     }
     return gamertag[n - 1] != ' ';
+}
+
+int port_profile_gamertag_valid(const char *gamertag)
+{
+    if (!port_profile_stored_name_valid(gamertag) || (gamertag[0] >= '0' && gamertag[0] <= '9'))
+        return 0;
+    for (unsigned long i = 1; gamertag[i]; i++)
+        if (gamertag[i] == ' ' && gamertag[i - 1] == ' ')
+            return 0;
+    return 1;
 }
 
 // ---- reading the state (once) ----
@@ -205,7 +216,7 @@ static long catalog_parse(const char *text, unsigned long size, profile_record f
         while (at < size && text[at] != '\n' && n < PORT_PROFILE_GAMERTAG_MAX)
             gamertag[n++] = text[at++];
         gamertag[n] = 0;
-        if (at == size || text[at] != '\n' || !port_profile_gamertag_valid(gamertag))
+        if (at == size || text[at] != '\n' || text_length(gamertag) != n || !port_profile_stored_name_valid(gamertag))
             return -1;
         at++;
         __builtin_memcpy(file[count].gamertag, gamertag, n + 1);
@@ -237,17 +248,33 @@ unsigned int port_requested_local_players(void)
     return (unsigned int)requested;
 }
 
-// Reuse the existing save even on the first run after an upgrade, before an online ID has been recorded.
+static void put_hex(char *out, profile_qword value)
+{
+    for (int i = 0; i < 16; i++)
+        out[i] = "0123456789ABCDEF"[(value >> (60 - 4 * i)) & 15];
+}
+
+// Beta builds used the launcher's exact spelling even if the catalog had an older capitalisation.
+// Keep that location when it exists. Only fall back to the catalog when the directory is absent.
+static int save_location_missing(profile_qword xuid)
+{
+    char name[26] = "profiles/", path[PORT_STORAGE_PATH];
+    put_hex(name + 9, xuid);
+    return port_storage_data_file(name, path) && port_host_entry_kind(path) == PORT_HOST_MISSING;
+}
+
 static void named_builtin(profile_record *record)
 {
+    port_live_profile_spelling(record->gamertag);
+    record->xuid = gamertag_xuid(record->gamertag);
     for (unsigned long i = 0; i < g_profiles.file_count; i++) {
-        if (same_gamertag(g_profiles.file[i].gamertag, record->gamertag)) {
-            *record = g_profiles.file[i];
+        const profile_record *saved = &g_profiles.file[i];
+        if (same_gamertag(saved->gamertag, record->gamertag)) {
+            if (saved->xuid == record->xuid || save_location_missing(record->xuid))
+                *record = *saved;
             return;
         }
     }
-    port_live_profile_spelling(record->gamertag);
-    record->xuid = gamertag_xuid(record->gamertag);
 }
 
 static void builtin_profiles(void)
@@ -270,7 +297,7 @@ static void builtin_profiles(void)
         const char suffix[3] = { '/', (char)('0' + n), 0 };
         record->xuid = 0xE000000000000000ull | (fnv1a(base, suffix) & 0x0000ffffffffffffull) | 2;
         const char *name = getenv(env[n]);
-        if (!port_profile_gamertag_valid(name) || same_gamertag(name, record->gamertag) ||
+        if (!port_profile_stored_name_valid(name) || same_gamertag(name, record->gamertag) ||
             port_live_saved_profile_matches(record->gamertag, name))
             continue;
         profile_record player = { 0 };
@@ -312,11 +339,16 @@ static void profiles_read(void)
         builtin_profiles();
     g_profiles.builtin = count;
     for (unsigned long i = 0; i < g_profiles.file_count; i++) {
-        const profile_record *line = &g_profiles.file[i];
-        if (name_taken(g_profiles.catalog, count, line->gamertag, line->xuid))
+        profile_record entry = g_profiles.file[i];
+        // Selecting another player at launch must not change where the first player's saves are found.
+        // Apply the spelling recorded on sign-in to the picker only. Keep the file itself intact.
+        port_live_profile_spelling(entry.gamertag);
+        if (__builtin_strcmp(entry.gamertag, g_profiles.file[i].gamertag) != 0)
+            entry.xuid = gamertag_xuid(entry.gamertag);
+        if (name_taken(g_profiles.catalog, count, entry.gamertag, entry.xuid))
             catalog_warning("a created profile has the name or XUID of one listed before it; not listed (kept)", 0);
         else
-            g_profiles.catalog[count++] = *line;
+            g_profiles.catalog[count++] = entry;
     }
     g_profiles.count = count;
 
@@ -671,12 +703,6 @@ long port_profile_signed_in_on(unsigned long index)
     return user;
 }
 
-static void put_hex(char *out, profile_qword value)
-{
-    for (int i = 0; i < 16; i++)
-        out[i] = "0123456789ABCDEF"[(value >> (60 - 4 * i)) & 15];
-}
-
 static unsigned long put_line(char *out, const profile_record *record)
 {
     put_hex(out, record->xuid);
@@ -701,7 +727,7 @@ static unsigned long create_error_locked(const char *gamertag, profile_qword xui
 
 unsigned long port_profile_create_error(const char *gamertag)
 {
-    if (!port_profile_gamertag_valid(gamertag))
+    if (!port_profile_stored_name_valid(gamertag))
         return PROFILE_ERROR_INVALID_NAME;
     profiles_enter();
     const unsigned long result = create_error_locked(gamertag, gamertag_xuid(gamertag));
@@ -713,7 +739,7 @@ unsigned long port_profile_create(const char *gamertag, unsigned long *index)
 {
     if (index != 0)
         *index = 0;
-    if (!port_profile_gamertag_valid(gamertag))
+    if (!port_profile_stored_name_valid(gamertag))
         return PROFILE_ERROR_INVALID_NAME;
     profile_record record;
     __builtin_memcpy(record.gamertag, gamertag, text_length(gamertag) + 1);

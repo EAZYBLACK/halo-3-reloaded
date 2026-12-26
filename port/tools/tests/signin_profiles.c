@@ -7,13 +7,30 @@
 static char catalog[PROFILE_CATALOG_BYTES];
 static unsigned catalog_size;
 static int legacy;
+static char saved_directory[26];
+
+int port_storage_data_file(const char *name, char path[PORT_STORAGE_PATH])
+{
+    assert(strlen(name) == 25 && !strncmp(name, "profiles/", 9));
+    memcpy(path, name, sizeof(saved_directory));
+    return 1;
+}
+
+int port_host_entry_kind(const char *path)
+{
+    return !strcmp(path, saved_directory) ? PORT_HOST_DIRECTORY : PORT_HOST_MISSING;
+}
 
 int port_live_saved_profile_matches(const char *profile, const char *name)
 {
     return legacy && same_gamertag(profile, "Player 2") && same_gamertag(name, "Skorge");
 }
 
-void port_live_profile_spelling(char name[16]) { (void)name; }
+void port_live_profile_spelling(char name[16])
+{
+    if (same_gamertag(name, "FormerCase"))
+        memcpy(name, "formercase", sizeof("formercase"));
+}
 void port_live_sign_out(unsigned long user) { (void)user; }
 int port_config_coop_4p(void) { return 0; }
 void port_write_error(const char *line) { (void)line; }
@@ -57,5 +74,20 @@ int main(void)
     assert(port_profile_find("Player 3") == 2);
     assert(!port_profile_sign_in(1, 1, &bits) && port_profile_user_xuid(1) == player);
     assert(port_profile_sign_in(2, 1, &bits) == PROFILE_ERROR_ALREADY_ASSIGNED);
+
+    // The older launcher could have active progress under a spelling that differs from the catalog.
+    memcpy(saved_directory, "profiles/", sizeof("profiles/"));
+    put_hex(saved_directory + 9, gamertag_xuid("skorge"));
+    memset(&g_profiles, 0, sizeof(g_profiles));
+    assert(port_profile_get(1, 0, &player) && player == gamertag_xuid("skorge"));
+    assert(!port_profile_gamertag_valid("007  Guy") && port_profile_stored_name_valid("007  Guy"));
+    assert(!port_profile_stored_name_valid("7/Guest") && !port_profile_stored_name_valid(" Name"));
+    assert(!port_profile_create("007  Guy", &index));
+    memset(&g_profiles, 0, sizeof(g_profiles));
+    assert(port_profile_find("007  Guy") == (long)index);
+    assert(!port_profile_create("FormerCase", &index));
+    memset(&g_profiles, 0, sizeof(g_profiles));
+    assert(port_profile_get(index, 0, &player) && player == gamertag_xuid("formercase"));
+    assert(!strcmp(g_profiles.file[g_profiles.file_count - 1].gamertag, "FormerCase"));
     return 0;
 }

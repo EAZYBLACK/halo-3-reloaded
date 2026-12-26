@@ -8,7 +8,7 @@ static int have_profile = 1, profile_user = -1;
 static port_live_auth_result go(const char *, live_account *);
 static void note_signin(unsigned, const char *, const char *, const port_live_auth_result *);
 static int port_live_enabled(void) { return 1; }
-static int port_profile_gamertag_valid(const char *s) { return *s && strlen(s) <= 15; }
+static int port_profile_stored_name_valid(const char *s) { return *s && strlen(s) <= 15; }
 static void profile_account_path(const char *p, char *out) { strcpy(out, same_text_ci(p,"Skorge") ? "profile" : "other"); }
 static long port_profile_find(const char *p) { return have_profile && same_text_ci(p, "Skorge") ? 0 : -1; }
 static unsigned long port_profile_count(void) { return have_profile; }
@@ -37,6 +37,7 @@ static int snapshot_account_locked(unsigned u, live_account *a) {
 }
 enum { PORT_HOST_MISSING, PORT_HOST_FILE };
 static int port_host_entry_kind(const char *path) {
+    if (!strcmp(path, "profile") && unreadable) return PORT_HOST_FILE;
     if (strstr(path, "data/live_profile.")) return !strcmp(path, owner_path) && owner_file[0] ? PORT_HOST_FILE : PORT_HOST_MISSING;
     return (!strcmp(path, "shared") ? shared.token[0] : saved.token[0]) ? PORT_HOST_FILE : PORT_HOST_MISSING;
 }
@@ -109,6 +110,13 @@ static void test_device_link(void) {
     char location[16];
     assert(profile_owner(&renamed, "New Name", location, 0) && !strcmp(location, "Skorge"));
     assert(!owner_file[0]); // checking a code cannot claim a profile
+    // Older clients could save two copies of the same account. Keep the first one that authenticates
+    // on upgrade, even if the other catalog entry happens to match the online gamertag.
+    saved = second_copy = (live_account){TEST_ID, "Skorge", "owner"};
+    assert(confirm_profile_owner("Older Save", &saved, &auth) && !strcmp(owner_file, "Older Save"));
+    assert(!confirm_profile_owner("Skorge", &saved, &auth) && strstr(auth.detail, "Older Save"));
+    second_copy = (live_account){0};
+    owner_file[0] = 0;
     saved = (live_account){0};
     port_live_link owner = {0}, next = {.user = 1};
     assert(port_live_link_device(PORT_LINK_START, &owner)); // no plaintext links

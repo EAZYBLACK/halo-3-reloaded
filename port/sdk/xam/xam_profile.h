@@ -112,11 +112,13 @@ long port_profile_signed_in_on(unsigned long index);
 // Whether `gamertag` is one a console accepts: 1..15 letters, digits and spaces, starting with a letter, not ending in a
 // space, no two spaces in a row.
 int port_profile_gamertag_valid(const char *gamertag);
+// Existing server profiles can start with a digit or contain consecutive spaces.
+int port_profile_stored_name_valid(const char *gamertag);
 // Check local availability before registering an online name. Creation rechecks under the catalog lock.
 unsigned long port_profile_create_error(const char *gamertag);
 // Creates a profile (the catalog file rewritten atomically) and puts its index in *index. Its offline XUID is derived
 // from the gamertag as HALO3_PROFILE_NAME's is, so the same name finds the same saves. ERROR_INVALID_NAME for a gamertag
-// port_profile_gamertag_valid refuses, ERROR_ALREADY_EXISTS for one in use (letter case ignored; the catalog file's
+// port_profile_stored_name_valid refuses, ERROR_ALREADY_EXISTS for one in use (letter case ignored; the catalog file's
 // unlisted lines count), ERROR_TOO_MANY_NAMES when PORT_PROFILE_CATALOG_MAX - PORT_PROFILE_BUILTIN profiles were created
 // already, the error reading the catalog file when it could not be read (it is never overwritten then), or the error
 // writing it (nothing created then).

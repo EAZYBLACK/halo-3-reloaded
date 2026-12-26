@@ -2141,6 +2141,11 @@ static void sign_in_account(const char *path, const char *profile, const char *r
     if (matches && !expected_xuid && scoped && g_live.use_tls)
         finish_pending_link(path, requested, 0);
     int resumed = read_account(path, account);
+    // A failed read is not evidence of a new player. Never register over a damaged or inaccessible sign-in.
+    if (!resumed && port_host_entry_kind(path) != PORT_HOST_MISSING) {
+        auth_detail(result, PORT_LIVE_AUTH_STORAGE_ERROR, "Cannot read the saved sign-in. Check the data folder or restore your backup.");
+        return;
+    }
     // An old configured controller can already have this exact player saved under Player 2, etc.
     // Only resume that credential. A different name can never start registration on this profile.
     if (!matches && !(scoped && resumed && selected_player_matches(selected, profile, profile) &&
