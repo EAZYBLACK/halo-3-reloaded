@@ -94,7 +94,7 @@ void c_debug_director::update(float dt)
         {
             m_current_camera_mode_index = (m_current_camera_mode_index - 1) & 1;
             changed_camera();
-            mode_button->m_flags |= 1;
+            mode_button->m_flags |= FLAG(c_abstract_button::_abstract_button_latch_bit);
         }
         if (debug_camera_modes[m_current_camera_mode_index] == _camera_mode_flying)
         {
@@ -102,7 +102,7 @@ void c_debug_director::update(float dt)
             if (facing_button->down_frames() == 1)
             {
                 m_input_inhibited = !m_input_inhibited;
-                facing_button->m_flags |= 1;
+                facing_button->m_flags |= FLAG(c_abstract_button::_abstract_button_latch_bit);
                 if (m_input_inhibited)
                 {
                     set_camera_mode(_camera_mode_flying, 0.0f);

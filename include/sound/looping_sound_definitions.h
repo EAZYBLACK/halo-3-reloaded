@@ -3,6 +3,19 @@
 #include <stddef.h>
 #include "tag_files/tag_types.h"
 #include "sound/game_sound_definitions.h"
+// bits of looping_sound_definition::flags
+enum
+{
+    _looping_sound_deafening_bit = 0,
+    _looping_sound_behave_like_impulse_sound_bit,
+    _looping_sound_stops_music_bit,
+    _looping_sound_always_spatialized_bit,
+    _looping_sound_synchronize_bit,
+    _looping_sound_synchronize_tracks_bit,
+    _looping_sound_fake_spatialized_bit,
+    _looping_sound_combine_all_3d_instances_bit
+};
+
 struct looping_sound_definition
 {
     unsigned long flags;

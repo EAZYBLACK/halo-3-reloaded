@@ -10,6 +10,15 @@
 class c_light_volume_system
 {
 public:
+    // bits of c_light_volume_system::m_flags
+    enum
+    {
+        _light_volume_system_should_live_bit = 0,
+        _light_volume_system_should_frame_advance_bit,
+        _light_volume_system_should_render_bit,
+        _light_volume_system_ever_frame_advanced_bit
+    };
+
     short m_identifier;
     long m_effect_index;
     unsigned char m_event_block_index;

@@ -7,6 +7,24 @@
 #include "physics/character_physics_definition_types.h"
 #include "units/unit_definitions.h"
 
+// bits of biped_definition::flags
+enum e_biped_definition_flags
+{
+    _biped_turns_without_animating_bit = 0,
+    _biped_unused4_bit,
+    _biped_immune_to_falling_damage_bit,
+    _biped_unused0_bit,
+    _biped_unused1_bit,
+    _biped_unused2_bit,
+    _biped_random_speed_increase_bit,
+    _biped_unused3_bit,
+    _biped_spawn_children_on_destroy_bit,
+    _biped_stunned_by_emp_damage_bit,
+    _biped_dead_physics_when_stunned_bit,
+    _biped_always_ragdoll_when_dead_bit,
+    _biped_snap_turns_bit
+};
+
 // Biped movement, camera, collision, and leap settings.
 struct biped_definition
 {

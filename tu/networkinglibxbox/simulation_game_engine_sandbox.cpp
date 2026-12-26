@@ -158,19 +158,19 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
                 }
                 ++i;
             } while (i < 16);
-            mask |= 128;
+            mask |= FLAG(_simulation_sandbox_update_edited_object_ids);
         }
         if (packet->read_bool("total-budget-exists")) {
             state->currently_spent_budget = (unsigned short)packet->read_integer("currently-spent-budget", 16);
-            mask |= 256;
+            mask |= FLAG(_simulation_sandbox_budget_modified);
         }
         if (packet->read_bool("variant-object-count-exists")) {
             state->number_of_variant_objects = packet->read_integer("variant-object-count", 32);
-            mask |= 512;
+            mask |= FLAG(_simulation_sandbox_variant_object_count_updated);
         }
         if (packet->read_bool("game-type-exists")) {
             state->game_engine_subtype = packet->read_integer("game-type", 32);
-            mask |= 1024;
+            mask |= FLAG(_simulation_sandbox_gametype_changed);
         }
     } else {
         mask = decoded_mask;

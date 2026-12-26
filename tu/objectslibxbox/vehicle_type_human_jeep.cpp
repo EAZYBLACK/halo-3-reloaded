@@ -54,7 +54,7 @@ void c_vehicle_type_human_jeep::update_control(long vehicle_index) {
      &definition->steering, &definition->turning,
      0, 0, engine.gear == 0, false, &turn,
      (float *)(0), (float *)(0));
- m_control_e_brake=(human_jeep_datum_get(vehicle_index,2)->unit.control_flags&0x800)!=0;
+ m_control_e_brake=(human_jeep_datum_get(vehicle_index,2)->unit.control_flags&FLAG(_unit_control_boost_bit))!=0;
 }
 static __forceinline float human_jeep_safe_divide(float numerator,float denominator) {
  float result=0.0f;
@@ -105,8 +105,8 @@ void c_vehicle_type_human_jeep::update_physics(long vehicle_index,s_havok_vehicl
   const s_friction_point_definition *point_definition=
       &((const s_friction_point_definition *)
           instance->physics->friction_points.address)[point_index];
-  bool positive_rotation=(point_definition->flags>>2)&1;
-  bool negative_rotation=(point_definition->flags>>3)&1;
+  bool positive_rotation=(point_definition->flags>>_friction_point_front_turning_bit)&1;
+  bool negative_rotation=(point_definition->flags>>_friction_point_rear_turning_bit)&1;
   instance->friction_points[point_index].ground_friction_velocity=wheel_speed;
   if(braking) instance->friction_points[point_index].braking=true;
   if(positive_rotation) {
@@ -231,7 +231,7 @@ bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long 
   *magnitude=PIN(1.0f-engine.cruising_to_loaded_transition,0.0f,1.0f)*human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
   break;
  case _string_id_global__jump:
-  *magnitude=m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || m_control_e_brake ? 1.0f : 0.0f;
+  *magnitude=m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&FLAG(_unit_control_jump_bit))!=0 || m_control_e_brake ? 1.0f : 0.0f;
   break;
  case _string_id_global__front_left_tire_position: case _string_id_global__front_right_tire_position:
   *magnitude=human_jeep_safe_divide(wheel,definition->wheel_circumference);
@@ -240,13 +240,13 @@ bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long 
   *magnitude=human_jeep_safe_divide(rear_wheel,definition->wheel_circumference);
   break;
  case _string_id_global__front_left_tire_velocity: case _string_id_global__front_right_tire_velocity:
-  if(m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0)
+  if(m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&FLAG(_unit_control_jump_bit))!=0)
    *magnitude=0.0f;
   else
    *magnitude=human_jeep_safe_divide(fabsf(engine.engine_angular_velocity),fabsf(definition->engine.engine_max_angular_velocity));
   break;
  case _string_id_global__back_left_tire_velocity: case _string_id_global__back_right_tire_velocity:
-  if(m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || m_control_e_brake)
+  if(m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&FLAG(_unit_control_jump_bit))!=0 || m_control_e_brake)
    *magnitude=0.0f;
   else
    *magnitude=human_jeep_safe_divide(fabsf(engine.engine_angular_velocity),fabsf(definition->engine.engine_max_angular_velocity));

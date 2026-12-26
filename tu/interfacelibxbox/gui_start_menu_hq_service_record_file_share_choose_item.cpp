@@ -448,7 +448,7 @@ void c_gui_content_item_datasource::update_enumeration()
     if (m_enumeration_complete)
         return;
     c_content_catalogue *catalogue = &content_catalogues().user_catalogues[m_controller_index];
-    if (!content_catalogue_has_storage_device(catalogue) || !catalogue->m_flags.test(1))
+    if (!content_catalogue_has_storage_device(catalogue) || !catalogue->m_flags.test(c_content_catalogue::_enumeration_completed_bit))
         return;
     for (long item_index = content_catalogue_first_content_item_index(catalogue);
         item_index != -1 && m_content_item_count < NUMBEROF(m_content_items);

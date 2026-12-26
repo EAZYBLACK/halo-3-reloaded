@@ -199,7 +199,7 @@ void giant_place(long giant_index, s_scenario_giant *scenario_giant)
     }
     if (policy == 1)
     {
-        giant->object.object_flags |= 1 << 22;
+        giant->object.object_flags |= 1 << _object_static_pathfinding_bit;
         object_refresh_reference_frames(giant_index);
     }
     object_update_collision_culling(giant_index);
@@ -237,7 +237,7 @@ bool giant_update(long giant_index)
             if (flag_test(giant->flags, 5L))
             {
                 unsigned long *giant_flags = &giant->flags;
-                *giant_flags &= ~32UL;
+                *giant_flags &= ~FLAG(k_giant_custom_animation_recovery_bit);
                 object_start_interpolation(giant_index, giant->custom_animation_recovery_time);
             }
             giant->custom_animation_recovery_time -= TLS_GAME_TIME_GLOBALS->tick_length;
@@ -249,7 +249,7 @@ bool giant_update(long giant_index)
             {
                 long havok_component_index = giant->object.havok_component_index;
                 if (havok_component_index != -1)
-                    havok_component_update_phantoms(objects_havok_component_get(havok_component_index), (bool)((giant->object.physics_flags >> 12) & 1));
+                    havok_component_update_phantoms(objects_havok_component_get(havok_component_index), (bool)((giant->object.physics_flags >> _object_physics_phantom_power_on_bit) & 1));
             }
             giant_datum *object = OBJECT_GET(giant_index, giant_datum, 0x2000);
             if (giants_control_flag_test(object, 0))
@@ -258,7 +258,7 @@ bool giant_update(long giant_index)
                 {
                     unsigned long *object_flags = &object->flags;
                     *object_flags |= 1;
-                    object->flags |= 4;
+                    object->flags |= FLAG(k_giant_buckle_crouch_bit);
                     unsigned long *object_unit_flags = &object->unit.unit_flags;
                     *object_unit_flags |= 0x400000;
                     break;
@@ -270,7 +270,7 @@ bool giant_update(long giant_index)
             {
                 unsigned long *object_flags = &object->flags;
                 *object_flags &= ~1UL;
-                object->flags |= 4;
+                object->flags |= FLAG(k_giant_buckle_crouch_bit);
                 unsigned long *object_unit_flags = &object->unit.unit_flags;
                 *object_unit_flags &= ~0x400000UL;
             }
@@ -281,8 +281,8 @@ bool giant_update(long giant_index)
             if (!flag_test(giant->flags, 5L))
             {
                 unsigned long *giant_flags = &giant->flags;
-                *giant_flags |= 16;
-                giant->flags |= 32;
+                *giant_flags |= FLAG(k_giant_custom_animation_startup_bit);
+                giant->flags |= FLAG(k_giant_custom_animation_recovery_bit);
             }
         }
     } while (false);
@@ -381,7 +381,7 @@ extern "C" void giant_update_elevation(long giant_index, float adjustment_scale)
     for (long i = 0; i < giant->foot_count; ++i)
     {
         const s_giant_foot_data *foot = &giant->foot_data[i];
-        if (foot->foot_flags.test(0))
+        if (foot->foot_flags.test(k_giant_foot_target_ready_bit))
         {
             elevation_delta += foot->target_point.z - elevation;
             ++count;
@@ -433,9 +433,9 @@ void giant_update_foot_tracking(long giant_index)
                 foot->target_frame_index = (short)(long)manager->m_state_channel.m_frame_position;
             }
             if (foot->state.get() != old_state && foot->state.get() == k_foot_tracking_locking)
-                foot->foot_flags.set(0, false);
+                foot->foot_flags.set(k_giant_foot_target_ready_bit, false);
             if (old_state == k_foot_tracking_unlocked && foot->state.get() == k_foot_tracking_locked)
-                foot->foot_flags.set(0, false);
+                foot->foot_flags.set(k_giant_foot_target_ready_bit, false);
             if (!TEST_BIT(foot->foot_flags.get_unsafe(), 0))
             {
                 bool success = false;
@@ -448,7 +448,7 @@ void giant_update_foot_tracking(long giant_index)
                         &foot->target_point);
                 }
                 if (success)
-                    foot->foot_flags.set(0, true);
+                    foot->foot_flags.set(k_giant_foot_target_ready_bit, true);
             }
         }
     }
@@ -505,7 +505,7 @@ extern "C" void giant_set_buckle_desire(long object_index)
     {
         unsigned long *flags = &giant->flags;
         *flags |= 1;
-        giant->flags &= ~4UL;
+        giant->flags &= ~FLAG(k_giant_buckle_crouch_bit);
         return;
     }
     const giant_definition *definition = (const giant_definition *)tag_get(0, giant->object.definition_index);
@@ -540,7 +540,7 @@ extern "C" long giant_waiting_to_buckle_or_buckling(long giant_index)
 {
     giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 0x2000);
     // match: 0x375a78: volatile read preserves memory access order
-    long flag = static_cast<volatile unsigned long &>(giant->flags) & 1;
+    long flag = static_cast<volatile unsigned long &>(giant->flags) & FLAG(k_giant_waiting_to_buckle);
     long value = giant_get_variant_animation_state(giant_index);
     const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
     return (animation->m_goal_settings.state == value) ? 1 : flag;
@@ -736,7 +736,7 @@ void giant_adjust_node_matrices(long giant_index, long node_matrices_count, real
             s_giant_foot_data *foot = &giant->foot_data[foot_index];
             object_marker foot_marker;
             object_marker ankle_marker;
-            if (foot->state.get() != 0 && foot->foot_flags.test(0))
+            if (foot->state.get() != 0 && foot->foot_flags.test(k_giant_foot_target_ready_bit))
             {
                 const s_giant_foot_tracking_member *member = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_giant_foot_tracking_member);
                 if (member->foot_marker_name != -1)
@@ -991,7 +991,7 @@ void giant_setup_buckling_parameters(long giant_index)
 
     giant->buckling_depth = 1.0f;
     unsigned long *giant_flags = &giant->flags;
-    *giant_flags &= ~2UL;
+    *giant_flags &= ~FLAG(k_giant_buckle_rotation_bit);
     giant->buckle_rotation_node_index = -1;
     giant->buckle_rotation = *global_identity_quaternion;
     object_get_world_matrix(giant_index, &giant->buckling_target);
@@ -1062,7 +1062,7 @@ void giant_setup_buckling_parameters(long giant_index)
     matrix4x3_multiply(&relative, &matrix, &rotation_matrix);
     matrix3x3_rotation_to_quaternion(&rotation_matrix.rotation, &giant->buckle_rotation);
     giant->buckle_rotation_node_index = node_index;
-    *giant_flags |= 2UL;
+    *giant_flags |= FLAG(k_giant_buckle_rotation_bit);
     memcpy(&giant->buckling_target, &best_matrix, sizeof(real_matrix4x3));
 
     float center_z = world_center_matrix.position.z;
@@ -1099,7 +1099,7 @@ static __forceinline bool giant_object_flag_test(unsigned long flags, long bit)
 
 static __forceinline bool giant_animation_is_world_relative(const c_model_animation *animation)
 {
-    return ((animation->internal_flags >> 1) & 1) != 0;
+    return ((animation->internal_flags >> _animation_world_relative_bit) & 1) != 0;
 }
 
 static __forceinline const c_model_animation *giants_get_active_animation(const c_animation_manager *motion)
@@ -1181,7 +1181,7 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
     }
     giant_datum *giant = (giant_datum *)object;
     unsigned long *flags = &giant->flags;
-    *flags &= ~0x10UL;
+    *flags &= ~FLAG(k_giant_custom_animation_startup_bit);
     if (flag_test(giant->flags, 6L))
     {
         giant->static_physics_timer = (unsigned char)MIN(giant->static_physics_timer + 1, 254);
@@ -1189,7 +1189,7 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
         long rebuild_tick = (long)rebuild_time;
         if (giant->static_physics_timer == rebuild_tick)
         {
-            *flags |= 0x80;
+            *flags |= FLAG(k_giant_constructed_with_static_physics_bit);
             havok_object_rebuild(giant_index, 0);
             if (object_early_mover_local_space_index(giant_index) != -1)
             {
@@ -1198,7 +1198,7 @@ bool giant_handle_motor_update(long giant_index, bool allow_giant_ik_and_elevati
                 {
                     object_datum *child = object_get(child_index);
                     long next_index = child->next_object_index;
-                    if (giant_object_flag_test(child->physics_flags, 4))
+                    if (giant_object_flag_test(child->physics_flags, _object_is_early_mover_child_bit))
                         object_delete(child_index);
                     child_index = next_index;
                 }

@@ -14,6 +14,12 @@ class c_contrail_states;
 
 class c_contrail_location {
 public:
+    // bits of c_contrail_location::flags
+    enum
+    {
+        _contrail_location_should_frame_advance_bit = 0
+    };
+
     static void initialize_for_map();
     static void dispose_from_game();
     long identifier;
@@ -25,7 +31,7 @@ public:
     real_vector3d velocity;
     real_point3d origin;
     void frame_advance(float delta_time);
-    __forceinline void set_should_frame_advance(bool should_frame_advance) { if (should_frame_advance) flags |= 1; else flags &= ~1u; }
+    __forceinline void set_should_frame_advance(bool should_frame_advance) { if (should_frame_advance) flags |= FLAG(_contrail_location_should_frame_advance_bit); else flags &= ~FLAG(_contrail_location_should_frame_advance_bit); }
     static __forceinline c_contrail_location *get(long datum_index)
     {
         // match: 0x2cb648: unsigned short truncation keeps the second location_index load as lwz + clrlwi; the bare & 0xffff index narrows it to lhz +22

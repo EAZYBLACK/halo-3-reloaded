@@ -516,7 +516,7 @@ long biped_ground_get_desired_mode(long biped_index)
     case _string_id_global__combat:
     case _string_id_global__armored:
     case _string_id_global__protected:
-        if ((unsigned char)((unsigned int)unit->unit.unit_flags >> 22) & 1)
+        if ((unsigned char)((unsigned int)unit->unit.unit_flags >> _unit_crouching_bit) & 1)
             crouch = true;
     case _string_id_global__berserk:
     case _string_id_global__flaming:
@@ -599,7 +599,7 @@ bool biped_update_jumping(long biped_index)
 {
     bool result = false;
     biped_datum *biped = biped_ground_unit_get(biped_index);
-    bool requested = (bool)((biped->unit.control_flags >> 1) & 1);
+    bool requested = (bool)((biped->unit.control_flags >> _unit_control_jump_bit) & 1);
     c_biped_ground_state *state = biped_ground_state_get(biped);
     signed char count = state->jump_recovery_timer;
     if (count < 127)
@@ -694,7 +694,7 @@ bool biped_ground_update_moving(long biped_index, s_animation_control_data *anim
         &animation_control_data->mode_desired, &animation_control_data->state_desired, &animation_control_data->state_is_urgent);
     if (biped->unit.player_index != -1)
     {
-        bool enabled = ((((biped_definition *)tag_get('bipd', biped->object.definition_index))->physics.flags >> 2) & 1) != 0;
+        bool enabled = ((((biped_definition *)tag_get('bipd', biped->object.definition_index))->physics.flags >> s_character_physics_definition::_use_player_physics_bit) & 1) != 0;
         if (enabled)
         {
             long animation_state = animation_control_data->state_desired;
@@ -822,7 +822,7 @@ float limit_moving_turn_amount_using_pivot(long biped_index, float proposed_turn
     biped_datum *biped = biped_ground_unit_get(biped_index);
     biped_definition *definition = (biped_definition *)tag_get('bipd', biped->object.definition_index);
     float result = proposed_turning_amount;
-    if (biped_ground_test_pivot_flag(biped->biped.flags, 6) && !biped_ground_test_physics_flag(definition->physics.flags, 3))
+    if (biped_ground_test_pivot_flag(biped->biped.flags, _biped_turn_on_pivot_point) && !biped_ground_test_physics_flag(definition->physics.flags, s_character_physics_definition::_climb_any_surface_bit))
     {
         real_matrix4x3 world_matrix;
         real_matrix4x3 inverse_matrix;
@@ -985,7 +985,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                     else if (animation_manager->m_goal_settings.state == _string_id_global__turn_left)
                         turning_left = false;
                 }
-                if ((signed char)state->state == 1 || biped_ground_test_physics_flag(definition->flags, 0))
+                if ((signed char)state->state == 1 || biped_ground_test_physics_flag(definition->flags, _biped_turns_without_animating_bit))
                 {
                     float maximum_turning_angle = definition->moving_turning_speed * biped_ground_game_tick_length();
                     real_vector3d new_facing_vector = biped->object.forward;
@@ -993,7 +993,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                     float turn_amount = maximum_turning_angle;
                     if (biped->unit.player_index == -1)
                     {
-                        if (biped_ground_test_pivot_flag(biped->biped.flags, 6))
+                        if (biped_ground_test_pivot_flag(biped->biped.flags, _biped_turn_on_pivot_point))
                         {
                             accumulated_turning_angle += biped->biped.pivot_on_foot_scale_boost;
                             turn_amount = biped->biped.pivot_on_foot_scale * accumulated_turning_angle;
@@ -1010,7 +1010,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                     float sine = biped_ground_turning_sine(turn_amount);
                     if (turning_left)
                         sine = -sine;
-                    if (biped_ground_test_physics_flag(definition->physics.flags, 3))
+                    if (biped_ground_test_physics_flag(definition->physics.flags, s_character_physics_definition::_climb_any_surface_bit))
                     {
                         rotate_vector_about_axis(&new_facing_vector, &biped->object.up, sine, cosine);
                         real_vector3d relative_vector;
@@ -1024,7 +1024,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                     }
                     if ((turning_left && facing_cross < 0.0f) || (!turning_left && facing_cross > 0.0f))
                     {
-                        if (biped_ground_test_physics_flag(definition->physics.flags, 3))
+                        if (biped_ground_test_physics_flag(definition->physics.flags, s_character_physics_definition::_climb_any_surface_bit))
                         {
                             real_vector3d left;
                             cross_product3d(&biped->object.up, &facing_vector, &left);
@@ -1051,7 +1051,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                     }
                     real_vector3d previous_facing_vector = biped->object.forward;
                     biped_set_forward_vector(biped_index, &new_facing_vector);
-                    if (biped_ground_test_pivot_flag(biped->biped.flags, 6))
+                    if (biped_ground_test_pivot_flag(biped->biped.flags, _biped_turn_on_pivot_point))
                     {
                         biped->biped.pivot_fixup = *global_zero_vector2d;
                         if (fabs((double)(previous_facing_vector.i - new_facing_vector.i)) >= 0.0001f ||
@@ -1085,14 +1085,14 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                         }
                     }
                 }
-                else if ((signed char)state->state == 0 && !melee && !biped_ground_test_physics_flag(biped->unit.unit_flags, 11))
+                else if ((signed char)state->state == 0 && !melee && !biped_ground_test_physics_flag(biped->unit.unit_flags, _unit_aim_without_turning_bit))
                 {
                     float turning_threshold = 0.99f;
                     if ((biped->unit.control_flags & 8) == 0)
                         turning_threshold = definition->runtime_cosine_stationary_turning_threshold + 0.0001f;
-                    if (facing_dot <= turning_threshold && !biped_ground_test_physics_flag(definition->unit.flags, 20))
+                    if (facing_dot <= turning_threshold && !biped_ground_test_physics_flag(definition->unit.flags, _unit_is_special_bit))
                     {
-                        if (biped->unit.player_index == -1 && biped_ground_test_physics_flag(definition->flags, 12) &&
+                        if (biped->unit.player_index == -1 && biped_ground_test_physics_flag(definition->flags, _biped_snap_turns_bit) &&
                             sqrtf(biped->unit.throttle.k * biped->unit.throttle.k +
                                 (biped->unit.throttle.i * biped->unit.throttle.i +
                                 biped->unit.throttle.j * biped->unit.throttle.j)) > 0.001f)
@@ -1104,8 +1104,8 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                             animation_control_data->state_desired = (turning_left ? 1 : 0) + 15;
                         }
                     }
-                    if (biped->unit.player_index != -1 && !biped_ground_test_physics_flag(definition->flags, 0) &&
-                        !biped_ground_test_physics_flag(definition->physics.flags, 3))
+                    if (biped->unit.player_index != -1 && !biped_ground_test_physics_flag(definition->flags, _biped_turns_without_animating_bit) &&
+                        !biped_ground_test_physics_flag(definition->physics.flags, s_character_physics_definition::_climb_any_surface_bit))
                     {
                         real_vector2d desired_facing;
                         real_vector2d current_facing;
@@ -1468,7 +1468,7 @@ void biped_start_landing(long biped_index, float landing_velocity)
     const s_game_globals_falling_damage *effects =
         (const s_game_globals_falling_damage *)global_game_globals->falling_damage.address;
     biped_datum *biped = biped_ground_unit_get(biped_index);
-    bool force_hard_landing = (bool)((biped->biped.flags >> 1) & 1);
+    bool force_hard_landing = (bool)((biped->biped.flags >> _biped_ejected_from_seat_bit) & 1);
     c_biped_ground_state *state = biped_ground_state_get(biped);
     const biped_definition *definition = (const biped_definition *)
         tag_get('bipd', biped->object.definition_index);
@@ -1539,7 +1539,7 @@ static __forceinline long biped_ground_object_get_root_object(long object_index)
     while (object_index != NONE)
     {
         biped_datum *object = biped_ground_unit_get(object_index);
-        if (!(bool)((object->object.flags >> 26) & 1))
+        if (!(bool)((object->object.flags >> _object_created_with_parent_bit) & 1))
             break;
         object_index = object->object.parent_object_index;
     }

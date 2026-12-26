@@ -177,7 +177,7 @@ void c_vehicle_type_human_tank::update_control(long vehicle_index)
     human_tank_control_get_throttle(vehicle_index, &throttle);
     const s_vehicle_human_tank_definition *definition = human_tank_get_definition(vehicle->object.definition_index);
     vehicle_update_boost(vehicle_index, 0);
-    vehicle->vehicle.m_flags.set(_vehicle_control_jump_bit, (vehicle->unit.control_flags & (1 << 1)) != 0);
+    vehicle->vehicle.m_flags.set(_vehicle_control_jump_bit, (vehicle->unit.control_flags & (1 << _unit_control_jump_bit)) != 0);
     real_vector2d direction;
     human_tank_control_set(&direction, vehicle->unit.facing_vector.i, vehicle->unit.facing_vector.j);
     human_tank_control_normalize(&direction);

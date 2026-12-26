@@ -7,6 +7,17 @@
 #include "render/render_object_info.h"
 
 #pragma pack(push, 2)
+// bits of s_visible_object_hierarchy::flags, s_visible_object_render_visibility::flags
+enum
+{
+    _visibility_object_visible_bit = 0,
+    _visibility_object_has_widget_bit,
+    _visibility_object_never_active_camos_bit,
+    _visibility_object_has_shield_impact_effect_bit,
+    _visibility_object_is_first_person_bit,
+    _visibility_object_first_person_draw_squished_bit
+};
+
 struct s_visible_object_hierarchy
 {
     short flags;
@@ -89,6 +100,15 @@ struct s_visible_instance_list
     unsigned short visible_instance_list_count;
     unsigned short mesh_index;
 };
+// bits of s_visible_instances::flags
+enum e_item_flags
+{
+    _visible_item_lit_bit = 0,
+    _visible_item_shadow_casting_bit,
+    _visible_item_fully_visible_bit,
+    _visible_item_subparts_visible_bit
+};
+
 struct s_visible_instances
 {
     short flags;
@@ -99,6 +119,20 @@ struct s_visible_instances
     unsigned char alpha_byte;
     unsigned long *part_bitvector;
 };
+// bits of s_visible_clusters::flags, s_visibility_input::flags
+enum visibility_collection_flags
+{
+    _visibility_collection_using_region_intersection_bit = 0,
+    _visibility_collection_render_debug_bit,
+    _visibility_collection_ignore_portal_volumes_bit,
+    _visibility_collection_ignore_lights_bit,
+    _visibility_collection_ignore_structure_bit,
+    _visibility_collection_ignore_objects_bit,
+    _visibility_collection_use_pvs_visibility,
+    _visibility_collection_force_frustum_visibility,
+    _visibility_collection_single_cluster_only_bit
+};
+
 struct s_visible_clusters
 {
     short flags;

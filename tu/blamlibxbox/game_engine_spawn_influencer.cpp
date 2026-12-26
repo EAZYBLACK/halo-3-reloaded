@@ -53,6 +53,7 @@
 #include "game/multiplayer_constants.h"
 #include "animations/animation_definition_storage.h"
 #include "game/game_engine_ctf.h"
+#include "units/unit_seat_flags.h"
 
 template<typename t_object_type>
 class c_multiplayer_object_iterator : public c_object_iterator_base
@@ -534,7 +535,7 @@ static __forceinline bool game_engine_spawn_influencer_designator_flag_is_at_hom
     long identifier = game_engine_globals->team_designator_to_team_index[designator];
     s_game_engine_globals *globals = game_engine_globals;
     if ((unsigned long)designator <= 8 && game_engine_multiplayer_weapon_get((short)identifier))
-        result = (globals->ctf.flag_weapon_flags[identifier] & 1) == 0;
+        result = (globals->ctf.flag_weapon_flags[identifier] & FLAG(_ctf_engine_flag_weapon_has_been_touched_bit)) == 0;
     return result;
 }
 static __forceinline bool game_engine_spawn_influencer_flag_is_at_home(e_game_team team)
@@ -1002,7 +1003,7 @@ extern "C" void game_engine_spawn_influencers_add_weapon_influence(
                     (unit_datum *)object_header_get(unit->object.parent_object_index)->datum;
                 const unit_definition *parent_definition = TAG_GET('unit', const unit_definition, parent->object.definition_index);
                 const unit_seat *seat = &parent_definition->seats[unit->unit.parent_seat_index];
-                if (game_engine_spawn_influencer_seat_flag_test(seat->flags, 3))
+                if (game_engine_spawn_influencer_seat_flag_test(seat->flags, _unit_seat_is_gunner_bit))
                 {
                     check_inventory = false;
                     long weapon_index = game_engine_spawn_influencer_current_weapon(
@@ -1011,7 +1012,7 @@ extern "C" void game_engine_spawn_influencers_add_weapon_influence(
                     if (weapon_index != -1)
                         found = game_engine_spawn_influencer_build_object_influencer(6, weapon_index, &influencer);
                 }
-                else if (!game_engine_spawn_influencer_seat_flag_test(seat->flags, 5))
+                else if (!game_engine_spawn_influencer_seat_flag_test(seat->flags, _unit_seat_allows_weapons_bit))
                 {
                     check_inventory = false;
                 }
@@ -1486,7 +1487,7 @@ bool game_engine_build_weapon_spawn_influencer(long object_index, s_dynamic_spaw
 
 static __forceinline bool game_engine_vehicle_spawn_object_hidden(long object_index)
 {
-    return (((unit_datum *)object_header_get(object_index)->datum)->object.physics_flags >> 9) & 1;
+    return (((unit_datum *)object_header_get(object_index)->datum)->object.physics_flags >> _object_at_rest_bit) & 1;
 }
 
 static __forceinline void game_engine_vehicle_rotation_at(real_matrix4x3 *matrix, const real_vector3d *forward, const real_vector3d *up, real_point3d position);

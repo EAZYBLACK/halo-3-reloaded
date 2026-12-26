@@ -17,6 +17,13 @@ extern "C" void contrail_extend(c_contrail *, unsigned long, c_contrail_states *
 
 class c_contrail {
 public:
+    // bits of c_contrail::flags
+    enum
+    {
+        _contrail_should_frame_advance_bit = 0,
+        _contrail_initialized_bit
+    };
+
     static void initialize_for_map();
     static void dispose_from_game();
     long identifier;
@@ -49,7 +56,7 @@ public:
     }
     __forceinline bool get_should_frame_advance() const { return (flags & 1) != 0; }
     __forceinline long get_next_sibling_index() const { return m_next_sibling_index; }
-    __forceinline void set_should_frame_advance(bool should_frame_advance) { if (should_frame_advance) flags |= 1; else flags &= ~1u; }
+    __forceinline void set_should_frame_advance(bool should_frame_advance) { if (should_frame_advance) flags |= FLAG(_contrail_should_frame_advance_bit); else flags &= ~FLAG(_contrail_should_frame_advance_bit); }
     __forceinline void frame_advance(float delta_time);
     static void destroy(long datum_index);
     static void dispose_from_map();

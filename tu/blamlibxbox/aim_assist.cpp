@@ -199,7 +199,7 @@ static __forceinline bool aim_assist_weapon_is_looking_for_tracking_target(long 
 static __forceinline bool object_has_hidden_flags(long index)
 {
     s_object_header *object_header=object_header_get(index);
-    return (object_header->flags&16)!=0 || ((unsigned long)object_header->datum->object_flags&1)!=0;
+    return (object_header->flags&FLAG(_object_header_being_deleted_bit))!=0 || ((unsigned long)object_header->datum->object_flags&FLAG(_object_hidden_bit))!=0;
 }
 static __forceinline bool aim_assist_object_in_cone(long index,const real_point3d *point,const real_vector3d *direction,float range,float sine,float cosine)
 {
@@ -393,7 +393,7 @@ bool aim_assist_object_should_be_aimed_at(long object_index,long localized_physi
             result=result && !flags_test(unit->object.damage_flags,2);
             result=result && !flags_test(definition->flags,21);
             result=result && unit->unit.active_camouflage<0.9f;
-            if (((1<<unit->object.object_type)&2) && object_team==-1)
+            if (((1<<unit->object.object_type)&_object_mask_vehicle) && object_team==-1)
                 result=aim_assist_teamless_vehicle_should_be_aimed_at(object_index,localized_physics_object_index,ignore_object_index,ignore_team_index,friendly_target);
             else
                 *friendly_target=game_team_is_friendly(ignore_team_index,(e_game_team)object_team);
@@ -427,7 +427,7 @@ extern "C" bool aim_assist_teamless_vehicle_should_be_aimed_at(long vehicle_inde
     } else {
         for (long child=vehicle->first_child_object_index; child!=-1;) {
             object_datum *object=(object_datum *)object_get_and_verify_type(child, _object_mask_all);
-            if (flags_test(object->flags, 26) && ((1 << object->object_type) & 0x1003) &&
+            if (flags_test(object->flags, 26) && ((1 << object->object_type) & _object_mask_unit) &&
                 aim_assist_teamless_vehicle_has_passenger(child, ignore_team_index, friendly_target))
             {
                 result=true;
@@ -482,19 +482,19 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *query, float releva
         eligible = false;
     if (eligible) {
         unsigned long weapon_flags = query->weapon_flags;
-        if ((weapon_flags & (1 << 3)) || (weapon_flags & (1 << 5))) {
+        if ((weapon_flags & (1 << _aim_assist_parameters_human_tracking_bit)) || (weapon_flags & (1 << _aim_assist_parameters_prefers_human_tracking_bit))) {
             if (target->lock_on_flags & 1) {
                 float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : query->lock_on_distance;
                 if (tracking_range < target->distance)
                     eligible = false;
-            } else if (!(weapon_flags & (1 << 5))) {
+            } else if (!(weapon_flags & (1 << _aim_assist_parameters_prefers_human_tracking_bit))) {
                 eligible = false;
             }
         }
         if (target->lock_on_flags & 2) {
             float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : query->lock_on_distance;
             if (tracking_range < target->distance)
-                target->lock_on_flags &= ~2;
+                target->lock_on_flags &= ~FLAG(_target_lock_on_plasma_bit);
         }
     }
     if (eligible) {
@@ -942,9 +942,9 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
         deviation_angle = MAX(deviation_angle, definition->primary_autoaim_angle);
     query->deviation_angle = deviation_angle * inverse_magnification;
     if (flags_test(definition->flags, 31))
-        query->weapon_flags |= 0x40;
+        query->weapon_flags |= FLAG(_aim_assist_parameters_weapon_has_strict_deviation_angle_bit);
     else
-        query->weapon_flags &= ~0x40;
+        query->weapon_flags &= ~FLAG(_aim_assist_parameters_weapon_has_strict_deviation_angle_bit);
     if (flags.test(_aim_assist_compute_only_for_target_lead_vector_bit))
     {
         query->primary_autoaim_angle = 0.17453292f;
@@ -955,7 +955,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     {
         if (definition->weapon_tracking_type == 1)
         {
-            query->weapon_flags |= 0x20;
+            query->weapon_flags |= FLAG(_aim_assist_parameters_prefers_human_tracking_bit);
             query->lock_on_distance = query->primary_autoaim_distance;
         }
     }
@@ -964,12 +964,12 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
         short tracking_type = (short)definition->weapon_tracking_type;
         if (tracking_type == 1)
         {
-            query->weapon_flags |= 8;
+            query->weapon_flags |= FLAG(_aim_assist_parameters_human_tracking_bit);
             query->lock_on_distance = query->primary_autoaim_distance;
         }
         else if (tracking_type == 2)
         {
-            query->weapon_flags |= 0x10;
+            query->weapon_flags |= FLAG(_aim_assist_parameters_plasma_tracking_bit);
             query->lock_on_distance = query->primary_autoaim_distance;
         }
     }
@@ -1166,8 +1166,8 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
         s_collision_test_flags test_flags;
         test_flags.object_flags = _collision_test_for_projectiles_flags.object_flags;
         test_flags.collision_flags = _collision_test_for_projectiles_flags.collision_flags;
-        aim_assist_flags_set(&test_flags.collision_flags, 21, true);
-        aim_assist_flags_set(&test_flags.collision_flags, 13, true);
+        aim_assist_flags_set(&test_flags.collision_flags, _collision_test_ignore_invisible_to_projectile_aiming_bit, true);
+        aim_assist_flags_set(&test_flags.collision_flags, _collision_test_ignore_two_sided_surfaces_bit, true);
         collision_result collision;
         real_vector3d to_parameter_position;
         vector_from_points3d(&camera_position, &parameters.position, &to_parameter_position);
@@ -1271,7 +1271,7 @@ extern "C" void player_aim_assist(long input_user_index, c_flags<e_aim_assist_fl
     memset(out_aim_assist_control, 0, sizeof(*out_aim_assist_control));
     aim_assist_targeting_clear(out_aim_assist_targeting);
     if (flags.test(_aim_assist_compute_only_for_target_lead_vector_bit))
-        out_aim_assist_targeting->flags |= 1;
+        out_aim_assist_targeting->flags |= FLAG(_aim_assist_targeting_result_only_lead_vector_valid_bit);
     long player_index = -1;
     if (input_user_index != -1)
         player_index = player_mapping_globals->input_user_player_mapping[input_user_index];
@@ -1384,7 +1384,7 @@ extern "C" void player_aim_assist(long input_user_index, c_flags<e_aim_assist_fl
                     if (!(square_root(magnitude_squared3d(&lead_vector)) > aim_assist_maximum_lead_distance))
                     {
                         out_aim_assist_targeting->target_lead_vector = lead_vector;
-                        out_aim_assist_targeting->flags |= 4;
+                        out_aim_assist_targeting->flags |= FLAG(_aim_assist_targeting_result_lead_vector_valid_bit);
                     }
                 }
             }
@@ -1436,17 +1436,17 @@ extern "C" bool aim_assist_build_target(const aim_assist_parameters *query, long
     object_get_velocities(object_index, &target->velocity, 0);
     if (model_target_index == -1)
     {
-        if (((1 << object->object_type) & 1) && aim_assist_target_from_biped(object_index, position, vector, &target->position))
+        if (((1 << object->object_type) & _object_mask_biped) && aim_assist_target_from_biped(object_index, position, vector, &target->position))
         {
             biped_definition *definition = (biped_definition *)tag_get('bipd', object->definition_index);
             if (definition->autoaim_flags & 1)
-                target->lock_on_flags |= 1;
+                target->lock_on_flags |= FLAG(_target_lock_on_human_bit);
             else
-                target->lock_on_flags &= ~1;
+                target->lock_on_flags &= ~FLAG(_target_lock_on_human_bit);
             if ((definition->autoaim_flags & 2) == 0 && (definition->autoaim_flags & 4) == 0)
-                target->lock_on_flags &= ~2;
+                target->lock_on_flags &= ~FLAG(_target_lock_on_plasma_bit);
             else
-                target->lock_on_flags |= 2;
+                target->lock_on_flags |= FLAG(_target_lock_on_plasma_bit);
             target->lock_on_distance = definition->lock_on_distance;
             target->radius = object->bounding_sphere_radius;
             target->cone_angle = 0.0f;
@@ -1467,13 +1467,13 @@ extern "C" bool aim_assist_build_target(const aim_assist_parameters *query, long
             sphere_compute_autoaim_target(&primary_model_target_matrix->position, model_target->radius_or_width, position, vector, &target->position);
         }
         if (model_target->flags & 1)
-            target->lock_on_flags |= 1;
+            target->lock_on_flags |= FLAG(_target_lock_on_human_bit);
         else
-            target->lock_on_flags &= ~1;
+            target->lock_on_flags &= ~FLAG(_target_lock_on_human_bit);
         if ((model_target->flags & 2) == 0 && (model_target->flags & 0x10) == 0)
-            target->lock_on_flags &= ~2;
+            target->lock_on_flags &= ~FLAG(_target_lock_on_plasma_bit);
         else
-            target->lock_on_flags |= 2;
+            target->lock_on_flags |= FLAG(_target_lock_on_plasma_bit);
         target->lock_on_distance = model_target->lock_on_distance;
         target->radius = model_target->radius_or_width;
         target->cone_angle = model_target->cone_angle;

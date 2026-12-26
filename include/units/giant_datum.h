@@ -32,6 +32,12 @@ struct s_giant_scarab_motor_flags
     void set(int bit) { storage |= (1ul << bit); }
 };
 
+// bits of s_giant_foot_data::foot_flags
+enum e_giant_foot_flags
+{
+    k_giant_foot_target_ready_bit = 0
+};
+
 struct s_giant_foot_data
 {
     long foot_marker_name;
@@ -49,6 +55,20 @@ struct s_buckling_workspace
 {
     short width, height;
     real_point3d points[32][32];
+};
+
+// bits of giant_datum::flags, giant_datum::motor_flags
+enum e_giant_flag
+{
+    k_giant_waiting_to_buckle = 0,
+    k_giant_buckle_rotation_bit,
+    k_giant_buckle_crouch_bit,
+    k_giant_buckle_death_bit,
+    k_giant_custom_animation_startup_bit,
+    k_giant_custom_animation_recovery_bit,
+    k_giant_dead_and_finished_animating_bit,
+    k_giant_constructed_with_static_physics_bit,
+    k_giant_flag_count
 };
 
 struct giant_datum

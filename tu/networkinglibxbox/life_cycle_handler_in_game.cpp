@@ -131,7 +131,7 @@ void c_life_cycle_state_handler_in_game::update()
                     host_end = true;
             }
             else if (life_cycle_state_handler_in_game_begin_load_map(session, 0)) {
-                m_flags.set(0, false);
+                m_flags.set(_life_cycle_state_handler_in_game_map_load, false);
             }
             else {
                 host_end = true;
@@ -214,7 +214,7 @@ void c_life_cycle_state_handler_in_game::update()
                     const game_options *options = &game->options;
                     if (options->campaign_id != map_value->campaign_id || options->map_id != map_value->map_id) {
                         m_game_instance = -1;
-                        m_flags.set(0, true);
+                        m_flags.set(_life_cycle_state_handler_in_game_map_load, true);
                     }
                 }
             }
@@ -395,7 +395,7 @@ void c_life_cycle_state_handler_in_game::enter(c_life_cycle_state_handler *from_
     c_life_cycle_state_handler::enter(from_handler, 0, 0);
     m_game_instance = -1;
     m_flags.clear();
-    m_flags.set(0, true);
+    m_flags.set(_life_cycle_state_handler_in_game_map_load, true);
     m_handled_simulation_abort = false;
     m_time_of_handled_campaign_quit = 0;
     m_simulation_aborted_timestamp = -1;

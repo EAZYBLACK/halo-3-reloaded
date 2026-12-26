@@ -12,6 +12,7 @@
 #include "sound/sound_xaudio_xenon_source_manager_types.h"
 #include "sound/sound_xaudio_xenon_packet_controller_default.h"
 #include "game/platform_source_packet_types.h"
+#include "sound/sound_manager_runtime_types.h"
 static __forceinline void sound_xaudio_xenon_source_flags_set(unsigned short *flags, long bit, bool value)
 {
     if (value)
@@ -142,17 +143,17 @@ bool c_platform_source_datum::queue_packet(bool force)
             if (flags_test_inline(6))
             {
                 XAudioSourceVoice_Start(voice, 1);
-                sound_xaudio_xenon_source_flags_set(&flags, 6, false);
+                sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_ignore_stereo_headroom_bit, false);
             }
             if (!can_acquire_packet(true) && no_more_packets())
             {
                 XAudioSourceVoice_Discontinuity(voice);
-                sound_xaudio_xenon_source_flags_set(&flags, 5, true);
+                sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_override_speaker_output_bit, true);
             }
         }
         else
             packet_failed();
-        sound_xaudio_xenon_source_flags_set(&flags, 4, false);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_ambient_mix_bit, false);
     }
     return result;
 }
@@ -169,9 +170,9 @@ bool c_platform_source_datum::update_stopped_status(bool force_stop)
         flush_xaudio_source_internal();
         state = 0;
         release_sound_data();
-        sound_xaudio_xenon_source_flags_set(&flags, 2, false);
-        sound_xaudio_xenon_source_flags_set(&flags, 0, false);
-        sound_xaudio_xenon_source_flags_set(&flags, 6, false);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_suppress_global_effects_bit, false);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_suppress_default_output_bit, false);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_ignore_stereo_headroom_bit, false);
     }
     return stopped || force_stop;
 }
@@ -182,26 +183,26 @@ void c_platform_source_datum::stop()
     {
         if (state == 3)
             state = 1;
-        sound_xaudio_xenon_source_flags_set(&flags, 3, true);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_bypass_global_effects_bit, true);
         XAudioSourceVoice_Stop(voice, 0);
-        sound_xaudio_xenon_source_flags_set(&flags, 2, true);
-        sound_xaudio_xenon_source_flags_set(&flags, 7, false);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_suppress_global_effects_bit, true);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_not_spatialized_yet_bit, false);
     }
 }
 
 void c_platform_source_datum::initialize_channel(long channel)
 {
     this->channel = channel;
-    sound_xaudio_xenon_source_flags_set(&flags, 7, channel != -1);
+    sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_not_spatialized_yet_bit, channel != -1);
     if (!flags_test_inline(7))
-        sound_xaudio_xenon_source_flags_set(&flags, 6, true);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_ignore_stereo_headroom_bit, true);
     else
-        sound_xaudio_xenon_source_flags_set(&flags, 6, false);
-    sound_xaudio_xenon_source_flags_set(&flags, 2, false);
-    sound_xaudio_xenon_source_flags_set(&flags, 3, false);
-    sound_xaudio_xenon_source_flags_set(&flags, 5, false);
-    sound_xaudio_xenon_source_flags_set(&flags, 0, true);
-    sound_xaudio_xenon_source_flags_set(&flags, 8, false);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_ignore_stereo_headroom_bit, false);
+    sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_suppress_global_effects_bit, false);
+    sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_bypass_global_effects_bit, false);
+    sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_override_speaker_output_bit, false);
+    sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_suppress_default_output_bit, true);
+    sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_show_in_debug_bit, false);
     sample_offset = 0;
     state = 2;
 }
@@ -246,7 +247,7 @@ void c_platform_source_datum::queue_sound(s_sound_permutation_chunk *sound_permu
         sound_xaudio_xenon_source_assert(false);
         break;
     case 2:
-        sound_xaudio_xenon_source_flags_set(&flags, 8, (unsigned char)sound_xaudio_xenon_source_uses_xma2(sound_permutation_chunk) != 0);
+        sound_xaudio_xenon_source_flags_set(&flags, _platform_sound_source_show_in_debug_bit, (unsigned char)sound_xaudio_xenon_source_uses_xma2(sound_permutation_chunk) != 0);
     case 3:
         state = 4;
         break;

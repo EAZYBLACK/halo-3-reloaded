@@ -5,6 +5,14 @@
 #include "devices/device_datum.h"
 #include "scenario/scenario_objects.h"
 
+// bits of control_datum::control_flags
+enum
+{
+    _control_usable_from_both_sides_bit = 0,
+    _control_toggled_bit,
+    _control_toggle_only_once_bit
+};
+
 struct control_datum : _device_datum
 {
     unsigned long control_flags;

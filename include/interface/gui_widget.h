@@ -75,6 +75,21 @@ class c_gui_widget;
 // A node in the widget tree, with animation state and redundant links to its relatives.
 class c_gui_widget {
 public:
+    // bits of c_gui_widget::m_flags
+    enum e_gui_widget_flags
+    {
+        _responds_to_controller0_bit = 0,
+        _responds_to_controller1_bit,
+        _responds_to_controller2_bit,
+        _responds_to_controller3_bit,
+        _initializing_bit,
+        _debug_name_bit,
+        _debug_animation_state_bit,
+        _debug_bounds_bit,
+        _debug_rotation_origin_bit,
+        _debug_first_animation_perf_warning_bit
+    };
+
     c_gui_widget(e_gui_widget_type type);
 protected:
     virtual e_animation_state get_ambient_state(); // slot 0

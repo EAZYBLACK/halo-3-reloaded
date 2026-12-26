@@ -584,7 +584,7 @@ bool c_network_session::handle_election(const transport_address *incoming_addres
         e_transport_platform platform;
         bool valid = false;
         s_online_managed_session *managed = &online_session_manager_globals.managed_sessions[m_managed_session_index];
-        if (m_managed_session_index != -1 && network_session_message_election_flag_test(managed->flags, 4))
+        if (m_managed_session_index != -1 && network_session_message_election_flag_test(managed->flags, _online_managed_session_created_bit))
         {
             platform = (e_transport_platform)managed->secure_key_platform;
             valid = true;
@@ -675,7 +675,7 @@ bool c_network_session::handle_election_refuse(const transport_address *transpor
     e_transport_platform platform;
     s_transport_secure_address address;
 
-    if (session_index != -1 && network_session_message_election_flag_test(session->flags, 4) != 0)
+    if (session_index != -1 && network_session_message_election_flag_test(session->flags, _online_managed_session_created_bit) != 0)
     {
         platform = (e_transport_platform)session->secure_key_platform;
         valid = true;

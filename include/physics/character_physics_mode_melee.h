@@ -74,6 +74,7 @@ private:
         const real_vector3d *target_velocity, const real_point3d *target_position, const real_vector3d *aiming, const real_vector3d *velocity,
         const real_point3d *position);
 
+public:
     enum e_flags
     {
         _uber_dash_bit,
@@ -85,6 +86,8 @@ private:
         _started_decelerating_bit,
         _finished_decelerating_bit
     };
+
+private:
     c_flags_no_init<e_flags, unsigned long, 8> m_flags;       // +0
     float m_maximum_distance;                                        // +4
     long m_melee_target_biped_index;                               // +8

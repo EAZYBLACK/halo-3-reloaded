@@ -78,7 +78,7 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
         {
             long absolute_player_index = saved_film_manager_globals.camera_updates.target_absolute_player_index;
             player_datum *player = authored_camera_player_try_and_get_absolute(absolute_player_index);
-            if (player && !TEST_BIT(player->flags, 1))
+            if (player && !TEST_BIT(player->flags, _player_left_game_bit))
             {
                 player_mapping_attach_output_user(user_index, authored_camera_player_index_from_absolute(absolute_player_index));
                 unit_index = player->unit_index;

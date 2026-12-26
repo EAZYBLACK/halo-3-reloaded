@@ -548,7 +548,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
 {
     c_gui_widget::assemble_render_data(render_data, window_bounds, local_controller_index, apply_translation, apply_scale, apply_rotation);
     real_argb_color color;
-    bool use_debug_color = (m_flags & (1 << 5)) != 0;
+    bool use_debug_color = (m_flags & (1 << c_gui_widget::_debug_name_bit)) != 0;
     if (use_debug_color)
     {
         const real_argb_color *selected_color;

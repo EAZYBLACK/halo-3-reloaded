@@ -190,7 +190,7 @@ bool c_gui_custom_bitmap_storage_item::load_from_file_or_buffer(const char *file
         {
             // match: 0x5097d0: retain the texture-reference assignment boundary for instruction scheduling.
             (c_rasterizer_texture_ref &)m_bitmap_data.internal_hardware_format = c_rasterizer_texture_ref(m_hardware_format_bitmap);
-            m_bitmap_data.flags |= 128;
+            m_bitmap_data.flags |= FLAG(_bitmap_hardware_format_is_tracked_externally_bit);
 
             if (d3dx_scratch_buffer != 0)
             {

@@ -49,7 +49,7 @@ bool biped_posture_activate(long biped_index)
     posture_motor_state *block = (posture_motor_state *)((char *)datum + datum->unit.motor_offset);
     block->active = false;
     if (datum->biped.physics.m_mode != 4) {
-        block->generic_flags |= 4;
+        block->generic_flags |= FLAG(_motor_generic_very_heavy_bit);
         ::havok_object_rebuild(biped_index, 0);
     }
     return true;
@@ -142,7 +142,7 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *an
         long next = datum->object.parent_object_index;
         while (next != -1)
         {
-            if (!biped_posture_test_bit(((object_datum *)object_get_and_verify_type(next, NONE))->flags, 26))
+            if (!biped_posture_test_bit(((object_datum *)object_get_and_verify_type(next, NONE))->flags, _object_created_with_parent_bit))
                 break;
             next = ((object_datum *)object_get_and_verify_type(next, NONE))->parent_object_index;
         }

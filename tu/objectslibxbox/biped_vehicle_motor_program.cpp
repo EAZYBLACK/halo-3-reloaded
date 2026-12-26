@@ -55,12 +55,12 @@ bool biped_vehicle_ejection_finished(long unit_index, c_motor_task *task)
     state->set_program(unit_index, _motor_program_biped_airborne);
     motor_animation_exit_seat_immediate(unit_index, 0, 1, true, 0, 0);
     if (ejected && unit_index != -1) {
-        OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->object.damage_flags |= 0x40;
+        OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->object.damage_flags |= FLAG(_object_die_act_of_god_bit);
         object_wake(unit_index);
     }
     s_object_header *header = object_header_get(unit_index);
-    if ((1 << header->object_type) & 1)
-        ((biped_datum *)header->datum)->biped.flags |= 2;
+    if ((1 << header->object_type) & _object_mask_biped)
+        ((biped_datum *)header->datum)->biped.flags |= FLAG(_biped_ejected_from_seat_bit);
     return true;
 }
 
@@ -134,7 +134,7 @@ void biped_vehicle_board_end(long unit_index)
         unit_seat *seat = &definition->seats[object->unit.parent_seat_index];
         if (seat->boarding_seat != NONE)
         {
-            bool exit_to_linked_seat = ((seat->flags >> 13) & 1) != 0;
+            bool exit_to_linked_seat = ((seat->flags >> _unit_seat_boarding_enter_seat_bit) & 1) != 0;
             if (exit_to_linked_seat)
             {
                 unit_evict_parent_seat_occupant(unit_index, false, true);
@@ -169,12 +169,12 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *animation
         s_object_header *parent_header = &headers[datum_index_to_absolute_index(parent_object_index)];
         control.mode_desired = 226;
         control.state_desired = 12;
-        if (((1 << parent_header->object_type) & 0x1003) != 0)
+        if (((1 << parent_header->object_type) & _object_mask_unit) != 0)
         {
             unit_datum *parent = (unit_datum *)headers[datum_index_to_absolute_index(parent_object_index)].datum;
             unit_definition *definition = (unit_definition *)tag_get('unit', parent->object.definition_index);
             unit_seat *seat = &definition->seats[object->unit.parent_seat_index];
-            bool linked = ((seat->flags >> 11) & 1) != 0;
+            bool linked = ((seat->flags >> _unit_seat_boarding_bit) & 1) != 0;
             if (linked && seat->boarding_seat != NONE)
                 control.animation_flags |= 4;
         }

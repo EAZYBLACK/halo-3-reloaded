@@ -54,6 +54,16 @@ typedef char character_swarm_scatter_distance_offset[
     (offsetof(character_swarm_properties, scatter_radius) == 0x4) ? 1 : -1];
 typedef char character_swarm_properties_size[(sizeof(character_swarm_properties) == 0x38) ? 1 : -1];
 
+// bits of character_vehicle_properties::flags
+enum
+{
+    _character_vehicle_exiting_units_assume_prevehicle_squad = 0,
+    _character_vehicle_snap_facing_to_forward,
+    _character_vehicle_throttle_to_target,
+    _character_vehicle_fight_stationary,
+    _character_vehicle_keep_moving
+};
+
 // Vehicle steering, throttle, charging and cover settings.
 struct character_vehicle_properties
 {

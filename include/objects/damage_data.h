@@ -11,6 +11,29 @@
 class c_aoe_damage_batchifier;
 struct s_projectile_material_response_definition;
 
+// bits of s_damage_data::flags
+enum
+{
+    _damage_area_of_effect_bit = 0,
+    _damage_create_localized_effect_bit,
+    _damage_kill_instantly_bit,
+    _damage_from_weapon_bit,
+    _damage_silent_bit,
+    _damage_bypasses_shields_bit,
+    _damage_damaged_one_object_bit,
+    _damage_no_statistics_bit,
+    _damage_collision_bit,
+    _damage_transferred_bit,
+    _damage_last_driver_just_died_bit,
+    _damage_bypass_cheats_bit,
+    _damage_attached_damage_bit,
+    _damage_outside_aoe_damage_range_bit,
+    _damage_suppress_transfer_damage_bit,
+    _damage_suppress_death_bit,
+    _damage_area_effect_damage_targets_bit,
+    _damage_is_player_melee_damage_bit
+};
+
 // Damage event data shared by damage, action and weapon code.
 struct s_damage_data
 {

@@ -7,6 +7,13 @@
 #include <stddef.h>
 #include "ai/event_handling_sound_types.h"
 
+// bits of ai_mission_critical_actor::flags
+enum
+{
+    _mission_critical_resurrect_bit = 0,
+    _mission_critical_teleport_bit
+};
+
 struct ai_mission_critical_actor {
     long object_index;
     long character_definition_index;

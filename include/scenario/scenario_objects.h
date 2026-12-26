@@ -22,6 +22,23 @@ struct s_scenario_object_node_orientations
     c_typed_tag_block<short> compressed_orientations_block;
 };
 
+// bits of s_scenario_object_datum::placement_flags
+enum e_scenario_object_placement_flags
+{
+    _scenario_object_placement_not_automatic_bit = 0,
+    _scenario_object_placement_not_on_easy_bit,
+    _scenario_object_placement_not_on_normal_bit,
+    _scenario_object_placement_not_on_hard_bit,
+    _scenario_object_placement_editor_lock_type_bit,
+    _scenario_object_placement_editor_lock_position_and_rotation_bit,
+    _scenario_object_placement_never_bit,
+    _scenario_object_placement_editor_lock_name_bit,
+    _scenario_object_placement_create_at_rest_bit,
+    _scenario_object_placement_store_node_orientations_bit,
+    _scenario_object_placement_pvs_bound_bit,
+    _scenario_object_placement_startup_bit
+};
+
 struct s_scenario_object_datum
 {
     short palette_index;

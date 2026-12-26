@@ -410,7 +410,7 @@ extern "C" void predicted_resources_add_resources_from_object_index(c_tag_resour
     if (tag_index == -1) return;
     long permutation_table_size = object->region_information_size;
     char *permutation_table = (char *)object + object->region_information_offset;
-    if ((bool)((object->flags >> 11) & 1))
+    if ((bool)((object->flags >> _object_render_model_has_instances_bit) & 1))
         permutation_table_size -= 16;
     long region_count = permutation_table_size / 10;
     signed char *permutation_indices = (signed char *)(permutation_table + region_count * 8);

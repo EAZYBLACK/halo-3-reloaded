@@ -14,6 +14,15 @@ enum e_voice_speaker_channel {
 };
 
 struct s_xaudio_source_state {
+    // bits of s_xaudio_source_state::xaudio2_flags
+    enum e_platform_source_bit
+    {
+        _platform_source_in_use_bit = 0,
+        _platform_source_is_paused_bit,
+        _platform_source_is_playing_bit,
+        _platform_source_no_more_packets_bit
+    };
+
     unsigned short flags;
     unsigned short status;
     unsigned long xaudio2_flags;

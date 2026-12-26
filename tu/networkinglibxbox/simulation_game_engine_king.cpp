@@ -9,6 +9,7 @@
 #include "cseries/cseries.h"
 #include "simulation/simulation_priority.h"
 #include "simulation/simulation_entity_types.h"
+#include "simulation/game_interface/simulation_game_engine_king.h"
 // @address 0x43f540 ?entity_type_name@c_simulation_king_engine_globals_definition@@UAAPBDXZ
 // @address 0x195930 ?csnzprintf@@YAPADPADIPBDZZ
 // @address 0x452c28 ?global_update_decode@c_simulation_game_engine_globals_definition@@SA_NPAKPAUs_game_engine_state_data@@PAVc_bitstream@@@Z
@@ -159,7 +160,7 @@ bool c_simulation_king_engine_globals_definition::entity_update_decode(bool init
     if (packet->read_bool("first-exists"))
     {
         state->hill_timer = (unsigned short)packet->read_integer("first", 16);
-        mask |= 128;
+        mask |= FLAG(_simulation_king_update_hill_timer_bit);
     }
 
     success = success && mask != 0;

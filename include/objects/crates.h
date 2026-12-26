@@ -8,6 +8,13 @@
 struct object_placement_data;
 struct s_scenario_crate;
 
+// bits of crate_datum::flags
+enum e_crate_flag
+{
+    _crate_non_collidable_bit = 0,
+    _crate_does_not_block_aoe_bit
+};
+
 // A crate object: the base object, then the crate's own fields (c_object_iterator<crate_datum> and
 // c_flags_no_init<e_crate_flag, unsigned long, 2> at 0x160 in the March 2007 build).
 struct crate_datum

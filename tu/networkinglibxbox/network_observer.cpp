@@ -146,11 +146,6 @@ public:
 #if !defined(_XBOX) || defined(__clang__)
 #include "simulation/simulation.h"
 #endif
-enum
-{
-    _observer_qos_complete_bit = 3,
-    _observer_qos_successful_bit = 4,
-};
 
 static __forceinline c_network_session *network_observer_life_cycle_get_squad_session(void)
 {
@@ -327,7 +322,7 @@ namespace
   static inline bool network_observer_session_is_squad(long session_index)
   {
     bool squad = false;
-    bool squad_bit = (network_observer_managed_session_get(session_index)->flags >> 1) & 1;
+    bool squad_bit = (network_observer_managed_session_get(session_index)->flags >> _online_managed_session_master_bit) & 1;
     if (squad_bit)
       squad = true;
     return squad;
@@ -2478,7 +2473,7 @@ void c_network_observer::update_observer_connection_state(long observer_index)
                     owner->notify_observer_connection(observer_index, observer->owner_connection_identifier, false);
                 }
             }
-            observer->flags &= ~2;
+            observer->flags &= ~FLAG(_observer_owners_connected_bit);
             observer->owner_connection_identifier = -1;
         }
         if ((observer->flags & 2) == 0 && observer->state == _observer_state_connected)
@@ -2490,8 +2485,8 @@ void c_network_observer::update_observer_connection_state(long observer_index)
             observer->packet_loss_statistics.reset();
             observer->packet_warning_statistics.reset();
             observer->last_packet_slot_timestamp = network_observer_time_get() - 1000;
-            observer->flags |= 4;
-            observer->flags |= 2;
+            observer->flags |= FLAG(_observer_ever_connected_bit);
+            observer->flags |= FLAG(_observer_owners_connected_bit);
             observer->owner_connection_identifier = channel->get_identifier();
             for (long owner_index = 0; owner_index < 4; owner_index++)
             {
@@ -2828,17 +2823,17 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
         unsigned long request_flags = message->requested_channel_flags;
         unsigned long new_channel_flags = (request_flags >> 1) & 1;
         if ((request_flags & 1) != 0)
-            new_channel_flags |= 2;
+            new_channel_flags |= FLAG(_observer_owners_connected_bit);
         else
-            new_channel_flags &= ~2;
+            new_channel_flags &= ~FLAG(_observer_owners_connected_bit);
         if ((request_flags & 4) != 0)
-            new_channel_flags |= 4;
+            new_channel_flags |= FLAG(_observer_ever_connected_bit);
         else
-            new_channel_flags &= ~4;
+            new_channel_flags &= ~FLAG(_observer_ever_connected_bit);
         if ((request_flags & 8) != 0)
-            new_channel_flags |= 8;
+            new_channel_flags |= FLAG(_observer_qos_complete_bit);
         else
-            new_channel_flags &= ~8;
+            new_channel_flags &= ~FLAG(_observer_qos_complete_bit);
         bool known_flags = (_CountLeadingZeros(new_channel_flags & ~15) >> 5) & 1;
         bool flags_valid = known_flags && ((new_channel_flags & 1) == 0 || (new_channel_flags & 2) == 0);
         if (!flags_valid)
@@ -3621,7 +3616,7 @@ void c_network_observer::observer_channel_initiate_connection(e_network_observer
         change_observer_state(observer_index, _observer_state_idle);
         observer->connection_attempts = 0;
     }
-    observer->flags |= 1;
+    observer->flags |= FLAG(_observer_initiate_connection_bit);
     update_observer_secure_state(observer_index);
     update_observer_connection_state(observer_index);
     update_observer_connection_initiation(observer_index);

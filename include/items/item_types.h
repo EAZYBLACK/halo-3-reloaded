@@ -6,6 +6,16 @@
 #include "objects/object_datum.h"
 #include "items/multiplayer_weapon_tracker.h"
 
+// bits of item_datum::inventory_flags
+enum e_item_datum_flags
+{
+    _item_ever_in_unit_inventory_bit = 0,
+    _item_belongs_to_player_bit,
+    _item_does_not_accelerate_bit,
+    _item_needs_placement_position_fixup_bit,
+    _item_infinite_supply_bit
+};
+
 struct item_datum {
     object_datum object;
     unsigned char inventory_flags;

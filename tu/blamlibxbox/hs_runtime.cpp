@@ -311,7 +311,7 @@ static __forceinline bool hs_runtime_stack_push(long thread_index)
         frame->expression_index = -1;
     } else {
         thread->stack = 0;
-        thread->flags |= 0x40;
+        thread->flags |= FLAG(_hs_thread_terminate_bit);
     }
     return result;
 }
@@ -351,7 +351,7 @@ bool hs_evaluate(long thread_index, long expression_index, hs_destination_pointe
     } else {
         hs_runtime_evaluate_stack_frame(thread, thread->stack)->child_result = destination_pointer;
         result = hs_runtime_stack_push(thread_index);
-        thread->flags |= 1;
+        thread->flags |= FLAG(_hs_thread_in_function_call_bit);
         hs_runtime_evaluate_stack_frame(thread, thread->stack)->expression_index = expression_index;
     }
     if (local_destination)
@@ -461,7 +461,7 @@ void hs_thread_main(long thread_index)
                 (hs_syntax_node *)g_hs_syntax_data->data)[datum_index_to_absolute_index(hs_runtime_main_frame_get(thread)->expression_index)];
             bool initialize = (thread->flags & 1) != 0;
             hs_runtime_main_frame_get(thread)->size = 0;
-            thread->flags &= ~1;
+            thread->flags &= ~FLAG(_hs_thread_in_function_call_bit);
             if (!(expression->flags & 2)) {
 #if !defined(_XBOX) || defined(__clang__)
                 // (a function with arguments is recorded when they are known, hs_arguments_evaluate)
@@ -494,9 +494,9 @@ void hs_thread_main(long thread_index)
                 thread->script_index = thread->cleanup_script_index;
                 thread->cleanup_script_index = saved_script_index;
                 thread->stack = 0;
-                thread->flags &= ~64;
-                thread->flags |= 128;
-                thread->ai_flags |= 16;
+                thread->flags &= ~FLAG(_hs_thread_terminate_bit);
+                thread->flags |= FLAG(_hs_thread_abort_bit);
+                thread->ai_flags |= FLAG(_hs_thread_ai_cleanup_bit);
                 finished = false;
             }
         }
@@ -627,7 +627,7 @@ long hs_cast(long thread_index, short actual_type, short desired_type, long valu
         if (object_index != -1)
         {
             object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
-            object->flags |= 1UL << 28;
+            object->flags |= 1UL << _object_ever_referenced_by_hs_bit;
         }
     }
     else
@@ -1067,7 +1067,7 @@ void hs_evaluate_sleep(short function_index, long thread_index, bool initialize)
                         long sleep_until = game_time_get() + ticks;
                         if (sleep_thread->sleep_until != -1) {
                             if (sleep_thread_index != thread_index && (sleep_thread->flags & 2) == 0) {
-                                sleep_thread->flags |= 2;
+                                sleep_thread->flags |= FLAG(_hs_thread_latent_sleep_bit);
                                 sleep_thread->latent_sleep_until = sleep_thread->sleep_until;
                             }
                             hs_runtime_script_thread_get(sleep_thread_index)->sleep_until = sleep_until;
@@ -1284,7 +1284,7 @@ extern "C" long hs_runtime_evaluate(long expression_index, bool, bool)
                 hs_destination_pointer destination;
                 memset(&destination, 0, sizeof(destination));
                 destination.destination_type = 3;
-                thread->flags &= ~4;
+                thread->flags &= ~FLAG(_hs_thread_display_expression_bit);
                 hs_evaluate(thread_index, expression_index, destination, 0);
                 if (thread->flags & 1)
                     hs_thread_main(thread_index);
@@ -1342,7 +1342,7 @@ extern "C" char *hs_stack_allocate(long thread_index, unsigned int size, __int64
             memset(result + size, 0, 4 - size);
     } else {
         offset = -1;
-        datum->flags |= 0x40;
+        datum->flags |= FLAG(_hs_thread_terminate_bit);
     }
     if (out_reference)
         *out_reference = offset;
@@ -1358,7 +1358,7 @@ extern "C" void hs_wake(long thread_index, long waking_thread_index)
         return;
     thread->sleep_until = 0;
     if (thread->flags & 2) {
-        thread->flags &= ~2;
+        thread->flags &= ~FLAG(_hs_thread_latent_sleep_bit);
         thread->sleep_until = thread->latent_sleep_until;
     }
     else {
@@ -1371,11 +1371,11 @@ extern "C" void hs_wake(long thread_index, long waking_thread_index)
             if (parent->expression_index != -1 && hs_runtime_script_node_is_type_21(parent->expression_index)) {
                 hs_runtime_script_pop_frame(thread_index);
                 hs_runtime_script_pop_frame(thread_index);
-                thread->flags &= ~1;
+                thread->flags &= ~FLAG(_hs_thread_in_function_call_bit);
             }
         }
     }
-    thread->flags |= 0x20;
+    thread->flags |= FLAG(_hs_thread_woken_bit);
 }
 
 // @address 0x25ef00 ?hs_arguments_evaluate@@YAPAJJFPBF_N@Z
@@ -1862,12 +1862,12 @@ void hs_global_reconcile_write(short global_designator)
     }
     if (type >= _hs_type_object && type <= _hs_type_effect_scenery) {
         if (global->value.long_value != -1)
-            ((object_datum *)object_get_and_verify_type(global->value.long_value, -1))->flags |= 1UL << 28;
+            ((object_datum *)object_get_and_verify_type(global->value.long_value, -1))->flags |= 1UL << _object_ever_referenced_by_hs_bit;
     } else if (type == _hs_type_object_list) {
         long reference_index;
         long object_index = object_list_get_first_from_header(global->value.long_value, &reference_index);
         while (object_index != -1) {
-            ((object_datum *)object_get_and_verify_type(object_index, -1))->flags |= 1UL << 28;
+            ((object_datum *)object_get_and_verify_type(object_index, -1))->flags |= 1UL << _object_ever_referenced_by_hs_bit;
             object_index = object_list_get_next(global->value.long_value, &reference_index);
         }
     }
@@ -1942,7 +1942,7 @@ void hs_scripting_kill_running_thread(long thread_index)
     }
     if (kill_thread) {
         thread->sleep_until = 0;
-        thread->flags |= 0x40;
+        thread->flags |= FLAG(_hs_thread_terminate_bit);
     }
 }
 
@@ -2183,7 +2183,7 @@ static __forceinline void hs_runtime_find_kill_running_thread(long thread_index)
     }
     if (update)
     {
-        thread->flags |= 0x40;
+        thread->flags |= FLAG(_hs_thread_terminate_bit);
         thread->sleep_until = 0;
     }
 }
@@ -2380,7 +2380,7 @@ static __forceinline short hs_runtime_deleted_global_index(long absolute_index)
 }
 static __forceinline bool hs_runtime_deleted_object_referenced(object_datum *object)
 {
-    return (object->flags >> 28) & 1;
+    return (object->flags >> _object_ever_referenced_by_hs_bit) & 1;
 }
 static __forceinline long hs_runtime_deleted_iterator_next(s_hs_thread_iterator *iterator, const s_hs_runtime_globals *globals)
 {
@@ -2533,7 +2533,7 @@ void hs_script_evaluate(short script_index, long thread_index, bool initialize)
                             short type = ((hs_script_parameter *)script->parameters.address)[i].type;
                             if (type >= 65 && type <= 71) {
                                 if (parameters[i] != -1)
-                                    ((object_datum *)object_get_and_verify_type(parameters[i], ~0UL))->flags |= 1UL << 28;
+                                    ((object_datum *)object_get_and_verify_type(parameters[i], ~0UL))->flags |= 1UL << _object_ever_referenced_by_hs_bit;
                             } else if (type == 31) {
                                 if (parameters[i] != -1)
                                     ++(short &)hs_runtime_set_list_get(parameters[i])->reference_count;

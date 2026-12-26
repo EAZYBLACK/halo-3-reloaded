@@ -375,7 +375,7 @@ extern "C" void hs_object_orient(
         if (hs_library_external_object_test_flag(object, 7) && hs_library_external_object_test_flag(object, 27))
         {
             object_set_in_limbo(object_index, false);
-            object->object.flags &= ~0x8000000;
+            object->object.flags &= ~FLAG(_object_reconnect_to_map_bit);
         }
         object = (unit_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
         if (object)

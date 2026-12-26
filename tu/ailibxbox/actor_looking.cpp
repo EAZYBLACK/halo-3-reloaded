@@ -134,16 +134,16 @@ void actor_look_affect_movement(long actor_index)
     {
         actor->aim_type = 3;
         actor->aim_direction.to_vector(&actor->facing_vector);
-        actor->flags &= ~2;
+        actor->flags &= ~FLAG(_actor_control_moving_forced_by_aiming_bit);
     }
     else if (actor->aim_type >= 4 && actor->type != 20 &&
         actor->aim_direction.get(actor_index, (e_ai_direction_mode)3, 0, &actor->moving_forced_aim_direction, 0, 0))
     {
-        actor->flags |= 2;
+        actor->flags |= FLAG(_actor_control_moving_forced_by_aiming_bit);
     }
     else
     {
-        actor->flags &= ~2;
+        actor->flags &= ~FLAG(_actor_control_moving_forced_by_aiming_bit);
     }
 }
 
@@ -922,7 +922,7 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
     unsigned char combat_flag = combat;
     bool changed = false;
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
-    if (combat_flag != 0 && actor->pathfinding_timeslice && ((actor->flags >> 9) & 1) != 0)
+    if (combat_flag != 0 && actor->pathfinding_timeslice && ((actor->flags >> _actor_control_free_facing_vector_bit) & 1) != 0)
     {
         if (!actor->idle_major_direction.get(actor_index, (e_ai_direction_mode)3, 0, &aim_vector, 0, 0))
             aim_vector = actor->desired_facing_vector;
@@ -934,7 +934,7 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
             actor->idle_minor_timer = idle_time_get(actor_index, false, combat);
             actor->idle_major_direction.to_vector(&facing_vector);
             actor->idle_minor_direction = actor->idle_major_direction;
-            actor->flags |= 0x400;
+            actor->flags |= FLAG(_actor_control_face_exactly_bit);
         }
     }
     if ((changed & 0xff) == 0)
@@ -1041,9 +1041,9 @@ static __forceinline void actor_looking_exact_facing(long actor_index, bool exac
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     if (exact)
-        actor->output_control_flags |= 8;
+        actor->output_control_flags |= FLAG(_unit_control_exact_facing_bit);
     else
-        actor->output_control_flags &= ~8ul;
+        actor->output_control_flags &= ~FLAG(_unit_control_exact_facing_bit);
 }
 
 // @address 0xcbec8 ?actor_look_update@@YAXJ@Z
@@ -1075,7 +1075,7 @@ void actor_look_update(long actor_index)
         bool used_override = false;
         if (actor->glance_timer > 0)
             has_override = true;
-        if (TEST_BIT(actor->flags, 9) && TEST_BIT(0x93, actor_looking_motor_program(actor->unit_index)))
+        if (TEST_BIT(actor->flags, _actor_control_free_facing_vector_bit) && TEST_BIT(0x93, actor_looking_motor_program(actor->unit_index)))
         {
             bool got_facing = false;
             if (posture == 0)
@@ -1097,7 +1097,7 @@ void actor_look_update(long actor_index)
             if (!got_facing)
                 reference = actor->facing_vector;
             actor->desired_facing_vector = reference;
-            actor->flags &= ~0x200;
+            actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
         }
 
         {
@@ -1130,7 +1130,7 @@ void actor_look_update(long actor_index)
                     }
                 case 0:
                 case 3:
-                    if ((short)actor->state_mode >= 4 && TEST_BIT(actor->flags, 0))
+                    if ((short)actor->state_mode >= 4 && TEST_BIT(actor->flags, _actor_control_moving_bit))
                     {
                         c_ai_direction movement = {};
                         movement.to_movement();
@@ -1145,7 +1145,7 @@ void actor_look_update(long actor_index)
                     if (allow_idle_looking(actor_index, true) &&
                         actor_generate_idle_vector(actor_index, &reference, false, 1, &direction, 0, 0))
                     {
-                        if (!TEST_BIT(actor->flags, 0))
+                        if (!TEST_BIT(actor->flags, _actor_control_moving_bit))
                             unrestricted_aim = true;
                         used_idle = true;
                         got_aim = true;
@@ -1165,20 +1165,20 @@ void actor_look_update(long actor_index)
                 }
             }
 
-            if (got_aim && (TEST_BIT(actor->flags, 9) || unrestricted_aim ||
-                            (posture == 0 && TEST_BIT(actor->flags, 1)) ||
+            if (got_aim && (TEST_BIT(actor->flags, _actor_control_free_facing_vector_bit) || unrestricted_aim ||
+                            (posture == 0 && TEST_BIT(actor->flags, _actor_control_moving_forced_by_aiming_bit)) ||
                             actor_look_valid_aim_vector(aiming_deviation, &actor->facing_vector, &direction,
                                                         actor->flying)))
             {
                 actor->desired_aiming_vector = direction;
-                actor->flags |= 0x800;
+                actor->flags |= FLAG(_actor_control_aiming_succeeded_bit);
             }
             else if (exit_posture)
             {
                 if (!motor_animation_busy(actor->unit_index))
                     actor_exit_posture(actor_index);
                 actor->desired_aiming_vector = direction;
-                actor->flags |= 0x800;
+                actor->flags |= FLAG(_actor_control_aiming_succeeded_bit);
             }
             else
             {
@@ -1188,11 +1188,11 @@ void actor_look_update(long actor_index)
                     got_aim = true;
                     used_idle = true;
                     actor->desired_aiming_vector = direction;
-                    actor->flags |= 0x800;
+                    actor->flags |= FLAG(_actor_control_aiming_succeeded_bit);
                 }
                 if (!got_aim)
                 {
-                    actor->flags &= ~0x800;
+                    actor->flags &= ~FLAG(_actor_control_aiming_succeeded_bit);
                     actor->desired_aiming_vector = actor->desired_facing_vector;
                 }
             }
@@ -1216,7 +1216,7 @@ void actor_look_update(long actor_index)
                 case 0:
                 case 1:
                     if (actor->aim_type < 4 && actor->situation.highest_prop_class < 5 &&
-                        !((short)actor->state_mode >= 4 && TEST_BIT(actor->flags, 0)) &&
+                        !((short)actor->state_mode >= 4 && TEST_BIT(actor->flags, _actor_control_moving_bit)) &&
                         allow_idle_looking(actor_index, false))
                     {
                         if (actor_generate_idle_vector(actor_index, &reference, true, 0, &direction, &has_look_point, &look_point))
@@ -1267,10 +1267,10 @@ void actor_look_update(long actor_index)
     actor->output_facing_vector = actor->desired_facing_vector;
     actor->output_aiming_vector = actor->desired_aiming_vector;
     actor->output_looking_vector = actor->desired_looking_vector;
-    actor_looking_exact_facing(actor_index, TEST_BIT(actor->flags, 10));
+    actor_looking_exact_facing(actor_index, TEST_BIT(actor->flags, _actor_control_face_exactly_bit));
     if (has_look_point)
     {
-        actor->output_control_flags |= 0x8000;
+        actor->output_control_flags |= FLAG(_unit_control_gaze_bit);
         actor->output_gaze_position = look_point;
     }
     if (actor->combat_status < 2 && (short)actor->state_mode < 4 && actor->output_movement_type != 138 &&

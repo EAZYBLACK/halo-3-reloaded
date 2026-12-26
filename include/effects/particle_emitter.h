@@ -2,6 +2,7 @@
 #define EFFECTS_PARTICLE_EMITTER_H
 
 #include "math/matrix_math_types.h"
+#include "cseries/cseries.h"
 
 class c_particle_system;
 class c_particle_system_definition;
@@ -24,6 +25,15 @@ extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta_
 class c_particle_emitter
 {
 public:
+    // bits of c_particle_emitter::m_flags
+    enum
+    {
+        _emitter_passed_visibility_last_frame_bit = 0,
+        _emitter_failed_visibility_last_frame_bit,
+        _emitter_matrix_initialized_bit,
+        _emitter_was_frame_advanced_this_frame_bit
+    };
+
     struct s_property_values
     {
         union
@@ -54,9 +64,9 @@ public:
     __forceinline void set_rendered_last_frame(bool rendered)
     {
         if (rendered)
-            m_flags |= 1;
+            m_flags |= FLAG(_emitter_passed_visibility_last_frame_bit);
         else
-            m_flags |= 2;
+            m_flags |= FLAG(_emitter_failed_visibility_last_frame_bit);
     }
 
     short m_identifier;
@@ -79,9 +89,9 @@ private:
     void set_matrix_initialized(bool initialized)
     {
         if (initialized)
-            m_flags |= 4;
+            m_flags |= FLAG(_emitter_matrix_initialized_bit);
         else
-            m_flags &= ~4;
+            m_flags &= ~FLAG(_emitter_matrix_initialized_bit);
     }
 };
 

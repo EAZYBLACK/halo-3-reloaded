@@ -186,7 +186,7 @@ extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_ind
     // match: 0x17c850: __restrict keeps xyz in fprs across the color stores (removal adds an lfs xyz reload and recolors the fmuls chain)
     real_linear_rgb_color *__restrict sun_intensity, real_vector3d *__restrict sun_direction)
 {
-    if (TEST_BIT(setting->m_atmosphere_flags, 1))
+    if (TEST_BIT(setting->m_atmosphere_flags, k_atmosphere_override_sun_colors))
     {
         c_color_RGB rgb;
         rgb.red = setting->m_dominant_light_color.red;

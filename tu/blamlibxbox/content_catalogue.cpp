@@ -256,15 +256,15 @@ void content_catalogue_block_until_finished(c_content_catalogue *catalogue, cons
 // @address 0x294c40 content_catalogue_initialize
 void content_catalogue_initialize(c_content_catalogue *catalogue, long controller_index)
 {
-    bool bit2 = catalogue->m_flags.test(2);
-    bool bit3 = catalogue->m_flags.test(3);
+    bool bit2 = catalogue->m_flags.test(c_content_catalogue::_render_debug_info_open_content_items_bit);
+    bool bit3 = catalogue->m_flags.test(c_content_catalogue::_render_debug_info_all_content_items_bit);
     catalogue->m_controller_index = controller_index;
     memset(&catalogue->m_content_item_to_delete, 0, sizeof(catalogue->m_content_item_to_delete));
     catalogue->m_enumeration_metadata_task = -1;
     catalogue->m_enumeration_metadata_complete.set(0);
     catalogue->m_flags.value = 0;
-    catalogue->m_flags.set(2, bit2);
-    catalogue->m_flags.set(3, bit3);
+    catalogue->m_flags.set(c_content_catalogue::_render_debug_info_open_content_items_bit, bit2);
+    catalogue->m_flags.set(c_content_catalogue::_render_debug_info_all_content_items_bit, bit3);
 }
 
 // @address 0x296e08 content_catalogue_delete_item_array
@@ -290,12 +290,12 @@ void c_content_catalogue::dispose_content_item_array()
 
 void c_content_catalogue::dispose()
 {
-    if (m_flags.test(4))
+    if (m_flags.test(_dispose_recursion_lock_bit))
         return;
     saved_game_files_wait_for_async_autosave(m_controller_index);
-    m_flags.set(4, true);
-    bool bit2 = m_flags.test(2);
-    bool bit3 = m_flags.test(3);
+    m_flags.set(_dispose_recursion_lock_bit, true);
+    bool bit2 = m_flags.test(_render_debug_info_open_content_items_bit);
+    bool bit3 = m_flags.test(_render_debug_info_all_content_items_bit);
     content_catalogue_block_until_finished(this, 0, true, true);
     m_content_item_task.reset();
     m_enumeration_task.reset();
@@ -315,10 +315,10 @@ void c_content_catalogue::dispose()
         storage_device->release();
     m_content_item_array = 0;
     memset(&m_content_item_to_delete, 0, sizeof(m_content_item_to_delete));
-    m_flags.set(4, false);
+    m_flags.set(_dispose_recursion_lock_bit, false);
     m_flags.value = 0;
-    m_flags.set(2, bit2);
-    m_flags.set(3, bit3);
+    m_flags.set(_render_debug_info_open_content_items_bit, bit2);
+    m_flags.set(_render_debug_info_all_content_items_bit, bit3);
     ++g_saved_game_personal_storage_generation;
 }
 
@@ -993,10 +993,10 @@ extern "C" int content_catalogue_retrieve_content_item_metadata_callback(s_conte
 // @address 0x9aa00 content_catalogue_update_enumeration_task
 extern "C" void content_catalogue_update_enumeration_task(c_content_catalogue *catalogue)
 {
-    if (catalogue->m_flags.test(0))
+    if (catalogue->m_flags.test(c_content_catalogue::_need_to_enumerate_content_item_metadata_bit))
     {
         bool can_enumerate = false;
-        catalogue->m_flags.set(0, false);
+        catalogue->m_flags.set(c_content_catalogue::_need_to_enumerate_content_item_metadata_bit, false);
         if (catalogue->m_enumeration_metadata_task != -1)
         {
             internal_async_yield_until_done(&catalogue->m_enumeration_metadata_complete, simple_yield_function, 0, 1, 0, 0);
@@ -1018,18 +1018,18 @@ extern "C" void content_catalogue_update_enumeration_task(c_content_catalogue *c
                 _async_category_saved_games, (e_async_completion (*)(s_async_task *))content_catalogue_retrieve_content_item_metadata_callback,
                 &catalogue->m_enumeration_metadata_complete, true);
             if (catalogue->m_enumeration_metadata_task == -1)
-                catalogue->m_flags.set(0, true);
+                catalogue->m_flags.set(c_content_catalogue::_need_to_enumerate_content_item_metadata_bit, true);
         }
         else
         {
-            catalogue->m_flags.set(1, true);
+            catalogue->m_flags.set(c_content_catalogue::_enumeration_completed_bit, true);
         }
     }
     if (catalogue->m_enumeration_metadata_task != -1 && catalogue->m_enumeration_metadata_complete.peek() == 1)
     {
         catalogue->m_enumeration_metadata_complete.set(0);
         catalogue->m_enumeration_metadata_task = -1;
-        catalogue->m_flags.set(1, true);
+        catalogue->m_flags.set(c_content_catalogue::_enumeration_completed_bit, true);
     }
 }
 
@@ -1160,7 +1160,7 @@ extern "C" long content_catalogue_get_free_slots_for_content(c_content_catalogue
 {
     c_saved_game_scope_lock lock;
     long remaining = game_content_type != _game_content_saved_screen_shot ? 100 : 50;
-    if (content_catalogue_has_storage_device(catalogue) && catalogue->m_flags.test(1) && catalogue->m_content_item_data_array != 0 && catalogue->m_content_item_data_array->valid) {
+    if (content_catalogue_has_storage_device(catalogue) && catalogue->m_flags.test(c_content_catalogue::_enumeration_completed_bit) && catalogue->m_content_item_data_array != 0 && catalogue->m_content_item_data_array->valid) {
         for (long index = content_catalogue_first_content_item_index(catalogue); index != -1; index = content_catalogue_next_content_item_index(catalogue, index)) {
             s_saved_game_item_metadata metadata;
             if (!content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &metadata))

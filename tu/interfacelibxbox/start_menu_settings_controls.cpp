@@ -92,10 +92,10 @@ bool c_settings_controls_sidebar_items_datasource::get_string_id_value(long elem
                     setting = this->m_player_profile->m_controls.look_sensitivity;
                     break;
                 case _string_id_gui__look_centering:
-                    setting = ((this->m_player_profile->m_flags >> 2) & 1) != 0;
+                    setting = ((this->m_player_profile->m_flags >> c_player_profile_interface::_auto_center_look_bit) & 1) != 0;
                     break;
                 case _string_id_gui__crouch_lock:
-                    setting = ((this->m_player_profile->m_flags >> 3) & 1) != 0;
+                    setting = ((this->m_player_profile->m_flags >> c_player_profile_interface::_crouch_lock_bit) & 1) != 0;
                     break;
                 case _string_id_gui__joystick_layout:
                     setting = this->m_player_profile->get_joystick_preset();
@@ -484,14 +484,14 @@ void c_start_menu_settings_controls::submenu_invoked(c_gui_list_widget *submenu_
             }
             else
             {
-                value = (unsigned char)(((unsigned int)profile->m_flags >> 2) & 1);
+                value = (unsigned char)(((unsigned int)profile->m_flags >> c_player_profile_interface::_auto_center_look_bit) & 1);
             }
         }
         else
         {
             if (name != _string_id_gui__crouch_lock)
                 return;
-            value = (unsigned char)(((unsigned int)profile->m_flags >> 3) & 1);
+            value = (unsigned char)(((unsigned int)profile->m_flags >> c_player_profile_interface::_crouch_lock_bit) & 1);
         }
         if (value != -1)
             submenu_widget->set_focused_datasource_element_from_value(_string_id_global__value, value, false);

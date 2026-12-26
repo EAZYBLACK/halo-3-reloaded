@@ -94,15 +94,15 @@ static __forceinline bool character_physics_test_flags(unsigned long flags, long
 static __forceinline long character_physics_object_local_physics_get(long index) {
     long result = -1;
     object_datum *object = OBJECT_GET(index, object_datum, NONE);
-    if (character_physics_test_flags(object->physics_flags, 1) || character_physics_test_flags(object->physics_flags, 2))
+    if (character_physics_test_flags(object->physics_flags, _object_was_in_local_physics_bit) || character_physics_test_flags(object->physics_flags, _object_in_local_physics_bit))
         result = object->local_physics_space_object_index;
     return result;
 }
 static __forceinline long character_physics_object_accepted_physics_get(long index) {
     long result = -1;
     object_datum *object = OBJECT_GET(index, object_datum, NONE);
-    if (character_physics_test_flags(object->physics_flags, 3) &&
-        (character_physics_test_flags(object->physics_flags, 1) || character_physics_test_flags(object->physics_flags, 2)))
+    if (character_physics_test_flags(object->physics_flags, _object_accepted_local_physics_bit) &&
+        (character_physics_test_flags(object->physics_flags, _object_was_in_local_physics_bit) || character_physics_test_flags(object->physics_flags, _object_in_local_physics_bit)))
         result = object->local_physics_space_object_index;
     return result;
 }
@@ -322,16 +322,16 @@ void character_physics_move_input_datum_initialize(s_character_physics_move_inpu
     physics_input->object_index = object_index;
     physics_input->havok_component_index = havok_component_index;
     physics_input->flags = 0;
-    character_physics_flags_set(&physics_input->flags, 0, at_rest);
-    character_physics_flags_set(&physics_input->flags, 1, airborne);
-    character_physics_flags_set(&physics_input->flags, 2, running_custom_animation_with_no_translation);
-    character_physics_flags_set(&physics_input->flags, 3, recovering_from_jump);
-    character_physics_flags_set(&physics_input->flags, 4, false);
-    character_physics_flags_set(&physics_input->flags, 5, climb_anything);
-    character_physics_flags_set(&physics_input->flags, 6, climb_anything);
-    character_physics_flags_set(&physics_input->flags, 8, does_not_climb_ladders);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_move_input_datum::_at_rest_bit, at_rest);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_move_input_datum::_airborne_bit, airborne);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_move_input_datum::_running_custom_animation_with_no_translation_bit, running_custom_animation_with_no_translation);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_move_input_datum::_recovering_from_jump_bit, recovering_from_jump);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_move_input_datum::_jumped_bit, false);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_move_input_datum::_climb_anything_bit, climb_anything);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_move_input_datum::_ground_plane_relative_slopes_bit, climb_anything);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_move_input_datum::_does_not_climb_ladders_bit, does_not_climb_ladders);
     real_vector3d angular;
-    if (character_physics_early_mover_velocity(object_index, &physics_input->early_mover_localized_velocity, &angular, true, true)) character_physics_flags_set(&physics_input->flags, 7, true);
+    if (character_physics_early_mover_velocity(object_index, &physics_input->early_mover_localized_velocity, &angular, true, true)) character_physics_flags_set(&physics_input->flags, s_character_physics_move_input_datum::_has_early_mover_localized_velocity_bit, true);
     else physics_input->early_mover_localized_velocity = *global_zero_vector3d;
     physics_input->position = *position;
     physics_input->up = *up;
@@ -347,7 +347,7 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
     out->ground = k_invalid_contact_point_reference;
     out->bumped_object_index = -1;
     out->localized_physics_in_use_object_index = -1;
-    out->flags |= 1;
+    out->flags |= FLAG(s_character_physics_move_output_datum::_no_contact_with_ground_bit);
     switch (m_mode) {
     case 1: get_mode_ground()->move(out, physics_input); break;
     case 2: break;
@@ -373,12 +373,12 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
                 if (body_object == physics_input->object_index) {
                     s_physics_model_material *material = &((s_physics_model_material *)physics->materials.address)[material_index];
                     s_physics_model_phantom_type *phantom = &((s_physics_model_phantom_type *)physics->phantom_types.address)[material->phantom_type_block_index];
-                    if ((phantom->flags >> 24) & 1) { out->flags |= 4; break; }
+                    if ((phantom->flags >> _physics_model_phantom_flag_localizes_physics_bit) & 1) { out->flags |= FLAG(s_character_physics_move_output_datum::_localized_physics_accepted_bit); break; }
                 }
             }
         }
     }
-    if (out->flags & 1) m_flags |= 2; else m_flags &= ~2;
+    if (out->flags & 1) m_flags |= FLAG(_no_contact_with_ground_bit); else m_flags &= ~FLAG(_no_contact_with_ground_bit);
 }
 
 // @address 0x2c6f50 ?set_mode@c_character_physics_component@@QAAXW4e_mode@1@@Z
@@ -421,7 +421,7 @@ void c_character_physics_component::set_mode(e_mode new_mode) {
 
 static __forceinline bool character_physics_uses_player_control(const s_character_physics_definition *definition)
 {
-    return ((definition->flags >> 2) & 1) != 0;
+    return ((definition->flags >> s_character_physics_definition::_use_player_physics_bit) & 1) != 0;
 }
 // match: 0xf1498: retain the accessor locals and inline boundaries used by the rotation operand ties.
 static __forceinline s_object_header *character_physics_object_header_get(long object_index) {
@@ -453,17 +453,17 @@ static __forceinline bool character_physics_physics_flag_test(const unsigned lon
 static __forceinline long character_physics_accepted_local_physics_object_get(long object_index) {
     object_datum *object = character_physics_object_get_and_verify_type(object_index);
     long result = -1;
-    bool accepted = character_physics_physics_flag_test(&object->physics_flags, 3);
-    bool bit1 = character_physics_physics_flag_test(&object->physics_flags, 1);
-    bool bit2 = character_physics_physics_flag_test(&object->physics_flags, 2);
+    bool accepted = character_physics_physics_flag_test(&object->physics_flags, _object_accepted_local_physics_bit);
+    bool bit1 = character_physics_physics_flag_test(&object->physics_flags, _object_was_in_local_physics_bit);
+    bool bit2 = character_physics_physics_flag_test(&object->physics_flags, _object_in_local_physics_bit);
     if (accepted && (bit1 || bit2)) result = object->local_physics_space_object_index;
     return result;
 }
 static __forceinline long character_physics_local_physics_object_get(long object_index) {
     object_datum *object = character_physics_object_get_and_verify_type(object_index);
     long result = -1;
-    bool bit1 = character_physics_physics_flag_test(&object->physics_flags, 1);
-    bool bit2 = character_physics_physics_flag_test(&object->physics_flags, 2);
+    bool bit1 = character_physics_physics_flag_test(&object->physics_flags, _object_was_in_local_physics_bit);
+    bool bit2 = character_physics_physics_flag_test(&object->physics_flags, _object_in_local_physics_bit);
     if (bit1 || bit2) result = object->local_physics_space_object_index;
     return result;
 }
@@ -502,20 +502,20 @@ extern "C" void character_physics_update_input_datum_initialize(long object_inde
     physics_input->havok_group = havok_group;
     physics_input->animation_manager = animation_manager;
     physics_input->flags = 0;
-    character_physics_flags_set(&physics_input->flags, 0, connected_to_physics);
-    character_physics_flags_set(&physics_input->flags, 1, at_rest);
-    character_physics_flags_set(&physics_input->flags, 2, airborne);
-    character_physics_flags_set(&physics_input->flags, 3, has_contact_with_ground);
-    character_physics_flags_set(&physics_input->flags, 4, slipping);
-    character_physics_flags_set(&physics_input->flags, 5, stunned);
-    character_physics_flags_set(&physics_input->flags, 6, climb_anything);
-    character_physics_flags_set(&physics_input->flags, 7, ground_plane_relative_slopes);
-    character_physics_flags_set(&physics_input->flags, 9, character_physics_controlling_rigid_body_index(havok_component) != -1 &&
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_connected_to_physics_bit, connected_to_physics);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_at_rest_bit, at_rest);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_airborne_bit, airborne);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_has_contact_with_ground_bit, has_contact_with_ground);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_slipping_bit, slipping);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_stunned_bit, stunned);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_climb_anything_bit, climb_anything);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_ground_plane_relative_slopes_bit, ground_plane_relative_slopes);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_physically_controlled_rotation_bit, character_physics_controlling_rigid_body_index(havok_component) != -1 &&
         character_physics_rigid_body_finite_inertia(havok_component, character_physics_controlling_rigid_body_index(havok_component)));
-    character_physics_flags_set(&physics_input->flags, 11, magic_deceleration);
+    character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_magic_deceleration_bit, magic_deceleration);
     real_vector3d angular_velocity;
     if (character_physics_early_mover_velocity(object_index, &physics_input->early_mover_localized_velocity, &angular_velocity, true, true))
-        character_physics_flags_set(&physics_input->flags, 10, true);
+        character_physics_flags_set(&physics_input->flags, s_character_physics_update_input_datum::_has_early_mover_localized_velocity_bit, true);
     else
         physics_input->early_mover_localized_velocity = k_real_math_zero_vector3d_storage;
     physics_input->gravity = gravity;
@@ -565,7 +565,7 @@ extern "C" void character_physics_update_input_datum_initialize(long object_inde
                         character_physics_cross_product(&physics_input->up, &new_forward, &old_cross);
                         character_physics_cross_product(&old_cross, &physics_input->up, &new_forward);
                         normalize3d(&new_forward);
-                        physics_input->flags |= 0x100;
+                        physics_input->flags |= FLAG(s_character_physics_update_input_datum::_urgent_transition_to_idle_state_bit);
                     }
                 }
             }
@@ -752,30 +752,30 @@ void c_character_physics_component::update(s_character_physics_update_output_dat
                 ((c_havok_component *)havok_component)->get_rigid_body_transform(0, &matrix);
                 matrix.position.z += diameter * 0.5f;
                 if (!havok_world_shape_collides(&capsule, physics_input->havok_component_index, &matrix, (e_havok_group)physics_input->havok_group))
-                    physics_output->flags |= 2;
+                    physics_output->flags |= FLAG(s_character_physics_update_output_datum::_can_swap_shape);
                 else
-                    physics_output->flags &= ~2;
+                    physics_output->flags &= ~FLAG(s_character_physics_update_output_datum::_can_swap_shape);
             }
             else if (type == PHYS_SHAPE_SPHERE || (type == PHYS_SHAPE_CONVEX_OFFSET 
         && ((const phys_convex_offset_shape *)shape)->get_child_shape()->get_type_id() == PHYS_SHAPE_SPHERE)) {
-                physics_output->flags |= 2;
+                physics_output->flags |= FLAG(s_character_physics_update_output_datum::_can_swap_shape);
             }
             else {
-                physics_output->flags &= ~2;
+                physics_output->flags &= ~FLAG(s_character_physics_update_output_datum::_can_swap_shape);
             }
         }
         else {
-            physics_output->flags |= 2;
+            physics_output->flags |= FLAG(s_character_physics_update_output_datum::_can_swap_shape);
         }
     }
-    if (character_physics_test_flags(physics_input->character_physics_definition->flags, 5)) {
+    if (character_physics_test_flags(physics_input->character_physics_definition->flags, s_character_physics_definition::_not_physical_bit)) {
         object_set_velocities(m_object_index, &physics_output->new_velocity, 0);
         real_point3d origin;
         point_from_line3d(&physics_input->position, &physics_output->new_velocity, game_tick_length(), &origin);
         object_move_position(m_object_index, &origin, 0, 0, 0);
     }
-    if (TEST_BIT(physics_output->flags, 0))
-        m_flags |= 1;
+    if (TEST_BIT(physics_output->flags, s_character_physics_update_output_datum::_slipping_bit))
+        m_flags |= FLAG(_slipping_bit);
     else
-        m_flags &= ~1;
+        m_flags &= ~FLAG(_slipping_bit);
 }

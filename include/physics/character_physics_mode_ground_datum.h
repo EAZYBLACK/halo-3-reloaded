@@ -3,6 +3,7 @@
 
 #include "math/matrix_math_types.h"
 #include "game/materials.h"
+#include "cseries/cseries.h"
 
 struct s_character_physics_move_output_datum;
 struct s_character_physics_move_input_datum;
@@ -13,6 +14,13 @@ struct s_havok_contact_point_reference;
 // Persistent state for the ground character-physics mode: contact, support and landing data.
 class c_character_physics_mode_ground_datum {
 public:
+    // bits of c_character_physics_mode_ground_datum::m_flags
+    enum e_flag
+    {
+        _collision_surface_ground_plane_bit = 0,
+        _in_slip_surface_volume_bit
+    };
+
     // March 82c38590 and 82c38748: initialization precedes the shared reset; disposal is empty.
     __forceinline void initialize()
     {
@@ -42,7 +50,7 @@ public:
     __forceinline float get_landing_velocity() { return m_landing_velocity; }
     __forceinline const real_vector3d *get_ground_plane() const { return &m_ground_plane; }
     __forceinline long get_support_object_index() const { return m_support_object_index; }
-    __forceinline void notify_in_slip_surface_volume() { m_flags |= 2; }
+    __forceinline void notify_in_slip_surface_volume() { m_flags |= FLAG(_in_slip_surface_volume_bit); }
 
 private:
     void initialize_internal(bool);

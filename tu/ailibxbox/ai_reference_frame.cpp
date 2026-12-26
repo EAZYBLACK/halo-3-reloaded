@@ -62,7 +62,7 @@ bool object_refresh_reference_frames(long runtime_object_index)
                 ai_reference_frame *state = &g_ai_reference_frame_data[index];
                 state->object_index = runtime_object_index;
                 if (set_flag)
-                    state->runtime_flags |= 1;
+                    state->runtime_flags |= FLAG(_ai_reference_frame_runtime_isolated_bit);
                 else
                     state->runtime_flags &= -2;
                 result = true;

@@ -17,6 +17,17 @@ struct s_lens_flare_color_function
     c_function_definition function;
 };
 
+// bits of s_lens_flare_reflection::flags
+enum
+{
+    _lens_flare_reflection_rotate_from_center_of_screen_bit = 0,
+    _lens_flare_reflection_radius_scaled_by_distance_bit,
+    _lens_flare_reflection_radius_scaled_by_occlusion_bit,
+    _lens_flare_reflection_unused_bit,
+    _lens_flare_reflection_ignore_external_color_bit,
+    _lens_flare_reflection_unused1_bit
+};
+
 struct s_lens_flare_reflection
 {
     word flags;
@@ -31,6 +42,12 @@ struct s_lens_flare_reflection
     float modulation_factor;
     real_rgb_color color;
     float tint_power;
+};
+
+// bits of s_lens_flare_definition::animation_flags
+enum
+{
+    _lens_flare_animation_synchronized_bit = 0
 };
 
 struct s_lens_flare_definition

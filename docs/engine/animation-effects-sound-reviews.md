@@ -130,7 +130,7 @@ Materials form a family tree: each can name another material as its parent. The 
 
 ### Marks on walls and floors
 
-**Understood** · [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2527)
+**Understood** · [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2537)
 
 Bullet holes, scorch marks and blood. The mark is thrown one unit forward from the hit. What it touches is cut to the shape of the walls and floors there, also around corners. There is room for 448 marks placed by the map and 256 made in play. Less important effects can have a lower limit. A mark is refused when too many of the same kind already overlap there.
 
@@ -240,13 +240,13 @@ Draws a smooth curve through four values. The only caller that was found in the 
 
 ### What the game asks for
 
-**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2878)
+**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2880)
 
-The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2124) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
+The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2126) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
 
 ### Who gets to be heard
 
-**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2608)
+**Understood** · [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2609)
 
 There are only so many channels, so sounds compete. The priority comes from the class of the sound and rises when it is close by. A full channel is taken from the least important sound. If the same sound already plays too often, or too often on one object, it may replace the oldest one of its kind. A sound that is not yet loaded is dropped or waits a little, depending on its class. Sounds behind walls are made duller and softer.
 
@@ -294,7 +294,7 @@ Turns a loudness between nothing and full into decibels, where minus 64 is silen
 
 ### Sounds that go on
 
-**Understood** · [`process_looping_sounds`](../../tu/blamlibxbox/looping_sound_manager.cpp#L1904)
+**Understood** · [`process_looping_sounds`](../../tu/blamlibxbox/looping_sound_manager.cpp#L1910)
 
 Engines, music and wind have a start, a loop and an end, and can have several layers and random extra sounds around them. The loops start and stop on the beat of the recordings. When too many of the same loop would play, only the nearest ones are heard and the others are marked as too far away.
 
@@ -312,7 +312,7 @@ A sound can carry its own special treatment, or use a named one from the map or,
 
 ### Keeping layers together
 
-**Understood** · [`sound_playback_controllers_synch_playback`](../../tu/blamlibxbox/sound_playback_controller.cpp#L144)
+**Understood** · [`sound_playback_controllers_synch_playback`](../../tu/blamlibxbox/sound_playback_controller.cpp#L145)
 
 Sounds that belong together, such as the layers of one piece of music, share a controller. They start only when all of them are ready, so that they stay in step.
 
@@ -374,7 +374,7 @@ Gives the settings of a room's echo to the hardware and shares it over the four 
 
 ### One playing channel
 
-**Understood** · [`c_platform_source_datum::queue_sound`](../../tu/blamlibxbox/sound_xaudio_xenon_source.cpp#L240)
+**Understood** · [`c_platform_source_datum::queue_sound`](../../tu/blamlibxbox/sound_xaudio_xenon_source.cpp#L241)
 
 A channel holds at most two pieces of sound: the one that plays and the one that follows. As one ends the next is added, so there is no gap. If a sound is cut off, the pieces that never played are given back as if they had finished.
 

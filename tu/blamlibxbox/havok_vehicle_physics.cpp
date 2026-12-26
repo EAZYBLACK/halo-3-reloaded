@@ -38,6 +38,7 @@
 #include "physics/havok_sphere_test.h"
 #include "physics/havok_math.h"
 #include "memory/datum_index.h"
+#include "physics/collision_surface_types.h"
 
 // match: 0x102640: retain the validated-byte ternary while objects.cpp owns the shared out-of-line getter.
 static __forceinline short havok_vehicle_physics_controlling_body_index(const c_havok_component *component)
@@ -175,7 +176,7 @@ static __forceinline bool havok_vehicle_physics_is_locally_controlled(unsigned l
 {
     const unit_datum *unit = (const unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
     bool result = false;
-    if (havok_vehicle_physics_is_distributed(game_globals->options.game_simulation) && ((1 << unit->object.object_type) & 0x1003) != 0)
+    if (havok_vehicle_physics_is_distributed(game_globals->options.game_simulation) && ((1 << unit->object.object_type) & _object_mask_unit) != 0)
     {
         long player_index = unit->unit.player_index;
         if (player_index == -1)
@@ -212,7 +213,7 @@ static __forceinline void havok_vehicle_physics_object_get_region_information(
     long size = object->region_information.size;
     char *base = (char *)object_header_block_get(object, &object->region_information);
     *region_count = size;
-    if ((object->flags >> 11) & 1)
+    if ((object->flags >> _object_render_model_has_instances_bit) & 1)
         *region_count = size - 16;
     *region_count = *region_count / 10;
     if (regions)
@@ -476,7 +477,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                 float normal_velocity = havok_vehicle_physics_contact_dot_product3d(&point->velocity, &ray_test.collision_normal);
                 float spring_force = point->antigrav_fraction * definition->antigrav_strength * slope_fraction * instance->mass *
                     (g_physics_constants->gravity * compression * compression - definition->antigrav_damp_fraction * normal_velocity);
-                if (TEST_BIT(ray_test.surface_flags, 6) && ray_test.collision_normal.k < global_slip_surface_maximum_k_get())
+                if (TEST_BIT(ray_test.surface_flags, _collision_surface_slip_bit) && ray_test.collision_normal.k < global_slip_surface_maximum_k_get())
                     instance->anti_gravity_points_on_slip_surface_count++;
                 if (point->antigrav_error > 0.0f)
                 {
@@ -569,7 +570,7 @@ bool havok_vehicle_physics_compute(s_havok_vehicle_physics_instance *instance, b
                         }
                     }
                 }
-                slip_surface = TEST_BIT(test->surface_flags, 6) && test->collision_normal.k < global_slip_surface_maximum_k_get();
+                slip_surface = TEST_BIT(test->surface_flags, _collision_surface_slip_bit) && test->collision_normal.k < global_slip_surface_maximum_k_get();
                 instance->friction_points_on_slip_surface_count += slip_surface != false;
                 if (!affected_by_slip_surfaces || !slip_surface)
                 {

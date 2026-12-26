@@ -68,6 +68,12 @@
 #include "multithreading/thread_tls.h"
 #include "animations/animation_definition_storage.h"
 #include "visibility/visibility_projections_and_volumes.h"
+// bits of s_leaf::flags
+enum
+{
+    _leaf_flag_active_bit = 0
+};
+
 struct s_leaf {
     c_word_quantized_position position;
     unsigned char flags;
@@ -497,9 +503,9 @@ void leaf_system_emit(long leaf_system_index, float delta)
         for (long leaf_index = 0; leaf_index < 64; ++leaf_index)
         {
             s_leaf *leaf = &datum->leaves[leaf_index];
-            if (!TEST_BIT(leaf->flags, 0))
+            if (!TEST_BIT(leaf->flags, _leaf_flag_active_bit))
             {
-                leaf->flags |= FLAG(0);
+                leaf->flags |= FLAG(_leaf_flag_active_bit);
                 {
                     real_point3d position = datum->origin;
                     real_vector3d offset;
@@ -620,7 +626,7 @@ void leaf_system_update_physics(long leaf_system_index, float delta)
         for (long leaf_index = 0; leaf_index < 64; leaf_index++)
         {
             s_leaf *leaf = &datum->leaves[leaf_index];
-            if (TEST_BIT(leaf->flags, 0))
+            if (TEST_BIT(leaf->flags, _leaf_flag_active_bit))
             {
                 real_vector3d displacement = *global_zero_vector3d;
                 real_vector3d direction;
@@ -809,7 +815,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
         for (long leaf_index = 0; leaf_index < 64; leaf_index++)
         {
             s_leaf *leaf = &datum->leaves[leaf_index];
-            if (TEST_BIT(leaf->flags, 0))
+            if (TEST_BIT(leaf->flags, _leaf_flag_active_bit))
             {
                 real_rectangle2d texcoord_bounds;
                 texcoord_bounds.x0 = 0.0f;

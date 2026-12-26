@@ -237,7 +237,7 @@ float game_sound_deterministic_get_permutation_playing_time(
       if (game_sound_deterministic_permutation_valid(sound_definition_index, deterministic_permutation))
       {
         const sound_class_definition *sound_class = sound_class_get(definition->class_index);
-        if ((bool)((sound_class->internal_flags >> 7) & 1))
+        if ((bool)((sound_class->internal_flags >> _sound_class_multilingual_bit) & 1))
           inner = sound_definition_get_permutation_play_time_for_language(
               sound_definition_index, deterministic_permutation->pitch_range_index, deterministic_permutation->permutation_index, tls_game_globals()->options.language);
         else

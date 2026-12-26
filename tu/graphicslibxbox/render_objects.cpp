@@ -490,6 +490,14 @@ void c_object_renderer::submit_object_instances(s_object_render_context *render_
         (unsigned long *)address, definition->instance_mesh_index, -1, -1, -1, render_mask_flags | 8);
   }
 }
+enum e_submit_visibility_flags
+{
+    _submit_visibility_transparents = 0,
+    _submit_visibility_treat_active_camo_as_opaque,
+    _submit_visibility_ignore_lighting,
+    _submit_visibility_first_person
+};
+
 // @address 0x174528 ?add_context_mesh_part@c_object_renderer@@SAJPAUs_object_render_context@@PAUs_render_object_info@@PAKJJJJJ@Z
 long c_object_renderer::add_context_mesh_part(s_object_render_context *render_context, s_render_object_info *info,
     unsigned long *subpart_bitvector, long mesh_index, long part_index, long region_index, long render_method_index, long render_mask_flags)
@@ -1564,7 +1572,7 @@ unsigned long c_render_flags::g_this_window;
 static __forceinline unsigned long render_objects_get_uses_tron_effect(long index)
 {
     if (index != -1)
-        return (c_render_method::get(index)->flags >> 2) & 1;
+        return (c_render_method::get(index)->flags >> c_render_method::k_shader_flag_calculate_Z_camera_bit) & 1;
     return 0;
 }
 // @address 0x47fdf0 ?submit_object_mesh_parts_for_active_camo@c_object_renderer@@SAXPAUs_object_render_context@@PAUs_visible_object_render_visibility@@_N2@Z
@@ -1594,7 +1602,7 @@ void c_object_renderer::submit_object_mesh_parts_for_active_camo(s_object_render
                             if (part_tag_index != -1) {
                                 const c_render_method *part_tag =
                                     (const c_render_method *)tag_get(0, part_tag_index);
-                                c_render_flags::g_this_window |= (part_tag->flags >> 2) & 1;
+                                c_render_flags::g_this_window |= (part_tag->flags >> c_render_method::k_shader_flag_calculate_Z_camera_bit) & 1;
                                 unsigned long *subpart_bitvector = visibility_object->subpart_bitvector;
                                 long mesh_part = add_context_mesh_part(render_context, object_info, subpart_bitvector,
                                                               mesh_index, part_index, mesh_slot, entry_index, 6);
@@ -1720,7 +1728,7 @@ void c_object_renderer::submit_object_hierarchy_recursive(long *current_visibili
     s_render_object_info *object_info = &visibility_object->info;
     object_datum *object = object_get(visibility_object->object_index);
     bool submit_transparents = (submit_visibility_flags & 1) != 0;
-    bool is_first_person = (submit_visibility_flags >> 3) & 1;
+    bool is_first_person = (submit_visibility_flags >> _submit_visibility_first_person) & 1;
     bool submit_for_shield_impact = submit_transparents && (submit_visibility_flags & 4) == 0 &&
         (((visibility_object->flags & 8) != 0 && object_info->render_info->current_shield_damage) ||
             object_info->render_info->overshield_amount);
@@ -1803,7 +1811,7 @@ void c_object_renderer::submit_object_hierarchy_for_special_traits_recursive(lon
             &object_info->render_info->lighting :
             root_object_lighting;
     bool submit_transparents = (submit_visibility_flags & 1) != 0;
-    bool is_first_person = (submit_visibility_flags >> 3) & 1;
+    bool is_first_person = (submit_visibility_flags >> _submit_visibility_first_person) & 1;
     bool submit_for_shield_impact = submit_transparents && (submit_visibility_flags & 4) == 0 &&
         (((visibility_object->flags & 8) != 0 && object_info->render_info->current_shield_damage) ||
             object_info->render_info->overshield_amount);

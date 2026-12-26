@@ -10,6 +10,14 @@
 // Position, orientation, and velocity of a sound in the world.
 struct s_sound_location { real_point3d position; real_quaternion orientation; real_vector3d translational_velocity; };
 
+// bits of s_sound_attachment_data::extra_data_flags
+enum e_sound_attachment_extra_data_bit
+{
+    _sound_attachment_use_location_override_bit = 0,
+    _sound_attachment_use_stereo_mix_bit,
+    _sound_attachment_use_first_person_weapon_stereo_mix_bit
+};
+
 struct s_sound_attachment_data {
     unsigned char node_index, extra_data_flags;
     real_point3d local_position;

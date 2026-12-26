@@ -637,7 +637,7 @@ static __forceinline bool unit_animation_base_valid(const c_channel_base *channe
 }
 static __forceinline unsigned char unit_animation_interpolation_discouraged(unsigned short flags)
 {
-    unsigned char result = (flags >> 4) & 1;
+    unsigned char result = (flags >> _unit_animation_custom_bit) & 1;
     return result;
 }
 

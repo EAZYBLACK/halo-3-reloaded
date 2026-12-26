@@ -14,39 +14,39 @@ One block of data holds a complete game type: which mode it is, the options shar
 
 ### Flags: taking, dropping and returning
 
-**Understood** · [`c_ctf_engine::process_player_holding_object`](../../tu/blamlibxbox/game_engine_ctf.cpp#L422)
+**Understood** · [`c_ctf_engine::process_player_holding_object`](../../tu/blamlibxbox/game_engine_ctf.cpp#L423)
 
-A capture counts when a player on foot stands in their own goal area with an enemy flag in hand. An option also asks for the team's own flag to be at home. A dropped flag goes back in two ways: a defender stands near it for the set time, and that count runs backwards when they leave, or nobody touches it until the reset time is over. It also returns when it falls out of the map. If the rules give extra time, the round does not end while a flag is carried or an enemy is close to it ([`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1650)). In the one-sided game the defending team changes every round.
+A capture counts when a player on foot stands in their own goal area with an enemy flag in hand. An option also asks for the team's own flag to be at home. A dropped flag goes back in two ways: a defender stands near it for the set time, and that count runs backwards when they leave, or nobody touches it until the reset time is over. It also returns when it falls out of the map. If the rules give extra time, the round does not end while a flag is carried or an enemy is close to it ([`c_ctf_engine::get_time_left_in_ticks`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1651)). In the one-sided game the defending team changes every round.
 
 ### The hill
 
-**Understood** · [`king_engine_update_scoring`](../../tu/blamlibxbox/game_engine_king.cpp#L760)
+**Understood** · [`king_engine_update_scoring`](../../tu/blamlibxbox/game_engine_king.cpp#L761)
 
 Points are given once a second for standing in the hill, with a bonus when no enemy is in it, and an option can give points for being outside. Contested means a second team is inside, or a second player without teams. Every new second is counted from the moment a player or team entered. The hill moves after a set time, in order or at random but never to the same place twice in a row. Only the host decides who is inside.
 
 ### The ball
 
-**Understood** · [`oddball_update_ball`](../../tu/blamlibxbox/game_engine_oddball.cpp#L634)
+**Understood** · [`oddball_update_ball`](../../tu/blamlibxbox/game_engine_oddball.cpp#L635)
 
 A carrier scores once a second. Picking the ball up starts a new second, so passing it quickly between players earns nothing. A ball that nobody carries and that is away from its start goes back after a set time, unless something is holding it. A ball that falls too far is deleted and made again. A game type can ask for one to three balls. The melee kill medal and its points are given only to a player who holds the ball.
 
 ### Choosing the VIP
 
-**Understood** · [`sanity_check_vips`](../../tu/blamlibxbox/game_engine_vip.cpp#L819)
+**Understood** · [`sanity_check_vips`](../../tu/blamlibxbox/game_engine_vip.cpp#L820)
 
 Each team's VIP is remembered by player. This check runs on every step: when the VIP has left or changed team, the place is emptied and, where the rules say so, another player is picked at random, avoiding the last VIP if anyone else is there. The rules can also hand the role to the next player who dies. The team traits depend on the distance to the VIP, whose area of influence moves with them. If VIP zones are on, reaching one scores, and the next is chosen by time, by arrival or by a change of VIP.
 
 ### Taking a territory
 
-**Understood** · [`update_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L1296)
+**Understood** · [`update_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L1297)
 
-Every step counts the players of each team inside each territory. With one team inside, that team's progress grows; with two players it grows a third faster, with three or more half as fast again, and further players add nothing. With two teams inside, nobody makes progress, and the progress of a team that has left falls back. Changing hands moves one point from one team to the other, so the score is the number of territories held ([`capture_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L649)). The round ends when one team holds all of them for six seconds, or when all are locked. In a one-sided game only the attackers score, and the defenders do not end the round by holding everything.
+Every step counts the players of each team inside each territory. With one team inside, that team's progress grows; with two players it grows a third faster, with three or more half as fast again, and further players add nothing. With two teams inside, nobody makes progress, and the progress of a team that has left falls back. Changing hands moves one point from one team to the other, so the score is the number of territories held ([`capture_territory`](../../tu/blamlibxbox/game_engine_territories.cpp#L650)). The round ends when one team holds all of them for six seconds, or when all are locked. In a one-sided game only the attackers score, and the defenders do not end the round by holding everything.
 
 ### The bomb
 
-**Understood** · [`c_assault_engine::update_object`](../../tu/blamlibxbox/game_engine_assault.cpp#L1043)
+**Understood** · [`c_assault_engine::update_object`](../../tu/blamlibxbox/game_engine_assault.cpp#L1044)
 
-Holding the bomb in an enemy goal area for the arming time arms it and leaves it standing there. Leaving early makes the arming count run backwards. An armed bomb cannot be picked up. Its fuse runs until it explodes, while defenders in the area count down the disarming time; if they leave, that count climbs again. The point goes to the player who planted it. The same file also holds the traits given by the three custom power-ups, which has nothing to do with Assault ([`game_get_powerup_traits`](../../tu/blamlibxbox/game_engine_assault.cpp#L758)).
+Holding the bomb in an enemy goal area for the arming time arms it and leaves it standing there. Leaving early makes the arming count run backwards. An armed bomb cannot be picked up. Its fuse runs until it explodes, while defenders in the area count down the disarming time; if they leave, that count climbs again. The point goes to the player who planted it. The same file also holds the traits given by the three custom power-ups, which has nothing to do with Assault ([`game_get_powerup_traits`](../../tu/blamlibxbox/game_engine_assault.cpp#L759)).
 
 ### Weapons and vehicles that come back
 
@@ -62,9 +62,9 @@ A sender picks one of the free receivers on its channel at random. A player on f
 
 ### Editing in Forge
 
-**Understood** · [`c_sandbox_engine::update_player`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L2715)
+**Understood** · [`c_sandbox_engine::update_player`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L2716)
 
-Entering edit mode swaps the player's body for a Monitor and keeps the old one for later. The object pointed at is found with a line from the player's view. Only one player can hold an object, and only the machine of the player who holds it moves it; the rest follow. An object that falls far behind the point of aim jumps there. Placing something costs its price from the map's budget and must fit the limit for its kind ([`game_engine_sandbox_update_budget_quotas`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L1066)). Every change made on another machine goes to the host as a request and comes back as a change of the map.
+Entering edit mode swaps the player's body for a Monitor and keeps the old one for later. The object pointed at is found with a line from the player's view. Only one player can hold an object, and only the machine of the player who holds it moves it; the rest follow. An object that falls far behind the point of aim jumps there. Placing something costs its price from the map's budget and must fit the limit for its kind ([`game_engine_sandbox_update_budget_quotas`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L1067)). Every change made on another machine goes to the host as a request and comes back as a change of the map.
 
 ### Choosing where a player appears
 
@@ -146,9 +146,9 @@ Without other settings a dropped flag returns after 30 seconds, and a defender n
 
 ### Starting values for King of the Hill
 
-**Understood** · [`c_game_engine_king_variant::initialize`](../../tu/blamlibxbox/game_engine_koth_traits.cpp#L230)
+**Understood** · [`c_game_engine_king_variant::initialize`](../../tu/blamlibxbox/game_engine_koth_traits.cpp#L231)
 
-100 points to win, one point a second inside, and the hill moves every 30 seconds in a fixed order. The menu's choice is stored as a number from one to eight and turned into seconds here, from ten seconds to five minutes ([`game_engine_king_variant_get_hill_move_in_seconds`](../../tu/blamlibxbox/game_engine_koth_traits.cpp#L159)).
+100 points to win, one point a second inside, and the hill moves every 30 seconds in a fixed order. The menu's choice is stored as a number from one to eight and turned into seconds here, from ten seconds to five minutes ([`game_engine_king_variant_get_hill_move_in_seconds`](../../tu/blamlibxbox/game_engine_koth_traits.cpp#L160)).
 
 ### Starting values for Juggernaut
 
@@ -158,13 +158,13 @@ Without other settings a dropped flag returns after 30 seconds, and a defender n
 
 ### Starting values for Assault
 
-**Understood** · [`c_game_engine_assault_variant::initialize`](../../tu/blamlibxbox/game_engine_assault_traits.cpp#L116)
+**Understood** · [`c_game_engine_assault_variant::initialize`](../../tu/blamlibxbox/game_engine_assault_traits.cpp#L117)
 
 Three points to win; arming, disarming and the fuse take five seconds each, and a dropped bomb returns after 30. The file also reads the built-in rules of Juggernaut.
 
 ### Starting values for Infection
 
-**Understood** · [`c_game_engine_infection_variant::initialize`](../../tu/blamlibxbox/game_engine_infection_traits.cpp#L114)
+**Understood** · [`c_game_engine_infection_variant::initialize`](../../tu/blamlibxbox/game_engine_infection_traits.cpp#L115)
 
 Two zombies at first, a point for a survivor who kills a zombie, none for infecting somebody, and safe havens that move every 30 seconds when they are switched on. 
 

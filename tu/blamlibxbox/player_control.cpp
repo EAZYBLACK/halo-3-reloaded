@@ -527,56 +527,56 @@ static __forceinline void player_control_flags_set(unsigned long *flags, long bi
 // @address 0x226a28 player_control_action_test_input
 extern "C" void player_control_action_test_input(s_game_input_state *input_state, s_player_control_input *input)
 {
-    if (input->player_action_flags & (1 << 2))
-        player_control_globals->action_test_flags |= 1;
-    if (input->unit_control_flags & (1 << 1))
-        player_control_globals->action_test_flags |= 2;
-    if (input->unit_control_flags & (1 << 28))
-        player_control_globals->action_test_flags |= 32;
-    if (input->unit_control_flags & (1 << 2))
-        player_control_globals->action_test_flags |= 0x100000;
-    if (input->unit_control_flags & (1 << 5))
-        player_control_globals->action_test_flags |= 64;
-    if (input->player_control_flags & (1 << 4))
-        player_control_globals->action_test_flags |= 4;
-    if (input->player_control_flags & (1 << 5))
-        player_control_globals->action_test_flags |= 8;
-    if (input->player_control_flags & (1 << 2))
-        player_control_globals->action_test_flags |= 0x200;
-    if (input->player_control_flags & (1 << 0))
-        player_control_globals->action_test_flags |= 128;
-    if (input->player_control_flags & (1 << 1))
-        player_control_globals->action_test_flags |= 0x100;
-    if (input->player_action_flags & (1 << 12))
-        player_control_globals->action_test_flags |= 0x2000000;
-    if (input->player_action_flags & (1 << 13))
-        player_control_globals->action_test_flags |= 0x4000000;
+    if (input->player_action_flags & (1 << _player_action_primary_initiate_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_action_bit);
+    if (input->unit_control_flags & (1 << _unit_control_jump_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_jump_bit);
+    if (input->unit_control_flags & (1 << _unit_control_throw_grenade_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_grenade_trigger_bit);
+    if (input->unit_control_flags & (1 << _unit_control_vision_mode_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_vision_trigger_bit);
+    if (input->unit_control_flags & (1 << _unit_control_melee_attack_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_melee_bit);
+    if (input->player_control_flags & (1 << _player_control_accept_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_accept_bit);
+    if (input->player_control_flags & (1 << _player_control_cancel_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_cancel_bit);
+    if (input->player_control_flags & (1 << _player_control_zoom_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_zoom_bit);
+    if (input->player_control_flags & (1 << _player_control_rotate_weapons_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_rotate_weapons_bit);
+    if (input->player_control_flags & (1 << _player_control_rotate_grenades_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_rotate_grenades_bit);
+    if (input->player_action_flags & (1 << _player_action_skip_cinematic_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_cinematic_skip_bit);
+    if (input->player_action_flags & (1 << _player_action_dismiss_ui_bit))
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_dismiss_ui_bit);
     if (input->primary_trigger > 0.0f)
-        player_control_globals->action_test_flags |= 16;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_primary_trigger_bit);
     if (input_state->get_button(11).get_down_frames())
-        player_control_globals->action_test_flags |= 0x40000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_start_bit);
     if (input_state->get_button(12).get_down_frames())
-        player_control_globals->action_test_flags |= 0x80000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_back_bit);
     if (input->facing_delta.pitch > 0.0f)
-        player_control_globals->action_test_flags |= 0x400;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_look_positive_pitch_bit);
     else if (input->facing_delta.pitch < 0.0f)
-        player_control_globals->action_test_flags |= 0x800;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_look_negative_pitch_bit);
     if (input->facing_delta.yaw > 0.0f)
-        player_control_globals->action_test_flags |= 0x1000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_look_positive_yaw_bit);
     else if (input->facing_delta.yaw < 0.0f)
-        player_control_globals->action_test_flags |= 0x2000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_look_negative_yaw_bit);
     if (input->throttle.i > 0.0f)
-        player_control_globals->action_test_flags |= 0x4000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_move_forward_bit);
     else if (input->throttle.i < 0.0f)
-        player_control_globals->action_test_flags |= 0x8000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_move_backward_bit);
     if (input->throttle.j > 0.0f)
-        player_control_globals->action_test_flags |= 0x10000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_move_right_bit);
     else if (input->throttle.j < 0.0f)
-        player_control_globals->action_test_flags |= 0x20000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_move_left_bit);
     if (input->lookstick_pitch > 0.0f)
-        player_control_globals->action_test_flags |= 0x800000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_lookstick_forward_bit);
     else if (input->lookstick_pitch < 0.0f)
-        player_control_globals->action_test_flags |= 0x1000000;
+        player_control_globals->action_test_flags |= FLAG(_player_control_action_test_lookstick_backward_bit);
     s_player_control_globals *globals = player_control_globals;
     if (flag_test((unsigned long)globals->testing_for_action_flags, 0L)) {
         input->player_action_flags = (input->player_action_flags & 0xfff1) | 8;
@@ -585,16 +585,16 @@ extern "C" void player_control_action_test_input(s_game_input_state *input_state
         input->player_action_flags = (input->player_action_flags & 0xfff1) | 8;
     }
     if (flag_test((unsigned long)globals->testing_for_action_flags, 2L)) {
-        input->player_control_flags &= ~16;
+        input->player_control_flags &= ~FLAG(_player_control_accept_bit);
     } else if (flag_test((unsigned long)globals->inhibit_button_flags, 2L)) {
         player_control_flags_set(&globals->inhibit_button_flags, 2, flag_test((unsigned long)input->player_control_flags, 4L));
-        input->player_control_flags &= ~16;
+        input->player_control_flags &= ~FLAG(_player_control_accept_bit);
     }
     if (flag_test((unsigned long)globals->testing_for_action_flags, 3L)) {
-        input->player_control_flags &= ~32;
+        input->player_control_flags &= ~FLAG(_player_control_cancel_bit);
     } else if (flag_test((unsigned long)globals->inhibit_button_flags, 3L)) {
         player_control_flags_set(&globals->inhibit_button_flags, 3, flag_test((unsigned long)input->player_control_flags, 5L));
-        input->player_control_flags &= ~32;
+        input->player_control_flags &= ~FLAG(_player_control_cancel_bit);
     }
     if (flag_test((unsigned long)globals->action_test_flags, 21L))
         input->facing_delta.pitch = (float)fabs(input->facing_delta.pitch);
@@ -807,7 +807,7 @@ extern "C" bool process_user_interface_input(e_controller_index input_controller
         optional_input->lookstick_pitch = 0.0f;
         optional_input->player_control_flags = 0;
         optional_input->player_action_flags = 0;
-        optional_input->unit_control_flags &= 0x20001;
+        optional_input->unit_control_flags &= (FLAG(_unit_control_crouch_modifier_bit) | FLAG(_unit_control_walk_bit));
         long *actions = optional_input->suppressed_actions;
         for (long index = 0; index < 9; ++index)
             actions[index] = 0;
@@ -1106,13 +1106,13 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     }
 
     if (actions->get_button(_button_lift_editor).down_frames())
-        input->player_control_flags |= 0x40;
+        input->player_control_flags |= FLAG(_player_control_lift_bit);
     else
-        input->player_control_flags &= ~0x40;
+        input->player_control_flags &= ~FLAG(_player_control_lift_bit);
     if (actions->get_button(_button_drop_editor).down_frames())
-        input->player_control_flags |= 0x80;
+        input->player_control_flags |= FLAG(_player_control_drop_bit);
     else
-        input->player_control_flags &= ~0x80;
+        input->player_control_flags &= ~FLAG(_player_control_drop_bit);
 
     float yaw_speed = input_abstraction_globals.player_controller_settings[input_controller_index].preferences.yaw_rate * 0.017453292f;
     float pitch_speed = input_abstraction_globals.player_controller_settings[input_controller_index].preferences.pitch_rate * 0.017453292f;
@@ -1337,7 +1337,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         if (unit_index != -1)
         {
             s_object_header *header = object_header_get(unit_index);
-            if ((1 << header->object_type) & 1)
+            if ((1 << header->object_type) & _object_mask_biped)
             {
                 unit_datum *unit = (unit_datum *)header->object;
                 long physics_object = object_accepted_local_physics_object_get(object_get_ultimate_parent_unchecked_inline(unit_index));
@@ -1392,7 +1392,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             weapon_prevents_crouching =
                 (((weapon_definition *)tag_get(0, ((unit_datum *)object_get(weapon_index))->object.definition_index))
                         ->flags >>
-                    18) &
+                    _weapon_prevents_crouching_bit) &
                 1;
     }
 #if !defined(_XBOX) || defined(__clang__)
@@ -1437,7 +1437,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 state->tracking_crouch_ticks = 0;
         }
     }
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 0, state->crouching);
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_crouch_modifier_bit, state->crouching);
 
     bool zoom = actions->get_button(_button_scope_zoom).get_down_frames() == 1;
     if (zoom && state->state.desired_zoom_level == -1)
@@ -1469,8 +1469,8 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 zoom = false;
         }
     }
-    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, 2, zoom);
-    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, 3, actions->get_button(_button_scope_zoom).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, _player_control_zoom_bit, zoom);
+    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, _player_control_zoom_down_bit, actions->get_button(_button_scope_zoom).get_down_frames());
 
     bool swap_triggers = false;
     if (state->unit_index != -1 && player_control_unit_is_dual_wielding(((unit_datum *)object_get(state->unit_index))))
@@ -1507,7 +1507,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             {
                 if (cinematic_can_be_skipped())
                 {
-                    input->player_action_flags |= 0x1000;
+                    input->player_action_flags |= FLAG(_player_action_skip_cinematic_bit);
                     skip.set_unlocked();
                 }
             }
@@ -1522,7 +1522,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             if (button.down_frames())
             {
                 button.latch();
-                input->player_action_flags |= 0x2000;
+                input->player_action_flags |= FLAG(_player_action_dismiss_ui_bit);
             }
         }
     }
@@ -1534,27 +1534,27 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         if (unit->unit.parent_seat_index != -1 && unit->object.parent_object_index != -1)
             in_seat = true;
     }
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 18,
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_primary_weapon_primary_trigger_bit,
         player_control_trigger(actions, swap_triggers, _button_fire_primary).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 23,
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_secondary_weapon_primary_trigger_bit,
         player_control_trigger(actions, swap_triggers, _button_fire_secondary).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 19,
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_primary_weapon_secondary_trigger_bit,
         player_control_trigger(actions, swap_triggers, _button_fire_secondary).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 11, actions->get_button(_button_fire_secondary).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 14, in_seat ? actions->get_button(_button_fire_secondary).down_frames() : false);
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 31, in_seat ? actions->get_button(_button_fire_tertiary).down_frames() : false);
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 28, actions->get_button(_button_throw_grenade).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 7, actions->get_button(_button_lean_left).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 8, actions->get_button(_button_lean_right).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 2, actions->get_button(_button_integrated_flashlight).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 22, actions->get_button(_button_integrated_flashlight).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 27, actions->get_button(_button_integrated_flashlight).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 1, actions->get_button(_button_jump).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 4, actions->get_button(_button_equipment).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 5, actions->get_button(_button_melee_attack).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, 6, actions->get_button(_button_fire_primary).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, 4, actions->get_button(_button_accept).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, 5, actions->get_button(_button_cancel).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_boost_bit, actions->get_button(_button_fire_secondary).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_e_brake_bit, in_seat ? actions->get_button(_button_fire_secondary).down_frames() : false);
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_tertiary_weapon_bit, in_seat ? actions->get_button(_button_fire_tertiary).down_frames() : false);
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_throw_grenade_bit, actions->get_button(_button_throw_grenade).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_lean_left_bit, actions->get_button(_button_lean_left).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_lean_right_bit, actions->get_button(_button_lean_right).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_vision_mode_bit, actions->get_button(_button_integrated_flashlight).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_primary_weapon_power_toggle_bit, actions->get_button(_button_integrated_flashlight).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_secondary_weapon_power_toggle_bit, actions->get_button(_button_integrated_flashlight).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_jump_bit, actions->get_button(_button_jump).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_use_equipment_bit, actions->get_button(_button_equipment).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_melee_attack_bit, actions->get_button(_button_melee_attack).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->unit_control_flags, _unit_control_melee_lunge_bit, actions->get_button(_button_fire_primary).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, _player_control_accept_bit, actions->get_button(_button_accept).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, _player_control_cancel_bit, actions->get_button(_button_cancel).get_down_frames());
 
     if (actions->get_button(_button_action_weapon_primary).get_down_frames() &&
         actions->get_button(_button_action_weapon_secondary).down_frames() &&
@@ -1566,9 +1566,9 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         const long first_frames = input_abstraction_action_down_input_frames(input_controller_index, _button_machinima_lower_weapon_toggle);
         const long second_frames = input_abstraction_action_down_input_frames(input_controller_index, _button_machinima_camera_enable_toggle);
         if (first_frames == 90 && input_abstraction_input_frame_advanced())
-            input->player_control_flags |= 0x100;
+            input->player_control_flags |= FLAG(_player_control_machinima_weapon_down_toggle_bit);
         if (second_frames == 90 && input_abstraction_input_frame_advanced())
-            input->player_control_flags |= 0x200;
+            input->player_control_flags |= FLAG(_player_control_machinima_camera_enable_toggle_bit);
 #else
         long first_frames = actions->get_button(_button_machinima_lower_weapon_toggle).down_frames();
         long second_frames = actions->get_button(_button_machinima_camera_enable_toggle).down_frames();
@@ -1587,25 +1587,25 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         static bool lower_weapon_held[k_number_of_controllers];
         const bool held = input_abstraction_action_down_input_frames(input_controller_index, _button_machinima_lower_weapon_toggle) != 0;
         if (held && !lower_weapon_held[input_controller_index])
-            input->player_control_flags |= 0x400;
+            input->player_control_flags |= FLAG(_player_control_pc_lower_weapon_bit);
         lower_weapon_held[input_controller_index] = held;
     }
 #endif
 
     bool switch_grenade = actions->get_button(_button_switch_grenade).get_down_frames() > 0;
-    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, 1, !switch_grenade && state->switch_grenade_button_was_down);
+    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, _player_control_rotate_grenades_bit, !switch_grenade && state->switch_grenade_button_was_down);
     state->switch_grenade_button_was_down = switch_grenade;
 
     if (crouch_lock_enabled && state->crouching)
     {
-        if (PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 1))
+        if (PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_jump_bit))
             state->crouching = false;
         long unit_index = state->unit_index;
         if (unit_index != -1)
         {
             if (unit_animation_is_running_damage_overlay(unit_index) || player_control_unit_is_hard_pinging(((unit_datum *)object_get(unit_index))))
                 state->crouching = false;
-            if (PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 6))
+            if (PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_melee_lunge_bit))
             {
                 long weapon_index = player_control_unit_get_current_primary_weapon(((unit_datum *)object_get(unit_index)));
                 if (weapon_index != -1 && weapon_is_melee_only(weapon_index))
@@ -1615,12 +1615,12 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     }
 
     long minimum_hold_msec = (long)(constants->minimum_action_hold_time * 1000.0f);
-    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, 0, actions->get_button(_button_action_weapon_primary).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, 1, actions->get_button(_button_action_weapon_primary).get_down_msec() >= minimum_hold_msec);
-    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, 4, actions->get_button(_button_action_weapon_secondary).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, 5, actions->get_button(_button_action_weapon_secondary).get_down_msec() >= minimum_hold_msec);
-    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, 8, actions->get_button(_button_switch_weapon).get_down_frames());
-    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, 9, actions->get_button(_button_switch_weapon).get_down_msec() >= minimum_hold_msec);
+    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, _player_action_primary_press_bit, actions->get_button(_button_action_weapon_primary).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, _player_action_primary_held_bit, actions->get_button(_button_action_weapon_primary).get_down_msec() >= minimum_hold_msec);
+    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, _player_action_secondary_press_bit, actions->get_button(_button_action_weapon_secondary).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, _player_action_secondary_held_bit, actions->get_button(_button_action_weapon_secondary).get_down_msec() >= minimum_hold_msec);
+    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, _player_action_tertiary_press_bit, actions->get_button(_button_switch_weapon).get_down_frames());
+    PLAYER_CONTROL_SET_FLAG(input->player_action_flags, _player_action_tertiary_held_bit, actions->get_button(_button_switch_weapon).get_down_msec() >= minimum_hold_msec);
     if (actions->get_button(_button_switch_weapon).get_down_frames())
     {
         state->rotate_weapons_in_progress = true;
@@ -1628,7 +1628,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     else
     {
         if (state->rotate_weapons_in_progress && !state->rotate_weapons_suppress)
-            input->player_control_flags |= 1;
+            input->player_control_flags |= FLAG(_player_control_rotate_weapons_bit);
         state->rotate_weapons_in_progress = false;
         state->rotate_weapons_suppress = false;
     }
@@ -1972,7 +1972,7 @@ static __forceinline void player_control_input_apply_scale(s_player_control_inpu
         input->secondary_trigger = 0.0f;
         input->unit_control_flags = 0;
         input->player_control_flags = 0;
-        input->player_action_flags &= 0x3000;
+        input->player_action_flags &= (FLAG(_player_action_skip_cinematic_bit) | FLAG(_player_action_dismiss_ui_bit));
     }
 }
 
@@ -2040,19 +2040,19 @@ static void player_control_latch_taps(long input_user_index, s_player_control_st
 // button and the like raise it again, as they end Bungie's.
 static void player_control_lower_weapon_toggle(s_player_control_input_state *user, s_player_control_input *input)
 {
-    if (PLAYER_CONTROL_TEST_BIT(input->player_control_flags, 10))
+    if (PLAYER_CONTROL_TEST_BIT(input->player_control_flags, _player_control_pc_lower_weapon_bit))
         user->weapon_is_lowered = !user->weapon_is_lowered;
-    if (PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 5) || PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 6) ||
-        PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 9) || PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 18) ||
-        PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 19) || PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 23) ||
-        PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 24) || PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, 28))
+    if (PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_melee_attack_bit) || PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_melee_lunge_bit) ||
+        PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_lunge_bit) || PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_primary_weapon_primary_trigger_bit) ||
+        PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_primary_weapon_secondary_trigger_bit) || PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_secondary_weapon_primary_trigger_bit) ||
+        PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_secondary_weapon_secondary_trigger_bit) || PLAYER_CONTROL_TEST_BIT(input->unit_control_flags, _unit_control_throw_grenade_bit))
     {
         user->weapon_is_lowered = false;
     }
     if (user->weapon_is_lowered)
-        input->unit_control_flags |= 0x4000;
+        input->unit_control_flags |= FLAG(_unit_control_lower_weapon_bit);
     else
-        input->unit_control_flags &= ~0x4000;
+        input->unit_control_flags &= ~FLAG(_unit_control_lower_weapon_bit);
 }
 #endif
 
@@ -2069,11 +2069,11 @@ extern "C" void player_control_update_player(
     if (player_control_compute_input_inhibition(input_user_index, (e_controller_index)input_controller_index, input_states, &input))
     {
         unsigned short button_flags = input.player_action_flags & 0x3000;
-        bool primary_action = PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 0);
+        bool primary_action = PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, _unit_control_crouch_modifier_bit);
         memset(&input, 0, sizeof(input));
         player_control_aim_assist_clear(&input.aim_assist_targeting);
         input.player_action_flags = button_flags;
-        PLAYER_CONTROL_SET_FLAG(input.unit_control_flags, 0, primary_action);
+        PLAYER_CONTROL_SET_FLAG(input.unit_control_flags, _unit_control_crouch_modifier_bit, primary_action);
     }
     else if (player_control_globals_get()->player_input_scale_in_progress)
     {
@@ -2108,10 +2108,10 @@ extern "C" void player_control_update_player(
         }
 
         user->state.map_editor_data.flags = 0;
-        PLAYER_CONTROL_SET_FLAG(user->state.map_editor_data.flags, 0, PLAYER_CONTROL_TEST_BIT(input.player_control_flags, 6));
-        PLAYER_CONTROL_SET_FLAG(user->state.map_editor_data.flags, 1, PLAYER_CONTROL_TEST_BIT(input.player_control_flags, 7));
+        PLAYER_CONTROL_SET_FLAG(user->state.map_editor_data.flags, 0, PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_lift_bit));
+        PLAYER_CONTROL_SET_FLAG(user->state.map_editor_data.flags, 1, PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_drop_bit));
 
-        bool dual_wield = PLAYER_CONTROL_TEST_BIT(input.player_control_flags, 0);
+        bool dual_wield = PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_rotate_weapons_bit);
         signed char weapon_index = user->state.desired_weapon_set.weapon_indices[0];
         if (unit->unit.current_weapon_indices[1] != -1)
             dual_wield = false;
@@ -2146,7 +2146,7 @@ extern "C" void player_control_update_player(
             unit_index != -1 &&
             unit_can_zoom(unit_index))
         {
-            if (PLAYER_CONTROL_TEST_BIT(input.player_control_flags, 2))
+            if (PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_zoom_bit))
             {
                 user->saved_zoom_level = user->state.desired_zoom_level;
                 user->state.desired_zoom_level = unit_rotate_zoom_level(user->unit_index, user->state.desired_zoom_level);
@@ -2156,7 +2156,7 @@ extern "C" void player_control_update_player(
                     user->tracking_temporary_zoom_ticks = 0;
                 }
             }
-            else if (PLAYER_CONTROL_TEST_BIT(input.player_control_flags, 3))
+            else if (PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_zoom_down_bit))
             {
 #if !defined(_XBOX) || defined(__clang__)
                 if (user->tracking_temporary_zoom && user->tracking_temporary_zoom_ticks < 127 && input_abstraction_input_frame_advanced())
@@ -2205,27 +2205,27 @@ extern "C" void player_control_update_player(
 
         if (player_control_machinima_available())
         {
-            if (PLAYER_CONTROL_TEST_BIT(input.player_control_flags, 8))
+            if (PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_machinima_weapon_down_toggle_bit))
             {
                 user->weapon_is_lowered = !user->weapon_is_lowered;
                 user_interface_play_sound(_ui_global_sound_effect_button_x, -1);
             }
-            if (PLAYER_CONTROL_TEST_BIT(input.player_control_flags, 9))
+            if (PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_machinima_camera_enable_toggle_bit))
             {
                 player_control_globals_get()->machinima_camera_enabled = !player_control_globals_get()->machinima_camera_enabled;
                 player_control_globals_get()->machinima_camera_old_controls = false;
                 player_control_globals_get()->machinima_camera_debug = player_control_globals_get()->machinima_camera_enabled;
                 user_interface_play_sound(_ui_global_sound_effect_button_x, -1);
             }
-            if (PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 5) || PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 6) ||
-                PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 9) || PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 18) ||
-                PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 19) || PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 23) ||
-                PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 24) || PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 28))
+            if (PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, _unit_control_melee_attack_bit) || PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, _unit_control_melee_lunge_bit) ||
+                PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, _unit_control_lunge_bit) || PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, _unit_control_primary_weapon_primary_trigger_bit) ||
+                PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, _unit_control_primary_weapon_secondary_trigger_bit) || PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, _unit_control_secondary_weapon_primary_trigger_bit) ||
+                PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, _unit_control_secondary_weapon_secondary_trigger_bit) || PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, _unit_control_throw_grenade_bit))
             {
                 user->weapon_is_lowered = false;
             }
             if (user->weapon_is_lowered)
-                input.unit_control_flags |= 0x4000;
+                input.unit_control_flags |= FLAG(_unit_control_lower_weapon_bit);
         }
 #if !defined(_XBOX) || defined(__clang__)
         player_control_lower_weapon_toggle(user, &input);
@@ -2259,7 +2259,7 @@ extern "C" void player_control_update_player(
             euler_angles2d_from_vector3d(&user->state.desired_angles, &aiming_vector);
             user->state.desired_angles.yaw = fmodf(user->state.desired_angles.yaw + 6.2831855f, 6.2831855f);
             user->state.desired_angles.pitch = fmodf(user->state.desired_angles.pitch + 9.424778f, 6.2831855f) - 3.1415927f;
-            biped->biped.flags &= ~1;
+            biped->biped.flags &= ~FLAG(_biped_player_accept_melee_aiming_from_unit_bit);
         }
     }
 }

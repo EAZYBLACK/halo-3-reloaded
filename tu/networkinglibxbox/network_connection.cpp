@@ -33,6 +33,7 @@
 #include "networking/network_configuration_types.h"
 // @address 0x8e64d8 network_time_globals
 #include "cseries/crt_xdk.h"
+#include "cseries/cseries.h"
 namespace {
 static __forceinline unsigned long connection_time_get()
 {
@@ -167,9 +168,9 @@ e_network_read_result c_network_connection::handle_acknowledgements(
                 }
                 if (acknowledged)
                 {
-                    packet->flags |= 1;
-                    if (acknowledged_directly) packet->flags |= 32;
-                    else packet->flags &= ~32;
+                    packet->flags |= FLAG(_outgoing_packet_acknowledged_bit);
+                    if (acknowledged_directly) packet->flags |= FLAG(_outgoing_packet_explicitly_acknowledged_bit);
+                    else packet->flags &= ~FLAG(_outgoing_packet_explicitly_acknowledged_bit);
                     packet->round_trip_msec = connection_time_since(packet->send_timestamp);
                     m_highest_outgoing_acknowledged_sequence_number =
                         sequence_number > m_highest_outgoing_acknowledged_sequence_number ? sequence_number : m_highest_outgoing_acknowledged_sequence_number;
@@ -194,12 +195,12 @@ bool c_network_connection::retire_packet(
         if (packet->flags & 1)
         {
             if (packet->flags & 2) *packet_event = _network_packet_event_retired;
-            else { *packet_event = _network_packet_event_retired_acknowledged; packet->flags |= 2; }
+            else { *packet_event = _network_packet_event_retired_acknowledged; packet->flags |= FLAG(_outgoing_packet_generated_acknowledgement_event_bit); }
             *sequence_number = number;
             *packet_size_bytes = packet->size_on_wire;
             if (packet->flags & 32) *round_trip_msec = packet->round_trip_msec;
             else *round_trip_msec = -1;
-            packet->flags |= 4;
+            packet->flags |= FLAG(_outgoing_packet_delivered_bit);
         }
         else
         {
@@ -211,7 +212,7 @@ bool c_network_connection::retire_packet(
                 *sequence_number = number;
                 *packet_size_bytes = packet->size_on_wire;
                 *round_trip_msec = packet->round_trip_msec;
-                packet->flags |= 8;
+                packet->flags |= FLAG(_outgoing_packet_lost_bit);
             }
             else if (m_highest_outgoing_acknowledged_sequence_number - number >= g_network_configuration.packet_skipped_outoforder_threshold)
             {
@@ -220,13 +221,13 @@ bool c_network_connection::retire_packet(
                 *sequence_number = number;
                 *packet_size_bytes = packet->size_on_wire;
                 *round_trip_msec = packet->round_trip_msec;
-                packet->flags |= 8;
+                packet->flags |= FLAG(_outgoing_packet_lost_bit);
             }
         }
         if ((packet->flags & 4) || (packet->flags & 8))
         {
             result = true;
-            packet->flags |= 16;
+            packet->flags |= FLAG(_outgoing_packet_retired_bit);
             m_outgoing_retired_sequence_number = number;
             m_outgoing_window_size_bytes -= packet->size_on_wire;
         }
@@ -421,7 +422,7 @@ e_network_packet_event c_network_connection::get_packet_event(long *__restrict s
                     *round_trip_msec = packet->round_trip_msec;
                 else
                     *round_trip_msec = -1;
-                packet->flags |= 2;
+                packet->flags |= FLAG(_outgoing_packet_generated_acknowledgement_event_bit);
                 return acknowledged_event;
             }
         }
@@ -440,7 +441,7 @@ void c_network_connection::notify_packet_received(long incoming_packet_sequence_
         }
         s_connection_incoming_packet *packet = get_incoming_packet(incoming_packet_sequence_number);
         if (!(packet->flags & 1))
-            packet->flags |= 1;
+            packet->flags |= FLAG(_incoming_packet_received_bit);
     }
 }
 e_network_read_result c_network_connection::read_from_packet(long *packet_sequence_number, c_bitstream *packet)

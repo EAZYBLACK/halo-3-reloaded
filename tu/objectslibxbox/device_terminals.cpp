@@ -155,7 +155,7 @@ extern "C" void terminal_end(long terminal_index)
     if (screen)
         screen->transition_out_with_transition_type(0, _screen_transition_type_normal);
     players_globals->reading_terminal = false;
-    player_control_globals->action_test_flags &= ~0x4000000;
+    player_control_globals->action_test_flags &= ~FLAG(_player_control_action_test_dismiss_ui_bit);
     float value_a = scripted_exposure_game_globals->m_exposure_stops;
     render_animate_exposure_full(value_a, value_a, scripted_exposure_game_globals->m_exposure_blend, 0.0f, 0.5f);
     long sound_index = definition->deactivation_sound.index;
@@ -377,7 +377,7 @@ extern "C" bool device_terminal_allow_interaction(long terminal_index, const rea
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     bool result = false;
-    if (terminal->state == _terminal_state_default && !(static_cast<unsigned short>(terminal->flags) & 1))
+    if (terminal->state == _terminal_state_default && !(static_cast<unsigned short>(terminal->flags) & FLAG(_terminal_start_bit)))
     {
         if (point)
         {
@@ -596,7 +596,7 @@ bool device_terminal_update(long terminal_index)
     switch (old_state)
     {
     case 0:
-        if (static_cast<unsigned short>(terminal->flags) & 1)
+        if (static_cast<unsigned short>(terminal->flags) & FLAG(_terminal_start_bit))
         {
             terminal_start(terminal_index);
             new_state = 1;
@@ -610,12 +610,12 @@ bool device_terminal_update(long terminal_index)
                 memory ? new (memory) c_load_terminal_screen_message(k_any_controller, _console_window, _string_id_gui__top_most, terminal_index) : 0;
             if (message)
                 user_interface_messaging_post(message);
-            player_control_globals->action_test_flags &= ~0x4000000;
+            player_control_globals->action_test_flags &= ~FLAG(_player_control_action_test_dismiss_ui_bit);
             new_state = 2;
         }
         break;
     case 2:
-        if (terminal->state_timer > 5 && device_terminals_update_flag_test((long)g_player_control_globals_deterministic->deterministic_action_test_flags, 26))
+        if (terminal->state_timer > 5 && device_terminals_update_flag_test((long)g_player_control_globals_deterministic->deterministic_action_test_flags, _player_control_action_test_dismiss_ui_bit))
         {
             terminal_end(terminal_index);
             new_state = 0;
@@ -695,7 +695,7 @@ bool device_terminal_update(long terminal_index)
                 terminal_index, true, (short)device_terminals_update_seconds_to_ticks_round(device_terminals_reading_seconds, half_tick));
             if (terminal_get_reading_mode(terminal_index) && screen)
                 gui_screen_terminal_set_state(screen, 1);
-            if (!device_terminals_update_flag_test(terminal->flags, 3) &&
+            if (!device_terminals_update_flag_test(terminal->flags, _terminal_disallow_error_bit) &&
                 terminal->screen_state_timer > device_terminals_update_seconds_to_ticks_round(device_terminals_reading_delay_seconds, half_tick))
             {
                 new_screen_state = 3;
@@ -725,7 +725,7 @@ bool device_terminal_update(long terminal_index)
                 if (terminal->screen_state_timer > device_terminals_update_half_seconds_to_ticks_round(duration, half_tick))
                 {
                     new_screen_state = 2;
-                    terminal->flags |= 8;
+                    terminal->flags |= FLAG(_terminal_disallow_error_bit);
                 }
             }
             else if (terminal->screen_state_timer > device_terminals_update_seconds_to_ticks_round(duration, half_tick))

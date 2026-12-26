@@ -61,7 +61,7 @@ The files of the game hold their numbers the way the console's processor keeps t
 | saved_game_files_blf_variant.h<br>[`s_blf_game_variant_payload`](../../include/saved_games/saved_game_files_blf_variant.h#L9) | Game types are saved the way the console saves them, whatever their size in memory is on PC. |
 | cseries.h<br>[`BIG_ENDIAN_VIEW_INDEX`](../../include/cseries/cseries.h#L25) | Gives the place of the largest part of a number that is also read piece by piece. |
 | phys_schema.h<br>[`PHYS_SCHEMA_TAG_OFFSET`](../../include/phys/phys_schema.h#L10) | The kind of a physics record lies in the smallest quarter of its first number. That is the last quarter on the console and the first on PC. |
-| sound_cache_file_definitions.h<br>[`SOUND_PERMUTATION_BIT`](../../include/sound/sound_cache_file_definitions.h#L56) | The game notes which versions of a sound were played in a number with 32 places, although a sound can have up to 63 versions. On the console, noting one past the end does nothing. On PC that has to be said. |
+| sound_cache_file_definitions.h<br>[`SOUND_PERMUTATION_BIT`](../../include/sound/sound_cache_file_definitions.h#L74) | The game notes which versions of a sound were played in a number with 32 places, although a sound can have up to 63 versions. On the console, noting one past the end does nothing. On PC that has to be said. |
 | file_last_modification_date.h<br>[`s_file_last_modification_date`](../../include/tag_files/file_last_modification_date.h#L6) | The date of a file is one number in two halves, and Windows hands over the smaller half first. |
 
 ### Small numbers packed into one
@@ -91,12 +91,12 @@ In some records the same place was described as a true or false value and as a n
 | File | What it holds |
 | --- | --- |
 | effect_datum.h<br>[`first_person_weapon_user_mask`](../../include/effects/effect_datum.h#L61) | Which of the four players see an effect as their own. As a true/false value it only worked for the first: players 2 to 4 in split screen had no muzzle flash. |
-| weapon_datum_types.h<br>[`predicted_delay_timer`](../../include/ai/weapon_datum_types.h#L76) | A number of steps. |
+| weapon_datum_types.h<br>[`predicted_delay_timer`](../../include/ai/weapon_datum_types.h#L120) | A number of steps. |
 | actor_type_grunt_types.h<br>[`status`](../../include/ai/actor_type_grunt_types.h#L46) | The stage of an action that several characters do together, from 0 to 3. |
 | path_types.h<br>[`ignore_broken_surfaces`](../../include/ai/path_types.h#L25) | The kind of route a character looks for. |
 | observer_globals_types.h<br>[`updated_for_frame`](../../include/camera/observer_globals_types.h#L52) | The state of each player's camera. |
 | impact.h<br>[`m_vehicle_friction_point_sound_only`](../../include/physics/impact.h#L25) | What is known about a collision between objects, and for how long it was not used. |
-| unit_types.h<br>[`impulse_vehicle_from_seat_ticks`](../../include/units/unit_types.h#L160) | A number of steps, used when a character gets into or out of a seat. |
+| unit_types.h<br>[`impulse_vehicle_from_seat_ticks`](../../include/units/unit_types.h#L223) | A number of steps, used when a character gets into or out of a seat. |
 | saved_film_globals.h<br>[`has_saved_film_name`](../../include/saved_games/saved_film_globals.h#L13) | The first letter of a film's name lies in the same place. |
 
 ### Room for longer addresses

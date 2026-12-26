@@ -45,6 +45,17 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
 class c_particle
 {
 public:
+    // bits of c_particle::m_flags
+    enum
+    {
+        _particle_flag_deleted_bit = 0,
+        _particle_flag_colliding_bit,
+        _particle_flag_spawned_bit,
+        _particle_flag_at_rest_bit,
+        _particle_flag_potentially_at_rest_bit,
+        k_random_seed_count_per_particle = 8
+    };
+
     struct s_property_values
     {
         float m_manual_rotation;

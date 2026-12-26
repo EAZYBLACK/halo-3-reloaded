@@ -1302,12 +1302,12 @@ void c_contrail_gpu::render(const c_contrail_states *contrail_states) const
         strip_count = definition->m_ngon_sides;
         break;
     }
-    if (((unsigned char)(((unsigned long)definition->m_appearance_flags >> 7) & 1) != 0) && c_atmosphere_fog_interface::m_last_custom_index != -2)
+    if (((unsigned char)(((unsigned long)definition->m_appearance_flags >> c_contrail_definition::_fogged_bit) & 1) != 0) && c_atmosphere_fog_interface::m_last_custom_index != -2)
     {
         c_atmosphere_fog_interface::m_last_custom_index = -2;
         c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
     }
-    if (((unsigned char)(((unsigned long)definition->m_appearance_flags >> 1) & 1) != 0))
+    if (((unsigned char)(((unsigned long)definition->m_appearance_flags >> c_contrail_definition::_double_sided_bit) & 1) != 0))
     {
         saved_cull_mode = D3DDevice_GetRenderState_CullMode(c_rasterizer::get_device());
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
@@ -1337,7 +1337,7 @@ void c_contrail_gpu::render(const c_contrail_states *contrail_states) const
         if (c_contrail_gpu::x_debug_synchronous)
             c_rasterizer::get_device()->BlockUntilIdle();
     }
-    if (((unsigned char)(((unsigned long)definition->m_appearance_flags >> 1) & 1) != 0))
+    if (((unsigned char)(((unsigned long)definition->m_appearance_flags >> c_contrail_definition::_double_sided_bit) & 1) != 0))
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), saved_cull_mode);
     c_render_method_data::m_valid = false;
     render_method_submit_valid();
@@ -1400,9 +1400,9 @@ void c_contrail_gpu::queue_profile(unsigned long priority, const c_contrail_prof
         unsigned long profile_address = allocate_profile(priority, profile);
         if (profile_address != -1) {
             if (temporary)
-                flags |= 1;
+                flags |= FLAG(_last_profile_was_temporary_bit);
             else
-                flags &= ~1;
+                flags &= ~FLAG(_last_profile_was_temporary_bit);
             real_vector4d position;
             position.x = profile->get_position()->x;
             position.y = profile->get_position()->y;

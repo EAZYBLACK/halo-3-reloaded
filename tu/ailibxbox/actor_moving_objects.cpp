@@ -206,7 +206,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                         } else {
                             *desired_facing_vector = direction;
                             *desired_throttle = *global_zero_vector3d;
-                            actor->flags &= ~1;
+                            actor->flags &= ~FLAG(_actor_control_moving_bit);
                             actor->flags = (actor->flags & ~0x600) | 0x400;
                         }
                         handled = true;

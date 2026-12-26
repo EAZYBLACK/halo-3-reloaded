@@ -20,6 +20,16 @@ protected:
     void content_enumeration_success(_XCONTENT_DATA *xcontent_data_array, long user_content_item_count, long dlc_content_item_count);
     friend class c_content_enumeration_overlapped_task;
 public:
+    // bits of c_content_catalogue::m_flags
+    enum e_content_catalogue_flags
+    {
+        _need_to_enumerate_content_item_metadata_bit = 0,
+        _enumeration_completed_bit,
+        _render_debug_info_open_content_items_bit,
+        _render_debug_info_all_content_items_bit,
+        _dispose_recursion_lock_bit
+    };
+
     c_content_catalogue();
     ~c_content_catalogue();
     s_content_item *content_item_try_and_get_by_file_reference(const s_file_reference *file, long *content_item_index) const;

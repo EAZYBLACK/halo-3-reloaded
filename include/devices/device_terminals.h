@@ -13,6 +13,15 @@ enum e_terminal_state
     k_terminal_state_count
 };
 
+// bits of _terminal_datum::flags, _terminal_datum::screen_flags
+enum e_terminal_flags
+{
+    _terminal_start_bit = 0,
+    _terminal_start_scripted_scroll_bit,
+    _terminal_scripted_scroll_bit,
+    _terminal_disallow_error_bit
+};
+
 struct _terminal_datum : _device_datum
 {
     union { short flags; c_flags_no_init<long, short, 4> screen_flags; };

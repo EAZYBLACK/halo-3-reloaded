@@ -3,6 +3,12 @@
 
 #include "networking/logic/life_cycle/life_cycle_handler_types.h"
 
+// bits of c_life_cycle_state_handler_matchmaking_select_host::flags
+enum e_matchmaking_select_host_flags
+{
+    _matchmaking_select_host_done_picking_bit = 0
+};
+
 class c_life_cycle_state_handler_matchmaking_select_host : public c_life_cycle_state_handler
 {
 public:

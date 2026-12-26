@@ -157,7 +157,7 @@ void actor_stimulus_allegiance_update(long actor_index, long prop_ref_index)
                 respond = true;
             if (respond) {
                 actor_dialogue_event(actor_index, 93, prop->object_index, 0);
-                prop->flags &= ~0x40;
+                prop->flags &= ~FLAG(_prop_flag_ally_status_changed);
             }
         }
     }
@@ -292,9 +292,9 @@ void actor_stimulus_prop_sighted(long actor_index, long prop_ref_index, unsigned
     if (actor->squad_index != NONE) {
         squad_datum *squad = datum_get<squad_datum>(tls_squad_data(), actor->squad_index);
         if (prop->type == 1)
-            squad->flags |= 0x10;
+            squad->flags |= FLAG(_squad_runtime_sighted_enemy_bit);
         if (prop->player)
-            squad->flags |= 8;
+            squad->flags |= FLAG(_squad_runtime_sighted_player_bit);
     }
     if (view)
         ::actor_perception_unassailable(actor_index, prop_ref_index, false, true);
@@ -417,7 +417,7 @@ void actor_stimulus_tracking_or_locking(long actor_index, long tracking_object_i
             actor->danger_zone.pref_index = NONE;
             if (projectile->damage_owner.damage_owner_object_index != NONE) {
                 unit_datum *source = (unit_datum *)object_try_and_get_and_verify_type(projectile->damage_owner.damage_owner_object_index, NONE);
-                if (source && ((1 << source->object.type) & 0x1003)) {
+                if (source && ((1 << source->object.type) & _object_mask_unit)) {
                     source_object_index = projectile->damage_owner.damage_owner_object_index;
                     if (actor->unit_index != NONE && source_object_index == actor->unit_index)
                         actor->danger_zone.hostility = 2;
@@ -627,13 +627,13 @@ void prop_orphan(long actor_index, long orphan_prop_index, bool force_update)
     prop_ref->status = 3;
     if (view && (!already_sighted || force_update)) {
         view->orphan_inspection_ticks = 0;
-        view->flags |= 0x80;
+        view->flags |= FLAG(_actor_view_last_new_position_valid_bit);
         view->last_new_position = state->body_position;
         actor_stimulus_record_awareness(view, prop_ref->line_of_sight);
         ::prop_ref_reset_search(orphan_prop_index, true);
         view->orphan_lifespan_ticks = (short)(long)((float)game_time_globals_get()->tick_rate * 30.0f + 0.5f);
         view->orphaned_time = game_time_get();
-        view->flags &= ~1;
+        view->flags &= ~FLAG(_actor_view_advancing_bit);
         view->advancing_ticks = 0;
         if (view->last_visible_time >= 0) {
             real_point3d origin;

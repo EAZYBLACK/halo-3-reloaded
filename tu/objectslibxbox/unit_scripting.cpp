@@ -102,7 +102,7 @@ static __forceinline e_vehicle_type vehicle_definition_get_default_type(long veh
 namespace {
 static __forceinline bool object_is_damage_locked(const unit_datum *object)
 {
-    return (object->object.damage_flags >> 2) & 1;
+    return (object->object.damage_flags >> _object_dead_bit) & 1;
 }
 }
 
@@ -177,7 +177,7 @@ void unit_scripting_doesnt_drop_items(long object_list_index)
         do {
             unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
             if (object)
-                object->unit.unit_flags |= 0x8000;
+                object->unit.unit_flags |= FLAG(_unit_doesnt_drop_items_bit);
             object_index = object_list_get_next(object_list_index, &reference);
         } while (object_index != -1);
     }
@@ -192,13 +192,13 @@ void unit_scripting_impervious(long object_list_index, bool impervious)
         reference = iterator;
         do {
             s_object_header *header = (s_object_header *)inl_datum_try_and_get(tls_object_header_data(), object_index);
-            if (header && ((1U << header->object_type) & 0x1003) != 0) {
+            if (header && ((1U << header->object_type) & _object_mask_unit) != 0) {
                 unit_datum *object = (unit_datum *)header->datum;
                 if (object) {
                     if (impervious)
-                        object->unit.unit_flags |= 0x40000;
+                        object->unit.unit_flags |= FLAG(_unit_impervious_bit);
                     else
-                        object->unit.unit_flags &= ~0x40000;
+                        object->unit.unit_flags &= ~FLAG(_unit_impervious_bit);
                 }
             }
             object_index = object_list_get_next(object_list_index, &reference);
@@ -239,7 +239,7 @@ bool unit_scripting_start_user_animation_list(long object_list_index, long anima
         do {
             s_object_header *header = (s_object_header *)inl_datum_try_and_get(tls_object_header_data(), object_index);
             void *object = 0;
-            if (header && ((1U << header->object_type) & 0x1003) != 0)
+            if (header && ((1U << header->object_type) & _object_mask_unit) != 0)
                 object = header->datum;
             if (object)
                 result = result && unit_start_user_animation(object_index, animation_graph_index, animation_name_id, interpolate);
@@ -461,7 +461,7 @@ short vehicle_scripting_load_magic(long parent_object_index, long hs_unit_seat_d
                      unit_index != -1;
                      unit_index = unit_scripting_magic_list_get_next(&iterator)) {
                     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, ~0UL);
-                    if (((1 << unit->object.object_type) & 0x1003) != 0) {
+                    if (((1 << unit->object.object_type) & _object_mask_unit) != 0) {
                         for (long i = 0; i < source_count; i++) {
                             unit_seat_source *source = &sources[i];
                             long source_vehicle = source->unit_index;

@@ -29,6 +29,20 @@ extern "C" void particle_emitter_gpu_initialize_for_game(void);
 class c_particle_system
 {
 public:
+    // bits of c_particle_system::m_flags
+    enum
+    {
+        _system_update_particles_bit = 0,
+        _system_ever_frame_advanced_bit,
+        _system_die_when_orphaned_bit,
+        _system_should_live_bit,
+        _system_should_pulse_bit,
+        _system_should_frame_advance_bit,
+        _system_should_render_bit,
+        _system_attached_to_camera_bit,
+        _system_is_weather_bit
+    };
+
     static const s_observer_result *x_observer_result;
     static float x_distance_lod_scale;
     static long create(const c_particle_system_definition *definition, long effect_index, c_tag_index tag_definition_index,

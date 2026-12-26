@@ -62,6 +62,16 @@ struct state
     unsigned short hide;
 };
 
+// bits of s_chud_widget_base::base_flags
+enum
+{
+    _chud_widget_base_die_on_active_bit = 0,
+    _chud_widget_base_skip_input_update_when_inactive_bit,
+    _chud_widget_base_reset_timer_on_input_change_bit,
+    _chud_widget_base_weapon_swap_hack_bit,
+    _chud_widget_base_equipment_hack_bit
+};
+
 struct s_chud_widget_base
 {
     string_id artist_name;
@@ -79,6 +89,22 @@ struct s_chud_widget_base
 typedef char chud_widget_base_size[(sizeof(s_chud_widget_base) == 0x38) ? 1 : -1];
 typedef char chud_widget_base_animation_offset[(offsetof(s_chud_widget_base, animation_data) == 0x20) ? 1 : -1];
 
+// bits of s_chud_widget_bitmap::flags
+enum
+{
+    _chud_widget_bitmap_mirror_horizontal_bit = 0,
+    _chud_widget_bitmap_mirror_vertical_bit,
+    _chud_widget_bitmap_extend_bit,
+    _chud_widget_bitmap_use_texture_camera_bit,
+    _chud_widget_bitmap_use_wrap_addressing_bit,
+    _chud_widget_bitmap_auto_permute_bit,
+    _chud_widget_bitmap_emblem_p1,
+    _chud_widget_bitmap_emblem_p2,
+    _chud_widget_bitmap_emblem_p3,
+    _chud_widget_bitmap_emblem_p4,
+    _chud_widget_bitmap_modify_alpha_with_custom_color_0_alpha
+};
+
 struct s_chud_widget_bitmap
 {
     s_chud_widget_base base;
@@ -88,6 +114,26 @@ struct s_chud_widget_bitmap
     s_tag_reference bitmap_reference;
     signed char fullscreen_sequence_index;
 };
+// bits of s_chud_widget_text::flags
+enum
+{
+    _chud_widget_text_string_is_number_bit = 0,
+    _chud_widget_text_force_2_digit_number_bit,
+    _chud_widget_text_force_3_digit_number_bit,
+    _chud_widget_text_kudos_bit,
+    _chud_widget_text_postfix_meters_bit,
+    _chud_widget_text_decimal_2_digits_bit,
+    _chud_widget_text_decimal_3_digits_bit,
+    _chud_widget_text_decimal_5_digits_bit,
+    _chud_widget_text_superhuge_number_bit,
+    _chud_widget_text_postfix_x_bit,
+    _chud_widget_text_brackets_bit,
+    _chud_widget_text_time_format_bit,
+    _chud_widget_text_hh_mm_ss_time_format_bit,
+    _chud_widget_text_budget_format_bit,
+    _chud_widget_text_negative_kudos_bit
+};
+
 struct s_chud_widget_text
 {
     s_chud_widget_base base;

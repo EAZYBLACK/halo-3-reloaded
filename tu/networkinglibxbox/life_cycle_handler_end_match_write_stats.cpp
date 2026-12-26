@@ -174,7 +174,7 @@ static __forceinline long end_match_write_stats_network_time_since(unsigned long
 }
 static __forceinline void end_match_write_stats_flag_match_complete()
 {
-    g_network_session_interface_local_users[0].flags |= 1 << 10;
+    g_network_session_interface_local_users[0].flags |= 1 << _network_session_peer_properties_status_match_stats_written_bit;
 }
 // @address 0x4039f8 ?update@c_life_cycle_state_handler_end_match_write_stats@@UAAXXZ
 void c_life_cycle_state_handler_end_match_write_stats::update()

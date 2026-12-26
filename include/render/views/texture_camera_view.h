@@ -15,6 +15,24 @@ private:
         initialize();
     }
 public:
+    // bits of c_texture_camera_view::m_flags
+    enum e_flags
+    {
+        _render_clear_albedo_buffer_bit = 0,
+        _render_clear_lighting_buffer_bit,
+        _render_structure_bit,
+        _render_objects_bit,
+        _render_sky_bit,
+        _render_static_lighting_bit,
+        _render_shadow_generate_bit,
+        _render_transparents_bit,
+        _render_lightmap_shadows_bit,
+        _render_dynamic_lights_bit,
+        _render_cluster_only_bit,
+        _render_callback_bit,
+        _render_tron_effect_bit
+    };
+
     static unsigned char m_is_rendering_texture_camera;
     c_rasterizer_texture_ref m_texture;
     c_rasterizer_texture_ref m_albedo_texture;

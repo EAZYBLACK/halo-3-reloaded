@@ -75,14 +75,14 @@ extern "C" unsigned char vehicle_update_boost(long vehicle_index, unsigned char 
     else
         active = 0;
     result = 0;
-    ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) & 0xffef;
-    bit = (definition->flags >> 28) & 1;
+    ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) & ~FLAG(_vehicle_control_boost_bit);
+    bit = (definition->flags >> _unit_has_boost_bit) & 1;
     if (bit != 0 && (active || object->unit.boost_time > 0.0f)) {
         rising = object->unit.boost_time > object->unit.boost_dead_time;
         if (rising != 0) {
             ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) | 16;
         } else {
-            ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) & 0xffef;
+            ((volatile unsigned short &)object->vehicle.flags) = ((volatile unsigned short &)object->vehicle.flags) & ~FLAG(_vehicle_control_boost_bit);
         }
         if (active != 0) {
             const real_vector3d *default_vector = global_forward3d;

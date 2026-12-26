@@ -199,7 +199,7 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
         }
         observer_command->collision_ignore_objects[0] = ignore_index;
         observer_command->collision_ignore_objects_count = 1;
-        observer_command->flags |= 0x20;
+        observer_command->flags |= FLAG(_observer_command_has_collision_ignore_objects_bit);
         long center_index = -1;
         if (m_target_object_index != -1)
         {
@@ -211,7 +211,7 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
             } while (object_index != -1);
         }
         object_get_center_of_mass(center_index, &observer_command->safe_position);
-        observer_command->flags |= 0x400;
+        observer_command->flags |= FLAG(_observer_command_has_safe_position_bit);
     }
     observer_validate_camera_command(observer_command);
 }

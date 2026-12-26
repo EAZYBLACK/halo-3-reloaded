@@ -39,15 +39,32 @@ enum e_object_data_flags {
 };
 
 // March vehicle_try_to_join_local_physics uses unsigned-long storage and nineteen bits.
-enum e_object_physics_flags {
-    _object_was_in_local_physics_bit = 1,
-    _object_in_local_physics_bit = 2,
-    _object_accepted_local_physics_bit = 3,
-    _object_connected_to_physics_bit = 7,
-    _object_at_rest_bit = 9,
-    _object_in_water_bit = 10,
-    _object_has_havok_shape_phantoms_bit = 13,
-    _object_has_proxy_bit = 14,
+enum e_object_physics_flags
+{
+    _object_is_early_mover_bit = 0,
+    _object_was_in_local_physics_bit,
+    _object_in_local_physics_bit,
+    _object_accepted_local_physics_bit,
+    _object_is_early_mover_child_bit,
+    _object_new_disconnected_from_parent_bit,
+    _object_dynamic_simulation_disabled_bit,
+    _object_connected_to_physics_bit,
+    _object_disable_physics_bit,
+    _object_at_rest_bit,
+    _object_in_water_bit,
+    _object_has_scripted_function_variables_bit,
+    _object_physics_phantom_power_on_bit,
+    _object_has_havok_shape_phantoms_bit,
+    _object_has_proxy_bit,
+    _object_phantom_volume_was_latched_bit,
+    _object_phantom_volume_latched_bit,
+    _object_phantom_was_on_last_update_bit,
+    _object_must_check_for_child_bounding_sphere_radius_override,
+    _object_soft_ceilings_active_bit,
+    _object_physics_force_dynamic,
+    _object_physics_non_camera_collision_bit,
+    _object_physics_invisible_to_projectile_aiming_bit,
+    _object_build_with_inexpensive_physics_bit,
     k_object_physics_flags_count = 19
 };
 

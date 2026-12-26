@@ -21,6 +21,19 @@ struct weapon_magazine
     short shotgun_chambered_timer;
 };
 
+// bits of weapon_barrel::flags
+enum
+{
+    _weapon_barrel_fire_bit = 0,
+    _weapon_barrel_create_projectiles_bit,
+    _weapon_barrel_destroyed_bit,
+    _weapon_barrel_blurred_bit,
+    _weapon_barrel_fired_before_charging_bit,
+    _weapon_barrel_damaged_bit,
+    _weapon_barrel_did_empty_click_bit,
+    _weapon_barrel_did_firing_effect_this_burst_bit
+};
+
 struct weapon_barrel {
     char firing_idle_ticks;
     char state;
@@ -44,6 +57,21 @@ struct weapon_barrel {
     unsigned char predicted_recovery_timer;
     long effect_index;
 };
+// bits of weapon_trigger::flags
+enum
+{
+    _weapon_trigger_released_since_last_shot_bit = 0,
+    _weapon_trigger_destroyed_bit,
+    _weapon_trigger_fired_before_charging_bit,
+    _weapon_trigger_did_primary_autofire_action_bit,
+    _weapon_trigger_did_secondary_autofire_action_bit,
+    _weapon_trigger_spewing_bit,
+    _weapon_trigger_charge_from_predicted_trigger,
+    _weapon_trigger_held_from_script_bit,
+    _weapon_trigger_trying_to_track,
+    _weapon_trigger_began_tracking_cycle
+};
+
 struct weapon_trigger {
     char state;
     unsigned char utility_timer;
@@ -60,6 +88,22 @@ struct weapon_first_person_emulation
     long state_name;
     long weapon_slot;
 };
+// bits of weapon_datum::weapon_flags, weapon_datum::flags, weapon_datum::flags_bytes
+enum e_weapon_flags
+{
+    _weapon_create_projectiles_bit = 0,
+    _weapon_overheated_bit,
+    _weapon_overheated_exit_bit,
+    _weapon_overheat_recoil_bit,
+    _weapon_power_changing_bit,
+    _weapon_turned_on_bit,
+    _weapon_multiplayer_tracking_bit,
+    _weapon_multiplayer_inventory_flag,
+    _weapon_ready_for_use_bit,
+    _weapon_game_engine_first_bit,
+    _weapon_game_engine_last_bit = 12
+};
+
 struct weapon_datum
 {
     union { item_datum item; long definition_index; };

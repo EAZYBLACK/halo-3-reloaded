@@ -7,6 +7,18 @@
 #include "networking/transport/transport_endpoint_types.h"
 
 struct transport_address;
+// bits of transport_endpoint::flags
+enum e_transport_endpoint_connected_flag
+{
+    _transport_endpoint_connected_bit = 0,
+    _transport_endpoint_listening_bit,
+    _transport_endpoint_readable_bit,
+    _transport_endpoint_in_set_bit,
+    _transport_endpoint_blocking_bit,
+    _transport_endpoint_clientside_bit,
+    _transport_endpoint_alpha_bit
+};
+
 struct transport_endpoint
 {
     int socket;

@@ -1379,7 +1379,7 @@ void breakable_surface_damage(long structure_bsp_index, long instanced_geometry_
             break;
         float force = 0.0f;
         long damage_index = damage_data->definition_index;
-        unsigned char damage_bit = (unsigned char)((damage_data->flags >> 8) & 1);
+        unsigned char damage_bit = (unsigned char)((damage_data->flags >> _damage_collision_bit) & 1);
         if (damage_index != -1) {
             const s_damage_effect_definition *damage_def = (const s_damage_effect_definition
                 *)tag_instances[datum_index_to_absolute_index(damage_index)].definition;
@@ -1469,7 +1469,7 @@ extern "C" bool scenario_soft_ceilings_object_is_on_kill_surface(long object_ind
 {
     bool result = false;
     const object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
-    if ((unsigned char)((object->physics_flags >> 7) & 1) != 0 && object->parent_object_index == -1) {
+    if ((unsigned char)((object->physics_flags >> _object_connected_to_physics_bit) & 1) != 0 && object->parent_object_index == -1) {
         float radius = object->bounding_sphere_radius;
         real_point3d center = object->bounding_sphere_center;
         if (!(radius > 0.3f))

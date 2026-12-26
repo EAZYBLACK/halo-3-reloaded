@@ -342,13 +342,13 @@ __forceinline void actor_moving_flags_set(unsigned long *flags, long bit, bool v
 __forceinline void actor_moving_unit_pathfinding_attach(long index, c_sector_ref ref)
 {
     unit_datum *unit = (unit_datum *)object_get(index);
-    actor_moving_flags_set(&unit->unit.ai_flags, 0, true);
+    actor_moving_flags_set(&unit->unit.ai_flags, _unit_ai_pathfinding_attached_bit, true);
     unit->unit.ai_sector = ref;
 }
 __forceinline void actor_moving_unit_pathfinding_detach(long index)
 {
     unit_datum *unit = (unit_datum *)object_get(index);
-    actor_moving_flags_set(&unit->unit.ai_flags, 0, false);
+    actor_moving_flags_set(&unit->unit.ai_flags, _unit_ai_pathfinding_attached_bit, false);
     unit->unit.ai_sector.clear();
 }
 
@@ -484,7 +484,7 @@ extern "C" bool actor_persistent_override_get_movement(long actor_index, real_ve
                 --a->persistent_movement.persistent_movement_ticks;
         }
         if (!result) {
-            a->flags &= ~32;
+            a->flags &= ~FLAG(_actor_control_persistent_movement_override_valid_bit);
             a->persistent_movement.persistent_movement_ticks = 0;
         }
     }
@@ -922,19 +922,19 @@ extern "C" bool behavior_cover_navigate_to_cover_point(long actor_index,long new
 {
  actor_datum *a=datum_get<actor_datum>(actor_data, actor_index);
  bool success;
- state_data->flags &= ~16;
+ state_data->flags &= ~FLAG(_cover_flags_alignment_valid_bit);
  if (!area_path_valid) area_path_state=0;
  firing_position_ref reference;
  reference.value = new_firing_position_index;
  firing_position_ref result = actor_change_firing_position(actor_index, reference, runtime_firing_position, previous_owner, (path_state *)area_path_state, true);
- state_data->flags &= ~2;
+ state_data->flags &= ~FLAG(_cover_flags_find_new_firing_position_bit);
  if (*(long *)&result==(*(int *)&FP_REF_NONE)) { datum_get<actor_datum>(actor_data, actor_index)->pathfinding_timeslice=false; success=false; } else {
  prop_state *p=prop_state_get(datum_get<prop_ref_datum>(prop_ref_data, a->target_prop_index));
- a->flags &= ~0x10000000;
+ a->flags &= ~FLAG(_actor_control_walk_path_bit);
  success=true;
  if (runtime_firing_position && (runtime_firing_position->line_of_sight==3 ||  runtime_firing_position->two_sided_obstruction)) {
    vector_from_points3d(&runtime_firing_position->world_position,&p->body_position,&state_data->alignment);
-   if (normalize3d(&state_data->alignment)>k_real_constant_pool_zero[0]) state_data->flags |= 16;
+   if (normalize3d(&state_data->alignment)>k_real_constant_pool_zero[0]) state_data->flags |= FLAG(_cover_flags_alignment_valid_bit);
  } else if (a->path.step_count>0) {
    actor_find_pathfinding_location(actor_index);
    c_ai_point3d *next=&a->path.steps[a->path.step_count-1].point;
@@ -947,7 +947,7 @@ extern "C" bool behavior_cover_navigate_to_cover_point(long actor_index,long new
        real_vector3d v;
        ai_vector_from_points3d(&p->body_position,next,&v);
        v.k=zero;
-       if (normalize3d(&v)>zero && dot_product3d(&state_data->alignment,&v)<g_actor_moving_destination_direction_threshold) state_data->flags |=16;
+       if (normalize3d(&v)>zero && dot_product3d(&state_data->alignment,&v)<g_actor_moving_destination_direction_threshold) state_data->flags |=FLAG(_cover_flags_alignment_valid_bit);
      }
    }
  }
@@ -962,7 +962,7 @@ void path_step_update(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_path *path = &actor->path;
-    actor->flags |= 1;
+    actor->flags |= FLAG(_actor_control_moving_bit);
     real_point3d center;
     if (actor->flying) {
         if (actor->root_vehicle_index != -1)
@@ -1727,7 +1727,7 @@ void actor_destination_update(long actor_index)
             actor->goal_status = 3;
     } else {
         actor->path.valid = false;
-        actor->flags &= ~1;
+        actor->flags &= ~FLAG(_actor_control_moving_bit);
     }
 }
 
@@ -1753,7 +1753,7 @@ bool actor_advance_path(long actor_index)
                 path_finish(actor_index, true);
             else
                 state->state = 4;
-            actor->flags &= ~1;
+            actor->flags &= ~FLAG(_actor_control_moving_bit);
         }
     }
     return result;
@@ -1864,9 +1864,9 @@ void actor_movement_update_posing(long actor_index)
         }
     }
     if (posing)
-        actor->flags |= 0x80;
+        actor->flags |= FLAG(_actor_control_allow_poses_bit);
     else
-        actor->flags &= ~0x80;
+        actor->flags &= ~FLAG(_actor_control_allow_poses_bit);
 }
 
 
@@ -2007,7 +2007,7 @@ void actor_move_update(long actor_index)
     if (actor->root_vehicle_index != -1 && actor->driver != 0)
         actor_throttle_vehicle_speed(actor_index);
     if (actor->scripted_disallow_movement != 0)
-        actor->flags &= ~1;
+        actor->flags &= ~FLAG(_actor_control_moving_bit);
     else
     {
         long weapon_index = actor_get_weapon(actor_index);
@@ -2017,7 +2017,7 @@ void actor_move_update(long actor_index)
             character_weapon_properties *properties = character_weapon_properties_get(
                 datum_get<actor_datum>(actor_data, actor_index)->character_index, weapon->definition_index);
             if (properties != 0 && (properties->flags & 1) != 0 && actor->fire_state == 2)
-                actor->flags &= ~1;
+                actor->flags &= ~FLAG(_actor_control_moving_bit);
         }
     }
     if (actor->deceleration_object_index != -1)
@@ -2091,14 +2091,14 @@ void actor_move_update(long actor_index)
         }
         case 1:
         default:
-            actor->flags &= ~1;
+            actor->flags &= ~FLAG(_actor_control_moving_bit);
             result = 2;
             break;
         }
         iteration++;
     } while (actor->override_movement_direction == 0 && result == 1 && actor_advance_path(actor_index));
     if (result == 1)
-        actor->flags &= ~1;
+        actor->flags &= ~FLAG(_actor_control_moving_bit);
     if ((actor->flags & 1) != 0 && result != 2)
     {
         real_vector3d delta;
@@ -2112,7 +2112,7 @@ void actor_move_update(long actor_index)
         if (((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->tick_length * (float)actor->stuck_ticks > 2.0f)
         {
             bool executing = false;
-            actor->flags |= 8;
+            actor->flags |= FLAG(_actor_control_stuck_bit);
             actor_datum *path_actor = datum_get<actor_datum>(actor_data, actor_index);
             if (path_actor->path.valid != 0 && path_actor->path_status == 1)
                 executing = true;
@@ -2128,14 +2128,14 @@ void actor_move_update(long actor_index)
     }
     else
     {
-        actor->flags &= ~8;
+        actor->flags &= ~FLAG(_actor_control_stuck_bit);
         actor->stuck_point = actor->position.body_position;
         actor->stuck_ticks = 0;
     }
     if ((actor->flags & 1) != 0 || result != 0)
-        actor->flags &= ~0x8000000;
+        actor->flags &= ~FLAG(_actor_control_intend_to_move_bit);
     if ((actor->flags & 1) != 0)
-        actor->flags &= ~0x200;
+        actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
     character_movement_properties *movement = character_definition_movement_properties_get(actor->character_index);
     bool crouch = false;
     if ((movement == 0 || (movement->flags & 0x400) == 0) && actor->passenger == 0)
@@ -2418,7 +2418,7 @@ float deceleration_obstacle_attenuation(long actor_index, long unit_index, float
         bool compatible = true;
         long object_type = object->object.identifier.get_type();
         long obstacle_type = obstacle->object.identifier.get_type();
-        if (((1 << object_type) & 1) && ((1 << obstacle_type) & 1))
+        if (((1 << object_type) & _object_mask_biped) && ((1 << obstacle_type) & _object_mask_biped))
         {
             const biped_definition *definition = TAG_GET('bipd', const biped_definition, obstacle->object.definition_index);
             obstacle_radius = definition->physics.collision_radius;
@@ -2426,7 +2426,7 @@ float deceleration_obstacle_attenuation(long actor_index, long unit_index, float
             actor_moving_deceleration_body_position(object->object.havok_component_index, &position);
             actor_moving_deceleration_body_position(obstacle->object.havok_component_index, &obstacle_position);
         }
-        else if (((1 << object_type) & 2) && ((1 << obstacle_type) & 2))
+        else if (((1 << object_type) & _object_mask_vehicle) && ((1 << obstacle_type) & _object_mask_vehicle))
         {
             if (obstacle->unit.motion_control_unit_index != -1)
                 other_actor_index = actor_moving_deceleration_object_get(obstacle->unit.motion_control_unit_index)->unit.actor_index;
@@ -2620,12 +2620,12 @@ extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char
 #endif
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->root_vehicle_index == -1 && TEST_BIT(actor->flags, 6))
+    if (actor->root_vehicle_index == -1 && TEST_BIT(actor->flags, _actor_control_jumping_targeted_bit))
     {
         long prop_ref_index = actor->jump_target_pref_index;
         if (prop_ref_index != -1 && flag)
         {
-            if (TEST_BIT(1 << (*object_header_get(object_index)).object_type, 0))
+            if (TEST_BIT(1 << (*object_header_get(object_index)).object_type, _object_type_biped))
             {
                 character_charge_properties *charge = character_definition_charge_multi_properties_get(actor_index);
                 if (charge != 0)
@@ -2693,7 +2693,7 @@ extern "C" int actor_aim_jump(long actor_index, long object_index, unsigned char
         out_vector->k = k_val;
         out_vector->j = scaled_j;
     }
-    actor->flags &= ~64;
+    actor->flags &= ~FLAG(_actor_control_jumping_targeted_bit);
     return 1;
 }
 
@@ -2905,9 +2905,9 @@ bool actor_path_refresh(long actor_index, bool new_destination, path_state *cach
             }
         }
         if (set_flag)
-            actor->flags |= 0x10000000;
+            actor->flags |= FLAG(_actor_control_walk_path_bit);
         else
-            actor->flags &= ~0x10000000;
+            actor->flags &= ~FLAG(_actor_control_walk_path_bit);
     }
     switch (orders->m_destination_type)
     {
@@ -3021,7 +3021,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
 
     ai_point_get_position(ai_target_point, &destination_position);
     max_speed = actor_get_max_jump_speed(actor_index, &limited);
-    if (movement && TEST_BIT(movement->flags, 5))
+    if (movement && TEST_BIT(movement->flags, _character_movement_allow_boosted_jump))
     {
         force_any_velocity = false;
         forced_boost = true;
@@ -3238,7 +3238,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
                         actor->order_jump_alignment_vector = aim_vector.xy;
                     }
                 }
-                else if (!TEST_BIT(actor->flags, 5) && motor_program == 0)
+                else if (!TEST_BIT(actor->flags, _actor_control_persistent_movement_override_valid_bit) && motor_program == 0)
                 {
                     real_vector3d direction;
                     vector_from_points3d(&actor->position.body_position, &destination_position, &direction);
@@ -3253,7 +3253,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
     if (success)
     {
         s_object_header *header = datum_get<s_object_header>(object_header_data, actor->unit_index);
-        if (TEST_BIT(1 << ((s_object_header *)header)->object_type, 0))
+        if (TEST_BIT(1 << ((s_object_header *)header)->object_type, _object_type_biped))
         {
             biped_datum *unit = (biped_datum *)header->object;
             unit->biped.airborne_intentional_ticks = (unsigned char)((long)(actor_moving_jump_game_seconds_to_ticks_real(2.0f) + actor_moving_jump_half) > 0xffff
@@ -3478,8 +3478,8 @@ e_movement_result actor_move_calculate_climbing_movement(
     e_movement_result movement_result = _movement_ongoing;
     real_vector3d facing = actor->facing_vector;
     real_vector3d climb_vector = *global_zero_vector3d;
-    actor->flags &= ~FLAG(9);
-    if (TEST_BIT(actor->flags, 0) && VALID_INDEX(actor->path.step_index, actor->path.step_count))
+    actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
+    if (TEST_BIT(actor->flags, _actor_control_moving_bit) && VALID_INDEX(actor->path.step_index, actor->path.step_count))
     {
         real_point3d position = actor->position.body_position;
         if (actor->unit_index != NONE)
@@ -3503,7 +3503,7 @@ e_movement_result actor_move_calculate_climbing_movement(
             if (normalize3d(&facing) == 0.0f)
                 facing = *global_forward3d;
         }
-        if (TEST_BIT(actor->flags, 0))
+        if (TEST_BIT(actor->flags, _actor_control_moving_bit))
         {
             character_movement_properties *movement_properties = character_definition_movement_properties_get(actor->character_index);
             if (movement_properties && !motor_animation_busy(actor->unit_index) && actor_moving_step_vector_path_executing(actor_index))
@@ -3515,7 +3515,7 @@ e_movement_result actor_move_calculate_climbing_movement(
                     handled = true;
                 }
                 if (!handled && actor->destination_orders.m_destination_type == 3 && !actor->destination_orders.ground_destination() &&
-                    !actor->flying && TEST_BIT(movement_properties->flags, 9))
+                    !actor->flying && TEST_BIT(movement_properties->flags, _character_movement_has_flying_mode))
                 {
                     action_submit(actor->unit_index, _action_takeoff);
                     handled = true;
@@ -3523,7 +3523,7 @@ e_movement_result actor_move_calculate_climbing_movement(
                 if (!handled && step->type == NONE)
                 {
                     character_general_properties *general_properties = character_definition_general_properties_get(actor->character_index);
-                    if (TEST_BIT(movement_properties->flags, 9) || general_properties && TEST_BIT(general_properties->flags, 1))
+                    if (TEST_BIT(movement_properties->flags, _character_movement_has_flying_mode) || general_properties && TEST_BIT(general_properties->flags, _character_general_flying_bit))
                         action_submit(actor->unit_index, _action_takeoff);
                     else
                         actor_exit_posture(actor_index);
@@ -3535,8 +3535,8 @@ e_movement_result actor_move_calculate_climbing_movement(
                     handled = true;
                     actor_find_pathfinding_location(actor_index);
                     *desired_throttle = *global_zero_vector3d;
-                    actor->flags |= FLAG(10);
-                    actor->flags &= ~FLAG(9);
+                    actor->flags |= FLAG(_actor_control_face_exactly_bit);
+                    actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
                     if (actor->sector_ref == step->sector_ref)
                     {
                         movement_result = _movement_complete;
@@ -3553,7 +3553,7 @@ e_movement_result actor_move_calculate_climbing_movement(
                         else if (blocked)
                         {
                             *desired_throttle = *global_zero_vector3d;
-                            actor->flags &= ~FLAG(0);
+                            actor->flags &= ~FLAG(_actor_control_moving_bit);
                         }
                         else
                         {
@@ -3568,10 +3568,10 @@ e_movement_result actor_move_calculate_climbing_movement(
                     }
                 }
                 if (handled)
-                    actor->flags &= ~FLAG(0);
+                    actor->flags &= ~FLAG(_actor_control_moving_bit);
             }
         }
-        if (movement_result != _movement_complete && TEST_BIT(actor->flags, 0))
+        if (movement_result != _movement_complete && TEST_BIT(actor->flags, _actor_control_moving_bit))
         {
             if (movement_direction.k > 0.0f)
                 actor_move_set_vector3d(&climb_vector, 0.0f, 0.0f, 1.0f);

@@ -122,7 +122,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long unit_index, cons
      object_detach(unit_index);
     if (((1 << unit_custom_animation_object_type_get(unit_index)) & 1) != 0)
      biped_enter_default_physics(unit_index);
-    bool disconnect = ((datum->object.physics_flags >> 7) & 1) != 0;
+    bool disconnect = ((datum->object.physics_flags >> _object_connected_to_physics_bit) & 1) != 0;
     if (disconnect)
      object_disconnect_from_physics(unit_index);
     object_set_position_direct(unit_index, global_origin3d, global_forward3d, global_up3d, 0, false);
@@ -172,13 +172,13 @@ extern "C" bool unit_custom_animation_play_animation_finished(long unit_index, c
   if (state->animate_to_death != 0)
   {
    interrupted = true;
-   manager->m_flags |= 1;
+   manager->m_flags |= FLAG(_animation_manager_pause_animation);
    if (unit_custom_animation_object_type_get(unit_index) == 0)
    {
     const real_vector3d *zero_vector = global_zero_vector3d;
     unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
-    unit_custom_animation_motor_program_set_animation_flag(&((biped_datum *)object)->biped.flags, 0x800);
-    unit_custom_animation_motor_program_set_animation_flag(&((biped_datum *)object)->biped.flags, 0x1000);
+    unit_custom_animation_motor_program_set_animation_flag(&((biped_datum *)object)->biped.flags, FLAG(_biped_request_immediate_ragdoll_bit));
+    unit_custom_animation_motor_program_set_animation_flag(&((biped_datum *)object)->biped.flags, FLAG(_biped_request_immediate_dead_airborne_bit));
     state->exit_translation_velocity = *zero_vector;
     biped_get_velocity_from_root_movement(unit_index, &state->exit_translation_velocity, 0);
     limit3d(&state->exit_translation_velocity, 3.0f);
@@ -186,7 +186,7 @@ extern "C" bool unit_custom_animation_play_animation_finished(long unit_index, c
    if (unit_index != -1)
    {
     unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
-    object->object.damage_flags |= 0x80;
+    object->object.damage_flags |= FLAG(_object_die_act_of_god_silent_bit);
     object_wake(unit_index);
    }
    unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
@@ -203,15 +203,15 @@ extern "C" bool unit_custom_animation_play_animation_finished(long unit_index, c
   else
   {
    unit_custom_animation_flags_block *block = (unit_custom_animation_flags_block *)((char *)datum + (short)datum->unit.animation_storage.offset);
-   bool block_active = (unsigned char)((block->flags >> 10) & 1) != 0;
+   bool block_active = (unsigned char)((block->flags >> _unit_animation_reattach_after_custom_animation_bit) & 1) != 0;
    if (block_active)
    {
-    manager->m_flags |= 1;
+    manager->m_flags |= FLAG(_animation_manager_pause_animation);
     interrupted = true;
    }
    else
    {
-    manager->m_flags |= 1;
+    manager->m_flags |= FLAG(_animation_manager_pause_animation);
    }
   }
  }
@@ -404,12 +404,12 @@ void unit_custom_animation_deactivate(long unit_index)
     const c_model_animation *state_animation = animation->get_state_animation();
     bool world_relative = state_animation != 0 && state_animation->animation_is_world_relative();
     motor_task_interrupt(unit_index, 15, 0);
-    motor->motor.generic_flags &= 0xfffb;
+    motor->motor.generic_flags &= ~FLAG(_motor_generic_very_heavy_bit);
     havok_object_rebuild(unit_index, 0);
     if (custom_animation->test_flag(4))
     {
         long saved_land_index = custom_animation->custom_animation_object_index;
-        custom_animation->flags &= 0xfbef;
+        custom_animation->flags &= ~(FLAG(_unit_animation_custom_bit) | FLAG(_unit_animation_reattach_after_custom_animation_bit));
         custom_animation->custom_animation_object_index = -1;
         object_set_always_active(unit_index, false);
         bool frozen = datum->object.object_type == 0 && motor->animate_to_death != 0;
@@ -442,7 +442,7 @@ void unit_custom_animation_deactivate(long unit_index)
             state = 12;
             mode = motor_animation_test_mode_and_impulse(unit_index, 137, weapon_class, weapon_type, 12) ? 137 : 138;
         }
-        animation->m_flags &= 0xfffe;
+        animation->m_flags &= ~FLAG(_animation_manager_pause_animation);
         if (datum->object.object_type == 0 && ((biped_datum *)datum)->biped.physics.m_mode == 4)
         {
             motor_animation_posture_exit_end(unit_index, mode, weapon_class, weapon_type, state);
@@ -515,7 +515,7 @@ void unit_custom_animation_deactivate(long unit_index)
                         &((const render_model_node *)render_model->nodes.address)->default_inverse_matrix, &matrix);
                 else
                     memcpy(&matrix, unit_custom_animation_object_get_node_matrix(unit_index, 0), sizeof(matrix));
-                unit_custom_animation_clear_physics_flag(&datum->object.physics_flags, 8);
+                unit_custom_animation_clear_physics_flag(&datum->object.physics_flags, _object_disable_physics_bit);
                 if (datum->object.parent_object_index == -1)
                 {
                     object_set_position_direct(unit_index, &matrix.position, &matrix.forward, &matrix.up, 0, false);

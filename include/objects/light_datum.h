@@ -15,6 +15,18 @@ struct light_state {
 };
 typedef char light_state_size_check[(sizeof(light_state) == 0x40) ? 1 : -1];
 typedef char light_state_forward_check[(offsetof(light_state, forward) == 0x28) ? 1 : -1];
+// bits of light_datum::flags
+enum
+{
+    _light_dynamic_bit = 0,
+    _light_active_bit,
+    _light_uses_ray_stepping_bit,
+    _light_connected_to_map_bit,
+    _light_has_duration_bit,
+    _light_cinematic_only_bit,
+    _light_created_from_structure_marker_bit
+};
+
 struct light_datum {
     short identifier;
     unsigned short flags;

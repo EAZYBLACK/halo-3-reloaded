@@ -503,7 +503,7 @@ void c_command_buffer_cache::begin_frame()
     }
     bool alternate_entry_point = false;
     if (!main_render_game_paused() && !tls_players_globals()->reading_terminal) {
-        alternate_entry_point = ((c_performance_throttles::get_current_performance_throttles()->throttle_flags >> 1) & 1) != 0;
+        alternate_entry_point = ((c_performance_throttles::get_current_performance_throttles()->throttle_flags >> s_performance_throttles::_object_disable_prt_bit) & 1) != 0;
     }
     if (alternate_entry_point != g_command_buffer_cache.alternate_entry_point) {
         g_command_buffer_cache.alternate_entry_point = alternate_entry_point;

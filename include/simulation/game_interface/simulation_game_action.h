@@ -79,6 +79,13 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
 extern "C" void simulation_action_projectile_impact(bool detonation_timer_started, long projectile_index, float material_effect_scale, float material_effect_error,
     const real_vector3d *impact_direction_normal, const collision_result *collision, bool generated_from_impact);
 
+// bits of s_simulation_object_interpolation_data::flags
+enum
+{
+    _simulation_object_interpolation_relative_position_valid_bit = 0,
+    _simulation_object_interpolation_orientation_valid_bit
+};
+
 struct s_simulation_object_interpolation_data
 {
     unsigned long flags;

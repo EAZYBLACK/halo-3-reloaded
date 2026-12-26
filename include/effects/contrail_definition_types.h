@@ -6,6 +6,19 @@
 
 class c_contrail_definition {
 public:
+    // bits of c_contrail_definition::m_appearance_flags
+    enum e_appearance_flags
+    {
+        _tint_from_lightmap_bit = 0,
+        _double_sided_bit,
+        _profile_opacity_from_scale_a_bit,
+        _random_u_offset_bit,
+        _random_v_offset_bit,
+        _origin_faded_bit,
+        _edge_faded_bit,
+        _fogged_bit
+    };
+
     long m_name;
     float m_origin_fade_range;
     float m_origin_fade_cutoff;

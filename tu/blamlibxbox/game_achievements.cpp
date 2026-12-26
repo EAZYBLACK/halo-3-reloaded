@@ -45,7 +45,7 @@ void game_grant_achievement_to_local_player(e_controller_index controller_index,
 {
     if (!game_is_playback()) {
         s_controller *controller = controller_get(controller_index);
-        if (((c_controller_interface *)controller)->in_use() && !TEST_BIT16(controller->m_state_flags, 2)
+        if (((c_controller_interface *)controller)->in_use() && !TEST_BIT16(controller->m_state_flags, _temporary_bit)
             && !((c_controller_interface *)controller)->is_guest()) {
             bool allowed = skip_validation_checks;
             if (!allowed) {

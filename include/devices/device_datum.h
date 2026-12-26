@@ -6,6 +6,20 @@
 #include "devices/device_animation_control.h"
 #include "animations/mixing_board/channels/animation_channel.h"
 
+// bits of _device_datum::device_flags
+enum
+{
+    _device_position_reversed_bit = 0,
+    _device_not_usable_bit,
+    _device_animation_changed_bit,
+    _device_animation_using_position_track,
+    _device_animation_using_overlay_track,
+    _device_position_track_animation_complete,
+    _device_overlay_track_animation_complete,
+    _device_force_update_bit,
+    _device_can_move_bit
+};
+
 // Device state shared by machines, controls and terminals.
 // Holds position and power/overlay animation controls with their channels.
 struct _device_datum : object_datum

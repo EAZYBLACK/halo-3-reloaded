@@ -43,7 +43,18 @@ struct s_character_physics_flying_definition
 
 struct s_character_physics_definition
 {
-    enum e_flag { _centered_at_origin_bit = 0, _not_physical_bit = 5, _always_dead_character_collision_group_bit = 6, k_flag_count = 8 };
+    enum e_flag
+    {
+        _centered_at_origin_bit = 0,
+        _shape_spherical_bit,
+        _use_player_physics_bit,
+        _climb_any_surface_bit,
+        _flying_bit,
+        _not_physical_bit,
+        _always_dead_character_collision_group_bit,
+        _suppress_ground_planes_on_bipeds_bit,
+        k_flag_count
+    };
     enum e_shape_type { _shape_type_standing, _shape_type_crouching };
 
     unsigned long flags;

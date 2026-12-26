@@ -841,10 +841,10 @@ __forceinline c_particle_emitter *emitter_get(long index) {return &*((c_particle
 __forceinline c_particle_location *get_location(c_particle_emitter *e) {
     return &*((c_particle_location *)((s_data_array *)g_particle_location_data_array)->data + (e->m_parent_location_index&0xffff));
 }
-__forceinline unsigned char get_first_person(c_particle_location *l) {return l->m_flags&1;}
+__forceinline unsigned char get_first_person(c_particle_location *l) {return l->m_flags&FLAG(c_particle_location::_location_first_person_bit);}
 __forceinline const real_vector2d *get_uv_scroll_rate(const c_particle_emitter_definition *d) {return &d->m_uv_scroll_rate;}
 __forceinline long get_particle_definition_index(c_particle_system *s) {return get_system_definition(s)->get_particle_definition_index();}
-__forceinline unsigned char get_override_near_fade(c_particle_system_definition *s) {return (s->m_flags>>11)&1;}
+__forceinline unsigned char get_override_near_fade(c_particle_system_definition *s) {return (s->m_flags>>c_particle_system_definition::_particle_system_near_fade_override)&1;}
 __forceinline void set_struct(const s_gpu_constant_table_base *table, long index, const render_state *state)
 {
     table->set_struct(index, state);
@@ -1250,7 +1250,7 @@ extern "C" void contrail_gpu_frame_advance(void *datum, float delta_time, void *
         r->lifespan -= delta_time;
         if (r->lifespan < 0.0f) {
             self->profile_count -= r->used_count;
-            if (index == self->row_head) { self->row_head = r->next; self->flags &= ~1; }
+            if (index == self->row_head) { self->row_head = r->next; self->flags &= ~FLAG(c_contrail_gpu::_last_profile_was_temporary_bit); }
             long next = r->next;
             contrail_gpu_row_destroy(index, 0);
             index = next;
@@ -1442,8 +1442,8 @@ static __forceinline const s_geometry_sample *particle_block_get_geometry_sample
     const s_geometry_sample *sample = &c_geometry_sampler::m_default_lightprobe_sample;
     if (lightprobe_index != -1) {
         const s_effect_lightprobe *lightprobe = &effect_lightprobe_data[datum_index_to_absolute_index(lightprobe_index)];
-        if (lightprobe->flags.test(0))
-            sample = lightprobe->flags.test(1) ? &lightprobe->m_geometry_sample : &lightprobe->m_geometry_sample;
+        if (lightprobe->flags.test(s_effect_lightprobe::_initialized_bit))
+            sample = lightprobe->flags.test(s_effect_lightprobe::_valid_bit) ? &lightprobe->m_geometry_sample : &lightprobe->m_geometry_sample;
     }
     return sample;
 }

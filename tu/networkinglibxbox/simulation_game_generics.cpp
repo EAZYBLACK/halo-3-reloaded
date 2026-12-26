@@ -244,6 +244,11 @@ bool c_simulation_generic_entity_definition::entity_update_encode(bool initial_u
 }
 
 
+enum
+{
+    _simulation_generic_update_rigid_body_transforms_bit = 14
+};
+
 // @address 0x44bb88 ?entity_update_decode@c_simulation_generic_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_generic_entity_definition::entity_update_decode(
     bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
@@ -268,7 +273,7 @@ bool c_simulation_generic_entity_definition::entity_update_decode(
                 valid = valid && valid_real_vector3d_axes2(&forward, &up);
             }
         }
-        *update_mask |= 0x4000;
+        *update_mask |= FLAG(_simulation_generic_update_rigid_body_transforms_bit);
     }
     valid = valid && object_valid;
     valid = valid && !packet->overflowed();
@@ -365,7 +370,7 @@ unsigned long c_simulation_generic_entity_definition::handle_object_update(long 
         {
             state->rigid_body_mask = rigid_body_mask;
             memcpy(state->rigid_body_transforms, transforms, sizeof(transforms));
-            result |= 0x4000;
+            result |= FLAG(_simulation_generic_update_rigid_body_transforms_bit);
         }
     }
     unsigned long object_update_mask = update_mask & 0x3fff;

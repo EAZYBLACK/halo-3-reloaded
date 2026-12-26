@@ -41,6 +41,7 @@
 #include "items/weapon_definitions.h"
 #include "camera/camera_field_of_view_setting.h"
 #include "camera/camera_crosshair_setting.h"
+#include "units/unit_seat_flags.h"
 // @address 0xaa368 ?first_person_camera_deterministic@@YAXJPATreal_point3d@@PATreal_vector3d@@@Z
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
 // @address 0x781494 ?k_default_horizontal_field_of_view@@3MA
@@ -60,7 +61,7 @@ void first_person_camera_deterministic(long unit_index, real_point3d *position, 
             unit_definition *definition = TAG_GET('unit', unit_definition, parent->object.definition_index);
             unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
             object_marker marker;
-            if ((unsigned char)(((unsigned long)seat->flags >> 7) & 1) != 0 &&
+            if ((unsigned char)(((unsigned long)seat->flags >> _unit_seat_slave_first_person_camera_bit) & 1) != 0 &&
                 internal_object_get_markers_by_string_id(unit->object.parent_object_index, 202, &marker, 1, false) != 0)
             {
                 *position = marker.matrix.position;
@@ -116,7 +117,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
                 unit_datum *parent = (unit_datum *)parent_header->datum;
                 unit_definition *definition = TAG_GET('unit', unit_definition, parent->object.definition_index);
                 unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
-                if ((unsigned char)(((unsigned long)seat->flags >> 7) & 1) != 0)
+                if ((unsigned char)(((unsigned long)seat->flags >> _unit_seat_slave_first_person_camera_bit) & 1) != 0)
                 {
                     object_marker marker;
                     if (internal_object_get_markers_by_string_id(parent_index, 202, &marker, 1, false) != 0)
@@ -157,7 +158,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
                 }
             }
         }
-        else if (((1 << unit->object.object_type) & 1) != 0)
+        else if (((1 << unit->object.object_type) & _object_mask_biped) != 0)
         {
             real_point3d camera_position = result->focus_position;
             biped_compute_lean(unit_index, &camera_position, &result->forward, &result->up);
@@ -267,13 +268,13 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
             command->parameter_flags[4] = true;
             m_last_horizontal_field_of_view = command->horizontal_field_of_view;
         }
-        if (((1 << object_header_get(object_index)->object_type) & 1) != 0) {
-            command->flags |= 0x2000;
+        if (((1 << object_header_get(object_index)->object_type) & _object_mask_biped) != 0) {
+            command->flags |= FLAG(_observer_command_collision_free_pill_bit);
             biped_get_physics_pill_from_definition(object_index, &command->pill_base,
                 &command->pill_height, &command->pill_width);
         }
         object_get_center_of_mass(first_person_camera_root_object(m_target_object_index), &command->safe_position);
-        command->flags |= 0xc01;
+        command->flags |= (FLAG(_observer_command_valid_bit) | FLAG(_observer_command_has_safe_position_bit) | FLAG(_observer_command_can_modify_fov_bit));
     }
     observer_validate_camera_command(command);
 }

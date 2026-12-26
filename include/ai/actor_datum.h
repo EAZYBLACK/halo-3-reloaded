@@ -79,6 +79,20 @@ struct actor_danger_zone {
 };
 
 
+// bits of actor_path::ignorable_object_flags
+enum e_obstacle_flags
+{
+    _obstacle_ignore_bit = 0,
+    _obstacle_leapable_bit,
+    _obstacle_smashable_bit,
+    _obstacle_vaultable_bit,
+    _obstacle_mountable_bit,
+    _obstacle_hoistable_bit,
+    _obstacle_destructible_bit,
+    _obstacle_decelerate_bit,
+    _obstacle_ignore_actors_bit
+};
+
 // The path the actor is following (actor_datum + 0x72c).
 // The first part of path_result (ai/path_result.h): everything but the search error report.
 struct actor_path {
@@ -145,6 +159,67 @@ struct actor_situation {
 typedef char actor_morph_data_size[(sizeof(actor_morph_data) == 0x18) ? 1 : -1];
 typedef char actor_situation_size[(sizeof(actor_situation) == 0xc) ? 1 : -1];
 typedef char actor_situation_close_enemy_offset[(offsetof(actor_situation, close_enemy) == 8) ? 1 : -1];
+
+// bits of actor_datum::postcombat_flags
+enum
+{
+    _postcombat_flags_approached_bit = 0,
+    _postcombat_flags_approach_target_bit
+};
+
+// bits of actor_datum::covered_flags
+enum
+{
+    _actor_covered_exited_bit = 0,
+    _actor_covered_countdown_bit
+};
+
+// bits of actor_datum::target_flags
+enum e_target_flags
+{
+    _ai_target_any_target_ever_bit = 0,
+    _ai_target_region_chosen_this_tick_bit,
+    _ai_target_loose_target_selection_bit,
+    _ai_target_disallow_target_change_bit,
+    k_target_flags_count
+};
+
+// bits of actor_datum::flags
+enum
+{
+    _actor_control_moving_bit = 0,
+    _actor_control_moving_forced_by_aiming_bit,
+    _actor_control_crouching_bit,
+    _actor_control_stuck_bit,
+    _actor_control_anchored_bit,
+    _actor_control_persistent_movement_override_valid_bit,
+    _actor_control_jumping_targeted_bit,
+    _actor_control_allow_poses_bit,
+    _actor_control_weapon_lowered_bit,
+    _actor_control_free_facing_vector_bit,
+    _actor_control_face_exactly_bit,
+    _actor_control_aiming_succeeded_bit,
+    _actor_control_overcharging_weapon_bit,
+    _actor_control_fire_burst_secondary_bit,
+    _actor_control_next_burst_secondary_bit,
+    _actor_control_moved_since_last_burst_bit,
+    _actor_control_current_fire_target_visible_bit,
+    _actor_control_current_fire_target_underwater_bit,
+    _actor_control_current_fire_target_superballistic_bit,
+    _actor_control_current_fire_target_bombardment_bit,
+    _actor_control_current_fire_target_outside_active_area_bit,
+    _actor_control_grenade_aim_at_prop_bit,
+    _actor_control_grenade_scripted_bit,
+    _actor_control_aiming_at_fire_target_bit,
+    _actor_control_burst_aim_by_vector_bit,
+    _actor_control_phase_destination_valid_bit,
+    _actor_control_turn_and_run_to_arrive_bit,
+    _actor_control_intend_to_move_bit,
+    _actor_control_walk_path_bit,
+    _actor_control_face_aiming_bit,
+    _actor_control_equipment_target_valid_bit,
+    _actor_control_tank_throttle_near_target_bit
+};
 
 // Actor state stored in the actor_data pool.
 struct actor_datum {

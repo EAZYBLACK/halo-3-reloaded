@@ -20,6 +20,13 @@ static const real_vector3d lightmap_sample_raycast_sideways[9] = {
 };
 // @rdata-end
 
+enum
+{
+    _distant_lighting_raycast_sideways_bit = 0,
+    _distant_lighting_block_on_textures_bit,
+    _distant_lighting_use_input_vector
+};
+
 // @address 0x16cf58 ?lights_distant_lighting_at_point_new@@YAJJJJ_NPBTreal_point3d@@PAUs_geometry_sample@@PATreal_vector3d@@0@Z
 long lights_distant_lighting_at_point_new(long flags, long object_index, long ignore_object_index, bool need_valid_sample,
     const real_point3d *position, s_geometry_sample *out_sample, real_vector3d *override_direction, bool is_flying)
@@ -33,13 +40,13 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
     real_vector3d vector_array[16];
     real_vector3d offset_array[16];
 
-    if (TEST_BIT(flags, 0))
+    if (TEST_BIT(flags, _distant_lighting_raycast_sideways_bit))
     {
         vectors = lightmap_sample_raycast_sideways;
         vector_count = 9;
         offset_count = 0;
     }
-    else if (TEST_BIT(flags, 2))
+    else if (TEST_BIT(flags, _distant_lighting_use_input_vector))
     {
         vectors = override_direction;
         vector_count = 1;
@@ -51,7 +58,7 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
         long object_type = header->object_type;
         bool unit_like = object_type == _object_type_scenery || object_type == _object_type_biped;
         bool dead_biped = false;
-        if (object_type == _object_type_biped && (bool)((header->datum->damage_flags >> 2) & 1))
+        if (object_type == _object_type_biped && (bool)((header->datum->damage_flags >> _object_dead_bit) & 1))
             dead_biped = true;
 
         real_vector3d forward;
@@ -100,7 +107,7 @@ long lights_distant_lighting_at_point_new(long flags, long object_index, long ig
         else
         {
             scale_vector3d(global_down3d, extent * 10.0f, &vector_array[0]);
-            if (object_type == _object_type_vehicle && radius > 2.0f && TEST_BIT(global_scenario->flags, 9))
+            if (object_type == _object_type_vehicle && radius > 2.0f && TEST_BIT(global_scenario->flags, _scenario_big_vehicle_use_center_light_sampling_bit))
             {
                 radius *= 0.1f;
                 scale_vector3d(global_up3d, radius, &offset_array[0]);

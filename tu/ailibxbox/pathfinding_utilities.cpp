@@ -63,7 +63,7 @@ static __forceinline bool pathfinding_motor_system_in_contact_with_ground(long o
     if (object->object_identifier.get_type() == _object_type_biped)
     {
         biped_datum *biped = (biped_datum *)pathfinding_object_get(object_index, FLAG(_object_type_biped));
-        result = !TEST_BIT(biped->biped.physics.m_flags, 1);
+        result = !TEST_BIT(biped->biped.physics.m_flags, c_character_physics_component::_no_contact_with_ground_bit);
     }
     return result;
 }
@@ -300,14 +300,14 @@ void prop_find_pathfinding_location(long actor_index, long prop_ref_index)
 
 static __forceinline bool pathfinding_unit_is_attached(long object_index)
 {
-    return TEST_BIT(((unit_datum *)pathfinding_object_get(object_index, 0x1003))->unit.ai_flags, 0);
+    return TEST_BIT(((unit_datum *)pathfinding_object_get(object_index, 0x1003))->unit.ai_flags, _unit_ai_pathfinding_attached_bit);
 }
 static __forceinline c_sector_ref pathfinding_unit_get_attached_sector(long object_index)
 {
     c_sector_ref result;
     result.clear();
     unit_datum *unit = (unit_datum *)pathfinding_object_get(object_index, 0x1003);
-    if (TEST_BIT(unit->unit.ai_flags, 0))
+    if (TEST_BIT(unit->unit.ai_flags, _unit_ai_pathfinding_attached_bit))
         result = unit->unit.ai_sector;
     return result;
 }
@@ -387,7 +387,7 @@ void object_get_giant_pathfinding_location(long object_index, c_sector_ref *sect
     e_object_type type = object->object_identifier.get_type();
     c_sector_ref location;
     location.clear();
-    if (((1 << type) & 0x1003) != 0 && pathfinding_unit_is_attached(parent))
+    if (((1 << type) & _object_mask_unit) != 0 && pathfinding_unit_is_attached(parent))
     {
         if (position_ref)
         {

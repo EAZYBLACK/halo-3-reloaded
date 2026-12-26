@@ -8,6 +8,25 @@
 
 class phys_shape;
 
+// bits of s_physics_model_rigid_body::runtime_flags
+enum e_rigid_body_runtime_flag
+{
+    _rigid_body_runtime_flag_has_phantom_bit = 0
+};
+
+// bits of s_physics_model_rigid_body::flags
+enum e_rigid_body_flag
+{
+    _rigid_body_flag_disable_collisions_with_self_bit = 0,
+    _rigid_body_flag_disable_non_environment_collisions_bit,
+    _rigid_body_flag_disable_impact_effects_bit,
+    _rigid_body_flag_does_not_need_to_interact_with_environment_bit,
+    _rigid_body_flags_best_early_mover_choice_bit,
+    _rigid_body_flag_has_no_phantom_power_version_bit,
+    _rigid_body_flag_has_infinite_inertia_tensor_bit,
+    _rigid_body_flag_can_use_dynamic_mopp_bit
+};
+
 struct s_physics_model_rigid_body
 {
     short node_index;

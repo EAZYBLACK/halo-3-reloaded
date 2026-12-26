@@ -17,6 +17,17 @@ struct flock_source {
 };
 struct boid_perch_entry_b;
 
+// bits of s_flock_instance::flags
+enum
+{
+    _flock_initially_not_created_bit = 0,
+    _flock_volume_solid_bit,
+    _flock_initially_stopped,
+    _flock_initially_perched,
+    _flock_one_creature_per_source_bit,
+    _flock_scared_by_ai_bit
+};
+
 struct s_flock_instance {
   long name;
   short flock_palette_index;

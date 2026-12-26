@@ -137,6 +137,7 @@ const float k_real_constant_pool_half[] = { 0.5f };
 #include "ai/dialogue_pattern_types.h"
 #include "game/game_time_access.h"
 #include "game/game_globals_inline.h"
+#include "units/unit_seat_flags.h"
 
 __declspec(thread) s_data_array *vocalization_record_data;
 __declspec(thread) team_dialogue_state *g_team_dialogue_state;
@@ -444,7 +445,7 @@ c_dialogue_event::c_dialogue_event(short event_type, long event_unit_index, long
     if (cause_object_index != NONE) {
         unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(cause_object_index, -1);
         if (object) {
-            if ((1 << object->object.type) & 0x1003) {
+            if ((1 << object->object.type) & _object_mask_unit) {
                 cause_unit_index = cause_object_index;
                 cause_unit = object;
                 cause_team_index = (short)cause_unit->unit.team_index;
@@ -452,7 +453,7 @@ c_dialogue_event::c_dialogue_event(short event_type, long event_unit_index, long
                     cause_actor = datum_get<actor_datum>(tls_actor_data(), cause_unit->unit.actor_index);
                     cause_actor_type = cause_actor->type;
                 }
-            } else if ((1 << object->object.type) & 0x800) {
+            } else if ((1 << object->object.type) & _object_mask_creature) {
                 long actor_index = ai_dialogue_creature_get_actor(cause_object_index);
                 if (actor_index != NONE) {
                     cause_actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
@@ -568,7 +569,7 @@ bool pattern_match_ai_type_name(long object_index, long type_name, float * patte
             if (p->type_name == type_name)
                 matched = true;
         }
-        if (!matched && ((1 << o->object.type) & 0x1003)) {
+        if (!matched && ((1 << o->object.type) & _object_mask_unit)) {
             unit_datum *unit = o;
             if (unit->unit.parent_seat_index != -1 && dialogue_object_get_type(unit->object.parent) == 1) {
                 long root = ai_get_root_vehicle(unit->object.parent);
@@ -1061,12 +1062,12 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
         unit_datum *object = (unit_datum *)datum_get<s_object_header>(headers, object_index)->datum;
         unit_datum *unit = 0;
         actor_datum *actor = 0;
-        if (((1 << object->object.type) & 0x1003) != 0)
+        if (((1 << object->object.type) & _object_mask_unit) != 0)
         {
             unit = object;
             actor = pattern_actor_get_from_object(object);
         }
-        else if (((1 << object->object.type) & 0x800) != 0 && ((creature_datum *)object)->creature.ai_state_type == 0)
+        else if (((1 << object->object.type) & _object_mask_creature) != 0 && ((creature_datum *)object)->creature.ai_state_type == 0)
         {
             long creature_actor = ((swarm_creature_state *)((char *)object + ((creature_datum *)object)->creature.ai_state_storage.offset))->actor_index;
             if (creature_actor != NONE)
@@ -1270,7 +1271,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             break;
         case _pattern_cause_type_stealth:
             if (unit != 0)
-                result = (unit->unit.unit_flags >> 3) & 1;
+                result = (unit->unit.unit_flags >> _unit_active_camouflaged_bit) & 1;
             break;
         case _pattern_cause_type_flood:
             if (unit != 0)
@@ -1664,7 +1665,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *speech)
         s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[speech->vocalization_index];
         if (actor && vocalization->speaker_freeze_time > 0.0f)
             ai_dialogue_actor_move_freeze(unit->unit.actor_index, ai_dialogue_seconds_to_ticks_round(vocalization->speaker_freeze_time));
-        if (vocalization->listener_freeze_time > 0.0f && target && ((1 << target->object.type) & 0x1003) && target->unit.actor_index != NONE)
+        if (vocalization->listener_freeze_time > 0.0f && target && ((1 << target->object.type) & _object_mask_unit) && target->unit.actor_index != NONE)
             ai_dialogue_actor_move_freeze(target->unit.actor_index, ai_dialogue_seconds_to_ticks_round(vocalization->listener_freeze_time));
         if (actor && !motor_animation_busy(unit_index))
         {
@@ -1819,14 +1820,14 @@ extern "C" bool pattern_match_spatial(long object_index1, long object_index2, sh
             result = (float)atan2(delta.k, sqrtf(distance_squared)) < -0.19198622f;
         break;
     case _pattern_spatial_few:
-        if (((1 << object->object.type) & 0x1003) && object->unit.actor_index != -1) {
+        if (((1 << object->object.type) & _object_mask_unit) && object->unit.actor_index != -1) {
             long clump_index = pattern_actor_get(object->unit.actor_index)->clump_index;
             if (clump_index != -1 && datum_get<clump_datum>(tls_clump_data(), clump_index)->num_members <= 3)
                 result = true;
         }
         break;
     case _pattern_spatial_in_combat_range:
-        if (((1 << object->object.type) & 0x1003) && object->unit.actor_index != -1) {
+        if (((1 << object->object.type) & _object_mask_unit) && object->unit.actor_index != -1) {
             float range;
             if (ai_dialogue_actor_get_range(object->unit.actor_index, &range))
                 result = distance_squared <= range * range;
@@ -1958,7 +1959,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
             actor = datum_get<actor_datum>(tls_actor_data(), unit->unit.actor_index);
         if (valid && actor)
             valid = actor_can_vocalize(unit->unit.actor_index, event, vocalization);
-        if (dialogue_flags_test(unit->unit.unit_flags, 3))
+        if (dialogue_flags_test(unit->unit.unit_flags, _unit_active_camouflaged_bit))
             valid = false;
         if (unit->object.type == 0 && ai_dialogue_biped_is_stunned(unit_index))
             valid = false;
@@ -1972,7 +1973,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                 if (seat_index >= 0 && seat_index < definition->seats.count())
                 {
                     unit_seat *seat = &((unit_seat *)definition->seats.address)[seat_index];
-                    if (dialogue_flags_test(seat->flags, 0) || dialogue_flags_test(seat->flags, 19))
+                    if (dialogue_flags_test(seat->flags, _unit_seat_is_invisible_bit) || dialogue_flags_test(seat->flags, _unit_seat_is_invisible_under_major_damage_bit))
                         valid = false;
                 }
             }
@@ -2412,7 +2413,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                 {
                     unsigned short vocalization = reply->dialogue_index;
                     if (vocalization != 0xFFFF && object != 0
-                        && (((1 << ((unit_datum *)object )->object.type) & 0x1003) != 0))
+                        && (((1 << ((unit_datum *)object )->object.type) & _object_mask_unit) != 0))
                     {
                         c_dialogue_event reply_event((short)vocalization, listener_object_index, speaker_unit_index, original_record_index, -1, 0);
                         ai_dialogue_event_internal(definitions, &reply_event, options, 100, &option_count);
@@ -2586,7 +2587,7 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
                     unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(information->listener_object_index, -1);
                     if (target)
                     {
-                        if (((1 << target->object.type) & 0x1003) && target->unit.actor_index != NONE &&
+                        if (((1 << target->object.type) & _object_mask_unit) && target->unit.actor_index != NONE &&
                             !game_team_is_enemy((e_game_team)unit->unit.team_index, (e_game_team)target->unit.team_index))
                             enemy = false;
                         if (enemy)
@@ -2615,7 +2616,7 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
     if (information->listener_object_index != NONE && information->listener_object_index != unit_index)
     {
         unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(information->listener_object_index, -1);
-        if (target && ((1 << target->object.type) & 0x1003))
+        if (target && ((1 << target->object.type) & _object_mask_unit))
         {
             if (target->unit.actor_index != NONE)
             {

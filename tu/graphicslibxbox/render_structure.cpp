@@ -1906,7 +1906,7 @@ void c_structure_renderer::submit_visibility(bool submit_transparents)
             const s_render_geometry *render_geometry = g_render_structure_globals.render_geometry[structure_bsp_index];
             const geometry_material *materials =
                 (const geometry_material *)get_structure_bsp_for_rendering(structure_bsp_index)->materials.address;
-            if (cluster->flags & (1 << 3))
+            if (cluster->flags & (1 << _visibility_collection_ignore_lights_bit))
             {
                 const s_mesh *mesh = (const s_mesh *)tag_block_get_element_with_size(
                     &render_geometry->meshes, cluster->mesh_index, sizeof(s_mesh));
@@ -1996,7 +1996,7 @@ void c_structure_renderer::submit_visibility(bool submit_transparents)
                         s_visible_instances *instance = &render_structure_get_global_items().instances[instance_iterator];
                         if (instance->part_bitvector && (instance->part_bitvector[part_index >> 5] & (1 << (part_index & 31))) == 0)
                             continue;
-                        if (((instance->flags & (1 << 3)) || (instance->flags & (1 << 2))) && (unsigned long)g_render_structure_globals.render_instance_part_count <= 1535)
+                        if (((instance->flags & (1 << _visible_item_subparts_visible_bit)) || (instance->flags & (1 << _visible_item_fully_visible_bit))) && (unsigned long)g_render_structure_globals.render_instance_part_count <= 1535)
                         {
                             s_render_instance_part *instance_part = &g_render_structure_globals.render_instance_parts[g_render_structure_globals.render_instance_part_count];
                             bool is_transparent = c_render_method::get_is_transparent(render_method_index);
@@ -2165,7 +2165,7 @@ void c_structure_renderer::render_cluster_mesh_part(long render_cluster_part_ind
         geometry = g_render_structure_globals.render_geometry[bsp_index];
         const s_mesh *mesh = (const s_mesh *)tag_block_get_element_with_size(&geometry->meshes, cluster_part->mesh_index, sizeof(s_mesh));
         const s_part *part = (const s_part *)tag_block_get_element_with_size(&mesh->parts, cluster_part->part_index, sizeof(s_part));
-        if (!TEST_BIT(part->flags, 3))
+        if (!TEST_BIT(part->flags, _part_is_water_surface))
         {
             unsigned long *selection = 0;
             const geometry_material *material = &materials[part->render_method_index];
@@ -2327,7 +2327,7 @@ void c_structure_renderer::render_decorators()
             c_rasterizer::set_vertex_shader_constant(246, 1, &set->translucency);
             c_rasterizer::set_pixel_shader_constant(13, 1, &set->contrast);
             c_rasterizer::set_vertex_shader_constant(249, 1, &set->wave_flow);
-            D3DDevice_SetRenderState_CullMode(device, TEST_BIT(set->render_flags, 0) ? D3DCULL_NONE : D3DCULL_CW);
+            D3DDevice_SetRenderState_CullMode(device, TEST_BIT(set->render_flags, s_decorator_set::_render_two_sided_bit) ? D3DCULL_NONE : D3DCULL_CW);
 
             const render_model_definition *model = TAG_GET('mode', const render_model_definition, set->render_model.index);
             const s_render_geometry &geometry = model->render_geometry;

@@ -25,6 +25,7 @@
 #include "game/game_engine_king_traits_internals.h"
 
 #include "game/game_engine_king_settings_types.h"
+#include "cseries/cseries.h"
 
 // @address 0x27aad0 ?set@c_game_engine_infection_variant@@QAAXPBV1@@Z
 void c_game_engine_infection_variant::set(const c_game_engine_infection_variant *variant)
@@ -32,9 +33,9 @@ void c_game_engine_infection_variant::set(const c_game_engine_infection_variant 
     c_game_engine_base_variant::set(variant);
     m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_teams_enabled_bit, false);
     if (variant->m_flags & 1)
-        m_flags |= 1;
+        m_flags |= FLAG(_respawn_on_haven_move_bit);
     else
-        m_flags &= ~1;
+        m_flags &= ~FLAG(_respawn_on_haven_move_bit);
     int safe_havens = variant->m_safe_havens;
     if ((unsigned int)safe_havens <= 2)
         m_safe_havens = safe_havens;
@@ -89,9 +90,9 @@ void c_game_engine_infection_variant::set(const s_game_engine_infection_variant_
     game_engine_base_variant_set(this, &definition->base, _game_engine_type_infection);
     m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_teams_enabled_bit, false);
     if (definition->flags & 1)
-        m_flags |= 1;
+        m_flags |= FLAG(_respawn_on_haven_move_bit);
     else
-        m_flags &= ~1;
+        m_flags &= ~FLAG(_respawn_on_haven_move_bit);
     int safe_havens = definition->safe_havens_settings;
     if (safe_havens >= 0 && safe_havens <= 2)
         m_safe_havens = safe_havens;

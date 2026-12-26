@@ -3,6 +3,13 @@
 
 #include "memory/data_types.h"
 
+// bits of s_lruv_cache_block::flags
+enum e_lruv_cache_block_bit
+{
+    _lruv_cache_block_purge_bit = 0,
+    _lruv_cache_block_always_locked_bit
+};
+
 struct s_lruv_cache_block
 {
     unsigned short identifier;

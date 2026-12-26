@@ -9,6 +9,16 @@
 // One request to the render thread to create, place or finish part of an effect.
 struct s_effect_message
 {
+    // bits of s_effect_message::m_flags
+    enum e_flags
+    {
+        _first_person_bit = 0,
+        _particles_die_when_orphaned_bit,
+        _attached_to_camera_bit,
+        _weather_bit,
+        _restarted_bit
+    };
+
     static long x_last_referenced_particle_system_index;
     static long x_last_referenced_light_volume_system_index;
     static long x_last_referenced_contrail_system_index;

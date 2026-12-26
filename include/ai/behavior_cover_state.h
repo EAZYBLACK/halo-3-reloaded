@@ -4,6 +4,20 @@
 #include "ai/behavior.h"
 #include "math/real_math_types.h"
 
+// bits of c_cover_state_data::flags, cover_peek_state::flags
+enum
+{
+    _cover_flags_initialized_bit = 0,
+    _cover_flags_find_new_firing_position_bit,
+    _cover_flags_at_cover_point_bit,
+    _cover_flags_finished_bit,
+    _cover_flags_alignment_valid_bit,
+    _cover_flags_never_finish_bit,
+    _cover_flags_peeking_bit,
+    _cover_flags_reloaded_weapon_bit,
+    _cover_flags_target_not_visible_bit
+};
+
 // Cover control, destination testing and next-state selection share this payload.
 class c_cover_state_data : public c_behavior_state
 {

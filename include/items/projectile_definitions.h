@@ -5,6 +5,31 @@
 #include "objects/object_definitions.h"
 #include "game/material_constants.h"
 
+// bits of projectile_definition::targeting_flags, behavior_equipment_projectile_datum::projectile_flags
+enum e_projectile_definition_flags
+{
+    _projectile_oriented_along_velocity_bit = 0,
+    _projectile_aim_ballistic_bit,
+    _projectile_detonation_max_time_if_attached_bit,
+    _projectile_super_combining_explosion_bit,
+    _projectile_damage_scales_based_on_distance_bit,
+    _projectile_instantaneous_update_bit,
+    _projectile_steering_adjusts_orientation_bit,
+    _projectile_do_not_error_up_steering_bit,
+    _projectile_can_track_behind_itself_bit,
+    _projectile_do_robotron_steering_bit,
+    _projectile_affected_by_phantom_volumes_bit,
+    _projectile_does_chubby_test_bit,
+    _projectile_notifies_target_units_bit,
+    _projectile_use_ground_detonation_when_attached_bit,
+    _projectile_ai_minor_tracking_threat,
+    _projectile_dangerous_when_inactive,
+    _projectile_ai_stimulus_when_attached,
+    _projectile_overpenedetonation_bit,
+    _projectile_no_impact_effects_on_bounce_bit,
+    _projectile_force_overpenetration_on_units_for_great_justice_bit
+};
+
 struct projectile_definition {
   _object_definition object;
   union {

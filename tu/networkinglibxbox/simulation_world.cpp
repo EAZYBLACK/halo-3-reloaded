@@ -615,11 +615,11 @@ void simulation_world_synchronous_authority_dispatch_update(c_simulation_world *
 {
     c_simulation_view *view;
     s_simulation_update_metadata update_metadata;
-    if ((bool)((metadata->flags >> 2) & 1)) {
+    if ((bool)((metadata->flags >> _simulation_update_from_saved_film_bit) & 1)) {
         update_metadata = *metadata;
     } else {
         csmemset(&update_metadata, 0, sizeof(update_metadata));
-        update_metadata.flags |= FLAG(1);
+        update_metadata.flags |= FLAG(_simulation_update_from_synchronous_update_bit);
     }
     s_simulation_world_view_iterator iterator;
     world->iterator_begin(&iterator, 4);
@@ -698,8 +698,8 @@ void c_simulation_world::distributed_authority_dispatch_actor_control(unsigned l
 #if !defined(_XBOX) || defined(__clang__)
             // The receiver already decodes vertical thrust from the two motion flags.
             if (tls_game_globals()->options.game_mode == 1) {
-                if (control->throttle.k > 0.5f) motion.motion_flags |= 1u << 4;
-                if (control->throttle.k < -0.5f) motion.motion_flags |= 1u << 5;
+                if (control->throttle.k > 0.5f) motion.motion_flags |= 1u << _player_motion_lift_bit;
+                if (control->throttle.k < -0.5f) motion.motion_flags |= 1u << _player_motion_drop_bit;
             }
 #endif
             long control_index = actor->m_simulation_actor_index + 16;
@@ -1939,24 +1939,24 @@ void c_simulation_world::build_update(bool build_for_simulation_in_progress, str
 {
     if (this->runs_simulation()) {
         simulation_update *update = update_storage;
-        metadata->flags |= 1;
+        metadata->flags |= FLAG(_simulation_update_from_local_simulation_bit);
         update->update_number = this->m_next_update_number;
         update->verify_game_time = game_time_globals->time;
         update->verify_random_seed = *tls_random_seed();
         simulation_world_build_machine_update(&update->machine_update_valid, &update->machine_update);
         simulation_build_player_updates();
         if (build_for_simulation_in_progress)
-            update->flags |= 1;
+            update->flags |= FLAG(_simulation_update_simulation_in_progress_bit);
         else
-            update->flags &= ~1;
+            update->flags &= ~FLAG(_simulation_update_simulation_in_progress_bit);
         if ((unsigned short)update->flags & 1) {
             simulation_world_build_player_actions(this, update_storage);
             if (is_authority() && this->m_gamestate_flushed) {
-                update->flags |= 2;
+                update->flags |= FLAG(_simulation_update_flush_gamestate_bit);
                 this->m_gamestate_flushed = false;
             }
             if (this->m_gamestate_flushed_outside_game_tick) {
-                update->flags |= 4;
+                update->flags |= FLAG(_simulation_update_gamestate_flushed_outside_game_tick_bit);
                 this->m_gamestate_flushed_outside_game_tick = false;
             }
         }
@@ -1964,8 +1964,8 @@ void c_simulation_world::build_update(bool build_for_simulation_in_progress, str
         simulation_world_queue_initialize(&update_storage->game_simulation_queue);
         simulation_world_build_move_queue(&update_storage->bookkeeping_simulation_queue, &m_bookkeeping_simulation_queue);
         if (m_game_simulation_queue.queued_count() > 0)
-            update->flags |= 8;
-        if (simulation_world_build_test_flag(update->flags, 0) || simulation_world_build_test_flag(update->flags, 3))
+            update->flags |= FLAG(_simulation_update_game_simulation_queue_requires_application_bit);
+        if (simulation_world_build_test_flag(update->flags, _simulation_update_simulation_in_progress_bit) || simulation_world_build_test_flag(update->flags, _simulation_update_game_simulation_queue_requires_application_bit))
             simulation_world_build_move_queue(&update_storage->game_simulation_queue, &m_game_simulation_queue);
         unsigned char buffer[0x20000];
         c_bitstream stream;

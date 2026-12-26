@@ -135,9 +135,9 @@ bool motor_system_creature_physics_update(long creature_index, s_character_physi
     component->update(physics_output, physics_input);
     bool moving = magnitude_squared3d(&physics_input->desired_movement_speed) > 0.0f;
     if (moving)
-        creature->creature.flags |= 16;
+        creature->creature.flags |= FLAG(_creature_moving_bit);
     else
-        creature->creature.flags &= ~16;
+        creature->creature.flags &= ~FLAG(_creature_moving_bit);
     object_set_desired_velocities(creature_index, &physics_output->new_velocity, 0,
         motor_system_creature_velocities_unknown(creature_index));
     return true;
@@ -171,11 +171,11 @@ bool motor_system_creature_move(long creature_index, s_character_physics_move_ou
             creature->creature.physics.move(physics_output, &input);
             unsigned long output_flags = physics_output->flags;
             if (test_bit(output_flags,
-                2)) creature->object.physics_flags |= 8; else creature->object.physics_flags &= ~8;
-            if (test_bit(~output_flags, 0)) creature->creature.flags |= 1024; else creature->creature.flags &= ~1024;
+                2)) creature->object.physics_flags |= FLAG(_object_accepted_local_physics_bit); else creature->object.physics_flags &= ~FLAG(_object_accepted_local_physics_bit);
+            if (test_bit(~output_flags, 0)) creature->creature.flags |= FLAG(_creature_contact_with_ground_bit); else creature->creature.flags &= ~FLAG(_creature_contact_with_ground_bit);
             result = true;
         }
-        if (test_bit(definition->physics.flags, 5)) creature->object.physics_flags &= ~512;
+        if (test_bit(definition->physics.flags, 5)) creature->object.physics_flags &= ~FLAG(_object_at_rest_bit);
     }
     return result;
 }

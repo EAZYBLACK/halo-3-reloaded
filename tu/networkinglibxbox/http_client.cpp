@@ -80,7 +80,7 @@ bool c_http_client::start(c_http_stream *stream, long ip_address, unsigned short
     {
         http_client_transport_endpoint_setup(m_endpoint, 2);
         if (raw_xbox_socket)
-            m_endpoint->flags |= 0x40;
+            m_endpoint->flags |= FLAG(_transport_endpoint_alpha_bit);
         if (start_connect())
         {
             m_upload_stream->set_url(url);

@@ -14,6 +14,7 @@
 #include <string.h>
 #include <stddef.h>
 #include "networking/transport/transport_unique_identifier_types.h"
+#include "cseries/cseries.h"
 class c_network_channel_owner;
 class c_network_observer_owner;
 class c_network_link;
@@ -26,6 +27,17 @@ struct s_network_message_connect_request;
 class c_network_observer
 {
 public:
+    // bits of c_network_observer::s_channel_observer::flags, c_network_observer::s_channel_observer::owner_flags
+    enum e_observer_flags
+    {
+        _observer_initiate_connection_bit = 0,
+        _observer_owners_connected_bit,
+        _observer_ever_connected_bit,
+        _observer_qos_complete_bit,
+        _observer_qos_successful_bit,
+        _observer_use_new_security_bit
+    };
+
     c_network_observer();
     struct s_channel_observer;
     __forceinline bool get_simple_status(long observer_index, long *current_rtt_msec, float *current_packet_rate, long *current_throughput_bps, long *current_packet_loss_percentage)
@@ -64,7 +76,7 @@ public:
     __forceinline void observer_clear_security_flags()
     {
         for (long i = 0; i < 32; ++i)
-            m_channel_observers[i].flags &= ~32;
+            m_channel_observers[i].flags &= ~FLAG(_observer_use_new_security_bit);
     }
     __forceinline c_network_channel *observer_channel_get_network_channel(e_network_observer_owner owner_type, long observer_channel_index)
     {

@@ -26,6 +26,8 @@
 #include "networking/player_configuration_encoding_types.h"
 #include "networking/messages/network_message_type_collection.h"
 #include "networking/network_globals.h"
+#include "cseries/cseries.h"
+#include "networking/session/network_session_peer_properties_status_flags_types.h"
 
 // the 64-bit window internals (no name in the March 2007 build)
 
@@ -205,7 +207,7 @@ bool c_network_message_membership_update::decode(c_bitstream *packet, long messa
                     if (peer->properties_update.flags_updated)
                     {
                         peer->properties_update.flags = packet->read_integer("flags", 17);
-                        valid = valid && (((peer->properties_update.flags & ~0x1ffff) == 0) & 1u);
+                        valid = valid && (((peer->properties_update.flags & ~0x1ffff) == 0) & FLAG(_network_session_peer_properties_status_game_stats_written_bit));
                     }
                 }
             }

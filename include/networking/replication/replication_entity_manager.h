@@ -3,6 +3,14 @@
 class c_replication_entity_manager_view;
 struct s_replication_allocation_block;
 class c_simulation_entity_database;
+// bits of s_replication_entity_data::flags
+enum e_replication_entity_flags
+{
+    _replication_entity_allocated_flag = 0,
+    _replication_entity_marked_for_deletion_flag,
+    _replication_entity_local_flag
+};
+
 struct s_replication_entity_data
 {
     unsigned char flags;

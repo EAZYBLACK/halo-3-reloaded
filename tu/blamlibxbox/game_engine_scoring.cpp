@@ -134,7 +134,7 @@ static __forceinline const char *game_engine_scoring_get_keys(unsigned long mode
 
 static __forceinline bool game_engine_scoring_has_teams()
 {
-    return game_engine_get() && TEST_BIT(tls_game_engine_globals()->flags, 3);
+    return game_engine_get() && TEST_BIT(tls_game_engine_globals()->flags, _game_engine_variant_has_teams_bit);
 }
 
 static __forceinline int game_engine_scoring_team_out_of_range(long team)

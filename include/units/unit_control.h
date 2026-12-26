@@ -11,6 +11,14 @@ struct s_unit_weapon_set {
     };
 };
 
+// bits of s_aim_assist_targeting_result::flags
+enum e_aim_assist_targeting_result_flags
+{
+    _aim_assist_targeting_result_only_lead_vector_valid_bit = 0,
+    _aim_assist_targeting_result_cached_bit,
+    _aim_assist_targeting_result_lead_vector_valid_bit
+};
+
 struct s_aim_assist_targeting_result {
     long player_index;
     long object_index;

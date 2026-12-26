@@ -56,16 +56,16 @@ The steps below run in roughly this order. Some, such as the walls in between, a
 
 | Order | Step | Start at |
 | --- | --- | --- |
-| 1 | Something asks for a sound | [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2878) and its neighbours |
+| 1 | Something asks for a sound | [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2880) and its neighbours |
 | 2 | Choose one of its recordings. Each gets its turn before any comes back, but a rare one can be passed over | [`sound_definition_next_permutation_deterministic`](../../tu/blamlibxbox/sound_definitions.cpp#L351) |
 | 3 | Is the recording loaded? If not, wait a little or drop it | [`sound_cache_start_loading_sound`](../../tu/blamlibxbox/xbox_sound_cache.cpp#L327) |
-| 4 | Is there room? The least important sound gives way | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2608) |
+| 4 | Is there room? The least important sound gives way | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2609) |
 | 5 | Walls, doors and water between you and it | [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
 | 6 | Loudness: class, distance, walls, fades, echo | [`c_sound_xaudio_xenon_mix_master::update_source_hardware_output`](../../tu/blamlibxbox/sound_xaudio_xenon_mix_master.cpp#L262) |
 | 7 | Share it over the speakers | [`c_xaudio_voice_speaker_datum::calculate`](../../tu/blamlibxbox/sound_xaudio_xenon_3d_voice.cpp#L41) |
 
 - **Background sound** comes from the area you stand in and those next to it, through the openings ([`game_sound_find_cluster_attributes`](../../tu/blamlibxbox/game_sound_spatialization.cpp#L52)).
-- **Loops** such as engines and music start and stop on the beat of the recording. Layers of one piece wait until all are ready ([`sound_playback_controllers_synch_playback`](../../tu/blamlibxbox/sound_playback_controller.cpp#L144)).
+- **Loops** such as engines and music start and stop on the beat of the recording. Layers of one piece wait until all are ready ([`sound_playback_controllers_synch_playback`](../../tu/blamlibxbox/sound_playback_controller.cpp#L145)).
 - **Speech with consequences.** The length of a spoken line can decide what comes next. Its recording is picked with the shared random numbers, so every machine picks the same ([`game_sound_deterministic_pick_permutation`](../../tu/blamlibxbox/game_sound_deterministic.cpp#L152)).
 - **Turned down.** With the console's guide open most classes fall to 15 percent. With the Start menu open outside multiplayer they fall to 20 percent.
 
@@ -73,10 +73,10 @@ The steps below run in roughly this order. Some, such as the walls in between, a
 
 | Question | Start at |
 | --- | --- |
-| Why did I not hear that? | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2608), then [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
-| Why did I not hear a bullet pass? | [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2124) |
+| Why did I not hear that? | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2609), then [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
+| Why did I not hear a bullet pass? | [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2126) |
 | Why does everything ring after a grenade? | [`game_sound_player_effects_update`](../../tu/blamlibxbox/game_sound_player_effects.cpp#L105) |
-| Why did the bullet hole disappear? | [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2527) and its limits |
+| Why did the bullet hole disappear? | [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2537) and its limits |
 | Why is this the wrong sound for this floor? | [`material_effect_find_effects`](../../tu/blamlibxbox/material_effects.cpp#L201), then [`global_material_is_type`](../../tu/blamlibxbox/materials.cpp#L21) |
 | Why did this explosion hurt, or make nothing? | [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5586), then [blast reach and cover](explosions.md) |
 | Why does this weapon look wrong in the hands? | [`c_animation_search_path_iterator::get_next_weapon_type`](../../tu/blamlibxbox/animation_search_path_iterator.cpp#L10) |

@@ -8,6 +8,12 @@
 class c_beam_location
 {
 public:
+    // bits of c_beam_location::m_flags
+    enum
+    {
+        _first_person_bit = 0
+    };
+
     static void dispose_from_game();
     void add_sibling(long sibling_index);
     static void destroy(long datum_index);
@@ -22,7 +28,7 @@ public:
     real_point3d m_origin;
     real_vector3d m_direction;
     float m_length_cap;
-    __forceinline void set_first_person(bool first_person) { if (first_person) m_flags |= 1; else m_flags &= ~1; }
+    __forceinline void set_first_person(bool first_person) { if (first_person) m_flags |= FLAG(_first_person_bit); else m_flags &= ~FLAG(_first_person_bit); }
     __forceinline const real_point3d *get_origin() const { return &m_origin; }
     __forceinline const c_beam_system *get_parent_system() const
     {

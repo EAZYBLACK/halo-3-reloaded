@@ -156,7 +156,7 @@ bool is_player_controlled_object(long object_index)
 {
     bool result = false;
     s_object_header *header = object_header_get(object_index);
-    if (((1 << header->object_type) & 0x1003) != 0) {
+    if (((1 << header->object_type) & _object_mask_unit) != 0) {
         unit_datum *unit = (unit_datum *)header->datum;
         if (unit->unit.player_index != -1) {
             result = true;
@@ -474,7 +474,7 @@ void havok_proxies_update()
         object_datum *object = objects.get_datum();
         bool active = (header->flags & 1) != 0;
         bool requires_proxy = (object->m_physics_flags.m_storage & (1 << 7)) != 0;
-        bool damaged = (object->damage_flags & (1 << 2)) != 0;
+        bool damaged = (object->damage_flags & (1 << _object_dead_bit)) != 0;
         long object_index = objects.get_index();
         if (object->m_physics_flags.test(_object_has_proxy_bit)) {
             long proxy_index = object_get_havok_proxy_index(object_index);

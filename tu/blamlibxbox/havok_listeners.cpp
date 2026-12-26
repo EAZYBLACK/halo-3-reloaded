@@ -61,8 +61,8 @@ static __forceinline bool listener_rigid_body_is_dynamic(const c_havok_component
 
 static __forceinline void listener_set_rigid_body_exceeded_broadphase(c_havok_component *component, long index, bool enable)
 {
-    if (enable) component->m_rigid_bodies[index].m_flags |= 8;
-    else component->m_rigid_bodies[index].m_flags &= ~8;
+    if (enable) component->m_rigid_bodies[index].m_flags |= FLAG(c_havok_component::c_rigid_body::_exceeded_broadphase_bit);
+    else component->m_rigid_bodies[index].m_flags &= ~FLAG(c_havok_component::c_rigid_body::_exceeded_broadphase_bit);
 }
 
 static __forceinline c_havok_component *listener_component_get(long index)

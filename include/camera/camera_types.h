@@ -15,6 +15,12 @@ enum e_director_perspective;
 class __declspec(novtable) c_camera
 {
 public:
+    // bits of c_camera::m_base_camera_flags
+    enum e_base_camera_flags
+    {
+        _move_instantly = 0
+    };
+
     c_camera()
     {
         m_base_camera_flags.clear();

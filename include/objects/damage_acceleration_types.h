@@ -4,6 +4,14 @@
 #include "math/real_math_types.h"
 #include "memory/static_arrays.h"
 
+// bits of s_damage_acceleration::flags
+enum
+{
+    _damage_acceleration_damage_aftermath_area_of_effect_bit = 0,
+    _damage_acceleration_detonate_explosives_bit,
+    _damage_acceleration_biped_magic_deceleration_bit
+};
+
 // A push that damage gives an object. While the queue is open they are kept, and applied together when it closes.
 struct s_damage_acceleration {
     real_point3d epicenter;

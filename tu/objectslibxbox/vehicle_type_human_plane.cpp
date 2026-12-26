@@ -146,7 +146,7 @@ unsigned long g_human_plane_init_flags;
 #define vehicle_type_human_plane_abs(value) (((value) >= 0.0f) ? (value) : -(value))
 static __forceinline bool vehicle_type_human_plane_boosting(const vehicle_datum *vehicle)
 {
-    return TEST_BIT(vehicle->vehicle.flags, 4);
+    return TEST_BIT(vehicle->vehicle.flags, _vehicle_control_boost_bit);
 }
 static __forceinline float vehicle_type_human_plane_speed_from_fraction(const physics_variable_speed *speed, float fraction)
 {
@@ -256,7 +256,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     float bank_scale = -0.25f;
     float maximum_bank = definition->maximum_roll;
     float maximum_turn = 2.0943952f;
-    if (TEST_BIT(vehicle->unit.control_flags, 12))
+    if (TEST_BIT(vehicle->unit.control_flags, _unit_control_turn_boost_bit))
         maximum_turn *= definition->turn_rate_scale_when_boosting;
     real_vector2d forward2d = forward->xy;
     real_vector2d velocity2d = linear_velocity.xy;

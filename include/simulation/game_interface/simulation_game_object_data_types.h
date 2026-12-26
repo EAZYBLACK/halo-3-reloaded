@@ -4,6 +4,24 @@
 #include "math/real_math_types.h"
 #include <stddef.h>
 
+enum
+{
+    _simulation_object_update_dead_bit = 0,
+    _simulation_object_update_position_bit,
+    _simulation_object_update_forward_and_up_bit,
+    _simulation_object_update_scale_bit,
+    _simulation_object_update_translational_velocity_bit,
+    _simulation_object_update_angular_velocity_bit,
+    _simulation_object_update_body_vitality_bit,
+    _simulation_object_update_shield_vitality_bit,
+    _simulation_object_update_region_state_bit,
+    _simulation_object_update_constraints_bit,
+    _simulation_object_update_owner_team_bit,
+    _simulation_object_update_parent_bit,
+    _simulation_object_update_multiplayer_properties_bit,
+    _simulation_object_update_map_variant_index_bit
+};
+
 struct s_simulation_object_creation_data
 {
     long scenario_datum_index;

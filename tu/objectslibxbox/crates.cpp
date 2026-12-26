@@ -39,7 +39,7 @@ bool crate_new(long crate_index, object_placement_data *placement_data, bool *ou
     {
         crate_definition *definition = TAG_GET('bloc', crate_definition, placement_data->definition_index);
         if (definition->flags & 1)
-            crates_flags_set(&crate->flags, 1, true);
+            crates_flags_set(&crate->flags, _crate_does_not_block_aoe_bit, true);
         if (definition->flags & 2)
         {
             s_render_texture_camera_globals *camera = tls_render_texture_camera_globals();
@@ -62,7 +62,7 @@ bool crate_new(long crate_index, object_placement_data *placement_data, bool *ou
                         has_dynamic_body = true;
                 }
                 if (!has_dynamic_body)
-                    crates_flags_set(&crate->flags, 1, true);
+                    crates_flags_set(&crate->flags, _crate_does_not_block_aoe_bit, true);
             }
         }
         if (definition->self_destruction_timer > 0)

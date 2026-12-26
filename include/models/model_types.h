@@ -54,6 +54,17 @@ struct s_model_occlusion_sphere
 };
 typedef char model_shadow_capsule_size[(sizeof(s_model_occlusion_sphere) == 0x14) ? 1 : -1];
 
+// bits of s_model_definition::flags
+enum
+{
+    _model_active_camo_always_on_bit = 0,
+    _model_active_camo_never_bit,
+    _model_has_shield_impact_effect_bit,
+    _model_use_sky_lighting_bit,
+    _model_is_inconsequential_target_bit,
+    _model_use_airprobe_lighting_bit
+};
+
 struct s_model_definition
 {
     unsigned long render_model_group_tag;

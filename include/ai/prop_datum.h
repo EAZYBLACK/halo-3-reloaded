@@ -10,6 +10,26 @@
 // Remembered search areas: behavior pursuit_discard_area/pursuit_area_discarded
 // read five packed zone/area pairs at +0x3a and the current area at +0x50.
 
+// bits of prop_datum::dialogue_ability_flags, prop_datum::dialogue_completed_flags
+enum
+{
+    _prop_anounce_bit = 0,
+    _prop_remind_bit
+};
+
+// bits of prop_datum::flags
+enum
+{
+    _prop_flag_greeted = 0,
+    _prop_flag_vocalized_investigate,
+    _prop_flag_vocalized_pursuit,
+    _prop_flag_vocalized_pursuit_failure,
+    _prop_flag_dialogue_calculated,
+    _prop_flag_resurrecting,
+    _prop_flag_ally_status_changed,
+    _prop_flag_has_fired_upon_us
+};
+
 // A single AI prop: salience, ownership, dialogue, and search state.
 struct prop_datum {
     short identifier;

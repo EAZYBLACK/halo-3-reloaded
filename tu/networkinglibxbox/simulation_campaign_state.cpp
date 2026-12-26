@@ -1484,7 +1484,7 @@ void simulation_campaign_state_apply()
     while (players.next()) {
         player_datum *player = players.get_datum();
         if (!(player->flags & 2)) // left the game
-            player->flags |= 1;
+            player->flags |= FLAG(_player_active_in_game_bit);
     }
 
     for (long made = 0; made < k_commands_per_tick; ++made) {

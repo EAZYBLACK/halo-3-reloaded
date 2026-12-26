@@ -68,6 +68,25 @@ struct s_animation_goal_settings {
 };
 typedef char animation_goal_settings_size[(sizeof(s_animation_goal_settings) == 16) ? 1 : -1];
 
+// bits of c_animation_manager::m_internal_flags
+enum e_animation_manager_internal_flags
+{
+    _animation_manager_waiting_for_transition = 0,
+    _animation_manager_sliding_transition
+};
+
+// bits of c_animation_manager::m_flags, fpw_manager::flags
+enum e_animation_manager_flags
+{
+    _animation_manager_pause_animation = 0,
+    _animation_manager_randomness_affects_game_state,
+    _animation_manager_prevent_analog_blending,
+    _animation_manager_ignore_all_transitions,
+    _animation_manager_interpolation_discouraged,
+    _animation_manager_analog_blend_events_on,
+    _animation_manager_valid_goals_underway
+};
+
 // Controls an object's animation state and the mixing board allocated after it.
 class c_animation_manager {
 public:
@@ -85,9 +104,9 @@ public:
     __forceinline void pause_playback(bool pause_setting)
     {
         if (pause_setting)
-            m_flags |= 1;
+            m_flags |= FLAG(_animation_manager_pause_animation);
         else
-            m_flags &= ~1;
+            m_flags &= ~FLAG(_animation_manager_pause_animation);
     }
     __forceinline bool get_randomness_affects_game_state() const { return (m_flags & 2) != 0; }
     __forceinline bool interpolation_discouraged() const { return (m_flags & 0x10) != 0; }

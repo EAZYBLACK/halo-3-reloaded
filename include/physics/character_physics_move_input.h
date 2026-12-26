@@ -10,6 +10,20 @@ struct s_character_physics_definition;
 // contact search names the support component, body and enabled byte in the tail.
 struct s_character_physics_move_input_datum
 {
+    // bits of s_character_physics_move_input_datum::flags
+    enum e_flag
+    {
+        _at_rest_bit = 0,
+        _airborne_bit,
+        _running_custom_animation_with_no_translation_bit,
+        _recovering_from_jump_bit,
+        _jumped_bit,
+        _climb_anything_bit,
+        _ground_plane_relative_slopes_bit,
+        _has_early_mover_localized_velocity_bit,
+        _does_not_climb_ladders_bit
+    };
+
     bool flags_test(long bit) const { return (flags & (1UL << bit)) != 0; }
     const s_character_physics_definition *character_physics_definition;
     long early_mover_object_index;

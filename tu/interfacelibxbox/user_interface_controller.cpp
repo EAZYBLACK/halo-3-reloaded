@@ -702,7 +702,7 @@ static __forceinline bool user_interface_controller_growth_banned(e_controller_i
   bool result = 0;
   s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
   if (controller->flags & 1)
-    result = (controller->flags >> 1) & 1;
+    result = (controller->flags >> _network_banhammer_controller_experience_growth_banned_bit) & 1;
   return result;
 }
 static __forceinline void user_interface_controller_name_copy(wchar_t *destination, const wchar_t *source)

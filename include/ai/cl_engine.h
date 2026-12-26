@@ -46,6 +46,13 @@ enum e_ai_atom
     k_ai_atom_count
 };
 
+// bits of cs_command::flags
+enum
+{
+    _cs_command_start_bit = 0,
+    _cs_command_blocking_bit
+};
+
 // One atom command. March 2007 debug cs_initialize_command: 44 bytes, atom_type stored as a byte at +0 (the
 // asserts name command->atom_type), bit 0 of +1 set and bit 1 set to the active argument, +2 set to NONE.
 struct cs_command
@@ -64,6 +71,21 @@ struct cs_command
     char spare_after_angle[0x24 - 0x0c];
     long ref_index;                        // the target atoms
     long ref_index2;
+};
+
+// bits of s_atom_control::simple_control_flags
+enum
+{
+    _simple_control_started_path_bit = 0,
+    _simple_control_following_path_bit,
+    _simple_control_directmovement_bit,
+    _simple_control_directmovement_update_continuously_bit,
+    _simple_control_move_towards_bit,
+    _simple_control_jump_bit,
+    _simple_control_jump_jumped_bit,
+    _simple_control_jump_targeted_bit,
+    _simple_control_executing_behavior,
+    _simple_control_point_destination
 };
 
 // The running state of one atom. cs_command_start stores the command's atom type at +0 and the start result at

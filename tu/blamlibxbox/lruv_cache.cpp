@@ -296,7 +296,7 @@ extern "C" void lruv_block_initialize(s_lruv_cache *cache, const s_lruv_cache_ho
 static __forceinline bool lruv_cache_block_is_unavailable(s_lruv_cache *cache, s_lruv_cache_block *block, long block_index, long minimum_age)
 {
     bool result;
-    if ((bool)((block->flags >> 1) & 1))
+    if ((bool)((block->flags >> _lruv_cache_block_always_locked_bit) & 1))
         result = true;
     else if ((unsigned long)(block->last_used_frame_index + minimum_age) >= (unsigned long)cache->frame_index)
         result = true;

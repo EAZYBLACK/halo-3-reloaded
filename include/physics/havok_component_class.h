@@ -30,6 +30,26 @@ class c_havok_contact_point;
 
 class __declspec(align(16)) c_havok_component {
 public:
+    // bits of c_havok_component::m_flags
+    enum
+    {
+        _records_contact_points_bit = 0,
+        _ignores_gravity_bit,
+        _has_sweep_shape_bit,
+        _connected_to_world_bit,
+        _is_keyframed_bit,
+        _is_sentinel_bit,
+        _is_one_body_object_space_component_bit,
+        _is_constrained_to_world_bit,
+        _is_physics_model_havok_component_bit,
+        _has_phantom_shape_in_at_least_one_rigid_body_bit,
+        _has_dynamic_rigid_bodies_bit,
+        _matrices_dirty_bit,
+        _was_constructed_active_bit,
+        _has_rigid_body_with_no_phantom_power_version_bit,
+        _using_rigid_body_no_phantom_power_version_bit
+    };
+
     struct s_powered_chain_link_reference { short constraint_index; short link_index; };
     /* one pending rigid body of the build loop (76 bytes): handed to add_rigid_body */
     struct s_rigid_body_construction_template {
@@ -50,6 +70,15 @@ public:
 
     class c_rigid_body {                 /* 72 bytes */
     public:
+        // bits of c_havok_component::c_rigid_body::m_flags
+        enum
+        {
+            _plays_impact_effects_bit = 0,
+            _has_infinite_inertia_tensor_bit,
+            _does_not_collide_with_environment_bit,
+            _exceeded_broadphase_bit
+        };
+
         // Raw storage: March 82b802d8 returns the buffer address as a contact point.
         struct s_contact_point_buffer { unsigned char buffer[68]; };
         phys_array<s_contact_point_buffer> m_havok_contact_points;
@@ -171,7 +200,7 @@ public:
     long get_constraint_count() const { return m_constraints.getSize(); }
     long get_bodies_in_phantoms_count() const;
     const bool records_contact_points() const { return (m_flags & 1) != 0; }
-    const bool is_physics_model_havok_component() const { return ((m_flags >> 8) & 1) != 0; }
+    const bool is_physics_model_havok_component() const { return ((m_flags >> _is_physics_model_havok_component_bit) & 1) != 0; }
     // match: 0x119158: the owner's direct body accessor preserves calculate_impulse's vector-register colouring.
     phys_rigid_body *havok_component_get_rigid_body(long index) { return m_rigid_bodies[index].m_rigid_body; }
     phys_rigid_body *get_rigid_body(long rigid_body_index) { return m_rigid_bodies[rigid_body_index].get_rigid_body(); }
@@ -225,8 +254,8 @@ public:
         const real_vector3d *offset, long step_count, long *step_index, real_matrix4x3 *result) const;
     bool calculate_local_space_physics_bounding_box(long rigid_body_index, real_rectangle3d *bounding_box);
     bool calculate_physics_bounding_sphere(real_point3d *bounding_sphere_center, float *bounding_sphere_radius);
-    bool is_connected_to_world() const { return ((m_flags >> 3) & 1) != 0; }
-    const bool is_constrained_to_world_bit() const { return ((m_flags >> 7) & 1) != 0; }
+    bool is_connected_to_world() const { return ((m_flags >> _connected_to_world_bit) & 1) != 0; }
+    const bool is_constrained_to_world_bit() const { return ((m_flags >> _is_constrained_to_world_bit) & 1) != 0; }
     bool is_constraint_powered(long constraint_index) const { return m_constraints[constraint_index].is_powered(); }
     void scale_constraint_motor_power(long constraint_index, float scale);
     void clear_rigid_bodies();
@@ -312,7 +341,7 @@ public:
     s_powered_chain_link_reference find_powered_chain_reference_connecting_nodes(long node_index_a, long node_index_b);
     const short get_object_postion_controlling_rigid_body_index() const;
     const short get_object_postion_controlling_node_index() const { return m_object_postion_controlling_node_index; }
-    const bool is_one_body_object_space_component() const { return ((m_flags >> 6) & 1) != 0; }
+    const bool is_one_body_object_space_component() const { return ((m_flags >> _is_one_body_object_space_component_bit) & 1) != 0; }
     void calculate_object_transform(real_matrix4x3 *object_transform);
     bool rigid_body_calculate_fixed_position(long rigid_body_index, e_havok_group havok_group, const real_point3d *new_position,
         const real_vector3d *center_of_mass_offset, real_point3d *final_position,

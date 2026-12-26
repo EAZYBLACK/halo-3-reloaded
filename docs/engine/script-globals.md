@@ -64,14 +64,14 @@ Only `assembly_name` carries an explicit opcode-to-name association. The optiona
 
 ## Follow the separate AI record
 
-[`g_ai_debug_throttled_global`](../../tu/ailibxbox/ai.cpp#L2828) takes the address of [`fast_and_dumb_ai`](../../include/ai/actor_globals.h#L27). Its constructor's [`hs_global_external`](../../include/ai/ai_debug_throttled_global.h#L17) initializer stores the pointer as a boolean global. Two direct consumers explain what that field controls.
+[`g_ai_debug_throttled_global`](../../tu/ailibxbox/ai.cpp#L2828) takes the address of [`fast_and_dumb_ai`](../../include/ai/actor_globals.h#L34). Its constructor's [`hs_global_external`](../../include/ai/ai_debug_throttled_global.h#L17) initializer stores the pointer as a boolean global. Two direct consumers explain what that field controls.
 
-- [`actors_update`](../../tu/ailibxbox/actors.cpp#L3359) normally budgets ten actor perception time slices. [`fast_and_dumb_ai`](../../tu/ailibxbox/actors.cpp#L3374) cuts the budget to five. The iterator starts after the previous actor and can wrap around.
+- [`actors_update`](../../tu/ailibxbox/actors.cpp#L3360) normally budgets ten actor perception time slices. [`fast_and_dumb_ai`](../../tu/ailibxbox/actors.cpp#L3375) cuts the budget to five. The iterator starts after the previous actor and can wrap around.
 - During danger evaluation or a valid guard check, the firing-position code lowers [`maximum_line_of_sight_count`](../../tu/ailibxbox/actor_firing_position.cpp#L2453) from 40 to 10 when [`fast_and_dumb_ai`](../../tu/ailibxbox/actor_firing_position.cpp#L2454) is set.
 
 **Open question.** [`tls_actor_globals`](../../include/memory/tls_globals.h#L38) returns the thread-local pointer [`ai_globals`](../../tu/ailibxbox/ai.cpp#L195). AI setup assigns it during [`reserve_memory`](../../tu/ailibxbox/ai.cpp#L1441). The global constructor captures a member address once. A future focused check should compare that stored address with the current simulation thread's field address after AI setup and a map change, without writing to the field. No runtime observation yet establishes a stale pointer or a mission that accesses this slot.
 
 ## Two different Havok controls
 
-- Slot **155**, `disable_expensive_physics_rebuilding`, binds to [`disable_expensive_physics_rebuilding`](../../tu/blamlibxbox/hs.cpp#L847). The [`disable_expensive_physics_rebuilding`](../../tu/blamlibxbox/havok_collision_damage.cpp#L1022) guard controls an environment-contact counter and [`havok_object_rebuild`](../../tu/blamlibxbox/havok_collision_damage.cpp#L1033) for non-bipeds. The variable name alone would be weak evidence for a general damage switch.
+- Slot **155**, `disable_expensive_physics_rebuilding`, binds to [`disable_expensive_physics_rebuilding`](../../tu/blamlibxbox/hs.cpp#L847). The [`disable_expensive_physics_rebuilding`](../../tu/blamlibxbox/havok_collision_damage.cpp#L1023) guard controls an environment-contact counter and [`havok_object_rebuild`](../../tu/blamlibxbox/havok_collision_damage.cpp#L1034) for non-bipeds. The variable name alone would be weak evidence for a general damage switch.
 - Slots **156 and 157** select [`minimum_havok_object_acceleration`](../../tu/objectslibxbox/damage.cpp#L904) and [`minimum_havok_biped_object_acceleration`](../../tu/objectslibxbox/damage.cpp#L906), initially 0.05 and 0.3. For object types in mask `0x1cdf` the [`threshold`](../../tu/objectslibxbox/damage.cpp#L946) test returns early at or below the chosen value, before [`damage_acceleration_queue`](../../tu/objectslibxbox/damage.cpp#L950).

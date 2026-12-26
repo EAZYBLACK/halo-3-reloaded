@@ -114,6 +114,16 @@ s_game_cluster_bit_vectors x_last_known_cluster_pvs;
 
 struct s_fold;
 struct s_decal_projection_builder {
+    // bits of s_decal_projection_builder::flags
+    enum
+    {
+        _initialized_bit = 0,
+        _built_bit,
+        _folded_bit,
+        _left_handed_bit,
+        _needs_renormalize_bit
+    };
+
     real_matrix4x3 projection;
     float cull_angle_radians;
     float cull_angle_cos;
@@ -123,12 +133,12 @@ struct s_decal_projection_builder {
     s_decal_projection_builder() : flags(0) {}
     void initialize(const real_matrix4x3 *, float, float, bool);
     bool build_projection(const s_fold *fold);
-    __forceinline bool get_left_handed() const { return ((flags >> 3) & 1) != 0; }
-    __forceinline bool get_needs_renormalize() const { return ((flags >> 4) & 1) != 0; }
-    __forceinline void set_initialized(bool value) { if (value) flags |= 1; else flags &= ~1; }
-    __forceinline void set_built(bool value) { if (value) flags |= 2; else flags &= ~2; }
-    __forceinline void set_left_handed(bool value) { if (value) flags |= 8; else flags &= ~8; }
-    __forceinline void set_needs_renormalize(bool value) { if (value) flags |= 16; else flags &= ~16; }
+    __forceinline bool get_left_handed() const { return ((flags >> _left_handed_bit) & 1) != 0; }
+    __forceinline bool get_needs_renormalize() const { return ((flags >> _needs_renormalize_bit) & 1) != 0; }
+    __forceinline void set_initialized(bool value) { if (value) flags |= FLAG(_initialized_bit); else flags &= ~FLAG(_initialized_bit); }
+    __forceinline void set_built(bool value) { if (value) flags |= FLAG(_built_bit); else flags &= ~FLAG(_built_bit); }
+    __forceinline void set_left_handed(bool value) { if (value) flags |= FLAG(_left_handed_bit); else flags &= ~FLAG(_left_handed_bit); }
+    __forceinline void set_needs_renormalize(bool value) { if (value) flags |= FLAG(_needs_renormalize_bit); else flags &= ~FLAG(_needs_renormalize_bit); }
 };
 struct s_fold {
     long bsp_index;
@@ -712,7 +722,7 @@ void c_decal_system::frame_advance_all(float delta_time)
             c_decal *child = (c_decal *)(g_decal_array->data + (child_index & 0xffff) * sizeof(c_decal));
             child->m_age += delta_time;
             if (child->m_age > child->m_lifespan)
-                child->m_flags &= ~1;
+                child->m_flags &= ~FLAG(c_decal::_alive_bit);
             long current_child = child_index;
             child_index = child->m_next_sibling_index;
             if (child->m_flags & 1) {
@@ -1697,7 +1707,7 @@ static __forceinline void decals_project_quad_point(const real_plane3d *plane, c
         distance = 0.0f;
     decals_quad_point_from_line(point, &matrix->rotation.forward, distance, point);
 }
-static __forceinline bool decals_definition_needs_normals(const c_decal_definition *definition) { return ((definition->flags >> 1) & 1) != 0; }
+static __forceinline bool decals_definition_needs_normals(const c_decal_definition *definition) { return ((definition->flags >> c_decal_definition::_bump_modulate_bit) & 1) != 0; }
 // @address 0x2418f0 decal_build_floating_quad
 extern "C" void decal_build_floating_quad(
     c_decal *decal, const real_plane3d *collision_plane, const real_matrix4x3 *local_to_world, const real_matrix4x3 *texture_to_local)
@@ -1958,7 +1968,7 @@ bool s_decal_projection_builder::build_projection(const s_fold *fold)
     }
     if (-incidence_cosine < clamp_angle_cos)
     {
-        flags |= 4;
+        flags |= FLAG(_folded_bit);
         real_vector3d projected;
         float along_axis;
         decals_projection_dot_axis(&fold->axis, &projection.rotation.forward, &along_axis);
@@ -2172,7 +2182,7 @@ static __forceinline const c_decal_system *decals_quad_get_system(const c_decal 
 }
 static __forceinline bool decals_system_get_left_handed(const c_decal_system *system)
 {
-    return (((system->m_flags >> 2) ^ (system->m_flags >> 1)) & 1) != 0;
+    return (((system->m_flags >> 2) ^ (system->m_flags >> c_decal_system::_u_mirror_bit)) & 1) != 0;
 }
 
 // @rdata 0x82025034
@@ -2291,7 +2301,7 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
         const structure_instanced_geometry_instance *instance = TAG_BLOCK_GET_ELEMENT(
             &structure->instanced_geometry_instances, collision->get_instanced_geometry_instance_index(), structure_instanced_geometry_instance);
         decal_fragment->transform = &instance->world_transform;
-        decal_fragment->offset = ((instance->flags >> 4) & 1) != 0;
+        decal_fragment->offset = ((instance->flags >> _instanced_geometry_decal_spacing_bit) & 1) != 0;
         builder.instance_index = instance->definition_block_index;
         projection.scale = 1.0f / instance->world_transform.scale;
         matrix4x3_inverse_transform_point(decal_fragment->transform, &projection.position, &projection.position);
@@ -2322,7 +2332,7 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
         result = decal->build_mesh_recursive(mesh_builder, &builder);
         if (result && builder.floating && can_use_quad)
         {
-            decal->m_flags |= 2;
+            decal->m_flags |= FLAG(c_decal::_floating_bit);
             decal_build_floating_quad(decal, &plane, decal_fragment->transform, &projection_builder->projection);
             mesh_builder->working_vertex_count = decal_fragment->start;
             mesh_builder->working_index_count = decal_fragment->index_start;
@@ -2434,9 +2444,9 @@ bool c_decal_system::collide(const real_point3d *origin, const real_vector3d *ve
     tester.m_structure_bsp_index = NONE;
     tester.instanced_geometry_index = NONE;
     if (definition->get_no_structure_collision())
-        tester.flags.collision_flags &= ~FLAG(0);
+        tester.flags.collision_flags &= ~FLAG(_collision_test_structure_bit);
     if (definition->get_no_instance_collision())
-        tester.flags.collision_flags &= ~FLAG(3);
+        tester.flags.collision_flags &= ~FLAG(_collision_test_instanced_geometry_bit);
     tester.set_length(1.0f);
     tester.offset_by(&tester.vector, -0.01f);
     s_decal_collision_result *collision = collisions->end();
@@ -2461,7 +2471,7 @@ bool c_decal_system::collide(const real_point3d *origin, const real_vector3d *ve
                 s_decal_collision_result *secondary = collisions->end();
                 s_collision_tester back_tester = {tester.flags, *collision->get_point(), *collision->get_normal(), tester.radius,
                     tester.ignore_object_index, tester.m_structure_bsp_index, tester.instanced_geometry_index};
-                back_tester.flags.collision_flags &= ~FLAG(3);
+                back_tester.flags.collision_flags &= ~FLAG(_collision_test_instanced_geometry_bit);
                 back_tester.set_length(-cylinder.height);
                 back_tester.offset_by(&back_tester.vector, -0.5f);
                 if (back_tester.test_vector(secondary) && cylinder.contains_point(secondary->get_point()))
@@ -2472,7 +2482,7 @@ bool c_decal_system::collide(const real_point3d *origin, const real_vector3d *ve
             }
             s_collision_tester instance_tester = {tester.flags, *collision->get_point(), *collision->get_normal(), tester.radius,
                 tester.ignore_object_index, tester.m_structure_bsp_index, tester.instanced_geometry_index};
-            instance_tester.flags.collision_flags &= ~(FLAG(0) | FLAG(1));
+            instance_tester.flags.collision_flags &= ~(FLAG(_collision_test_structure_bit) | FLAG(_collision_test_media_bit));
             instance_tester.set_length(-cylinder.height);
             instance_tester.offset_by(&instance_tester.vector, -0.5f);
             long ignore_instance_index = collision->get_type() == 3 ? collision->get_instanced_geometry_instance_index() : NONE;
@@ -2560,25 +2570,25 @@ extern "C" long decal_system_create_at_index(unsigned char priority, long datum_
         normalize3d(&system->m_projection.rotation.left);
         decals_cross_product3d(&system->m_projection.rotation.forward, &system->m_projection.rotation.left, &system->m_projection.rotation.up);
         system->m_rotation = 0.0f;
-        if (TEST_BIT(definition->flags, 0))
+        if (TEST_BIT(definition->flags, c_decal_system_definition::_random_rotation_bit))
             system->m_rotation = _real_random_range(get_local_random_seed_address(), 0.0f, 6.2831855f);
-        if ((bool)((definition->flags >> 1) & 1))
+        if ((bool)((definition->flags >> c_decal_system_definition::_random_u_mirror_bit) & 1))
         {
             random_seed_next(get_local_random_seed_address());
             if (TEST_BIT(*get_local_random_seed_address(), 31))
-                system->m_flags |= 2;
+                system->m_flags |= FLAG(c_decal_system::_u_mirror_bit);
         }
-        if ((bool)((definition->flags >> 2) & 1))
+        if ((bool)((definition->flags >> c_decal_system_definition::_random_v_mirror_bit) & 1))
         {
             random_seed_next(get_local_random_seed_address());
             if (TEST_BIT(*get_local_random_seed_address(), 31))
-                system->m_flags |= 4;
+                system->m_flags |= FLAG(c_decal_system::_v_mirror_bit);
         }
         real_matrix4x3 rotation = *global_identity4x3;
         matrix4x3_rotation_from_axis_and_angle(&rotation, global_forward3d, decals_sine(system->m_rotation), cosine(system->m_rotation));
-        if ((bool)((system->m_flags >> 1) & 1))
+        if ((bool)((system->m_flags >> c_decal_system::_u_mirror_bit) & 1))
             decals_projection_negate_vector(&rotation.rotation.left, &rotation.rotation.left);
-        if ((bool)((system->m_flags >> 2) & 1))
+        if ((bool)((system->m_flags >> c_decal_system::_v_mirror_bit) & 1))
             decals_projection_negate_vector(&rotation.rotation.up, &rotation.rotation.up);
         matrix4x3_multiply(&system->m_projection, &rotation, &system->m_projection);
         bool success = false;

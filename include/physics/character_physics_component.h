@@ -17,6 +17,13 @@ class c_character_physics_mode_sentinel_datum;
 // Character physics state shared by the active movement modes.
 class c_character_physics_component {
 public:
+    // bits of c_character_physics_component::m_flags
+    enum e_flag
+    {
+        _slipping_bit = 0,
+        _no_contact_with_ground_bit
+    };
+
     // March: get_mode asserts IN_RANGE_INCLUSIVE(m_mode, _mode_first, _mode_last); set_mode skips the dispose
     // switch when m_mode is 0. Climbing shares the sentinel mode's datum: set_mode tells its
     // initialize which of the two it is.

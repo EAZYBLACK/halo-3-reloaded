@@ -455,7 +455,7 @@ void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, flo
 
             _terminal_datum *object = gui_terminal_object_get(terminal->m_terminal_index);
             if (object->screen_state == _terminal_screen_dummy &&
-                gui_terminal_get_screen_state(terminal->m_terminal_index) == _terminal_screen_dummy && !object->screen_flags.test(3))
+                gui_terminal_get_screen_state(terminal->m_terminal_index) == _terminal_screen_dummy && !object->screen_flags.test(_terminal_disallow_error_bit))
             {
                 long ticks_remaining = game_seconds_to_ticks_round(k_gui_screen_terminals_exit_seconds) - object->screen_state_timer;
                 float seconds_remaining;

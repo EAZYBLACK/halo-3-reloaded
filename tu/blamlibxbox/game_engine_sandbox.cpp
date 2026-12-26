@@ -84,6 +84,7 @@
 #include "game/game_engine_sandbox_engine.h"
 #include "game/game_engine_sandbox_dependencies.h"
 #include "tag_files/string_ids.h"
+#include "simulation/game_interface/simulation_game_engine_sandbox.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "../../port/sdk/input/port_input.h"
 
@@ -501,7 +502,7 @@ static __forceinline bool game_engine_sandbox_havok_rigid_body_is_movable(const 
 
 static __forceinline bool game_engine_sandbox_havok_component_is_flag7(const c_havok_component *component)
 {
-  return (unsigned char)((component->m_flags >> 7) & 1);
+  return (unsigned char)((component->m_flags >> c_havok_component::_is_constrained_to_world_bit) & 1);
 }
 
 // 0x26e160
@@ -509,7 +510,7 @@ bool game_engine_object_is_fixed(long object_index)
 {
   object_datum *object = object_get(object_index);
   bool result = false;
-  if (((1 << object->type) & 0x1cdf) && (unsigned char)((object->physics_flags >> 7) & 1) && object->havok_component_index != -1) {
+  if (((1 << object->type) & _object_mask_physically_simulated) && (unsigned char)((object->physics_flags >> _object_connected_to_physics_bit) & 1) && object->havok_component_index != -1) {
     c_havok_component *component = havok_component_get(object->havok_component_index);
     bool all_fixed = true;
     for (long index = 0; index < component->m_rigid_bodies.getSize(); index++)
@@ -1267,13 +1268,13 @@ extern "C" void map_variant_reset_objects(c_map_variant *map_variant)
     s_variant_object_datum *variant_object = &map_variant->m_variant_objects[index];
     if ((variant_object->flags & 0x3ff) == 0)
       continue;
-    if (game_engine_sandbox_variant_flag_test(variant_object->flags, 5) || game_engine_sandbox_variant_flag_test(variant_object->flags, 2))
+    if (game_engine_sandbox_variant_flag_test(variant_object->flags, _map_variant_scenario_object_removed) || game_engine_sandbox_variant_flag_test(variant_object->flags, _map_variant_never_created_scenario_object))
       continue;
-    if (variant_object->object_index != -1 && !game_engine_sandbox_variant_flag_test(variant_object->flags, 6)) {
-      if (game_engine_sandbox_variant_flag_test(variant_object->flags, 8) && game_engine_sandbox_variant_flag_test(variant_object->flags, 9))
+    if (variant_object->object_index != -1 && !game_engine_sandbox_variant_flag_test(variant_object->flags, _map_variant_object_suspended)) {
+      if (game_engine_sandbox_variant_flag_test(variant_object->flags, _map_variant_spawns_attached) && game_engine_sandbox_variant_flag_test(variant_object->flags, _map_variant_hard_attachment))
         object_detach(variant_object->object_index);
       if ((object_get(variant_object->object_index))->parent_object_index == -1) {
-        if (game_engine_sandbox_variant_flag_test(variant_object->flags, 8))
+        if (game_engine_sandbox_variant_flag_test(variant_object->flags, _map_variant_spawns_attached))
           map_variant_handle_local_physics_attachment(map_variant, index);
         else
           object_set_position_direct(variant_object->object_index, &variant_object->position, &variant_object->forward, &variant_object->up, 0, false);
@@ -1285,7 +1286,7 @@ extern "C" void map_variant_reset_objects(c_map_variant *map_variant)
     if ((game_engine_flags & 0x3ff) == 0)
       continue;
     if (game_engine_flags != 0x3ff && (map_variant->game_engine_subtype == 10 || !((1 << map_variant->game_engine_subtype) & game_engine_flags))) {
-      if (game_engine_sandbox_variant_flag_test(variant_object->flags, 6))
+      if (game_engine_sandbox_variant_flag_test(variant_object->flags, _map_variant_object_suspended))
         continue;
       long object_index = variant_object->object_index;
       if (object_index == -1)
@@ -1301,11 +1302,11 @@ extern "C" void map_variant_reset_objects(c_map_variant *map_variant)
       object_delete(object_index);
     } else {
       unsigned short flags = variant_object->flags;
-      if (!game_engine_sandbox_variant_flag_test(flags, 6) && variant_object->object_index != -1)
+      if (!game_engine_sandbox_variant_flag_test(flags, _map_variant_object_suspended) && variant_object->object_index != -1)
         continue;
       long scenario_index = -1;
       e_object_type object_type = _object_type_none;
-      if (game_engine_sandbox_variant_flag_test(flags, 3))
+      if (game_engine_sandbox_variant_flag_test(flags, _map_variant_scenario_object_bit))
         map_variant->get_object_scenario_properties(index, &object_type, &scenario_index);
       variant_object->flags.set_unsafe(flags & ~0x41);
       map_variant_create_object(map_variant, map_variant->quotas[variant_object->definition_index].object_definition_index, 1, index,
@@ -1337,7 +1338,7 @@ void c_sandbox_engine::build_simulation_update(unsigned long *update_mask, long 
   if (*update_mask & 0x40) {
     short active_player_flags = ((s_game_engine_globals *)game_engine_globals)->sandbox.player_role_bit_array;
     if (data->player_role_bit_array != active_player_flags) {
-      changed |= 0x40;
+      changed |= FLAG(_simulation_sandbox_update_player_roles_bit);
       data->player_role_bit_array = active_player_flags;
     }
   }
@@ -1345,7 +1346,7 @@ void c_sandbox_engine::build_simulation_update(unsigned long *update_mask, long 
     for (short i = 0; i < 16; i++) {
       long owner = ((s_game_engine_globals *)game_engine_globals)->sandbox.edited_object_ids[i];
       if (data->edited_object_ids[i] != owner) {
-        changed |= 0x80;
+        changed |= FLAG(_simulation_sandbox_update_edited_object_ids);
         data->edited_object_ids[i] = owner;
       }
     }
@@ -1353,21 +1354,21 @@ void c_sandbox_engine::build_simulation_update(unsigned long *update_mask, long 
   if (*update_mask & 0x100) {
     short round_time = (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_spent_budget;
     if (data->currently_spent_budget != round_time) {
-      changed |= 0x100;
+      changed |= FLAG(_simulation_sandbox_budget_modified);
       data->currently_spent_budget = round_time;
     }
   }
   if (*update_mask & 0x200) {
     long value = (short)((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.m_number_of_variant_objects;
     if (data->number_of_variant_objects != value) {
-      changed |= 0x200;
+      changed |= FLAG(_simulation_sandbox_variant_object_count_updated);
       data->number_of_variant_objects = value;
     }
   }
   if (*update_mask & 0x400) {
     long round_value = ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.game_engine_subtype;
     if (data->game_engine_subtype != round_value) {
-      changed |= 0x400;
+      changed |= FLAG(_simulation_sandbox_gametype_changed);
       data->game_engine_subtype = round_value;
     }
   }
@@ -1513,7 +1514,7 @@ void c_sandbox_engine::update(void) const
       if (object_index == -1)
         continue;
       object_datum *object = object_get(object_index);
-      bool connected = (object->physics_flags >> 20) & 1;
+      bool connected = (object->physics_flags >> _object_physics_force_dynamic) & 1;
       if (!connected)
         force_object_physics_to_dynamic(object_index, 1);
       if (player_is_on_local_machine(player_index))
@@ -1691,7 +1692,7 @@ void c_sandbox_engine::player_lock_object_for_edit(long player_index, long objec
     if (game_engine_sandbox_object_get_early_mover(root_object) != -1 || object_is_valid_early_mover(root_index, false)) {
       if (root_index != object_index) {
         object_detach(object_index);
-        object->flags &= ~0x4000000UL;
+        object->flags &= ~FLAG(_object_created_with_parent_bit);
         ::simulation_action_object_update(object_index, 0x800);
       }
       variant_object.flags.set_unsafe(variant_object.flags.get_unsafe() & ~0x300);
@@ -1901,7 +1902,7 @@ void c_sandbox_engine::get_hud_interface_state(long player_index, struct game_en
         } else {
           invalid = true;
         }
-        if ((bool)((((object_datum *)object)->damage_flags >> 2) & 1))
+        if ((bool)((((object_datum *)object)->damage_flags >> _object_dead_bit) & 1))
           invalid = true;
         long editing_state;
         if (!invalid && get_player_who_is_editing_object(object_index) == -1 && variant_index != -1)
@@ -1927,7 +1928,7 @@ extern "C" void update_tracked_objects(void)
     object_get_origin(object_index, &origin);
     if (!scenario_position_inside_safe_zone(&origin))
       remove = true;
-    if ((unsigned char)((object_get(object_index)->physics_flags >> 9) & 1) || object->parent_object_index != -1)
+    if ((unsigned char)((object_get(object_index)->physics_flags >> _object_at_rest_bit) & 1) || object->parent_object_index != -1)
       remove = true;
     if (remove) {
       stop_tracking_object(object_index, tracked_index, false);
@@ -2386,7 +2387,7 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
             }
           }
         }
-        if ((bool)((object->damage_flags >> 2) & 1))
+        if ((bool)((object->damage_flags >> _object_dead_bit) & 1))
           moved = true;
         if (moved)
           player_drop_object(object_index, 0.0f);
@@ -2751,7 +2752,7 @@ void c_sandbox_engine::update_player(long player_index) const
       } else {
         valid = false;
       }
-      if ((bool)((object->damage_flags >> 2) & 1))
+      if ((bool)((object->damage_flags >> _object_dead_bit) & 1))
         valid = false;
       long type = object->type;
       bool collect = type == 6 || type == 10 || type == 1 || type == 2 || type == 3;

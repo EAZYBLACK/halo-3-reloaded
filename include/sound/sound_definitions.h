@@ -3,6 +3,15 @@
 
 #include "sound/game_sound_definitions.h"
 
+enum e_sound_playback_flag
+{
+    _sound_playback_use_class_silence_distance_bit = 0,
+    _sound_playback_use_class_attack_distance_bit,
+    _sound_playback_use_class_minimum_distance_bit,
+    _sound_playback_use_class_maximum_distance_bit,
+    _sound_playback_no_directional_attenuation_bit
+};
+
 // Functions defined in tu/blamlibxbox/sound_definitions.cpp that other units call.
 
 struct s_cache_file_sound_definition;

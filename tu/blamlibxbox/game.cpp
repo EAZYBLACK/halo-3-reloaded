@@ -1523,7 +1523,7 @@ static __forceinline long game_scripted_ultimate_parent(long index)
 
 static __forceinline bool game_scripted_object_location_valid(const object_datum *object)
 {
-    bool result = ((object->flags >> 8) & 1) != 0;
+    bool result = ((object->flags >> _object_connected_to_map_bit) & 1) != 0;
     return result;
 }
 // @address 0x1c91a8 ?game_pvs_scripted_get_cluster_reference@@YA?AUs_cluster_reference@@XZ
@@ -2264,7 +2264,7 @@ void game_tick()
         damage_globals->damage_acceleration_queue_active = true;
         simulation_apply_before_game(&update);
         levels_update();
-        if ((static_cast<unsigned short>(update.flags) & 1u) != 0u)
+        if ((static_cast<unsigned short>(update.flags) & FLAG(_simulation_update_simulation_in_progress_bit)) != 0u)
         {
             if (chud_globals)
             {
@@ -2354,7 +2354,7 @@ void game_tick()
         else
             damage_acceleration_queue_end();
         c_simulation_world::distribute_update(&update, &metadata);
-        if ((static_cast<unsigned short>(update.flags) & 1u) != 0u)
+        if ((static_cast<unsigned short>(update.flags) & FLAG(_simulation_update_simulation_in_progress_bit)) != 0u)
             ++game_time_globals->time;
         game_tick_destroy_update(&update);
     }

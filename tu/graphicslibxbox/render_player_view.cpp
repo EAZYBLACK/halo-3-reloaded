@@ -1847,7 +1847,7 @@ extern "C" void render_prepare_for_window(long player_window_index, long user_in
 // @address 0x18c088 lightmap_shadows_view_render_first_person
 extern "C" void lightmap_shadows_view_render_first_person(c_lightmap_shadows_view *view, long object_index, long player_window_index)
 {
-    if (TEST_BIT(c_performance_throttles::m_current_throttles.throttle_flags, 2))
+    if (TEST_BIT(c_performance_throttles::m_current_throttles.throttle_flags, s_performance_throttles::_disable_first_person_shadow_bit))
         return;
 
     real one = 1.0f;

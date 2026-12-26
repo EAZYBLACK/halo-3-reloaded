@@ -114,6 +114,7 @@ extern "C" void port_write_error(const char *text);
 #include "cseries/read_write_barrier.h"
 #include "game/hopper_configuration.h"
 #include "game/game_engine_scoring_globals.h"
+#include "networking/session/network_session_peer_properties_status_flags_types.h"
 
 
 // @address 0x75a914 g_online_url_hopper_directory_key
@@ -857,7 +858,7 @@ __forceinline bool c_network_session_parameter_ui_game_mode::request_change(e_gu
     result = set(ui_game_mode);
   else if (this->change_request_allowed()) {
     m_requested_data = ui_game_mode;
-    m_flags |= 2;
+    m_flags |= FLAG(_network_session_parameter_desires_change_request_bit);
     notify_set_change_request();
     result = true;
   }
@@ -1656,7 +1657,7 @@ static __forceinline const s_network_session_privacy_mode *network_session_inter
 static __forceinline bool network_session_interface_privacy_has_requested(
         const c_generic_network_session_parameter<s_network_session_privacy_mode> *parameter)
 {
-  return (parameter->m_flags >> 1) & 1;
+  return (parameter->m_flags >> _network_session_parameter_desires_change_request_bit) & 1;
 }
 static __forceinline const s_network_session_privacy_mode *network_session_interface_privacy_requested(
     const c_generic_network_session_parameter<s_network_session_privacy_mode> *parameter)
@@ -2551,7 +2552,7 @@ extern "C" void network_session_update_local_specific_parameters(c_network_sessi
       parameter->set(&value);
     else if (parameter->change_request_allowed()) {
       parameter->m_requested_data = value;
-      parameter->m_flags |= 2;
+      parameter->m_flags |= FLAG(_network_session_parameter_desires_change_request_bit);
       parameter->notify_set_change_request();
     }
   }
@@ -2933,9 +2934,9 @@ void network_session_interface_update_local_state()
   bool *map_loading = 0;
   long mode = current_mode();
   if (network_session_interface_simulation_is_aborted())
-    session_interface_globals.peer.flags |= 0x10000;
+    session_interface_globals.peer.flags |= FLAG(_network_session_peer_properties_status_simulation_aborted_bit);
   else
-    session_interface_globals.peer.flags &= ~0x10000;
+    session_interface_globals.peer.flags &= ~FLAG(_network_session_peer_properties_status_simulation_aborted_bit);
   switch (mode) {
   case _life_cycle_state_pre_game:
   case _life_cycle_state_start_game:

@@ -229,15 +229,15 @@ short behavior_scarab_combat_next(long actor_index, c_behavior_state *, c_behavi
 bool behavior_scarab_combat_activate(long actor_index, c_behavior_state *)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    actor->target_flags |= 4;
+    actor->target_flags |= FLAG(_ai_target_loose_target_selection_bit);
     return true;
 }
 
 void behavior_scarab_combat_deactivate(long actor_index, c_behavior_state *)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    actor_type_scarab_flag_clear(&actor->target_flags, 8);
-    actor_type_scarab_flag_clear(&actor->target_flags, 4);
+    actor_type_scarab_flag_clear(&actor->target_flags, FLAG(_ai_target_disallow_target_change_bit));
+    actor_type_scarab_flag_clear(&actor->target_flags, FLAG(_ai_target_loose_target_selection_bit));
 }
 
 short behavior_scarab_search_get_desire(long actor_index, const s_behavior_input *, const s_behavior_arguments *)
@@ -306,7 +306,7 @@ short scarab_target_lock_get_impulse(long actor_index, c_behavior_state *)
                 prop_view *view = &prop->view;
                 result = -1;
                 if (view != 0 && view->prop_class >= 9)
-                    actor->target_flags |= 8;
+                    actor->target_flags |= FLAG(_ai_target_disallow_target_change_bit);
             } else {
                 result = -1;
             }
@@ -314,7 +314,7 @@ short scarab_target_lock_get_impulse(long actor_index, c_behavior_state *)
             result = -1;
         }
     } else {
-        actor->target_flags &= ~8;
+        actor->target_flags &= ~FLAG(_ai_target_disallow_target_change_bit);
         result = -1;
     }
     return result;
@@ -332,7 +332,7 @@ short behavior_scarab_search_next(long actor_index, c_behavior_state *data, c_be
         if (view && !(view->flags & 16)) {
             if (search->start_time + search->search_desired_time < TLS_GAME_TIME_GLOBALS->time) {
                 actor_prop_abandon_search(actor_index, actor->target_prop_index, 1);
-                actor->target_flags &= ~8;
+                actor->target_flags &= ~FLAG(_ai_target_disallow_target_change_bit);
             } else {
                 result = -2;
             }
@@ -394,7 +394,7 @@ short behavior_scarab_pause_next(long actor_index, c_behavior_state *data, c_beh
         result = -1;
     if (result == -1 && actor->target_prop_index != -1) {
         actor_prop_abandon_search(actor_index, actor->target_prop_index, 0);
-        actor->target_flags &= ~8;
+        actor->target_flags &= ~FLAG(_ai_target_disallow_target_change_bit);
     }
     return result;
 }
@@ -507,7 +507,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
     if (prop_ref->object_index == -1)
         return true;
-    if (((1 << datum_get<object_header_datum>(object_header_data, prop_ref->object_index)->object_type) & 0x1003) == 0)
+    if (((1 << datum_get<object_header_datum>(object_header_data, prop_ref->object_index)->object_type) & _object_mask_unit) == 0)
         return true;
     prop_state *prop = prop_state_get(prop_ref);
     bool select_firing_position = false;

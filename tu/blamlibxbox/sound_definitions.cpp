@@ -44,7 +44,7 @@ float sound_definition_get_maximum_distance(long sound_definition_index)
     s_cache_file_sound_definition *definition = sound_tag_get('snd!', sound_definition_index);
     const s_sound_definition_playback_parameters *playback = sound_definition_get_playback_parameters(definition);
     float result;
-    if (playback->test(3))
+    if (playback->test(_sound_playback_use_class_maximum_distance_bit))
         result = sound_class_get(definition->class_index)->maximum_distance;
     else
         result = sound_definition_get_playback_parameters(definition)->maximum_distance;
@@ -56,7 +56,7 @@ float sound_definition_get_silence_distance(long sound_definition_index)
     s_cache_file_sound_definition *definition = sound_tag_get('snd!', sound_definition_index);
     const s_sound_definition_playback_parameters *playback = sound_definition_get_playback_parameters(definition);
     float result;
-    if (playback->test(0))
+    if (playback->test(_sound_playback_use_class_silence_distance_bit))
         result = sound_class_get(definition->class_index)->inner_silence_distance;
     else
         result = sound_definition_get_playback_parameters(definition)->inner_silence_distance;
@@ -67,7 +67,7 @@ float sound_definition_get_minimum_distance(long sound_definition_index)
     s_cache_file_sound_definition *definition = sound_tag_get('snd!', sound_definition_index);
     const s_sound_definition_playback_parameters *playback = sound_definition_get_playback_parameters(definition);
     float result;
-    if (playback->test(2))
+    if (playback->test(_sound_playback_use_class_minimum_distance_bit))
         result = sound_class_get(definition->class_index)->minimum_distance;
     else
         result = sound_definition_get_playback_parameters(definition)->minimum_distance;
@@ -179,7 +179,7 @@ void s_cache_file_sound_pitch_range::set_last_permutation_index(s_cache_file_sou
       // match: 0x139a18: volatile tag-reference read preserves access order.
       DATUM_INDEX_TO_ABSOLUTE_INDEX(((const volatile s_sound_globals_definition *)(
           global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0))->sound_classes_reference.index)].definition)
-      ->classes[owning_sound->class_index].external_flags >> 5 & 1;
+      ->classes[owning_sound->class_index].external_flags >> _sound_class_deterministic_bit & 1;
   if (flag != 0) {
     return;
   }
@@ -274,7 +274,7 @@ void s_cache_file_sound_pitch_range::set_discarded_permutation_index(s_cache_fil
   flag = ((const volatile sound_classes *)global_tag_instances[
       // match: 0x206890: volatile tag-reference read preserves access order.
       ((const volatile s_sound_globals_definition *)globals_reference)->sound_classes_reference.index & 0xffffU].definition)
-      ->classes[((const s_cache_file_sound_definition *)owning_sound)->class_index].external_flags >> 5 & 1;
+      ->classes[((const s_cache_file_sound_definition *)owning_sound)->class_index].external_flags >> _sound_class_deterministic_bit & 1;
   if (flag != 0) {
     return;
   }

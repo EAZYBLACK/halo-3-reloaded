@@ -25,6 +25,17 @@ struct s_network_banhammer_repeated_play_list
     s_files_user_recent_players_entry list[384];
 };
 
+// bits of s_network_banhammer_controller_data::flags
+enum e_network_banhammer_controller_flags
+{
+    _network_banhammer_controller_valid_bit = 0,
+    _network_banhammer_controller_experience_growth_banned_bit,
+    _network_banhammer_controller_user_file_ready_bit,
+    _network_banhammer_controller_user_file_refreshing_bit,
+    _network_banhammer_controller_repeated_play_ready_bit,
+    _network_banhammer_controller_bans_have_been_presented_bit
+};
+
 struct s_network_banhammer_controller_data {   // 0xfd8
     unsigned char flags;
     unsigned __int64 xuid;
@@ -64,6 +75,16 @@ struct s_network_banhammer_globals_base
         __assume(self == &g_network_banhammer_globals);
     }
 };
+// bits of s_network_banhammer_globals::flags
+enum e_network_banhammer_flags
+{
+    _network_banhammer_had_load_error_bit = 0,
+    _network_banhammer_had_repeated_play_load_error_bit,
+    _network_banhammer_machine_file_ready_bit,
+    _network_banhammer_machine_file_refreshing_bit,
+    _network_banhammer_machine_file_upload_bit
+};
+
 struct s_network_banhammer_globals : s_network_banhammer_globals_base {
     unsigned char flags;
     unsigned long machine_cheat_flags;

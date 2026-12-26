@@ -7,6 +7,17 @@
 #include "cseries/cseries_wrapped.h"
 #include "physics/character_physics_component.h"
 
+// bits of s_creature_control_data::control_flags
+enum
+{
+    _creature_control_action_initiate_bit = 0,
+    _creature_control_action_initiate_looping_bit,
+    _creature_control_action_override_bit,
+    _creature_control_impact_bipeds_bit,
+    _creature_control_action_jump_bit,
+    _creature_control_shooting_bit
+};
+
 // March creature_control_verify: control_flags, turning_speed, throttle, forward and up.
 struct s_creature_control_data {
     long animation_mode;
@@ -19,13 +30,19 @@ struct s_creature_control_data {
     real_vector3d up;
 };
 
-enum e_creature_flags {
+enum e_creature_flags
+{
     _creature_actively_controlled_bit = 0,  // creature_set_actively_controlled
-    _creature_action_playing_bit = 1,
-    _creature_action_looping_bit = 2,
-    _creature_ignore_translation_bit = 3,
-    _creature_airborne_bit = 5,             // creature ground motor program: not on the ground
-    _creature_no_contact_with_ground_bit = 7
+    _creature_action_playing_bit,
+    _creature_action_looping_bit,
+    _creature_ignore_translation_bit,
+    _creature_moving_bit,
+    _creature_airborne_bit,  // creature ground motor program: not on the ground
+    _creature_effected_by_phantom_this_tick_bit,
+    _creature_no_contact_with_ground_bit,
+    _creature_slipping_bit,
+    _creature_from_spawner_bit,
+    _creature_contact_with_ground_bit
 };
 
 struct _creature_datum {

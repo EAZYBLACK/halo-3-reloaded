@@ -68,7 +68,7 @@ static __forceinline c_creature_ground_state *creature_ground_motor_program_moto
 
 static __forceinline bool creature_ground_motor_program_airborne(const creature_datum *creature)
 {
-  return (creature->creature.flags >> 5) & 1;
+  return (creature->creature.flags >> _creature_airborne_bit) & 1;
 }
 
 // 0x392218
@@ -221,7 +221,7 @@ void creature_update_movement_desires(long creature_index, s_animation_control_d
 
 bool creature_ground_in_airborne_state(long creature_index)
 {
-  bool result = (creature_ground_motor_program_get(creature_index)->creature.flags >> 5) & 1;
+  bool result = (creature_ground_motor_program_get(creature_index)->creature.flags >> _creature_airborne_bit) & 1;
   return result;
 }
 
@@ -272,9 +272,9 @@ bool creature_move_update_jumping(long creature_index)
 static __forceinline void creature_ground_motor_program_set_airborne(unsigned short &flags, bool airborne = true)
 {
   if (airborne)
-    flags |= 1 << 5;
+    flags |= 1 << _creature_airborne_bit;
   else
-    flags &= ~(1 << 5);
+    flags &= ~(1 << _creature_airborne_bit);
 }
 // @address 0x3a8530 ?creature_ground_activate@@YA_NJ@Z
 bool creature_ground_activate(long creature_index)
@@ -293,7 +293,7 @@ bool creature_ground_activate(long creature_index)
 // @address 0x2b664 k_creature_ground_airborne_delay
 static __forceinline float creature_ground_motor_program_airborne_duration(const _creature_definition *definition)
 {
-  bool longer_duration = (definition->physics.flags >> 3) & 1;
+  bool longer_duration = (definition->physics.flags >> s_character_physics_definition::_climb_any_surface_bit) & 1;
 #if defined(_XBOX) && !defined(__clang__)
   // match: 0x3a8c70: the 2.0f scale (-0x6e34) and 0.15f delay load off one 0x8202b10c base; spelled literals reschedule both duration tests
   const float *constants = k_creature_ground_airborne_delay;
@@ -427,18 +427,18 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
   animation_control->mode_desired = 226;
   animation_control->state_desired = 226;
   motor_state->allow_movement_animation = false;
-  bool dead = (creature->object.damage_flags >> 2) & 1;
+  bool dead = (creature->object.damage_flags >> _object_dead_bit) & 1;
   if (!dead)
   {
     animation_control->mode_desired = creature->creature.control_data.animation_mode;
     animation_control->state_desired = creature->creature.control_data.animation_state;
     if (creature->creature.control_data.control_flags & 1)
     {
-      creature->creature.flags |= 2;
+      creature->creature.flags |= FLAG(_creature_action_playing_bit);
     }
     else
     {
-      bool marker_active = (creature->creature.flags >> 1) & 1;
+      bool marker_active = (creature->creature.flags >> _creature_action_playing_bit) & 1;
       if (marker_active && (creature->creature.control_data.control_flags & 4) == 0)
         animation_control->state_desired = animation->get_state_name();
       else

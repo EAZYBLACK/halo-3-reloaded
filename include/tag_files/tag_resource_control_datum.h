@@ -24,6 +24,19 @@ public:
 };
 
 enum e_tag_resource_control_datum_state { _tag_resource_control_state_valid = 4 };
+// bits of s_tag_resource_control_datum::m_flags
+enum e_tag_resource_control_datum_bit
+{
+    _tag_resource_control_failed_in_registration_bit = 0,
+    _tag_resource_control_necessary_bit,
+    _tag_resource_control_deferred_bit,
+    _tag_resource_control_pending_bit,
+    _tag_resource_control_tracked_externally_bit,
+    _tag_resource_control_should_have_page_data_bit,
+    _tag_resource_control_acquired_page_reservation_bit,
+    _tag_resource_control_needs_byteswapping_bit
+};
+
 struct s_tag_resource_control_datum
 {
     s_datum_header header;
@@ -60,9 +73,9 @@ public:
     c_basic_buffer<void> get_optional_data();
     c_basic_buffer<void> try_to_get_optional_data();
     void *get_root_address();
-    __forceinline bool active() const { return ((m_resource_datum->m_flags >> 1) & 1) != 0 || (m_resource_datum->m_flags & 4) != 0; }
-    __forceinline bool not_required() const { return ((m_resource_datum->m_flags >> 1) & 1) == 0 && (m_resource_datum->m_flags & 8) != 0; }
-    __forceinline bool pending() const { return !m_is_optional && ((m_resource_datum->m_flags >> 1) & 1) == 0 && (m_resource_datum->m_flags & 8) != 0; }
+    __forceinline bool active() const { return ((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) != 0 || (m_resource_datum->m_flags & 4) != 0; }
+    __forceinline bool not_required() const { return ((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) == 0 && (m_resource_datum->m_flags & 8) != 0; }
+    __forceinline bool pending() const { return !m_is_optional && ((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) == 0 && (m_resource_datum->m_flags & 8) != 0; }
     __forceinline bool should_have_page_data() const { return (m_resource_datum->m_flags & 0x20) != 0; }
     __forceinline bool test_flag(long bit) const { return m_resource_datum->test_flag(bit); }
     bool deferred() const;

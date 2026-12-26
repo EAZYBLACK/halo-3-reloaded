@@ -64,13 +64,14 @@ enum e_seat_state;
 #include "motor/motor_animation_state.h"
 #include "interface/user_interface_window_manager.h"
 #include "camera/saved_film_director_storage.h"
+#include "units/unit_seat_flags.h"
 // @address 0x120205c g_director_camera_scripted
 enum { k_scoreboard_multiplayer_animation = 30, k_scoreboard_cooperative_animation = 31 };
 
 __forceinline bool weapon_uses_3rd_person_camera(long weapon_index)
 {
     weapon_definition *d = (weapon_definition *)tag_get(0, object_get(weapon_index)->definition);
-    return (bool)((d->flags >> 21) & 1);
+    return (bool)((d->flags >> _weapon_uses_third_person_camera_bit) & 1);
 }
 
 
@@ -88,11 +89,11 @@ enum e_director_perspective director_game_desired_perspective(long unit_index, e
    object_datum *parent=object_get(unit->object.parent);
    long animation_state=motor_animation_get_state(unit_index);
    bool special_seat=false;
-   if(((1<<parent->type)&4099) && unit->unit.parent_seat_index!=-1) {
+   if(((1<<parent->type)&_object_mask_unit) && unit->unit.parent_seat_index!=-1) {
     unit_definition *definition=(unit_definition *)tag_get(0, parent->definition);
     unit_seat *s=&definition->seats[unit->unit.parent_seat_index];
-    special_seat=(bool)((s->flags>>6)&1);
-    if((bool)((s->flags>>4)&1)) perspective=1;
+    special_seat=(bool)((s->flags>>_unit_seat_third_person_on_enter_bit)&1);
+    if((bool)((s->flags>>_unit_seat_has_third_person_camera_bit)&1)) perspective=1;
    }
    if(special_seat && mover_is_in_entering_state(unit_index)) *((long *)seat_state)=1;
    else if(special_seat && (animation_state==85 || animation_state==1190)) *((long *)seat_state)=3;
@@ -347,7 +348,7 @@ extern "C" unsigned char director_player_switch_update(c_director *director)
                 } while (parent != -1);
                 camera->set_target(root);
                 camera->m_move_instant_ticks = 5;
-                camera->m_base_camera_flags.set(0, true);
+                camera->m_base_camera_flags.set(c_camera::_move_instantly, true);
             }
             if (local_player != -1 && selected_player != local_player && player_entry->unit_index != -1)
                 player_set_desired_respawn_player(local_player, selected_player);
@@ -410,11 +411,11 @@ void c_game_director::update(float dt)
                 camera->set_target(new_target);
                 unit_index = new_target;
                 camera->m_move_instant_ticks = 5;
-                camera->m_base_camera_flags.set(0, true);
+                camera->m_base_camera_flags.set(c_camera::_move_instantly, true);
             }
             if (unit_index != -1 &&
                 ((1 << ((s_object_header *)tls_object_header_data()->data)[
-                    datum_index_to_absolute_index(unit_index)].object_type) & 0x1003) != 0)
+                    datum_index_to_absolute_index(unit_index)].object_type) & _object_mask_unit) != 0)
             {
                 e_camera_mode mode;
                 if (

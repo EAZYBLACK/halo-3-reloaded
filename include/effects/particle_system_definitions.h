@@ -11,6 +11,26 @@ class c_particle_emitter_definition;
 // coordinate system, location, environment, disposition, and camera mode.
 class c_particle_system_definition {
 public:
+    // bits of c_particle_system_definition::m_flags
+    enum
+    {
+        _particle_system_freeze_when_offscreen_bit = 0,
+        _particle_system_continue_when_offscreen_bit,
+        _particle_system_lod_always_1_bit,
+        _particle_system_lod_same_in_splitscreen_bit,
+        _particle_system_disabled_in_splitscreen_bit,
+        _particle_system_disabled_for_debugging_bit,
+        _particle_system_inherit_effect_velocity_bit,
+        _particle_system_invisible_bit,
+        _particle_system_render_when_zoomed_bit,
+        _particle_system_force_cpu,
+        _particle_system_force_gpu,
+        _particle_system_near_fade_override,
+        _particle_system_die_when_orphaned,
+        _particle_system_gpu_occlusion,
+        _particle_system_gpu_bit
+    };
+
     unsigned char m_priority;
 private:
     // 'prt3' reference; March c_particle_system_definition::get_particle_definition reads its index.
@@ -48,7 +68,7 @@ public:
     __forceinline float get_sort_bias() const { return (float)m_sort_bias * 0.05f; }
     __forceinline unsigned char get_priority() const { return m_priority; }
     __forceinline bool get_allowed_to_create() const {
-        unsigned char result = (m_flags >> 5) & 1;
+        unsigned char result = (m_flags >> _particle_system_disabled_for_debugging_bit) & 1;
         return !result;
     }
     __forceinline bool get_valid() const {
@@ -63,27 +83,27 @@ public:
     }
     __forceinline bool get_freeze_when_offscreen() const { return (m_flags & 1) != 0; }
     __forceinline bool get_lod_always_1() const {
-        unsigned char result = (m_flags >> 2) & 1;
+        unsigned char result = (m_flags >> _particle_system_lod_always_1_bit) & 1;
         return result != 0;
     }
     __forceinline bool get_lod_same_in_splitscreen() const {
-        unsigned char result = (m_flags >> 3) & 1;
+        unsigned char result = (m_flags >> _particle_system_lod_same_in_splitscreen_bit) & 1;
         return result != 0;
     }
     __forceinline unsigned char get_render_when_zoomed() const {
-        unsigned char result = (m_flags >> 8) & 1;
+        unsigned char result = (m_flags >> _particle_system_render_when_zoomed_bit) & 1;
         return result;
     }
     __forceinline unsigned char get_particle_system_die_when_orphaned() const {
-        unsigned char result = (m_flags >> 12) & 1;
+        unsigned char result = (m_flags >> _particle_system_die_when_orphaned) & 1;
         return result;
     }
     __forceinline bool get_invisible() const {
-        unsigned char result = (m_flags >> 7) & 1;
+        unsigned char result = (m_flags >> _particle_system_invisible_bit) & 1;
         return result != 0;
     }
     __forceinline bool get_gpu_occlusion() const {
-        unsigned char result = (m_flags >> 13) & 1;
+        unsigned char result = (m_flags >> _particle_system_gpu_occlusion) & 1;
         return result != 0;
     }
     __forceinline const c_particle_definition *get_particle_definition() const {

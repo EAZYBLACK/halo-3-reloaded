@@ -104,7 +104,7 @@ void c_life_cycle_state_handler_matchmaking_select_host::update()
             {
                 group->get_session_membership_for_update()->set_leader_peer_index(group->get_session_membership()->local_peer_index());
             }
-            flags |= 1;
+            flags |= FLAG(_matchmaking_select_host_done_picking_bit);
         }
         if ((flags & 1) && group->get_session_membership()->all_peers_established())
             group->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_choosing_game);

@@ -166,7 +166,7 @@ e_vehicle_trick_type c_vehicle_type_alien_fighter::compute_new_trick_type(long v
 {
   vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, NONE);
   e_vehicle_trick_type trick_type = _vehicle_trick_type_none;
-  if (alien_fighter_flags_test(vehicle->vehicle.flags, 3) && !(vehicle->unit.control_flags & 0x800)) {
+  if (alien_fighter_flags_test(vehicle->vehicle.flags, _vehicle_control_jump_bit) && !(vehicle->unit.control_flags & 0x800)) {
     float forward_abs = vehicle->unit.throttle.i >= 0.0f ? vehicle->unit.throttle.i : -vehicle->unit.throttle.i;
     float strafe_abs = vehicle->unit.throttle.j >= 0.0f ? vehicle->unit.throttle.j : -vehicle->unit.throttle.j;
     if (forward_abs > 0.75f || strafe_abs > 0.7f) {
@@ -482,7 +482,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   }
 
   float pitch = alien_fighter_arctangent(object->object.forward.k, sqrtf(magnitude_squared2d(&object->object.forward.xy)));
-  float boost = alien_fighter_flags_test(object->vehicle.flags, 4)
+  float boost = alien_fighter_flags_test(object->vehicle.flags, _vehicle_control_boost_bit)
     ? 1.0f + unit_compute_boost_fraction(vehicle_index) * (definition->boost_peak_power - 1.0f)
     : 1.0f;
   float pitch_scale = 1.0f + (pitch >= 0.0f ? -1.0f : 1.0f) * alien_fighter->dive_speed_scale
@@ -502,7 +502,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   real_vector3d desired_velocity;
   scale_vector3d(&object->object.forward, m_speed * pitch_scale * boost, &desired_velocity);
   float acceleration_scale;
-  if (alien_fighter_flags_test(object->vehicle.flags, 4) && !running_trick && !alien_fighter_flags_test(object->vehicle.flags, 3))
+  if (alien_fighter_flags_test(object->vehicle.flags, _vehicle_control_boost_bit) && !running_trick && !alien_fighter_flags_test(object->vehicle.flags, _vehicle_control_jump_bit))
     acceleration_scale = 1.0f;
   else if (m_speed > 0.0f)
     acceleration_scale = ALIEN_FIGHTER_ABS(maximum_forward_speed) < 0.001f ? 0.0f : m_speed / maximum_forward_speed;
@@ -545,7 +545,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
     running_roll = true;
   else
     running_roll = false;
-  if (!alien_fighter_flags_test(object->vehicle.flags, 4) || running_roll) {
+  if (!alien_fighter_flags_test(object->vehicle.flags, _vehicle_control_boost_bit) || running_roll) {
     float trick_scale = running_roll ? alien_fighter->strafe_boost_scale_factor * boost * (1.0f - compute_trick_t(vehicle_index)) : 1.0f;
     vertical_control = m_slide;
     float positive_limit = alien_fighter->speed.maximum_forward_speed * trick_scale;

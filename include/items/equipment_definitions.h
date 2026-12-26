@@ -75,6 +75,15 @@ typedef char equipment_layout_ongoing_effect[(offsetof(s_equipment_type_invincib
 typedef char equipment_layout_ending_effect[(offsetof(s_equipment_type_invincibility, ending_effect) == 0x2c) ? 1 : -1];
 typedef char equipment_layout_mine_size[(sizeof(s_equipment_type_proximity_mine) == 0x30) ? 1 : -1];
 
+// bits of equipment_definition::flags
+enum
+{
+    _equipment_is_pathfinding_obstacle_bit = 0,
+    _equipment_gravity_lift_collision_group_bit,
+    _equipment_dangerous_to_ai_bit,
+    _equipment_protects_parent_object_from_aoe_damage_bit
+};
+
 struct equipment_definition
 {
     _item_definition item;

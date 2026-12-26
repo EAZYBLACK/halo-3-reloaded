@@ -7,6 +7,12 @@
 #include "game/player_identifier_types.h"
 #include "objects/emblem_info.h"
 
+// bits of s_player_appearance::flags
+enum e_player_appearance_flags
+{
+    _female_voice_bit = 0
+};
+
 struct s_player_appearance {
     unsigned char flags;
     signed char change_color_index[3];

@@ -207,7 +207,7 @@ void light_disconnect_from_map(long light_index)
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     if ((light->flags & 2) != 0) {
         cluster_partition_disconnect((cluster_partition *)&light_cluster_partition, light_index, &light->first_cluster_reference_index);
-        light->flags &= ~8;
+        light->flags &= ~FLAG(_light_connected_to_map_bit);
     }
 }
 // @address 0x11db90 ?light_reconnect_to_map@@YAXJ@Z
@@ -255,7 +255,7 @@ void light_reconnect_to_map(long light_index)
         bool overflow = false;
         cluster_partition_reconnect((cluster_partition *)&light_cluster_partition, light_index, &light->first_cluster_reference_index,
             &light->bounding_center, light->bounding_radius, &light->location, 0, 0, 0, &overflow);
-        light->flags |= 8;
+        light->flags |= FLAG(_light_connected_to_map_bit);
     }
 }
 // @address 0x11fc98 ?light_adjust_position_from_attachment_last_minute@@YA_NPAUlight_datum@@PBUrender_camera@@@Z
@@ -324,7 +324,7 @@ void light_get_geometry(long light_index, light_geometry *geometry)
 void lights_handle_deleted_object(long object_index)
 {
     object_datum *object = (object_datum *)object_header_get(object_index)->object;
-    if ((bool)((object->flags >> 6) & 1)) {
+    if ((bool)((object->flags >> _object_has_unattached_lights_bit) & 1)) {
         c_data_iterator<light_datum> delete_iter;
         delete_iter.begin((s_data_array *)light_data);
         while (delete_iter.next()) {
@@ -332,7 +332,7 @@ void lights_handle_deleted_object(long object_index)
                 light_delete_internal(delete_iter.get_index(), false);
         }
     }
-    object->flags &= ~64;
+    object->flags &= ~FLAG(_object_has_unattached_lights_bit);
 }
 
 // @address 0x126738 ?lights_update@@YAXXZ
@@ -349,10 +349,10 @@ void lights_update(void)
             bool reconnect = false;
             if (light->attached_object_index != -1) {
                 const s_object_header *object = object_header_get(light->attached_object_index);
-                reconnect = (bool)((object->flags >> 2) & 1);
+                reconnect = (bool)((object->flags >> _object_header_requires_motion_bit) & 1);
             } else if (light->unattached_object_index != -1) {
                 const s_object_header *object = object_header_get(light->unattached_object_index);
-                reconnect = (bool)((object->flags >> 2) & 1);
+                reconnect = (bool)((object->flags >> _object_header_requires_motion_bit) & 1);
             }
             if (reconnect) {
                 light_disconnect_from_map(light_index);
@@ -461,7 +461,7 @@ long lights_find_cinematic_object_entry(s_cinematic_light_globals *cinematic, lo
         if (result != -1) {
             s_sh_light_state *entry = &cinematic->sh_lights[result];
             object_datum *object = (object_datum *)object_header_get(object_index)->object;
-            object->flags |= 0x01000000;
+            object->flags |= FLAG(_object_uses_cinematic_lighting_bit);
             entry->object_index = object_index;
             float *scale = &entry->sampled_lighting_scale;
             *scale = 1.0f;
@@ -513,7 +513,7 @@ void cinematic_lights_destroy(void)
             if (object_index != -1) {
                 object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, 0xffffffff);
                 if (object != 0) {
-                    object->flags &= ~0x01000000;
+                    object->flags &= ~FLAG(_object_uses_cinematic_lighting_bit);
                 }
                 object_entry->object_index = -1;
             }
@@ -536,7 +536,7 @@ void cinematic_light_object_off(long object_index)
             if (object_entry->object_index != -1) {
                 object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_entry->object_index, -1);
                 if (object != 0)
-                    object->flags &= ~0x01000000;
+                    object->flags &= ~FLAG(_object_uses_cinematic_lighting_bit);
                 object_entry->object_index = -1;
             }
         }
@@ -722,11 +722,11 @@ long light_new_unattached(long definition_index, long object_index, short node_i
         light->object_change_color_reference = 0;
         light->current_scale = scale;
         light->maximum_scale = scale;
-        light->flags |= 1;
+        light->flags |= FLAG(_light_dynamic_bit);
         if (definition->lifetime > 0.0f)
-            light->flags |= 16;
+            light->flags |= FLAG(_light_has_duration_bit);
         else
-            light->flags &= ~16;
+            light->flags &= ~FLAG(_light_has_duration_bit);
         light->first_cluster_reference_index = -1;
         if (object_index == -1) {
             light->position = *position;
@@ -742,7 +742,7 @@ long light_new_unattached(long definition_index, long object_index, short node_i
             light->node_relative_up = *up;
             light->unattached_object_index = object_index;
             light->object_node_index = node_index;
-            object->flags |= 1 << 6;
+            object->flags |= 1 << _object_has_unattached_lights_bit;
         }
         light_update_state(light_index);
         light->precomputed_structure_visibility_block_index = -1;
@@ -791,13 +791,13 @@ long light_new_from_scenario(long definition_index, long scenario_light_index, b
             light->object_change_color_reference = 0;
             light->current_scale = 1.0f;
             light->maximum_scale = 1.0f;
-            light->flags |= 1;
-            light->flags |= 4;
-            light->flags &= ~16;
+            light->flags |= FLAG(_light_dynamic_bit);
+            light->flags |= FLAG(_light_uses_ray_stepping_bit);
+            light->flags &= ~FLAG(_light_has_duration_bit);
             if (scenario_light_object->flags & 4)
-                light->flags |= 32;
+                light->flags |= FLAG(_light_cinematic_only_bit);
             else
-                light->flags &= ~32;
+                light->flags &= ~FLAG(_light_cinematic_only_bit);
             light->first_cluster_reference_index = -1;
             light_get_geometry(light_index, &geometry);
             matrix4x3_rotation_from_angles(&matrix, scenario_light_object->rotation.yaw, scenario_light_object->rotation.pitch, scenario_light_object->rotation.roll);
@@ -865,7 +865,7 @@ long lights_add_structure_bsp_marker_lights(long structure_bsp_index, long marke
             light_index = light_new_unattached(definition_index, -1, -1, &marker->translation, &matrix.forward, &matrix.left, 1.0f);
             if (light_index != -1) {
                 light_datum *light = datum_get<light_datum>(light_data, light_index);
-                light->flags |= 64;
+                light->flags |= FLAG(_light_created_from_structure_marker_bit);
             }
         }
     }
@@ -880,9 +880,9 @@ void light_set_active_bit(long light_index, bool active)
     s_data_array *array = (s_data_array *)light_data;
     light_datum *datum = (light_datum *)array->data + i;
     if (active)
-        datum->flags |= 2;
+        datum->flags |= FLAG(_light_active_bit);
     else
-        datum->flags &= ~2;
+        datum->flags &= ~FLAG(_light_active_bit);
     unsigned long *bits = ((lights_game_globals_definition *)lights_game_globals)->light_active_bitvector;
     if (active)
         bits[i >> 5] |= 1 << (i & 31);
@@ -1213,9 +1213,9 @@ void light_delete_internal(long light_index, bool maintain_unattached_list)
             }
         }
         if (object_has_light)
-            object->flags |= 64;
+            object->flags |= FLAG(_object_has_unattached_lights_bit);
         else
-            object->flags &= ~64;
+            object->flags &= ~FLAG(_object_has_unattached_lights_bit);
     }
     light_set_active_bit(light_index, false);
     ::datum_delete((s_data_array *)light_data, light_index);

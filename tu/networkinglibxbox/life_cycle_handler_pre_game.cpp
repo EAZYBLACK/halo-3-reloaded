@@ -90,7 +90,7 @@ enum e_hopper_type
 
 static __forceinline bool life_cycle_handler_pre_game_level_hidden(const s_level_datum *level)
 {
-    return ((level->flags >> 2) & 1) != 0;
+    return ((level->flags >> _level_visible_in_ui) & 1) != 0;
 }
 
 // @address 0x3f98c8 ?clean_disallowed_parameters@c_life_cycle_state_handler_pre_game@@AAAXXZ

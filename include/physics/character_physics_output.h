@@ -7,6 +7,17 @@
 
 // What one character physics update reports back to its motor program (0x70 bytes).
 struct s_character_physics_update_output_datum {
+        // bits of s_character_physics_update_output_datum::flags
+        enum e_flag
+        {
+            _slipping_bit = 0,
+            _can_swap_shape,
+            _mode_failed_bit,
+            _in_physics_local_space_bit,
+            _applied_magic_deceleration_bit,
+            _continue_magic_deceleration_bit
+        };
+
     enum e_animation_state {
         _state_none = 0,
         // the climbing (sentinel) mode sets these from the vertical movement input

@@ -410,11 +410,11 @@ extern "C" void effects_gather_damage_obstacles(path_obstacle_cluster *damage_ef
             if (effect->object_index != -1) {
                 // match: 0xe0050: manual header-table read; accessor calls here shift numbering and flip a downstream fmuls in this function
                 object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect->object_index)].datum;
-                if ((1 << object->type) & 0x1003)
+                if ((1 << object->type) & _object_mask_unit)
                     continue;
                 if (object->parent != -1) {
                     object_datum *parent = (object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object->parent)].datum;
-                    if ((1 << parent->type) & 0x1003)
+                    if ((1 << parent->type) & _object_mask_unit)
                         continue;
                 }
             }
@@ -584,20 +584,20 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
         *obstacle_on_goal = false;
     if (actor)
     {
-        obstacle_flags |= 0x1;
-        obstacle_flags |= 0x80;
+        obstacle_flags |= FLAG(_obstacle_ignore_bit);
+        obstacle_flags |= FLAG(_obstacle_decelerate_bit);
         if (actor->root_vehicle_index == -1)
         {
-            obstacle_flags |= 0x2;
+            obstacle_flags |= FLAG(_obstacle_leapable_bit);
             if (actor->combat_status >= 3 || allow_high_threshold_hints)
             {
-                obstacle_flags |= 0x4;
+                obstacle_flags |= FLAG(_obstacle_smashable_bit);
                 if ((state->movement.flags & 0x8) && (state->movement.hint_type_flags & 0x3))
-                    obstacle_flags |= 0x8;
+                    obstacle_flags |= FLAG(_obstacle_vaultable_bit);
                 if ((state->movement.flags & 0x10) && (state->movement.hint_type_flags & 0xe0))
-                    obstacle_flags |= 0x10;
+                    obstacle_flags |= FLAG(_obstacle_mountable_bit);
                 if ((state->movement.flags & 0x20) && (state->movement.hint_type_flags & 0x1800))
-                    obstacle_flags |= 0x20;
+                    obstacle_flags |= FLAG(_obstacle_hoistable_bit);
             }
         }
     }
@@ -739,9 +739,9 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 {
                     obstacle_disc *entry = &obstacle_list->discs[disc_index];
                     if (entry->obstacle_index == path->blocking_obstacle_index && (entry->flags & 0x8))
-                        entry->flags |= 1;
+                        entry->flags |= FLAG(_disc_optional_bit);
                     else
-                        entry->flags &= ~1;
+                        entry->flags &= ~FLAG(_disc_optional_bit);
                 }
                 partial_obstacle = path->blocking_obstacle_index;
                 if (point_index > 0)

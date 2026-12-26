@@ -1183,7 +1183,7 @@ void simulation_action_damage_aftermath(long object_index, const s_damage_afterm
                 send_event = true;
             }
             else if ((((1 << 0) | (1 << 1) | (1 << 12)) & (1 << object_type)) &&
-                (!(bool)(_rotl(object->object.damage_flags, 30) & 1) || ((result_data->flags & (1 << 0)) != 0)) &&
+                (!(bool)(_rotl(object->object.damage_flags, 30) & 1) || ((result_data->flags & (1 << _object_damage_aftermath_body_depleted_bit)) != 0)) &&
                 (result_data->body_damage > 0.0f || result_data->shield_damage > 0.0f))
             {
                 send_event = true;
@@ -1422,7 +1422,7 @@ void simulation_set_object_orientation_for_interpolation(long object_index, cons
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0ul);
         unsigned char *flags = &object->simulation_flags;
         *flags = (unsigned char)(*flags | 1);
-        data->flags |= 2;
+        data->flags |= FLAG(_simulation_object_interpolation_orientation_valid_bit);
         data->forward = *forward;
         data->up = *up;
         simulation_object_set_interpolation_data(object_index, &entry);
@@ -1846,7 +1846,7 @@ extern "C" void simulation_update_object_interpolated_orientation(long object_in
     {
         interpolation_data->forward = object->forward;
         interpolation_data->up = object->up;
-        interpolation_data->flags &= ~2;
+        interpolation_data->flags &= ~FLAG(_simulation_object_interpolation_orientation_valid_bit);
     }
 }
 
@@ -2067,7 +2067,7 @@ extern "C" void simulation_update_object_interpolated_position(long object_index
     else
     {
         interpolation_data->relative_position = object->relative_position;
-        interpolation_data->flags &= ~1ul;
+        interpolation_data->flags &= ~FLAG(_simulation_object_interpolation_relative_position_valid_bit);
     }
 }
 
@@ -2211,7 +2211,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                         ++event_data.predicted_projectile_fire_data_count;
                     }
                 }
-                bool track_target = (barrel->flags & (1 << 13)) != 0;
+                bool track_target = (barrel->flags & (1 << _weapon_barrel_fires_locked_projectiles_bit)) != 0;
                 if (track_target && weapon->tracked_object_index != NONE)
                 {
                     long entity_index;

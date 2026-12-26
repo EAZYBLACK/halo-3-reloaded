@@ -206,13 +206,13 @@ bool scenery_new(long object_index, object_placement_data *placement_data, bool 
 void scenery_animation_start_idle(long scenery_index)
 {
   _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
-  scenery->flags &= ~1;
+  scenery->flags &= ~FLAG(_scenery_self_animated_idle_bit);
   if ((unsigned short)((_scenery_datum *)object_get(scenery_index))->object.animation.offset != 0xffff)
   {
     c_animation_manager *manager = (c_animation_manager *)((char *)scenery + scenery->object.animation.offset);
     long graph_index = manager->m_graph_tag_index;
     if (graph_index != -1 && scenery_animation_start_private(scenery_index, graph_index, 12, 0, -1, false, true))
-      scenery->flags |= 1;
+      scenery->flags |= FLAG(_scenery_self_animated_idle_bit);
   }
 }
 
@@ -290,7 +290,7 @@ bool scenery_animation_start_private(
           {
             success = true;
             scenery_set_state_position(manager, frame_index);
-            scenery->flags &= ~1;
+            scenery->flags &= ~FLAG(_scenery_self_animated_idle_bit);
             object_wake(scenery_index);
             scenery->animation_relative_object_index = relative_object_index;
             if (relative_object_index != -1)

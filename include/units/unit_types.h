@@ -12,24 +12,87 @@
 #include "objects/object_datum.h"
 #include "ai/sector_ref.h"
 
+// bits of s_player_control_input::unit_control_flags, _unit_datum::control_flags, player_action::control_flags
+enum
+{
+    _unit_control_crouch_modifier_bit = 0,
+    _unit_control_jump_bit,
+    _unit_control_vision_mode_bit,
+    _unit_control_exact_facing_bit,
+    _unit_control_use_equipment_bit,
+    _unit_control_melee_attack_bit,
+    _unit_control_melee_lunge_bit,
+    _unit_control_lean_left_bit,
+    _unit_control_lean_right_bit,
+    _unit_control_lunge_bit,
+    _unit_control_cheat_jetpack_bit,
+    _unit_control_boost_bit,
+    _unit_control_turn_boost_bit,
+    _unit_control_phantoms_active_bit,
+    _unit_control_e_brake_bit,
+    _unit_control_lower_weapon_bit = 14,
+    _unit_control_gaze_bit,
+    _unit_control_lock_facing_to_aiming_bit,
+    _unit_control_walk_bit,
+    _unit_control_primary_weapon_primary_trigger_bit,
+    _unit_control_primary_weapon_secondary_trigger_bit,
+    _unit_control_primary_weapon_predicted_primary_trigger_bit,
+    _unit_control_primary_weapon_predicted_secondary_trigger_bit,
+    _unit_control_primary_weapon_power_toggle_bit,
+    _unit_control_secondary_weapon_primary_trigger_bit,
+    _unit_control_secondary_weapon_secondary_trigger_bit,
+    _unit_control_secondary_weapon_predicted_primary_trigger_bit,
+    _unit_control_secondary_weapon_predicted_secondary_trigger_bit,
+    _unit_control_secondary_weapon_power_toggle_bit,
+    _unit_control_throw_grenade_bit,
+    _unit_control_reload_primary_bit,
+    _unit_control_reload_secondary_bit,
+    _unit_control_tertiary_weapon_bit
+};
+
 enum e_unit_map_editor_helper_flags { _unit_map_editor_detached_from_world };
 enum e_unit_control_context { _unit_control_context_0 };
 
-enum e_unit_flags {
-    _unit_active_camouflaged_bit = 3,     // simulation_game_units: the unit state's active_camouflage_active mirrors this bit
-    _unit_acceleration_clear_bit = 26,
-    _unit_doesnt_auto_openclose = 30,
-    _unit_desires_tight_camera_track = 16,
-    _unit_crouching_bit = 22,           // mirrors control flag 0 (crouch); vehicles read it as the descend input
-    _unit_actively_controlled_bit = 1,  // unit_set_actively_controlled sets it; update_control reports driver+gunner updated; died clears it
-    _unit_super_camouflaged_bit = 4, // unit_active_camouflage_enable(hold) sets it; the fade update holds the secondary fade at 1 while set
-    _unit_placed_here_dead_bit = 6,          // unit_place sets it when scenario flags&1 kills the unit at spawn (no readers in tree)
-    _unit_not_enterable_by_player_bit = 12, // unit_place sets it from scenario flags&4; consider_nearby_seats ignores such targets for players
-    _unit_running_blindly_bit = 20,     // unit_start_running_blindly sets it; update_control runs the blind-steering branch while set
-    _unit_possessed_by_recording_bit = 21,    // update_control skips the driver-control copy while set (no setters in tree)
-    _unit_acceleration_prevent_actions_bit = 24,   // seat_acceleration_update sets it past the stun threshold; actions blocks actions while set
-    _unit_acceleration_detach_unit_bit = 25, // seat_acceleration_update sets it past the eject threshold; update submits _action_vehicle_exit_immediate
-    _unit_integrated_light_on_bit = 27,         // update_vision_mode toggles it with the arbiter sound and timer; died clears it for players
+enum e_unit_flags
+{
+    _unit_controllable_bit = 0,
+    _unit_actively_controlled_bit,  // unit_set_actively_controlled sets it; update_control reports driver+gunner updated; died clears it
+    _unit_exact_facing_bit,
+    _unit_active_camouflaged_bit,  // simulation_game_units: the unit state's active_camouflage_active mirrors this bit
+    _unit_super_camouflaged_bit,  // unit_active_camouflage_enable(hold) sets it; the fade update holds the secondary fade at 1 while set
+    _unit_ignore_hard_pings_bit,
+    _unit_placed_here_dead_bit,  // unit_place sets it when scenario flags&1 kills the unit at spawn (no readers in tree)
+    _unit_ignored_by_actors_bit,
+    _unit_preferred_target_bit,
+    _unit_no_falling_damage_bit,
+    _unit_active_camo_cheat_enabled_bit,
+    _unit_aim_without_turning_bit,
+    _unit_not_enterable_by_player_bit,  // unit_place sets it from scenario flags&4; consider_nearby_seats ignores such targets for players
+    _unit_spawned_actors_bit,
+    _unit_vision_mode_on_bit,
+    _unit_doesnt_drop_items_bit,
+    _unit_desires_tight_camera_track,
+    _unit_cannot_blink_bit,
+    _unit_impervious_bit,
+    _unit_suspended_bit,
+    _unit_running_blindly_bit,  // unit_start_running_blindly sets it; update_control runs the blind-steering branch while set
+    _unit_possessed_by_recording_bit,  // update_control skips the driver-control copy while set (no setters in tree)
+    _unit_crouching_bit,  // mirrors control flag 0 (crouch); vehicles read it as the descend input
+    _unit_enable_eye_tracking,
+    _unit_acceleration_prevent_actions_bit,  // seat_acceleration_update sets it past the stun threshold; actions blocks actions while set
+    _unit_acceleration_detach_unit_bit,  // seat_acceleration_update sets it past the eject threshold; update submits _action_vehicle_exit_immediate
+    _unit_acceleration_clear_bit,
+    _unit_integrated_light_on_bit,  // update_vision_mode toggles it with the arbiter sound and timer; died clears it for players
+    _unit_velocity_exceeds_motion_sensor_threshold_bit,
+    _unit_only_takes_damage_from_players_team_bit,
+    _unit_doesnt_auto_openclose
+};
+
+// bits of _unit_datum::ai_flags
+enum e_unit_ai_flags
+{
+    _unit_ai_pathfinding_attached_bit = 0,
+    _unit_ai_destroyed_when_no_driver_bit
 };
 
 // Unit state following object_datum.

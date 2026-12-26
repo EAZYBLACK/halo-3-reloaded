@@ -269,7 +269,7 @@ static __forceinline void simulation_view_destroy_entity_view(c_replication_enti
 static __forceinline void simulation_view_observer_channel_release(c_network_observer *observer, long index)
 {
     c_network_observer::s_channel_observer *channel_observer = &observer->m_channel_observers[index];
-    channel_observer->owner_flags &= ~(1 << 3);
+    channel_observer->owner_flags &= ~(1 << c_network_observer::_observer_qos_complete_bit);
 }
 
 void c_simulation_view::detach_observer_channel()

@@ -49,6 +49,7 @@
 #include "objects/object_marker_access.h"
 #include "motor/mover_action_state.h"
 #include "game/game_globals_inline.h"
+#include "units/unit_seat_flags.h"
 
 namespace {
 static __forceinline int invalid_game_engine_index(long index) {
@@ -73,7 +74,7 @@ static __forceinline bool chud_motion_sensor_equipment_is_active_noise_maker(lon
     equipment_definition *definition = TAG_GET(0, equipment_definition, equipment->definition_index);
     bool result = false;
     if (definition->equipment_types[4].count && ((equipment_datum *)equipment)->last_use_time != -1 &&
-        !bit_test(equipment->damage_flags, 2)) {
+        !bit_test(equipment->damage_flags, _object_dead_bit)) {
         float seconds = game_ticks_to_seconds((float)(game_time_get() - ((equipment_datum *)equipment)->last_use_time));
         if (seconds > *(const float *)definition->equipment_types[4].address)
             result = true;
@@ -178,7 +179,7 @@ bool c_chud_motion_sensor::slow_moving_boardable_enemy_vehicles_nearby()
                                     for (long seat_index = 0; seat_index < definition->seats.s_tag_block::count; ++seat_index)
                                     {
                                         unit_seat *seat = &definition->seats.begin()[seat_index];
-                                        if (boardable_flags_test(seat->flags, 11))
+                                        if (boardable_flags_test(seat->flags, _unit_seat_boarding_bit))
                                         {
                                             result = true;
                                             break;
@@ -283,11 +284,11 @@ void c_chud_motion_sensor::update_user_properties()
             case 3: a = true; b = true; e = true; break;
             case 4: a = true; b = true; c = true; d = true; e = true; break;
             }
-            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 0, a);
-            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 1, b);
-            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 2, c);
-            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 3, d);
-            chud_motion_sensor_flags_set(m_multiplayertracking_flags, 4, e);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, _track_moving_friendlies_bit, a);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, _track_moving_enemies_bit, b);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, _track_stationary_friendlies_bit, c);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, _track_stationary_enemies_bit, d);
+            chud_motion_sensor_flags_set(m_multiplayertracking_flags, _track_moving_neutral_vehicles_bit, e);
         }
     }
 }
@@ -477,14 +478,14 @@ bool object_velocity_exceeds_threshold(long object_index)
     bool result = false;
     float speed = 0.0f;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0ul);
-    if (!bit_test(object->physics_flags, 9)) {
+    if (!bit_test(object->physics_flags, _object_at_rest_bit)) {
         real_vector3d velocity;
         ::object_get_velocities(object_index, &velocity, 0);
         float vk = velocity.k * 0.33f;
         float vi;
         float vj;
         if (((1 << object->object_identifier.get_type()) & 0x1003) && ((unit_datum *)object)->unit.player_index != -1 &&
-            bit_test(((unit_datum *)object)->unit.unit_flags, 22)) {
+            bit_test(((unit_datum *)object)->unit.unit_flags, _unit_crouching_bit)) {
             vi = velocity.i * 0.5f;
             vj = velocity.j * 0.5f;
         } else {
@@ -567,7 +568,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     for (long navpoint_index = 0; navpoint_index < NUMBEROF(chud_navpoint_manager->m_managed_navpoints); navpoint_index++)
     {
         c_chud_navpoint_manager::s_managed_navpoint *nav_entry = &chud_navpoint_manager->m_managed_navpoints[navpoint_index];
-        if (nav_entry->valid && (((long)nav_entry->flags >> 6) & 1) != 0)
+        if (nav_entry->valid && (((long)nav_entry->flags >> _chud_navpoint_show_on_motion_sensor_bit) & 1) != 0)
         {
             if (m_custom_blip_count >= 0 && m_custom_blip_count < 20 &&
                 create_custom_blip(&nav_entry->position_worldspace, &m_custom_blips[m_custom_blip_count], &head_position, sin_forward, cos_forward))
@@ -582,7 +583,7 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
         s_motion_sensor_tracked_entity *tracked = &m_tracked_entities[entity_index];
         long object_index = tracked->tracked_object_index;
         bool skip = false;
-        if (object_index != -1 && (((1 << sensor_blip_object_get(object_index)->type) & 8) != 0))
+        if (object_index != -1 && (((1 << sensor_blip_object_get(object_index)->type) & _object_mask_equipment) != 0))
             skip = true;
         if (skip)
             continue;
@@ -650,14 +651,14 @@ bool c_chud_motion_sensor::entity_create_blip(
         offset.k = 0.0f;
     }
     bool in_range = sensor_blip_magnitude_squared3d(&offset) < m_radar_distance * m_radar_distance;
-    bool drawable = object ? !bit_test(object->damage_flags, 2) : true;
+    bool drawable = object ? !bit_test(object->damage_flags, _object_dead_bit) : true;
     if (in_range && drawable)
     {
     bool moving = object ? object_is_moving(entity->tracked_object_index) : true;
     bool delayed = object ? entity->ping_timer > 0 : false;
     bool activity = false;
     bool occupied = false;
-    if (object && ((1 << object->type) & 0x1003))
+    if (object && ((1 << object->type) & _object_mask_unit))
     {
         if (((unit_datum *)object)->unit.primary_fire_timer || ((unit_datum *)object)->unit.secondary_fire_timer)
             activity = true;

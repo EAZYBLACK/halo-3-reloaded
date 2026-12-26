@@ -432,33 +432,33 @@ bool c_simulation_game_engine_globals_definition::global_update_decode(unsigned 
             else
                 state_data->team_designator_to_team_index[designator_index] = -1;
         }
-        decoded_mask |= 1;
+        decoded_mask |= FLAG(_simulation_game_engine_update_team_mapping_bit);
     }
     if (packet->read_bool("shared-team-lives-exists"))
     {
         for (long team_index = 0; team_index < 8; ++team_index)
             state_data->shared_team_lives[team_index] = (signed char)simulation_game_engine_globals_read_signed_integer(packet, "shared-team-lives", 8);
-        decoded_mask |= 2;
+        decoded_mask |= FLAG(_simulation_game_engine_update_team_shared_lives_bit);
     }
     if (packet->read_bool("current-state-exists"))
     {
         state_data->current_state = (unsigned char)packet->read_integer("current-state", 3);
-        decoded_mask |= 4;
+        decoded_mask |= FLAG(_simulation_game_engine_update_current_state_bit);
     }
     if (packet->read_bool("game-finished-exists"))
     {
         state_data->game_finished = packet->read_bool("game-finished");
-        decoded_mask |= 8;
+        decoded_mask |= FLAG(_simulation_game_engine_update_game_finished_bit);
     }
     if (packet->read_bool("current-round-exists"))
     {
         state_data->round_index = (short)packet->read_integer("current-round", 5);
-        decoded_mask |= 16;
+        decoded_mask |= FLAG(_simulation_game_engine_update_current_round_bit);
     }
     if (packet->read_bool("round-timer-exists"))
     {
         state_data->round_timer = (short)(packet->read_integer("round-timer", 16) - 1);
-        decoded_mask |= 32;
+        decoded_mask |= FLAG(_simulation_game_engine_update_round_timer_bit);
     }
     *update_mask |= decoded_mask;
     return result;

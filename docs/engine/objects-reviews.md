@@ -38,9 +38,9 @@ A shot could hit any of hundreds of objects. This keeps a box around each object
 
 ### Cleaning up bodies and dropped weapons
 
-**Understood** · [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L858)
+**Understood** · [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L868)
 
-Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until the limit that was passed has some room again: 204 free places, or at most 115 pieces. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L275)).
+Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until the limit that was passed has some room again: 204 free places, or at most 115 pieces. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L285)).
 
 ### How missions control an object
 
@@ -114,7 +114,7 @@ Cloth is a net of points that keep fixed distances. Each step moves the points w
 
 ### Falling leaves
 
-**Understood** · [`leaf_system_update`](../../tu/objectslibxbox/leaf_system.cpp#L385)
+**Understood** · [`leaf_system_update`](../../tu/objectslibxbox/leaf_system.cpp#L391)
 
 A place in the map can let leaves fall, up to 64 at a time per place. A leaf starts at a random moment close to the place. In calm air it swings, in wind it tumbles, and it goes after a set time. The wind is the same as for cloth but never lifts a leaf. Leaves far away are not drawn, and those that belong to the map itself are hidden during cutscenes. They are only for looks.
 
@@ -140,7 +140,7 @@ The chosen helmet, shoulders and chest are parts of one model that can be exchan
 
 ### How light an object in the room is
 
-**Understood** · [`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L24)
+**Understood** · [`lights_distant_lighting_at_point_new`](../../tu/objectslibxbox/object_lights.cpp#L31)
 
 Walls have their light stored in the map, but an object moves. This looks down from the object until it finds a surface and uses the light stored there, so a body on a dark floor is dark. Only objects marked for it are checked in nine directions.
 
@@ -154,9 +154,9 @@ Muzzle flashes, flashlights, glowing machines and similar lights come from the m
 
 ### One idea behind doors, lifts and switches
 
-**Understood** · [`device_group_set_desired_value`](../../tu/objectslibxbox/devices.cpp#L1032)
+**Understood** · [`device_group_set_desired_value`](../../tu/objectslibxbox/devices.cpp#L1043)
 
-Doors, lifts, switches and terminals are all devices. Each has two numbers between 0 and 1, one for its position and one for its power. These numbers can be shared: a switch and a door that use the same number are connected without knowing each other. A map can have up to 1,024 of them, and one can be set to change only once. A door that opens by itself looks for bodies nearby every fourth step, and only the host decides ([`machine_update`](../../tu/objectslibxbox/devices.cpp#L1087)). Doors also open and close the view between rooms, which hides what is behind them and muffles sound ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L964)). A device can be used only from the right side, with full power and when it is not locked ([`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L904)).
+Doors, lifts, switches and terminals are all devices. Each has two numbers between 0 and 1, one for its position and one for its power. These numbers can be shared: a switch and a door that use the same number are connected without knowing each other. A map can have up to 1,024 of them, and one can be set to change only once. A door that opens by itself looks for bodies nearby every fourth step, and only the host decides ([`machine_update`](../../tu/objectslibxbox/devices.cpp#L1098)). Doors also open and close the view between rooms, which hides what is behind them and muffles sound ([`device_update_portals`](../../tu/objectslibxbox/devices.cpp#L975)). A device can be used only from the right side, with full power and when it is not locked ([`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L915)).
 
 ### Doors and lifts that move
 

@@ -283,13 +283,13 @@ void ai_scripting_ignore(long object_list_index, unsigned char ignore)
                         header = candidate;
                 }
             }
-            if (header && ((1U << header->object_type) & 0x1003) != 0) {
+            if (header && ((1U << header->object_type) & _object_mask_unit) != 0) {
                 unit_datum *object = (unit_datum *)header->datum;
                 if (object) {
                     if (ignore)
-                        object->unit.unit_flags |= 128;
+                        object->unit.unit_flags |= FLAG(_unit_ignored_by_actors_bit);
                     else
-                        object->unit.unit_flags &= ~128;
+                        object->unit.unit_flags &= ~FLAG(_unit_ignored_by_actors_bit);
                 }
             }
             current = object_lists_cluster_reference_next(&reference);

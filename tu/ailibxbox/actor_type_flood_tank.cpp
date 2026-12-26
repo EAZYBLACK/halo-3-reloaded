@@ -133,7 +133,7 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
             if (morph->throttle_control_distance_inner > 0.0f)
                 near_distance = morph->throttle_control_distance_inner;
 
-            bool close = (actor->flags & FLAG(31)) != 0;
+            bool close = (actor->flags & FLAG(_actor_control_tank_throttle_near_target_bit)) != 0;
 
             if (close && distance > far_distance)
                 close = false;
@@ -142,18 +142,18 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
 
             actor->walk = close;
             if (close)
-                actor->flags |= FLAG(31);
+                actor->flags |= FLAG(_actor_control_tank_throttle_near_target_bit);
             else
-                actor->flags &= ~FLAG(31);
+                actor->flags &= ~FLAG(_actor_control_tank_throttle_near_target_bit);
         }
         else
         {
-            actor->flags &= ~FLAG(31);
+            actor->flags &= ~FLAG(_actor_control_tank_throttle_near_target_bit);
         }
     }
     else
     {
-        actor->flags &= ~FLAG(31);
+        actor->flags &= ~FLAG(_actor_control_tank_throttle_near_target_bit);
     }
 
     if (morph != 0)

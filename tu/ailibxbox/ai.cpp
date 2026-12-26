@@ -550,7 +550,7 @@ void ai_handle_effect_creation(int character_definition_index, short ticks, int 
             def.time_between_max = ai_swarm_spawner_maximum_delay;
             short spawner = swarm_spawner_new(&def);
             if (spawner != -1) {
-                ((s_swarm_spawner *)g_swarm_spawners)[spawner].flags |= 1;
+                ((s_swarm_spawner *)g_swarm_spawners)[spawner].flags |= FLAG(_swarm_spawner_started_bit);
                 swarm_spawner_new_swarm(spawner);
             }
         }
@@ -578,7 +578,7 @@ long actor_endangering_player(bool must_be_attacking,bool build_player_mask,unsi
      _object_definition *definition=(_object_definition *)tag_get(0, actor_unit->object.definition_index);
      if(definition->model.index!=-1) {
       s_model_definition *model=(s_model_definition *)tag_get(0, definition->model.index);
-      if((model->flags&16) && reference->distance>2.5f) ignore=true;
+      if((model->flags&FLAG(_model_is_inconsequential_target_bit)) && reference->distance>2.5f) ignore=true;
      }
     } else if(actor->swarm_index!=-1 && unit->object.shield_vitality>=0.99f) {
      swarm_creature_iterator creature_iterator;
@@ -592,7 +592,7 @@ long actor_endangering_player(bool must_be_attacking,bool build_player_mask,unsi
           (_object_definition *)tag_get(0, creature->object.definition_index);
       if(definition->model.index!=-1) {
        s_model_definition *model=(s_model_definition *)tag_get(0, definition->model.index);
-       if(model->flags&16) flying=true;
+       if(model->flags&FLAG(_model_is_inconsequential_target_bit)) flying=true;
       }
       if(!flying) {ignore=false;break;}
       creature=swarm_creature_iterator_next(&creature_iterator);
@@ -890,7 +890,7 @@ namespace {
 extern "C" void ai_handle_equipment_release(long object_index, long creator_object_index)
 {
     s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
-    if ((1 << header->object_type) & 2) {
+    if ((1 << header->object_type) & _object_mask_vehicle) {
         biped_datum *unit = (biped_datum *)header->datum;
         vehicle_definition *definition =
             (vehicle_definition *)tag_get(0, unit->object.definition_index);
@@ -977,7 +977,7 @@ bool ai_try_vehicle_eviction(long actor_index, long requesting_unit_index, bool 
         if (unit->unit.player_index != -1 && !game_team_is_enemy(unit->unit.team_index, (e_game_team)actor->team_index)) {
             if (actor->root_vehicle_index != -1) {
                 object_datum *vehicle = (object_datum *)ai_unit_get_and_verify_type(actor->root_vehicle_index, 1);
-                if (((1 << vehicle->object_type) & 2) != 0) {
+                if (((1 << vehicle->object_type) & _object_mask_vehicle) != 0) {
                     vehicle_definition *definition =
                         (vehicle_definition *)tag_get(0, vehicle->definition_index);
                     if (((_rotl(definition->flags, 23) & 1) == 0)) {
@@ -1170,7 +1170,7 @@ void ai_update_team_status()
         u_ai10_actor_prop_ref_iterator_new(&prop_iterator, iterator.index);
         while ((prop_ref = u_ai10_actor_prop_ref_iterator_next(&prop_iterator)) != 0) {
             biped_datum *object = (biped_datum *)ai_unit_get_and_verify_type(prop_ref->object_index, -1);
-            if ((1 << object->object.object_type) & 0x1003) {
+            if ((1 << object->object.object_type) & _object_mask_unit) {
                 biped_datum *unit = object;
                 prop_datum *prop = datum_get<prop_datum>(prop_data, prop_ref->prop_index);
                 prop->team_index = (short)unit->unit.team_index;
@@ -1263,7 +1263,7 @@ short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, 
             long target_object = prop_ref->object_index;
             s_object_header *target_header = datum_get<s_object_header>(object_header_data, target_object);
             biped_datum *target = (biped_datum *)target_header->datum;
-            if (((1 << target->object.object_type) & 1) == 0)
+            if (((1 << target->object.object_type) & _object_mask_biped) == 0)
                 continue;
             if (count >= 32)
                 continue;
@@ -1372,7 +1372,7 @@ void ai_handle_allegiance_status_changed(e_game_team team1_index, e_game_team te
                         if (!permanently_broken)
                             prop->ally = true;
                         prop->enemy = broken;
-                        prop->flags |= 64;
+                        prop->flags |= FLAG(_prop_flag_ally_status_changed);
                         if (!broken && !permanently_broken) {
                             c_dialogue_event event(94, prop->object_index, -1, -1, -1, 0);
                             ai_dialogue_event(&event);
@@ -1694,12 +1694,12 @@ bool ai_adjust_damage(long owner_object_index, long damaged_object_index, s_dama
         } else if (actor && (damage_data->flags & 8)) {
             do {
                 s_object_header *header = datum_get<s_object_header>(object_header_data, damaged_object_index);
-                if (((1 << header->object_type) & 0x1003) != 0) {
+                if (((1 << header->object_type) & _object_mask_unit) != 0) {
                     biped_datum *damaged_unit = (biped_datum *)header->datum;
                     if (game_globals->options.game_mode == 1 && damaged_unit->unit.player_index != -1 &&
                         ai_damage_mission_critical(actor->unit_index) &&
                         ::game_team_is_traitor((e_game_team)actor->team_index, _campaign_team_player)) {
-                        damage_data->flags |= 4;
+                        damage_data->flags |= FLAG(_damage_kill_instantly_bit);
                         adjusted = true;
                         break;
                     }
@@ -1905,9 +1905,9 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
                 short type = ai_death_actor_get(unit->unit.actor_index)->type;
                 clump_datum *clump = datum_get<clump_datum>(clump_data, killer_actor->clump_index);
                 if (type == 16)
-                    clump->fought_flags |= 1;
+                    clump->fought_flags |= FLAG(_clump_fought_brutes);
                 else if ((1 << type) & 0x780e00)
-                    clump->fought_flags |= 2;
+                    clump->fought_flags |= FLAG(_clump_fought_flood);
             }
         }
         e_game_team team = unit->unit.team_index;
@@ -2100,12 +2100,12 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference p0_cl
  if (!extra_clear) {
   collision_result collision;
   s_collision_test_flags flags = allow_early_out ? k_perception_early_out_collision_flags : k_perception_collision_flags;
-  if (ignore_vehicles) flags.object_flags &= ~4u;
+  if (ignore_vehicles) flags.object_flags &= ~FLAG(_collision_test_objects_vehicles_bit);
   if (!collision_test_line(flags, start, end, ignore_object_index, ignore_object_index2, &collision)) clear = true;
   else { fraction = collision.fraction; object_index = collision.object_index; clear = false; }
   if (test_line_of_fire) passed_transparent = !clear && (collision.flags & 1);
   else {
-   flags.collision_flags |= 0x2000;
+   flags.collision_flags |= FLAG(_collision_test_ignore_two_sided_surfaces_bit);
    if (!clear && (collision.flags & 1)) {
     bool hit = collision_test_line(flags, start, end, ignore_object_index, ignore_object_index2, &collision);
     if (!hit) { clear=true; passed_transparent=true; }
@@ -2116,7 +2116,7 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference p0_cl
    real_vector3d side;
    ai_set_vector3d(&side, start->y-end->y, end->x-start->x, 0.0f);
    if (normalize3d(&side) == 0.0f) side = *global_forward3d;
-   flags.collision_flags |= 0x10000;
+   flags.collision_flags |= FLAG(_collision_test_allow_early_out_bit);
    if ((mode==1 && clear) || (mode==2 && !clear)) {
     real_point3d left, right;
     u_ai_point_from_line(start, &side, 0.25f, &left);
@@ -2520,7 +2520,7 @@ bool ai_test_ballistic_line_of_fire(long actor_index, const real_point3d *origin
     short pill_count = ai_find_line_of_fire_friend_pills(actor_index, 32, pills);
     s_collision_test_flags flags = k_perception_early_out_collision_flags;
     if (ignore_vehicles)
-        flags.object_flags &= ~4u;
+        flags.object_flags &= ~FLAG(_collision_test_objects_vehicles_bit);
     arc_time *= 0.9f;
     float start_time = 0.0f;
     real_point3d current_point = *origin;
@@ -2734,24 +2734,24 @@ void ai_globals_update()
         long character_definition_index = ai_globals->mission_critical_units[index].character_definition_index;
         biped_datum *unit = ai_unit_get_and_verify_type(unit_index, 1);
         s_object_header *header = datum_get<s_object_header>(object_header_data, ai_globals_object_get_ultimate_parent(unit_index));
-        if (!TEST_BIT(header->flags, 0)) {
+        if (!TEST_BIT(header->flags, _object_header_active_bit)) {
             bool deactivated = true;
             if (unit->unit.actor_index != -1 && u_ai_actor_get(unit->unit.actor_index)->last_active_time == -1)
                 deactivated = false;
             if (deactivated) {
                 forced = true;
-                SET_BIT(ai_globals->mission_critical_units[index].flags, 0, true);
-                SET_BIT(ai_globals->mission_critical_units[index].flags, 1, true);
+                SET_BIT(ai_globals->mission_critical_units[index].flags, _mission_critical_resurrect_bit, true);
+                SET_BIT(ai_globals->mission_critical_units[index].flags, _mission_critical_teleport_bit, true);
                 ai_globals->mission_critical_units[index].teleport_ticks = -1;
                 ai_globals->mission_critical_units[index].teleport_range = 0.0f;
             }
         }
-        if ((bool)((unit->object.damage_flags >> 2) & 1)) {
+        if ((bool)((unit->object.damage_flags >> _object_dead_bit) & 1)) {
             bool resurrect = false;
             character_vitality_properties *vitality = character_definition_vitality_properties_get(character_definition_index);
-            if (TEST_BIT(ai_globals->mission_critical_units[index].flags, 0))
+            if (TEST_BIT(ai_globals->mission_critical_units[index].flags, _mission_critical_resurrect_bit))
                 resurrect = true;
-            else if (vitality && TEST_BIT(vitality->flags, 0) && actor_resurrection_biped_safe(unit_index))
+            else if (vitality && TEST_BIT(vitality->flags, _character_vitality_auto_resurrect_bit) && actor_resurrection_biped_safe(unit_index))
                 resurrect = true;
             if (resurrect) {
                 short resurrect_type = 2;
@@ -2761,12 +2761,12 @@ void ai_globals_update()
                         resurrect_type = 1;
                 }
                 if (actor_resurrect(unit_index, (short)unit->unit.team_index, resurrect_type, unit->biped.death_squad_index) != -1)
-                    SET_BIT(ai_globals->mission_critical_units[index].flags, 0, false);
+                    SET_BIT(ai_globals->mission_critical_units[index].flags, _mission_critical_resurrect_bit, false);
             }
         } else {
-            SET_BIT(ai_globals->mission_critical_units[index].flags, 0, false);
+            SET_BIT(ai_globals->mission_critical_units[index].flags, _mission_critical_resurrect_bit, false);
         }
-        if (TEST_BIT(ai_globals->mission_critical_units[index].flags, 1) && unit->unit.actor_index != -1) {
+        if (TEST_BIT(ai_globals->mission_critical_units[index].flags, _mission_critical_teleport_bit) && unit->unit.actor_index != -1) {
             bool bring_forward = true;
             if (!forced) {
                 float minimum_distance = ai_globals->mission_critical_units[index].teleport_range;
@@ -2783,7 +2783,7 @@ void ai_globals_update()
                         u_ai_vector_from_points(&head_position, &unit->object.bounding_sphere_center, &direction);
                         float distance = normalize3d(&direction);
                         if (distance < minimum_distance) {
-                            SET_BIT(ai_globals->mission_critical_units[index].flags, 1, false);
+                            SET_BIT(ai_globals->mission_critical_units[index].flags, _mission_critical_teleport_bit, false);
                             ai_globals->mission_critical_units[index].teleport_ticks = 0;
                             bring_forward = false;
                             break;
@@ -2797,13 +2797,13 @@ void ai_globals_update()
                 }
             }
             if (bring_forward && actor_bring_forward(unit->unit.actor_index)) {
-                SET_BIT(ai_globals->mission_critical_units[index].flags, 1, false);
+                SET_BIT(ai_globals->mission_critical_units[index].flags, _mission_critical_teleport_bit, false);
                 ai_globals->mission_critical_units[index].teleport_ticks = 0;
             }
             if (ai_globals->mission_critical_units[index].teleport_ticks > 0) {
                 ai_globals->mission_critical_units[index].teleport_ticks--;
                 if (ai_globals->mission_critical_units[index].teleport_ticks == 0)
-                    SET_BIT(ai_globals->mission_critical_units[index].flags, 1, false);
+                    SET_BIT(ai_globals->mission_critical_units[index].flags, _mission_critical_teleport_bit, false);
             }
         }
     }

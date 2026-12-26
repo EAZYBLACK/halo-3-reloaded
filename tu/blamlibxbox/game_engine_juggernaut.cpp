@@ -369,7 +369,7 @@ bool c_juggernaut_engine::build_player_nav_point(long user_index, long target_pl
         {
             navpoint->arrow_type = 1;
         }
-        navpoint->flags |= 1;
+        navpoint->flags |= FLAG(_chud_navpoint_draw_offscreen_bit);
     }
     return result;
 }
@@ -380,7 +380,7 @@ void c_juggernaut_engine::get_hud_interface_state(long player_index, game_engine
         player_index == tls_game_engine_globals()->juggernaut().juggernaut_player_index &&
         tls_game_engine_globals()->juggernaut().juggernaut_delay_ticks == 0;
     if (match)
-        interface_state->variant_custom_flags |= 1;
+        interface_state->variant_custom_flags |= FLAG(game_engine_interface_state::_variant_custom_a_available_bit);
 }
 
 

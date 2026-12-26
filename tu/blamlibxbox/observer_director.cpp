@@ -176,7 +176,7 @@ static __forceinline bool observer3_unit_desires_third_person(long unit_index)
     bool result = false;
     if (unit_index != -1) {
         s_object_header *header = datum_get<s_object_header>(object_header_data, unit_index);
-        if ((1 << header->object_type) & 0x1003)
+        if ((1 << header->object_type) & _object_mask_unit)
             result = (bool)(_rotl(~header->object->damage_flags, 30) & 1);
     }
     return result;
@@ -238,7 +238,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
             if (type_mask & 1)
             {
                 is_biped = true;
-                flagged = (((biped_datum *)header->object)->biped.flags >> 4) & 1;
+                flagged = (((biped_datum *)header->object)->biped.flags >> _biped_falling_to_his_death_bit) & 1;
             }
         }
         if (user->get_camera()->get_type() == 4)
@@ -271,7 +271,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
                 if (target != -1)
                 {
                     s_object_header *header = observer_director_object_header(target);
-                    if ((1 << header->object_type) & 0x1003)
+                    if ((1 << header->object_type) & _object_mask_unit)
                         active = ((unit_datum *)header->object)->unit.time_of_death == -1;
                 }
             }
@@ -358,8 +358,8 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
         {
             s_object_header *header = observer_director_object_header(unit_index);
             bool valid = true;
-            if (((1 << header->object_type) & 1) != 0)
-                valid = ((~(((biped_datum *)header->object)->biped.flags >> 4)) & 1) != 0;
+            if (((1 << header->object_type) & _object_mask_biped) != 0)
+                valid = ((~(((biped_datum *)header->object)->biped.flags >> _biped_falling_to_his_death_bit)) & 1) != 0;
             if (valid)
             {
                 position = header->object->bounding_sphere_center;
@@ -385,7 +385,7 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
         camera->set_forward(&new_direction);
         camera->set_roll(0.0f);
         camera->m_move_instant_ticks = 5;
-        camera->m_base_camera_flags.set(0, true);
+        camera->m_base_camera_flags.set(c_camera::_move_instantly, true);
     }
 }
 
@@ -507,7 +507,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
                 camera->set_position(&focus);
                 camera->set_forward(&g_observer_globals->observers[m_user_index].result.forward);
                 camera->m_move_instant_ticks = 5;
-                camera->m_base_camera_flags.set(0, true);
+                camera->m_base_camera_flags.set(c_camera::_move_instantly, true);
             }
             else {
                 bool found = false;
@@ -677,9 +677,9 @@ void c_observer_director::update(float dt)
                 {
                     long dead_unit = player->dead_unit_index;
                     bool valid = object_try_and_get_and_verify_type(dead_unit, 0x1003) != 0;
-                    bool is_biped = valid && ((1 << observer_director_object_header(dead_unit)->object_type) & 1) != 0;
+                    bool is_biped = valid && ((1 << observer_director_object_header(dead_unit)->object_type) & _object_mask_biped) != 0;
                     if (valid && is_biped &&
-                        ((unsigned char)(((biped_datum *)observer_director_object_header(dead_unit)->object)->biped.flags >> 4) &
+                        ((unsigned char)(((biped_datum *)observer_director_object_header(dead_unit)->object)->biped.flags >> _biped_falling_to_his_death_bit) &
                             1) != 0)
                     {
                         set_camera_mode(_camera_mode_dead, 0.0f);

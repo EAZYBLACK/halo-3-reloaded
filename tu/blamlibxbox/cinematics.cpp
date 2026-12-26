@@ -626,7 +626,7 @@ long cinematic_object_get_unit(const char *object_name)
         }
         if (strcmp(object_name, cinematic_new_globals->object[index].object_name) == 0) {
             long object_index = cinematic_new_globals->object[index].object_index;
-            if (object_index != -1 && ((1 << object_get(object_index)->object_type) & 0x1003) != 0) {
+            if (object_index != -1 && ((1 << object_get(object_index)->object_type) & _object_mask_unit) != 0) {
                 result = object_index;
             }
         }
@@ -700,7 +700,7 @@ extern "C" void cinematic_reset(void)
             for (long index = 0; index < scene_list->objects.count; ++index) {
                 long object_index = cinematic_object_try_and_get_by_index(index);
                 if (object_index != -1) {
-                    object_get(object_index)->flags &= ~0x8000;
+                    object_get(object_index)->flags &= ~FLAG(_object_clip_plane_bit);
                 }
             }
         }
@@ -821,7 +821,7 @@ extern "C" void cinematic_scripting_create_cinematic_object(long cinematic_index
             if (object_index != -1) {
                 object_set_hidden(object_index, false);
                 object_set_always_active(object_index, true);
-                object_get(object_index)->flags |= 0x200000;
+                object_get(object_index)->flags |= FLAG(_object_cinematic_visibility_bit);
             }
         }
     }
@@ -832,7 +832,7 @@ extern "C" void cinematic_scripting_create_cinematic_object(long cinematic_index
 
 bool c_controller_interface::in_use() const
 {
-    return is_signed_in_to_machine() || TEST_BIT16(m_state_flags, 2);
+    return is_signed_in_to_machine() || TEST_BIT16(m_state_flags, _temporary_bit);
 }
 
 static __forceinline int cinematics_subtitle_range_0(int x)
@@ -866,7 +866,7 @@ bool subtitle_should_render(void)
         if (should_render)
             break;
         controller_entry = &g_controller_globals.controller[controller_slot];
-        controller_in_use = controller_entry->is_signed_in_to_machine() || TEST_BIT16((unsigned short)controller_entry->m_state_flags, 2);
+        controller_in_use = controller_entry->is_signed_in_to_machine() || TEST_BIT16((unsigned short)controller_entry->m_state_flags, _temporary_bit);
         if (!((((unsigned char)controller_in_use) == 0))) {
             subtitle_setting = global_preferences_get_subtitle_setting(&controller_entry->m_player_profile);
             if (!(((unsigned int)subtitle_setting < 1))) {
@@ -1308,7 +1308,7 @@ extern "C" bool cinematic_can_be_skipped(void)
             }
         }
         if (other_users) {
-            result = !((global_scenario->flags >> 10) & 1);
+            result = !((global_scenario->flags >> _scenario_dont_use_campaign_sharing_bit) & 1);
         } else {
             char path[256];
             bool loading = false;
@@ -1413,7 +1413,7 @@ extern "C" void cinematic_clips_initialize_for_shot(long shot_index)
                 long mapped = cinematic_object_try_and_get_by_index(object_index);
                 if (mapped != -1) {
                     group->clip_object_indices[slot] = mapped;
-                    object_get(mapped)->flags |= 0x8000;
+                    object_get(mapped)->flags |= FLAG(_object_clip_plane_bit);
                 }
             }
         }
@@ -1621,7 +1621,7 @@ static __forceinline unit_datum *cinematics_weapon_unit_get(long object_index)
 }
 static __forceinline bool cinematics_weapon_unit_is_dead(const unit_datum *unit)
 {
-    return ((unit->object.damage_flags >> 2) & 1) != 0;
+    return ((unit->object.damage_flags >> _object_dead_bit) & 1) != 0;
 }
 
 // @address 0x250658 ?cinematic_create_and_attach_players_weapon@@YAXJJJ@Z

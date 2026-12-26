@@ -1,6 +1,7 @@
 #ifndef INTERFACE_USER_INTERFACE_TEXT_TYPES_H
 #define INTERFACE_USER_INTERFACE_TEXT_TYPES_H
 #include "math/real_math_types.h"
+#include "cseries/cseries.h"
 #include <string.h>
 class c_font_cache_base;
 struct s_user_interface_text_render_data;
@@ -26,6 +27,17 @@ struct s_user_interface_text_layout
 class c_user_interface_text : public s_user_interface_text_layout
 {
 public:
+    // bits of s_user_interface_text_layout::m_flags
+    enum
+    {
+        _interface_text_render_uppercase_bit = 0,
+        _align_vertically_bit,
+        _wrap_horizontally_bit,
+        _has_overflowed_bit,
+        _has_special_characters_bit,
+        _string_was_set_bit
+    };
+
     __forceinline c_user_interface_text()
     {
         m_flags = 4;
@@ -58,8 +70,8 @@ protected:
         short caret_position_characters, rectangle2d *out_caret_bounds, rectangle2d *out_text_bounds);
 public:
     bool has_overflowed() const { return (m_flags & 8) != 0; }
-    __forceinline void set_render_uppercase(bool uppercase) { if (uppercase) m_flags |= 1; else m_flags &= ~1ul; }
-    __forceinline void set_unknown_flag2(bool value) { if (value) m_flags |= 4; else m_flags &= ~4ul; }
+    __forceinline void set_render_uppercase(bool uppercase) { if (uppercase) m_flags |= FLAG(_interface_text_render_uppercase_bit); else m_flags &= ~FLAG(_interface_text_render_uppercase_bit); }
+    __forceinline void set_unknown_flag2(bool value) { if (value) m_flags |= FLAG(_wrap_horizontally_bit); else m_flags &= ~FLAG(_wrap_horizontally_bit); }
     __forceinline void set_font(long new_font) { m_font = new_font; }
     __forceinline void set_drop_shadow_style(long drop_shadow_style) { m_drop_shadow_style = drop_shadow_style; }
     __forceinline void set_justification(long new_justification) { m_justification = new_justification; }

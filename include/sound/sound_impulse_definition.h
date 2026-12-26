@@ -5,6 +5,22 @@
 #include "sound/sound_source_types.h"
 #include "sound/game_sound_types.h"
 
+enum e_sound_impulse_valid_bit
+{
+    _sound_impulse_playback_flags_valid_bit = 0,
+    _sound_impulse_internal_flags_valid_bit,
+    _sound_impulse_source_valid_bit,
+    _sound_impulse_identifier_valid_bit,
+    _sound_impulse_controller_valid_bit,
+    _sound_impulse_tracking_valid_bit,
+    _sound_impulse_override_voice_index_valid_bit,
+    _sound_impulse_additional_gain_valid_bit,
+    _sound_impulse_playback_designator_valid_bit,
+    _sound_impulse_override_speaker_index_valid_bit,
+    _sound_impulse_pitch_range_and_permutation_valid_bit,
+    _sound_impulse_valid_ignore_speed_of_sound_bit
+};
+
 struct s_sound_effect_track_data
 {
     long sound_effect_index;

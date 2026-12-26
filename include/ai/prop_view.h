@@ -8,6 +8,19 @@
 #include "objects/cluster_reference.h"
 #include <stddef.h>
 
+// bits of prop_view::flags
+enum
+{
+    _actor_view_advancing_bit = 0,
+    _actor_view_initiate_search_bit,
+    _actor_view_initiate_presearch_bit,
+    _actor_view_tried_to_presearch_bit,
+    _actor_view_abandoned_search_bit,
+    _actor_view_abandoned_search_restricted_bit,
+    _actor_view_orphan_inspected_bit,
+    _actor_view_last_new_position_valid_bit
+};
+
 // Per-actor perception, pursuit and orphan tracking for a prop.
 struct prop_view {
     short flags;

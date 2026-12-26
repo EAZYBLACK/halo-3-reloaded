@@ -312,7 +312,7 @@ void handle_sound(long actor_source_index, long object_source_index, short recip
  if (sound->type == 3) {
   flocks_handle_weapon_detonation(&origin);
  } else if (sound->type == 1) {
-  if (((1 << object->object.object_type) & 0x1003) && object->unit.player_index != -1)
+  if (((1 << object->object.object_type) & _object_mask_unit) && object->unit.player_index != -1)
    ai_globals->last_player_shooting_time = game_time_get();
  }
 }

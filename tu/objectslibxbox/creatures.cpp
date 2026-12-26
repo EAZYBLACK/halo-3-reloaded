@@ -47,6 +47,7 @@
 #include "math/random_math_range.h"
 #include "game/game_globals_inline.h"
 #include "game/game_time_inline.h"
+#include "objects/damage_response_data.h"
 
 // @address 0xe3420 ?creature_control_clear@@YAXPAUs_creature_control_data@@@Z
 // @address 0xe3ab0 ?creature_set_actively_controlled@@YAXJ_N@Z
@@ -69,15 +70,15 @@ void creature_control_clear(s_creature_control_data *data) {
 void creature_set_actively_controlled(long creature_index, bool actively_controlled)
 {
   creature_datum *object = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
-  bool hidden = TEST_BIT(object->object.damage_flags, 2);
+  bool hidden = TEST_BIT(object->object.damage_flags, _object_dead_bit);
   if (hidden) {
     actively_controlled = false;
   }
   if (actively_controlled) {
-    object->creature.flags |= 1;
+    object->creature.flags |= FLAG(_creature_actively_controlled_bit);
   }
   else {
-    object->creature.flags &= ~1;
+    object->creature.flags &= ~FLAG(_creature_actively_controlled_bit);
   }
 }
 
@@ -107,7 +108,7 @@ bool creature_new(long creature_index, object_placement_data *placement, bool *o
       if (game_is_campaign() && (creature->creature.team_index == 0 || creature->creature.team_index == -1))
         creature->creature.team_index = definition->default_team;
       c_motor_program_state *motor = (c_motor_program_state *)((char *)creature + creature->creature.motor_state.offset);
-      if (creatures_character_physics_flag_test(definition->physics.flags, 4))
+      if (creatures_character_physics_flag_test(definition->physics.flags, s_character_physics_definition::_flying_bit))
         motor->set_program(creature_index, _motor_program_creature_flying);
       else
         motor->set_program(creature_index, _motor_program_creature_ground);
@@ -198,7 +199,7 @@ void creature_accelerate(long creature_index, union real_vector3d const * accele
 void creature_damage_aftermath_compute(long creature_index, long being_damaged_flags, const s_damage_data *damage_data, s_damage_aftermath_result_data *result_data)
 {
   creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
-  if (TEST_BIT(being_damaged_flags, 0))
+  if (TEST_BIT(being_damaged_flags, _object_being_damaged_body_depleted_bit))
   {
     const _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     float lower = definition->destroy_after_death_timer_min;
@@ -249,12 +250,12 @@ bool creature_update(long creature_index)
       root_index = parent_index;
       parent_index = object_get(parent_index)->parent_object_index;
     }
-    if (!(bool)TEST_BIT(((creature_datum *)object_get_and_verify_type(root_index, NONE))->object.physics_flags, 9) &&
+    if (!(bool)TEST_BIT(((creature_datum *)object_get_and_verify_type(root_index, NONE))->object.physics_flags, _object_at_rest_bit) &&
         scenario_kill_trigger_volume_test_object(creature_index, 0))
     {
-      creature->object.damage_flags |= 64;
+      creature->object.damage_flags |= FLAG(_object_die_act_of_god_bit);
     }
-    if (!(bool)TEST_BIT(creature->object.damage_flags, 2) && creature->creature.m_flags.test(_creature_airborne_bit) &&
+    if (!(bool)TEST_BIT(creature->object.damage_flags, _object_dead_bit) && creature->creature.m_flags.test(_creature_airborne_bit) &&
         creature->creature.attached_cooldown_timer <= 0 && creature->object.parent_object_index == -1)
     {
       creature_try_to_impact(creature_index);
@@ -346,10 +347,10 @@ bool creature_try_to_impact(long creature_index)
     {
       long object_index = object_indices[object];
       s_object_header *header = object_header_get(object_index);
-      if ((1 << header->object_type) & 0x1003)
+      if ((1 << header->object_type) & _object_mask_unit)
       {
         unit_datum *unit = (unit_datum *)header->datum;
-        if (!(bool)TEST_BIT(unit->object.damage_flags, 2) && game_team_is_enemy((e_game_team)creature->creature.team_index, unit->unit.team_index))
+        if (!(bool)TEST_BIT(unit->object.damage_flags, _object_dead_bit) && game_team_is_enemy((e_game_team)creature->creature.team_index, unit->unit.team_index))
         {
           collision_result collision;
           s_collision_test_flags flags = { 0x1800, 7 };
@@ -380,7 +381,7 @@ bool creature_try_to_impact(long creature_index)
     bool infectable = false;
     if (unit->object.shield_vitality > 0.0f)
     {
-      destroy = TEST_BIT(definition->flags, 4);
+      destroy = TEST_BIT(definition->flags, _creature_definition_zapped_by_shields_bit);
       if (definition->impact_shield_damage.index != -1)
         damage_effect = definition->impact_shield_damage.index;
     }
@@ -397,7 +398,7 @@ bool creature_try_to_impact(long creature_index)
     }
     if (destroy)
       object_destroy_with_information(creature_index, -1, -1, 0, 0);
-    else if (attach && (bool)TEST_BIT(definition->flags, 5))
+    else if (attach && (bool)TEST_BIT(definition->flags, _creature_definition_attach_upon_impact_bit))
     {
       if (!ai_swarm_creature_handle_attach(creature_index, impact_object_index))
       {

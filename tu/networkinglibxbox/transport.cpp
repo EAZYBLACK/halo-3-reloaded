@@ -74,7 +74,7 @@ static __forceinline void transport_initialize_qos(void)
     memset(data, 0, data_allocation_size(32, sizeof(s_transport_qos_attempt), 0));
     transport_qos_globals.qos_attempt_data = data;
     data_initialize(data, name, 32, sizeof(s_transport_qos_attempt), 0, allocator);
-    transport_qos_globals.qos_attempt_data->flags |= 4;
+    transport_qos_globals.qos_attempt_data->flags |= FLAG(_data_array_protection_bit);
 }
 
 // @address 0x3bd770 ?transport_initialize@@YAXXZ

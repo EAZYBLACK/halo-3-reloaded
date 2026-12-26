@@ -505,7 +505,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *water_phy
                     float min_extent = k_water_physics_extent_minimum_initial;
                     float max_extent = k_water_physics_extent_maximum_initial;
                     long min_axis = 0;
-                    unsigned long is_physics_model = (component->m_flags >> 8) & 1;
+                    unsigned long is_physics_model = (component->m_flags >> c_havok_component::_is_physics_model_havok_component_bit) & 1;
                     if (is_physics_model != 0)
                     {
                         c_havok_component::c_rigid_body *havok_body = &component->m_rigid_bodies.m_data[rigid_body_index];
@@ -538,7 +538,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *water_phy
                     real_point3d center;
                     rectangle3d_center(&bounds, &center);
                     long sphere_index = 0;
-                    if (is_physics_model != 0 && ((component->m_rigid_bodies.m_data[rigid_body_index].m_flags >> 1) & 1) == 0 &&
+                    if (is_physics_model != 0 && ((component->m_rigid_bodies.m_data[rigid_body_index].m_flags >> c_havok_component::c_rigid_body::_has_infinite_inertia_tensor_bit) & 1) == 0 &&
                         max_extent > k_water_physics_multiple_sphere_minimum_extent)
                     {
                         water_rigid_body->spheres.resize(4);
@@ -665,8 +665,8 @@ bool water_physics_update(long object_index)
     object_datum *object = (object_datum *)header->datum;
     const _object_definition *definition =
         (const _object_definition *)tag_get('obje', object->definition_index);
-    bool static_object = (object->physics_flags >> 9) & 1;
-    bool destroyed = TEST_BIT(object->damage_flags, 2);
+    bool static_object = (object->physics_flags >> _object_at_rest_bit) & 1;
+    bool destroyed = TEST_BIT(object->damage_flags, _object_dead_bit);
     bool in_water = false;
     if (globals && (unsigned char)definition->water_density_type != 6)
     {
@@ -685,7 +685,7 @@ bool water_physics_update(long object_index)
         if (update)
         {
             c_havok_component *component = datum_get_typed<c_havok_component>(g_havok_component_data, object->havok_component_index);
-            bool apply_drag = ((1 << header->object_type) & 0x1003) != 0;
+            bool apply_drag = ((1 << header->object_type) & _object_mask_unit) != 0;
             long sweetener_size = PIN((unsigned char)definition->sweetener_size, 0, 2);
             bool completely_submerged = true;
             float zero = 0.0f;
@@ -699,7 +699,7 @@ bool water_physics_update(long object_index)
             long ripple_effect = -1;
             {
             real_point3d effect_position;
-            water_physics_update_set_flag(&object->physics_flags, 10, false);
+            water_physics_update_set_flag(&object->physics_flags, _object_in_water_bit, false);
             if (water_physics_model_new(object_index, &model))
             {
                 for (long rigid_body_index = 0; rigid_body_index < model.rigid_bodies.count(); rigid_body_index++)
@@ -805,7 +805,7 @@ bool water_physics_update(long object_index)
                                                 interaction.water_interaction_velocity = surface_velocity;
                                                 interaction.water_velocity = result.water_velocity;
                                                 in_water = true;
-                                                water_physics_update_set_flag(&object->physics_flags, 10, true);
+                                                water_physics_update_set_flag(&object->physics_flags, _object_in_water_bit, true);
                                                 long effects[7];
                                                 material_effect_find_effects(false, &surface_position, -1, k_global_material_type_invalid,
                                                     material_type, false, (e_effect_type)(sweetener_size + 10),

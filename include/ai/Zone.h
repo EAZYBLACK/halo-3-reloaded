@@ -23,6 +23,15 @@ typedef char zone_area_ref_size[(sizeof(zone_area_ref) == 4) ? 1 : -1];
 
 extern zone_area_ref ZONE_AREA_REF_NONE;
 
+// bits of area_definition::flags
+enum
+{
+    _area_flags_vehicle_bit = 0,
+    _area_flags_perch_DEPRECATED_bit,
+    _area_flags_manual_reference_frame_bit,
+    _area_flags_turret_deployment_bit
+};
+
 struct area_definition
 {
     char name[32];

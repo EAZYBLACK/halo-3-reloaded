@@ -293,7 +293,7 @@ extern "C" bool attach_biped_to_player(long player_index)
     unit_datum *teleported_unit = teleporter_get_object_datum(unit_index);
     float saved_fc = teleported_unit->object.shield_vitality;
     float saved_f8 = teleported_unit->object.body_vitality;
-    bool connected = (teleported_unit->object.physics_flags >> 7) & 1;
+    bool connected = (teleported_unit->object.physics_flags >> _object_connected_to_physics_bit) & 1;
     if (connected)
         object_disconnect_from_physics(unit_index);
     object_delete(unit_index);
@@ -418,11 +418,11 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
             long player_index = iterator.iterator.index;
             if (player_in_multiplayer_object_boundary(player_index, (const s_multiplayer_object_boundary_geometry_data *)area))
             {
-                player->flags |= 1 << 8;
+                player->flags |= 1 << _player_standing_in_teleporter_bit;
                 if (!game_is_authoritative())
                     continue;
                 area->cant_send = 1;
-                if (((unsigned long)player->flags & (1 << 9)) != 0)
+                if (((unsigned long)player->flags & (1 << _player_standing_in_teleporter_teleported_bit)) != 0)
                     continue;
                 c_teleporter_area *receiver = teleporter_try_and_get_random_available_receiver(area, player->unit_index, 0);
                 if (teleporter_teleport_object(area, receiver, player->unit_index))
@@ -461,7 +461,7 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
                 expanded.width_or_radius += boundary_type == 3 ? one : half;
                 if (!player_in_multiplayer_object_boundary(player_index, &expanded))
                     continue;
-                player->flags |= 1 << 8;
+                player->flags |= 1 << _player_standing_in_teleporter_bit;
             }
         }
     }
@@ -569,7 +569,7 @@ void game_engine_teleporters_update()
     while (it.next())
     {
         player_datum *player = (player_datum *)it.datum;
-        player->flags &= ~(1 << 8);
+        player->flags &= ~(1 << _player_standing_in_teleporter_bit);
     }
     update_objects_before_teleporters();
     for (c_teleporter_area *area = teleporter_get_area_set()->begin(); area != teleporter_get_area_set()->end(); ++area)
@@ -582,8 +582,8 @@ void game_engine_teleporters_update()
         player_datum *player = (player_datum *)it.datum;
         // match: volatile pointer cast preserves memory access order
         const volatile player_datum *observed_player = player;
-        if (!(observed_player->flags & (1 << 8)))
-            player->flags &= ~(1 << 9);
+        if (!(observed_player->flags & (1 << _player_standing_in_teleporter_bit)))
+            player->flags &= ~(1 << _player_standing_in_teleporter_teleported_bit);
     }
     update_objects_after_teleporters();
 }
@@ -788,8 +788,8 @@ void teleporter_flag_object_as_having_teleported_recursive(long parent_object_in
         if (unit->unit.player_index != -1)
         {
             player_datum *player = teleporter_get_player_datum(unit->unit.player_index);
-            player->flags |= 1 << 8;
-            player->flags |= 1 << 9;
+            player->flags |= 1 << _player_standing_in_teleporter_bit;
+            player->flags |= 1 << _player_standing_in_teleporter_teleported_bit;
         }
     }
     if (object->object.parent == -1 && object->object.next_object_index != -1)

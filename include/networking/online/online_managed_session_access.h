@@ -17,7 +17,7 @@ static __forceinline bool online_managed_session_test_bit(unsigned long flags, l
 static __forceinline bool managed_session_is_master_session(long managed_session_index)
 {
     bool result = false;
-    if (managed_session_index != -1 && online_managed_session_test_bit(online_session_manager_globals.managed_sessions[managed_session_index].flags, 1))
+    if (managed_session_index != -1 && online_managed_session_test_bit(online_session_manager_globals.managed_sessions[managed_session_index].flags, _online_managed_session_master_bit))
         result = true;
     return result;
 }

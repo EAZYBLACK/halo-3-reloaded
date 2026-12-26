@@ -356,7 +356,7 @@ void c_texture_camera_view::render()
             c_structure_renderer::render_albedo();
         if (view->m_flags & 8)
             object_renderer_submit_and_render_sky(0, view->player_window_index);
-        c_player_view::render_albedo_decals((view->m_flags >> 3) & 1, 0);
+        c_player_view::render_albedo_decals((view->m_flags >> _render_objects_bit) & 1, 0);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_albedo_surface);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 1, view->m_normal_surface);
         render_texture_camera_restore_viewport_and_scissor();

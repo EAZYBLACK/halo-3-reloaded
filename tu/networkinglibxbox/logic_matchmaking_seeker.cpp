@@ -670,7 +670,7 @@ static __forceinline bool logic_matchmaking_seeker_sequence_holding(long search_
 {
     if (search_index == -1)
         return false;
-    return (flags >> 3) & 1;
+    return (flags >> _matchmaking_seeker_online_search_failed_bit) & 1;
 }
 
 

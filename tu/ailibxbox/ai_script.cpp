@@ -110,6 +110,7 @@
 #include "ai/clump_actor_cursor_types.h"
 #include "structures/cluster_bit_vectors.h"
 #include "hs/hs_value_types.h"
+#include "units/unit_seat_flags.h"
 // @flags /TP /O2 /Oc
 
 // @tu0-address 0x897e18 global_script_context
@@ -204,13 +205,13 @@ static __forceinline bool script_squad_verify(long squad_index, bool enable) { b
 static __forceinline void script_squad_set_deaf(long index, bool deaf) {
     if (ai_globals->ai_initialized_for_map) {
         squad_datum *squad = &(*datum_get<squad_datum>(squad_data, index));
-        if (deaf) squad->flags |= 2; else squad->flags &= ~2;
+        if (deaf) squad->flags |= FLAG(_squad_runtime_deaf_bit); else squad->flags &= ~FLAG(_squad_runtime_deaf_bit);
     }
 }
 static __forceinline void script_squad_set_blind(long index, bool blind) {
     if (ai_globals->ai_initialized_for_map) {
         squad_datum *squad = &(*datum_get<squad_datum>(squad_data, index));
-        if (blind) squad->flags |= 1; else squad->flags &= ~1;
+        if (blind) squad->flags |= FLAG(_squad_runtime_blind_bit); else squad->flags &= ~FLAG(_squad_runtime_blind_bit);
     }
 }
 static __forceinline short script_grenade_type(long index) { return script_object_get(index)->unit.current_grenade_index; }
@@ -407,7 +408,7 @@ long object_index_from_ai(long ai_index, e_hs_type type) {
     if (actor && actor->unit_index != NONE && (type == _hs_type_object || type == _hs_type_unit || type == _hs_type_vehicle)) {
         bool need_a_vehicle = type == _hs_type_vehicle;
         short object_type = (short)object_get_type(actor->unit_index);
-        if (!need_a_vehicle || ((1 << object_type) & 2)) result = actor->unit_index;
+        if (!need_a_vehicle || ((1 << object_type) & _object_mask_vehicle)) result = actor->unit_index;
         else {
             long root = script_root_object(actor->unit_index);
             if (root != actor->unit_index && ((1 << object_get_type(root)) & 2)) result = root;
@@ -796,7 +797,7 @@ long ai_scripting_get_turret_ai(long ai_index, short turret_index) {
                 short current_turret = 0;
                 while (child_index != NONE) {
                     unit_datum *child = script_object_get(child_index);
-                    if (((1 << child->object.type) & 0x1003) != 0) {
+                    if (((1 << child->object.type) & _object_mask_unit) != 0) {
                         unit_datum *child_unit = child;
                         if (child_unit->unit.parent_seat_index == -1) {
                             unit_definition *definition =
@@ -983,7 +984,7 @@ static __forceinline vehicle_datum *ai_script_erase_object_try_get(long index)
         if (absolute_index < data->count) {
             object_header_datum *header = (object_header_datum *)(data->data + data->size * absolute_index);
             long identifier = header->identifier;
-            if (identifier != 0 && identifier == (index >> 16) && ((1UL << header->object_type) & 2UL)) result = (vehicle_datum *)header->datum;
+            if (identifier != 0 && identifier == (index >> 16) && ((1UL << header->object_type) & _object_mask_vehicle)) result = (vehicle_datum *)header->datum;
         }
     }
     return result;
@@ -1343,7 +1344,7 @@ extern "C" void ai_scripting_migrate_infantry(long source_ai_index, long target_
             if (unit_index == NONE)
                 continue;
             biped_datum *unit = (biped_datum *)object_get_and_verify_type(unit_index, 1);
-            bool alive = (unit->object.damage_flags >> 2) & 1;
+            bool alive = (unit->object.damage_flags >> _object_dead_bit) & 1;
             if (!alive)
                 continue;
             ai_index_squad_iterator squad_iterator;
@@ -1397,7 +1398,7 @@ void ai_scripting_migrate_internal(long source_ai_index, long target_squad_index
         if (unit_index == NONE)
             continue;
         biped_datum *unit = (biped_datum *)object_get_and_verify_type(unit_index, 1);
-        bool alive = (unit->object.damage_flags >> 2) & 1;
+        bool alive = (unit->object.damage_flags >> _object_dead_bit) & 1;
         if (!alive)
             continue;
         ai_index_squad_iterator iterator;
@@ -1539,7 +1540,7 @@ short ai_assign_actors_to_seats(const long *actor_array, short num_actors, const
             for (short seat_index = 0; seat_index < num_seats; seat_index++) {
                 short unit_seat_index = seat_array[seat_index].seat_index;
                 long unit_index = seat_array[seat_index].unit_index;
-                if (!ai_script_seat_flag_test(seat_array[seat_index].seat->flags, 11)) {
+                if (!ai_script_seat_flag_test(seat_array[seat_index].seat->flags, _unit_seat_boarding_bit)) {
                     long reserved_actor_index = ai_vehicle_get_reservation(unit_index, unit_seat_index, team);
                     if (reserved_actor_index != NONE) {
                         actor_datum *reserved_actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(reserved_actor_index)];
@@ -1788,7 +1789,7 @@ static __forceinline unit_datum *ai_script_object_try_get_unit_or_vehicle(long o
     s_data_array *headers = (s_data_array *)object_header_data;
     if (object_index != NONE && (unsigned short)object_index < headers->count) {
         s_object_header *header = (s_object_header *)(headers->data + headers->size * (unsigned short)object_index);
-        if (header->identifier != 0 && header->identifier == (object_index >> 16) && ((1u << header->object_type) & 0x1003) != 0)
+        if (header->identifier != 0 && header->identifier == (object_index >> 16) && ((1u << header->object_type) & _object_mask_unit) != 0)
             return (unit_datum *)header->datum;
     }
     return 0;
@@ -1805,8 +1806,8 @@ extern "C" void ai_scripting_prefer_target(long object_list_index, bool prefer)
         do {
             unit_datum *object = ai_script_object_try_get_unit_or_vehicle(object_index);
             if (object) {
-                if (prefer) object->unit.unit_flags |= 0x100;
-                else object->unit.unit_flags &= ~0x100UL;
+                if (prefer) object->unit.unit_flags |= FLAG(_unit_preferred_target_bit);
+                else object->unit.unit_flags &= ~FLAG(_unit_preferred_target_bit);
             }
             object_index = object_list_get_next(object_list_index, &reference);
         } while (object_index != NONE);
@@ -1986,10 +1987,10 @@ extern "C" void ai_scripting_force_active(long ai_index, bool force_active)
                     squad_datum *squad = datum_get<squad_datum>(squad_data, actor->squad_index);
                     if (squad->flags & 4) {
                         if (force_active) {
-                            squad->flags |= 0x200;
+                            squad->flags |= FLAG(_squad_runtime_force_active_bit);
                             squad_force_activate(actor->squad_index);
                         } else {
-                            squad->flags &= ~0x200;
+                            squad->flags &= ~FLAG(_squad_runtime_force_active_bit);
                             squad_force_activate(actor->squad_index);
                         }
                     }
@@ -2004,8 +2005,8 @@ extern "C" void ai_scripting_force_active(long ai_index, bool force_active)
             squad_datum *squad;
             while ((squad = ai_index_squad_iterator_next(&iterator)) != 0) {
                 if (squad->flags & 4) {
-                    if (force_active) squad->flags |= 0x200;
-                    else squad->flags &= ~0x200;
+                    if (force_active) squad->flags |= FLAG(_squad_runtime_force_active_bit);
+                    else squad->flags &= ~FLAG(_squad_runtime_force_active_bit);
                     squad_force_activate(iterator.squad_index);
                 }
             }
@@ -2305,7 +2306,7 @@ void ai_scripting_braindead_by_unit(long object_list_index, bool braindead)
                 while (child_index != NONE) {
                     s_object_header *header = datum_get<s_object_header>(object_header_data, child_index);
                     unit_datum *child = (unit_datum *)header->datum;
-                    if (((1 << child->object.object_type) & 0x1003) != 0 && child->unit.actor_index != NONE)
+                    if (((1 << child->object.object_type) & _object_mask_unit) != 0 && child->unit.actor_index != NONE)
                         ai_script_set_actor_braindead(
                             datum_get<actor_datum>(actor_data, child->unit.actor_index), child->unit.actor_index, braindead);
                     child_index = child->object.next_object_index;

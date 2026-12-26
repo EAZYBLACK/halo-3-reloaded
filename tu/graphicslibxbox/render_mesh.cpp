@@ -168,7 +168,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
         } else {
             bool fast = false;
             if (!render_mesh_cinematic_in_progress() && !((players_global_data *)tls_players_globals())->reading_terminal)
-                fast = ((c_performance_throttles::m_current_throttles.throttle_flags >> 1) & 1) != 0;
+                fast = ((c_performance_throttles::m_current_throttles.throttle_flags >> s_performance_throttles::_object_disable_prt_bit) & 1) != 0;
             if (!fast)
                 mode = k_mesh_part_type_entry_points[kind];
             else
@@ -273,14 +273,14 @@ void c_decal::render() const
         } else {
             D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
         }
-        if ((unsigned char)((definition->flags >> 1) & 1))
+        if ((unsigned char)((definition->flags >> c_decal_definition::_bump_modulate_bit) & 1))
             rasterizer_set_packed_blend_state(c_rasterizer::get_device(), 1, 0x10706);
     }
 
     float fade = system->get_distance_fade() * get_fade();
     ::c_rasterizer::set_pixel_shader_constant(32, 1, (real_vector4d const *)&fade);
     ::c_rasterizer::set_vertex_shader_constant(228, 1, (real_vector4d const *)&m_sprite_corner);
-    if ((unsigned char)((m_flags >> 1) & 1)) {
+    if ((unsigned char)((m_flags >> _floating_bit) & 1)) {
         D3DDevice_DrawVerticesUP(c_rasterizer::get_device(), D3DPT_TRIANGLESTRIP, 4, m_floating_vertices, 32);
     } else {
         c_rasterizer::set_vertex_stream(&((const c_mesh_allocator<c_rasterizer_vertex_buffer,

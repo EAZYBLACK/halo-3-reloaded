@@ -42,6 +42,17 @@ struct s_fire_team_definition {
     };
 };
 typedef s_fire_team_definition s_new_location;
+// bits of squad_definition::flags
+enum
+{
+    _squad_unused_bit = 0,
+    _squad_blind_bit,
+    _squad_deaf_bit,
+    _squad_braindead_bit,
+    _squad_initially_placed,
+    _squad_units_not_enterable_by_player
+};
+
 struct squad_definition {
     char name[32];
     unsigned long flags;
@@ -61,6 +72,17 @@ struct squad_definition {
     };
     short editor_folder_index;
 };
+// bits of actor_starting_location_definition::flags
+enum
+{
+    _actor_infection_form_explode_bit = 0,
+    _actor_swarm_lock_on_position_bit,
+    _actor_starting_location_always_place_bit,
+    _actor_starting_location_initially_hidden_bit,
+    _actor_starting_location_vehicles_destroyed_when_no_driver_bit,
+    _actor_starting_location_vehicle_open_bit
+};
+
 struct actor_starting_location_definition
 {
     union { long name; short difficulty_flags; };

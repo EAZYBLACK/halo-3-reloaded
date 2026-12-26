@@ -327,7 +327,7 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
 {
     biped_datum *biped = OBJECT_GET(biped_index, biped_datum, _object_mask_biped);
     const biped_definition *definition = ((biped_definition *)tag_get(0, biped->object.definition_index));
-    if (!(bool)((definition->unit.flags >> 20) & 1))
+    if (!(bool)((definition->unit.flags >> _unit_is_special_bit) & 1))
     {
         bool relaxing = motor_system_relaxation_state(biped_index) != 0;
         bool airborne;
@@ -338,7 +338,7 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
         bool apply_angular = false;
         real_vector3d linear_acceleration = *acceleration;
         real_vector3d angular_acceleration = *global_zero_vector3d;
-        if (!(bool)((biped->object.damage_flags >> 2) & 1))
+        if (!(bool)((biped->object.damage_flags >> _object_dead_bit) & 1))
             scale_vector3d(&linear_acceleration, 0.5f, &linear_acceleration);
         if (!relaxing)
         {
@@ -350,8 +350,8 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
             linear_acceleration.j *= magnitude;
             linear_acceleration.k *= magnitude;
         }
-        biped->biped.physics.m_flags |= 1;
-        if ((bool)((biped->object.damage_flags >> 2) & 1) || (bool)((definition->physics.flags >> 3) & 1) || biped->biped.physics.get_mode() == 2)
+        biped->biped.physics.m_flags |= FLAG(c_character_physics_component::_slipping_bit);
+        if ((bool)((biped->object.damage_flags >> _object_dead_bit) & 1) || (bool)((definition->physics.flags >> s_character_physics_definition::_climb_any_surface_bit) & 1) || biped->biped.physics.get_mode() == 2)
         {
             unsigned long *seed = tls_random_seed();
             random_seed_next(seed);
@@ -363,7 +363,7 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
             cross_product3d(global_up3d, &linear_acceleration, &axis);
             normalize3d(&axis);
             scale_vector3d(&axis, angular_speed, &angular_acceleration);
-            apply_angular = airborne || !(bool)((biped->object.damage_flags >> 2) & 1);
+            apply_angular = airborne || !(bool)((biped->object.damage_flags >> _object_dead_bit) & 1);
         }
         if (airborne)
         {
@@ -374,7 +374,7 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
         bool apply_linear = biped->biped.physics.get_mode() != 3 || airborne;
         if (apply_linear || apply_angular)
             object_apply_acceleration(biped_index, -1, NULL, apply_linear ? &linear_acceleration : NULL, apply_angular ? &angular_acceleration : NULL);
-        if ((bool)((biped->object.damage_flags >> 2) & 1) && airborne && biped->object.parent_object_index == -1 && biped->biped.physics.get_mode() == 3 &&
+        if ((bool)((biped->object.damage_flags >> _object_dead_bit) & 1) && airborne && biped->object.parent_object_index == -1 && biped->biped.physics.get_mode() == 3 &&
             motor_system_relaxation_state(biped_index) == 0 && acceleration->i * acceleration->i + (acceleration->j * acceleration->j +
                 acceleration->k * acceleration->k) > 1.4f * 1.4f)
         {
@@ -625,9 +625,9 @@ e_motor_result ping_task_submit(long unit_index, const c_motor_request *request)
         if (result == _motor_failed)
         {
             const biped_definition *definition = ((biped_definition *)tag_get(0, unit->object.definition_index));
-            animation_manager->m_flags |= 1;
+            animation_manager->m_flags |= FLAG(_animation_manager_pause_animation);
             *ping_flags |= 4;
-            bool destroy_on_death = (definition->unit.flags >> 1) & 1;
+            bool destroy_on_death = (definition->unit.flags >> _unit_is_destroyed_after_dying_bit) & 1;
             if (destroy_on_death && !simulation_query_object_is_predicted(unit_index))
                 ::object_destroy_with_information(unit_index, -1, -1, 0, 0);
         }
@@ -809,12 +809,12 @@ e_motor_result biped_force_heavy_submit(long biped_index, const c_motor_request 
 {
     unit_datum *unit = OBJECT_GET(biped_index, unit_datum, _object_mask_unit);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(unit, &unit->unit.motor_state);
-    if (request->m_heavy.heavy != TEST_BIT(state->generic_flags, 2))
+    if (request->m_heavy.heavy != TEST_BIT(state->generic_flags, _motor_generic_very_heavy_bit))
     {
         if (request->m_heavy.heavy)
-            state->generic_flags |= FLAG(2);
+            state->generic_flags |= FLAG(_motor_generic_very_heavy_bit);
         else
-            state->generic_flags &= ~FLAG(2);
+            state->generic_flags &= ~FLAG(_motor_generic_very_heavy_bit);
         ::havok_object_rebuild(biped_index, 0);
     }
     return _motor_immediate;
@@ -856,7 +856,7 @@ e_motor_result unit_die_submit(long unit_index, const c_motor_request *request)
     {
         biped_datum *biped = OBJECT_GET(unit_index, biped_datum, _object_mask_biped);
         bool airborne = motor_system_in_airborne_state(unit_index);
-        bool dead_in_air = state->m_program_type == _motor_program_unit_custom_animation && (bool)((biped->biped.flags >> 11) & 1)
+        bool dead_in_air = state->m_program_type == _motor_program_unit_custom_animation && (bool)((biped->biped.flags >> _biped_request_immediate_ragdoll_bit) & 1)
             && (bool)(((biped->biped.flags >> 12) & 15) & 1);
         state->set_program(unit_index, _motor_program_biped_dead);
         if (request->m_die.immediate)
@@ -893,7 +893,7 @@ e_motor_result melee_task_submit(long mover_index, const c_motor_request *reques
         {
             s_object_header *header = object_header_get(mover_index);
             unit_datum *object = (unit_datum *)header->datum;
-            if (object->object.parent_object_index == -1 && ((1L << header->object_type) & 0x1003))
+            if (object->object.parent_object_index == -1 && ((1L << header->object_type) & _object_mask_unit))
             {
                 if (request->m_melee.alignment_valid)
                     unit_align_facing2d(mover_index, &request->m_melee.alignment_vector);

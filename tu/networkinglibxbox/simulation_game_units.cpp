@@ -598,7 +598,7 @@ void c_simulation_unit_entity_definition::prepare_state_data_for_gameworld(unsig
     s_simulation_unit_state_data *state = (s_simulation_unit_state_data *)state_data;
     unsigned long object_update_mask = update_mask & 0x3fff;
     if (object_update_mask) {
-        if (object_update_mask & (1 << 11))
+        if (object_update_mask & (1 << _simulation_object_update_parent_bit))
             state->parent_gamestate_index = simulation_entity_get_gamestate_index(state->parent_entity_index);
     }
     if (update_mask & 0x8000)
@@ -1424,11 +1424,11 @@ bool c_simulation_unit_throw_release_event_definition::apply_game_event(long ref
         bool can_throw = true;
         bool forced = false;
         if (unit->object.m_damage_flags.test(_object_dead_bit)) {
-            if (unit->object.simulation_flags & (1 << 3)) {
+            if (unit->object.simulation_flags & (1 << _object_simulation_has_used_death_grenade_bit)) {
                 can_throw = false;
             } else {
                 forced = true;
-                ((unit_datum *)object_get(unit_index))->object.simulation_flags |= (1 << 3);
+                ((unit_datum *)object_get(unit_index))->object.simulation_flags |= (1 << _object_simulation_has_used_death_grenade_bit);
             }
         }
         if (can_throw) {
@@ -1755,6 +1755,24 @@ bool c_simulation_unit_entity_definition::entity_update_encode(bool initial_upda
 
 
 
+enum
+{
+    _simulation_unit_update_control_bit = 14,
+    _simulation_unit_update_parent_vehicle_bit,
+    _simulation_unit_update_desired_aiming_vector_bit,
+    _simulation_unit_update_desired_weapon_bit,
+    _simulation_unit_update_first_weapon_type_bit,
+    _simulation_unit_update_last_weapon_type_bit = 21,
+    _simulation_unit_update_first_weapon_state_bit,
+    _simulation_unit_update_last_weapon_state_bit = 25,
+    _simulation_unit_update_grenade_counts_bit,
+    _simulation_unit_update_active_camouflage_bit,
+    _simulation_unit_update_equipment_bit,
+    _simulation_unit_update_hud_info_bit,
+    _simulation_unit_update_map_editor_flags_bit,
+    _simulation_unit_update_control_context_bit
+};
+
 // @address 0x447418 ?entity_update_decode@c_simulation_unit_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_unit_entity_definition::entity_update_decode(
     bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
@@ -1794,7 +1812,7 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
             state->control_values[4] = -1;
         }
         valid = valid && (state->control_values[0] == -1 || state->control_values[1] == -1);
-        *update_mask |= 0x4000;
+        *update_mask |= FLAG(_simulation_unit_update_control_bit);
     }
     if (packet->read_bool("parent-vehicle-exists")) {
         if (packet->read_bool("parent-vehicle-valid")) {
@@ -1808,7 +1826,7 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
             state->parent_vehicle_entity_index = -1;
             state->parent_seat_index = -1;
         }
-        *update_mask |= 0x8000;
+        *update_mask |= FLAG(_simulation_unit_update_parent_vehicle_bit);
         if ((decode_for_network && state->parent_vehicle_entity_index == -1) || (!decode_for_network && state->parent_vehicle_gamestate_index == -1))
             valid = valid && state->parent_seat_index == -1;
         else
@@ -1817,14 +1835,14 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
     if (packet->read_bool("desired-aiming-vector-exists")) {
         long desired_aiming_vector = packet->read_integer("desired-aiming-vector", 19);
         bitstream_read_unit_vector(desired_aiming_vector, &state->desired_aiming_vector);
-        *update_mask |= 0x10000;
+        *update_mask |= FLAG(_simulation_unit_update_desired_aiming_vector_bit);
         valid = valid && ::valid_real_normal3d(&state->desired_aiming_vector);
     }
     if (packet->read_bool("desired-weapon-set-exists")) {
         state->desired_weapon_set.set_identifier = (short)(packet->read_integer("set-index", 5) - 1);
         state->desired_weapon_set.weapon_indices[0] = (signed char)(packet->read_integer("primary-weapon-index", 3) - 1);
         state->desired_weapon_set.weapon_indices[1] = (signed char)(packet->read_integer("secondary-weapon-index", 3) - 1);
-        *update_mask |= 0x20000;
+        *update_mask |= FLAG(_simulation_unit_update_desired_weapon_bit);
         if (state->desired_weapon_set.weapon_indices[0] != -1 &&
             state->desired_weapon_set.weapon_indices[0] == state->desired_weapon_set.weapon_indices[1])
             valid = false;
@@ -1857,7 +1875,7 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
     }
     if (packet->read_bool("grenade-counts-exists")) {
         simulation_unit_read_raw_data(packet, "grenade-counts", state->grenade_counts, 32);
-        *update_mask |= 1 << 26;
+        *update_mask |= 1 << _simulation_unit_update_grenade_counts_bit;
         valid = valid && state->grenade_counts[0] < 128;
         valid = valid && state->grenade_counts[1] < 128;
         valid = valid && state->grenade_counts[2] < 128;
@@ -1871,24 +1889,24 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
             k_simulation_game_units_quantize_minimum, k_simulation_game_units_quantize_maximum, 6, true);
         state->active_camouflage_regrowth_rate = dequantize_real(packet->read_integer("active-camouflage-regrowth-rate", 6), k_simulation_game_units_quantize_minimum,
             k_simulation_game_units_quantize_maximum, 6, true);
-        *update_mask |= 1 << 27;
+        *update_mask |= 1 << _simulation_unit_update_active_camouflage_bit;
     }
     if (packet->read_bool("equipment-exists")) {
         state->equipment_definition_index = simulation_read_definition_index("equipment-definition-index", packet);
-        *update_mask |= 1 << 28;
+        *update_mask |= 1 << _simulation_unit_update_equipment_bit;
     }
     if (packet->read_bool("hud-info-exists")) {
         state->tracked_target = packet->read_bool("tracked-target");
         state->locked_target = packet->read_bool("locked-target");
-        *update_mask |= 1 << 29;
+        *update_mask |= 1 << _simulation_unit_update_hud_info_bit;
     }
     if (packet->read_bool("map-editor-flags-exist")) {
         state->map_editor_helper_flags = (signed char)packet->read_integer("map-editor-flags", 8);
-        *update_mask |= 1 << 30;
+        *update_mask |= 1 << _simulation_unit_update_map_editor_flags_bit;
     }
     if (packet->read_bool("control-context-exists")) {
         state->control_context_identifier = (unsigned char)packet->read_integer("control-context", 4);
-        *update_mask |= 1 << 31;
+        *update_mask |= 1 << _simulation_unit_update_control_context_bit;
     }
     return valid && !packet->overflowed();
 }
@@ -1959,7 +1977,7 @@ bool c_simulation_unit_pickup_event_definition::apply_game_event(long reference_
                 case 1: {
                     const struct weapon_definition *definition =
                         (const struct weapon_definition *)tag_get('weap', event->definition_index);
-                    if ((1 << definition->item.object.type) & 4) {
+                    if ((1 << definition->item.object.type) & _object_mask_weapon) {
                         if (definition->pickup_sound != -1 && player_get_first_output_user(player) != -1)
                             unspatialized_impulse_sound_new(definition->pickup_sound, 1.0f);
                     } else equipment_definition_handle_pickup(player, event->definition_index);
@@ -2042,7 +2060,7 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
     unsigned long result = 0;
     unsigned long object_update_mask = update_mask & 0x3fff;
     result |= c_simulation_object_entity_definition::object_handle_update(unit_index, object_update_mask, (s_simulation_object_state_data *)state);
-    if (TEST_BIT(update_mask, 14))
+    if (TEST_BIT(update_mask, _simulation_unit_update_control_bit))
     {
         short player_absolute_index = -1;
         short simulation_actor_index = (short)object->unit.simulation_actor_index;
@@ -2068,10 +2086,10 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
             state->control_values[2] = animation_state;
             state->control_values[3] = aiming_mode;
             state->control_values[4] = weapon_mode;
-            SET_BIT(result, 14, true);
+            SET_BIT(result, _simulation_unit_update_control_bit, true);
         }
     }
-    if (TEST_BIT(update_mask, 15))
+    if (TEST_BIT(update_mask, _simulation_unit_update_parent_vehicle_bit))
     {
         long parent_entity_index = -1;
         short parent_seat_index = -1;
@@ -2085,26 +2103,26 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
         {
             state->parent_vehicle_entity_index = parent_entity_index;
             state->parent_seat_index = parent_seat_index;
-            SET_BIT(result, 15, true);
+            SET_BIT(result, _simulation_unit_update_parent_vehicle_bit, true);
         }
     }
-    if (TEST_BIT(update_mask, 16))
+    if (TEST_BIT(update_mask, _simulation_unit_update_desired_aiming_vector_bit))
     {
         if (fabs(state->desired_aiming_vector.i - object->unit.desired_aiming_vector.i) >= 0.0001f ||
             fabs(state->desired_aiming_vector.j - object->unit.desired_aiming_vector.j) >= 0.0001f ||
             fabs(state->desired_aiming_vector.k - object->unit.desired_aiming_vector.k) >= 0.0001f)
         {
             state->desired_aiming_vector = object->unit.desired_aiming_vector;
-            SET_BIT(result, 16, true);
+            SET_BIT(result, _simulation_unit_update_desired_aiming_vector_bit, true);
         }
     }
-    if (TEST_BIT(update_mask, 17))
+    if (TEST_BIT(update_mask, _simulation_unit_update_desired_weapon_bit))
     {
         if (memcmp(&state->desired_weapon_set, &object->unit.desired_weapon_set, sizeof(s_unit_weapon_set)) != 0)
         {
             // match: 0x445868: use the aligned word view to retain the single-word copy.
             memcpy(&state->desired_weapon_set, &object->unit.desired_weapon_set_storage, sizeof(s_unit_weapon_set));
-            SET_BIT(result, 17, true);
+            SET_BIT(result, _simulation_unit_update_desired_weapon_bit, true);
         }
     }
     for (long weapon_index = 0; weapon_index < NUMBEROF(state->weapons); weapon_index++)
@@ -2161,12 +2179,12 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
             }
         }
     }
-    if (TEST_BIT(update_mask, 26))
+    if (TEST_BIT(update_mask, _simulation_unit_update_grenade_counts_bit))
     {
         memcpy(state->grenade_counts, &object->unit.grenade_counts, sizeof(state->grenade_counts));
-        SET_BIT(result, 26, true);
+        SET_BIT(result, _simulation_unit_update_grenade_counts_bit, true);
     }
-    if (TEST_BIT(update_mask, 27))
+    if (TEST_BIT(update_mask, _simulation_unit_update_active_camouflage_bit))
     {
         bool active_changed = false;
         bool maximum_changed = false;
@@ -2196,9 +2214,9 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
             level_changed = true;
         }
         if (active_changed || maximum_changed || regrowth_changed || level_changed)
-            SET_BIT(result, 27, true);
+            SET_BIT(result, _simulation_unit_update_active_camouflage_bit, true);
     }
-    if (TEST_BIT(update_mask, 28))
+    if (TEST_BIT(update_mask, _simulation_unit_update_equipment_bit))
     {
         long equipment_definition_index = -1;
         long equipment_index = -1;
@@ -2213,40 +2231,40 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
         {
             state->equipment_definition_index = equipment_definition_index;
             state->equipment_pickup_time = equipment_index;
-            SET_BIT(result, 28, true);
+            SET_BIT(result, _simulation_unit_update_equipment_bit, true);
         }
     }
-    if (TEST_BIT(update_mask, 29))
+    if (TEST_BIT(update_mask, _simulation_unit_update_hud_info_bit))
     {
         bool hud_a = false;
         bool hud_b = false;
         if (object->unit.player_index != -1)
         {
             player_datum *player = player_get(object->unit.player_index);
-            hud_a = TEST_BIT(player->flags, 14);
-            hud_b = TEST_BIT(player->flags, 15);
+            hud_a = TEST_BIT(player->flags, _player_is_tracked_target_bit);
+            hud_b = TEST_BIT(player->flags, _player_is_locked_target_bit);
         }
         if (state->tracked_target != hud_a || state->locked_target != hud_b)
         {
             state->tracked_target = hud_a;
             state->locked_target = hud_b;
-            SET_BIT(result, 29, true);
+            SET_BIT(result, _simulation_unit_update_hud_info_bit, true);
         }
     }
-    if (TEST_BIT(update_mask, 30))
+    if (TEST_BIT(update_mask, _simulation_unit_update_map_editor_flags_bit))
     {
         if (state->map_editor_helper_flags != object->unit.map_editor_helper_flags.get_unsafe())
         {
             state->map_editor_helper_flags = object->unit.map_editor_helper_flags.get_unsafe();
-            SET_BIT(result, 30, true);
+            SET_BIT(result, _simulation_unit_update_map_editor_flags_bit, true);
         }
     }
-    if (TEST_BIT(update_mask, 31))
+    if (TEST_BIT(update_mask, _simulation_unit_update_control_context_bit))
     {
         if (state->control_context_identifier != object->unit.control_context.get_unsafe())
         {
             state->control_context_identifier = object->unit.control_context.get_unsafe();
-            SET_BIT(result, 31, true);
+            SET_BIT(result, _simulation_unit_update_control_context_bit, true);
         }
     }
     return result;
@@ -2560,7 +2578,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
     unsigned long object_update_mask = update_mask & 0x3fff;
 #if !defined(_XBOX) || defined(__clang__)
     unsigned long exit_motion = 0;
-    if (TEST_BIT(update_mask, 15) && simulation_campaign_state_is_client()) {
+    if (TEST_BIT(update_mask, _simulation_unit_update_parent_vehicle_bit) && simulation_campaign_state_is_client()) {
         const unit_datum *unit = (const unit_datum *)object_get(unit_index);
         if (unit->unit.player_index == -1 && unit->unit.predicted_player_index == -1 &&
             unit->unit.last_player_index == -1)
@@ -2571,7 +2589,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
 #endif
     if (object_update_mask != 0)
         object_apply_update(unit_index, object_update_mask, (const s_simulation_object_state_data *)state_data_raw);
-    if (TEST_BIT(update_mask, 15))
+    if (TEST_BIT(update_mask, _simulation_unit_update_parent_vehicle_bit))
     {
         long vehicle_object_index = -1;
         short seat_index = state->parent_seat_index;
@@ -2580,7 +2598,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
         if (vehicle_object_index != -1)
         {
             object_datum *parent = (object_datum *)object_get(vehicle_object_index);
-            if (((1 << parent->object_type) & 0x1003) != 0)
+            if (((1 << parent->object_type) & _object_mask_unit) != 0)
             {
                 const unit_definition *definition =
                     (const unit_definition *)tag_get('unit', parent->definition);
@@ -2611,11 +2629,11 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
             object_apply_update(unit_index, exit_motion, state);
 #endif
     }
-    if (TEST_BIT(update_mask, 16))
+    if (TEST_BIT(update_mask, _simulation_unit_update_desired_aiming_vector_bit))
     {
         unit_set_aiming_vectors(unit_index, &state->desired_aiming_vector, &state->desired_aiming_vector);
     }
-    if (TEST_BIT(update_mask, 17))
+    if (TEST_BIT(update_mask, _simulation_unit_update_desired_weapon_bit))
     {
         simulation_game_units_set_desired_weapon_set(unit_index, (const s_unit_weapon_set *)&state->desired_weapon_set);
     }
@@ -2633,7 +2651,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
             simulation_game_units_set_weapon_state(unit_index, weapon_index, weapon->rounds_loaded, weapon->rounds_inventory, weapon->age);
         }
     }
-    if (TEST_BIT(update_mask, 26))
+    if (TEST_BIT(update_mask, _simulation_unit_update_grenade_counts_bit))
     {
         unit_datum *object = (unit_datum *)object_get(unit_index);
         object->unit.grenade_counts[0] = state->grenade_counts[0];
@@ -2641,7 +2659,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
         object->unit.grenade_counts[2] = state->grenade_counts[2];
         object->unit.grenade_counts[3] = state->grenade_counts[3];
     }
-    if (TEST_BIT(update_mask, 27))
+    if (TEST_BIT(update_mask, _simulation_unit_update_active_camouflage_bit))
     {
         unit_datum *object = (unit_datum *)object_get(unit_index);
         object->unit.active_camo_maximum = state->active_camouflage_maximum;
@@ -2652,7 +2670,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
             unit_active_camouflage_disable(unit_index, 4.0f);
         object->unit.active_camouflage_regrowth = state->active_camouflage_regrowth_rate;
     }
-    if (TEST_BIT(update_mask, 28))
+    if (TEST_BIT(update_mask, _simulation_unit_update_equipment_bit))
     {
         unit_datum *object = (unit_datum *)object_get(unit_index);
         if (object->unit.equipment_object_index != -1)
@@ -2667,7 +2685,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
                 unit_add_equipment_to_inventory(unit_index, equipment_index);
         }
     }
-    if (TEST_BIT(update_mask, 29))
+    if (TEST_BIT(update_mask, _simulation_unit_update_hud_info_bit))
     {
         unit_datum *object = (unit_datum *)object_get(unit_index);
         long player_index = object->unit.player_index;
@@ -2675,16 +2693,16 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
         {
             player_datum *player = player_get(player_index);
             if (state->tracked_target)
-                player->flags |= 0x4000;
+                player->flags |= FLAG(_player_is_tracked_target_bit);
             else
-                player->flags &= ~0x4000;
+                player->flags &= ~FLAG(_player_is_tracked_target_bit);
             if (state->locked_target)
-                player->flags |= 0x8000;
+                player->flags |= FLAG(_player_is_locked_target_bit);
             else
-                player->flags &= ~0x8000;
+                player->flags &= ~FLAG(_player_is_locked_target_bit);
         }
     }
-    if (TEST_BIT(update_mask, 30))
+    if (TEST_BIT(update_mask, _simulation_unit_update_map_editor_flags_bit))
     {
         c_flags<e_unit_map_editor_helper_flags, unsigned char, 1> map_editor_flags;
         map_editor_flags.set_unsafe(state->map_editor_helper_flags);
@@ -2711,21 +2729,21 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
                 {
                     object_activate(unit_index);
                     object_set_hidden(unit_index, false);
-                    if (!(bool)((((object_datum *)object)->physics_flags >> 7) & 1))
+                    if (!(bool)((((object_datum *)object)->physics_flags >> _object_connected_to_physics_bit) & 1))
                         object_reconnect_to_physics(unit_index);
                 }
                 else
                 {
                     object_deactivate(unit_index, false);
                     object_set_hidden(unit_index, true);
-                    if ((bool)((((object_datum *)object)->physics_flags >> 7) & 1))
+                    if ((bool)((((object_datum *)object)->physics_flags >> _object_connected_to_physics_bit) & 1))
                         object_disconnect_from_physics(unit_index);
                 }
             }
             object->unit.map_editor_helper_flags = map_editor_flags;
         }
     }
-    if (TEST_BIT(update_mask, 31))
+    if (TEST_BIT(update_mask, _simulation_unit_update_control_context_bit))
     {
         unit_datum *object = (unit_datum *)object_get(unit_index);
         object->unit.control_context.m_storage = state->control_context_identifier;
@@ -2737,7 +2755,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
             player_control_input_set_unit_index(input_user_index, unit_index);
         }
     }
-    if (TEST_BIT(update_mask, 14))
+    if (TEST_BIT(update_mask, _simulation_unit_update_control_bit))
     {
         long control_unit_index = simulation_game_units_apply_player_index_from_absolute(player_data, &state->control_values[0]);
         simulation_game_units_set_predicted_controller(unit_index, control_unit_index, state->control_values[1], state->control_values[2],

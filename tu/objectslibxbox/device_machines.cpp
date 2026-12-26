@@ -133,7 +133,7 @@ bool device_update(long device_index)
     if (object_has_animation_manager(device_index))
         manager = (c_animation_manager *)object_header_block_get(machine, &machine->animation);
 
-    machine->device_flags &= ~0x100UL;
+    machine->device_flags &= ~FLAG(_device_can_move_bit);
     float zero = 0.0f;
     float one = 1.0f;
     if ((machine->device_flags & 8) != 0)
@@ -147,9 +147,9 @@ bool device_update(long device_index)
             machine->position = playback_ratio;
             machine->position_velocity = (playback_ratio - previous_position) / tls_game_time_globals()->tick_length;
             if (finished)
-                machine->device_flags |= 0x20;
+                machine->device_flags |= FLAG(_device_position_track_animation_complete);
             else
-                machine->device_flags &= ~0x20UL;
+                machine->device_flags &= ~FLAG(_device_position_track_animation_complete);
             device_set_animation_changed(device_index);
             result = true;
         }
@@ -176,9 +176,9 @@ bool device_update(long device_index)
                 + definition->powered_position_transition_time * power;
             bool opening = machine->position_velocity > zero;
             if (acceleration > zero && maximum_velocity > zero)
-                machine->device_flags |= 0x100;
+                machine->device_flags |= FLAG(_device_can_move_bit);
             else
-                machine->device_flags &= ~0x100UL;
+                machine->device_flags &= ~FLAG(_device_can_move_bit);
 
             if ((float)machine->delay_ticks * tls_game_time_globals()->tick_length >= definition->delay_time
                 || machine->position != zero || group->desired_value < machine->position)
@@ -235,9 +235,9 @@ bool device_update(long device_index)
             bool finished = update_device_animation_control(device_index, &machine->overlay_track, manager,
                 &machine->power_and_overlay_track_channel, zero, 0);
             if (finished)
-                machine->device_flags |= 0x40;
+                machine->device_flags |= FLAG(_device_overlay_track_animation_complete);
             else
-                machine->device_flags &= ~0x40UL;
+                machine->device_flags &= ~FLAG(_device_overlay_track_animation_complete);
             device_set_animation_changed(device_index);
             result = true;
         }
@@ -275,7 +275,7 @@ bool device_update(long device_index)
                 machine_align_rigid_bodies_to_node_positions(device_index);
             }
             result = true;
-            machine->device_flags &= ~0x80UL;
+            machine->device_flags &= ~FLAG(_device_force_update_bit);
         }
     }
     return result;

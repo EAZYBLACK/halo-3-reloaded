@@ -21,6 +21,8 @@
 struct s_logic_matchmaking_composition_skill_limits { long minimum, maximum; };
 
 #include "networking/network_team_picker_player_types.h"
+#include "cseries/cseries.h"
+#include "networking/logic/logic_matchmaking_seeker.h"
 struct c_logic_matchmaking_composition_team_players {
     s_network_team_picker_player elements[16];
     __forceinline s_network_team_picker_player &operator[](long index) { return elements[index]; }
@@ -103,8 +105,8 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
             const s_network_session_player_matchmaking_composition *player_composition = &composition_out->players[player_index];
             s_network_session_party_matchmaking_composition *party = &composition_out->parties[properties_player->party_index];
             if (player_composition->adjusted_skill_level != player_composition->skill_level) {
-                composition_out->session_properties.composition_flags |= 2;
-                party->flags |= 2;
+                composition_out->session_properties.composition_flags |= FLAG(_network_session_matchmaking_composition_mixed_skill_bit);
+                party->flags |= FLAG(_network_session_matchmaking_composition_mixed_skill_bit);
             }
             if (party->player_count <= hopper_configuration->m_universal.quitter_filter_maximum_party_size) {
                 const s_network_session_player *player = session_membership->get_player(player_index);
@@ -114,8 +116,8 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
                         (float)player->player_data.client.hopper_statistics.games_completed /
                             (float)player->player_data.client.hopper_statistics.games_played * 100.0f);
                 if (percentage > hopper_configuration->m_universal.quitter_filter_percentage) {
-                    composition_out->session_properties.composition_flags |= 1;
-                    party->flags |= 1;
+                    composition_out->session_properties.composition_flags |= FLAG(_network_session_matchmaking_composition_session_of_quitters_bit);
+                    party->flags |= FLAG(_network_session_matchmaking_composition_session_of_quitters_bit);
                 }
             }
         }
@@ -511,8 +513,8 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
         composition_out->big_party_imbalance = maximum_big_squad_size - minimum_big_squad_size;
         if (composition_out->big_party_count > 0 && composition_out->big_party_count < logic_matchmaking_composition_team_count(hopper_configuration)) {
             long maximum_imbalance = logic_matchmaking_composition_big_squad_imbalance(hopper_configuration);
-            if (logic_matchmaking_composition_big_squad_mixed_skill(hopper_configuration) && composition_out->session_properties.flags.test(1))
-                composition_out->session_properties.flags.set(2, true);
+            if (logic_matchmaking_composition_big_squad_mixed_skill(hopper_configuration) && composition_out->session_properties.flags.test(_network_session_matchmaking_composition_mixed_skill_bit))
+                composition_out->session_properties.flags.set(_network_session_matchmaking_composition_enable_mixed_skill_restriction_bit, true);
             for (long party_size = logic_matchmaking_composition_big_squad_threshold(hopper_configuration); party_size <= hopper_configuration->get_maximum_party_size(); party_size++) {
                 if (maximum_big_squad_size - party_size <= maximum_imbalance && party_size - minimum_big_squad_size <= maximum_imbalance)
                     composition_out->session_properties.party_needed_flags.m_storage |= 1 << (party_size - 1);
@@ -686,7 +688,7 @@ e_network_session_matchmaking_composition_build_result network_session_build_mat
                     result = (e_network_session_matchmaking_composition_build_result)network_session_matchmaking_composition_build_local_properties(
                         membership, composition_out);
                     if (result == _network_session_matchmaking_composition_build_result_success)
-                        composition_out->session_properties.flags.set(3, true);
+                        composition_out->session_properties.flags.set(_network_session_matchmaking_composition_valid_bit, true);
                 }
             }
         }

@@ -19,12 +19,12 @@ A **piece** is a part of a map that can be loaded separately; the line test goes
 | Order | What | Start at |
 | --- | --- | --- |
 | 1 | Input of all players, and what came over the network. The film records it here | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2235) |
-| 2 | Players act on it | [`players_update_before_game`](../../tu/blamlibxbox/players.cpp#L4979) |
+| 2 | Players act on it | [`players_update_before_game`](../../tu/blamlibxbox/players.cpp#L4981) |
 | 3 | [Enemies and allies](ai.md) decide | [`ai_update`](../../tu/ailibxbox/ai.cpp#L2402) |
 | 4 | Recorded movements, then [match rules](game-rules.md) | [`recorded_animations_update`](../../tu/blamlibxbox/recorded_animations.cpp#L211) |
 | 5 | [Mission scripts](campaign.md) | [`hs_runtime_update`](../../tu/blamlibxbox/hs_runtime.cpp#L790) |
 | 6 | Which rooms are active | [`game_update_pvs`](../../tu/blamlibxbox/game.cpp#L1667) |
-| 7 | Objects update, then physics moves everything, then objects take their new places | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6436), [`havok_update`](../../tu/blamlibxbox/havok.cpp#L2103) |
+| 7 | Objects update, then physics moves everything, then objects take their new places | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6459), [`havok_update`](../../tu/blamlibxbox/havok.cpp#L2103) |
 | 8 | Broken glass, effects, lights | [`effects_update`](../../tu/blamlibxbox/effects.cpp#L4777) |
 | 9 | Campaign scoring, checkpoint, cutscene | [`game_save_update`](../../tu/blamlibxbox/game_save.cpp#L197) |
 
@@ -44,7 +44,7 @@ In a mission only some pieces are loaded. When two loaded pieces touch, their se
 
 ## "What is there?"
 
-- **A line** ([`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936)): bullets, cameras, and whether somebody can see you. It goes through the walls of each piece, nearest first, then the building parts and objects of the rooms it passed. The nearest hit counts.
+- **A line** ([`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1961)): bullets, cameras, and whether somebody can see you. It goes through the walls of each piece, nearest first, then the building parts and objects of the rooms it passed. The nearest hit counts.
 - **Near a point**: keeping a camera out of walls, or checking that a teleporter's exit is free. Edges and corners nearby are rounded ([`collision_features_from_line`](../../tu/blamlibxbox/collision_features.cpp#L169)), so the camera slides along them as a single point. Walking uses the touching points of the physics world instead.
 - **A shape in the physics world** ([`havok_ray_cast`](../../tu/blamlibxbox/havok_utilities.cpp#L335)): "does this fit here?" and closest points.
 
@@ -88,7 +88,7 @@ The **director** chooses the kind of camera, the **camera** says where it wants 
 
 | Situation | Camera |
 | --- | --- |
-| On foot | [`c_first_person_camera::update`](../../tu/blamlibxbox/first_person_camera.cpp#L214) |
+| On foot | [`c_first_person_camera::update`](../../tu/blamlibxbox/first_person_camera.cpp#L215) |
 | Most vehicles, and weapons that ask for it | [`c_following_camera::update`](../../tu/blamlibxbox/following_camera.cpp#L352) |
 | Just died | [`c_dead_camera::update`](../../tu/blamlibxbox/dead_camera.cpp#L112), then [`c_orbiting_camera::update`](../../tu/blamlibxbox/orbiting_camera.cpp#L83) |
 | No body left | The next living teammate |
@@ -101,8 +101,8 @@ When the camera jumps, look first for a change of kind without blend time, or a 
 
 | Question | Start at |
 | --- | --- |
-| Why did this shot go through, or stop? | [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936) |
-| Why does a player get stuck or slide here? | [`c_character_physics_mode_ground_datum::build_composite_ground_plane`](../../tu/blamlibxbox/character_physics_mode_ground.cpp#L499) |
+| Why did this shot go through, or stop? | [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1961) |
+| Why does a player get stuck or slide here? | [`c_character_physics_mode_ground_datum::build_composite_ground_plane`](../../tu/blamlibxbox/character_physics_mode_ground.cpp#L500) |
 | Why did I die at this place? | [`scenario_kill_trigger_volume_test_object`](../../tu/blamlibxbox/scenario_kill_trigger_volumes.cpp#L22) |
 | Why do two things not touch each other? | [`havok_initialize_collision_filter`](../../tu/blamlibxbox/havok_collision_filter.cpp#L532) |
 | Why does something vanish at the edge of the screen? | [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L161) |

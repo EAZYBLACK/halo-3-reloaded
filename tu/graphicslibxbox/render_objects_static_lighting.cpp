@@ -346,7 +346,7 @@ long object_get_cached_render_state(long object_index)
                     *)object_header_data->data)[(datum_index_to_absolute_index(object_index))].datum;
                 int region_size = datum->region_information.size;
                 char *region_base = (char *)datum + datum->region_information.offset;
-                if ((unsigned char)((datum->flags >> 11) & 1))
+                if ((unsigned char)((datum->flags >> _object_render_model_has_instances_bit) & 1))
                     region_size -= 16;
 
                 int copy_size = region_size / 10;
@@ -1217,7 +1217,7 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
         *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
     object_datum *object = header->datum;
     long object_type = header->object_type;
-    if (render_objects_static_lighting_fade_flag_test(object->flags, 19)) {
+    if (render_objects_static_lighting_fade_flag_test(object->flags, _object_cinematic_lod_bit)) {
         desired_transparency[2] = 255;
         desired_transparency[1] = 255;
         desired_transparency[0] = 255;
@@ -1580,21 +1580,21 @@ long c_visibility_collection::object_add_to_items(long object_index, long player
             object_visibility_new(visibility_object);
             visibility_object->object_index = object_index;
             if (visible)
-                visibility_object->flags |= 1;
+                visibility_object->flags |= FLAG(_visibility_object_visible_bit);
             else
-                visibility_object->flags &= ~1;
+                visibility_object->flags &= ~FLAG(_visibility_object_visible_bit);
             if (object->first_widget_index != -1)
-                visibility_object->flags |= 2;
+                visibility_object->flags |= FLAG(_visibility_object_has_widget_bit);
             else
-                visibility_object->flags &= ~2;
+                visibility_object->flags &= ~FLAG(_visibility_object_has_widget_bit);
             if (model_flag1)
-                visibility_object->flags |= 4;
+                visibility_object->flags |= FLAG(_visibility_object_never_active_camos_bit);
             else
-                visibility_object->flags &= ~4;
+                visibility_object->flags &= ~FLAG(_visibility_object_never_active_camos_bit);
             if (model_flag2)
-                visibility_object->flags |= 8;
+                visibility_object->flags |= FLAG(_visibility_object_has_shield_impact_effect_bit);
             else
-                visibility_object->flags &= ~8;
+                visibility_object->flags &= ~FLAG(_visibility_object_has_shield_impact_effect_bit);
             if (!visibility_render_objects_get_model_info(object_index, lod_distance, screen_pixels, player_window_index,
                              &visibility_object->info))
                 --c_visible_items::m_items.objects.m_count;
@@ -1822,9 +1822,9 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
             if ((bool)((light_toggle_name_bits >> 4) & 1))
                 vertical_only = true;
         }
-        if ((bool)((object->flags >> 13) & 1))
+        if ((bool)((object->flags >> _object_static_lighting_raycast_sideways_bit) & 1))
             flags |= 1;
-        if ((bool)((definition->flags >> 1) & 1))
+        if ((bool)((definition->flags >> _object_searches_lightmaps_on_failure_bit) & 1))
             flags |= 1;
         bool unlit = false;
         long result = lights_distant_lighting_at_point_new(flags, object_index, object_index, does_not_have_valid_sample,
@@ -1899,7 +1899,7 @@ extern "C" void object_refresh_lighting(long render_state_index, long object_ind
     float radius = object->bounding_sphere_radius;
     bool is_sky = false;
     if (((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type)
-        & 64)
+        & _object_mask_scenery)
         && (((_scenery_datum *)object)->flags & 4))
         is_sky = true;
     if (is_sky)
@@ -1964,7 +1964,7 @@ extern "C" void object_refresh_lighting(long render_state_index, long object_ind
             {
                 real_vector3d velocity;
                 object_get_velocities(object_index, &velocity, 0);
-                if (!(bool)((object->flags >> 21) & 1) &&
+                if (!(bool)((object->flags >> _object_cinematic_visibility_bit) & 1) &&
                     sqrtf((velocity.j * velocity.j + velocity.i * velocity.i) + velocity.k * velocity.k) <
                         k_render_objects_static_lighting_refresh_epsilon)
                 {

@@ -20,16 +20,27 @@ struct real_orientation;
 struct s_animation_inheritence;
 union real_point3d;
 
-enum e_animation_playback_flag_bits {
-    _animation_playback_autoplay_bit,
+enum e_animation_playback_flag_bits
+{
+    _animation_playback_autoplay_bit = 0,
     _animation_playback_loop_bit,
     // When set, auxilary-channel setup zeroes the yaw setting instead of keeping it.
-    _animation_playback_allow_random_start = 2,
+    _animation_playback_allow_random_start,
+    _animation_playback_allow_random_speed,
     // When set, channel setup resolves the animation and blend ids through the animation graph.
-    _animation_playback_allow_random_variation = 4,
+    _animation_playback_allow_random_variation,
     // When clear with a zero loop frame, update_to_frame_position resolves a new animation id on loop.
-    _animation_playback_no_random_variation_on_loop = 5,
-    _animation_playback_force_subframe_interpolation = 6,
+    _animation_playback_no_random_variation_on_loop,
+    _animation_playback_force_subframe_interpolation,
+    _animation_playback_ignore_frame_events,
+    _animation_playback_ignore_sound_events,
+    _animation_playback_ignore_effect_events,
+    _animation_playback_right_arm_only,
+    _animation_playback_left_arm_only,
+    _animation_playback_right_arm_sounds_allowed,
+    _animation_playback_left_arm_sounds_allowed,
+    _animation_playback_custom_animation_bit,
+    _animation_playback_acceleration_screen_bit
 };
 
 enum e_animation_graph_location {

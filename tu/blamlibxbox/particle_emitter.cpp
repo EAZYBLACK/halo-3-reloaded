@@ -150,7 +150,7 @@ static __forceinline const s_unit_camera *particle_emitter_unit_camera(long inde
     if (unit->object.parent_object_index != -1)
     {
         s_object_header *parent_header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(unit->object.parent_object_index)];
-        if ((1 << parent_header->object_type) & 0x1003)
+        if ((1 << parent_header->object_type) & _object_mask_unit)
         {
             s_unit_datum *parent = (s_unit_datum *)parent_header->datum;
             unit_definition *definition = (unit_definition *)tag_get(0, parent->object.definition_index);
@@ -322,7 +322,7 @@ const real_point3d *c_particle_emitter::get_position_world(
         c_player_view::get_player_render_camera_orientation(&camera);
         matrix4x3_transform_point(&camera, buffer, buffer);
         return buffer;
-    } else if ((bool)((particle_system->m_flags >> 7) & 1)) {
+    } else if ((bool)((particle_system->m_flags >> c_particle_system::_system_attached_to_camera_bit) & 1)) {
         *buffer = m_matrix.position;
         sum_points3d(buffer, &c_player_view::get_global_player_view()->rasterizer_camera.position, buffer);
         return buffer;
@@ -348,8 +348,8 @@ static __forceinline const s_geometry_sample *particle_lightprobe_geometry_sampl
     if (lightprobe_index != -1) {
         const s_effect_lightprobe *lightprobe = &effect_lightprobe_data[datum_index_to_absolute_index(lightprobe_index)];
         const s_geometry_sample *lightprobe_sample = debug_effects_lightprobe_sampling ? 0 : &lightprobe->m_geometry_sample;
-        if (lightprobe->flags.test(0))
-            sample = lightprobe->flags.test(1) ? &lightprobe->m_geometry_sample : lightprobe_sample;
+        if (lightprobe->flags.test(s_effect_lightprobe::_initialized_bit))
+            sample = lightprobe->flags.test(s_effect_lightprobe::_valid_bit) ? &lightprobe->m_geometry_sample : lightprobe_sample;
     }
     return sample;
 }
@@ -474,7 +474,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *particle_st
     unsigned long *global_seed = get_local_random_seed_address();
     random_seed_next(global_seed);
     particle->m_age = 0.0f;
-    particle->m_flags &= 0xfff8;
+    particle->m_flags &= ~(FLAG(c_particle::_particle_flag_deleted_bit) | FLAG(c_particle::_particle_flag_colliding_bit) | FLAG(c_particle::_particle_flag_spawned_bit));
 
     unsigned short *random_state = particle->m_random_seed;
     unsigned long random_count = 8;
@@ -520,11 +520,11 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *particle_st
             }
             else
             {
-                particle->m_flags |= 8;
+                particle->m_flags |= FLAG(c_particle::_particle_flag_at_rest_bit);
             }
         }
 
-        if ((bool)((system_definition->m_flags >> 6) & 1))
+        if ((bool)((system_definition->m_flags >> c_particle_system_definition::_particle_system_inherit_effect_velocity_bit) & 1))
         {
             long effect_index = particle_system->m_effect_index;
             const real_vector3d *effect_velocity;
@@ -572,7 +572,7 @@ static __forceinline const c_particle_location *particle_emitter_pulse_get_locat
 
 static __forceinline bool particle_emitter_pulse_should_pulse(const c_particle_system *system)
 {
-    bool result = (bool)((system->m_flags >> 4) & 1);
+    bool result = (bool)((system->m_flags >> c_particle_system::_system_should_pulse_bit) & 1);
     return result;
 }
 
@@ -592,14 +592,14 @@ extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta_
     // match: 0x1537f0: rotating the definition index schedules its multiply by 752 before the two datum-array loads.
     const c_particle_emitter_definition *definition = &emitters[_rotl(emitter->m_definition_block_index, 0)];
     emitter->m_particle_accumulator = (float)fmod((double)emitter->m_particle_accumulator, 1.0);
-    bool matrix_initialized = (bool)((emitter->m_flags >> 2) & 1);
+    bool matrix_initialized = (bool)((emitter->m_flags >> c_particle_emitter::_emitter_matrix_initialized_bit) & 1);
     real_point3d previous_position = emitter->m_matrix.position;
     float scale = particle_emitter_calc_matrix(emitter, definition, system, particle_states);
-    if (!(bool)((system->m_flags >> 1) & 1) || !matrix_initialized)
+    if (!(bool)((system->m_flags >> c_particle_system::_system_ever_frame_advanced_bit) & 1) || !matrix_initialized)
         previous_position = emitter->m_matrix.position;
     if (particle_emitter_pulse_should_pulse(system))
     {
-        if (!(bool)((location->m_flags >> 4) & 1))
+        if (!(bool)((location->m_flags >> c_particle_location::_location_ever_pulsed_bit) & 1))
         {
             emitter->m_property_values.starting_count = definition->m_emitter_starting_count.evaluate(particle_states);
             const float &accumulated_count = +emitter->m_particle_accumulator;
@@ -690,8 +690,8 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
     c_particle_emitter_gpu *gpu = particle_emitter_gpu_get(emitter->m_emitter_gpu_index);
     c_particle_system *system = particle_emitter_frame_get_system(location->m_parent_system_index);
     const c_particle_system_definition *emitter_def = particle_emitter_frame_get_system_definition(system);
-    bool active = particle_emitter_frame_test_flag(emitter->m_flags, 0) || !particle_emitter_frame_test_flag(emitter->m_flags, 1);
-    bool keep = active || !particle_emitter_frame_test_flag(emitter_def->m_flags, 0);
+    bool active = particle_emitter_frame_test_flag(emitter->m_flags, c_particle_emitter::_emitter_passed_visibility_last_frame_bit) || !particle_emitter_frame_test_flag(emitter->m_flags, c_particle_emitter::_emitter_failed_visibility_last_frame_bit);
+    bool keep = active || !particle_emitter_frame_test_flag(emitter_def->m_flags, c_particle_system_definition::_particle_system_freeze_when_offscreen_bit);
     if (keep)
     {
         const c_particle_emitter_definition *unit_array = emitter_def->get_emitter(0);
@@ -747,7 +747,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
             {
                 particle->m_flags = pflags | 8;
             }
-            if (!particle_emitter_frame_test_flag(particle->m_flags, 3)) {
+            if (!particle_emitter_frame_test_flag(particle->m_flags, c_particle::_particle_flag_at_rest_bit)) {
                 bool use_gpu = true;
                 if (particle_emitter_frame_test_flag(particle->m_flags, 6) && ((const c_particle_emitter_definition *)base)->is_gpu_when_at_rest()) {
                     real_vector3d *vel = &particle->m_velocity;
@@ -762,7 +762,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                 }
                 particle->m_gpu_address = gpu->queue_particle(type_byte, particle, delta_time, use_gpu);
             }
-            if (!particle_emitter_frame_test_flag(particle->m_flags, 3)) {
+            if (!particle_emitter_frame_test_flag(particle->m_flags, c_particle::_particle_flag_at_rest_bit)) {
                 prev_particle = particle;
             } else {
                 const c_particle_definition *def2 = particle_emitter_frame_get_particle_definition(system);
@@ -788,14 +788,14 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
         if (cine != 0)
             cinematic = cine->cinematic_in_progress;
         if (cinematic != 0)
-            emitter->m_flags |= 1;
+            emitter->m_flags |= FLAG(c_particle_emitter::_emitter_passed_visibility_last_frame_bit);
         else
-            emitter->m_flags &= 0xfffe;
-        emitter->m_flags &= 0xfffd;
+            emitter->m_flags &= ~FLAG(c_particle_emitter::_emitter_passed_visibility_last_frame_bit);
+        emitter->m_flags &= ~FLAG(c_particle_emitter::_emitter_failed_visibility_last_frame_bit);
         if (keep != 0)
-            emitter->m_flags |= 8;
+            emitter->m_flags |= FLAG(c_particle_emitter::_emitter_was_frame_advanced_this_frame_bit);
         else
-            emitter->m_flags &= 0xfff7;
+            emitter->m_flags &= ~FLAG(c_particle_emitter::_emitter_was_frame_advanced_this_frame_bit);
     }
     return gpu->m_particle_count;
 }

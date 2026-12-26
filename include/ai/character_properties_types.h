@@ -4,6 +4,26 @@
 #include <stddef.h>
 #include "tag_files/tag_types.h"
 
+// bits of character_movement_properties::flags
+enum
+{
+    _character_movement_allow_movement_danger_crouching_bit = 0,
+    _character_movement_disallow_sidestep,
+    _character_movement_combat_near_friends,
+    _character_movement_path_segment_hop,
+    _character_movement_path_end_hop,
+    _character_movement_allow_boosted_jump,
+    _character_movement_perch,
+    _character_movement_climb,
+    _character_movement_prefer_wall_movement,
+    _character_movement_has_flying_mode,
+    _character_movement_disallow_crouch,
+    _character_movement_disallow_all_movement,
+    _character_movement_always_use_search_points,
+    _character_movement_keep_moving,
+    _character_movement_cure_isolation_jump
+};
+
 // Character movement and melee charge settings.
 struct character_movement_properties
 {

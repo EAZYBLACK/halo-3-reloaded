@@ -47,10 +47,10 @@ Actions only compete when they need the same part of the body: the whole body, a
 
 ## A grenade throw
 
-1. Not while equipment is being used, or while the weapon is busy in certain ways ([`throw_grenade_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L1409)).
-2. On the second step the grenade appears in the hand and the count goes down ([`grenade_throw_move_to_hand`](../../tu/objectslibxbox/weapon_actions.cpp#L826)).
-3. At the marked moment it leaves the hand. A player's grenade starts at a fixed place near the view, not in the hand ([`grenade_throw_release`](../../tu/objectslibxbox/weapon_actions.cpp#L876)).
-4. Only the part of your speed that points along the throw is added ([`unit_get_inherited_velocity`](../../tu/objectslibxbox/weapon_actions.cpp#L777)). Running sideways does not carry it sideways.
+1. Not while equipment is being used, or while the weapon is busy in certain ways ([`throw_grenade_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L1410)).
+2. On the second step the grenade appears in the hand and the count goes down ([`grenade_throw_move_to_hand`](../../tu/objectslibxbox/weapon_actions.cpp#L827)).
+3. At the marked moment it leaves the hand. A player's grenade starts at a fixed place near the view, not in the hand ([`grenade_throw_release`](../../tu/objectslibxbox/weapon_actions.cpp#L877)).
+4. Only the part of your speed that points along the throw is added ([`unit_get_inherited_velocity`](../../tu/objectslibxbox/weapon_actions.cpp#L778)). Running sideways does not carry it sideways.
 5. If the thrower is interrupted, the grenade leaves the hand at once. For a computer-controlled character the throw is weaker the earlier that happens; a player's throw keeps its speed.
 
 ## Boarding a vehicle
@@ -68,7 +68,7 @@ The attacker sits in a special seat that usually belongs to another seat, often 
 | Sitting | Plays the pose of the seat | [`biped_vehicle_update`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L159) |
 | Scripted | Any animation, also in cutscenes | [`unit_custom_animation_play_animation_submit`](../../tu/objectslibxbox/unit_custom_animation_motor_program.cpp#L76) |
 | Shifting | Slides to a point with physics off | [`unit_phase_update`](../../tu/objectslibxbox/unit_phase_motor_program.cpp#L78) |
-| Dead | See below | [`biped_dead_update`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1517) |
+| Dead | See below | [`biped_dead_update`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1527) |
 
 Small creatures have their own two, for crawling and flying.
 
@@ -90,11 +90,11 @@ An explosion throws a body like any other push ([`biped_accelerate`](../../tu/ob
 | --- | --- |
 | Why did my button press do nothing? | [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L393) |
 | Why did the melee not come out? | [`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1885) |
-| Why did I lose the grenade when I was hit? | [`throw_grenade_interrupt`](../../tu/objectslibxbox/weapon_actions.cpp#L1016) |
+| Why did I lose the grenade when I was hit? | [`throw_grenade_interrupt`](../../tu/objectslibxbox/weapon_actions.cpp#L1017) |
 | Why can I not get out of the vehicle? | [`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2861) |
-| Why did the reload start again? | [`unit_action_weapon_reload_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L441) |
+| Why did the reload start again? | [`unit_action_weapon_reload_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L442) |
 | Why did the enemy stagger, or not? | [`unit_action_ping_submit`](../../tu/objectslibxbox/actions.cpp#L2697) |
-| Why is this body stiff? | [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L983) |
+| Why is this body stiff? | [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L993) |
 | Why does the hand not hold the weapon? | [`unit_animation_allows_weapon_ik`](../../tu/objectslibxbox/unit_animation.cpp#L232) |
 | Why did the character say nothing? | [`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L57) |
 

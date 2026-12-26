@@ -65,7 +65,7 @@ bool unit_test_speech(long unit_index, short priority, short vocalization_index,
     if (sound_index == -1 && vocalization_index != -1)
         unit_can_vocalize(unit_index, vocalization_index, &sound_index);
     if (sound_index != -1 || vocalization_index == -1) {
-        bool locked = (object->object.damage_flags >> 2) & 1;
+        bool locked = (object->object.damage_flags >> _object_dead_bit) & 1;
         if (!locked || priority == _dialogue_priority_death) {
             signed char current_type = (signed char)entry->current.priority;
             if (current_type == _dialogue_priority_none) {
@@ -146,7 +146,7 @@ void unit_speak(long unit_index, unit_speech_item *speech_item)
 {
     unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, -1);
     s_unit_speech *entry = (s_unit_speech *)((char *)object + (short)object->unit.speech_storage.offset);
-    bool locked = (object->object.damage_flags >> 2) & 1;
+    bool locked = (object->object.damage_flags >> _object_dead_bit) & 1;
     if (!locked || speech_item->priority == _dialogue_priority_death) {
         if (entry->current.priority > 0)
             unit_dialogue_interrupt(unit_index);

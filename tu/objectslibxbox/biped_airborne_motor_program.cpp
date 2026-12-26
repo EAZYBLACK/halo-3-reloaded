@@ -206,7 +206,7 @@ bool biped_airborne_update(long biped_index, s_animation_control_data *animation
         while (parent_index != -1)
         {
             biped_datum *parent = (biped_datum *)object_header_get(parent_index)->datum;
-            if (!(bool)((parent->object.flags >> 26) & 1))
+            if (!(bool)((parent->object.flags >> _object_created_with_parent_bit) & 1))
                 break;
             parent_index = parent->object.parent_object_index;
         }
@@ -251,11 +251,11 @@ void biped_falling_danger(long biped_index)
     c_biped_airborne_state *mover = biped_airborne_motor_state_get(biped);
     if (biped->biped.airborne_intentional_ticks != 0)
         biped->biped.airborne_intentional_ticks--;
-    if (!biped_airborne_flag_test(biped->biped.flags, 2) &&
+    if (!biped_airborne_flag_test(biped->biped.flags, _biped_effected_by_phantom_this_tick_bit) &&
         biped->biped.physics.m_mode == 1 &&
         biped->biped.airborne_intentional_ticks == 0 &&
-        !biped_airborne_flag_test(biped->unit.unit_flags, 9) &&
-        !biped_airborne_flag_test(TAG_GET('bipd', const biped_definition, biped->object.definition_index)->flags, 2) &&
+        !biped_airborne_flag_test(biped->unit.unit_flags, _unit_no_falling_damage_bit) &&
+        !biped_airborne_flag_test(TAG_GET('bipd', const biped_definition, biped->object.definition_index)->flags, _biped_immune_to_falling_damage_bit) &&
         biped->unit.actor_index != -1 &&
         ((c_animation_manager *)((char *)biped + biped->object.animation.offset))->get_state_name() != 183 &&
         mover->airborne_ticks > biped_airborne_game_seconds_to_ticks_round(0.5f))
@@ -326,7 +326,7 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
     s_character_physics_update_input_datum *physics_input, s_character_physics_update_output_datum *physics_output)
 {
     biped_datum *unit = (biped_datum *)object_header_get(biped_index)->datum;
-    bool airborne = biped_airborne_flag_test(unit->unit.unit_flags, 22);
+    bool airborne = biped_airborne_flag_test(unit->unit.unit_flags, _unit_crouching_bit);
     c_animation_manager *manager = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
     if (airborne)
         animation_control_data->mode_desired = 141;

@@ -76,6 +76,7 @@
 #include "text/string_list_hud.h"
 #include "cseries/language.h"
 #include "effects/effect_creation.h"
+#include "simulation/game_interface/simulation_game_engine_assault.h"
 // @flags /TP /O2 /Oc
 // @address 0x2b49e0 team_in_own_goal_area
 // @address 0x2b3b00 ?player_killed_player@c_assault_engine@@UBAXJJJ_NV?$c_flags@W4e_game_engine_kill_flags@@J$0BI@@@J@Z
@@ -260,7 +261,7 @@ void c_assault_engine::emit_game_start_event(long player_index) const
 void c_assault_engine::emit_object_returned_event(long object_id, bool returned_by_player) const
 {
     s_game_engine_event_data request;
-    unsigned char flag = (assault_globals_get()->flags >> 1) & 1;
+    unsigned char flag = (assault_globals_get()->flags >> _ctf_shared_flag_neutral_object_gametype) & 1;
     int mode;
     if (flag)
         mode = 17;
@@ -351,7 +352,7 @@ void c_assault_engine::build_simulation_update(unsigned long *update_mask, long 
     for (unsigned int i = 0; i < 9; i++) {
       short value = assault_globals_get()->bomb_reset_timer[i];
       if (cache->bomb_reset_timers[i] != value) {
-        changed |= 0x2000;
+        changed |= FLAG(_simulation_assault_update_bomb_reset_timers_bit);
         cache->bomb_reset_timers[i] = value;
       }
     }
@@ -363,7 +364,7 @@ void c_assault_engine::build_simulation_update(unsigned long *update_mask, long 
     do {
       long value = *src;
       if (*dst != value) {
-        changed |= 0x1000;
+        changed |= FLAG(_simulation_assault_update_bomb_arming_timers_bit);
         *dst = (short)value;
       }
       count--;
@@ -375,7 +376,7 @@ void c_assault_engine::build_simulation_update(unsigned long *update_mask, long 
     for (unsigned int i = 0; i < 9; i++) {
       unsigned char value = assault_globals_get()->bomb_flags[i];
       if (cache->bomb_flags[i] != value) {
-        changed |= 0x4000;
+        changed |= FLAG(_simulation_assault_update_bomb_flags_bit);
         cache->bomb_flags[i] = value;
       }
     }
@@ -386,7 +387,7 @@ void c_assault_engine::build_simulation_update(unsigned long *update_mask, long 
       if (handle != -1)
         handle &= 0xffff;
       if ((long)cache->absolute_player_that_placed_bomb[i] != handle) {
-        changed |= 0x8000;
+        changed |= FLAG(_simulation_assault_update_player_that_placed_bomb_bit);
         cache->absolute_player_that_placed_bomb[i] = handle;
       }
     }
@@ -479,7 +480,7 @@ float assault_bomb_get_arming_theta(long weapon_index)
 
 static __forceinline bool assault_neutral_flag()
 {
-    return (assault_globals_get()->flags >> 1) & 1;
+    return (assault_globals_get()->flags >> _ctf_shared_flag_neutral_object_gametype) & 1;
 }
 static __forceinline bool assault_side_switch()
 {
@@ -691,10 +692,10 @@ bool c_assault_engine::initialize_for_new_map() const
     short game_type = assault_variant->m_game_type;
     switch (game_type) {
     case 1:
-        globals->flags |= 1;
+        globals->flags |= FLAG(_ctf_shared_flag_single_object_gametype);
         break;
     case 2:
-        globals->flags |= 2;
+        globals->flags |= FLAG(_ctf_shared_flag_neutral_object_gametype);
         break;
     }
     globals->suppress_reset_message = 0;
@@ -827,7 +828,7 @@ bool c_assault_engine::sudden_death_proximity_check(long weapon_index, float rad
         near = true;
     long owner = -1;
     s_assault_globals *globals = assault_globals_get();
-    unsigned char assault_only = (globals->flags >> 1) & 1;
+    unsigned char assault_only = (globals->flags >> _ctf_shared_flag_neutral_object_gametype) & 1;
     if (assault_only && team_near_object(target, range, check_all))
         near = true;
     owner = assault_weapon_get(weapon_index)->multiplayer_weapon_identifier;
@@ -1006,10 +1007,10 @@ void bomb_place_on_enemy_post(long weapon_index, long player_index, c_area *area
         ::game_engine_award_medal(46, absolute_player_index, player_index, -1, (int *)(&time_message_data));
         {
             real_point3d center; area->get_center(&center);
-            assault_globals_get()->helper_flags |= 1;
+            assault_globals_get()->helper_flags |= FLAG(_shared_helper_suppress_flag_dropped_message_bit);
             game_engine_multiplayer_weapon_reset(weapon_index, &center);
         }
-        assault_globals_get()->helper_flags &= ~1;
+        assault_globals_get()->helper_flags &= ~FLAG(_shared_helper_suppress_flag_dropped_message_bit);
         object_attach_to_marker(area->get_object_index(), _string_id_game_engine__spawn, weapon_index, _string_id_game_engine__spawn);
         simulation_action_object_update(weapon_index, 0x800);
         assault_globals_get()->player_that_placed_bomb[team] = player_index;
@@ -1133,7 +1134,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                         assault_event_set_cause_player_and_team(player_out, &event);
                         game_engine_send_event((s_game_engine_event_data *)&event);
                         defuse_bomb(type);
-                        if (assault_variant->m_assault_flags.test(0))
+                        if (assault_variant->m_assault_flags.test(_game_variant_base_miscellaneous_teams))
                             result = true;
                     }
                 }

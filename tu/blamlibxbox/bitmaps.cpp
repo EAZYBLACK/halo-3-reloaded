@@ -5,6 +5,7 @@
 #include "bitmaps/bitmap_data.h"
 #include "bitmaps/bitmap_formats.h"
 #include "cseries/crt_xdk.h"
+#include "cseries/cseries.h"
 
 
 float convert_xrgb_to_linear(float value) {
@@ -108,15 +109,15 @@ extern "C" void bitmap_2d_initialize(bitmap_data *bitmap, short width, short hei
     bitmap->curve = 0;
     bitmap->internal_hardware_format = -1;
     if (!(width & (width - 1)) && !(height & (height - 1)))
-        bitmap->flags |= 1;
+        bitmap->flags |= FLAG(_bitmap_is_power_of_two_dimensions_bit);
     if (bitmap_format_is_compressed(format))
-        bitmap->flags |= 2;
-    bitmap->more_flags |= 2;
-    bitmap->more_flags |= 4;
+        bitmap->flags |= FLAG(_bitmap_is_compressed_bit);
+    bitmap->more_flags |= FLAG(_bitmap_xenon_pitch_bit);
+    bitmap->more_flags |= FLAG(_bitmap_xenon_byte_order_bit);
     if (!(bitmap->flags & 16))
-        bitmap->more_flags |= 8;
+        bitmap->more_flags |= FLAG(_bitmap_xenon_tiled_bit);
     else
-        bitmap->more_flags &= ~8;
+        bitmap->more_flags &= ~FLAG(_bitmap_xenon_tiled_bit);
     bitmap->base_address = 0;
 }
 static __forceinline bool bitmaps_handle_valid(long handle)

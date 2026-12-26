@@ -417,19 +417,19 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
             {
                 long sector_flags = current_sector->flags & 0x3f0;
                 if (sector_flags & 0x10)
-                    sector_flags |= 0x1000;
+                    sector_flags |= FLAG(_sector_step);
                 else if (current_sector->flags & 0x1000)
-                    sector_flags |= 0x10;
+                    sector_flags |= FLAG(_sector_floor);
                 if (current_sector->flags & 0x3c0)
                 {
                     if (sector_flags & 0xc0)
-                        sector_flags |= 0x300;
+                        sector_flags |= (FLAG(_sector_wall_east) | FLAG(_sector_wall_west));
                     else if (sector_flags & 0x300)
-                        sector_flags |= 0xc0;
+                        sector_flags |= (FLAG(_sector_wall_north) | FLAG(_sector_wall_south));
                 }
                 else if (current_sector->flags & 0x20)
                 {
-                    sector_flags |= 0x3c0;
+                    sector_flags |= (FLAG(_sector_wall_north) | FLAG(_sector_wall_south) | FLAG(_sector_wall_east) | FLAG(_sector_wall_west));
                 }
 
                 short step_index;

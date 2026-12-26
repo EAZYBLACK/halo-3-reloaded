@@ -589,7 +589,7 @@ extern "C" void ai_player_state_update()
             {
                 long vehicle_index = indices[index];
                 bool blocked = ((((unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)vehicle_index].datum)
-                    ->object.damage_flags >> 2) & 1) != 0;
+                    ->object.damage_flags >> _object_dead_bit) & 1) != 0;
                 if (!blocked && ai_player_vehicle_type_supported(vehicle_index) &&
                     !ai_vehicle_occupied_by_enemy(vehicle_index, (e_game_team)player->configuration.host.team_index))
                 {

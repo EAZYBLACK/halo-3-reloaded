@@ -1056,7 +1056,7 @@ extern "C" int cache_file_tag_resource_runtime_manager_find_header_shared_file_b
     int index = 0;
     if (block->count() > 0) {
         do {
-            unsigned char flag = ((*block)[index].flags >> 2) & 1;
+            unsigned char flag = ((*block)[index].flags >> _cache_file_resource_shared_file_use_header_locations_bit) & 1;
             if (flag)
                 result = index;
             index++;
@@ -2243,10 +2243,10 @@ extern "C" void cache_file_resource_runtime_location_table_initialize_shared_usa
         {
             long datum_index = datum_new_at_absolute_index(*table, page_index);
             s_cache_file_resource_file_location *datum = datum_get<s_cache_file_resource_file_location>(*table, datum_index);
-            cache_file_tag_resource_flags_set(&datum->flags, 0x20);
-            cache_file_tag_resource_flags_set(&datum->flags, 0x02);
+            cache_file_tag_resource_flags_set(&datum->flags, FLAG(_cache_file_location_full_checksum_valid_only_bit));
+            cache_file_tag_resource_flags_set(&datum->flags, FLAG(_cache_file_location_shared_required_bit));
             if (page->flags & 2)
-                cache_file_tag_resource_flags_set(&datum->flags, 0x04);
+                cache_file_tag_resource_flags_set(&datum->flags, FLAG(_cache_file_location_shared_required_dvd_only_bit));
             datum->codec_index = (unsigned char)key_index;
             datum->shared_file_index = shared_file_identifier;
             datum->shared_file_global_location_index = global_location_index_offset != -1 ? page_index + global_location_index_offset : -1;
@@ -2708,7 +2708,7 @@ bool c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_
 bool c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_handler::any_optional_data(long resource_handle)
 {
     const s_cache_file_tag_resource_data *entry = get_entry(resource_handle);
-    bool result = ((entry->flags >> 1) & 1) != 0;
+    bool result = ((entry->flags >> _cache_file_resource_has_optional_data_bit) & 1) != 0;
     if (result && cache_file_resource_uber_location_table_get_optional_location_handle(m_file_location_table, entry->location_index) == -1)
         result = false;
     return result;
@@ -3115,7 +3115,7 @@ extern "C" bool cache_file_tag_resource_runtime_manager_try_to_open_shared_file(
     const s_cache_file_resource_shared_file *entry = &(*block)[shared_file_block_index];
     if (cache_file_tag_resource_map_file_valid(entry->file_name))
     {
-        unsigned char has_pages = (entry->flags >> 2) & 1;
+        unsigned char has_pages = (entry->flags >> _cache_file_resource_shared_file_use_header_locations_bit) & 1;
         if (has_pages)
         {
             char *header = cache_file_try_to_get_shared_resource_usage(entry->file_name);
@@ -3201,7 +3201,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_initialize_files(c_cache
 
     for (long i = 0; i < block->count(); i++)
     {
-        unsigned char deferred = ((*block)[i].flags >> 1) & 1;
+        unsigned char deferred = ((*block)[i].flags >> _cache_file_resource_shared_file_optional_bit) & 1;
         if (!deferred)
             cache_file_tag_resource_runtime_manager_try_to_open_shared_file(manager, i);
     }
@@ -3215,7 +3215,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_try_to_open_optional_sha
     long i = 0;
     if (block->count() > 0) {
         do {
-            unsigned char deferred = ((*block)[i].flags >> 1) & 1;
+            unsigned char deferred = ((*block)[i].flags >> _cache_file_resource_shared_file_optional_bit) & 1;
             if (deferred) {
                 if (cache_file_tag_resource_runtime_manager_get_manager_shared_file_datum_index(manager, i) == -1)
                     cache_file_tag_resource_runtime_manager_try_to_open_shared_file(manager, i);
@@ -3670,12 +3670,12 @@ bool c_cache_file_tag_resource_location_handler::get_location_sub_location(long 
     location->offset = 0;
     location->unaligned_read_size = element->file_size;
     unsigned char flags = element->flags;
-    if (TEST_BIT(flags, 5))
+    if (TEST_BIT(flags, _cache_file_location_full_checksum_valid_only_bit))
     {
         location->checksum = element->hash;
         location->valid_checksum = true;
     }
-    else if (TEST_BIT(flags, 0))
+    else if (TEST_BIT(flags, _cache_file_location_all_checksums_valid_bit))
     {
         location->checksum = element->hash;
         location->valid_checksum = true;
@@ -4014,10 +4014,10 @@ static __forceinline s_data_array *cache_file_tag_resource_data_new(const char *
         data_initialize_disconnected(data, name, maximum_count, size, 0, allocator, storage + maximum_count * size);
         data->data = storage;
         data->offset_to_data = storage - (char *)data;
-        data->flags &= ~2;
-        data->flags &= ~1;
+        data->flags &= ~FLAG(_data_array_disconnected_bit);
+        data->flags &= ~FLAG(_data_array_can_disconnect_bit);
         memset(data->in_use_bit_vector, 0, ((maximum_count + 31) >> 5) * 4);
-        data->flags |= 4;
+        data->flags |= FLAG(_data_array_protection_bit);
     }
     return data;
 }
@@ -4167,7 +4167,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
     {
         const s_cache_file_tag_resource_data *resource = &((const s_cache_file_tag_resource_data *)gestalt->resources.address)[resource_index];
         accumulate_interop_types(resource, &sizer, NULL, NULL);
-        if (cache_file_tag_resource_flag_test(resource->flags, 1))
+        if (cache_file_tag_resource_flag_test(resource->flags, _cache_file_resource_has_optional_data_bit))
         {
             accumulate_interop_types(resource, &sizer, NULL, NULL);
             sizer.add_type_manually(resource->control_alignment_bits, resource->control_size);
@@ -4192,11 +4192,11 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
                 manager->m_resource_interop_buffer, interop_offset, interop_buffer_size);
         unsigned long optional_offset;
         unsigned long optional_size;
-        if (cache_file_tag_resource_flag_test(resource->flags, 1)
+        if (cache_file_tag_resource_flag_test(resource->flags, _cache_file_resource_has_optional_data_bit)
             && accumulate_interop_types(resource, &runtime_sizer, &optional_offset, &optional_size))
             manager->m_resource_runtime_data[resource_index].m_optional_interop_buffer = cache_file_tag_resource_buffer_get_range(
                 manager->m_resource_interop_buffer, optional_offset, optional_size);
-        if (cache_file_tag_resource_flag_test(resource->flags, 1))
+        if (cache_file_tag_resource_flag_test(resource->flags, _cache_file_resource_has_optional_data_bit))
         {
             unsigned long control_offset = runtime_sizer.get_next_offset_manual(resource->control_alignment_bits);
             runtime_sizer.add_type_manually(resource->control_alignment_bits, resource->control_size);

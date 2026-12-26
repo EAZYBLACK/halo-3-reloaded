@@ -130,7 +130,7 @@ Three helpers rotate, scale and project the corners of a widget. Menus have dept
 
 ### Pictures loaded while the menu runs
 
-**Understood** · [`c_gui_custom_bitmap_widget::update`](../../tu/interfacelibxbox/gui_custom_bitmap_widget.cpp#L332)
+**Understood** · [`c_gui_custom_bitmap_widget::update`](../../tu/interfacelibxbox/gui_custom_bitmap_widget.cpp#L333)
 
 Map pictures, screenshots and downloaded pictures are not part of the map file. This widget loads one in the background and plays an animation when it is ready. Choosing another map picture waits for the present load to finish; a screenshot or a downloaded picture cancels it. If a picture cannot be loaded, the space stays empty.
 
@@ -200,9 +200,9 @@ Reserves memory for first-person weapons and campaign objectives. It also draws 
 
 ### What the in-game display knows
 
-**Understood** · [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4104)
+**Understood** · [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4125)
 
-Once per update, for each local player, this gathers one snapshot of everything the display can show: the weapons in hand and on the back, vehicle, grenades, equipment, shields, health, zoom, game type, team, voice and network state. Each piece of the display then checks the snapshot. It appears when all of its conditions are met, and moves between entering, shown, flashing and leaving ([`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1603)). The layout data in the map decides which pieces exist, so most changes to what appears are data, not code. Spartans, Elites and Monitors have separate layouts and colours, and there is a layout for each screen shape and number of split-screen players. The code's own limit is 128 pieces per player. The curve calculation, the pieces' sounds and a few script commands were not followed.
+Once per update, for each local player, this gathers one snapshot of everything the display can show: the weapons in hand and on the back, vehicle, grenades, equipment, shields, health, zoom, game type, team, voice and network state. Each piece of the display then checks the snapshot. It appears when all of its conditions are met, and moves between entering, shown, flashing and leaving ([`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1604)). The layout data in the map decides which pieces exist, so most changes to what appears are data, not code. Spartans, Elites and Monitors have separate layouts and colours, and there is a layout for each screen shape and number of split-screen players. The code's own limit is 128 pieces per player. The curve calculation, the pieces' sounds and a few script commands were not followed.
 
 ### How long display animations last
 
@@ -230,9 +230,9 @@ Turns each piece into picture tiles and places it relative to an anchor: a corne
 
 ### The motion sensor
 
-**Understood** · [`c_chud_motion_sensor::object_should_be_tracked`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L338)
+**Understood** · [`c_chud_motion_sensor::object_should_be_tracked`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L339)
 
-Tracks up to 20 units, creatures and sound decoys inside the tracking range. Height is ignored. A dot appears when the target is moving, firing, or using certain equipment ([`c_chud_motion_sensor::entity_create_blip`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L630)). A player counts as moving at 5% above sneaking speed ([`object_velocity_exceeds_threshold`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L475)), so sneaking stays hidden; other units use a fixed, very low speed. Up-and-down movement counts for a third. The last ten updates are kept and drawn as the fading trail. In multiplayer, the game type's player traits set the range and who is shown. The same list also answers "are enemies near" and "is a slow enemy vehicle in reach to board".
+Tracks up to 20 units, creatures and sound decoys inside the tracking range. Height is ignored. A dot appears when the target is moving, firing, or using certain equipment ([`c_chud_motion_sensor::entity_create_blip`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L631)). A player counts as moving at 5% above sneaking speed ([`object_velocity_exceeds_threshold`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L476)), so sneaking stays hidden; other units use a fixed, very low speed. Up-and-down movement counts for a third. The last ten updates are kept and drawn as the fading trail. In multiplayer, the game type's player traits set the range and who is shown. The same list also answers "are enemies near" and "is a slow enemy vehicle in reach to board".
 
 ### Navigation markers
 
@@ -672,7 +672,7 @@ Six colours: three for armour and three for the emblem. The character shows the 
 
 ### Choosing an emblem
 
-**Understood** · [`c_start_menu_settings_appearance_emblem::handle_list_item_chosen`](../../tu/interfacelibxbox/start_menu_settings_appearance_emblem.cpp#L105)
+**Understood** · [`c_start_menu_settings_appearance_emblem::handle_list_item_chosen`](../../tu/interfacelibxbox/start_menu_settings_appearance_emblem.cpp#L106)
 
 Two lists, one for the shape in front and one for the shape behind. Left and right move between them. A choice is stored at once. X switches the second part of the front shape, unless the profile is being saved at that moment.
 

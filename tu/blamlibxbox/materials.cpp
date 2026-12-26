@@ -82,7 +82,7 @@ c_global_material_type object_get_default_material(long object_index)
     s_object_material_definition *definition = TAG_GET('obje', s_object_material_definition, object->definition_index);
     if (object_try_and_get_and_verify_type(object_index, _object_mask_biped)) {
         s_object_material_definition *biped = TAG_GET('bipd', s_object_material_definition, object->definition_index);
-        bool damaged = (object->damage_flags >> 2) & 1;
+        bool damaged = (object->damage_flags >> _object_dead_bit) & 1;
         if (damaged)
             material = biped->dead_material_type;
         else

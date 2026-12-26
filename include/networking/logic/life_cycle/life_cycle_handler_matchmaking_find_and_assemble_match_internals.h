@@ -17,10 +17,22 @@ class c_matchmaking_quality;
 
 typedef c_matchmaking_seeker s_find_assemble_matchmaking_seeker;
 
+// bits of c_life_cycle_state_handler_matchmaking_find_and_assemble_match::flags
+enum e_matchmaking_find_and_assemble_match_flags
+{
+    _matchmaking_find_and_assemble_match_qos_reply_block_set_bit = 0,
+    _matchmaking_find_and_assemble_match_session_slots_set_bit,
+    _matchmaking_find_and_assemble_match_search_started_bit,
+    _matchmaking_find_and_assemble_match_permitted_to_join_remote_sessions_bit,
+    _matchmaking_find_and_assemble_match_joining_remote_session_bit,
+    _matchmaking_find_and_assemble_match_leaving_group_after_joining_another_bit,
+    _matchmaking_find_and_assemble_match_search_in_desperation_bit
+};
+
 class c_life_cycle_state_handler_matchmaking_find_and_assemble_match : public c_life_cycle_state_handler
 {
 public:
-    __forceinline void notify_qos_reply_block_set() { flags.set(0, true); }
+    __forceinline void notify_qos_reply_block_set() { flags.set(_matchmaking_find_and_assemble_match_qos_reply_block_set_bit, true); }
     c_life_cycle_state_handler_matchmaking_find_and_assemble_match() { flags.clear(); }
     virtual void update();
     virtual const char *get_state_string();

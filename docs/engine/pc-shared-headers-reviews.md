@@ -113,7 +113,7 @@ The clock for a search in matchmaking. It runs on when the game tries again, bec
 
 ### Bullets and players who move into them
 
-**Understood** · [`hit_registration`](../../include/items/hit_registration.h#L9), [`embedded_contact`](../../include/physics/projectile_contact.h#L16)
+**Understood** · [`hit_registration`](../../include/items/hit_registration.h#L10), [`embedded_contact`](../../include/physics/projectile_contact.h#L16)
 
 In multiplayer, a bullet moves in steps. A player can move over the tip of a bullet between two steps. The next step then starts inside the body and sees only the way out, so the hit was lost.
 

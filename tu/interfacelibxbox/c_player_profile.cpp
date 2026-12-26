@@ -160,9 +160,9 @@ void c_player_profile_interface::set_controller_look_inverted(bool invert, bool 
 {
     dirty_or(set_by_user && invert != get_controller_look_inverted());
     if (invert)
-        m_flags |= 1;
+        m_flags |= FLAG(_look_inverted_bit);
     else
-        m_flags &= ~1;
+        m_flags &= ~FLAG(_look_inverted_bit);
 }
 
 // 0x47c928
@@ -170,9 +170,9 @@ void c_player_profile_interface::set_controller_crouch_lock_enabled(bool crouch_
 {
     dirty_or(set_by_user && crouch_lock != get_controller_crouch_lock_enabled());
     if (crouch_lock)
-        m_flags |= 8;
+        m_flags |= FLAG(_crouch_lock_bit);
     else
-        m_flags &= ~8;
+        m_flags &= ~FLAG(_crouch_lock_bit);
 }
 
 // 0x47c9b0
@@ -180,9 +180,9 @@ void c_player_profile_interface::set_controller_auto_center_look(bool auto_cente
 {
     dirty_or(set_by_user && auto_center != get_controller_auto_center_look());
     if (auto_center)
-        m_flags |= 4;
+        m_flags |= FLAG(_auto_center_look_bit);
     else
-        m_flags &= ~4;
+        m_flags &= ~FLAG(_auto_center_look_bit);
 }
 
 // 0x47ca38
@@ -349,9 +349,9 @@ void c_player_profile_interface::set_female_voice_enabled(bool female, bool set_
 {
     dirty_or(set_by_user && female != get_female_voice_enabled());
     if (female)
-        m_flags |= 16;
+        m_flags |= FLAG(_voice_female_bit);
     else
-        m_flags &= ~16;
+        m_flags &= ~FLAG(_voice_female_bit);
 }
 
 // 0x47d2f8
@@ -376,7 +376,7 @@ void c_player_profile_interface::set_spartan_program_best_rank(long hopper_index
 void c_player_profile_interface::get_player_appearance(s_player_appearance *player_appearance)
 {
     player_appearance->flags = 0;
-    player_appearance->flags = (unsigned char)((m_flags >> 4) & 1);
+    player_appearance->flags = (unsigned char)((m_flags >> _voice_female_bit) & 1);
     player_appearance->change_color_index[0] = (signed char)m_appearance.primary_change_color;
     player_appearance->change_color_index[1] = (signed char)m_appearance.secondary_change_color;
     player_appearance->change_color_index[2] = (signed char)m_appearance.tertiary_change_color;
@@ -755,14 +755,14 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, l
 
 void c_player_profile_interface::dirty_or(bool force)
 {
-    int update = (((m_flags >> 5) & 1) | force) & 0xff;
+    int update = (((m_flags >> _settings_need_written_bit) & 1) | force) & 0xff;
     if (update) {
         if (m_controller_index >= 0 && m_controller_index < 4) {
             c_controller_interface *controller = &g_controller_globals.controller[m_controller_index];
             if (controller->is_signed_in_to_machine())
-                m_flags |= 0x20;
+                m_flags |= FLAG(_settings_need_written_bit);
             if (controller->in_use())
-                m_flags |= 0x80;
+                m_flags |= FLAG(_settings_need_propagated_bit);
         }
     }
 }
@@ -1010,8 +1010,8 @@ void c_player_profile_interface::propagate_settings()
         break;
     }
     settings.preferences.invert_look = (m_flags & 1) != 0;
-    settings.preferences.invert_aircraft_control = ((m_flags >> 1) & 1) != 0;
+    settings.preferences.invert_aircraft_control = ((m_flags >> _flight_stick_aircraft_controls_bit) & 1) != 0;
     c_player_profile_set_controller_preferences(controller, &settings);
     user_interface_controller_update_network_properties(controller);
-    m_flags &= ~0x80u;
+    m_flags &= ~FLAG(_settings_need_propagated_bit);
 }

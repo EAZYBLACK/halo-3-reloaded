@@ -59,7 +59,7 @@ void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_defi
     }
     // match: 0x279b70: retain the intermediate flag store; removing volatile shortens the function by 4 bytes.
     static_cast<volatile unsigned long &>(m_flags.m_storage) = flags_after_first_option;
-    if (!((((unsigned char)(((unsigned int)definition->flags >> 1) & 1)) == 0))) {
+    if (!((((unsigned char)(((unsigned int)definition->flags >> _ball_effect_enabled_bit) & 1)) == 0))) {
         flags_after_second_option = (m_flags.m_storage | 2);
     } else {
         flags_after_second_option = (m_flags.m_storage & -3);

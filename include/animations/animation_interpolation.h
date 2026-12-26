@@ -17,6 +17,13 @@ enum e_interpolation_type {
 
 class c_interpolator_control {
 public:
+    // bits of c_interpolator_control::m_flags
+    enum e_flags
+    {
+        k_interpolating_on = 0,
+        k_finished
+    };
+
     // March 82bc1fa0 (inline)
     __forceinline c_interpolator_control() : m_seconds_elapsed(0.0f), m_seconds_total(0.0f), m_interpolation_type(0), m_flags(0) {}
 
@@ -30,7 +37,7 @@ public:
 
     // Inlined everywhere; no out-of-line copy.
     __forceinline bool enabled() const { return m_seconds_total != 0.0f; }
-    __forceinline bool finished() const { return (bool)((m_flags >> 1) & 1); }
+    __forceinline bool finished() const { return (bool)((m_flags >> k_finished) & 1); }
     __forceinline bool interpolating_on() const { return enabled() && (m_flags & 1) != 0; }
     __forceinline bool interpolating_off() const { return enabled() && (m_flags & 1) == 0; }
     __forceinline float get_time_remaining() const

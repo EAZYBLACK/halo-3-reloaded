@@ -7,6 +7,13 @@
 #include "ai/joint_behavior_types.h"
 #include "ai/task_group_types.h"
 
+// bits of clump_datum::fought_flags
+enum e_clump_fought_flags
+{
+    _clump_fought_brutes = 0,
+    _clump_fought_flood
+};
+
 // Per-clump AI state.
 struct clump_datum {
     short identifier;

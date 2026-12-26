@@ -4,6 +4,7 @@
 #include <string.h>
 #include <wchar.h>
 #include "text/xml_parser.h"
+#include "cseries/cseries.h"
 
 static const wchar_t k_unicode_byte_order_mark = 0xFEFF;
 static const wchar_t k_unicode_reversed_byte_order_mark = 0xFFFE;
@@ -162,7 +163,7 @@ bool c_xml_parser<wchar_t>::parse_text(const wchar_t *text, wchar_t *output, lon
     const wchar_t *start = text;
     long written = 0;
     bool result = true;
-    m_flags &= ~2;
+    m_flags &= ~FLAG(_parser_overflow_bit);
     switch (*start) {
     case k_unicode_byte_order_mark: text = start + 1; break;
     case k_unicode_reversed_byte_order_mark: result = false; break;
@@ -208,13 +209,13 @@ bool c_xml_parser<wchar_t>::parse_text(const wchar_t *text, wchar_t *output, lon
                 if (result)
                     written += characters_written;
                 else
-                    m_flags |= 1;
+                    m_flags |= FLAG(_parser_error_bit);
             }
         }
         if (written == capacity) {
             --written;
             if (*text)
-                m_flags |= 2;
+                m_flags |= FLAG(_parser_overflow_bit);
             break;
         } else if (result) {
             text += consumed;
@@ -288,7 +289,7 @@ bool c_xml_parser<wchar_t>::parse_xml_tag(const wchar_t *stream, long *parsed, w
                 (xml_is_space(stream[length]) || stream[length] == L'/' || stream[length] == L'>')) {
                 result = m_tag_parsers[parser_index]->parse_tag(stream, parsed, output, capacity, written);
                 if (!result)
-                    m_flags |= 1;
+                    m_flags |= FLAG(_parser_error_bit);
                 break;
             }
         }

@@ -523,7 +523,7 @@ bool saved_film_manager_should_record_film(const game_options *options)
     case 1: {
         s_level_datum level;
         if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, options->map_id, &level))
-            result = (level.flags >> 3) & 1;
+            result = (level.flags >> _level_allows_saved_films) & 1;
         break;
     }
     case 2:

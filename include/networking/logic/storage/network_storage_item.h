@@ -35,6 +35,16 @@ struct s_network_storage_item_definition {
     bool (*upload_completed_func)(c_network_storage_item_interface *);
     bool (*download_completed_func)(c_network_storage_item_interface *);
 };
+// bits of c_network_storage_item_interface::m_state_flags
+enum e_network_storage_item_state_bits
+{
+    _network_storage_item_state_static = 0,
+    _network_storage_item_state_ready_bit,
+    _network_storage_item_state_no_file_bit,
+    _network_storage_item_state_default_bit,
+    _network_storage_item_state_modified_bit
+};
+
 class c_network_storage_item_interface {
 public:
     s_network_storage_item_definition *m_definition;

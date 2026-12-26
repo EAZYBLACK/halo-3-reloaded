@@ -371,29 +371,29 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
     s_gui_bitmap_widget_render_data *bitmap_render_data = static_cast<s_gui_bitmap_widget_render_data *>(render_data);
     s_player_appearance appearance;
     unsigned long definition_flags = m_definition.flags;
-    bool scaled = (definition_flags >> 4) & 1;
-    bool player_emblem = (definition_flags >> 5) & 1;
+    bool scaled = (definition_flags >> s_bitmap_widget_definition::_render_as_screen_blur_bit) & 1;
+    bool player_emblem = (definition_flags >> s_bitmap_widget_definition::_render_as_player_emblem_bit) & 1;
     if (scaled)
-        bitmap_render_data->flags |= 4;
+        bitmap_render_data->flags |= FLAG(s_gui_widget_render_data::_render_blurred_back_buffer_bit);
     else
-        bitmap_render_data->flags &= ~4;
+        bitmap_render_data->flags &= ~FLAG(s_gui_widget_render_data::_render_blurred_back_buffer_bit);
     // TU2 (12070): two runtime-only definition flags, set by c_gui_roster_list_widget::update on matchmaking
     // rows (0x400 on the rank icons, 0x800 on the player bitmaps 0x103c6/0x103c7), passed on as render
     // flags 0x40/0x80; render_bitmap draws them with explicit shader -2/-3.
-    bool alternate_shader_0 = (definition_flags >> 10) & 1;
-    bool alternate_shader_1 = (definition_flags >> 11) & 1;
+    bool alternate_shader_0 = (definition_flags >> s_bitmap_widget_definition::_render_as_au2_playlist_rating) & 1;
+    bool alternate_shader_1 = (definition_flags >> s_bitmap_widget_definition::_render_as_au2_rank_tray) & 1;
     if (player_emblem)
-        bitmap_render_data->flags |= 8;
+        bitmap_render_data->flags |= FLAG(s_gui_widget_render_data::_render_as_player_emblem_bit);
     else
-        bitmap_render_data->flags &= ~8;
+        bitmap_render_data->flags &= ~FLAG(s_gui_widget_render_data::_render_as_player_emblem_bit);
     if (alternate_shader_0)
-        bitmap_render_data->flags |= 0x40;
+        bitmap_render_data->flags |= FLAG(s_gui_widget_render_data::_render_as_au2_playlist_rating);
     else
-        bitmap_render_data->flags &= ~0x40;
+        bitmap_render_data->flags &= ~FLAG(s_gui_widget_render_data::_render_as_au2_playlist_rating);
     if (alternate_shader_1)
-        bitmap_render_data->flags |= 0x80;
+        bitmap_render_data->flags |= FLAG(s_gui_widget_render_data::_render_as_au2_rank_tray);
     else
-        bitmap_render_data->flags &= ~0x80;
+        bitmap_render_data->flags &= ~FLAG(s_gui_widget_render_data::_render_as_au2_rank_tray);
     long bitmap_definition_index = m_override_sprite_bitmap_index;
     if (bitmap_definition_index == -1)
         bitmap_definition_index = m_definition.bitmap_reference_index;
@@ -429,9 +429,9 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
                 }
             }
             if (found)
-                bitmap_render_data->flags |= 0x10;
+                bitmap_render_data->flags |= FLAG(s_gui_widget_render_data::_emblem_info_valid_bit);
             else
-                bitmap_render_data->flags &= ~0x10;
+                bitmap_render_data->flags &= ~FLAG(s_gui_widget_render_data::_emblem_info_valid_bit);
         }
         else
         {
@@ -483,7 +483,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
     bitmap_render_data->texture_uv_offset = m_animated_state.texture_uv;
     bitmap_render_data->frame_buffer_blend_function = PIN(m_definition.render_blend_mode, 0, 12);
     bitmap_render_data->explicit_shader_index = m_definition.explicit_shader_reference_index;
-    bool clip_to_window = (bitmap_render_data->flags >> 2) & 1;
+    bool clip_to_window = (bitmap_render_data->flags >> s_gui_widget_render_data::_render_blurred_back_buffer_bit) & 1;
     if (clip_to_window)
     {
         real_rectangle2d bounds;
@@ -615,7 +615,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
         long shader_index = NONE;
         float u0 = 0.0f, texture_top = 0.0f, u1 = 1.0f, texture_bottom = 1.0f;
         bool flipped = false;
-        if ((bool)((render_data->flags >> 1) & 1))
+        if ((bool)((render_data->flags >> s_gui_widget_render_data::_render_texture_camera_bit) & 1))
         {
             s_dynamic_render_target *target = c_gui_bitmap_widget_get_dynamic_target();
             if (target)
@@ -641,7 +641,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                 }
             }
         }
-        else if ((bool)((render_data->flags >> 2) & 1))
+        else if ((bool)((render_data->flags >> s_gui_widget_render_data::_render_blurred_back_buffer_bit) & 1))
         {
             if (screen_width > c_gui_bitmap_widget_minimum_dimension && screen_height > c_gui_bitmap_widget_minimum_dimension)
             {
@@ -662,10 +662,10 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                 texture = c_rasterizer_texture_ref((D3DBaseTexture *)g_rasterizer_surface_groups[surface].get_specialized_surface(surface)->resource);
             }
         }
-        else if ((bool)((render_data->flags >> 3) & 1))
+        else if ((bool)((render_data->flags >> s_gui_widget_render_data::_render_as_player_emblem_bit) & 1))
         {
             bool valid_emblem =
-                (bool)((render_data->flags >> 4) & 1) ? emblem_set_render_constants_from_user_interface(&render_data->emblem) : false;
+                (bool)((render_data->flags >> s_gui_widget_render_data::_emblem_info_valid_bit) & 1) ? emblem_set_render_constants_from_user_interface(&render_data->emblem) : false;
             if (valid_emblem)
             {
                 bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, 0, render_data->emblem.background_emblem_index, &texture);
@@ -750,11 +750,11 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                     texture_bottom = bounds->y1;
                 }
             }
-            flipped = bitmap ? TEST_BIT(bitmap->flags, 2) : false;
+            flipped = bitmap ? TEST_BIT(bitmap->flags, _bitmap_flipped_axes_bit) : false;
             // TU2 (12070): see c_gui_bitmap_widget::assemble_render_data.
-            if (TEST_BIT(render_data->flags, 6))
+            if (TEST_BIT(render_data->flags, s_gui_widget_render_data::_render_as_au2_playlist_rating))
                 shader_index = -2;
-            else if (TEST_BIT(render_data->flags, 7))
+            else if (TEST_BIT(render_data->flags, s_gui_widget_render_data::_render_as_au2_rank_tray))
                 shader_index = -3;
         }
 

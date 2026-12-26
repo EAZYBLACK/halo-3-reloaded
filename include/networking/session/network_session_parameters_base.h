@@ -17,6 +17,7 @@
 // copy of; the rest are prototypes.
 
 #include "memory/static_arrays.h"
+#include "cseries/cseries.h"
 
 class c_network_session;
 
@@ -103,6 +104,13 @@ struct s_network_session_parameter_matchmaking_messaging;
 extern "C" bool network_session_parameter_matchmaking_messaging_set(
     c_generic_network_session_parameter<s_network_session_parameter_matchmaking_messaging> *parameter, long message_type);
 
+// bits of c_network_session_parameter_base::m_flags
+enum e_network_session_parameter_flags
+{
+    _network_session_parameter_valid_bit = 0,
+    _network_session_parameter_desires_change_request_bit
+};
+
 class c_network_session_parameter_base
 {
     friend bool network_session_parameter_saved_film_game_options_request_change(
@@ -119,7 +127,7 @@ public:
     __forceinline void transition_state_to_become_host()
     {
         m_transmitted_peer_updates.set_all(false);
-        m_flags &= 1;
+        m_flags &= FLAG(_network_session_parameter_valid_bit);
         notify_transition_state_to_become_host();
     }
 
@@ -137,7 +145,7 @@ public:
     bool handle_update(const s_network_session_parameter_update *update, long update_size);
     void notify_update_sent_to_peer(long peer_index);
 
-    bool desires_change_request() const { return ((m_flags >> 1) & 1) != 0; }
+    bool desires_change_request() const { return ((m_flags >> _network_session_parameter_desires_change_request_bit) & 1) != 0; }
     long get_change_request_size() const;
     void build_change_request(long peer_index, void *payload, long payload_size) const;
     bool handle_change_request(const void *change_request, long change_request_size);
@@ -149,13 +157,13 @@ protected:
     const char *get_session_description() const;
     void set_update_required()
     {
-        m_flags |= 1;
+        m_flags |= FLAG(_network_session_parameter_valid_bit);
         m_transmitted_peer_updates.set_all(false);
         notify_set_update_required();
     }
     void set_desires_change_request()
     {
-        m_flags |= 2;
+        m_flags |= FLAG(_network_session_parameter_desires_change_request_bit);
         notify_set_change_request();
     }
     void set_peer_no_longer_requires_update(long peer_index);

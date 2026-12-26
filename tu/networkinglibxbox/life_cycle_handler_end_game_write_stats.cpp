@@ -197,7 +197,7 @@ static __forceinline long life_cycle_handler_end_game_write_stats_time_since(uns
 }
 static __forceinline void life_cycle_handler_end_game_write_stats_mark_complete()
 {
-    g_network_session_interface_local_users[0].flags |= 1;
+    g_network_session_interface_local_users[0].flags |= FLAG(_network_session_peer_properties_status_game_stats_written_bit);
 }
 // @address 0x3fb748 ?update@c_life_cycle_state_handler_end_game_write_stats@@UAAXXZ
 void c_life_cycle_state_handler_end_game_write_stats::update()
@@ -212,12 +212,12 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
         m_flags.set(_end_game_write_stats_initiated_bit, true);
     }
     c_write_stats_flags flags = m_flags;
-    if (!flags.test(13))
+    if (!flags.test(_end_game_write_stats_completed_bit))
     {
-        if (!flags.test(1))
+        if (!flags.test(_end_game_write_stats_session_start_completed_bit))
         {
             long index = get_manager()->get_active_squad_session()->managed_session_index();
-            if (!flags.test(0))
+            if (!flags.test(_end_game_write_stats_session_start_initiated_bit))
             {
                 managed_session_game_start(index);
                 m_flags.set(_end_game_write_stats_session_start_initiated_bit, true);
@@ -233,12 +233,12 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
                 }
             }
         }
-        else if (!flags.test(11) && !flags.test(3))
+        else if (!flags.test(_end_game_write_stats_suppressed_bit) && !flags.test(_end_game_write_stats_write_completed_bit))
             update_write_stats();
-        else if (!flags.test(6))
+        else if (!flags.test(_end_game_write_stats_session_end_completed_bit))
         {
             long index = get_manager()->get_active_squad_session()->managed_session_index();
-            if (!flags.test(5))
+            if (!flags.test(_end_game_write_stats_session_end_initiated_bit))
             {
                 managed_session_game_end(index);
                 m_flags.set(_end_game_write_stats_session_end_initiated_bit, true);
@@ -254,7 +254,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
                 }
             }
         }
-        else if (!flags.test(9) && session->is_host())
+        else if (!flags.test(_end_game_write_stats_webstats_submitted_bit) && session->is_host())
         {
             const c_game_results *results = game_results_get_final_results();
             bool submitted = true;
@@ -262,7 +262,7 @@ void c_life_cycle_state_handler_end_game_write_stats::update()
                 submitted = ::game_lsp_submit_multiplayer_result((s_game_results const *)results);
             m_flags.set(_end_game_write_stats_webstats_submitted_bit, submitted);
         }
-        else if (!flags.test(8))
+        else if (!flags.test(_end_game_write_stats_data_mine_upload_completed_bit))
         {
             m_flags.set(_end_game_write_stats_data_mine_upload_initiated_bit, true);
             m_flags.set(_end_game_write_stats_data_mine_upload_completed_bit, true);

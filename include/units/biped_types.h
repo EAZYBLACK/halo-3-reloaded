@@ -8,15 +8,25 @@
 #include "physics/character_physics_component.h"
 #include "math/matrix_math_types.h"
 
-enum e_biped_flag {
-    _biped_pathfinding_ground_collision_valid_bit = 3,
-    _biped_falling_to_his_death_bit = 4,
-    _biped_outside_map_bit = 5,
-    _biped_turn_on_pivot_point = 6,
+enum e_biped_flag
+{
+    _biped_player_accept_melee_aiming_from_unit_bit = 0,
+    _biped_ejected_from_seat_bit,
+    _biped_effected_by_phantom_this_tick_bit,
+    _biped_pathfinding_ground_collision_valid_bit,
+    _biped_falling_to_his_death_bit,
+    _biped_outside_map_bit,
+    _biped_turn_on_pivot_point,
+    _biped_debug_melee_in_range_bit,
+    _biped_first_person_camera_offset_valid_bit,
+    _biped_setting_relaxation_pose_bit,
+    _biped_contact_with_ground_bit,
     // Set by the climb program before a hard ping and by an interrupted custom animation; the dead program reads
     // them: 11 lets relaxation start without a relaxable contact, 12 resets the airborne state on activation.
-    _biped_request_immediate_ragdoll_bit = 11,
-    _biped_request_immediate_dead_airborne_bit = 12
+    _biped_request_immediate_ragdoll_bit,
+    _biped_request_immediate_dead_airborne_bit,
+    _biped_force_ground_fitting_on_bit,
+    _biped_magic_deceleration_bit
 };
 
 struct _biped_datum {

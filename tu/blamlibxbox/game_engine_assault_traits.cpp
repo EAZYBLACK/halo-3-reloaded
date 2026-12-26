@@ -12,6 +12,7 @@
 #include "game/game_engine_assault_variant.h"
 #include "game/game_engine_juggernaut_variant.h"
 #include "game/game_engine_traits.h"
+#include "game/game_variant_parameter_types.h"
 // @address 0x277f98 ?set@c_player_traits@@QAAXPBUs_game_engine_player_traits@@_N@Z
 // @address 0x2d1a88 ?game_engine_settings_player_traits_get_by_name@@YAPBUs_game_engine_player_traits@@J@Z
 // @address 0x27da90 ?validate@c_game_engine_assault_variant@@UAAXXZ
@@ -118,7 +119,7 @@ void c_game_engine_assault_variant::initialize()
     c_game_engine_base_variant::initialize();
     assault_traits_enable_teams(&m_miscellaneous_options.m_flags.m_storage);
     m_assault_flags.clear();
-    m_assault_flags.set(0, false);
+    m_assault_flags.set(_game_variant_base_miscellaneous_teams, false);
     m_game_type = _game_type_multi;
     m_respawn = _assault_respawn_disabled;
     m_enemy_bomb_waypoint = _assault_enemy_bomb_waypoint_when_not_carried_by_enemy;
@@ -148,7 +149,7 @@ void c_game_engine_assault_variant::set(const c_game_engine_assault_variant *var
     set_game_type(variant->m_game_type);
     set_respawn(variant->m_respawn);
     set_enemy_bomb_waypoint(variant->m_enemy_bomb_waypoint);
-    set_reset_bomb_on_disarm(variant->m_assault_flags.test(0));
+    set_reset_bomb_on_disarm(variant->m_assault_flags.test(_game_variant_base_miscellaneous_teams));
     set_score_to_win(variant->m_score_to_win);
     set_sudden_death_time(variant->m_sudden_death_time);
     set_bomb_arming_time(variant->m_bomb_arming_time);
@@ -163,7 +164,7 @@ void c_game_engine_assault_variant::set(const c_game_engine_assault_variant *var
 void c_game_engine_assault_variant::encode(c_bitstream *packet) const
 {
     c_game_engine_base_variant::encode(packet);
-    packet->write_bool("assault-reset-bomb-on-disarm", m_assault_flags.test(0));
+    packet->write_bool("assault-reset-bomb-on-disarm", m_assault_flags.test(_game_variant_base_miscellaneous_teams));
     packet->write_integer("assault-game-type", m_game_type, 2);
     packet->write_integer("assault-respawn", m_respawn, 3);
     packet->write_integer("assault-enemy-bomb-waypoint", m_enemy_bomb_waypoint, 3);
@@ -189,11 +190,11 @@ void c_game_engine_juggernaut_variant::set(const s_game_engine_juggernaut_varian
         m_flags.m_storage |= 1;
     else
         m_flags.m_storage &= ~1;
-    if ((unsigned char)((definition->flags >> 1) & 1))
+    if ((unsigned char)((definition->flags >> _juggernaut_respawn_on_lone_juggernaut_bit) & 1))
         m_flags.m_storage |= 2;
     else
         m_flags.m_storage &= ~2;
-    if ((unsigned char)((definition->flags >> 2) & 1))
+    if ((unsigned char)((definition->flags >> _juggernaut_destination_zones_enabled_bit) & 1))
         m_flags.m_storage |= 4;
     else
         m_flags.m_storage &= ~4;

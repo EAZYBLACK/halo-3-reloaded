@@ -59,6 +59,7 @@
 #include "game/game_engine_interface_state_types.h"
 #include "simulation/simulation_entity_types.h"
 #include "tag_files/string_ids.h"
+#include "simulation/game_interface/simulation_game_engine_territories.h"
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 
@@ -197,7 +198,7 @@ bool c_territories_engine::allow_weapon_pickup(long player_index, long item_inde
 {
     bool result = base_allow_weapon_pickup(player_index, item_index);
     if (result && ((1 << (*datum_get<s_object_header>(object_header_data,
-        item_index)).object_type) & 4) != 0 && weapon_get_multiplayer_type(item_index) == 1)
+        item_index)).object_type) & _object_mask_weapon) != 0 && weapon_get_multiplayer_type(item_index) == 1)
         result = false;
     return result;
 }
@@ -1068,25 +1069,25 @@ void c_territories_engine::build_simulation_update(unsigned long *update_mask, l
                 changed_mask &= ~(1 << (index + 6));
         }
     }
-    if (*update_mask & (1 << 14)) {
+    if (*update_mask & (1 << _simulation_territories_update_defending_team_index)) {
         long defending_team = territories_globals()->defending_team_index;
         if (state->defending_team_index != defending_team) {
             state->defending_team_index = defending_team;
-            changed_mask |= 0x4000;
+            changed_mask |= FLAG(_simulation_territories_update_defending_team_index);
         }
     }
-    if (*update_mask & (1 << 15)) {
+    if (*update_mask & (1 << _simulation_territories_update_sudden_death_time_left)) {
         long sudden_death_time = territories_globals()->sudden_death_time_left;
         if (state->sudden_death_time_left != sudden_death_time) {
             state->sudden_death_time_left = sudden_death_time;
-            changed_mask |= 0x8000;
+            changed_mask |= FLAG(_simulation_territories_update_sudden_death_time_left);
         }
     }
-    if (*update_mask & (1 << 16)) {
+    if (*update_mask & (1 << _simulation_territories_update_grace_period_time_left)) {
         long grace_period_time = territories_globals()->grace_period_time_left;
         if (state->grace_period_time_left != grace_period_time) {
             state->grace_period_time_left = grace_period_time;
-            changed_mask |= 0x10000;
+            changed_mask |= FLAG(_simulation_territories_update_grace_period_time_left);
         }
     }
     *update_mask = changed_mask;
@@ -1120,11 +1121,11 @@ bool c_territories_engine::apply_simulation_update(unsigned long update_mask, lo
                 success = false;
         }
     }
-    if (update_mask & (1 << 14))
+    if (update_mask & (1 << _simulation_territories_update_defending_team_index))
         territories_globals()->defending_team_index = state->defending_team_index;
-    if (update_mask & (1 << 15))
+    if (update_mask & (1 << _simulation_territories_update_sudden_death_time_left))
         territories_globals()->sudden_death_time_left = state->sudden_death_time_left;
-    if (update_mask & (1 << 16))
+    if (update_mask & (1 << _simulation_territories_update_grace_period_time_left))
         territories_globals()->grace_period_time_left = state->grace_period_time_left;
     return success;
 }

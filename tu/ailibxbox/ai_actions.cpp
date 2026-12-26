@@ -86,7 +86,7 @@ static __forceinline bool ai_direction_actor_path_executing(long actor_index)
 static __forceinline void ai_direction_object_get_position(long object_index, bool aiming, real_point3d *position)
 {
     unit_datum *object = (unit_datum *)object_get(object_index);
-    if (((1 << object->object.type) & 0x1003) != 0 && !aiming)
+    if (((1 << object->object.type) & _object_mask_unit) != 0 && !aiming)
     {
         if (object->unit.player_index != NONE)
             unit_get_camera_position(object_index, position);
@@ -115,7 +115,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
         break;
 
     case 0:
-        if (TEST_BIT(actor->flags, 0))
+        if (TEST_BIT(actor->flags, _actor_control_moving_bit))
         {
             *direction = actor->moving_towards_vector;
             if (ai_direction_actor_path_executing(actor_index) &&
@@ -152,7 +152,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
                     if ((_rotl(actor->target_flags, 31) & 1) == 0)
                     {
                         actor_target_choose_target_marker(actor_index, object_index);
-                        actor->target_flags |= FLAG(1);
+                        actor->target_flags |= FLAG(_ai_target_region_chosen_this_tick_bit);
                     }
                     object_marker marker;
                     if (actor->target_marker_name != 0 &&
@@ -168,7 +168,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
                 else
                 {
                     unit_datum *object = (unit_datum *)object_get(prop_ref->object_index);
-                    if (((1 << object->object.type) & 0x1003) != 0 && object->unit.player_index != NONE)
+                    if (((1 << object->object.type) & _object_mask_unit) != 0 && object->unit.player_index != NONE)
                         unit_get_camera_position(prop_ref->object_index, &target_point);
                     else
                         target_point = state->head_position;
@@ -257,7 +257,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
             if (estimated_actor_position)
                 origin = *estimated_actor_position;
             else
-                actor_get_gun_position(actor_index, !TEST_BIT(actor->flags, 13), &origin);
+                actor_get_gun_position(actor_index, !TEST_BIT(actor->flags, _actor_control_fire_burst_secondary_bit), &origin);
 
             if (weapon_index != NONE)
                 success = actor_weapon_aim(actor_index, weapon_index, 0, &origin, &target_point, false, direction, NULL, NULL, NULL, NULL);
@@ -457,7 +457,7 @@ extern "C" unsigned char actor_is_evading(unsigned short actor_index)
     {
         object_datum *object = (object_datum *)object_get(object_index);
         c_animation_manager *definition = (c_animation_manager *)object_header_block_get(object, &object->animation);
-        unsigned char supports_action = (definition->m_flags >> 6) & 1;
+        unsigned char supports_action = (definition->m_flags >> _animation_manager_valid_goals_underway) & 1;
         if (supports_action)
         {
             long type = definition->m_goal_settings.state;
@@ -672,9 +672,9 @@ extern "C" void actor_berserk(long actor_index, bool berserk, bool immediate)
     {
         unit_datum *unit = (unit_datum *)object_get(actor->unit_index);
         if (berserk)
-            unit->unit.unit_flags |= 32;
+            unit->unit.unit_flags |= FLAG(_unit_ignore_hard_pings_bit);
         else
-            unit->unit.unit_flags &= ~32;
+            unit->unit.unit_flags &= ~FLAG(_unit_ignore_hard_pings_bit);
     }
 }
 
@@ -766,8 +766,8 @@ e_ai_action_result c_ai_action::execute(long actor_index)
         case 5:
         {
             bool ready = true;
-            actor->flags |= 0x200;
-            actor->flags &= ~1;
+            actor->flags |= FLAG(_actor_control_free_facing_vector_bit);
+            actor->flags &= ~FLAG(_actor_control_moving_bit);
             actor->suppress_shooting_ticks = (short)ai_actions_seconds_to_ticks_round(2.0f);
             result = _ai_action_in_progress;
             if (m_alignment.direction_type != -1)
@@ -785,7 +785,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                     result = (e_ai_action_result)((actor_impulse_submit(actor_index, m_animation_name, 0, 0) == 0) + 1);
                 else
                 {
-                    actor->flags |= 2;
+                    actor->flags |= FLAG(_actor_control_moving_forced_by_aiming_bit);
                     actor->aim_type = 4;
                     actor->aim_direction = m_alignment;
                     actor->move_face_exactly = true;
@@ -800,10 +800,10 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                 result = _ai_action_finished;
             else
             {
-                actor->flags |= 0x200;
-                actor->flags &= ~1;
+                actor->flags |= FLAG(_actor_control_free_facing_vector_bit);
+                actor->flags &= ~FLAG(_actor_control_moving_bit);
                 actor->suppress_shooting_ticks = (short)ai_actions_seconds_to_ticks_round(2.0f);
-                actor->flags |= 2;
+                actor->flags |= FLAG(_actor_control_moving_forced_by_aiming_bit);
                 actor->aim_type = 4;
                 actor->aim_direction = m_alignment;
                 actor->move_face_exactly = true;
@@ -905,7 +905,7 @@ bool process_pending_ground_actions(long actor_index)
                 }
                 else if (direction.direction_type != NONE)
                 {
-                    actor->flags |= 2;
+                    actor->flags |= FLAG(_actor_control_moving_forced_by_aiming_bit);
                     actor->aim_type = 4;
                     actor->aim_direction = direction;
                     actor->move_face_exactly = true;

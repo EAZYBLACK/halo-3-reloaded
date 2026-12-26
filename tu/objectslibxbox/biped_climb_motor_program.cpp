@@ -205,12 +205,12 @@ bool biped_climb_update_turning(long biped_index, s_animation_control_data *anim
                 }
                 unit->object.forward = rotated;
             }
-            else if ((motor_state->state) == 0 && ((unsigned char)((unit->unit.unit_flags >> 11) & 1)) == 0)
+            else if ((motor_state->state) == 0 && ((unsigned char)((unit->unit.unit_flags >> _unit_aim_without_turning_bit) & 1)) == 0)
             {
                 float limit = 0.99f;
                 if ((unit->unit.control_flags & 8) == 0)
                     limit = definition->runtime_cosine_stationary_turning_threshold + 0.0001f;
-                if (facing_dot <= limit && ((unsigned char)((((const unit_definition *)definition)->flags >> 20) & 1)) == 0)
+                if (facing_dot <= limit && ((unsigned char)((((const unit_definition *)definition)->flags >> _unit_is_special_bit) & 1)) == 0)
                     animation_control_data->state_desired = clockwise ? _string_id_global__turn_right : _string_id_global__turn_left;
             }
         }
@@ -283,7 +283,7 @@ bool biped_climb_update(long object_index, s_animation_control_data *)
                 break;
             }
             state->state = animation_type;
-            if (unit->biped.physics.m_flags & FLAG(1))
+            if (unit->biped.physics.m_flags & FLAG(c_character_physics_component::_no_contact_with_ground_bit))
             {
                 if (state->airborne_ticks < 127)
                     state->airborne_ticks++;

@@ -151,7 +151,7 @@ long simulation_read_definition_index(const char *description, c_bitstream *pack
 namespace {
 static __forceinline bool simulation_game_internal_damage_flag_test(const biped_datum *biped)
 {
-    return (bool)((biped->object.damage_flags >> 2) & 1);
+    return (bool)((biped->object.damage_flags >> _object_dead_bit) & 1);
 }
 }
 
@@ -321,7 +321,7 @@ static __forceinline bool simulation_game_internal_query_local_predictive_contro
     if ((unsigned long)(tls_game_globals()->options.game_simulation - 4) <= 1)
         predicted_mode = true;
     unit_datum *object = simulation_game_internal_object_datum(object_index);
-    if (predicted_mode && ((1 << object->object.object_type) & 0x1003))
+    if (predicted_mode && ((1 << object->object.object_type) & _object_mask_unit))
     {
         long player_index = object->unit.player_index;
         if (player_index == -1)
@@ -344,7 +344,7 @@ static __forceinline void simulation_game_internal_flag_set_long(unsigned long *
 static __forceinline void simulation_game_internal_set_acceleration(unit_datum *object, const real_vector3d *source, long game_time)
 {
     real_vector3d *acceleration = &object->unit.seat_acceleration;
-    simulation_game_internal_flag_set_long(&object->unit.unit_flags, 26, true);
+    simulation_game_internal_flag_set_long(&object->unit.unit_flags, _unit_acceleration_clear_bit, true);
     *acceleration = *source;
     object->unit.last_seat_acceleration_reset_from_warping_time = game_time;
 }
@@ -372,7 +372,7 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
             s_simulation_object_interpolation_data interpolation_data = { 0 };
             if (simulation_object_get_interpolation_data(object_index, &interpolation_data))
             {
-                interpolation_data.flags |= 1;
+                interpolation_data.flags |= FLAG(_simulation_object_interpolation_relative_position_valid_bit);
                 unsigned char *interpolation_flags = &object->object.simulation_flags;
                 *interpolation_flags = (unsigned char)(*interpolation_flags | 1);
                 interpolation_data.relative_position = object->object.relative_position;
@@ -393,7 +393,7 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
     object_set_position_direct(object_index, position, forward, up, 0, false);
     object_set_velocities(object_index, translational_velocity, angular_velocity);
 
-    if ((1 << object_header_get(object_index)->object_type) & 0x1803)
+    if ((1 << object_header_get(object_index)->object_type) & _object_mask_mover)
     {
         c_motor_request request;
         request.setup_handle_simulation_warp(_action_none);
@@ -407,7 +407,7 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
         for (long child = object->object.first_child_object_index; child != -1; )
         {
             unit_datum *child_object = simulation_game_internal_object_datum_rfret(child).v;
-            if ((1 << child_object->object.object_type) & 0x1003)
+            if ((1 << child_object->object.object_type) & _object_mask_unit)
                 simulation_game_internal_set_acceleration(simulation_game_internal_object_datum(child), zero_vector, game_time);
             child = child_object->object.next_object_index;
         }
@@ -567,7 +567,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
     const real_vector3d *translational_velocity, const real_vector3d *angular_velocity)
 {
     unit_datum *object = simulation_game_internal_object_datum(object_index);
-    bool vehicle = ((1 << object->object.object_type) & 2) != 0;
+    bool vehicle = ((1 << object->object.object_type) & _object_mask_vehicle) != 0;
     bool large_update = false;
     bool small_update = false;
     real_point3d current_position;

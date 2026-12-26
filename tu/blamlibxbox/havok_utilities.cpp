@@ -1384,7 +1384,7 @@ extern "C" int havok_object_havok_group_estimate(long object_index, long rigid_b
         if ((type_mask & 8) && ((long)definition->equipment_flags & 2))
             group = 8;
         else
-            group = (definition->flags >> 3 & 1) | 6;
+            group = (definition->flags >> _item_physics_model_based_collision_filter_bit & 1) | 6;
     }
     return group;
 }
@@ -1623,7 +1623,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
                 long object_type = header->object_type;
                 if (object_type == 0) {
                     const object_datum *datum = (const object_datum *)header->datum;
-                    bool damaged = (datum->damage_flags & (1UL << 2)) != 0;
+                    bool damaged = (datum->damage_flags & (1UL << _object_dead_bit)) != 0;
                     const biped_definition *biped = (const biped_definition *)tag_get(0, datum->definition_index);
                     const phys_material *entity_surface = &entity->get_body_material();
                     *friction = entity_surface->get_friction();
@@ -1634,7 +1634,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
                 }
                 if (object_type == 11) {
                     const object_datum *datum = (const object_datum *)header->datum;
-                    bool damaged = (datum->damage_flags & (1UL << 2)) != 0;
+                    bool damaged = (datum->damage_flags & (1UL << _object_dead_bit)) != 0;
                     const _creature_definition *creature = (const _creature_definition *)tag_get(0, datum->definition_index);
                     const phys_material *entity_surface = &entity->get_body_material();
                     *friction = entity_surface->get_friction();

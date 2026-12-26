@@ -53,6 +53,7 @@
 #include "game/game_engine_sandbox.h"
 #include "game/game_achievements.h"
 #include "game/game_achievements_types.h"
+#include "simulation/game_interface/simulation_game_statborg.h"
 
 class c_allocation_base;
 
@@ -179,10 +180,10 @@ void c_game_statborg::build_statborg_update(unsigned long *update_mask, long sta
    }
   }
  }
- if (*update_mask & (1 << 24)) {
+ if (*update_mask & (1 << _simulation_game_statborg_update_finalized_bit)) {
   bool different = ((s_statborg_update *)state_data)->finalized != flag;
   if (different) ((s_statborg_update *)state_data)->finalized = flag;
-  if (different) changed |= 1 << 24; else changed &= ~(1 << 24);
+  if (different) changed |= 1 << _simulation_game_statborg_update_finalized_bit; else changed &= ~(1 << _simulation_game_statborg_update_finalized_bit);
  }
  *update_mask = changed;
 }
@@ -293,13 +294,13 @@ void c_game_statborg::record_player_kill(long killing_player_index, long dead_pl
  }
  stats[absolute].last_kill_time=game_time_get();
  for(long i=0;i<2;i++) g_game_engine_score_cache[i].last_ranking_calculation_tick=-1;
- tls_game_engine_globals()->flags|=1;
+ tls_game_engine_globals()->flags|=FLAG(_game_engine_scoring_update_leaders_dirty_bit);
  check_player_for_tankdropper_achievement(killing_player_index); // TU2
 }
 static __forceinline void game_statborg_scoring_leaders_make_dirty()
 {
  for(long i=0;i<2;i++) g_game_engine_score_cache[i].last_ranking_calculation_tick=-1;
- tls_game_engine_globals()->flags|=1;
+ tls_game_engine_globals()->flags|=FLAG(_game_engine_scoring_update_leaders_dirty_bit);
 }
 // @address 0x2ad7c8 ?record_player_death@c_game_statborg@@AAAXJJ_N0E@Z
 void c_game_statborg::record_player_death(long dead_player_index, long killing_player_index,
@@ -352,7 +353,7 @@ static __forceinline void *apply_game_statborg_current_game_engine()
         return 0;
     return (void *)game_engines[index];
 }
-static __forceinline bool apply_game_has_teams() {return apply_game_statborg_current_game_engine()!=0 && (tls_game_engine_globals()->flags&8)!=0;}
+static __forceinline bool apply_game_has_teams() {return apply_game_statborg_current_game_engine()!=0 && (tls_game_engine_globals()->flags&FLAG(_game_engine_variant_has_teams_bit))!=0;}
 bool c_game_statborg::apply_statborg_update(unsigned long update_mask,long state_data_size,const void *state_data) {
  const s_apply_statborg_update *update=(const s_apply_statborg_update *)state_data;
  for(long i=0;i<16;i++) {
@@ -379,7 +380,7 @@ bool c_game_statborg::apply_statborg_update(unsigned long update_mask,long state
    teams[team].total_score_is_final_score=update->team_data[team].flag;
   }
  }
- if(update_mask&(1<<24)) flag=update->finalized;
+ if(update_mask&(1<<_simulation_game_statborg_update_finalized_bit)) flag=update->finalized;
  if(!game_is_authoritative()) m_stats_valid_mask |= update_mask;
  for(long i=0;i<2;i++) g_game_engine_score_cache[i].last_ranking_calculation_tick=-1;
  return true;
@@ -508,7 +509,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
   player_datum *responsible=datum_get<player_datum>(tls_player_data(), responsible_player_index);
   if(game_team_is_enemy(dead_team,(e_game_team)responsible->configuration.host.team_index) && responsible->unit_index!=-1) {
    long ultimate_parent=statborg_object_get_ultimate_parent(responsible->unit_index);
-   if(((1<<datum_get<s_object_header>(tls_object_header_data(), ultimate_parent)->object_type)&0x1003)!=0) {
+   if(((1<<datum_get<s_object_header>(tls_object_header_data(), ultimate_parent)->object_type)&_object_mask_unit)!=0) {
     unit_datum *parent_unit=(unit_datum *)datum_get<s_object_header>(tls_object_header_data(), ultimate_parent)->datum;
     if(parent_unit->unit.motion_control_unit_index!=-1 && parent_unit->unit.motion_control_unit_index!=responsible->unit_index) {
      unit_datum *aiming_unit=(unit_datum *)datum_get<s_object_header>(tls_object_header_data(), parent_unit->unit.motion_control_unit_index)->datum;

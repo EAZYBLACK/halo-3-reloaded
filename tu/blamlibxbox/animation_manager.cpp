@@ -395,7 +395,7 @@ extern "C" c_animation_id animation_manager_choose_random_variation(const c_anim
   if (definition != 0)
   {
    char resolve_buffer[16];
-   bool deterministic = ((manager->m_flags >> 1) & 1) != 0;
+   bool deterministic = ((manager->m_flags >> _animation_manager_randomness_affects_game_state) & 1) != 0;
    const c_animation_id *resolved = model_animation_graph_choose_random_permutation((c_animation_id *)resolve_buffer, definition, animation_id, deterministic);
    unsigned short graph_index = (unsigned short)resolved->m_subgraph;
    unsigned short animation_index = (unsigned short)resolved->m_index;
@@ -557,7 +557,7 @@ c_animation_id c_animation_manager::locate_transition_animation(long source_mode
 // @address 0x130a58 ?execute_state_change@c_animation_manager@@QAA_NPBUs_animation_state_change_settings@@@Z
 bool c_animation_manager::execute_state_change(const s_animation_state_change_settings *settings)
 {
- m_internal_flags &= ~3;
+ m_internal_flags &= ~(FLAG(_animation_manager_waiting_for_transition) | FLAG(_animation_manager_sliding_transition));
  if ((bool)((settings->flags.get_unsafe() >> 4) & 1))
  {
   m_transition_channel.reset();
@@ -590,7 +590,7 @@ bool c_animation_manager::execute_state_change(const s_animation_state_change_se
   {
    m_state_channel.reset();
    m_transition_channel.reset();
-   m_flags &= ~64;
+   m_flags &= ~FLAG(_animation_manager_valid_goals_underway);
    result = false;
    animation_manager_get_graph(this)->get_animation(settings->state.m_primary_animation_id);
   }
@@ -598,7 +598,7 @@ bool c_animation_manager::execute_state_change(const s_animation_state_change_se
   {
    m_previous_goal = m_goal_settings;
    m_goal_settings = settings->goal;
-   m_flags &= ~1;
+   m_flags &= ~FLAG(_animation_manager_pause_animation);
    if (m_object_index != -1 && settings->interpolation_time > 0.0001f && !(bool)((settings->flags.get_unsafe() >> 11) & 1))
     object_start_interpolation(m_object_index, settings->interpolation_time);
   }
@@ -614,9 +614,9 @@ bool c_animation_manager::execute_state_change(const s_animation_state_change_se
    m_state_channel.reset();
  }
  if (m_graph_tag_index != -1 && result)
-  m_flags |= 64;
+  m_flags |= FLAG(_animation_manager_valid_goals_underway);
  else
-  m_flags &= ~64;
+  m_flags &= ~FLAG(_animation_manager_valid_goals_underway);
  return result;
 }
 
@@ -816,9 +816,9 @@ bool c_animation_manager::reset_graph(long graph_tag_index, long model_tag_index
  if (valid)
  {
   if (randomness_affects_game_state)
-   m_flags |= 2;
+   m_flags |= FLAG(_animation_manager_randomness_affects_game_state);
   else
-   m_flags &= 0xfffd;
+   m_flags &= ~FLAG(_animation_manager_randomness_affects_game_state);
   m_graph_tag_index = graph_tag_index;
   m_previous_goal = m_goal_settings;
   m_goal_settings.weapon_class = -1;
@@ -837,9 +837,9 @@ bool c_animation_manager::reset_graph(long graph_tag_index, long model_tag_index
   result = true;
  }
  if (result)
-  m_flags |= 64;
+  m_flags |= FLAG(_animation_manager_valid_goals_underway);
  else
-  m_flags &= 0xffbf;
+  m_flags &= ~FLAG(_animation_manager_valid_goals_underway);
  return result;
 }
 

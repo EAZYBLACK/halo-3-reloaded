@@ -866,11 +866,18 @@ extern "C" long font_cache_retrieve_character(
     return result;
 }
 
+enum e_font_cache_flags
+{
+    _font_cache_block_bit = 0,
+    _font_cache_load_bit,
+    _font_cache_predicted_bit
+};
+
 // @address 0x2019b0 ?character_predict@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@@Z
 bool c_font_cache_base::character_predict(enum e_font_id font_id, struct utf32 character)
 {
     c_flags<long, unsigned long, 2> flags;
-    flags.set(1, true);
+    flags.set(_font_cache_load_bit, true);
     int result = (int)font_cache_load_internal(this, (long)font_id, (long)character.character, flags, 0, 0, 0);
     if (result == 1)
     {
@@ -913,8 +920,8 @@ bool c_font_cache_base::character_load(
     e_font_id font, utf32 character, bool precache, unsigned long *out_key, long *out_index, const s_font_character **out_character)
 {
     c_flags<long, unsigned long, 2> flags;
-    flags.set(0, precache);
-    flags.set(1, true);
+    flags.set(_font_cache_block_bit, precache);
+    flags.set(_font_cache_load_bit, true);
     return font_cache_load_internal(this, (long)font, character.character, flags,
         (void *)out_key, (void *)out_index, (void *)out_character) == 2;
 }
@@ -1031,7 +1038,7 @@ extern "C" long font_cache_load_internal(void *font_cache, long font_id, long ut
                 else
                     result = 0;
             }
-            else if (flags.test(1))
+            else if (flags.test(_font_cache_load_bit))
             {
                 const s_font_character *metrics;
                 result = font_cache_retrieve_character(key, flags.get_unsafe(), &metrics, &pixels);

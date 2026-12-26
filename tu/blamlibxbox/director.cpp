@@ -1099,7 +1099,7 @@ static __forceinline void director_update_observer_set_camera(long user_index, s
     if (!was_pending) {
         observer->first_command = true;
         command->timer = 0.0f;
-        observer->pending_command->flags |= 8;
+        observer->pending_command->flags |= FLAG(_observer_command_force_time_bit);
         long *values = (long *)observer->pending_command->parameter_timers;
         long count = 6;
         do {
@@ -1116,16 +1116,16 @@ void c_director::update(float dt)
     c_camera *camera = (c_camera *)&this->m_camera;
     (void)camera->get_target();
     ((c_camera *)&this->m_camera)->update(m_user_index, dt, &command);
-    if (camera->m_base_camera_flags.test(0)) {
+    if (camera->m_base_camera_flags.test(c_camera::_move_instantly)) {
         command.timer = 0.0f;
         if (--camera->m_move_instant_ticks == 0)
-            camera->m_base_camera_flags.set(0, false);
+            camera->m_base_camera_flags.set(c_camera::_move_instantly, false);
     }
     if (m_watched_player_index == -1) {
         long player_index = g_director_watched_players[m_user_index];
         if (player_index != -1) {
             void *player = datum_try_and_get((struct s_data_array *)*(void **)&player_data, player_index);
-            if (player != 0 && ((((player_datum *)player)->flags) & 2) == 0)
+            if (player != 0 && ((((player_datum *)player)->flags) & FLAG(_player_left_game_bit)) == 0)
                 director_set_watched_player(this, player_index);
         }
     }
@@ -1147,7 +1147,7 @@ void c_director::update(float dt)
                 if (!(command.timer > m_change_camera_pause - dt))
                     command.timer = m_change_camera_pause - dt;
                 if (camera->get_type() == _camera_mode_first_person)
-                    command.flags |= 0x40;
+                    command.flags |= FLAG(_observer_command_use_recent_ignore_objects_bit);
             }
             float new_blend = m_change_camera_pause - dt;
             if (new_blend < 0.0f)
@@ -1159,7 +1159,7 @@ void c_director::update(float dt)
         }
         memcpy(&m_last_observer_command, &command, sizeof(command));
     } else {
-        m_last_observer_command.flags &= ~1UL;
+        m_last_observer_command.flags &= ~FLAG(_observer_command_valid_bit);
     }
     director_update_observer_set_camera(m_user_index, &m_last_observer_command);
 }

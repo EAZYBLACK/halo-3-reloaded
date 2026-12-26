@@ -12,6 +12,23 @@ class c_animation_manager;
 class phys_shape;
 
 struct s_character_physics_update_input_datum {
+    // bits of s_character_physics_update_input_datum::flags
+    enum e_flag
+    {
+        _connected_to_physics_bit = 0,
+        _at_rest_bit,
+        _airborne_bit,
+        _has_contact_with_ground_bit,
+        _slipping_bit,
+        _stunned_bit,
+        _climb_anything_bit,
+        _ground_plane_relative_slopes_bit,
+        _urgent_transition_to_idle_state_bit,
+        _physically_controlled_rotation_bit,
+        _has_early_mover_localized_velocity_bit,
+        _magic_deceleration_bit
+    };
+
     long mode;
     bool sub_initialized;
     const s_character_physics_definition *character_physics_definition;

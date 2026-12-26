@@ -14,6 +14,13 @@ struct effect_acceleration_definition {
     float outer_cone_angle;
 };
 
+// bits of effect_event_definition::flags
+enum
+{
+    _effect_event_definition_disabled_for_debugging_bit = 0,
+    _effect_event_definition_particles_die_when_orphaned_bit
+};
+
 struct effect_event_definition {
     long name;
     unsigned long flags;
@@ -30,6 +37,12 @@ struct effect_location_definition {
     long marker_name;
     unsigned long flags;
     unsigned char priority;
+};
+
+// bits of effect_part_definition::a_scales, effect_part_definition::b_scales
+enum
+{
+    _effect_part_type_scale_bit = 5
 };
 
 struct effect_part_definition {

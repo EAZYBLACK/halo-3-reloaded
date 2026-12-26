@@ -297,44 +297,44 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
     online_query_out->context_count++;
 
     long value = -1;
-    if (m_squad_search_flags & (1 << 3)) value = 56;
-    else if (m_squad_search_flags & (1 << 4)) value = 55;
-    else if (m_squad_search_flags & (1 << 5)) value = 57;
-    else if (m_squad_search_flags & (1 << 6)) value = 58;
+    if (m_squad_search_flags & (1 << _restrict_game_mode_campaign_bit)) value = 56;
+    else if (m_squad_search_flags & (1 << _restrict_game_mode_custom_game_bit)) value = 55;
+    else if (m_squad_search_flags & (1 << _restrict_game_mode_map_editor_bit)) value = 57;
+    else if (m_squad_search_flags & (1 << _restrict_game_mode_theater_bit)) value = 58;
     if (value != -1) {
         online_query_out->contexts[online_query_out->context_count].id = 2;
         online_query_out->contexts[online_query_out->context_count].value = value;
         online_query_out->context_count++;
     }
     value = -1;
-    if (m_squad_search_flags & (1 << 7)) value = 5;
-    else if (m_squad_search_flags & (1 << 8)) value = 6;
-    else if (m_squad_search_flags & (1 << 9)) value = 7;
+    if (m_squad_search_flags & (1 << _restrict_game_size_small_bit)) value = 5;
+    else if (m_squad_search_flags & (1 << _restrict_game_size_medium_bit)) value = 6;
+    else if (m_squad_search_flags & (1 << _restrict_game_size_large_bit)) value = 7;
     if (value != -1) {
         online_query_out->contexts[online_query_out->context_count].id = 3;
         online_query_out->contexts[online_query_out->context_count].value = value;
         online_query_out->context_count++;
     }
     value = -1;
-    if (m_squad_search_flags & (1 << 10)) value = 8;
-    else if (m_squad_search_flags & (1 << 11)) value = 9;
-    else if (m_squad_search_flags & (1 << 12)) value = 10;
+    if (m_squad_search_flags & (1 << _restrict_map_size_small_bit)) value = 8;
+    else if (m_squad_search_flags & (1 << _restrict_map_size_medium_bit)) value = 9;
+    else if (m_squad_search_flags & (1 << _restrict_map_size_large_bit)) value = 10;
     if (value != -1) {
         online_query_out->contexts[online_query_out->context_count].id = 4;
         online_query_out->contexts[online_query_out->context_count].value = value;
         online_query_out->context_count++;
     }
     value = -1;
-    if (m_squad_search_flags & (1 << 13)) value = 12;
-    else if (m_squad_search_flags & (1 << 14)) value = 13;
-    else if (m_squad_search_flags & (1 << 15)) value = 14;
-    else if (m_squad_search_flags & (1 << 16)) value = 15;
-    else if (m_squad_search_flags & (1 << 17)) value = 16;
-    else if (m_squad_search_flags & (1 << 18)) value = 17;
-    else if (m_squad_search_flags & (1 << 19)) value = 18;
-    else if (m_squad_search_flags & (1 << 20)) value = 19;
-    else if (m_squad_search_flags & (1 << 21)) value = 20;
-    else if (m_squad_search_flags & (1 << 22)) value = 21;
+    if (m_squad_search_flags & (1 << _restrict_game_rules_ctf_bit)) value = 12;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_slayer_bit)) value = 13;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_oddball_bit)) value = 14;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_king_bit)) value = 15;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_sandbox_bit)) value = 16;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_vip_bit)) value = 17;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_juggernaut_bit)) value = 18;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_territories_bit)) value = 19;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_assault_bit)) value = 20;
+    else if (m_squad_search_flags & (1 << _restrict_game_rules_infection_bit)) value = 21;
     if (value != -1) {
         online_query_out->contexts[online_query_out->context_count].id = 5;
         online_query_out->contexts[online_query_out->context_count].value = value;
@@ -342,7 +342,7 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
     }
 
     online_query_out->property_count = 0;
-    if (m_squad_search_flags & (1 << 0)) {
+    if (m_squad_search_flags & (1 << _restrict_language_bit)) {
         online_query_out->properties[online_query_out->property_count].id = 0;
         // match: 0x45c850: __restrict on type hoists the g_current_language load+cmpwi above the property stores (bare pointer sinks them 2 instrs)
         c_enum<e_online_data_type, unsigned char, 0, 255> *__restrict type = &online_query_out->properties[online_query_out->property_count].type;
@@ -350,14 +350,14 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
         online_query_out->properties[online_query_out->property_count].value_as_long = get_current_language();
         online_query_out->property_count++;
     }
-    if (m_squad_search_flags & (1 << 1)) {
+    if (m_squad_search_flags & (1 << _restrict_gamerzone_bit)) {
         long gamer_zone = MIN(MAX(get_gamer_zone(MIN(MAX((long)m_controller_index, 0), 3)), 0), 4);
         online_query_out->properties[online_query_out->property_count].id = 1;
         online_query_out->properties[online_query_out->property_count].type = online_constant_get_property_data_type(1);
         online_query_out->properties[online_query_out->property_count].value_as_long = gamer_zone;
         online_query_out->property_count++;
     }
-    if (m_squad_search_flags & (1 << 2)) {
+    if (m_squad_search_flags & (1 << _restrict_rating_bit)) {
         online_query_out->properties[online_query_out->property_count].id = 34;   // TU2 (12070): 34; TU0: 32
         online_query_out->properties[online_query_out->property_count].type = online_constant_get_property_data_type(34);
         online_query_out->properties[online_query_out->property_count].value_as_long = 0;

@@ -879,7 +879,7 @@ e_motor_program mover_default_program(long mover_index)
     switch (object->object.identifier.get_type()) {
     case 0: {
         biped_definition *definition = (biped_definition *)tag_get('bipd', object->object.definition_index);
-        if ((definition->physics.flags & (1UL << 4)) != 0)
+        if ((definition->physics.flags & (1UL << s_character_physics_definition::_flying_bit)) != 0)
             program = _motor_program_biped_flying;
         else
             program = _motor_program_biped_ground;

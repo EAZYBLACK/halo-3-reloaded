@@ -1244,7 +1244,7 @@ bool firing_position_setup_current_definition(long actor_index)
    definition->yaw = 0.0f;
    definition->flags = 0;
    definition->posture_flags_signed = 0;
-   definition->flags |= 64;
+   definition->flags |= FLAG(_firing_position_ground_bit);
    global_current_firing_position_definition_valid = true;
    result = true;
   }
@@ -1457,7 +1457,7 @@ static __forceinline long actor_firing_position_root(long index)
   s_object_header *headers = ((s_object_header *)object_header_data->data);
   do {
    object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(index)].datum;
-   if (!test_flag_inline(object->flags, 26)) break;
+   if (!test_flag_inline(object->flags, _object_created_with_parent_bit)) break;
    index = object->parent_object_index;
   } while (index != -1);
  }
@@ -3238,7 +3238,7 @@ void runtime_firing_position_setup_cornering_info(long actor_index, firing_posit
          collision.collision && collision.link_index != -1 && collision.link_index != 0xffff) {
       pathfinding_data *data = pathfinding_data_get(collision.sector_ref.m_bsp_index);
       sector_link *link = &((sector_link *)data->sector_links.address)[collision.link_index];
-      if (link->flags & (1 << 9)) {
+      if (link->flags & (1 << _sector_link_leanable_wall)) {
        real_point3d point;
        if (actor_firing_position_cornering_info(data, collision.link_index, (const c_ai_point3d *)position->definition, &direction, &point,
            &normal, &type)) {

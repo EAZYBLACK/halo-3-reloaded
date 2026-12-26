@@ -55,6 +55,7 @@
 #include "networking/logic/logic_matchmaking_composition.h"
 #include "game/game_achievements_types.h"
 #include "tag_files/string_ids.h"
+#include "cseries/cseries.h"
 
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
@@ -161,7 +162,7 @@ void c_life_cycle_state_handler_matchmaking_start::get_progress(s_life_cycle_mat
 
 void c_life_cycle_state_handler_matchmaking_start::handle_session_event(const s_matchmaking_start_event *event)
 {
-    session_interface_globals.peer.flags &= ~2;
+    session_interface_globals.peer.flags &= ~FLAG(_network_session_peer_properties_status_match_ready_to_start_bit);
     c_life_cycle_state_manager *manager = m_manager;
     if (event->type == 9)
     {
@@ -344,7 +345,7 @@ static __forceinline void matchmaking_start_clear_experience_growth_ban(long ind
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[index];
     if (controller->flags & 1) {
-        controller->flags &= ~2;
+        controller->flags &= ~FLAG(_network_banhammer_controller_experience_growth_banned_bit);
         user_interface_controller_update_network_properties((e_controller_index)index);
     }
 }
@@ -495,22 +496,22 @@ void c_life_cycle_state_handler_matchmaking_start::update_group_creation()
 {
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *squad = manager->m_active_squad_session;
-    if (!matchmaking_start_test_flag(m_flags, 4))
+    if (!matchmaking_start_test_flag(m_flags, _matchmaking_start_group_creation_initiated_bit))
     {
         g_network_join_data.group_join_result = 0;
         create_group_session();
-        m_flags |= 16;
+        m_flags |= FLAG(_matchmaking_start_group_creation_initiated_bit);
     }
-    if (matchmaking_start_test_flag(m_flags, 4))
+    if (matchmaking_start_test_flag(m_flags, _matchmaking_start_group_creation_initiated_bit))
     {
-        if (!matchmaking_start_test_flag(m_flags, 5))
+        if (!matchmaking_start_test_flag(m_flags, _matchmaking_start_group_created_bit))
         {
             long result = g_network_join_data.group_join_result;
             if (result != 1)
             {
                 unsigned char success = result == 0;
                 if (success)
-                    matchmaking_start_set_flag(&m_flags, 5, true);
+                    matchmaking_start_set_flag(&m_flags, _matchmaking_start_group_created_bit, true);
                 else
                 {
                     c_network_session_parameters *parameters = squad->get_session_parameters();
@@ -519,7 +520,7 @@ void c_life_cycle_state_handler_matchmaking_start::update_group_creation()
                 g_network_join_data.group_join_result = 0;
             }
         }
-        if (matchmaking_start_test_flag(m_flags, 5))
+        if (matchmaking_start_test_flag(m_flags, _matchmaking_start_group_created_bit))
         {
             c_network_session *group = manager->m_group_session;
             c_network_session_parameters *parameters = squad->get_session_parameters();
@@ -548,7 +549,7 @@ __forceinline void c_life_cycle_state_handler_matchmaking_start::update_squad_re
     c_network_session *squad_session = manager->m_active_squad_session;
     const c_network_session_membership *squad_membership = squad_session->get_session_membership();
     if (squad_membership->peer_property_flag_test(_peer_property_flag_test_all_peers, _network_session_peer_properties_status_match_ready_to_start_bit))
-        matchmaking_start_set_flag(&m_flags, 1, true);
+        matchmaking_start_set_flag(&m_flags, _matchmaking_start_squad_ready_bit, true);
 }
 
 // @address 0x3fc7f0 ?update@c_life_cycle_state_handler_matchmaking_start@@UAAXXZ
@@ -558,13 +559,13 @@ void c_life_cycle_state_handler_matchmaking_start::update()
     c_network_session *squad_session = manager->m_active_squad_session;
     const c_network_session_membership *squad_membership = squad_session->get_session_membership();
     matchmaking_update_required_files_for_hopper();
-    if (!matchmaking_start_test_flag(m_flags, 0))
+    if (!matchmaking_start_test_flag(m_flags, _matchmaking_start_left_initial_group_bit))
     {
         c_network_session *group_session = manager->m_group_session;
         if (group_session->m_local_state == 0)
         {
-            session_interface_globals.peer.flags |= 2;
-            matchmaking_start_set_flag(&m_flags, 0, true);
+            session_interface_globals.peer.flags |= FLAG(_network_session_peer_properties_status_match_ready_to_start_bit);
+            matchmaking_start_set_flag(&m_flags, _matchmaking_start_left_initial_group_bit, true);
         }
         else if (!group_session->leaving_session())
         {
@@ -584,13 +585,13 @@ void c_life_cycle_state_handler_matchmaking_start::update()
         }
         else
         {
-            if (!matchmaking_start_test_flag(m_flags, 2))
+            if (!matchmaking_start_test_flag(m_flags, _matchmaking_start_allowed_to_start_bit))
             {
                 if (!squad_allowed_to_start_matchmaking(false))
                 {
-                    if (!matchmaking_start_test_flag(m_flags, 3))
+                    if (!matchmaking_start_test_flag(m_flags, _matchmaking_start_waiting_to_start_bit))
                     {
-                        matchmaking_start_set_flag(&m_flags, 3, true);
+                        matchmaking_start_set_flag(&m_flags, _matchmaking_start_waiting_to_start_bit, true);
                         m_waiting_to_start_timer = matchmaking_start_network_time_get();
                     }
                     if (matchmaking_start_network_time_since(m_waiting_to_start_timer) >=
@@ -603,14 +604,14 @@ void c_life_cycle_state_handler_matchmaking_start::update()
                 else
                 {
                     update_matchmaking_search_criteria(false);
-                    matchmaking_start_set_flag(&m_flags, 2, true);
+                    matchmaking_start_set_flag(&m_flags, _matchmaking_start_allowed_to_start_bit, true);
                 }
             }
-            if (!matchmaking_start_test_flag(m_flags, 1))
+            if (!matchmaking_start_test_flag(m_flags, _matchmaking_start_squad_ready_bit))
             {
                 update_squad_ready();
             }
-            if (matchmaking_start_test_flag(m_flags, 2) && matchmaking_start_test_flag(m_flags, 1))
+            if (matchmaking_start_test_flag(m_flags, _matchmaking_start_allowed_to_start_bit) && matchmaking_start_test_flag(m_flags, _matchmaking_start_squad_ready_bit))
             {
                 if (m_matchmaking_find_match_role == 0)
                 {

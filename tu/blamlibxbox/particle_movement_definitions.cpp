@@ -345,7 +345,7 @@ void accumulate_avoidance_force(const c_particle *particle, float avoidance_dist
     flags.object_flags = 0;
     s_collision_test_flags test_flags = flags;
     real_vector3d direction = particle->m_velocity;
-    test_flags.collision_flags |= 9;
+    test_flags.collision_flags |= (FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit));
     collision_result collision;
     normalize3d(&direction);
     scale_vector3d(&direction, avoidance_distance, &direction);
@@ -390,17 +390,17 @@ void c_particle_controller::update_particles_collider(
                 collision_test_flags.collision_flags = 0x4800;
                 collision_test_flags.object_flags = 0;
                 s_collision_test_flags test_flags = collision_test_flags;
-                SET_BIT(test_flags.collision_flags, 0, particle_movement_test_bit(flags, 1));
-                SET_BIT(test_flags.collision_flags, 3, particle_movement_test_bit(flags, 1));
-                SET_BIT(test_flags.collision_flags, 1, particle_movement_test_bit(flags, 2));
-                SET_BIT(test_flags.object_flags, 2, particle_movement_test_bit(flags, 4));
-                SET_BIT(test_flags.object_flags, 7, particle_movement_test_bit(flags, 3));
-                SET_BIT(test_flags.object_flags, 1, particle_movement_test_bit(flags, 5));
+                SET_BIT(test_flags.collision_flags, _collision_test_structure_bit, particle_movement_test_bit(flags, 1));
+                SET_BIT(test_flags.collision_flags, _collision_test_instanced_geometry_bit, particle_movement_test_bit(flags, 1));
+                SET_BIT(test_flags.collision_flags, _collision_test_media_bit, particle_movement_test_bit(flags, 2));
+                SET_BIT(test_flags.object_flags, _collision_test_objects_vehicles_bit, particle_movement_test_bit(flags, 4));
+                SET_BIT(test_flags.object_flags, _collision_test_objects_scenery_bit, particle_movement_test_bit(flags, 3));
+                SET_BIT(test_flags.object_flags, _collision_test_objects_first_type_bit, particle_movement_test_bit(flags, 5));
                 if (test_flags.object_flags & 0x86)
-                    test_flags.object_flags |= FLAG(0);
-                if (particle_movement_test_bit(test_flags.collision_flags, 0) ||
-                    particle_movement_test_bit(test_flags.collision_flags, 1) ||
-                    particle_movement_test_bit(test_flags.collision_flags, 3) || particle_movement_test_bit(test_flags.object_flags, 0))
+                    test_flags.object_flags |= FLAG(_collision_test_objects_bit);
+                if (particle_movement_test_bit(test_flags.collision_flags, _collision_test_structure_bit) ||
+                    particle_movement_test_bit(test_flags.collision_flags, _collision_test_media_bit) ||
+                    particle_movement_test_bit(test_flags.collision_flags, _collision_test_instanced_geometry_bit) || particle_movement_test_bit(test_flags.object_flags, _collision_test_objects_bit))
                 {
                     collision_result collision;
                     delta.i = delta_time * particle->m_velocity.i;
@@ -427,29 +427,29 @@ void c_particle_controller::update_particles_collider(
                             particle->m_velocity.j = perpendicular.j * elasticity - parallel.j * friction;
                             particle->m_velocity.k = perpendicular.k * elasticity - parallel.k * friction;
                             particle->m_angular_velocity *= elasticity;
-                            if (!TEST_BIT(particle->m_flags, 4)) {
+                            if (!TEST_BIT(particle->m_flags, c_particle::_particle_flag_potentially_at_rest_bit)) {
                                 if (system->get_particle_system_definition()->get_camera_mode() != 1 && definition->get_particle_has_collision_attachment())
                                     particle_play_attachments(particle, 1, -1, &collision_event, &state_list);
-                                particle->m_flags |= FLAG(4);
+                                particle->m_flags |= FLAG(c_particle::_particle_flag_potentially_at_rest_bit);
                             }
                             SET_BIT(particle->m_flags, 7, collision.plane.n.k > 0.8f);
                             if ((collision.type == 1 && definition->get_particle_dies_on_structure_collision()) ||
                                 (collision.type == 3 && definition->get_particle_dies_on_structure_collision()) ||
                                 (collision.type == 2 && definition->get_particle_dies_on_media_collision()))
-                                particle->m_flags |= FLAG(3);
+                                particle->m_flags |= FLAG(c_particle::_particle_flag_at_rest_bit);
                             particle->m_flags = (particle->m_flags & ~7) | 1;
                         } else {
                             particle->m_flags = (particle->m_flags & ~7) | 1;
                         }
                     } else {
                         particle->m_flags = (particle->m_flags & ~7) | 1;
-                        particle->m_flags &= ~FLAG(4);
+                        particle->m_flags &= ~FLAG(c_particle::_particle_flag_potentially_at_rest_bit);
                     }
                 } else {
-                    particle->m_flags &= ~FLAG(4);
+                    particle->m_flags &= ~FLAG(c_particle::_particle_flag_potentially_at_rest_bit);
                 }
             }
-            particle->m_flags = (particle->m_flags & ~7) | ((particle->m_flags - 1) & 7);
+            particle->m_flags = (particle->m_flags & ~7) | ((particle->m_flags - 1) & (FLAG(c_particle::_particle_flag_deleted_bit) | FLAG(c_particle::_particle_flag_colliding_bit) | FLAG(c_particle::_particle_flag_spawned_bit)));
         }
     }
 }

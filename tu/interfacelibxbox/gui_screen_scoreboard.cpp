@@ -1160,7 +1160,7 @@ static __forceinline int scoreboard_team_out_of_range(long team_index)
 
 static __forceinline bool scoreboard_game_engine_has_teams_inline(void)
 {
-    return scoreboard_current_game_engine() && TEST_BIT(scoreboard_game_engine_globals()->flags, 3);
+    return scoreboard_current_game_engine() && TEST_BIT(scoreboard_game_engine_globals()->flags, _game_engine_variant_has_teams_bit);
 }
 
 static __forceinline bool scoreboard_team_is_ever_active(long team_index)
@@ -1249,7 +1249,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
             const s_player_configuration *player_data = &player->configuration;
             long session_player_index = scoreboard_get_session_player_index(&player->player_identifier);
             if (player_data->host.team_index != -1) {
-                bool is_dead = !TEST_BIT(player->flags, 3) &&
+                bool is_dead = !TEST_BIT(player->flags, _player_initial_spawn_bit) &&
                     player->unit_index == -1 &&
                     game_in_progress() &&
                     !scoreboard_game_is_finished() &&
@@ -1317,7 +1317,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
                         score_string.get_string(),
                         round_score_string.get_string(),
                         is_dead,
-                        TEST_BIT(player->flags, 1));
+                        TEST_BIT(player->flags, _player_left_game_bit));
                 }
             }
         }

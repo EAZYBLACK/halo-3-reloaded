@@ -7,6 +7,16 @@
 #include "networking/simulation/simulation_entity_database.h"
 #include "math/real_math_types.h"
 
+enum
+{
+    _simulation_game_engine_update_team_mapping_bit = 0,
+    _simulation_game_engine_update_team_shared_lives_bit,
+    _simulation_game_engine_update_current_state_bit,
+    _simulation_game_engine_update_game_finished_bit,
+    _simulation_game_engine_update_current_round_bit,
+    _simulation_game_engine_update_round_timer_bit
+};
+
 // The state is padded to 4-byte alignment, leaving two implicit bytes after round_timer.
 struct __declspec(align(4)) s_game_engine_state_data
 {

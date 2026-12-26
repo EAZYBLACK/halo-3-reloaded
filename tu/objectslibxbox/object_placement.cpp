@@ -218,8 +218,8 @@ const s_scenario_object_datum *scenario_object_try_and_get(scenario *scenario, e
 
 bool object_definition_has_persistent_state(e_object_type object_type, long object_definition_index)
 {
-    bool result = ((1 << object_type) & 0x1d9f) != 0;
-    if (!result && ((1 << object_type) & 64) != 0)
+    bool result = ((1 << object_type) & _object_mask_persistent_state_always) != 0;
+    if (!result && ((1 << object_type) & _object_mask_scenery) != 0)
     {
         _object_definition *definition = (_object_definition *)((void *)tag_get(0, object_definition_index));
         if (definition != 0 && definition->model.index != -1)
@@ -661,7 +661,7 @@ extern "C" void object_activation_regions_add_region(int object_index, unsigned 
     s_object_activation_region *new_region_entry;
     s_object_activation_region local;
     object_header = datum_get<s_object_header>(object_header_data, object_index);
-    if (((1 << object_header->object_type) & 0x1cdf) == 0) return;
+    if (((1 << object_header->object_type) & _object_mask_physically_simulated) == 0) return;
     if (((object_datum *)object_header->datum)->parent_object_index != -1) return;
     local.havok_group = havok_object_activation_region_calculate(object_index, &local.bounds);
     object_get_location(object_index, &local.location);
@@ -739,7 +739,7 @@ void destroy_child_objects_from_marker_name(long object_index, long marker_name)
                 {
                     object_datum *child = object_get(child_index);
                     long next_index = child->next_object_index;
-                    if ((bool)((child->flags >> 26) & 1) && child->child_variant_index == region_index && !simulation_query_object_is_predicted(child_index))
+                    if ((bool)((child->flags >> _object_created_with_parent_bit) & 1) && child->child_variant_index == region_index && !simulation_query_object_is_predicted(child_index))
                         ::object_destroy_with_information(child_index, -1, -1, 0, 0);
                     child_index = next_index;
                 }
@@ -812,8 +812,8 @@ extern "C" void item_multiplayer_at_rest_state_initialize(long item_index)
         if (result)
         {
             object_set_at_rest(item_index, false);
-            object_placement_item_flags_set(&((item_datum *)object)->inventory_flags, 2, true);
-            object_placement_item_flags_set(&((item_datum *)object)->inventory_flags, 3, true);
+            object_placement_item_flags_set(&((item_datum *)object)->inventory_flags, _item_does_not_accelerate_bit, true);
+            object_placement_item_flags_set(&((item_datum *)object)->inventory_flags, _item_needs_placement_position_fixup_bit, true);
         }
     }
 }
@@ -1072,7 +1072,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
 {
     bool result = false;
     bool multiplayer = game_is_multiplayer();
-    bool allowed = (scenario_object->placement_flags & (1 << 6)) == 0;
+    bool allowed = (scenario_object->placement_flags & (1 << _scenario_object_placement_never_bit)) == 0;
     long engine = multiplayer ? object_placement_options_get()->multiplayer_variant.get_game_engine_index() : 0;
     object_type_definition *type_definition = object_type_definition_get(object_type);
     const s_scenario_multiplayer_object_properties *scenario_properties = 0;
@@ -1160,11 +1160,11 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
         }
         out_placement_data->object_identifier = scenario_object->object_identifier;
         if (force_physically_simulated_objects_at_rest && ((1 << scenario_object->object_identifier.get_type()) & 0x1cdf))
-            out_placement_data->flags |= 8;
+            out_placement_data->flags |= FLAG(_new_object_at_rest_bit);
         else if (test_bit(scenario_object->placement_flags, 8))
-            out_placement_data->flags |= 8;
+            out_placement_data->flags |= FLAG(_new_object_at_rest_bit);
         else
-            out_placement_data->flags &= ~8;
+            out_placement_data->flags &= ~FLAG(_new_object_at_rest_bit);
         out_placement_data->scenario_datum_index = scenario_datum_index;
         if (scenario_properties)
             memcpy(&out_placement_data->multiplayer_placement_data, &properties, sizeof(properties));

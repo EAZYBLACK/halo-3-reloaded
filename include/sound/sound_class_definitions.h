@@ -17,6 +17,39 @@ struct s_sound_class_ducker
 // Gain, ducker and transmission fields are read by the sound manager.
 // March: sound_class_definition::is_deterministic() const (828a1d28) is inline.
 
+// bits of sound_class_definition::internal_flags
+enum e_sound_class_internal_flag
+{
+    _sound_class_valid_bit = 0,
+    _sound_class_speech_bit,
+    _sound_class_scripted_bit,
+    _sound_class_stops_with_object_bit,
+    _sound_class_valid_xma_compression_level_bit,
+    _sound_class_doppler_factor_valid_bit,
+    _sound_class_transmission_multiplier_valid_bit,
+    _sound_class_multilingual_bit,
+    _sound_class_underwater_propagation_valid_bit
+};
+
+// bits of sound_class_definition::external_flags
+enum e_sound_class_external_flag
+{
+    _sound_class_plays_during_pause_bit = 0,
+    _sound_class_bypass_global_effects_bit,
+    _sound_class_ignore_dynamic_object_obstruction_bit,
+    _sound_class_use_center_speaker_unspatialized_bit,
+    _sound_class_send_to_lfe_bit,
+    _sound_class_deterministic_bit,
+    _sound_class_use_huge_transmission_bit,
+    _sound_class_always_have_speaker_output_bit,
+    _sound_class_keep_in_main_menu_bit,
+    _sound_class_ignore_stereo_headroom_bit,
+    _sound_class_loop_fade_out_linear_bit,
+    _sound_class_stops_with_object_death_bit,
+    _sound_class_dont_fade_on_game_over_bit,
+    _sound_class_dont_promote_priority_bit
+};
+
 struct sound_class_definition
 {
     short maximum_number_per_definition;
@@ -52,11 +85,11 @@ struct sound_class_definition
     float occlusion_maximum_bend;
     float xma_compression_level;
 
-    __forceinline bool loop_fade_out_linear() const { return (external_flags & (1 << 10)) != 0; }
+    __forceinline bool loop_fade_out_linear() const { return (external_flags & (1 << _sound_class_loop_fade_out_linear_bit)) != 0; }
 
     __forceinline bool is_deterministic() const
     {
-        unsigned char result = (external_flags >> 5) & 1;
+        unsigned char result = (external_flags >> _sound_class_deterministic_bit) & 1;
         return result;
     }
 };

@@ -7,6 +7,15 @@ struct s_datum_header {
     short identifier;
 };
 
+// bits of s_data_array::flags
+enum
+{
+    _data_array_can_disconnect_bit = 0,
+    _data_array_disconnected_bit,
+    _data_array_protection_bit,
+    _data_array_verify_data_pattern_bit
+};
+
 struct s_data_array {
     char name[32];
     long maximum_count;

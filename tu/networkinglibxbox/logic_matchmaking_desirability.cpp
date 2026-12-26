@@ -29,6 +29,7 @@
 #include "networking/network_team_picker_player_types.h"
 
 #include "game/hopper_configuration.h"
+#include "networking/logic/logic_matchmaking_seeker.h"
 
 
 template<typename t_type> inline const t_type &PIN(const t_type &value, const t_type &lower, const t_type &upper)
@@ -454,7 +455,7 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
             result = _matchmaking_desirability_undesirable;
     }
     if (result == _matchmaking_desirability_desirable && logic_matchmaking_desirability_hopper_big_squad_restrictions(hopper) &&
-        ((gather_party_properties->session_properties.composition_flags & (1 << 2)) != 0) != ((search_party_properties->session_properties.composition_flags & (1 << 2)) != 0))
+        ((gather_party_properties->session_properties.composition_flags & (1 << _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit)) != 0) != ((search_party_properties->session_properties.composition_flags & (1 << _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit)) != 0))
         result = _matchmaking_desirability_temporarily_undesirable;
     if (result == _matchmaking_desirability_desirable && gather_party_properties->session_properties.nat_type >
         logic_matchmaking_desirability_maximum_compatible_nat_type(search_party_properties->session_properties.most_restrictive_nat_type))
@@ -523,8 +524,8 @@ e_matchmaking_desirability_result network_matchmaking_compute_session_desirabili
         if (!logic_matchmaking_desirability_hopper_is_ranked(hopper) && gather_party_properties->session_properties.gamer_zone == search_party_properties->session_properties.gamer_zone)
             score += g_network_configuration.matchmaking_desirability.gamer_zone_match_desirability_bonus;
         if (!logic_matchmaking_desirability_hopper_is_ranked(hopper) &&
-            ((gather_party_properties->session_properties.composition_flags & (1 << 0)) != 0) ==
-                ((search_party_properties->session_properties.composition_flags & (1 << 0)) != 0))
+            ((gather_party_properties->session_properties.composition_flags & (1 << _network_session_matchmaking_composition_session_of_quitters_bit)) != 0) ==
+                ((search_party_properties->session_properties.composition_flags & (1 << _network_session_matchmaking_composition_session_of_quitters_bit)) != 0))
             score += g_network_configuration.matchmaking_desirability.quitter_match_desirability_bonus;
         if (search_party_properties->connection_latency_ms <= g_network_configuration.matchmaking_desirability.maximum_ping_for_desirability_bonus)
             score += g_network_configuration.matchmaking_desirability.maximum_ping_for_desirability_bonus -

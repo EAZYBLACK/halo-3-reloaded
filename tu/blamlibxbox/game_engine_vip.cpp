@@ -48,6 +48,7 @@
 #include "game/player_access.h"
 #include "objects/object_header_access.h"
 #include "math/random_math_range.h"
+#include "simulation/game_interface/simulation_game_engine_vip.h"
 #include <stdlib.h>
 #include <new>
 #include <math.h>
@@ -573,8 +574,8 @@ bool c_vip_engine::build_player_nav_point(long user_index, long target_player_in
         navpoint->icon_type = 9;
         if (navpoint->arrow_type == NONE)
             navpoint->arrow_type = 1;
-        navpoint->flags |= 1;
-        navpoint->flags |= 64;
+        navpoint->flags |= FLAG(_chud_navpoint_draw_offscreen_bit);
+        navpoint->flags |= FLAG(_chud_navpoint_show_on_motion_sensor_bit);
     }
     return result;
 }
@@ -586,12 +587,12 @@ void c_vip_engine::get_hud_interface_state(long player_index, game_engine_interf
     e_multiplayer_team_designator team_designator = _multiplayer_team_designator_neutral;
     game_engine_interface_state *state = interface_state;
     if (player_is_vip(player_index, &team_designator)) {
-        state->variant_custom_flags |= 1;
+        state->variant_custom_flags |= FLAG(game_engine_interface_state::_variant_custom_a_available_bit);
     } else if (team_designator != _multiplayer_team_designator_neutral) {
         long vip_player_index = tls_game_engine_globals()->vip().vip_player_index[team_designator];
         bool vip_has_unit = vip_player_index != NONE && player_get(vip_player_index)->unit_index != NONE;
         if (vip_has_unit && player_in_multiplayer_object_boundary(player_index, vip_team_influence_boundary(team_designator)))
-            state->variant_custom_flags |= 2;
+            state->variant_custom_flags |= FLAG(game_engine_interface_state::_variant_custom_b_available_bit);
     }
 }
 
@@ -693,7 +694,7 @@ void c_vip_engine::build_simulation_update(unsigned long *update_mask, long stat
     if (*update_mask & 0x10000000) {
         if (state->defending_team_index != tls_game_engine_globals()->vip().defending_team_index) {
             state->defending_team_index = tls_game_engine_globals()->vip().defending_team_index;
-            changed_mask |= 0x10000000;
+            changed_mask |= FLAG(_simulation_vip_update_defending_team_index);
         }
     }
     *update_mask = changed_mask;

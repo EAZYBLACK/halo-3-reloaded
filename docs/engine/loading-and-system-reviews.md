@@ -270,7 +270,7 @@ Several pictures can be kept together and be used as a series, for example for a
 
 ### Describing a picture
 
-**Understood** · [`bitmap_2d_initialize`](../../tu/blamlibxbox/bitmaps.cpp#L96)
+**Understood** · [`bitmap_2d_initialize`](../../tu/blamlibxbox/bitmaps.cpp#L97)
 
 Fills in the description of a new picture: its size and its kind. The number of smaller versions is always set to none.
 
@@ -326,7 +326,7 @@ Helpers for text that is not only made of plain letters. They convert between wa
 
 ### Text with marks in it
 
-**Understood** · [`c_xml_parser<wchar_t>::parse_text`](../../tu/blamlibxbox/xml_parser.cpp#L160)
+**Understood** · [`c_xml_parser<wchar_t>::parse_text`](../../tu/blamlibxbox/xml_parser.cpp#L161)
 
 Reads a simple text with marks in the style of a web page. It is used for messages that come from outside the game, such as the message of the day.
 

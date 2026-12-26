@@ -4,6 +4,15 @@
 #include "objects/object_definitions.h"
 #include "objects/object_datum.h"
 
+// bits of _scenery_datum::flags
+enum
+{
+    _scenery_self_animated_idle_bit = 0,
+    _scenery_disconnected_from_physics_bit,
+    _scenery_sky_visibility_bit,
+    _scenery_non_collision_model_physics_bit
+};
+
 struct _scenery_datum {
   object_datum object;
   long flags;

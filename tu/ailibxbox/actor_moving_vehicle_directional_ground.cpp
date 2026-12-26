@@ -476,13 +476,13 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
         actor->turn.last_throttle = actor->turn.current_throttle;
         actor->turn.last_yaw_angle = actor->turn.current_yaw_angle;
     }
-    actor->flags &= ~FLAG(9);
+    actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
     real_vector3d forward = actor->facing_vector;
     forward.k = 0.0f;
     normalize3d(&forward);
     float facing_angle = signed_angle_between_vectors2d(global_forward2d, &forward.xy);
     // match: 0x585f70: zero-bit rotate preserves 32-bit GPR value
-    if (!TEST_BIT((long)_rotl((unsigned long)actor->flags, 0), 0) || !properties)
+    if (!TEST_BIT((long)_rotl((unsigned long)actor->flags, 0), _actor_control_moving_bit) || !properties)
     {
         actor->turn.current_throttle = 0.0f;
         actor->turn.valid = false;
@@ -684,8 +684,8 @@ e_movement_result actor_move_calculate_directional_ground_movement(long actor_in
             }
             else
             {
-                actor->flags &= ~FLAG(0);
-                actor->flags &= ~FLAG(9);
+                actor->flags &= ~FLAG(_actor_control_moving_bit);
+                actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
                 result = _movement_failed;
             }
         }

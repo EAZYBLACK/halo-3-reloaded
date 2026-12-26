@@ -106,17 +106,17 @@ static __forceinline void recorded_animations_unit_set_controllable(long unit_in
 {
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     if (controllable)
-        unit->unit.unit_flags |= 1;
+        unit->unit.unit_flags |= FLAG(_unit_controllable_bit);
     else
-        unit->unit.unit_flags &= ~1;
+        unit->unit.unit_flags &= ~FLAG(_unit_controllable_bit);
 }
 static __forceinline void recorded_animations_unit_set_possessed(long unit_index, bool possessed)
 {
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     if (possessed)
-        unit->unit.unit_flags |= 0x200000;
+        unit->unit.unit_flags |= FLAG(_unit_possessed_by_recording_bit);
     else
-        unit->unit.unit_flags &= ~0x200000;
+        unit->unit.unit_flags &= ~FLAG(_unit_possessed_by_recording_bit);
 }
 
 // @address 0x252850 ?recorded_animation_play_internal@@YA_NJFG@Z
@@ -147,14 +147,14 @@ bool recorded_animation_play_internal(long unit_index, short animation_index, un
                 thread->event_stream = (unsigned char *)tag_data_get_pointer(&definition->animation_data, 0,
                     definition->animation_data.size);
                 thread->version = definition->version - 1;
-                thread->flags &= ~1;
+                thread->flags &= ~FLAG(_recording_thread_finished_bit);
                 playback_codec[thread->version]->initialize_event_stream(
                     &thread->animation_state, &thread->controller, &thread->event_stream, definition->unit_control_data_version);
                 unit_set_actively_controlled(unit_index, true);
                 if (recorded_animations_unit_controllable(unit_index))
-                    thread->flags |= 4;
+                    thread->flags |= FLAG(_recording_thread_unit_was_controlled_bit);
                 else
-                    thread->flags &= ~4;
+                    thread->flags &= ~FLAG(_recording_thread_unit_was_controlled_bit);
                 recorded_animations_unit_set_controllable(unit_index, false);
                 recorded_animations_unit_set_possessed(unit_index, true);
                 thread->flags = thread->flags | extra_flags;
@@ -228,9 +228,9 @@ void recorded_animations_update()
                 thread->relative_ticks = thread->relative_ticks + 1;
                 unit_control(thread->unit_index, control);
                 if (finished)
-                    thread->flags |= 1;
+                    thread->flags |= FLAG(_recording_thread_finished_bit);
                 else
-                    thread->flags &= ~1;
+                    thread->flags &= ~FLAG(_recording_thread_finished_bit);
             }
             else
             {

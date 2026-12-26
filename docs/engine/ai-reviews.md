@@ -8,9 +8,9 @@ One entry per file for the 66 AI files that no other page rates. [How the AI wor
 
 ### How an actor notices, scores and forgets others
 
-**Understood** · [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2404)
+**Understood** · [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2396)
 
-Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3882). It allows at most one sight check per tick, refreshes the present target every tick and the others in turn, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1077) rates the threat. [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1656) picks the target with a separate score, mostly from distance and what the enemy is doing. Sight distances and angles come from character data.
+Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3883). It allows at most one sight check per tick, refreshes the present target every tick and the others in turn, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1069) rates the threat. [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1648) picks the target with a separate score, mostly from distance and what the enemy is doing. Sight distances and angles come from character data.
 
 ### What a group and its members remember
 
@@ -28,13 +28,13 @@ Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2402). Membership follows d
 
 **Understood** · [`handle_sound`](../../tu/ailibxbox/event_handling.cpp#L264)
 
-Offers a sound to the maker's own group or to every group in range, 30 or 40 units beyond the group's radius. [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L202) caches which map clusters can hear the source. [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L341) treats contact as certain notice. Whether one actor reacts is decided later in [`actor_audibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L714).
+Offers a sound to the maker's own group or to every group in range, 30 or 40 units beyond the group's radius. [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L202) caches which map clusters can hear the source. [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L341) treats contact as certain notice. Whether one actor reacts is decided later in [`actor_audibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L706).
 
 ### Short events that trigger special reactions
 
 **Understood** · [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L174)
 
-Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7509). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L210) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
+Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7540). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L210) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
 
 ### Danger, and where character settings come from
 
@@ -60,7 +60,7 @@ Holds the table of actor types and which type leads which. The leader test compa
 
 **Understood** · [`behavior_plan_grenade_throw`](../../tu/ailibxbox/behavior_misc.cpp#L164)
 
-Finds an arc for a requested throw and rejects one that would catch friends. [`behavior_try_to_throw_grenade`](../../tu/ailibxbox/behavior_misc.cpp#L216) finishes the throw later, from [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1533). [`behavior_blind_panic_activate`](../../tu/ailibxbox/behavior_misc.cpp#L277) tests eight directions, five units each, and prefers a clear one close to the way it already faces.
+Finds an arc for a requested throw and rejects one that would catch friends. [`behavior_try_to_throw_grenade`](../../tu/ailibxbox/behavior_misc.cpp#L222) finishes the throw later, from [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1533). [`behavior_blind_panic_activate`](../../tu/ailibxbox/behavior_misc.cpp#L283) tests eight directions, five units each, and prefers a clear one close to the way it already faces.
 
 ### Acts that several actors agree on
 
@@ -92,13 +92,13 @@ Behaviors request a position for a purpose. Unreachable ones are dropped, evalua
 
 **Understood** · [`actor_dynamic_firing_positions_update`](../../tu/ailibxbox/actor_dynamic_firing_position.cpp#L703)
 
-Called from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3882). It builds sets of positions around cover objects and vehicles. [`firing_set_update`](../../tu/ailibxbox/actor_dynamic_firing_position.cpp#L228) checks that the object has not moved or tilted; if it has, the set is thrown away and a new one is made. They enter the same scoring as placed positions. The object's tag decides which points it offers.
+Called from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3883). It builds sets of positions around cover objects and vehicles. [`firing_set_update`](../../tu/ailibxbox/actor_dynamic_firing_position.cpp#L228) checks that the object has not moved or tilted; if it has, the set is thrown away and a new one is made. They enter the same scoring as placed positions. The object's tag decides which points it offers.
 
 ### Preferred fighting distances
 
-**Understood** · [`combat_range_get_actor_weapon_bounds`](../../tu/ailibxbox/combat_range.cpp#L74)
+**Understood** · [`combat_range_get_actor_weapon_bounds`](../../tu/ailibxbox/combat_range.cpp#L75)
 
-Reads the ranges for the held weapon from character data. [`c_combat_range::place_actor`](../../tu/ailibxbox/combat_range.cpp#L228) then sets the distance this actor should keep, using its rank and where its leader stands and is going. [`pre_evaluator_attack`](../../tu/ailibxbox/actor_firing_position.cpp#L2602) scores positions against the result. Nothing is written to the actor.
+Reads the ranges for the held weapon from character data. [`c_combat_range::place_actor`](../../tu/ailibxbox/combat_range.cpp#L229) then sets the distance this actor should keep, using its rank and where its leader stands and is going. [`pre_evaluator_attack`](../../tu/ailibxbox/actor_firing_position.cpp#L2602) scores positions against the result. Nothing is written to the actor.
 
 ### Corners worth hiding behind
 
@@ -132,7 +132,7 @@ Moves through first-burst delay, burst and pause. Holds fire without a valid tar
 
 **Understood** · [`actor_move_update`](../../tu/ailibxbox/actor_moving.cpp#L1979)
 
-[`actor_destination_update`](../../tu/ailibxbox/actor_moving.cpp#L1714) follows or rebuilds the path. This function then chooses the movement code for the body or vehicle, counts lack of progress, and declares the actor stuck after two seconds. The unit receives the result in [`actor_unit_control`](../../tu/ailibxbox/actors.cpp#L2412).
+[`actor_destination_update`](../../tu/ailibxbox/actor_moving.cpp#L1714) follows or rebuilds the path. This function then chooses the movement code for the body or vehicle, counts lack of progress, and declares the actor stuck after two seconds. The unit receives the result in [`actor_unit_control`](../../tu/ailibxbox/actors.cpp#L2413).
 
 ### Walking a path
 
@@ -318,7 +318,7 @@ Finds a named line, picks the variant for the speaker's voice, plays it on that 
 
 ### Picking a line for an event
 
-**Understood** · [`ai_dialogue_event_internal`](../../tu/ailibxbox/ai_dialogue.cpp#L606)
+**Understood** · [`ai_dialogue_event_internal`](../../tu/ailibxbox/ai_dialogue.cpp#L607)
 
 Matches an event to patterns, finds a speaker within 15 units, weighs options by distance to the player and picks at random among those with at least 60% of the best score. Started lines can trigger replies and can tell listeners about an enemy. Patterns are map data.
 

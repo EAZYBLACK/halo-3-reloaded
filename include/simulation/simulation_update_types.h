@@ -10,6 +10,15 @@
 #include "simulation/simulation_queue.h"
 #include "saved_games/saved_film_globals.h"
 
+// bits of simulation_update::flags
+enum e_simulation_update_flags
+{
+    _simulation_update_simulation_in_progress_bit = 0,
+    _simulation_update_flush_gamestate_bit,
+    _simulation_update_gamestate_flushed_outside_game_tick_bit,
+    _simulation_update_game_simulation_queue_requires_application_bit
+};
+
 // Complete update shared by world construction and wire encoding.
 struct simulation_update
 {

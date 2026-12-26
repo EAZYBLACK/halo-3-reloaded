@@ -5,6 +5,14 @@
 #include "game/materials.h"
 #include "game/material_constants.h"
 
+// bits of s_projectile_material_response_definition::possible_response_flags
+enum e_projectile_possible_response_flags
+{
+    _projectile_possible_response_only_against_non_giant_units_bit = 0,
+    _projectile_possible_response_never_against_non_giant_units_bit,
+    _projectile_possible_response_never_against_wuss_players_bit
+};
+
 struct s_projectile_material_response_definition {
     __forceinline s_projectile_material_response_definition() : material_type(k_global_material_type_default) {}
     unsigned short flags;

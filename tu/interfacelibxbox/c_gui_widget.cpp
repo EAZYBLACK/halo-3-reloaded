@@ -321,7 +321,7 @@ c_gui_widget::c_gui_widget(e_gui_widget_type type) :
 // 0x489610
 void c_gui_widget::initialize()
 {
-    m_flags |= 16;
+    m_flags |= FLAG(_initializing_bit);
 
     s_runtime_core_widget_definition *definition = get_core_definition();
     real_rectangle2d bounds;
@@ -980,9 +980,9 @@ void c_gui_widget::assemble_render_data(s_gui_widget_render_data *render_data, c
         screen = parent;
     }
     if (screen_flag)
-        layout->flags |= 32;
+        layout->flags |= FLAG(s_gui_widget_render_data::_render_in_screenshot_bit);
     else
-        layout->flags &= ~32;
+        layout->flags &= ~FLAG(s_gui_widget_render_data::_render_in_screenshot_bit);
 }
 
 
@@ -992,7 +992,7 @@ void c_gui_widget::assemble_render_data(s_gui_widget_render_data *render_data, c
 extern "C" void gui_widget_render(long user_index, const s_gui_widget_render_data *render_data, const rectangle2d *window_bounds, bool is_screenshot)
 {
     bool render = true;
-    bool render_in_screenshot = ((render_data->flags >> 5) & 1) != 0;
+    bool render_in_screenshot = ((render_data->flags >> s_gui_widget_render_data::_render_in_screenshot_bit) & 1) != 0;
     if (is_screenshot && !render_in_screenshot)
         render = false;
 
@@ -1687,29 +1687,29 @@ extern "C" c_robust_pointer<c_gui_widget> *robust_pointer_initialize_to_null(c_r
 // @address 0x4a4718 ?set_string@?$c_sized_user_interface_text@$0EAA@@@UAAXPB_W_NJ@Z
 template<> void c_sized_user_interface_text<1024>::set_string(const wchar_t *string, bool parse, long parameter)
 {
-    m_flags &= ~(1 << 3);
-    m_flags &= ~(1 << 4);
+    m_flags &= ~(1 << c_user_interface_text::_has_overflowed_bit);
+    m_flags &= ~(1 << c_user_interface_text::_has_special_characters_bit);
     if (string && string[0]) {
         if (parse) {
             bool truncated;
             wchar_t buffer[1024];
             user_interface_text_parse_xml(string, buffer, 1024, &truncated, parameter);
             m_text.set(buffer);
-            SET_BIT(m_flags, 3, truncated);
-            SET_BIT(m_flags, 4, string_contains_special_characters(buffer));
+            SET_BIT(m_flags, c_user_interface_text::_has_overflowed_bit, truncated);
+            SET_BIT(m_flags, c_user_interface_text::_has_special_characters_bit, string_contains_special_characters(buffer));
         } else {
             m_text.set(string);
             if (c_gui_widget_ustrnlen(string, 1024) == 1024)
-                m_flags |= 1 << 3;
+                m_flags |= 1 << c_user_interface_text::_has_overflowed_bit;
 #if !defined(_XBOX) || defined(__clang__)
-            SET_BIT(m_flags, 4, string_contains_special_characters(string));
+            SET_BIT(m_flags, c_user_interface_text::_has_special_characters_bit, string_contains_special_characters(string));
 #endif
         }
-        m_flags |= 1 << 5;
+        m_flags |= 1 << c_user_interface_text::_string_was_set_bit;
     } else {
         m_text.m_string[0] = 0;
         m_string.m_string[0] = 0;
-        m_flags &= ~(1 << 5);
+        m_flags &= ~(1 << c_user_interface_text::_string_was_set_bit);
     }
 }
 
@@ -1720,7 +1720,7 @@ template<> void c_sized_user_interface_text<1024>::update(long user_index)
         bool valid = true;
         wchar_t buffer[1024];
         ustrnzcpy(buffer, m_text, 1024);
-        if ((long)m_flags & (1 << 4))
+        if ((long)m_flags & (1 << c_user_interface_text::_has_special_characters_bit))
             valid = valid && user_interface_parse_string(user_index, buffer, 1024);
         if (valid && wcsncmp(m_string, buffer, 1024) != 0) {
             c_hardware_draw_string draw;
@@ -1734,29 +1734,29 @@ template<> void c_sized_user_interface_text<1024>::update(long user_index)
 // @address 0x4a49a0 ?set_string@?$c_sized_user_interface_text@$0BAA@@@UAAXPB_W_NJ@Z
 template<> void c_sized_user_interface_text<256>::set_string(const wchar_t *string, bool parse, long parameter)
 {
-    m_flags &= ~(1 << 3);
-    m_flags &= ~(1 << 4);
+    m_flags &= ~(1 << c_user_interface_text::_has_overflowed_bit);
+    m_flags &= ~(1 << c_user_interface_text::_has_special_characters_bit);
     if (string && string[0]) {
         if (parse) {
             bool truncated;
             wchar_t buffer[256];
             user_interface_text_parse_xml(string, buffer, 256, &truncated, parameter);
             m_text.set(buffer);
-            SET_BIT(m_flags, 3, truncated);
-            SET_BIT(m_flags, 4, string_contains_special_characters(buffer));
+            SET_BIT(m_flags, c_user_interface_text::_has_overflowed_bit, truncated);
+            SET_BIT(m_flags, c_user_interface_text::_has_special_characters_bit, string_contains_special_characters(buffer));
         } else {
             m_text.set(string);
             if (c_gui_widget_ustrnlen(string, 256) == 256)
-                m_flags |= 1 << 3;
+                m_flags |= 1 << c_user_interface_text::_has_overflowed_bit;
 #if !defined(_XBOX) || defined(__clang__)
-            SET_BIT(m_flags, 4, string_contains_special_characters(string));
+            SET_BIT(m_flags, c_user_interface_text::_has_special_characters_bit, string_contains_special_characters(string));
 #endif
         }
-        m_flags |= 1 << 5;
+        m_flags |= 1 << c_user_interface_text::_string_was_set_bit;
     } else {
         m_text.m_string[0] = 0;
         m_string.m_string[0] = 0;
-        m_flags &= ~(1 << 5);
+        m_flags &= ~(1 << c_user_interface_text::_string_was_set_bit);
     }
 }
 
@@ -1769,7 +1769,7 @@ template<> void c_sized_user_interface_text<256>::update(long user_index)
         bool valid = true;
         wchar_t buffer[256];
         ustrnzcpy(buffer, m_text, 256);
-        if ((long)m_flags & (1 << 4))
+        if ((long)m_flags & (1 << c_user_interface_text::_has_special_characters_bit))
             valid = valid && user_interface_parse_string(user_index, buffer, 256);
         if (valid && wcsncmp(m_string, buffer, 256) != 0) {
             c_hardware_draw_string draw;
@@ -1783,29 +1783,29 @@ template<> void c_sized_user_interface_text<256>::update(long user_index)
 // @address 0x4a4c20 ?set_string@?$c_sized_user_interface_text@$0DA@@@UAAXPB_W_NJ@Z
 template<> void c_sized_user_interface_text<48>::set_string(const wchar_t *string, bool parse, long parameter)
 {
-    m_flags &= ~(1 << 3);
-    m_flags &= ~(1 << 4);
+    m_flags &= ~(1 << c_user_interface_text::_has_overflowed_bit);
+    m_flags &= ~(1 << c_user_interface_text::_has_special_characters_bit);
     if (string && string[0]) {
         if (parse) {
             bool truncated;
             wchar_t buffer[48];
             user_interface_text_parse_xml(string, buffer, 48, &truncated, parameter);
             m_text.set(buffer);
-            SET_BIT(m_flags, 3, truncated);
-            SET_BIT(m_flags, 4, string_contains_special_characters(buffer));
+            SET_BIT(m_flags, c_user_interface_text::_has_overflowed_bit, truncated);
+            SET_BIT(m_flags, c_user_interface_text::_has_special_characters_bit, string_contains_special_characters(buffer));
         } else {
             m_text.set(string);
             if (c_gui_widget_ustrnlen(string, 48) == 48)
-                m_flags |= 1 << 3;
+                m_flags |= 1 << c_user_interface_text::_has_overflowed_bit;
 #if !defined(_XBOX) || defined(__clang__)
-            SET_BIT(m_flags, 4, string_contains_special_characters(string));
+            SET_BIT(m_flags, c_user_interface_text::_has_special_characters_bit, string_contains_special_characters(string));
 #endif
         }
-        m_flags |= 1 << 5;
+        m_flags |= 1 << c_user_interface_text::_string_was_set_bit;
     } else {
         m_text.m_string[0] = 0;
         m_string.m_string[0] = 0;
-        m_flags &= ~(1 << 5);
+        m_flags &= ~(1 << c_user_interface_text::_string_was_set_bit);
     }
 }
 
@@ -1828,7 +1828,7 @@ template<> void c_sized_user_interface_text<48>::update(long user_index)
         bool valid = true;
         wchar_t buffer[48];
         ustrnzcpy(buffer, m_text, 48);
-        if ((long)m_flags & (1 << 4))
+        if ((long)m_flags & (1 << c_user_interface_text::_has_special_characters_bit))
             valid = valid && user_interface_parse_string(user_index, buffer, 48);
         if (valid && wcsncmp(m_string, buffer, 48) != 0) {
             c_hardware_draw_string draw;

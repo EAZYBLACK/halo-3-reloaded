@@ -93,18 +93,18 @@ unsigned long _sound_cache_sound_request(long tag_index, s_sound_permutation_chu
         lruv_block_touch(xbox_sound_cache_globals.cache, sound->cache_block_index);
         s_cache_sound_datum *cache_sound = sound_cache_get_datum(sound->cache_block_index);
         if (xbox_sound_cache_sound_available(cache_sound))
-            result |= 2;
+            result |= FLAG(_sound_cache_entry_available_bit);
         if (xbox_sound_cache_sound_io_pending(cache_sound))
-            result |= 8;
+            result |= FLAG(_sound_cache_entry_failed_to_start_io_bit);
         if (reference) {
             cache_sound->software_reference_count++;
-            result |= 4;
+            result |= FLAG(_sound_cache_entry_added_reference_bit);
         }
     }
     if ((result & 2) == 0 && (result & 8) == 0 && sound->cache_block_index != -1)
-        result |= 1;
+        result |= FLAG(_sound_cache_entry_loading_bit);
     if (pending)
-        result |= 8;
+        result |= FLAG(_sound_cache_entry_failed_to_start_io_bit);
     return result;
 }
 

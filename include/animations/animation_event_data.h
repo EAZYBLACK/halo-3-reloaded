@@ -1,6 +1,18 @@
 #ifndef ANIMATIONS_ANIMATION_EVENT_DATA_H
 #define ANIMATIONS_ANIMATION_EVENT_DATA_H
 
+// bits of s_animation_event_data::event_flags
+enum e_animation_key_event_flags
+{
+    _key_event_allow_on_player = 0,
+    _key_event_left_arm_only,
+    _key_event_right_arm_only,
+    _key_event_first_person_only,
+    _key_event_forward_only,
+    _key_event_backwards_only,
+    _key_event_fp_no_aged_weapons
+};
+
 struct s_animation_event_data
 {
     long frame_index;

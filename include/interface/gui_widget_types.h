@@ -49,6 +49,19 @@ union gui_real_rectangle2d {
 };
 
 struct s_gui_widget_render_data {
+    // bits of s_gui_widget_render_data::flags
+    enum e_widget_render_data_flags
+    {
+        _render_as_custom_storage_bitmap_bit = 0,
+        _render_texture_camera_bit,
+        _render_blurred_back_buffer_bit,
+        _render_as_player_emblem_bit,
+        _emblem_info_valid_bit,
+        _render_in_screenshot_bit,
+        _render_as_au2_playlist_rating,
+        _render_as_au2_rank_tray
+    };
+
     long type;
     unsigned long flags;
     union {

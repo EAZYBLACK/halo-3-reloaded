@@ -24,7 +24,7 @@ bool physics_model_instance_new(s_physics_model_instance *instance,long object_i
     object_datum *region_object=object_get(object_index);
     long size=region_object->regions.size;
     char *base=(char *)region_object+region_object->regions.offset;
-    if ((bool)((region_object->flags>>11)&1)) size-=16;
+    if ((bool)((region_object->flags>>_object_render_model_has_instances_bit)&1)) size-=16;
     region_count=size/10;
     permutations=base+region_count*8;
    }

@@ -13,6 +13,13 @@ enum e_soft_surface_sink_class { _soft_surface_sink_class_none = 0, k_soft_surfa
 // Leaf convex shape wrapping a single collision surface.
 class c_collision_surface_shape : public phys_convex_shape {
 public:
+    // bits of c_collision_surface_shape::m_flags
+    enum e_flag
+    {
+        _is_structure_bsp_surface_bit = 0,
+        _is_dead_bit
+    };
+
     c_collision_surface_shape(unsigned long shape_key, long structure_bsp_index, const collision_bsp *bsp, float scale,
         bool structure_bsp_surface, bool is_dead, long model_definition_index, long surface_index, const real_matrix4x3 *transform,
         e_soft_surface_sink_class sink_class, float maximum_soft_surface_sink_depth);

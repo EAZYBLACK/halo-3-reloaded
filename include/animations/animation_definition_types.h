@@ -106,6 +106,19 @@ struct s_foot_tracking_data {
     long lock_sequences_definition;
 };
 
+// bits of c_model_animation::internal_flags
+enum e_animation_internal_flags
+{
+    _animation_compressed_bit = 0,
+    _animation_world_relative_bit,
+    _animation_runtime_culling_bit,
+    _animation_revised_compression_bit,
+    _animation_written_to_resource_group_bit,
+    _animation_compression_disabled,
+    _animation_old_production_checksum_bit,
+    _animation_revised_production_checksum_bit
+};
+
 class c_model_animation
 {
 public:
@@ -138,7 +151,7 @@ public:
     __forceinline short get_primary_key_frame_index() const { return find_first_key_of_type(0); }
     __forceinline short get_secondary_key_frame_index() const { return find_first_key_of_type(1); }
     // March 82bfeeb8 reads the world-relative bit at +0x16.
-    __forceinline bool animation_is_world_relative() const { return ((internal_flags >> 1) & 1) != 0; }
+    __forceinline bool animation_is_world_relative() const { return ((internal_flags >> _animation_world_relative_bit) & 1) != 0; }
 
     long name;
     float weight;
@@ -212,6 +225,15 @@ public:
 class c_animation_search_path_iterator
 {
 public:
+    // bits of c_animation_search_path_iterator::m_search_bit_flags
+    enum e_search_iteration_bits
+    {
+        _weapon_name_bit = 0,
+        _weapon_class_bit,
+        _animation_mode_bit,
+        k_total_search_iteration_bits
+    };
+
     __forceinline void begin(const c_model_animation_graph *graph, long mode, long weapon_class, long weapon_type)
     {
         m_graph = graph;

@@ -161,7 +161,7 @@ bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long fun
 void c_vehicle_type_chopper::update_boost(long vehicle_index, s_havok_vehicle_physics_instance *havok_vehicle_physics_instance)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
-    if ((bool)((vehicle->vehicle.flags >> 4) & 1)) {
+    if ((bool)((vehicle->vehicle.flags >> _vehicle_control_boost_bit) & 1)) {
         float fraction = ::unit_compute_boost_fraction(vehicle_index);
         const vehicle_definition *definition = TAG_GET('vehi', const vehicle_definition, vehicle->object.definition_index);
         float boost = fraction * definition->boost_peak_power;
@@ -225,7 +225,7 @@ void c_vehicle_type_chopper::update_control(long vehicle_index)
     vehicle_update_control_classic(vehicle_index, &vehicle->object.forward, &vehicle->object.up, vehicle_compute_throttle1d(vehicle_index), 0.0f,
         &definition->steering, &definition->turning, 0, 0, engine.gear == 0, false,
         &turn, 0, 0);
-    m_control_e_brake = (((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->unit.control_flags >> 11) & 1;
+    m_control_e_brake = (((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->unit.control_flags >> _unit_control_boost_bit) & 1;
 }
 
 static __forceinline float vehicle_type_chopper_power(float base, float exponent)

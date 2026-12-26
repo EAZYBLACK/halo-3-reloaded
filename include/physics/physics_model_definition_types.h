@@ -44,6 +44,14 @@ struct s_physics_model_node_constraint_edge
 typedef char physics_node_edge_material_b_offset[(offsetof(s_physics_model_node_constraint_edge, runtime_material_type_b) == 2) ? 1 : -1];
 typedef char physics_node_edge_size[(sizeof(s_physics_model_node_constraint_edge) == 28) ? 1 : -1];
 
+// bits of s_physics_model_node_constraint_edge_constraint::flags
+enum e_physics_model_rigid_body_constraint_edge_constraint_flag
+{
+    _physics_model_rigid_body_constraint_edge_constraint_is_rigid_bit = 0,
+    _physics_model_rigid_body_constraint_edge_constraint_does_not_generate_impacts_bit,
+    _physics_model_rigid_body_constraint_edge_constraint_not_created_automatically_bit
+};
+
 struct s_physics_model_node_constraint_edge_constraint {  /* 36 bytes: an edge's constraint reference plus its friction override */
     short constraint_type;
     short constraint_type_index;
@@ -115,6 +123,31 @@ struct s_physics_model_material
     unsigned char runtime_proxy_collision_group;
 };
 
+// bits of s_physics_model_phantom_type::flags
+enum e_physics_model_phantom_flags
+{
+    _physics_model_phantom_flag_generates_effects_bit = 0,
+    _physics_model_phantom_flag_treat_accelerations_as_forces_bit,
+    _physics_model_phantom_flag_negates_gravity_bit,
+    _physics_model_phantom_flag_ignores_players_bit,
+    _physics_model_phantom_flag_ignores_nonplayers_bit,
+    _physics_model_phantom_flag_ignores_first_object_type_bit,
+    _physics_model_phantom_flag_ignores_last_object_type_bit = 18,
+    _physics_model_phantom_flag_pad1_bit,
+    _physics_model_phantom_flag_pad2_bit,
+    _physics_model_phantom_flag_pad3_bit,
+    _physics_model_phantom_flag_pad4_bit,
+    _physics_model_phantom_flag_pad5_bit,
+    _physics_model_phantom_flag_localizes_physics_bit,
+    _physics_model_phantom_flag_disable_linear_damping_bit,
+    _physics_model_phantom_flag_disable_angular_damping_bit,
+    _physics_model_phantom_flag_ignores_dead_bipeds_bit,
+    _physics_model_phantom_flag_reciprocal_acceleration_bit,
+    _physics_model_phantom_flag_reciprocal_acceleration_only_bit,
+    _physics_model_phantom_flag_latching_disabled_bit,
+    _physics_model_phantom_flag_mirrored_axis_bit
+};
+
 struct s_physics_model_phantom_type {
     unsigned long flags;
     signed char minimum_physics_size, maximum_physics_size;
@@ -155,6 +188,14 @@ struct physics_list_record { char shape[80]; };
 struct physics_mopp_record { char shape[32]; };
 struct physics_phantom_record { char shape[44]; };
 #endif
+
+// bits of s_physics_model_definition::flags
+enum e_physics_model_flag
+{
+    _physics_model_mopp_codes_dirty_bit = 0,
+    _physics_model_is_expensive_plant_bit,
+    _physics_model_mopp_codes_64bit_bit
+};
 
 // Physics model tag blocks.
 struct s_physics_model_definition

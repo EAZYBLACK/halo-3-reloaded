@@ -230,14 +230,14 @@ bool c_visibility_collection::postprocess_filter_isolate_shadowing_object(long o
                 if (visibility.object_index == object_index)
                 {
                     result = true;
-                    root->flags |= 2;
+                    root->flags |= FLAG(_visibility_object_has_widget_bit);
                     if (isolate)
-                        root->flags |= 1;
+                        root->flags |= FLAG(_visibility_object_visible_bit);
                 }
                 else
                 {
-                    root->flags &= ~2;
-                    root->flags |= 1;
+                    root->flags &= ~FLAG(_visibility_object_has_widget_bit);
+                    root->flags |= FLAG(_visibility_object_visible_bit);
                 }
             }
         }
@@ -245,15 +245,15 @@ bool c_visibility_collection::postprocess_filter_isolate_shadowing_object(long o
                  c_visible_items::m_items.clusters.list_iterator_new(&iterator, c_visible_items::get_cluster_starting_index());
             cluster; cluster = c_visible_items::m_items.clusters.list_iterator_next(&iterator))
         {
-            cluster->flags &= ~2;
-            cluster->flags |= 1;
+            cluster->flags &= ~FLAG(_visibility_collection_render_debug_bit);
+            cluster->flags |= FLAG(_visibility_collection_using_region_intersection_bit);
         }
         for (s_visible_instances *instance =
                  c_visible_items::m_items.instances.list_iterator_new(&iterator, c_visible_items::get_instances_starting_index());
             instance; instance = c_visible_items::m_items.instances.list_iterator_next(&iterator))
         {
-            instance->flags &= ~2;
-            instance->flags |= 1;
+            instance->flags &= ~FLAG(_visible_item_shadow_casting_bit);
+            instance->flags |= FLAG(_visible_item_lit_bit);
         }
     }
     return result;
@@ -302,7 +302,7 @@ c_visibility_collection *c_visibility_collection::compute(e_collection_type coll
     {
     case 0:
         visibility_build_region_from_projections(projection_count, projections, m_input->cluster_reference, m_input->collection_type == 0,
-            &m_input->region, ((unsigned long)m_input->flags >> 8) & 1);
+            &m_input->region, ((unsigned long)m_input->flags >> _visibility_collection_single_cluster_only_bit) & 1);
         break;
     case 2:
         visibility_build_region_from_pvs(projections, initial_cluster_reference, &m_input->region);

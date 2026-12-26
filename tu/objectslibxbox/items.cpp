@@ -73,7 +73,7 @@ void game_engine_multiplayer_weapon_drop_internal(long weapon_index, long unit_i
 {
     s_multiplayer_weapon_tracker *weapon_tracker;
     weapon_tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
-    ((weapon_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(weapon_index)].datum)->flags &= 65407;
+    ((weapon_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(weapon_index)].datum)->flags &= ~FLAG(_weapon_multiplayer_inventory_flag);
     weapon_tracker->owner_unit_index = -1;
     weapon_tracker->owner_player_index = -1;
     c_game_engine *engine = (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10
@@ -219,7 +219,7 @@ static __forceinline void items_mark_relevance(long item_index)
 bool item_new(long item_index, object_placement_data *placement, bool *out_of_memory)
 {
     item_datum *item = items_object_datum_get(item_index);
-    items_flags_set(&item->object.object_flags, 12, true);
+    items_flags_set(&item->object.object_flags, _object_static_lighting_recompute_bit, true);
     item->ignore_object_index = -1;
     item->inventory_unit_index = -1;
     item->last_inventory_unit_index = -1;
@@ -277,7 +277,7 @@ static __forceinline bool items_unit_does_not_show_readied_weapon(long unit_inde
 {
     item_datum *unit = items_object_datum_get(unit_index);
     unit_definition *definition = (unit_definition *)items_tag_definition_get(unit->object.definition_index);
-    return (bool)((definition->flags >> 5) & 1);
+    return (bool)((definition->flags >> _unit_does_not_show_readied_weapon_bit) & 1);
 }
 
 // @address 0x372d68 ?item_unstow_inventory@@YAXJJJJ@Z
@@ -379,7 +379,7 @@ extern "C" void item_fix_position(long item_index)
             if (found)
                 object_set_position_direct(item_index, &best_matrix.position, &best_matrix.forward, &best_matrix.up, 0, false);
         }
-        item->inventory_flags &= ~8;
+        item->inventory_flags &= ~FLAG(_item_needs_placement_position_fixup_bit);
     }
 }
 
@@ -590,15 +590,15 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
     item_datum *item = items_object_datum_get(item_index);
     if (owner_unit_index != -1)
     {
-        if ((bool)((item->object.object_flags >> 29) & 1))
+        if ((bool)((item->object.object_flags >> _object_orientations_frozen_bit) & 1))
             object_freeze_node_orientations(item_index, false);
-        items_inventory_flags_set(&item->inventory_flags, 0, true);
+        items_inventory_flags_set(&item->inventory_flags, _item_ever_in_unit_inventory_bit, true);
         item->inventory_state = 1;
         item->inventory_unit_index = owner_unit_index;
         item->last_inventory_unit_index = owner_unit_index;
         object_set_hidden(item_index, false);
         object_set_garbage(item_index, false, -1);
-        items_inventory_flags_set(&item->inventory_flags, 2, false);
+        items_inventory_flags_set(&item->inventory_flags, _item_does_not_accelerate_bit, false);
         location_invalidate(&item->object.location);
         simulation_action_object_delete(item_index);
         if (((1 << items_header_object_type_get(item_index)) & 4) && items_inventory_weapon_flag_test(item, 6))
@@ -619,7 +619,7 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
         object_set_garbage(item_index, true, game_seconds_to_ticks_round(30.0f));
     }
     items_mark_relevance(item_index);
-    items_inventory_flags_set(&item->inventory_flags, 1, false);
+    items_inventory_flags_set(&item->inventory_flags, _item_belongs_to_player_bit, false);
     item->inventory_state = 0;
     item->inventory_unit_index = -1;
     if (item->object.scenario_datum_index == -1 && item->object.map_variant_index != -1)

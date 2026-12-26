@@ -18,6 +18,7 @@
 #include "networking/transport/transport_endpoint_winsock.h"
 #include "networking/transport/transport_address.h"
 #include "networking/transport/transport_available.h"
+#include "cseries/cseries.h"
 
 struct transport_in6_addr
 {
@@ -68,10 +69,10 @@ bool transport_endpoint_set_blocking(transport_endpoint *endpoint, bool blocking
     if (transport_available()) {
         int sock = endpoint->socket;
         if (sock != -1) {
-            if ((unsigned char)(((unsigned)endpoint->flags >> 4) & 1)) {
+            if ((unsigned char)(((unsigned)endpoint->flags >> _transport_endpoint_blocking_bit) & 1)) {
                 arg = 1;
                 if (ioctlsocket(sock, FIONBIO, &arg) == 0) {
-                    endpoint->flags &= ~0x10;
+                    endpoint->flags &= ~FLAG(_transport_endpoint_blocking_bit);
                 } else {
                     WSAGetLastError();
                     result = false;
@@ -110,7 +111,7 @@ extern "C" int transport_endpoint_read(transport_endpoint *endpoint, void *buffe
         if (bytes_read == -1)
             return (WSAGetLastError() == WSAEWOULDBLOCK) - 3;
         if (bytes_read == 0)
-            endpoint->flags &= ~0x25;
+            endpoint->flags &= ~(FLAG(_transport_endpoint_connected_bit) | FLAG(_transport_endpoint_readable_bit) | FLAG(_transport_endpoint_clientside_bit));
     }
     return result;
 }
@@ -181,8 +182,8 @@ bool transport_endpoint_async_connect(transport_endpoint *endpoint, const transp
         && transport_endpoint_create_socket(endpoint, address)) {
         if(transport_endpoint_set_blocking(endpoint, false)) {
             if(connect(endpoint->socket, (const sockaddr *)socket_address, socket_address_size) == 0) {
-                endpoint->flags |= 1;
-                endpoint->flags |= 32;
+                endpoint->flags |= FLAG(_transport_endpoint_connected_bit);
+                endpoint->flags |= FLAG(_transport_endpoint_clientside_bit);
                 result=true;
             } else {
                 long error=WSAGetLastError();
@@ -285,7 +286,7 @@ bool transport_endpoint_create_socket(transport_endpoint *endpoint, const transp
     }
 
     if (endpoint->socket != -1) {
-        endpoint->flags |= 16;
+        endpoint->flags |= FLAG(_transport_endpoint_blocking_bit);
         success = true;
     } else {
         WSAGetLastError();

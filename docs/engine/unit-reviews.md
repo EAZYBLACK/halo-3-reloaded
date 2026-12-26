@@ -99,13 +99,13 @@ The bitmap builder ([`XGAddress2DTiledOffset`](../../tu/blamlibxbox/bitmap_xenon
 
 **Verified** · [`draw_indexed_primitive`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L16)
 
-Decals ([`draw_indexed_primitive`](../../tu/blamlibxbox/decals.cpp#L1328)) submit indexed geometry. Nine indices became seven strip triangles or three list triangles. The recording checked index buffer binding and start index. Contrails ([`draw_primitive`](../../tu/graphicslibxbox/contrail_gpu.cpp#L1077)) use [`draw_primitive`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L11), which clears the index binding. Lightmap shadows ([`draw_primitive_up`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L551)) use [`draw_primitive_up`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L22) with caller-supplied vertex data. The latter two paths forward the supplied primitive count.
+Decals ([`draw_indexed_primitive`](../../tu/blamlibxbox/decals.cpp#L1338)) submit indexed geometry. Nine indices became seven strip triangles or three list triangles. The recording checked index buffer binding and start index. Contrails ([`draw_primitive`](../../tu/graphicslibxbox/contrail_gpu.cpp#L1077)) use [`draw_primitive`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L11), which clears the index binding. Lightmap shadows ([`draw_primitive_up`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L551)) use [`draw_primitive_up`](../../tu/graphicslibxbox/rasterizer_primitives.cpp#L22) with caller-supplied vertex data. The latter two paths forward the supplied primitive count.
 
 ### Stipple pass
 
 **Verified** · [`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/rasterizer_stipple.cpp#L38)
 
-The object renderer ([`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/render_objects.cpp#L2361)) enters this pass after beginning tiling. A failed shader selection produced no draw. With shader 89 accepted and valid globals, the recorder saw target 8, texture 9, write mask 1 and one full-screen draw using the target dimensions. The function then set the mask to 15 and cleared the sampler. That is a fixed reset, with no test of subsequent graphics state.
+The object renderer ([`rasterizer_stipple_initialize`](../../tu/graphicslibxbox/render_objects.cpp#L2369)) enters this pass after beginning tiling. A failed shader selection produced no draw. With shader 89 accepted and valid globals, the recorder saw target 8, texture 9, write mask 1 and one full-screen draw using the target dimensions. The function then set the mask to 15 and cleared the sampler. That is a fixed reset, with no test of subsequent graphics state.
 
 ## Sessions and multiplayer
 
@@ -121,7 +121,7 @@ Join processing ([`get_session`](../../tu/networkinglibxbox/network_join.cpp#L73
 
 **Verified** · [`c_network_session_parameter_game_variant::set`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L18)
 
-Match preparation ([`game_variant`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_prepare_map.cpp#L380)) requests the downloaded variant. The setter respects write permission, rejects invalid variants, and schedules an update for a changed variant or when reads are disallowed. Clearing a valid variant zeros its storage. The fixture covered denied, invalid, changed, repeated and cleared requests. [`encode_update`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L51) writes the validity flag before the optional variant. [`decode_change_request`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L60) checks decoding, validity and packet errors. The test exercised valid, invalid and cleared input using a simplified variant. The reverse directions live in [`encode_change_request`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3047) and [`decode_update`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3057).
+Match preparation ([`game_variant`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_prepare_map.cpp#L380)) requests the downloaded variant. The setter respects write permission, rejects invalid variants, and schedules an update for a changed variant or when reads are disallowed. Clearing a valid variant zeros its storage. The fixture covered denied, invalid, changed, repeated and cleared requests. [`encode_update`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L51) writes the validity flag before the optional variant. [`decode_change_request`](../../tu/networkinglibxbox/network_session_parameters_game_variant.cpp#L60) checks decoding, validity and packet errors. The test exercised valid, invalid and cleared input using a simplified variant. The reverse directions live in [`encode_change_request`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3048) and [`decode_update`](../../tu/networkinglibxbox/network_session_parameters.cpp#L3058).
 
 ### Matchmaking population
 
@@ -161,7 +161,7 @@ The checked claim is table structure. Script dispatch ([`hs_function_table`](../
 
 **Understood** · [`breakable_surface_crack`](../../tu/blamlibxbox/breakable_surface_crack.cpp#L1)
 
-The file contains comments only. Its note points to [`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L1536), called in the collision path ([`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L317)). No standalone function exists here to test. That finding says nothing about visual crack effects elsewhere.
+The file contains comments only. Its note points to [`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L1561), called in the collision path ([`structure_context_build`](../../tu/blamlibxbox/collisions.cpp#L327)). No standalone function exists here to test. That finding says nothing about visual crack effects elsewhere.
 
 ### Start menu placeholder
 

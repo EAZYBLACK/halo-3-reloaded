@@ -18,6 +18,13 @@ struct s_decorator_group
 
 struct s_decorator_set
 {
+    // bits of s_decorator_set::render_flags
+    enum e_render_flags
+    {
+        _render_two_sided_bit = 0,
+        _render_dont_sample_lighting_through_geometry_bit
+    };
+
     s_tag_reference render_model;
     s_tag_block render_model_instance_names;
     long render_model_instance_name_valid_count;

@@ -31,7 +31,7 @@ struct fpw_manager {
  // Same bytes as c_animation_manager::m_transition_delta: first_person_weapons.cpp
  // calls c_animation_manager methods on this struct, and they read these 12 bytes as that field.
  real_vector3d transition_translation;
- __forceinline void reset_state_channels(){channels[0].reset(); channels[1].reset(); flags&=~0x40;}
+ __forceinline void reset_state_channels(){channels[0].reset(); channels[1].reset(); flags&=~FLAG(_animation_manager_valid_goals_underway);}
  __forceinline void initialize(long model_index,long board_index){
   model=model_index;
   (&channels[0])->initialize(); (&channels[1])->initialize();
@@ -40,6 +40,16 @@ struct fpw_manager {
   board=board_index;previous=current;
  }
 };
+// bits of fpw_weapon::flags
+enum e_first_person_weapon_data_flags
+{
+    _weapon_attached_bit = 0,
+    _weapon_visible_bit,
+    _weapon_node_table_valid_bit,
+    _arm_node_table_valid_bit,
+    _first_person_camera_matrix_ready_bit
+};
+
 struct fpw_weapon {
  __forceinline const long *get_object_indices() const { return attachment; }
  __forceinline long get_weapon_class() const { const long *indices = get_object_indices(); BLAM_ASSUME(indices != NULL); return indices[3]; }
@@ -64,6 +74,21 @@ struct fpw_weapon {
  char end[3];
 };
 struct fpw_transition {unsigned short current,previous,count,elapsed;char pad;unsigned char flags;char end[2];};
+// bits of fpw_first_person::flags
+enum e_first_person_weapon_flags
+{
+    _first_person_facing_valid_bit = 0,
+    _first_person_node_orientations_valid_bit,
+    _first_person_attachment_suspended_bit,
+    _first_person_attachment_pending_bit,
+    _first_person_lowering_weapon_bit,
+    _first_person_raising_weapon_bit,
+    _first_person_weapon_lowered_bit,
+    _first_person_waiting_for_custom_animation_bit,
+    _first_person_waiting_for_scripting_bit,
+    _first_person_waiting_for_claw_bit
+};
+
 struct fpw_first_person {
 long flags;long unit_index;long object_indices[10];fpw_weapon weapons[2];float elapsed,duration;short type,control_flags;char camera_transition[12];
  float movement_yaw, movement_pitch;

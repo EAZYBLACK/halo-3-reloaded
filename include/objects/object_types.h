@@ -24,7 +24,22 @@ enum {
     _object_mask_effect_scenery = (1UL << _object_type_effect_scenery),
     _object_mask_item = _object_mask_weapon | _object_mask_equipment,
     _object_mask_device = _object_mask_terminal | _object_mask_machine | _object_mask_control,
-    _object_mask_unit = _object_mask_biped | _object_mask_vehicle | _object_mask_giant
+    _object_mask_unit = _object_mask_biped | _object_mask_vehicle | _object_mask_giant,
+    _object_mask_mover = _object_mask_biped | _object_mask_vehicle | _object_mask_creature | _object_mask_giant,
+    _object_mask_persistent_state_always = _object_mask_biped | _object_mask_vehicle | _object_mask_weapon |
+        _object_mask_equipment | _object_mask_terminal | _object_mask_machine | _object_mask_control |
+        _object_mask_crate | _object_mask_creature | _object_mask_giant,
+    _object_mask_sightblocking = _object_mask_vehicle | _object_mask_scenery | _object_mask_machine |
+        _object_mask_crate | _object_mask_giant,
+    _object_mask_cannot_interpolate = _object_mask_terminal | _object_mask_projectile | _object_mask_scenery |
+        _object_mask_machine | _object_mask_control | _object_mask_sound_scenery | _object_mask_effect_scenery,
+    _object_mask_physically_simulated = _object_mask_biped | _object_mask_vehicle | _object_mask_weapon |
+        _object_mask_equipment | _object_mask_terminal | _object_mask_scenery | _object_mask_machine |
+        _object_mask_crate | _object_mask_creature | _object_mask_giant,
+    _object_mask_computes_own_node_matrices = _object_mask_machine | _object_mask_giant,
+    _object_mask_custom_activation = _object_mask_scenery | _object_mask_machine | _object_mask_sound_scenery,
+    _object_mask_multiplayer_candy_monitored = _object_mask_vehicle | _object_mask_weapon | _object_mask_equipment |
+        _object_mask_crate
 };
 
 // March asserts name _object_source_sky (objects.cpp 2296); the other sources are not attested by value.

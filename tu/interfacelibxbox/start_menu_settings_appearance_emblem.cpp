@@ -38,6 +38,7 @@ class c_font_cache_base;
 // @address 0x5024a8 ?update@c_start_menu_pane_screen_widget@@UAAXK@Z
 #include "interface/gui_screen_widget_text.h"
 #include "interface/controller_inline.h"
+#include "cseries/cseries.h"
 // @address 0x119cb88 g_controller_globals
 namespace {
 
@@ -55,8 +56,8 @@ static __forceinline bool emblem_foreground_is_alternate(const s_emblem_info *in
     return result;
 }
 static __forceinline void emblem_foreground_set_alternate(s_emblem_info *info, bool alternate) {
-    if (alternate) info->emblem_info_flags |= 1;
-    else info->emblem_info_flags &= ~1;
+    if (alternate) info->emblem_info_flags |= FLAG(_emblem_info_flag_alternate_foreground_channel_off);
+    else info->emblem_info_flags &= ~FLAG(_emblem_info_flag_alternate_foreground_channel_off);
 }
 }
 // @address 0x4d3ec0 ?post_initialize@c_start_menu_settings_appearance_emblem@@UAAXXZ

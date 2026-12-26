@@ -238,7 +238,7 @@ long c_simulation_vehicle_entity_definition::create_object(long creation_data_si
     {
       object_set_at_rest(result, true);
       unsigned char flag = (((const vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(thing->object_definition_index)].definition)->flags
-        >> 13) & 1;
+        >> _vehicle_ai_auto_turret) & 1;
       if (flag)
         action_submit(result, _action_close);
     }
@@ -368,16 +368,21 @@ void c_simulation_projectile_entity_definition::build_object_creation_data(long 
     data->disable_deceleration = (projectile->projectile.flags.m_storage & (1 << 8)) != 0;
 }
 
+enum
+{
+    _simulation_projectile_update_at_rest_bit = 14
+};
+
 // 0x435e60
 unsigned long c_simulation_projectile_entity_definition::handle_object_update(long projectile_index, unsigned long update_mask, long state_data_size, void *state_data)
 {
   unsigned long result = ::c_simulation_object_entity_definition::object_handle_update(projectile_index, update_mask & 0x3fff, (s_simulation_object_state_data *)state_data);
   if ((update_mask & 0x4000) != 0)
   {
-    unsigned char at_rest = (unsigned char)((simulation_game_projectiles_object_datum(projectile_index)->physics_flags >> 9) & 1);
+    unsigned char at_rest = (unsigned char)((simulation_game_projectiles_object_datum(projectile_index)->physics_flags >> _object_at_rest_bit) & 1);
     if (at_rest != ((s_projectile_entity_update_state *)state_data)->at_rest_byte)
     {
-      result |= 0x4000;
+      result |= FLAG(_simulation_projectile_update_at_rest_bit);
       ((s_projectile_entity_update_state *)state_data)->at_rest_byte = at_rest;
     }
   }
@@ -574,7 +579,7 @@ bool c_simulation_projectile_entity_definition::entity_update_decode(bool initia
   if (bitstream->read_bool("at-rest-updated"))
   {
     state->at_rest = bitstream->read_bool("at-rest");
-    *update_mask |= 1 << 14;
+    *update_mask |= 1 << _simulation_projectile_update_at_rest_bit;
   }
   success = success && object_success;
   success = success && !bitstream->overflowed();

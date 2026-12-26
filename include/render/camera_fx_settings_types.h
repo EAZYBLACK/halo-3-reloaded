@@ -5,6 +5,16 @@
 class c_exposure;
 class c_camera_fx_settings {
 public:
+        // bits of c_camera_fx_settings::m_bling_count
+        enum e_parameter_flags
+        {
+            _parameter_use_default_bit = 0,
+            _parameter_blend_limit_relative_bit,
+            _parameter_auto_bit,
+            _parameter_double_sided_star_bit,
+            _parameter_fixed_bit
+        };
+
 struct s_real_parameter {
     unsigned short flags;
     unsigned short reserved;

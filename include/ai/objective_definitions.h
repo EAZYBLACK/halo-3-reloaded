@@ -16,6 +16,20 @@ typedef char task_area_entry_size[(sizeof(s_area_reference) == 0xa) ? 1 : -1];
 typedef char task_area_zone_offset[(offsetof(s_area_reference, zone_index) == 0x6) ? 1 : -1];
 typedef char task_area_index_offset[(offsetof(s_area_reference, area_index) == 0x8) ? 1 : -1];
 
+// bits of s_task::inhibitions
+enum e_behavior_inhibit_flags
+{
+    _inhibit_cover_bit = 0,
+    _inhibit_retreat_bit,
+    _inhibit_vehicles_bit,
+    _inhibit_grenades_bit,
+    _inhibit_berserk_bit,
+    _inhibit_equipment_bit,
+    _inhibit_pureform_ranged_bit,
+    _inhibit_pureform_tank_bit,
+    _inhibit_pureform_stalker_bit
+};
+
 // Scenario objective/tag task layouts shared by objectives.cpp and actors.cpp.
 struct s_task
 {

@@ -222,7 +222,7 @@ bool prop_ref_infectable(long prop_ref_index)
     if (prop_ref->status >= 1 && prop_ref->status <= 2) {
         if (prop_ref->type == 7 || prop_ref->type == 6) {
             object_datum *object = datum_get<object_header_datum>(tls_object_header_data(), prop_ref->object_index)->datum;
-            unsigned char flag = (object->damage_flags >> 2) & 1;
+            unsigned char flag = (object->damage_flags >> _object_dead_bit) & 1;
             if (flag && object->object_type == 0
                 && ((biped_definition *)tag_get('bipd', object->definition_index))->reanimation_character.index != -1) {
                 unsigned char bits = object->inhibited_flags;
@@ -258,7 +258,7 @@ short infect_get_impulse(long actor_index, c_behavior_state *)
     prop_datum *prop=datum_get<prop_datum>(tls_ai_prop_data(), prop_ref->prop_index);
     object_marker marker;
     bool up;
-    if((prop->flags&32)==0 && ai_resurrect_get_marker(prop_ref->object_index,&marker,&up)) {
+    if((prop->flags&FLAG(_prop_flag_resurrecting))==0 && ai_resurrect_get_marker(prop_ref->object_index,&marker,&up)) {
      float distance=distance_squared3d(&actor->position.body_position,&marker.matrix.position);
      if(distance<best_distance) { best_distance=distance; best_prop_ref=prop_iterator.index; best_up=up; }
     }
@@ -277,7 +277,7 @@ short infect_get_impulse(long actor_index, c_behavior_state *)
    while((creature=swarm_creature_iterator_next(&creature_iterator))!=0) {
     swarm_creature_state *creature_state=creature->creature.ai_state_type==0 ? swarm_behavior_creature_state_get(creature) : 0;
     if (creature_state && creature->object.parent_object_index == -1 && creature_state->infection_target_pref_index == -1 && creature->creature.physics.m_mode == 1 &&
-        !(bool)((creature->creature.flags >> 5) & 1))
+        !(bool)((creature->creature.flags >> _creature_airborne_bit) & 1))
     {
      real_point3d creature_origin;
      object_get_origin(creature_iterator.creature_index,&creature_origin);
@@ -290,7 +290,7 @@ short infect_get_impulse(long actor_index, c_behavior_state *)
     swarm_creature_state *creature_state=target->creature.ai_state_type==0 ? swarm_behavior_creature_state_get(target) : 0;
     creature_state->infection_target_pref_index=best_prop_ref;
     creature_state->infection_target_type=(best_up==0)+3;
-    best_prop->flags|=32;
+    best_prop->flags|=FLAG(_prop_flag_resurrecting);
    }
   }
  }

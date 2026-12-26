@@ -51,6 +51,19 @@ struct object_marker {
 typedef object_marker s_object_marker;
 
 
+// bits of object_placement_data::flags
+enum
+{
+    _new_object_mirrored_bit = 0,
+    _new_object_disable_automatic_deletion_bit,
+    _new_object_disable_automatic_deletion_outside_map_bit,
+    _new_object_at_rest_bit,
+    _new_object_exact_placement_bit,
+    _new_object_in_local_physics_bit,
+    _new_object_sky_visibility_bit,
+    _new_object_editor_sync_bit
+};
+
 // Initial state used when creating an object.
 struct object_placement_data {
     long definition_index;

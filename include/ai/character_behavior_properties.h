@@ -59,6 +59,16 @@ struct character_cover_properties
     float recent_damage_shield_equipment;
 };
 
+// bits of character_engage_properties::flags
+enum
+{
+    _character_engage_perch_bit = 0,
+    _character_engage_fight_constant_movement_bit,
+    _character_engage_flight_fight_constant_movement_bit,
+    _character_engage_disallow_combat_crouching_bit,
+    _character_engage_crouch_shooting_disallowed_bit
+};
+
 struct character_engage_properties
 {
     long flags;
@@ -72,6 +82,12 @@ typedef char character_engage_projectile_offset[(offsetof(character_engage_prope
 typedef char character_engage_size[(sizeof(character_engage_properties) == 0x28) ? 1 : -1];
 
 struct character_ready_properties { float ready_time_lower_bounds; float ready_time_upper_bounds; };
+
+// bits of character_vitality_properties::flags
+enum
+{
+    _character_vitality_auto_resurrect_bit = 0
+};
 
 struct character_vitality_properties
 {

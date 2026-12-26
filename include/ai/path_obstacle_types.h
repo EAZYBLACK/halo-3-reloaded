@@ -15,6 +15,21 @@ enum
     MAXIMUM_DISC_COUNT = 256
 };
 
+// bits of obstacle_disc::flags
+enum
+{
+    _disc_optional_bit = 0,
+    _disc_contains_goal_bit,
+    _disc_blocking_bit,
+    _disc_destroyable_bit,
+    _disc_smashable_bit,
+    _disc_leapable_bit,
+    _disc_vaultable_bit,
+    _disc_hoistable_bit,
+    _disc_mountable_bit,
+    _disc_deceleration_bit
+};
+
 struct obstacle_disc
 {
     mutable short flags;                         // path_new marks goal-penetrating discs through a const list

@@ -81,7 +81,7 @@ void behavior_blind_panic_deactivate(long actor_index, c_behavior_state *data)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, 0xffffffff);
 
-    unit->unit.unit_flags &= ~0x100000;
+    unit->unit.unit_flags &= ~FLAG(_unit_running_blindly_bit);
 }
 
 short behavior_blind_panic_next(long actor_index, c_behavior_state *data, c_behavior_state *next_state)
@@ -184,7 +184,7 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *grenade_t
             vector_from_points3d(&actor->position.body_position, &target_position, &direction);
             if (normalize3d(&direction) > 0.0f)
             {
-                long forced = actor->flags & (1 << 22);
+                long forced = actor->flags & (1 << _actor_control_grenade_scripted_bit);
                 if (forced || dot_product3d(&actor->facing_vector, &direction) >= 0.0f)
                 {
                     character_grenade_properties *properties = actor_grenade_properties_get(actor_index);
@@ -212,6 +212,12 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *grenade_t
     return success;
 }
 
+enum
+{
+    _plan_grenade_aim_at_prop_bit = 0,
+    _plan_grenade_scripted_bit
+};
+
 // @address 0x589fb8 ?behavior_try_to_throw_grenade@@YA_NJ@Z
 bool behavior_try_to_throw_grenade(long actor_index)
 {
@@ -223,7 +229,7 @@ bool behavior_try_to_throw_grenade(long actor_index)
     if (!motor_animation_busy(actor->unit_index) && unit->object.current_body_damage == 0.0f) {
         bool should_throw = false;
         long actor_flags = actor->flags;
-        if (actor_flags & (1 << 22))
+        if (actor_flags & (1 << _actor_control_grenade_scripted_bit))
             should_throw = true;
         else {
             real_point3d target_position;
@@ -248,11 +254,11 @@ bool behavior_try_to_throw_grenade(long actor_index)
             }
         }
         if (should_throw) {
-            short throw_flags = (actor_flags & (1 << 21)) != 0;
-            if (actor_flags & (1 << 22))
-                throw_flags |= 2;
+            short throw_flags = (actor_flags & (1 << _actor_control_grenade_aim_at_prop_bit)) != 0;
+            if (actor_flags & (1 << _actor_control_grenade_scripted_bit))
+                throw_flags |= FLAG(_plan_grenade_scripted_bit);
             else
-                throw_flags &= ~2;
+                throw_flags &= ~FLAG(_plan_grenade_scripted_bit);
             result = behavior_plan_grenade_throw(actor_index, &actor->grenade_current_target, actor->grenade_current_prop_index, throw_flags);
         }
     }

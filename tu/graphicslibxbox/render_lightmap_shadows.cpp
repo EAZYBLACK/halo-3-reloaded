@@ -283,11 +283,11 @@ void render_objects_prepare_for_window(long user_index)
     {
         object_datum *object = object_get(g_object_to_use_special_alpha_on);
         long local_physics_object_index = -1;
-        if ((unsigned char)((object->physics_flags >> 1) & 1) || (unsigned char)((object->physics_flags >> 2) & 1))
+        if ((unsigned char)((object->physics_flags >> _object_was_in_local_physics_bit) & 1) || (unsigned char)((object->physics_flags >> _object_in_local_physics_bit) & 1))
             local_physics_object_index = object->local_physics_space_object_index;
         g_physics_object_to_use_special_alpha_on = local_physics_object_index;
         if (g_physics_object_to_use_special_alpha_on != -1 &&
-            (unsigned char)((object_get(g_physics_object_to_use_special_alpha_on)->physics_flags >> 9) & 1))
+            (unsigned char)((object_get(g_physics_object_to_use_special_alpha_on)->physics_flags >> _object_at_rest_bit) & 1))
             g_physics_object_to_use_special_alpha_on = -1;
     }
 }
@@ -1195,7 +1195,7 @@ void c_lightmap_shadows_view::render(long ignore_object_index)
         for (long root_index = 0; root_index < root_object_count; root_index++)
         {
             s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.data[root_index];
-            if (((short)hierarchy->flags & FLAG(1)) != 0 && hierarchy->visibility_object_index_count != 0)
+            if (((short)hierarchy->flags & FLAG(_visibility_object_has_widget_bit)) != 0 && hierarchy->visibility_object_index_count != 0)
             {
                 long object_index = c_visible_items::m_items.objects.data[hierarchy->first_visibility_object_index].object_index;
                 object_datum *object = object_get(object_index);

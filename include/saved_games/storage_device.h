@@ -5,6 +5,7 @@
 #include "saved_games/storage_device_types.h"
 #include "cseries/async_xoverlapped_types.h"
 #include "interface/controller_inline.h"
+#include "cseries/cseries.h"
 
 class c_storage_device;
 class c_storage_device_selector_overlapped_task : public c_overlapped_task {
@@ -37,6 +38,13 @@ struct s_storage_device_data {
 };
 class c_storage_device {
 public:
+    // bits of c_storage_device::m_flags
+    enum
+    {
+        _valid_bit = 0,
+        _most_recent_device_selection_cancelled_bit
+    };
+
     unsigned long m_flags;
 public:
     unsigned long m_device_id;
@@ -53,18 +61,18 @@ public:
     static bool get_device_data(unsigned long device_id, e_storage_device_type *storage_device_type, unsigned __int64 *total_bytes,
         unsigned __int64 *free_bytes, wchar_t *name);
     __forceinline void set_device_selection_cancelled(bool cancelled) {
-        if (cancelled) m_flags |= 2;
-        else m_flags &= ~2;
+        if (cancelled) m_flags |= FLAG(_most_recent_device_selection_cancelled_bit);
+        else m_flags &= ~FLAG(_most_recent_device_selection_cancelled_bit);
     }
     __forceinline bool is_being_selected() const { return m_device_selector_task.busy(); }
-    __forceinline void release() { m_flags &= ~1; m_device_id = 0xcacacaca; }
+    __forceinline void release() { m_flags &= ~FLAG(_valid_bit); m_device_id = 0xcacacaca; }
     __forceinline void storage_device_selection_cancelled() { unsigned long flags = m_flags; m_device_id = 0xcacacaca; m_flags = (flags & ~3) | 2; }
     __forceinline e_controller_index get_controller_index() const { return m_controller_index; }
     __forceinline void set_controller_index(e_controller_index controller_index) { m_controller_index = controller_index; }
     __forceinline bool is_valid() const { return (m_flags & 1) != 0; }
     __forceinline void set_valid(bool valid) {
-        if (valid) m_flags |= 1;
-        else m_flags &= ~1;
+        if (valid) m_flags |= FLAG(_valid_bit);
+        else m_flags &= ~FLAG(_valid_bit);
     }
 };
 

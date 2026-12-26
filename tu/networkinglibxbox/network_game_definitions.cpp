@@ -41,6 +41,7 @@ struct utf8;
 #include "networking/network_configuration_types.h"
 #include "text/utf8_conversion.h"
 #include "game/game_results_player_data.h"
+#include "cseries/cseries.h"
 // @address 0x45ef8 k_fake_host_name_digits
 // @rdata 0x82045ef8..0x82045f3c
 extern "C" {
@@ -372,9 +373,9 @@ bool player_appearance_decode(c_bitstream *packet, s_player_appearance *appearan
 {
     memset(appearance, 0, sizeof(*appearance));
     if (packet->read_bool("appearance-flags"))
-        appearance->flags |= 1;
+        appearance->flags |= FLAG(_female_voice_bit);
     else
-        appearance->flags &= ~1;
+        appearance->flags &= ~FLAG(_female_voice_bit);
     appearance->change_color_index[0] = (signed char)(packet->read_integer("primary-color", 6) - 1);
     appearance->change_color_index[1] = (signed char)(packet->read_integer("secondary-color", 6) - 1);
     appearance->change_color_index[2] = (signed char)(packet->read_integer("tertiary-color", 6) - 1);

@@ -9,6 +9,7 @@
 #include "cseries/cseries.h"
 #include "simulation/simulation_game_entity_definitions.h"
 #include "simulation/simulation_entity_types.h"
+#include "simulation/game_interface/simulation_game_engine_ctf.h"
 // @address 0x43e1e8 ?update_minimum_required_bits@c_simulation_ctf_engine_globals_definition@@UAAJPBUs_simulation_entity@@PBUs_entity_update_data@@@Z
 // @address 0x43e5d0 ?entity_update_decode@c_simulation_ctf_engine_globals_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 
@@ -56,32 +57,32 @@ long c_simulation_ctf_engine_globals_definition::update_minimum_required_bits(
 {
     unsigned long update_mask = update_data->update_mask;
     long minimum_bits = global_update_minimum_required_bits(update_data) + 6;
-    if ((update_mask & (1 << 6)) != 0)
+    if ((update_mask & (1 << _simulation_ctf_update_defensive_team_bit)) != 0)
     {
         long component_bits = 16;
         minimum_bits = component_bits > minimum_bits ? minimum_bits : component_bits;
     }
-    if ((update_mask & (1 << 7)) != 0)
+    if ((update_mask & (1 << _simulation_ctf_update_flag_swap_timer_bit)) != 0)
     {
         long component_bits = 28;
         minimum_bits = component_bits > minimum_bits ? minimum_bits : component_bits;
     }
-    if ((update_mask & (1 << 8)) != 0)
+    if ((update_mask & (1 << _simulation_ctf_update_touch_return_timers_bit)) != 0)
     {
         long component_bits = 156;
         minimum_bits = component_bits > minimum_bits ? minimum_bits : component_bits;
     }
-    if ((update_mask & (1 << 9)) != 0)
+    if ((update_mask & (1 << _simulation_ctf_update_flag_reset_timers_bit)) != 0)
     {
         long component_bits = 84;
         minimum_bits = component_bits > minimum_bits ? minimum_bits : component_bits;
     }
-    if ((update_mask & (1 << 10)) != 0)
+    if ((update_mask & (1 << _simulation_ctf_update_flag_flags_bit)) != 0)
     {
         long component_bits = 30;
         minimum_bits = component_bits > minimum_bits ? minimum_bits : component_bits;
     }
-    if ((update_mask & (1 << 11)) != 0)
+    if ((update_mask & (1 << _simulation_ctf_update_helper_flags_bit)) != 0)
     {
         long component_bits = 15;
         minimum_bits = component_bits > minimum_bits ? minimum_bits : component_bits;
@@ -2012,7 +2013,7 @@ bool c_simulation_ctf_engine_globals_definition::entity_update_decode(
         long flag_swap_timer = packet->read_integer("flag-swap-timer", 16);
         state->flag_swap_timer_seconds = flag_swap_timer;
         success = success && flag_swap_timer >= 0;
-        mask |= 0x80;
+        mask |= FLAG(_simulation_ctf_update_flag_swap_timer_bit);
     }
 
     if (packet->read_bool("touch-return-timers"))
@@ -2028,7 +2029,7 @@ bool c_simulation_ctf_engine_globals_definition::entity_update_decode(
                 state->touch_return_timers[timer_index] = -1;
             }
         }
-        mask |= 0x100;
+        mask |= FLAG(_simulation_ctf_update_touch_return_timers_bit);
     }
 
     if (packet->read_bool("flag-reset-timers"))
@@ -2044,7 +2045,7 @@ bool c_simulation_ctf_engine_globals_definition::entity_update_decode(
                 state->flag_reset_timers[timer_index] = -1;
             }
         }
-        mask |= 0x200;
+        mask |= FLAG(_simulation_ctf_update_flag_reset_timers_bit);
     }
 
     if (packet->read_bool("flag-weapon-flags"))
@@ -2060,13 +2061,13 @@ bool c_simulation_ctf_engine_globals_definition::entity_update_decode(
                 state->flag_weapon_flags[flag_index] = 0;
             }
         }
-        mask |= 0x400;
+        mask |= FLAG(_simulation_ctf_update_flag_flags_bit);
     }
 
     if (packet->read_bool("helper-flags-exist"))
     {
         state->helper_flags = (unsigned short)packet->read_integer("helper-flags", 3);
-        mask |= 0x800;
+        mask |= FLAG(_simulation_ctf_update_helper_flags_bit);
     }
 
     success = success && mask != 0;

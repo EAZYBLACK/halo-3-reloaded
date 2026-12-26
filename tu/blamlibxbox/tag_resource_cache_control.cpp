@@ -204,7 +204,7 @@ void *c_tag_resource_control_datum::get_root_address()
 
 bool c_tag_resource_control_datum::deferred() const
 {
-    return m_is_optional ? active() : (((m_resource_datum->m_flags >> 1) & 1) == 0 && (m_resource_datum->m_flags & 4) != 0);
+    return m_is_optional ? active() : (((m_resource_datum->m_flags >> _tag_resource_control_necessary_bit) & 1) == 0 && (m_resource_datum->m_flags & 4) != 0);
 }
 
 // @address 0x1c2a38 ?try_to_grab_restore_range@c_cache_file_tag_resource_runtime_manager@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
@@ -477,7 +477,7 @@ void c_tag_resource_cache_controller::release_page_reservation(long resource_han
     int flags = datum->m_flags;
     if ((flags & 0x40) != 0) {
         s_tag_resource_control_datum *res = (s_tag_resource_control_datum *)(m_resource_control_data->data + (index << 3));
-        res->m_flags &= 0xbf;
+        res->m_flags &= ~FLAG(_tag_resource_control_acquired_page_reservation_bit);
         unsigned short definition = (unsigned short)datum->page_handle;
         c_tag_resource_page_table *table = ((c_tag_resource_page_table_control_interface *)m_resource_page_table)->m_page_table;
         s_tag_resource_page_datum *pages = ((s_tag_resource_page_datum *)table->m_resource_page_data->data);
@@ -612,7 +612,7 @@ extern "C" void tag_resource_cache_controller_acquire_page_reservation(c_tag_res
         long page_handle = resource.m_resource_datum->page_handle;
         if (!tag_resource_cache_control_reservation_sufficient(pages, page_handle, reservation))
             pages->set_page_reservation(page_handle, (e_tag_resource_page_reservation)reservation);
-        resource.m_resource_datum->m_flags |= 0x40;
+        resource.m_resource_datum->m_flags |= FLAG(_tag_resource_control_acquired_page_reservation_bit);
     }
     tag_resource_set_wrapped_flag(&controller->m_potentially_active_resources, resource.m_internal_resource_handle & 0xffff, !resource.pending());
     tag_resource_set_wrapped_flag(&controller->m_pending_resources, resource.m_internal_resource_handle & 0xffff, resource.pending());
@@ -698,9 +698,9 @@ void c_tag_resource_cache_controller::prepare_for_disposal_from_old_map(c_tag_re
         long cache_index = index & 0xffff;
         s_tag_resource_control_datum *datum = (s_tag_resource_control_datum *)(m_resource_control_data->data + (cache_index << 3));
         unsigned char *flags = &datum->m_flags;
-        datum->m_flags &= ~2;
+        datum->m_flags &= ~FLAG(_tag_resource_control_necessary_bit);
         *flags &= ~4;
-        datum->m_flags &= ~8;
+        datum->m_flags &= ~FLAG(_tag_resource_control_pending_bit);
 
         release_page_reservation(index);
         address_cache->mark_unrequired_resource(cache_index);
@@ -931,7 +931,7 @@ void c_tag_resource_cache_controller::resource_update_state_to_valid(long resour
         return;
     }
     resource_decommit(resource_handle);
-    resource.m_resource_datum->m_flags |= 1;
+    resource.m_resource_datum->m_flags |= FLAG(_tag_resource_control_failed_in_registration_bit);
 }
 
 static __forceinline bool tag_resource_cache_control_valid_state(const c_tag_resource_control_datum *resource)

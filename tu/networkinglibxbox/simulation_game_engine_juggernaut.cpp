@@ -9,6 +9,7 @@
 #include "simulation/simulation_priority.h"
 #include "memory/bitstream.h"
 #include "simulation/simulation_entity_types.h"
+#include "simulation/game_interface/simulation_game_engine_juggernaut.h"
 
 
 // @address 0x43fd18 ?entity_type_name@c_simulation_juggernaut_engine_globals_definition@@UAAPBDXZ
@@ -136,16 +137,16 @@ bool c_simulation_juggernaut_engine_globals_definition::entity_update_decode(
  if(packet->read_bool("juggernaut-player-exists")) {
   data->juggernaut_absolute_player_index=(short)(packet->read_integer("juggernaut-player", 5)-1);
   success=success && data->juggernaut_absolute_player_index>=-1 && data->juggernaut_absolute_player_index<16;
-  decoded_mask |= 64;
+  decoded_mask |= FLAG(_simulation_juggernaut_update_juggernaut_bit);
  }
  if(packet->read_bool("juggernaut-timer-exists")) {
   data->juggernaut_delay_seconds=(unsigned char)packet->read_integer("juggernaut-timer", 4);
   success=success && data->juggernaut_delay_seconds<=10;
-  decoded_mask |=128;
+  decoded_mask |=FLAG(_simulation_juggernaut_update_delay_bit);
  }
  if(packet->read_bool("juggernaut-visited-zone-exists")) {
   data->juggernaut_has_visited_zone=packet->read_bool("juggernaut-visited-zone");
-  decoded_mask |=256;
+  decoded_mask |=FLAG(_simulation_juggernaut_update_visited_zone_bit);
  }
  success=success && decoded_mask!=0;
  *update_mask=decoded_mask;

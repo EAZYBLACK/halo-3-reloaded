@@ -464,42 +464,42 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_decode(boo
     {
         data->respawn_timer = packet->read_integer("respawn-timer", 16);
         packet->read_raw_data("dead-location", &data->last_living_location, 96);
-        mask |= 1;
+        mask |= FLAG(_simulation_game_engine_player_update_respawn_timer_and_dead_location_bit);
     }
     if (packet->read_bool("shield-traits-exist"))
     {
         data->player_traits.m_shield_vitality.decode(packet);
-        mask |= 2;
+        mask |= FLAG(_simulation_game_engine_player_update_shield_traits_bit);
     }
     if (packet->read_bool("weapon-traits-exist"))
     {
         player_trait_weapons_decode(&data->player_traits.m_weapons, packet);
-        mask |= 4;
+        mask |= FLAG(_simulation_game_engine_player_update_weapon_traits_bit);
     }
     if (packet->read_bool("movement-traits-exist"))
     {
         data->player_traits.m_movement.decode(packet);
-        mask |= 8;
+        mask |= FLAG(_simulation_game_engine_player_update_movement_traits_bit);
     }
     if (packet->read_bool("appearance-traits-exist"))
     {
         data->player_traits.m_appearance.decode(packet);
-        mask |= 16;
+        mask |= FLAG(_simulation_game_engine_player_update_appearance_traits_bit);
     }
     if (packet->read_bool("sensor-traits-exist"))
     {
         data->player_traits.m_sensors.decode(packet);
-        mask |= 32;
+        mask |= FLAG(_simulation_game_engine_player_update_sensor_traits_bit);
     }
     if (packet->read_bool("waypoint-action-exists"))
     {
         data->waypoint_action = (signed char)packet->read_integer("waypoint-action", 3);
-        mask |= 64;
+        mask |= FLAG(_simulation_game_engine_player_update_waypoint_action_bit);
     }
     if (packet->read_bool("blocking-teleporter-exists"))
     {
         data->blocking_teleporter = packet->read_bool("blocking-teleporter");
-        mask |= 128;
+        mask |= FLAG(_simulation_game_engine_player_update_blocking_teleporter_bit);
     }
     if (packet->read_bool("netdebug-exists"))
     {
@@ -517,49 +517,49 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_decode(boo
         data->netdebug_data.client_packet_rate = (unsigned short)packet->read_integer("client-packet-rate", 16);
         data->netdebug_data.client_bandwidth_bps = (unsigned short)packet->read_integer("client-bandwidth-bps", 16);
         data->netdebug_data.client_packet_loss = (unsigned short)packet->read_integer("client-packet-loss", 7);
-        mask |= 256;
+        mask |= FLAG(_simulation_game_engine_player_update_network_debug_bit);
     }
     if (packet->read_bool("lives-remaining-exists"))
     {
         data->lives_remaining = (short)(packet->read_integer("lives-remaining", 7) - 1);
-        mask |= 512;
+        mask |= FLAG(_simulation_game_engine_player_update_lives_remaining_bit);
     }
     if (packet->read_bool("last-betrayer-exists"))
     {
         data->last_betrayer_absolute_index = packet->read_integer("last-betrayer", 5) - 1;
-        mask |= 1024;
+        mask |= FLAG(_simulation_game_engine_player_update_last_betrayer_bit);
     }
     if (packet->read_bool("respawn-timer-exists"))
     {
         data->respawn_timer_seconds = (unsigned short)packet->read_integer("respawn-timer", 10);
-        mask |= 2048;
+        mask |= FLAG(_simulation_game_engine_player_update_respawn_timer_bit);
     }
     if (packet->read_bool("vehicle-entrance-ban-exists"))
     {
         data->vehicle_entrance_ban = packet->read_bool("vehicle-entrance-ban");
-        mask |= 4096;
+        mask |= FLAG(_simulation_game_engine_player_update_vehicle_entrance_ban_bit);
     }
     if (packet->read_bool("active-in-game-exists"))
     {
         data->active_in_game = packet->read_bool("active-in-game");
-        mask |= 8192;
+        mask |= FLAG(_simulation_game_engine_player_update_active_in_game_bit);
     }
     if (packet->read_bool("sitting-out-exists"))
     {
         data->sitting_out = packet->read_bool("sitting-out");
-        mask |= 16384;
+        mask |= FLAG(_simulation_game_engine_player_update_sitting_out_bit);
     }
     if (packet->read_bool("desired-respawn-player-exists"))
     {
         data->dead_camera_target_player_absolute_index = (short)(packet->read_integer("desired-respawn-player", 16) - 1);
         if (data->dead_camera_target_player_absolute_index != -1)
             data->dead_camera_target_player_absolute_index = (short)player_try_and_get_player_index_from_absolute_player_index(data->dead_camera_target_player_absolute_index);
-        mask |= 32768;
+        mask |= FLAG(_simulation_game_engine_player_update_desired_respawn_bit);
     }
     if (packet->read_bool("player-control-aiming-exists"))
     {
         packet->read_unit_vector("player-control-aiming", &data->desired_aiming_vector);
-        mask |= 65536;
+        mask |= FLAG(_simulation_game_engine_player_update_player_control_aiming_bit);
     }
     bool result = true;
     result = result && mask != 0;

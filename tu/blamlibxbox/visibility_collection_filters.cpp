@@ -5,6 +5,7 @@
 #include "visibility/visible_items.h"
 
 #include "visibility/visibility_collection.h"
+#include "cseries/cseries.h"
 
 void c_visibility_collection::postprocess_filter_unlight_non_visible_items()
 {
@@ -37,11 +38,11 @@ void c_visibility_collection::postprocess_filter_unlight_non_visible_items()
             }
         }
         if (found == 0)
-            root.flags &= ~1;
+            root.flags &= ~FLAG(_visibility_object_visible_bit);
         else if (camera_flag)
-            root.flags |= 1;
+            root.flags |= FLAG(_visibility_object_visible_bit);
         else
-            root.flags &= ~1;
+            root.flags &= ~FLAG(_visibility_object_visible_bit);
     }
     long camera_instance_start = 0;
     long camera_instance_count = c_visible_items::get_camera_instances_count();
@@ -57,6 +58,6 @@ void c_visibility_collection::postprocess_filter_unlight_non_visible_items()
             found |= camera_instance.structure_bsp_instance_index - instance.structure_bsp_instance_index == 0;
         }
         if (found == 0)
-            instance.flags &= ~1;
+            instance.flags &= ~FLAG(_visible_item_lit_bit);
     }
 }

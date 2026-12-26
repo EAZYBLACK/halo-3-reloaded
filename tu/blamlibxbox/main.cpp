@@ -2971,7 +2971,7 @@ void main_loop_body()
         world_seconds_elapsed = halted ? 0.0f : seconds_elapsed;
         g_main_gamestate_timing_data->shell_dt += seconds_elapsed;
         g_main_gamestate_timing_data->world_dt += world_seconds_elapsed;
-        g_main_gamestate_timing_data->flags.set(6, halted);
+        g_main_gamestate_timing_data->flags.set(_game_published_main_time_halted, halted);
         user_interface_update(seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
         port_ui_mouse_tick();
@@ -2992,18 +2992,18 @@ void main_loop_body()
         if (simulation_in_progress())
         {
             bool time_advanced = game_time_update(world_seconds_elapsed, &game_seconds_elapsed, &game_ticks_elapsed);
-            g_main_gamestate_timing_data->flags.set(2, !time_advanced);
+            g_main_gamestate_timing_data->flags.set(_game_published_game_time_unchanged, !time_advanced);
 #if !defined(_XBOX) || defined(__clang__)
             // tmp/probe (GAME-CHANGES M2): a frame is published (drawn) only when one of these flags is set, and a
             // frame between two ticks sets none (flag 0 is "ticks ran"), so the frame rate never exceeds the tick rate.
             // Above 30 frames a second every frame in which game time advanced is published (flag 4, unused by the
             // game).
             if (time_advanced && port_d3d_frames_between_ticks())
-                g_main_gamestate_timing_data->flags.set(4, true);
+                g_main_gamestate_timing_data->flags.set(_game_published_game_paused, true);
 #endif
             g_main_gamestate_timing_data->game_dt += game_seconds_elapsed;
             g_main_gamestate_timing_data->elapsed_game_ticks += game_ticks_elapsed;
-            g_main_gamestate_timing_data->flags.set(0,
+            g_main_gamestate_timing_data->flags.set(_game_published_new_game_tick,
                 g_main_gamestate_timing_data->elapsed_game_ticks != 0);
             player_control_update(world_seconds_elapsed, game_seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
@@ -3054,7 +3054,7 @@ void main_loop_body()
             }
             network_send();
             rumble_clear_all_now();
-            g_main_gamestate_timing_data->flags.set(5, true);
+            g_main_gamestate_timing_data->flags.set(_game_published_pregame, true);
             if (main_time_halted()) sound_idle(); else sound_render();
         }
 #if !defined(_XBOX) || defined(__clang__)
@@ -3066,27 +3066,27 @@ void main_loop_body()
 #endif
     }
     else
-        g_main_gamestate_timing_data->flags.set(1, true);
+        g_main_gamestate_timing_data->flags.set(_game_published_shell_paused, true);
     if (game_time_get_paused())
-        g_main_gamestate_timing_data->flags.set(3, true);
+        g_main_gamestate_timing_data->flags.set(_game_published_game_time_paused, true);
     if (game_time_initialized() && fabs(game_time_get_speed() - 1.0f) >= main_loop_rate_scale_epsilon)
-        g_main_gamestate_timing_data->flags.set(7, true);
+        g_main_gamestate_timing_data->flags.set(_game_published_game_speed_slowed, true);
     if (game_in_progress_inline() && game_is_playback() && !game_is_authoritative_playback())
-        g_main_gamestate_timing_data->flags.set(10, true);
+        g_main_gamestate_timing_data->flags.set(_game_published_network_playback_client, true);
     s_game_tick_time_samples *timing = g_main_gamestate_timing_data;
     float elapsed = timing->world_dt;
     if (!(elapsed < 0.06666667f))
-        timing->flags.set(11, true);
+        timing->flags.set(_game_published_maintain_minimal_framerate, true);
 #if !defined(_XBOX) || defined(__clang__)
     // Above 30 frames a second a film's frames are published like any other game's (flags 2 and 4), paused or not.
     else if (!port_d3d_frames_between_ticks() && game_in_progress() && game_is_playback() && elapsed > 0.0f &&
-        elapsed < 0.025f && !timing->flags.test(8) &&
+        elapsed < 0.025f && !timing->flags.test(_game_published_framerate_infinite) &&
 #else
     else if (game_in_progress() && game_is_playback() && elapsed > 0.0f && elapsed < 0.025f && !timing->flags.test(8) &&
 #endif
-        !timing->flags.test(9) && !timing->flags.test(0))
+        !timing->flags.test(_game_published_ui_request) && !timing->flags.test(_game_published_new_game_tick))
         timing->flags.clear();
-    timing->flags.set(8, !main_time_is_throttled());
+    timing->flags.set(_game_published_framerate_infinite, !main_time_is_throttled());
     main_render_predict_tag_resources();
     exceptions_update();
 }

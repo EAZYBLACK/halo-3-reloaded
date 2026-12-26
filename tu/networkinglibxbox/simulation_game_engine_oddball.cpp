@@ -14,6 +14,7 @@
 #include "memory/bitstream.h"
 #include "memory/static_arrays.h"
 #include "simulation/simulation_entity_types.h"
+#include "simulation/game_interface/simulation_game_engine_oddball.h"
 struct s_game_engine_state_data;
 
 namespace {
@@ -175,7 +176,7 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_decode(bool, 
             else
                 state->ball_spawn_position[i] = *global_origin3d;
         }
-        flags |= 128;
+        flags |= FLAG(_simulation_oddball_update_spawn_positions_bit);
     }
     if (packet->read_bool("reset-timers-exist")) {
         for (long i = 0; i < 5; ++i) {
@@ -184,14 +185,14 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_decode(bool, 
             else
                 state->ball_reset_timer[i] = 0;
         }
-        flags |= 256;
+        flags |= FLAG(_simulation_oddball_update_reset_timers_bit);
     }
     if (packet->read_bool("ownership-exists")) {
         for (long i = 0; i < 5; ++i) {
             state->ball_owner_player_absolute_index[i] = (short)(packet->read_integer("owner-player-absolute-index", 5) - 1);
             state->ball_second_count[i] = (char)packet->read_integer("ball-seconds", 7);
         }
-        flags |= 512;
+        flags |= FLAG(_simulation_oddball_update_ownership_bit);
     }
     {
         bool result = valid && flags != 0;

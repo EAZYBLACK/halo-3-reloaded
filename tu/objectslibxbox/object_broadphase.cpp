@@ -254,7 +254,7 @@ void object_broadphase_update_object(long object_index)
     {
         object_datum *object = object_broadphase_aabb_datum(object_index);
         havok_memory_allocator_lock();
-        if ((unsigned char)((object->object_flags >> 8) & 1) && (unsigned char)((object->object_flags >> 9) & 1))
+        if ((unsigned char)((object->object_flags >> _object_connected_to_map_bit) & 1) && (unsigned char)((object->object_flags >> _object_uses_collidable_list_bit) & 1))
         {
             phys_aabb aabb;
             object_calculate_broadphase_aabb(object_index, &aabb);
@@ -441,7 +441,7 @@ float c_object_broadphase_ray_cast_callback::add_broadphase_handle(const phys_br
             m_first_ignore_object_index, m_second_ignore_object_index, m_third_ignore_object_index, m_collision))
     {
         float fraction;
-        if (TEST_BIT((unsigned short)(m_flags.collision_flags >> 16), 0))
+        if (TEST_BIT((unsigned short)(m_flags.collision_flags >> 16), _collision_test_structure_bit))
             fraction = 0.0f;
         else
             fraction = (m_collision->t - m_t_offset) * m_t_scale;

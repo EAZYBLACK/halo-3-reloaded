@@ -21,6 +21,7 @@
 #include "memory/tls_globals.h"
 #include <xaudio.h>
 #include "math/random_math.h"
+#include "sound/sound_manager_runtime_types.h"
 // @address 0x208300 ?sound_playback_controller_release_reference@@YAXJ@Z
 
 
@@ -96,7 +97,7 @@ static __forceinline void sound_playback_controller_platform_sound_synch_playbac
             if (source->is_start_pending())
             {
                 XAudioSourceVoice_Start(source->voice, 1);
-                source->flags &= ~(1 << 7);
+                source->flags &= ~(1 << _platform_sound_source_not_spatialized_yet_bit);
             }
             synch_start = true;
         }

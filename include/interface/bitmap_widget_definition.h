@@ -7,6 +7,19 @@
 // Tag references at +0x2c and +0x3c; March constructor 0x8369c1b8.
 struct s_bitmap_widget_definition
 {
+    enum
+    {
+        _scale_to_fit_bounds_bit = 3,
+        _render_as_screen_blur_bit,
+        _render_as_player_emblem_bit,
+        _attach_sprite_frame_to_exported_integer_bit,
+        _attach_sprite_sequence_to_exported_integer_bit,
+        _attach_shader_to_exported_integer_bit,
+        _allow_list_item_to_override_animation_skin,
+        _render_as_au2_playlist_rating,
+        _render_as_au2_rank_tray
+    };
+
     s_bitmap_widget_definition();
 
     s_core_widget_definition core;

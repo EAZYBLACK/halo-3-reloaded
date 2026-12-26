@@ -2,6 +2,7 @@
 // @flags /TP /O2 /J /Oc
 #include "networking/logic/storage/network_storage_queue.h"
 #include "networking/logic/storage/network_storage_item.h"
+#include "cseries/cseries.h"
 // @address 0x45cee0 ?notify_task_completed@c_network_storage_item_interface@@QAAXW4e_network_storage_queue_task_result@@@Z
 
 // @address 0x11bcc2c g_network_storage_default_data_failures
@@ -73,17 +74,17 @@ void c_network_storage_item_interface::notify_task_completed(enum e_network_stor
     if (((int)_sym_p1) == 1) {
         succeeded = true;
         if (this->m_last_action == 2) {
-            this->m_state_flags &= ~0x10;
-            this->m_state_flags &= ~4;
+            this->m_state_flags &= ~FLAG(_network_storage_item_state_modified_bit);
+            this->m_state_flags &= ~FLAG(_network_storage_item_state_no_file_bit);
         } else if (this->m_last_action == 1) {
-            this->m_state_flags &= ~8;
-            this->m_state_flags &= ~4;
-            this->m_state_flags &= ~0x10;
-            this->m_state_flags |= 2;
+            this->m_state_flags &= ~FLAG(_network_storage_item_state_default_bit);
+            this->m_state_flags &= ~FLAG(_network_storage_item_state_no_file_bit);
+            this->m_state_flags &= ~FLAG(_network_storage_item_state_modified_bit);
+            this->m_state_flags |= FLAG(_network_storage_item_state_ready_bit);
         }
     } else {
         if (this->m_last_action == 1 && ((int)_sym_p1) == 6) {
-            this->m_state_flags |= 4;
+            this->m_state_flags |= FLAG(_network_storage_item_state_no_file_bit);
         }
         if (((int)_sym_p1) == 7 && (this->m_online_action_flags & 1) == 0) {
             if (this->m_last_action == 1) {

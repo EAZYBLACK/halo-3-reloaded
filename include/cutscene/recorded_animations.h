@@ -22,6 +22,16 @@ struct recorded_animation_definition
     s_tag_data animation_data;
 };
 
+// bits of animation_thread::flags
+enum
+{
+    _recording_thread_finished_bit = 0,
+    _recording_thread_killed_bit,
+    _recording_thread_unit_was_controlled_bit,
+    _recording_thread_delete_unit_on_complete_bit,
+    _recording_thread_hover_vehicle_on_complete_bit
+};
+
 // Datum of the animation_threads data array.
 struct animation_thread
 {

@@ -127,7 +127,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
     e_movement_result movement_result = _movement_ongoing;
     float threshold = 0.0f;
     short turn = -1;
-    actor->flags &= ~0x200;
+    actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
     if (iteration_index == 0)
         actor->hovering_turn.last_yaw_angle = actor->hovering_turn.current_yaw_angle;
     real_point3d origin;
@@ -137,12 +137,12 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
     if (normalize3d(&facing) == 0.0f)
         facing = *global_forward3d;
     if (actor->move_face_exactly)
-        actor->flags |= 0x400;
+        actor->flags |= FLAG(_actor_control_face_exactly_bit);
     real_vector3d move = *desired_movement_vector;
     move.k = 0.0f;
     float dist = normalize3d(&move);
     if (dist == 0.0f)
-        actor->flags &= ~1;
+        actor->flags &= ~FLAG(_actor_control_moving_bit);
     real_vector3d left;
     left.i = -facing.j;
     left.j = facing.i;
@@ -268,7 +268,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 facing.i * move.i + facing.j * move.j < 0.95f)
             {
                 aligned = false;
-                actor->flags |= 0x400;
+                actor->flags |= FLAG(_actor_control_face_exactly_bit);
             }
             if (aligned)
             {

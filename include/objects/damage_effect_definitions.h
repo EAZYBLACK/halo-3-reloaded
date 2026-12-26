@@ -6,6 +6,34 @@
 #include "sound/game_sound_player_effects_definitions.h"
 #include "tag_files/tag_types.h"
 
+// bits of damage_definition::flags
+enum
+{
+    _damage_does_not_hurt_owner_bit = 0,
+    _damage_can_cause_headshots_bit,
+    _damage_pings_resistant_units_bit,
+    _damage_does_not_hurt_friends_bit,
+    _damage_does_not_ping_units_bit,
+    _damage_detonates_explosives_bit,
+    _damage_only_hurts_shields_bit,
+    _damage_causes_flaming_death_bit,
+    _damage_draw_indicators_down_bit,
+    _damage_skips_shields_bit,
+    _damage_does_not_hurt_infection_forms_bit,
+    _damage_transfer_apply_minimum_always_bit,
+    _damage_infection_form_pop_bit,
+    _damage_ignores_seat_scales_for_direct_damage_bit,
+    _damage_forces_hard_ping_if_body_damaged_bit,
+    _damage_does_not_hurt_players_bit,
+    _damage_does_not_overcombine_bit,
+    _damage_enables_special_death_bit,
+    _damage_cannot_cause_betrayals_bit,
+    _damage_uses_original_emp_behavior_bit,
+    _damage_ignores_damage_resistance_bit,
+    _damage_force_soft_kill_on_death_bit,
+    _damage_cause_biped_magic_deceleration_bit
+};
+
 struct damage_definition
 {
     unsigned short side_effect;

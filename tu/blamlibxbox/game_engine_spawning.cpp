@@ -172,7 +172,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
 
   long best = -1;
   player_datum *player = (player_datum *)tls_player_data()->data + (player_index & 0xffff);
-  bool flag = ((player->flags >> 3) & 1) != 0;
+  bool flag = ((player->flags >> _player_initial_spawn_bit) & 1) != 0;
   unsigned char first_spawn = (unsigned char)flag;
   long match_flags = first_spawn ? 4 : 2;
   long initial_count;

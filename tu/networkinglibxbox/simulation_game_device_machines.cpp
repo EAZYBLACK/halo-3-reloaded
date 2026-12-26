@@ -190,6 +190,14 @@ bool c_simulation_device_entity_definition::entity_state_lossy_compare(void *sta
 // 0x43b0f0
 const float k_one = 1.0f;
 const float k_zero = 0.0f;
+enum
+{
+    _simulation_device_update_position_bit = 14,
+    _simulation_device_update_position_group_position_bit,
+    _simulation_device_update_power_bit,
+    _simulation_device_update_power_group_power_bit
+};
+
 // @address 0x451ed0 ?entity_update_decode@c_simulation_device_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_device_entity_definition::entity_update_decode(
     bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
@@ -201,18 +209,18 @@ bool c_simulation_device_entity_definition::entity_update_decode(
     if (packet->read_bool("position-exists"))
     {
         state->position = packet->read_quantized_real("position", k_zero, k_one, 14, false);
-        *update_mask |= 1UL << 14;
+        *update_mask |= 1UL << _simulation_device_update_position_bit;
     }
     if (packet->read_bool("position-group-position-exists"))
     {
         state->position_group_position = packet->read_quantized_real("position-group-position", k_zero, k_one, 14, false);
-        *update_mask |= 1UL << 15;
+        *update_mask |= 1UL << _simulation_device_update_position_group_position_bit;
     }
-    if (packet->read_bool("power-exists")) { state->power = packet->read_quantized_real("power", k_zero, k_one, 14, false); *update_mask |= 1UL << 16; }
+    if (packet->read_bool("power-exists")) { state->power = packet->read_quantized_real("power", k_zero, k_one, 14, false); *update_mask |= 1UL << _simulation_device_update_power_bit; }
     if (packet->read_bool("power-group-power-exists"))
     {
         state->power_group_power = packet->read_quantized_real("power-group-power", k_zero, k_one, 14, false);
-        *update_mask |= 1UL << 17;
+        *update_mask |= 1UL << _simulation_device_update_power_group_power_bit;
     }
     success = success && object_success;
     success = success && !packet->overflowed();
@@ -229,24 +237,24 @@ unsigned long c_simulation_device_entity_definition::handle_object_update(long d
     updated_mask |= c_simulation_object_entity_definition::object_handle_update(device_index, object_update_mask, (s_simulation_object_state_data *)state);
     if ((update_mask & 0x4000) != 0 && state->position != device->position) {
         state->position = device->position;
-        updated_mask |= 0x4000;
+        updated_mask |= FLAG(_simulation_device_update_position_bit);
     }
     if ((update_mask & 0x8000) != 0 && device->position_group_index != -1) {
         device_group_datum *group = datum_get<device_group_datum>(tls_device_groups_data(), device->position_group_index);
         if (state->position_group_position != group->desired_value) {
             state->position_group_position = group->desired_value;
-            updated_mask |= 0x8000;
+            updated_mask |= FLAG(_simulation_device_update_position_group_position_bit);
         }
     }
     if ((update_mask & 0x10000) != 0 && state->power != device->power) {
         state->power = device->power;
-        updated_mask |= 0x10000;
+        updated_mask |= FLAG(_simulation_device_update_power_bit);
     }
     if ((update_mask & 0x20000) != 0 && device->power_group_index != -1) {
         device_group_datum *group = datum_get<device_group_datum>(tls_device_groups_data(), device->power_group_index);
         if (state->power_group_power != group->desired_value) {
             state->power_group_power = group->desired_value;
-            updated_mask |= 0x20000;
+            updated_mask |= FLAG(_simulation_device_update_power_group_power_bit);
         }
     }
     return updated_mask;
@@ -261,7 +269,7 @@ bool c_simulation_device_touch_event_definition::apply_game_event(long reference
     long unit_index = simulation_gamestate_entity_get_object_index_type_safe(gamestate_indices[1], 0x1003);
     if (device_index != -1 && unit_index != -1) {
         object_datum *unit = (object_datum *)object_get_and_verify_type(unit_index, NONE);
-        bool dead = ((unit->damage_flags >> 2) & 1) != 0;
+        bool dead = ((unit->damage_flags >> _object_dead_bit) & 1) != 0;
         if (!dead) {
             object_datum *device = (object_datum *)object_get_and_verify_type(device_index, NONE);
             if (distance_squared3d(&unit->bounding_sphere_center, &device->bounding_sphere_center) < 4.0f)
@@ -411,11 +419,11 @@ long c_simulation_device_entity_definition::create_object(long creation_data_siz
                                     (const s_simulation_object_state_data *)initial_state_data, update_mask, &placement);
         if (object_index != -1)
         {
-            if (((*update_mask & (1 << 14)) != 0) || ((*update_mask & (1 << 15)) != 0) || ((*update_mask & (1 << 16)) != 0) || ((*update_mask & (1 << 17)) != 0))
+            if (((*update_mask & (1 << _simulation_device_update_position_bit)) != 0) || ((*update_mask & (1 << _simulation_device_update_position_group_position_bit)) != 0) || ((*update_mask & (1 << _simulation_device_update_power_bit)) != 0) || ((*update_mask & (1 << _simulation_device_update_power_group_power_bit)) != 0))
             {
-            apply_device_position_update(object_index, true, ((*update_mask & (1 << 14)) != 0), state->position, ((*update_mask & (1 << 15)) != 0),
-                state->position_group_position, ((*update_mask & (1 << 16)) != 0), state->power, ((*update_mask & (1 << 17)) != 0), state->power_group_power);
-                *update_mask &= ~0x3c000;
+            apply_device_position_update(object_index, true, ((*update_mask & (1 << _simulation_device_update_position_bit)) != 0), state->position, ((*update_mask & (1 << _simulation_device_update_position_group_position_bit)) != 0),
+                state->position_group_position, ((*update_mask & (1 << _simulation_device_update_power_bit)) != 0), state->power, ((*update_mask & (1 << _simulation_device_update_power_group_power_bit)) != 0), state->power_group_power);
+                *update_mask &= ~(FLAG(_simulation_device_update_position_bit) | FLAG(_simulation_device_update_position_group_position_bit) | FLAG(_simulation_device_update_power_bit) | FLAG(_simulation_device_update_power_group_power_bit));
             }
         }
         result = object_index;
@@ -430,10 +438,10 @@ void c_simulation_device_entity_definition::apply_object_update(long device_inde
     long update_mask = p1 & 0x3fff;
     if (update_mask != 0)
         this->object_apply_update(device_index, update_mask, (const s_simulation_object_state_data *)p3);
-    if (!(p1 & (1u << 14)) && !(p1 & (1u << 15)) && !(p1 & (1u << 16)) && !(p1 & (1u << 17)))
+    if (!(p1 & (1u << _simulation_device_update_position_bit)) && !(p1 & (1u << _simulation_device_update_position_group_position_bit)) && !(p1 & (1u << _simulation_device_update_power_bit)) && !(p1 & (1u << _simulation_device_update_power_group_power_bit)))
         return;
-    apply_device_position_update(device_index, false, (p1 & (1u << 14)) != 0, state_data->position, (p1 & (1u << 15)) != 0,
-        state_data->position_group_position, (p1 & (1u << 16)) != 0, state_data->power, (p1 & (1u << 17)) != 0, state_data->power_group_power);
+    apply_device_position_update(device_index, false, (p1 & (1u << _simulation_device_update_position_bit)) != 0, state_data->position, (p1 & (1u << _simulation_device_update_position_group_position_bit)) != 0,
+        state_data->position_group_position, (p1 & (1u << _simulation_device_update_power_bit)) != 0, state_data->power, (p1 & (1u << _simulation_device_update_power_group_power_bit)) != 0, state_data->power_group_power);
 }
 
 

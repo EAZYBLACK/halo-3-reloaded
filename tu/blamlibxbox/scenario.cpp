@@ -244,7 +244,7 @@ bool scenario_location_deafening(const s_location *location)
             if (entry->background_sound.index != NONE)
             {
                 looping_sound_definition *looping_sound = (looping_sound_definition *)tag_get('lsnd', entry->background_sound.index);
-                deafening = TEST_BIT(looping_sound->flags, 0);
+                deafening = TEST_BIT(looping_sound->flags, _looping_sound_deafening_bit);
             }
         }
     }

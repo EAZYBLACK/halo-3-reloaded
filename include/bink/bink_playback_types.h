@@ -212,6 +212,26 @@ struct s_bink_runtime
     c_synchronized_long release_texture_index;
     s_bink_prediction_message predict_message;
 };
+// bits of _bink_globals::playback_flags
+enum
+{
+    _bink_playback_loop_bit = 0,
+    _bink_playback_button_click_stops_movie_bit,
+    _bink_playback_prevent_events_to_ui_bit,
+    _bink_playback_dont_render_ui_bit,
+    _bink_playback_full_screen_bit,
+    _bink_playback_return_to_main_menu_when_finished_bit,
+    _bink_playback_dont_allow_skipping_if_filesystem_check_thread_is_active_bit,
+    _bink_playback_mask_loading_times_bit,
+    _bink_playback_starting_before_a_map_load_bit,
+    _bink_playback_lock_to_game_time,
+    _bink_playback_outro_bit,
+    _bink_playback_deterministic_bit,
+    _bink_playback_from_tag_bit,
+    _bink_playback_button_click_launches_main_menu_bit,
+    _bink_playback_requires_beaver_sized_appetite_bit
+};
+
 struct _bink_globals {
     bool playing;
     bool initialized;

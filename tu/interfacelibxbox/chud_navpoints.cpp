@@ -334,12 +334,12 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
             point_from_line3d(&navpoint.position_worldspace, &up, 0.075f, &navpoint.position_worldspace);
                         valid = true;
                         if (voice_lifecycle_in_game() && voice_player_is_talking((unsigned short)other_player_index)) {
-                            navpoint.flags |= 16;
+                            navpoint.flags |= FLAG(_chud_navpoint_speaking_bit);
                         } else {
                             switch (waypoint->current_navpoint_action) {
-                            case 1: navpoint.flags |= 4; break;
-                            case 2: navpoint.flags |= 16; break;
-                            case 3: navpoint.flags |= 8; break;
+                            case 1: navpoint.flags |= FLAG(_chud_navpoint_firing_bit); break;
+                            case 2: navpoint.flags |= FLAG(_chud_navpoint_speaking_bit); break;
+                            case 3: navpoint.flags |= FLAG(_chud_navpoint_taking_damage_bit); break;
                             }
                         }
                     } else {

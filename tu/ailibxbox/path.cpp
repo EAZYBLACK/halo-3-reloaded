@@ -880,7 +880,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                         const real_point3d *end = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, link->end_vertex, real_point3d);
                         plink->base_point.set(start, reference_frame);
                         vector_from_points3d(start, end, &plink->link_vector);
-                        plink->threshold = TEST_BIT(link->flags, 5);
+                        plink->threshold = TEST_BIT(link->flags, _sector_link_threshold);
                         plink->non_blocking_threshold = true;
                         link_count++;
                     }
@@ -973,7 +973,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                                 plink->structure_bsp_index = structure_bsp_index;
                                 plink->adjacent_sector_ref = destination_sector_ref;
                                 plink->adjacent_pathfinding_sector_flags = destination_sector->flags;
-                                plink->adjacent_pathfinding_sector_flags |= 1;
+                                plink->adjacent_pathfinding_sector_flags |= FLAG(_sector_walkable);
                                 plink->threshold = true;
                                 plink->non_blocking_threshold = true;
                                 plink->base_point.set(&start, destination_reference_frame);
@@ -1054,11 +1054,11 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                     {
                         bool adjacent_walkable = (plink->adjacent_pathfinding_sector_flags & 0x8000) && (adjacent_sector->flags & 0x10) == 0 && (plink->adjacent_pathfinding_sector_flags & 0x1000) == 0;
                         if (adjacent_walkable == walkable)
-                            plink->adjacent_pathfinding_sector_flags |= 1;
+                            plink->adjacent_pathfinding_sector_flags |= FLAG(_sector_walkable);
                         else
-                            plink->adjacent_pathfinding_sector_flags &= ~1;
+                            plink->adjacent_pathfinding_sector_flags &= ~FLAG(_sector_walkable);
                     }
-                    plink->threshold = TEST_BIT(link->flags, 5);
+                    plink->threshold = TEST_BIT(link->flags, _sector_link_threshold);
                     plink->non_blocking_threshold = false;
                     const real_point3d *start = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, link->start_vertex, real_point3d);
                     const real_point3d *end = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, link->end_vertex, real_point3d);
@@ -1150,7 +1150,7 @@ short build_raw_path(long actor_index, path_state *state, path_result *path, sho
                     sector = node->sector_ref;
                     pathfinding_data *data = pathfinding_data_get(sector.m_bsp_index);
                     if ((TAG_BLOCK_GET_ELEMENT(&data->sectors, (short)sector.sector_index, pathfinding_sector)->flags & 0x10) == 0)
-                        raw_steps[node->depth].flags |= 2;
+                        raw_steps[node->depth].flags |= FLAG(_path_step_climbing_bit);
                 }
                 if (prev_type == -1)
                     raw_steps[node->depth].point = path->endpoint.m_point;
@@ -1334,7 +1334,7 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *pat
                     &avoided_step_count, avoided_steps, &steps_finish_path, &ignorable_object_index, &ignorable_flags, &path->obstacle_on_goal);
                 if (success)
                 {
-                    if (path_build_flag_test(ignorable_flags, 7))
+                    if (path_build_flag_test(ignorable_flags, _obstacle_decelerate_bit))
                     {
                         if (actor)
                         {
@@ -1349,7 +1349,7 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *pat
                         path->ignorable_object_index = ignorable_object_index;
                         path->ignorable_object_flags = ignorable_flags;
                     }
-                    if (ignorable_object_index != NONE && actor_index != NONE && path_build_flag_test(ignorable_flags, 6))
+                    if (ignorable_object_index != NONE && actor_index != NONE && path_build_flag_test(ignorable_flags, _obstacle_destructible_bit))
                         stimulus_register(actor_index, _stimulus_destructible_obstacle, (short)path_build_seconds_to_ticks_round(0.2f), 3);
                 }
                 else

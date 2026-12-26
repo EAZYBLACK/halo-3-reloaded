@@ -7,6 +7,22 @@ struct s_model_material;
 struct s_model_damage_info;
 union real_vector3d;
 
+// bits of s_damage_response_data::being_damaged_flags
+enum
+{
+    _object_being_damaged_body_depleted_bit = 0,
+    _object_being_damaged_region_destroyed_bit,
+    _object_being_damaged_body_destroyed_bit,
+    _object_being_damaged_shield_depleted_bit,
+    _object_being_damaged_by_friendly_bit,
+    _object_being_damaged_multiplied_by_difficulty_bit,
+    _object_being_damaged_killed_instantly_bit,
+    _object_being_damaged_force_hard_ping_bit,
+    _object_being_damaged_primary_recipient_bit,
+    _object_being_damaged_special_death_bit,
+    _object_being_damaged_skip_delayed_effects
+};
+
 struct s_damage_response_data {
     const s_model_material *model_material;
     const s_model_damage_info *damage_info;

@@ -6,6 +6,25 @@
 #include "math/matrix_math_types.h"
 #include "camera/observer_depth_of_field_types.h"
 
+// bits of s_observer_command::flags
+enum
+{
+    _observer_command_valid_bit = 0,
+    _observer_command_force_under_media_bit,
+    _observer_command_force_above_media_bit,
+    _observer_command_force_time_bit,
+    _observer_command_ignore_obstructions_bit,
+    _observer_command_has_collision_ignore_objects_bit,
+    _observer_command_use_recent_ignore_objects_bit,
+    _observer_command_freeze_camera_bit,
+    _observer_command_relative_bit,
+    _observer_command_variable_up_bit,
+    _observer_command_has_safe_position_bit,
+    _observer_command_can_modify_fov_bit,
+    _observer_command_anticipate_collision_bit,
+    _observer_command_collision_free_pill_bit
+};
+
 struct s_observer_command
 {
     unsigned long flags;

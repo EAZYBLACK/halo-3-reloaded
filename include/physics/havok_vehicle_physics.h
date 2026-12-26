@@ -7,6 +7,12 @@
 #include <stddef.h>
 #include "cseries/cseries_wrapped.h"
 
+// bits of s_anti_gravity_point_definition::flags
+enum
+{
+    _anti_gravity_point_definition_gets_damage_from_region_bit = 0
+};
+
 struct s_anti_gravity_point_definition
 {
     long marker_name;
@@ -58,6 +64,12 @@ struct s_friction_point_definition
     short model_state_friction_point_destroyed;
     long destroyed_region_name;
     long destroyed_runtime_region_index;
+};
+
+// bits of s_havok_vehicle_physics_definition::flags
+enum
+{
+    _havok_vehicle_physics_definition_invalid_bit = 0
 };
 
 struct s_havok_vehicle_physics_definition

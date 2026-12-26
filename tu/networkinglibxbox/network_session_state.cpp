@@ -527,10 +527,10 @@ static __forceinline void network_session_state_start_host_migration(long index)
         managed_session_cancel_new_host(index);
     session->we_are_the_new_host = true;
     session->we_were_the_host = (bool)((session->desired_online_session_state.flags.m_storage >> 0) & 1);
-    operation_flag_set(session->pending_operation_flags, 4, true);
-    session_flag_set(session->flags, 2, false);
+    operation_flag_set(session->pending_operation_flags, _online_managed_session_create_host_migration_bit, true);
+    session_flag_set(session->flags, _online_managed_session_pending_retry_bit, false);
     session->time_of_last_failure = 0;
-    session_flag_set(session->flags, 6, true);
+    session_flag_set(session->flags, _online_managed_session_host_migration_in_process_bit, true);
 }
 
 // @address 0x43c358 ?idle_host_reestablish@c_network_session@@AAAXXZ

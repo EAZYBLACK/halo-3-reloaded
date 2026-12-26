@@ -8,6 +8,14 @@
 // King 0x2ea000, CTF 0x2e3ff0, Territories 0x2f0630, and Sandbox 0x271c30.
 struct game_engine_interface_state
 {
+    // bits of game_engine_interface_state::variant_custom_flags
+    enum e_variant_custom_flags
+    {
+        _variant_custom_a_available_bit = 0,
+        _variant_custom_b_available_bit,
+        _variant_custom_c_available_bit
+    };
+
     long game_engine_type;
     wchar_t variant_name_string[32];
     bool in_sudden_death;

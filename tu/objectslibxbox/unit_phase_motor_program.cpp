@@ -24,7 +24,7 @@ bool unit_phase_activate(long unit_index)
 {
     mover_datum *object = unit_phase_object_get(unit_index);
     c_animation_manager *state = (c_animation_manager *)object_header_block_get(object, &object->object.animation);
-    state->m_flags |= 1;
+    state->m_flags |= FLAG(_animation_manager_pause_animation);
     object_disconnect_from_physics(unit_index);
     return true;
 }
@@ -34,7 +34,7 @@ void unit_phase_deactivate(long unit_index)
 {
     mover_datum *object = unit_phase_object_get(unit_index);
     c_animation_manager *state = (c_animation_manager *)object_header_block_get(object, &object->object.animation);
-    state->m_flags &= ~1;
+    state->m_flags &= ~FLAG(_animation_manager_pause_animation);
     object_reconnect_to_physics(unit_index);
 }
 

@@ -33,6 +33,7 @@
 #include "cseries/compiler_intrinsics.h"
 #include "rasterizer/rasterizer_textures_cache.h"
 #include "interface/gui_custom_bitmap_storage_item.h"
+#include "cseries/cseries.h"
 
 union s_gui_custom_bitmap_widget_load_task
 {
@@ -324,7 +325,7 @@ void c_gui_custom_bitmap_widget::assemble_render_data(s_gui_widget_render_data *
     e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation)
 {
     c_gui_bitmap_widget::assemble_render_data(render_data, window_bounds, local_controller_index, apply_translation, apply_scale, apply_rotation);
-    render_data->flags |= 1;
+    render_data->flags |= FLAG(s_gui_widget_render_data::_render_as_custom_storage_bitmap_bit);
     static_cast<s_gui_bitmap_widget_render_data *>(render_data)->custom_storage_index = m_storage_item_index;
 }
 

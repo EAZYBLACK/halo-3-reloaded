@@ -448,11 +448,11 @@ void c_life_cycle_state_handler::update_advertised_session(const s_matchmaking_s
     life_cycle_manager_set_integer_property(controller_index, 32, session_properties->maximum_skill_level);
     life_cycle_manager_set_integer_property(controller_index, 33, session_properties->average_adjusted_skill_level);
     life_cycle_manager_set_integer_property(controller_index, 34, session_properties->average_experience_rank);
-    life_cycle_manager_set_integer_property(controller_index, 36, (session_properties->composition_flags >> 0) & 1);
+    life_cycle_manager_set_integer_property(controller_index, 36, (session_properties->composition_flags >> _network_session_matchmaking_composition_session_of_quitters_bit) & 1);
     life_cycle_manager_set_integer_property(controller_index, 37, session_properties->language);
     life_cycle_manager_set_integer_property(controller_index, 38, session_properties->gamer_zone);
     life_cycle_manager_set_integer_property(controller_index, 39, session_properties->gamer_region);
-    life_cycle_manager_set_integer_property(controller_index, 40, (session_properties->composition_flags >> 2) & 1);
+    life_cycle_manager_set_integer_property(controller_index, 40, (session_properties->composition_flags >> _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit) & 1);
     for (long i = 0; i < 9; i++)
         life_cycle_manager_set_integer_property(controller_index, 41 + i, (session_properties->party_can_join_mask & (1 << i)) != 0);
     life_cycle_manager_set_integer_property(controller_index, 50, session_properties->nat_type);
@@ -689,7 +689,7 @@ void get_searching_party_values(const s_network_session_matchmaking_composition 
 {
     long minimum = -1;
     long maximum = -1;
-    bool flag = (composition->session_properties.composition_flags & (1 << 2)) != 0;
+    bool flag = (composition->session_properties.composition_flags & (1 << _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit)) != 0;
     for (long party_size = hopper_configuration->m_universal.minimum_party_size; party_size <=
         hopper_configuration->m_universal.maximum_party_size; party_size++)
     {
@@ -765,7 +765,7 @@ template<> bool c_generic_network_session_parameter<s_replicated_life_cycle_matc
     if (this->set_allowed()) {
         if (memcmp(&m_data, settings, sizeof(m_data)) != 0 || !(m_flags & 1)) {
             m_data = *settings;
-            m_flags |= 1;
+            m_flags |= FLAG(_network_session_parameter_valid_bit);
             for (int i = 0; i < 16; i++)
                 m_transmitted_peer_updates[i] = 0;
             notify_set_update_required();
@@ -783,7 +783,7 @@ template<> bool c_generic_network_session_parameter<s_replicated_life_cycle_matc
     if (this->set_allowed()) {
         if (memcmp(&m_data, settings, sizeof(m_data)) != 0 || !(m_flags & 1)) {
             m_data = *settings;
-            m_flags |= 1;
+            m_flags |= FLAG(_network_session_parameter_valid_bit);
             for (int i = 0; i < 16; i++)
                 m_transmitted_peer_updates[i] = 0;
             notify_set_update_required();
@@ -1086,11 +1086,11 @@ void c_life_cycle_state_manager::update_handle_session_states()
         request_state_change(_life_cycle_state_leaving, sizeof(leaving), &leaving);
     }
     unsigned char handler_flags = handler->get_handler_flags();
-    if (inl_test_flag(handler_flags, 1))
+    if (inl_test_flag(handler_flags, _life_cycle_state_handler_requires_group_session_bit))
     {
         if (group->disconnected())
         {
-            if (inl_test_flag(handler_flags, 4))
+            if (inl_test_flag(handler_flags, _life_cycle_state_handler_group_session_disconnect_recreates_group_bit))
             {
                 long squad_state = squad->m_local_state;
                 if (life_cycle_manager_states_established(squad) && squad->get_session_parameters()->m_parameters.matchmaking_hopper.get_allowed())
@@ -1125,7 +1125,7 @@ void c_life_cycle_state_manager::update_handle_session_states()
             }
         }
     }
-    else if ((handler_flags & (1 << 2)) == 0 && !group->disconnected() && !group->leaving_session())
+    else if ((handler_flags & (1 << _life_cycle_state_handler_allows_group_session_bit)) == 0 && !group->disconnected() && !group->leaving_session())
     {
         group->leave_session();
     }

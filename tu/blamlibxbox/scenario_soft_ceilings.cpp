@@ -593,7 +593,7 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *sof
                 if (ultimate_parent_is_huge_vehicle) {
                   if (ceiling->flags & 8)
                     type = -1;
-                } else if ((1 << ultimate_parent_object_type) & 1) {
+                } else if ((1 << ultimate_parent_object_type) & _object_mask_biped) {
                   if (ceiling->flags & 1)
                     type = -1;
                 } else {
@@ -604,7 +604,7 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *sof
               }
               case 1:
                 max_d = ultimate_parent_bounding_sphere_radius;
-                if (((1 << ultimate_parent_object_type) & 0x1003) == 0)
+                if (((1 << ultimate_parent_object_type) & _object_mask_unit) == 0)
                   type = -1;
                 break;
               case 2:

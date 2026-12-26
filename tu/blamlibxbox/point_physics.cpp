@@ -50,6 +50,14 @@ void point_physics_dispose_from_old_map()
 {
 }
 
+enum
+{
+    _point_physics_in_air_bit = 0,
+    _point_physics_in_water_bit,
+    _point_physics_collided_with_structure_bit,
+    _point_physics_collided_with_water_bit
+};
+
 // @address 0x24d988
 unsigned long point_physics_update(long, const point_physics_definition *definition, s_location *location, short, real_point3d *out_point,
     real_vector3d *translational_velocity, const real_vector3d *, real_vector3d *, c_global_material_type *, float, float scale)
@@ -72,7 +80,7 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
     mass = definition->runtime_mass_over_radius_cubed;
     density = definition->density;
     test_flags = k_collision_test_none;
-    SET_BIT(result, 0, true);
+    SET_BIT(result, _point_physics_in_air_bit, true);
     BLAM_ASSUME(result == 1);
     mass_factor = definition->air_friction;
     mass_factor *= 0.0004f;
@@ -97,11 +105,11 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
     translational_velocity->k += factor * (zero_current.k - translational_velocity->k);
     if (TEST_BIT(definition->flags, _point_physics_structure_collisions_bit))
     {
-        test_flags.collision_flags |= 0x809;
+        test_flags.collision_flags |= (FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit));
     }
     if (TEST_BIT(definition->flags, _point_physics_water_collisions_bit))
     {
-        test_flags.collision_flags |= 0x802;
+        test_flags.collision_flags |= (FLAG(_collision_test_media_bit) | FLAG(_collision_test_front_facing_surfaces_bit));
     }
     if (test_flags.collision_flags ? test_flags.collision_flags : test_flags.object_flags)
     {
@@ -121,9 +129,9 @@ unsigned long point_physics_update(long, const point_physics_definition *definit
                 break;
             }
             if (collision.type == 2)
-                SET_BIT(result, 3, true);
+                SET_BIT(result, _point_physics_collided_with_water_bit, true);
             else if (collision.type == 1)
-                SET_BIT(result, 2, true);
+                SET_BIT(result, _point_physics_collided_with_structure_bit, true);
             component_vectors_from_normal3d(translational_velocity, &collision.plane.normal, &parallel, &perpendicular);
             translational_velocity->i = (1.0f - definition->contact_friction) * perpendicular.i - definition->elasticity * parallel.i;
             translational_velocity->j = (1.0f - definition->contact_friction) * perpendicular.j - definition->elasticity * parallel.j;

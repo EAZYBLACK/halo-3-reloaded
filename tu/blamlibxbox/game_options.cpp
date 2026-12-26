@@ -546,7 +546,7 @@ bool c_game_variant::get_rules_are_symmetric() const
   case _game_engine_type_infection:
     return false;
   case 8:
-    return (static_cast<short>(((const c_game_engine_territories_variant *)variant_storage)->flags) & 1) == 0;
+    return (static_cast<short>(((const c_game_engine_territories_variant *)variant_storage)->flags) & FLAG(c_game_engine_territories_variant::_territories_one_sided_bit)) == 0;
   case 6:
     return (((const c_game_engine_vip_variant *)variant_storage)->m_variant_flags & 1) == 0;
   default:

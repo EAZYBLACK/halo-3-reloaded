@@ -5,6 +5,8 @@
 #include "math/real_math_types.h"
 #include <stddef.h>
 #include "cseries/crt_xdk.h"
+#include "cseries/cseries.h"
+#include "physics/collision_surface_types.h"
 
 class phys_rigid_body;
 class phys_vec4;
@@ -16,6 +18,13 @@ struct phys_contact_point_props;
 class c_havok_contact_point
 {
 public:
+    // bits of c_havok_contact_point::m_life_cycle_flags
+    enum
+    {
+        _life_cycle_flag_is_new = 0,
+        _life_cycle_flag_is_deleted
+    };
+
     c_havok_contact_point() {}
     c_havok_contact_point(unsigned short contact_point_id, long structure_bsp_index, unsigned int environment_shape_key, long surface_index,
         long other_object_index,
@@ -30,13 +39,13 @@ public:
             && rigid_body_index_a == m_rigid_body_index_a
             && rigid_body_index_b == m_rigid_body_index_b;
     }
-    __forceinline bool is_physics_only_surface() const { return (m_surface_flags & (1 << 1)) != 0; }
-    __forceinline bool is_climbable_surface() const { return (m_surface_flags & (1 << 2)) != 0; }
+    __forceinline bool is_physics_only_surface() const { return (m_surface_flags & (1 << _collision_surface_invisible_bit)) != 0; }
+    __forceinline bool is_climbable_surface() const { return (m_surface_flags & (1 << _collision_surface_climbable_bit)) != 0; }
     void get_surface_normal(real_vector3d *surface_normal) const;
     void update(bool new_point, const phys_vec4 *position, const phys_vec4 *normal, phys_dynamics_contact_manager *dynamics_contact_mgr,
         const phys_shape *contact_shape, bool reversed_normal, long havok_component_index, long rigid_body_index);
     bool get_life_cycle_flag_is_deleted() const { return (bool)(_rotl(m_life_cycle_flags, 31) & 1); }
-    void notify_is_deleted() { m_life_cycle_flags |= 2; }
+    void notify_is_deleted() { m_life_cycle_flags |= FLAG(_life_cycle_flag_is_deleted); }
     void update_contact_point_properties(phys_contact_point_props *properties, long havok_component_index);
     // Inline accessors for the contacted component, object, and surface normal.
     __forceinline long get_contact_havok_component_index() const { return m_contact_havok_component_index; }

@@ -7,6 +7,16 @@
 
 class c_contrail_system {
 public:
+    // bits of c_contrail_system::m_flags
+    enum
+    {
+        _contrail_system_should_live_bit = 0,
+        _contrail_system_should_pulse_bit,
+        _contrail_system_should_frame_advance_bit,
+        _contrail_system_should_render_bit,
+        _contrail_system_ever_frame_advanced_bit
+    };
+
     unsigned short identifier;
     long m_effect_index;
     unsigned char m_event_block_index;
@@ -37,8 +47,8 @@ public:
     static void frame_advance_all(float delta_time);
     long add_contrail_location(const real_matrix4x3 *matrix, unsigned long random_seed);
     static void submit_all(long user_index, long pass);
-    __forceinline bool get_should_pulse() const { return (bool)((m_flags >> 1) & 1); }
-    __forceinline bool get_should_frame_advance() const { return (bool)((m_flags >> 2) & 1); }
+    __forceinline bool get_should_pulse() const { return (bool)((m_flags >> _contrail_system_should_pulse_bit) & 1); }
+    __forceinline bool get_should_frame_advance() const { return (bool)((m_flags >> _contrail_system_should_frame_advance_bit) & 1); }
     __forceinline bool get_should_live() const { return (m_flags & 1) != 0; }
     __forceinline void set_flag(unsigned short mask, bool value) { if (value) m_flags |= mask; else m_flags &= ~mask; }
 };

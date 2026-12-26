@@ -556,7 +556,7 @@ void write_player_profile_interface_to_xenon_profile(e_controller_index controll
     write_task->setting_count = 2;
 #if !defined(_XBOX) || defined(__clang__)
     if (overlapped_task_start_internal(profile_io_storage(controller_index).write_overlapped_task, "..\\interface\\c_player_profile_storage.cpp", 758))
-        profile->m_flags &= ~0x20ul;
+        profile->m_flags &= ~FLAG(c_player_profile_interface::_settings_need_written_bit);
     else
         profile->set_async_io_busy(false);
 #else
@@ -617,9 +617,9 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
     bool vibration_disabled = block->controller_vibration_disabled;
     profile->dirty_or_from_gamercard(false);
     if (vibration_disabled)
-        profile->m_flags |= 2;
+        profile->m_flags |= FLAG(c_player_profile_interface::_flight_stick_aircraft_controls_bit);
     else
-        profile->m_flags &= ~2;
+        profile->m_flags &= ~FLAG(c_player_profile_interface::_flight_stick_aircraft_controls_bit);
     profile->set_controller_auto_center_look(block->controller_auto_center_look, false);
     profile->set_controller_crouch_lock_enabled(block->controller_crouch_lock_enabled, false);
     int button_preset = block->button_preset;

@@ -105,9 +105,9 @@ void scenario_interpolators_frame_update(float delta)
             state->value_current = value;
         }
         if (scenario_interpolators_function_type(&definition->function) == 3)
-            state->flags |= 4;
+            state->flags |= FLAG(_scenario_interpolator_state_periodic_bit);
         else
-            state->flags &= ~4;
+            state->flags &= ~FLAG(_scenario_interpolator_state_periodic_bit);
     }
     for (long index = 0; index < global_scenario->interpolators.count; ++index)
     {

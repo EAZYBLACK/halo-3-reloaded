@@ -12,7 +12,7 @@ __forceinline void c_simulation_object_entity_definition::object_build_creation_
     object_creation_data->object_definition_index = object->definition_index;
     object_creation_data->scenario_datum_index = object->scenario_datum_index;
     object_creation_data->map_variant_index = object->map_variant_index;
-    object_creation_data->object_respawned = (object->simulation_flags >> 2) & 1;
+    object_creation_data->object_respawned = (object->simulation_flags >> _object_simulation_is_respawned_object) & 1;
     object_creation_data->child_variant_index = object->child_variant_index;
 }
 

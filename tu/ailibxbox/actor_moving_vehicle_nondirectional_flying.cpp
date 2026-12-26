@@ -176,7 +176,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
     bool last_step = false;
     e_movement_result result = _movement_ongoing;
 
-    actor->flags &= ~FLAG(9);
+    actor->flags &= ~FLAG(_actor_control_free_facing_vector_bit);
     if (iteration_index == 0)
     {
         actor->flying_turn_last_yaw_angle = actor->flying_turn_current_yaw_angle;
@@ -198,7 +198,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
     {
         actor->flying_turn_servo_to_target = false;
     }
-    else if (!TEST_BIT(actor->flags, 0))
+    else if (!TEST_BIT(actor->flags, _actor_control_moving_bit))
     {
         real_vector3d linear_velocity;
         object_get_velocities(unit_index, &linear_velocity, NULL);
@@ -314,7 +314,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
 
             desired = *desired_movement_vector;
             if (movement_length < properties->ai_sideslip_distance || !facing_destination ||
-                actor->destination_orders.m_flags.test(_destination_desired_facing_valid_bit) || TEST_BIT(actor->flags, 1))
+                actor->destination_orders.m_flags.test(_destination_desired_facing_valid_bit) || TEST_BIT(actor->flags, _actor_control_moving_forced_by_aiming_bit))
             {
                 mode = _movement_mode_move_and_turn_independent;
                 actor->flying_turn_finished = false;
@@ -405,7 +405,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 if (mode == _movement_mode_move_and_turn)
                 {
                     actor->flying_turn_servo_to_target = false;
-                    if (!TEST_BIT(properties->flags, 2))
+                    if (!TEST_BIT(properties->flags, _character_vehicle_throttle_to_target))
                     {
                         throttle.i = 1.0f;
                         throttle.j = 0.0f;
@@ -446,7 +446,7 @@ e_movement_result actor_move_calculate_nondirectional_flying_movement(long actor
                 throttle.k = PIN(throttle.k, -1.0f, 1.0f);
             }
 
-            if (actor->smart_boost && TEST_BIT(actor->flags, 0) && !motor_animation_busy(unit_index) && distance > 0.0f &&
+            if (actor->smart_boost && TEST_BIT(actor->flags, _actor_control_moving_bit) && !motor_animation_busy(unit_index) && distance > 0.0f &&
                 (mode == _movement_mode_move_and_turn || mode == _movement_mode_move_and_turn_independent))
             {
                 real_vector3d unit_velocity;

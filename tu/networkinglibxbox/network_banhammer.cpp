@@ -167,14 +167,6 @@ typedef char banhammer_ban_upload_size[(sizeof(s_banhammer_ban_upload) == 0x40) 
 typedef char banhammer_ban_upload_flags_offset[(offsetof(s_banhammer_ban_upload, player_flags) == 4) ? 1 : -1];
 
 
-enum e_network_banhammer_controller_flags
-{
-    _network_banhammer_controller_valid_bit = 0,
-    _network_banhammer_controller_user_file_ready_bit = 2,
-    _network_banhammer_controller_user_file_refreshing_bit = 3,
-    _network_banhammer_controller_repeated_play_ready_bit = 4,
-    _network_banhammer_controller_bans_have_been_presented_bit = 5
-};
 
 static __forceinline const gamepad_state *network_banhammer2_input_get_gamepad_state(short controller_index)
 {
@@ -215,7 +207,7 @@ static __forceinline unsigned long network_banhammer_get_controller_ban_flags(lo
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
     unsigned long result = 0;
-    if (TEST_BIT(controller->flags, 0))
+    if (TEST_BIT(controller->flags, _network_banhammer_controller_valid_bit))
         result = controller->ban_flags | g_network_banhammer_globals.machine_ban_flags;
     return result;
 }
@@ -246,21 +238,21 @@ e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index 
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
     long status = 0;
-    if (TEST_BIT(controller->flags, 0))
+    if (TEST_BIT(controller->flags, _network_banhammer_controller_valid_bit))
     {
         bool loaded = true;
-        loaded = loaded && TEST_BIT(g_network_banhammer_globals.flags, 2);
-        loaded = loaded && TEST_BIT(controller->flags, 2);
+        loaded = loaded && TEST_BIT(g_network_banhammer_globals.flags, _network_banhammer_machine_file_ready_bit);
+        loaded = loaded && TEST_BIT(controller->flags, _network_banhammer_controller_user_file_ready_bit);
         if (network_banhammer_get_controller_ban_flags(controller_index) != 0)
-            loaded = loaded && TEST_BIT(controller->flags, 5);
+            loaded = loaded && TEST_BIT(controller->flags, _network_banhammer_controller_bans_have_been_presented_bit);
         if (!loaded)
         {
-            status = TEST_BIT(g_network_banhammer_globals.flags, 0) ? 3 : 1;
+            status = TEST_BIT(g_network_banhammer_globals.flags, _network_banhammer_had_load_error_bit) ? 3 : 1;
         }
         else
         {
             status = 2;
-            g_network_banhammer_globals.flags &= ~FLAG(0);
+            g_network_banhammer_globals.flags &= ~FLAG(_network_banhammer_had_load_error_bit);
         }
     }
     return static_cast<e_hopper_load_status>(status);
@@ -316,7 +308,7 @@ static __forceinline bool network_banhammer_life_cycle_get_observer(c_network_ob
 // 0x400f70
 void network_banhammer_upload_network_statistics()
 {
-    if (!TEST_BIT(g_network_banhammer_globals.flags, 4))
+    if (!TEST_BIT(g_network_banhammer_globals.flags, _network_banhammer_machine_file_upload_bit))
     {
         c_network_observer *observer = 0;
         network_banhammer_life_cycle_get_observer(&observer);
@@ -325,7 +317,7 @@ void network_banhammer_upload_network_statistics()
         {
             g_network_banhammer_globals.machine_uploader.reset();
             memcpy(&g_network_banhammer_globals.network_statistics_upload_buffer, statistics, sizeof(s_network_quality_statistics));
-            g_network_banhammer_globals.flags |= FLAG(4);
+            g_network_banhammer_globals.flags |= FLAG(_network_banhammer_machine_file_upload_bit);
         }
     }
 }
@@ -355,7 +347,7 @@ extern "C" void network_banhammer_get_local_players_for_web_event(s_network_web_
         controller_index = next_controller(controller_index))
     {
         s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
-        if (TEST_BIT(controller->flags, 0))
+        if (TEST_BIT(controller->flags, _network_banhammer_controller_valid_bit))
         {
             s_network_web_event_local_player *player = &local_players_out[count];
             player->controller_index = controller_index;
@@ -500,7 +492,7 @@ extern "C" void network_banhammer_update_live_ban(void)
             && session->established() && session->session_class() != _network_session_class_offline)
         {
             session->m_session_class = _network_session_class_offline;
-            online_session_get(session->managed_session_index())->flags |= 1 << 3;
+            online_session_get(session->managed_session_index())->flags |= 1 << _online_managed_session_force_create_offline_bit;
             session->disband_and_reestablish_as_host(false);
         }
     }
@@ -523,7 +515,7 @@ extern "C" bool life_cycle_state_handler_matchmaking_arbitration_ready_to_update
         {
             const s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[player->controller_index];
             bool matched = false;
-            if (TEST_BIT(controller->flags, 0))
+            if (TEST_BIT(controller->flags, _network_banhammer_controller_valid_bit))
                 matched = controller->xuid == player->player_data.client.xuid;
             if (!matched)
             {
@@ -939,7 +931,7 @@ void network_banhammer_update_controllers()
             }
             else if (status != _http_download_status_pending)
             {
-                g_network_banhammer_globals.flags |= FLAG(0);
+                g_network_banhammer_globals.flags |= FLAG(_network_banhammer_had_load_error_bit);
             }
         }
 
@@ -984,7 +976,7 @@ void network_banhammer_update_controllers()
                 }
                 else if (status != _http_download_status_pending)
                 {
-                    g_network_banhammer_globals.flags |= FLAG(1);
+                    g_network_banhammer_globals.flags |= FLAG(_network_banhammer_had_repeated_play_load_error_bit);
                 }
             }
             else
@@ -1059,10 +1051,10 @@ void network_banhammer_update_machine(void)
   if (globals->flags & 8) {
    if (network_banhammer8_time_since(globals->machine_file_refresh_time) >= configuration->machine_file_refresh_threshold_seconds * 1000 &&
        network_life_cycle_can_download_files())
-       globals->flags &= ~4;
+       globals->flags &= ~FLAG(_network_banhammer_machine_file_ready_bit);
   } else if (network_banhammer8_time_since(globals->machine_file_download_time) >= configuration->machine_file_refresh_seconds*1000 &&
              network_life_cycle_can_download_files()) {
-   globals->machine_downloader.reset(); globals->machine_file_refresh_time=network_time_get(); globals->flags |= 8;
+   globals->machine_downloader.reset(); globals->machine_file_refresh_time=network_time_get(); globals->flags |= FLAG(_network_banhammer_machine_file_refreshing_bit);
   }
  }
  if (!(globals->flags & 4) || (globals->flags & 8)) {
@@ -1104,13 +1096,13 @@ void network_banhammer_update_machine(void)
      if (ban_flags && ban_flags != globals->machine_ban_flags)
          for (e_controller_index i = _controller0; i != -1; i = next_controller(i))
              if (globals->controller_data[i].flags & 1)
-                 globals->controller_data[i].flags &= ~0x20;
+                 globals->controller_data[i].flags &= ~FLAG(_network_banhammer_controller_bans_have_been_presented_bit);
     }
     globals->machine_ban_flags=ban_flags; globals->machine_ban_message_flags=ban_types;
     for (e_controller_index i = _controller0; i != -1; i = next_controller(i))
         user_interface_controller_update_network_properties((e_controller_index)i);
     globals->machine_file_download_time=network_time_get(); globals->flags=(globals->flags & 0xf3)|4;
-   } else if (status!=1) globals->flags |= 1;
+   } else if (status!=1) globals->flags |= FLAG(_network_banhammer_had_load_error_bit);
   }
  }
  if (globals->flags & 0x10) {
@@ -1131,7 +1123,7 @@ void network_banhammer_update_machine(void)
    globals->machine_uploader.set_extra_headers(headers);
    globals->machine_uploader.update();
    long status=downloader->get_download_status();
-   if (status==2 || status==3 || status==4) globals->flags &= ~0x10;
+   if (status==2 || status==3 || status==4) globals->flags &= ~FLAG(_network_banhammer_machine_file_upload_bit);
   }
  }
 }

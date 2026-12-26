@@ -119,7 +119,7 @@ bool c_environment_surface_shape::is_key_alive(long structure_bsp_index, long, b
         s_collision_surface *surface = TAG_BLOCK_GET_ELEMENT(
             &g_collision_bsp_cache.users[get_current_thread_index()].entries[structure_bsp_index].data[geometry_index].bsp.surfaces,
             surface_index, s_collision_surface);
-        if (TEST_BIT(surface->flags, 3) &&
+        if (TEST_BIT(surface->flags, _collision_surface_breakable_bit) &&
             !breakable_surface_extant(structure_bsp_index, index, surface->breakable_surface_set_index, surface->breakable_surface_index))
             enabled = false;
         break;
@@ -132,7 +132,7 @@ bool c_environment_surface_shape::is_key_alive(long structure_bsp_index, long, b
             ? resource->tag_resources.get_resources()
             : (s_structure_bsp_resources *)resource->raw_resources.address;
         s_collision_surface *surface = &((s_collision_surface *)resources->collision_bsp->surfaces.address)[index];
-        if (!TEST_BIT(surface->flags, 3) || breakable_surface_extant(structure_bsp_index, -1, surface->breakable_surface_set_index, surface->breakable_surface_index))
+        if (!TEST_BIT(surface->flags, _collision_surface_breakable_bit) || breakable_surface_extant(structure_bsp_index, -1, surface->breakable_surface_set_index, surface->breakable_surface_index))
         {
             if (surface->material_index != -1)
             {
@@ -224,7 +224,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
         if (g_havok_constants.havok_shape_cache && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
         {
             c_collision_surface_shape *surface_shape = (c_collision_surface_shape *)storage;
-            surface_shape->m_flags.set(1, !enabled);
+            surface_shape->m_flags.set(c_collision_surface_shape::_is_dead_bit, !enabled);
             result = surface_shape;
         }
         else
@@ -251,7 +251,7 @@ const phys_shape *c_environment_surface_shape::get_child_shape(unsigned int key,
         if (g_havok_constants.havok_shape_cache && havok_runtime_pool_cache_try_and_get(m_structure_bsp_index, key, &storage))
         {
             c_collision_surface_shape *surface_shape = (c_collision_surface_shape *)storage;
-            surface_shape->m_flags.set(1, !enabled);
+            surface_shape->m_flags.set(c_collision_surface_shape::_is_dead_bit, !enabled);
             result = surface_shape;
         }
         else

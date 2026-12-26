@@ -5,6 +5,7 @@
 #include "math/matrix_math_types.h"
 #include "memory/data_types.h"
 #include "tag_files/tag_types.h"
+#include "cseries/cseries.h"
 class c_particle_system_definition;
 // Mirrors effect_event_definition with a typed particle block (same shape as s_particle_movement_effect_event).
 struct s_particle_location_effect_event
@@ -24,6 +25,16 @@ typedef char particle_location_event_size[(sizeof(s_particle_location_effect_eve
 class c_particle_location
 {
 public:
+    // bits of c_particle_location::m_flags
+    enum
+    {
+        _location_first_person_bit = 0,
+        _location_bounding_sphere_initialized_bit,
+        _location_passed_visibility_last_frame_bit,
+        _location_failed_visibility_last_frame_bit,
+        _location_ever_pulsed_bit
+    };
+
     short identifier;
     unsigned char m_random_seed;
     char reserved_identifier;
@@ -46,9 +57,9 @@ public:
     __forceinline void set_first_person(bool first_person)
     {
         if (first_person)
-            m_flags |= 1;
+            m_flags |= FLAG(_location_first_person_bit);
         else
-            m_flags &= ~1;
+            m_flags &= ~FLAG(_location_first_person_bit);
     }
     __forceinline long get_next_location() const { return m_next_sibling_index; }
     __forceinline long get_parent_system_index() const { return m_parent_system_index; }

@@ -10,7 +10,20 @@ struct s_vehicle_human_jeep_definition;
 
 enum e_vehicle_definition_flags
 {
-    _vehicle_ai_weapon_cannot_rotate_bit = 3
+    _vehicle_frictionless_with_driver_bit = 0,
+    _vehicle_can_trigger_automatically_opening_doors_bit,
+    _vehicle_autoaim_when_teamless_bit,
+    _vehicle_ai_weapon_cannot_rotate_bit,
+    _vehicle_ai_does_not_require_driver_bit,
+    _vehicle_ai_driver_enable_bit,
+    _vehicle_ai_driver_flying_bit,
+    _vehicle_ai_driver_nondirectional_bit,
+    _vehicle_ai_driver_hovering_bit,
+    _vehicle_noncombat_bit,
+    _vehicle_does_not_cause_collision_damage_bit,
+    _vehicle_in_huge_vehicle_physics_group_bit,
+    _vehicle_allows_wheelie_popping_bit,
+    _vehicle_ai_auto_turret
 };
 
 struct vehicle_definition : unit_definition

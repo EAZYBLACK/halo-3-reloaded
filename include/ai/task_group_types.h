@@ -1,6 +1,12 @@
 #ifndef AI_TASK_GROUP_TYPES_H
 #define AI_TASK_GROUP_TYPES_H
 
+// bits of c_clump_behavior_state::flags
+enum e_group_behavior_state_flags
+{
+    _group_behavior_combat_started_bit = 0
+};
+
 struct c_clump_behavior_state
 {
     short current_state;

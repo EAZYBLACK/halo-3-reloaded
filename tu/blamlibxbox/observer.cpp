@@ -445,7 +445,7 @@ void observer_fix_focus_position_to_safe_position(
     long user_index, union real_point3d *focus_position, long primary_ignore_object_index, long secondary_ignore_object_index, union real_point3d const *safe_position)
 {
     s_collision_test_flags flags = observer_collision_flags_get(user_index);
-    flags.collision_flags &= ~2;
+    flags.collision_flags &= ~FLAG(_collision_test_media_bit);
     long type;
     if (collision_test_point(flags, focus_position, primary_ignore_object_index, secondary_ignore_object_index, (e_collision_result_type *)&type)) {
 #if defined(_XBOX) && !defined(__clang__)
@@ -1022,7 +1022,7 @@ static __forceinline short observer_collision_test_planes(const real_point3d *po
     collision_plane *planes)
 {
     s_collision_test_flags flags = _collision_test_structure_geometry_flags;
-    flags.collision_flags &= ~2;
+    flags.collision_flags &= ~FLAG(_collision_test_media_bit);
     real_point3d start;
     start.x = point->x - forward->i * 0.35f;
     start.y = point->y - forward->j * 0.35f;
@@ -1043,7 +1043,7 @@ extern "C" void observer_collision_get_initial_configuration(long user_index, co
     s_observer *observer = (s_observer *)observer_get(user_index);
     real_vector3d forward = *direction;
     normalize3d(&forward);
-    if (TEST_BIT(observer->pending_command->flags, 12))
+    if (TEST_BIT(observer->pending_command->flags, _observer_command_anticipate_collision_bit))
     {
         collision_plane planes[16];
         if (observer->geometry_anticipation_buffer_scale * *distance > 0.35f && observer_collision_test_planes(focus_position, &forward, (*distance - 0.35f) *
@@ -1400,9 +1400,9 @@ void observer_update_velocities(long user_index)
                 velocities[index] = 5.0f * coefficients_a[index] * t4 + 4.0f * coefficients_b[index] * t3
                     + 3.0f * coefficients_c[index] * t2 + 2.0f * coefficients_d[index] * t + coefficients_e[index];
             }
-        } else if (TEST_BIT(observer->last_command.flags, 0) && (TEST_BIT(*parameter_flags, 1) || TEST_BIT(observer->last_command.flags, 3))) {
+        } else if (TEST_BIT(observer->last_command.flags, _observer_command_valid_bit) && (TEST_BIT(*parameter_flags, 1) || TEST_BIT(observer->last_command.flags, _observer_command_force_time_bit))) {
             memset(velocities, 0, observer_parameter_count(parameter) * sizeof(float));
-        } else if (TEST_BIT(observer->last_command.flags, 0)) {
+        } else if (TEST_BIT(observer->last_command.flags, _observer_command_valid_bit)) {
             for (short index = 0; index < observer_parameter_count(parameter); index++)
                 velocities[index] = -(displacements[index] * inverse_dtime);
         }
@@ -1690,10 +1690,10 @@ static __forceinline bool observer_result_valid(long user_index)
 extern "C" void observer_perform_collision(long user_index, float *focus, float elapsed)
 {
     s_observer *observer = (s_observer *)observer_get(user_index);
-    if (observer_result_valid(user_index) && !TEST_BIT(observer->last_command.flags, 4)) {
+    if (observer_result_valid(user_index) && !TEST_BIT(observer->last_command.flags, _observer_command_ignore_obstructions_bit)) {
         float radius = observer_get_near_plane_farthest_distance(observer->result.horizontal_field_of_view,
             observer->result.vertical_field_of_view);
-        const real_point3d *parent_position = TEST_BIT(observer->pending_command->flags, 10) ? &observer->pending_command->safe_position : NULL;
+        const real_point3d *parent_position = TEST_BIT(observer->pending_command->flags, _observer_command_has_safe_position_bit) ? &observer->pending_command->safe_position : NULL;
         real_point3d focus_position;
         memcpy(&focus_position, focus, sizeof(real_point3d));
         real_vector3d forward;
@@ -1705,11 +1705,11 @@ extern "C" void observer_perform_collision(long user_index, float *focus, float 
         s_observer *current = (s_observer *)observer_get(user_index);
         long first_ignore_object_index = NONE;
         long second_ignore_object_index = NONE;
-        if (TEST_BIT(command->flags, 6)) {
+        if (TEST_BIT(command->flags, _observer_command_use_recent_ignore_objects_bit)) {
             first_ignore_object_index = current->collision_ignore_object_a;
             second_ignore_object_index = current->collision_ignore_object_b;
         }
-        if (TEST_BIT(command->flags, 5)) {
+        if (TEST_BIT(command->flags, _observer_command_has_collision_ignore_objects_bit)) {
             current->collision_ignore_object_a = NONE;
             current->collision_ignore_object_b = NONE;
             if (command->collision_ignore_objects_count > 0) {
@@ -1722,7 +1722,7 @@ extern "C" void observer_perform_collision(long user_index, float *focus, float 
             }
         }
         bool inside = false;
-        if (TEST_BIT(current->last_command.flags, 13)) {
+        if (TEST_BIT(current->last_command.flags, _observer_command_collision_free_pill_bit)) {
             const s_observer_command *capsule = current->pending_command;
             real_point3d camera_position;
             point_from_line3d(&focus_position, &forward, -focus_distance, &camera_position);
@@ -1733,7 +1733,7 @@ extern "C" void observer_perform_collision(long user_index, float *focus, float 
             inside = fast_vector_intersects_sphere(&capsule->pill_base, &height, &camera_position, capsule->pill_width * 0.95f);
         }
         if (!inside) {
-            if (TEST_BIT(observer->pending_command->flags, 10))
+            if (TEST_BIT(observer->pending_command->flags, _observer_command_has_safe_position_bit))
                 observer_fix_focus_position_to_safe_position(
                     user_index, &focus_position, first_ignore_object_index, second_ignore_object_index, parent_position);
             observer_check_penetration(user_index, &focus_position, &forward, &observer->result.up, parent_position, radius,

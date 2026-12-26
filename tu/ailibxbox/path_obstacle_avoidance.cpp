@@ -142,7 +142,7 @@ extern "C" bool path_new(obstacle_path *path, const obstacles *o, bool ignore_br
         float penetration = (d->radius + radius) - distance2d(&goal->xy, &d->center);
         if (penetration > 0.0f) {
             if (final_step && penetration > 2.0f * path->radius) { success = false; break; }
-            d->flags |= 2;
+            d->flags |= FLAG(_disc_contains_goal_bit);
         }
     }
     return success;
@@ -158,13 +158,13 @@ bool actor_test_ignorable_obstacles(long actor_index, struct obstacles const *ob
     if (hit.disc_index >= 0 && hit.disc_index < obs->disc_count) {
         const obstacle_disc *obstacle = path_obstacle_avoidance_get_disc(obs, hit.disc_index);
         *ignorable_obstacle_ref = obstacle->object_index;
-        if (obstacle->flags & 16) *ignorable_obstacle_flags_ref |= 4;
-        else if (obstacle->flags & 512) *ignorable_obstacle_flags_ref |= 128;
-        else if (obstacle->flags & 64) *ignorable_obstacle_flags_ref |= 8;
-        else if (obstacle->flags & 32) *ignorable_obstacle_flags_ref |= 2;
-        else if (obstacle->flags & 256) *ignorable_obstacle_flags_ref |= 16;
-        else if (obstacle->flags & 128) *ignorable_obstacle_flags_ref |= 32;
-        else if (obstacle->flags & 8) *ignorable_obstacle_flags_ref |= 64;
+        if (obstacle->flags & 16) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_smashable_bit);
+        else if (obstacle->flags & 512) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_decelerate_bit);
+        else if (obstacle->flags & 64) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_vaultable_bit);
+        else if (obstacle->flags & 32) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_leapable_bit);
+        else if (obstacle->flags & 256) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_mountable_bit);
+        else if (obstacle->flags & 128) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_hoistable_bit);
+        else if (obstacle->flags & 8) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_destructible_bit);
         result = true;
     }
     return result;
@@ -423,7 +423,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
 
     if (object_index == profile->ignore_source_object_index || object_index == profile->ignore_target_object_index)
         return false;
-    if (definition->object_flags.test(3))
+    if (definition->object_flags.test(_object_not_pathfinding_obstacle_bit))
         return false;
     if (profile->movement->recent_obstacles) {
         recent_obstacle = find_recent_obstacle(profile->movement->recent_obstacles, 3, object_index);

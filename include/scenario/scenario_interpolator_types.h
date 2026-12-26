@@ -3,6 +3,14 @@
 
 #include <stddef.h>
 
+// bits of s_scenario_interpolator_state::flags
+enum
+{
+    _scenario_interpolator_state_active_bit = 0,
+    _scenario_interpolator_state_smooth_bit,
+    _scenario_interpolator_state_periodic_bit
+};
+
 struct s_scenario_interpolator_state
 {
     float value_current;

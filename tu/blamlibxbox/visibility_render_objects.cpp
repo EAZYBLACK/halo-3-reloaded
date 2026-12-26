@@ -73,7 +73,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long user_ind
         if (hierarchy_count != -1) {
             s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.data[hierarchy_count];
             long added = 0;
-            hierarchy->flags |= 15;
+            hierarchy->flags |= (FLAG(_visibility_object_visible_bit) | FLAG(_visibility_object_has_widget_bit) | FLAG(_visibility_object_never_active_camos_bit) | FLAG(_visibility_object_has_shield_impact_effect_bit));
             hierarchy->region_cluster_bitvector_start_index = -1;
             for (long processed = 0; processed < globals->first_person_model_count; processed++) {
                 render_first_person_model *instance = &globals->first_person_models[processed];
@@ -104,7 +104,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long user_ind
                             model_uses_lighting = (((unsigned long)((const s_model_definition *)tag_get(0, 
                                                                          model_index))
                                                             ->flags >>
-                                                        1) &
+                                                        _model_active_camo_never_bit) &
                                 1);
                         c_visibility_collection::object_visibility_new(visibility_object);
                         long object_index = instance->object_index;
@@ -112,20 +112,20 @@ extern "C" void render_visibility_add_first_person_object_to_items(long user_ind
                         visibility_object->object_index = object_index;
                         info->render_model_index = render_model_index;
                         info->region_count = definition->regions.count;
-                        visibility_object->flags |= 1;
+                        visibility_object->flags |= FLAG(_visibility_object_visible_bit);
                         if (object->first_widget_index != -1)
-                            visibility_object->flags |= 2;
+                            visibility_object->flags |= FLAG(_visibility_object_has_widget_bit);
                         else
-                            visibility_object->flags &= ~2;
+                            visibility_object->flags &= ~FLAG(_visibility_object_has_widget_bit);
                         if (model_uses_lighting)
-                            visibility_object->flags |= 4;
+                            visibility_object->flags |= FLAG(_visibility_object_never_active_camos_bit);
                         else
-                            visibility_object->flags &= ~4;
+                            visibility_object->flags &= ~FLAG(_visibility_object_never_active_camos_bit);
                         visibility_object->flags = (visibility_object->flags & ~0x18) | 0x10;
                         if (processed < globals->first_person_model_count - 1)
-                            visibility_object->flags |= 32;
+                            visibility_object->flags |= FLAG(_visibility_object_first_person_draw_squished_bit);
                         else
-                            visibility_object->flags &= ~32;
+                            visibility_object->flags &= ~FLAG(_visibility_object_first_person_draw_squished_bit);
 #if defined(_WIN64) || defined(__LP64__)
                         void *regions = definition->regions.address;
 #else

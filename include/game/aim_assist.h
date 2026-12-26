@@ -10,6 +10,18 @@
 
 enum e_aim_assist_flags { _aim_assist_compute_only_for_target_lead_vector_bit = 0, _aim_assist_compute_target_lead_vector_bit = 1 };  // names: player_control
 
+// bits of aim_assist_parameters::weapon_flags
+enum e_aim_assist_parameters_flags
+{
+    _aim_assist_parameters_unused_bit = 0,
+    _aim_assist_parameters_clamp_magnetism_to_max_bit,
+    _aim_assist_parameters_move_towards_target_bit,
+    _aim_assist_parameters_human_tracking_bit,
+    _aim_assist_parameters_plasma_tracking_bit,
+    _aim_assist_parameters_prefers_human_tracking_bit,
+    _aim_assist_parameters_weapon_has_strict_deviation_angle_bit
+};
+
 struct aim_assist_parameters
 {
     c_flags<e_aim_assist_flags, unsigned char, 2> flags;
@@ -21,6 +33,13 @@ struct aim_assist_parameters
     float secondary_autoaim_angle, secondary_autoaim_distance, secondary_autoaim_falloff_distance;
     float lock_on_distance;
     real_point3d position;
+};
+
+// bits of s_aim_assist_target::lock_on_flags
+enum
+{
+    _target_lock_on_human_bit = 0,
+    _target_lock_on_plasma_bit
 };
 
 struct s_aim_assist_target

@@ -116,13 +116,13 @@ extern "C" bool giant_handle_buckling_desire(long giant_index, s_animation_contr
     bool result = false;
     giant_datum *giant = giant_scarab_motor_get(giant_index);
     s_giant_scarab_anim *anim = (s_giant_scarab_anim *)&giant->buckling_type;
-    if (anim->count == 0 && giant->motor_flags.test(0))
+    if (anim->count == 0 && giant->motor_flags.test(k_giant_waiting_to_buckle))
     {
         giant->motor_flags.clear(0);
         anim->index = 0;
-        if (giant->motor_flags.test(3))
+        if (giant->motor_flags.test(k_giant_buckle_death_bit))
             anim->index = 2;
-        else if (giant->motor_flags.test(2))
+        else if (giant->motor_flags.test(k_giant_buckle_crouch_bit))
             anim->index = 1;
         giant_datum *giant2 = giant_scarab_motor_get(giant_index);
         TAG_POINTER(giant_buckle_parameters) *const &anims_addr =
@@ -345,7 +345,7 @@ bool giant_update_buckling_state(long giant_index, s_animation_control_data *ani
 {
     bool result = false;
     giant_datum *giant = giant_scarab_motor_get(giant_index);
-    if (giant->motor_flags.test(3) && giant->buckling_type != 2)
+    if (giant->motor_flags.test(k_giant_buckle_death_bit) && giant->buckling_type != 2)
     {
         giant->motor_flags.clear(1);
         giant->buckling_state = k_giant_buckle_state_none;
@@ -463,8 +463,8 @@ bool giant_update_buckling_state(long giant_index, s_animation_control_data *ani
             else
             {
                 result = false;
-                ((c_animation_manager *)manager)->m_flags |= FLAG(0);
-                giant->motor_flags.set(6);
+                ((c_animation_manager *)manager)->m_flags |= FLAG(_animation_manager_pause_animation);
+                giant->motor_flags.set(k_giant_dead_and_finished_animating_bit);
             }
         }
     }

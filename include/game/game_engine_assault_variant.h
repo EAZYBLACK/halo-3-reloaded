@@ -2,6 +2,7 @@
 #define GAME_GAME_ENGINE_ASSAULT_VARIANT_H
 
 #include "game/game_engine_base_variant.h"
+#include "game/game_variant_parameter_types.h"
 
 enum e_assault_game_type_settings { _game_type_multi = 0 };
 enum e_assault_respawn_settings { _assault_respawn_disabled = 0 };
@@ -37,7 +38,7 @@ public:
             value = 1;
         m_enemy_bomb_waypoint = (e_assault_enemy_bomb_waypoint_settings)value;
     }
-    __forceinline void set_reset_bomb_on_disarm(bool value) { m_assault_flags.set(0, value); }
+    __forceinline void set_reset_bomb_on_disarm(bool value) { m_assault_flags.set(_game_variant_base_miscellaneous_teams, value); }
     __forceinline short get_score_to_win() const { return m_score_to_win; }
     __forceinline void set_score_to_win(short value) { if (value < 0 || value > 50) value = 3; m_score_to_win = value; }
     __forceinline void set_sudden_death_time(short value) { if (value >= -1 && value <= 300) m_sudden_death_time = value; else m_sudden_death_time = 0; }

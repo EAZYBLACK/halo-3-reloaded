@@ -1875,7 +1875,7 @@ static __forceinline e_hopper_load_status multiplayer_game_hopper_user_file_load
     if (controller->flags & 1)
     {
         bool loaded = true;
-        loaded = loaded && ((controller->flags >> 4) & 1);
+        loaded = loaded && ((controller->flags >> _network_banhammer_controller_repeated_play_ready_bit) & 1);
         if (!loaded)
         {
             if (g_network_banhammer_globals.flags & 2)
@@ -1886,7 +1886,7 @@ static __forceinline e_hopper_load_status multiplayer_game_hopper_user_file_load
         else
         {
             status = 2;
-            g_network_banhammer_globals.flags &= ~2;
+            g_network_banhammer_globals.flags &= ~FLAG(_network_banhammer_had_repeated_play_load_error_bit);
         }
     }
     return (e_hopper_load_status)status;

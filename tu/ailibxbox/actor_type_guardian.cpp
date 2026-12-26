@@ -177,7 +177,7 @@ bool behavior_surge_activate(long actor_index, c_behavior_state *data)
     actor_type_guardian_path_clear(actor_index);
     no_firing_position.reference = FP_REF_NONE;
     actor_set_current_firing_position(actor_index, no_firing_position.word);
-    actor->flags &= ~0x2000000ul;
+    actor->flags &= ~FLAG(_actor_control_phase_destination_valid_bit);
     static_cast<s_guardian_surge_behavior_state *>(data)->performed = false;
     actor->behavior_check_timer[12] = tls_game_time_globals()->time;
     result = true;
@@ -239,7 +239,7 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     if (!fp_ref_equals(ref, FP_REF_NONE)) {
       actor_change_firing_position(actor_index, ref, &position, index, 0, false);
       a->phase_destination = position.definition->position;
-      a->flags |= 0x2000000;
+      a->flags |= FLAG(_actor_control_phase_destination_valid_bit);
     }
     state->performed = true;
   }

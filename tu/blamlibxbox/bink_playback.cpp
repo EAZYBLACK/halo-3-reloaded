@@ -1394,7 +1394,7 @@ extern "C" void bink_draw_frame(void)
 {
     unsigned long control_flags = bink_globals.playback_flags;
     bool skip = false;
-    if (TEST_BIT(control_flags, 9) && bink_globals.bink_runtime.bink_signal_stopping != 0)
+    if (TEST_BIT(control_flags, _bink_playback_lock_to_game_time) && bink_globals.bink_runtime.bink_signal_stopping != 0)
         skip = true;
     if (skip)
         return;
@@ -1402,7 +1402,7 @@ extern "C" void bink_draw_frame(void)
     short display_height = (short)c_rasterizer::render_globals.k_render_resolution_y;
     float scaled_width;
     float scaled_height;
-    if (TEST_BIT(control_flags, 4)) {
+    if (TEST_BIT(control_flags, _bink_playback_full_screen_bit)) {
         float movie_aspect = (float)bink_globals.bink_runtime.bink_frame_width / (float)bink_globals.bink_runtime.bink_frame_height;
         float video_aspect = rasterizer_get_aspect_ratio();
         scaled_width = (float)display_width;
@@ -1492,7 +1492,7 @@ extern "C" void bink_playback_update_internal(long render_time_update)
     if (!bink_globals.initialized || !bink_playback_update_active() || runtime->bink_signal_movie_finished != 0)
         return;
     bool available = false;
-    if (!TEST_BIT(bink_globals.playback_flags, 12))
+    if (!TEST_BIT(bink_globals.playback_flags, _bink_playback_from_tag_bit))
         available = true;
     else if (globals->bink_resource_tag_index != -1)
     {
@@ -1548,7 +1548,7 @@ extern "C" void bink_playback_update_internal(long render_time_update)
     if (available)
     {
         s_bink_runtime *prepare = &globals->bink_runtime;
-        if (TEST_BIT(bink_globals.playback_flags, 9))
+        if (TEST_BIT(bink_globals.playback_flags, _bink_playback_lock_to_game_time))
             prepare->force_bink_frame_num = game_time_globals->time - (long)bink_globals.bink_start_tick + 1;
         else
             prepare->force_bink_frame_num = (long)prepare->force_bink_frame_num + 1;
@@ -1576,20 +1576,20 @@ extern "C" void bink_playback_update_internal(long render_time_update)
                 bink_set_volume(runtime->bink, i, level);
         }
         bool skip = false;
-        if (TEST_BIT(bink_globals.playback_flags, 1) && (!TEST_BIT(bink_globals.playback_flags, 7) || (bink_globals.map_load_complete && bink_playback_time_elapsed_seconds() > 5.0f)))
-            skip = bink_query_analog_controller_buttons() || (online_guide_is_active() && !TEST_BIT(bink_globals.playback_flags, 10));
+        if (TEST_BIT(bink_globals.playback_flags, _bink_playback_button_click_stops_movie_bit) && (!TEST_BIT(bink_globals.playback_flags, _bink_playback_mask_loading_times_bit) || (bink_globals.map_load_complete && bink_playback_time_elapsed_seconds() > 5.0f)))
+            skip = bink_query_analog_controller_buttons() || (online_guide_is_active() && !TEST_BIT(bink_globals.playback_flags, _bink_playback_outro_bit));
         if (skip && !runtime->bink_signal_fading_out)
         {
             runtime->bink_signal_fading_out = true;
             runtime->bink_fade_out_start_time = bink_playback_time_elapsed_seconds();
-            if (TEST_BIT(bink_globals.playback_flags, 13))
+            if (TEST_BIT(bink_globals.playback_flags, _bink_playback_button_click_launches_main_menu_bit))
                 main_menu_launch();
         }
-        else if ((!runtime->bink || runtime->bink->current_frame == runtime->bink->frame_count) && !TEST_BIT(bink_globals.playback_flags, 0))
+        else if ((!runtime->bink || runtime->bink->current_frame == runtime->bink->frame_count) && !TEST_BIT(bink_globals.playback_flags, _bink_playback_loop_bit))
             runtime->bink_signal_movie_finished = 1;
         else
             bink_try_to_decompress_frame(runtime);
-        if (TEST_BIT(bink_globals.playback_flags, 8) || !bink_globals.initialized || !bink_playback_update_active() || runtime->bink_signal_movie_finished == 0)
+        if (TEST_BIT(bink_globals.playback_flags, _bink_playback_starting_before_a_map_load_bit) || !bink_globals.initialized || !bink_playback_update_active() || runtime->bink_signal_movie_finished == 0)
             return;
     }
     bink_playback_stop();
@@ -1669,7 +1669,7 @@ extern "C" void bink_setup_rasterizer(long index)
     c_rasterizer::set_sampler_address_mode(2, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
     bink_playback_set_sampler_filter_mode(2, c_rasterizer::_sampler_filter_bilinear);
     c_rasterizer::e_alpha_blend_mode alpha_blend_mode = c_rasterizer::_alpha_blend_alpha_blend;
-    if (frame_buffers->frames[index].alpha.Allocate != 0 || TEST_BIT(bink_globals.playback_flags, 8))
+    if (frame_buffers->frames[index].alpha.Allocate != 0 || TEST_BIT(bink_globals.playback_flags, _bink_playback_starting_before_a_map_load_bit))
     {
         // match: 0x21ffb8: rotated byte offset puts add r5 (texture address) before li r4,3; plain &alpha swaps them
         const long &frame_offset = (long)_rotl(index * (long)sizeof(s_bink_prepare_texture_set), 0);
@@ -1695,7 +1695,7 @@ extern "C" void bink_setup_rasterizer(long index)
     real_vector4d *constants = g_bink_pixel_shader_constants;
     unsigned long control_flags = bink_globals.playback_flags;
     constants[3].w = alpha_multiplier;
-    if (TEST_BIT(control_flags, 8) && !TEST_BIT(control_flags, 10))
+    if (TEST_BIT(control_flags, _bink_playback_starting_before_a_map_load_bit) && !TEST_BIT(control_flags, _bink_playback_outro_bit))
         constants[3].w = bink_globals.bink_runtime.bink_screen_fade_amount * alpha_multiplier;
     D3DDevice_SetPixelShaderConstantFN(c_rasterizer::get_device(), 3, constants[0].n, 4, (unsigned __int64)3 << 62);
     c_rasterizer::set_alpha_blend_mode(alpha_blend_mode);

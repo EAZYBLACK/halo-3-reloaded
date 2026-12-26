@@ -48,6 +48,13 @@ struct path_error_info
     };
 };
 
+// bits of path_step::flags
+enum
+{
+    _path_step_uninterruptable_bit = 0,
+    _path_step_climbing_bit
+};
+
 struct path_step
 {
     short type;
@@ -55,6 +62,27 @@ struct path_step
     c_sector_ref sector_ref;
     c_hint_ref hint_ref;
     c_ai_point3d point;
+};
+
+// bits of path_link::adjacent_pathfinding_sector_flags
+enum
+{
+    _sector_walkable = 0,
+    _sector_breakable,
+    _sector_mobile,
+    _sector_source_environment,
+    _sector_floor,
+    _sector_ceiling,
+    _sector_wall_north,
+    _sector_wall_south,
+    _sector_wall_east,
+    _sector_wall_west,
+    _sector_crouchable,
+    _sector_aligned,
+    _sector_step,
+    _sector_interior,
+    _sector_rail,
+    _sector_user
 };
 
 // Traversal scratch links built per sector by build_path_links_for_sector.

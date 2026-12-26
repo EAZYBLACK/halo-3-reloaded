@@ -103,14 +103,6 @@
 
 
 
-enum e_target_flags
-{
-    _ai_target_any_target_ever_bit = 0,
-    _ai_target_region_chosen_this_tick_bit = 1,
-    _ai_target_loose_target_selection_bit = 2,
-    _ai_target_disallow_target_change_bit = 3,
-    k_target_flags_count = 4
-};
 #include "ai/prop_ref_flags.h"
 
 #include "ai/prop_view.h"
@@ -492,7 +484,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
                 else if (pref_unreachable(prop_ref_index))
                     range_weight = zero;
                 else if (prop_ref->distance < charge_distance &&
-                    ((prop_ref->status >= 1 && prop_ref->status <= 2) || !view || !TEST_BIT(view->flags, 6)))
+                    ((prop_ref->status >= 1 && prop_ref->status <= 2) || !view || !TEST_BIT(view->flags, _actor_view_orphan_inspected_bit)))
                     range_weight = one;
             }
             range_weight *= four;
@@ -531,7 +523,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
                     if (status_weight <= close_weight)
                         status_weight = close_weight;
                 } else if (prop_ref->status >= 3) {
-                    if (view && !TEST_BIT(view->flags, 6))
+                    if (view && !TEST_BIT(view->flags, _actor_view_orphan_inspected_bit))
                         status_weight = 0.3f;
                     else
 #if defined(_XBOX) && !defined(__clang__)
@@ -901,7 +893,7 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
         actor->danger_zone.pref_index = prop_ref_index;
         if (object->damage_owner.damage_owner_object_index != -1) {
             unit_datum *parent = (unit_datum *)object_try_and_get_and_verify_type(object->damage_owner.damage_owner_object_index, -1);
-            if (parent != 0 && ((1 << parent->object.object_type) & 0x1003) != 0) {
+            if (parent != 0 && ((1 << parent->object.object_type) & _object_mask_unit) != 0) {
                 parent_index = object->damage_owner.damage_owner_object_index;
                 if (actor->unit_index != -1 && parent_index == actor->unit_index)
                     actor->danger_zone.hostility = 2;
@@ -921,7 +913,7 @@ bool destroyed_vehicle_is_dangerous(long object_index, short *ticks)
     bool found = false;
     short value = -1;
     object_datum *object = (*datum_get_typed<object_header_datum>(object_header_data, object_index)).datum;
-    bool has_markers = (object->damage_flags >> 2) & 1;
+    bool has_markers = (object->damage_flags >> _object_dead_bit) & 1;
     if (has_markers) {
         value = 0x7fff;
         int count = (unsigned int)object->damage_sections.size >> 3;
@@ -976,7 +968,7 @@ bool actor_perception_assess_vehicle_danger(long actor_index, long prop_ref_inde
     if (larger) {
         real_vector3d velocity;
         object_get_velocities(reference->object_index, &velocity, 0);
-        if (!actor_perception_vehicle_flag(definition->flags, 10) &&
+        if (!actor_perception_vehicle_flag(definition->flags, _vehicle_does_not_cause_collision_damage_bit) &&
             actor_perception_vehicle_magnitude_squared(&velocity) > actor_perception_vehicle_speed_squared &&
             reference->distance < definition->bounding_radius + actor_perception_vehicle_margin_reference() &&
             actor_perception_danger_zone_interesting(actor_index, reference->object_index, reference->distance, 4))
@@ -1041,9 +1033,9 @@ bool actor_perception_assess_suicide_danger(long actor_index, long prop_ref_inde
  if(pref->status>=1 && radius>0.0f && pref->distance<radius+10.0f) {
   object_datum *unit=object_get(pref->object_index);
   unit_definition *definition=actor_perception_suicide_definition_get(unit->definition_index);
-  if(motor_animation_get_state(pref->object_index)==80) suicide=(definition->flags>>1)&1;
+  if(motor_animation_get_state(pref->object_index)==80) suicide=(definition->flags>>_unit_is_destroyed_after_dying_bit)&1;
   // match: 0x57cf30: fresh prop_ref lookups reload object_index for both calls; pref->object_index reuses the object_get index register
-  else if(unit_animation_get_action_name(actor_perception_suicide_prop_ref_get(prop_ref_index)->object_index)==10) suicide=(definition->flags>>8)&1;
+  else if(unit_animation_get_action_name(actor_perception_suicide_prop_ref_get(prop_ref_index)->object_index)==10) suicide=(definition->flags>>_unit_melee_attack_is_fatal_bit)&1;
   if(suicide && actor_perception_danger_zone_interesting(actor_index,actor_perception_suicide_prop_ref_get(prop_ref_index)->object_index,pref->distance,1)) {
    prop_datum *prop=actor_perception_suicide_prop_get(pref->prop_index);
    memset(&actor->danger_zone, 0, sizeof(actor->danger_zone));
@@ -1322,9 +1314,9 @@ static __forceinline bool actor_perception_blockage_object_valid(long index)
     bool valid = false;
     if (index != -1) {
         object_header_datum *header = datum_get_typed<object_header_datum>(object_header_data, index);
-        if (((1 << header->object_type) & 1) != 0) {
+        if (((1 << header->object_type) & _object_mask_biped) != 0) {
             biped_datum *object = (biped_datum *)header->datum;
-            if (actor_perception_blockage_test_flag(object->object.physics_flags, 7)
+            if (actor_perception_blockage_test_flag(object->object.physics_flags, _object_connected_to_physics_bit)
                 && (object->biped.physics.m_mode == 1 || object->biped.physics.m_mode == 4))
                 valid = true;
         }
@@ -1344,7 +1336,7 @@ extern "C" short actor_perception_aiming_vector_test_blockage(const real_point3d
         biped_datum *object = actor_perception_blockage_object_get(object_index);
         const biped_definition *definition =
             (const biped_definition *)tag_get('bipd', object->object.definition_index);
-        float height = actor_perception_blockage_test_flag(definition->physics.flags, 1)
+        float height = actor_perception_blockage_test_flag(definition->physics.flags, s_character_physics_definition::_shape_spherical_bit)
             ? definition->physics.collision_radius * k_actor_perception_blockage_crouch_scale
             : definition->physics.collision_height_standing;
         real_vector2d horizontal = source_vector->xy;
@@ -1848,7 +1840,7 @@ static __forceinline long prop_status_get_root_object(object_header_datum *heade
 {
     while (index != -1) {
         unit_datum *object = prop_status_object_get(headers, index);
-        if (!actor_perception_vehicle_flag(object->object.flags, 26))
+        if (!actor_perception_vehicle_flag(object->object.flags, _object_created_with_parent_bit))
             break;
         index = object->object.parent_object_index;
     }
@@ -2100,7 +2092,7 @@ void actor_player_prop_state_refresh(long actor_index, long prop_ref_index)
             if (facing <= 2) {
                 if (TLS_GAME_TIME_GLOBALS->time - actor->spawn_time > game_seconds_to_ticks_round(4.0f))
                     actor_dialogue_event(actor_index, 0x54, object_index, 0);
-                prop->flags |= 1;
+                prop->flags |= FLAG(_prop_flag_greeted);
                 actor->player_looking_ticks = 0;
             }
         } else {
@@ -2230,13 +2222,13 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
         real_vector3d velocity;
         object_get_velocities(prop_ref->object_index, &velocity, 0);
         if (-dot_product3d(&velocity, &view->actor_to_prop) < k_actor_prop_state_half) {
-            view->flags &= ~FLAG(0);
+            view->flags &= ~FLAG(_actor_view_advancing_bit);
             view->advancing_ticks = 0;
         } else {
             view->advancing_ticks++;
             if (view->advancing_ticks >= actor_prop_state_game_seconds_to_ticks_round(0.2f)) {
                 view->advancing_ticks = (short)game_seconds_integer_to_ticks(1);
-                view->flags |= FLAG(0);
+                view->flags |= FLAG(_actor_view_advancing_bit);
             }
         }
         real_vector3d aiming_vector;
@@ -2397,7 +2389,7 @@ static __forceinline bool actor_perception_prop_acknowledged_once(const prop_ref
 // a prop that is not the actor's current target drains one more (the decay is even, so the extra tick is or-ed in)
 static __forceinline long actor_perception_search_decay(const prop_view *view)
 {
-    return TEST_BIT(view->flags, 4) ? 2 : 0;
+    return TEST_BIT(view->flags, _actor_view_abandoned_search_bit) ? 2 : 0;
 }
 
 // @address 0xbe560 ?actor_perception_update@@YAXJ@Z
@@ -2539,7 +2531,7 @@ void actor_perception_update(long actor_index)
         case 3:
             if (allow_orphanhood(prop_ref)) {
                 prop_view *search_view = prop_view_get(iterator.index);
-                if (search_view && !TEST_BIT(search_view->flags, 6)) {
+                if (search_view && !TEST_BIT(search_view->flags, _actor_view_orphan_inspected_bit)) {
                     float search_time = 1.5f;
                     character_weapon_properties *weapon = actor_weapon_properties_get(actor_index);
                     if (weapon && weapon->weapon_bombardment_range > 0.0f)
@@ -2547,7 +2539,7 @@ void actor_perception_update(long actor_index)
                     if (search_view->orphan_visibility >= 2 || search_view->orphan_inspection_ticks > 0) {
                         search_view->orphan_inspection_ticks++;
                         if (game_ticks_to_seconds((float)search_view->orphan_inspection_ticks) >= search_time)
-                            search_view->flags |= FLAG(6);
+                            search_view->flags |= FLAG(_actor_view_orphan_inspected_bit);
                     }
                 }
                 if (prop_ref->line_of_sight > 0) {

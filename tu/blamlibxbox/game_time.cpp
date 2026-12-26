@@ -217,7 +217,7 @@ extern "C" void game_time_update_paused_flags(void)
     // match: 0x1e6fa0: preserve the original volatile TLS-slot read before setting the pause flags.
     game_globals_storage *game = static_cast<game_globals_storage *volatile &>(game_globals);
     // match: 0x1e6fa0: volatile pointer cast preserves memory access order
-    ((volatile game_time_globals_definition *)globals)->paused_flags |= 1;
+    ((volatile game_time_globals_definition *)globals)->paused_flags |= FLAG(_game_time_pause_recursion_lock_internal);
 
     unsigned char can_pause = game_time_pausing_allowed(game);
     if (game_time_user_interface_active())

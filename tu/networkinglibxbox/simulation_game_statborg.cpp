@@ -101,7 +101,7 @@ long c_simulation_game_statborg_entity_definition::update_minimum_required_bits(
     long minimum_bits = 25;
     if ((update_mask & 0x00ffffffUL) != 0)
         minimum_bits += 177;
-    if ((update_mask & (1UL << 24)) != 0)
+    if ((update_mask & (1UL << _simulation_game_statborg_update_finalized_bit)) != 0)
         minimum_bits += 1;
     return minimum_bits;
 }
@@ -247,7 +247,7 @@ bool c_simulation_game_statborg_entity_definition::entity_update_decode(
     if (packet->read_bool("exists"))
     {
         state->finalized = packet->read_bool("exists");
-        mask |= 1UL << 24;
+        mask |= 1UL << _simulation_game_statborg_update_finalized_bit;
     }
     success = success && mask != 0;
     *update_mask = mask;

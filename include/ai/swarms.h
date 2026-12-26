@@ -72,6 +72,12 @@ struct swarm_datum {
     bool connected_to_spawner;
 };
 
+// bits of swarm_creature_state::flags
+enum
+{
+    _swarm_creature_attached_to_object_bit = 0
+};
+
 // A swarm creature's object header block (creature_datum::creature.ai_state_storage); March swarm_creature_update_timers.
 struct swarm_creature_state {
     short flags;

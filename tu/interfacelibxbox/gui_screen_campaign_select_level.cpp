@@ -151,7 +151,7 @@ short c_gui_insertion_point_data::set_campaign_level_id(long campaign_id, long m
                 controller_index = next_controller(controller_index))
             {
                 s_controller *controller = controller_get(controller_index);
-                bool signed_in = ((const c_controller_interface *)controller)->is_signed_in_to_machine() || TEST_BIT16(controller->m_state_flags, 2);
+                bool signed_in = ((const c_controller_interface *)controller)->is_signed_in_to_machine() || TEST_BIT16(controller->m_state_flags, _temporary_bit);
                 if (signed_in)
                 {
                     const c_player_profile_interface *profile = controller->get_player_profile_interface();

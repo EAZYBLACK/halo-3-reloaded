@@ -4,6 +4,13 @@
 #include <stddef.h>
 #include "math/matrix_math_types.h"
 
+// bits of s_swarm_spawner::flags
+enum
+{
+    _swarm_spawner_started_bit = 0,
+    _swarm_spawner_explode_bit
+};
+
 struct s_swarm_spawner {
     long swarm_index;
     short lifetime_ticks;

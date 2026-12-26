@@ -6,6 +6,19 @@
 #include "ai/ai_point3d.h"
 #include "ai/sector_ref.h"
 
+// bits of firing_position_definition::flags
+enum
+{
+    _firing_position_open_bit = 0,
+    _firing_position_partial_bit,
+    _firing_position_closed_bit,
+    _firing_position_mobile_bit,
+    _firing_position_wall_lean_bit,
+    _firing_position_perch_bit,
+    _firing_position_ground_bit,
+    _firing_position_dynamic_cover_bit
+};
+
 // Firing-position tag entry.
 // reads flags +0x10, the normal +0x1c and point.reference_frame().
 struct firing_position_definition

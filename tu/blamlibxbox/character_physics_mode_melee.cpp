@@ -150,7 +150,7 @@ extern "C" float character_physics_mode_melee_datum_calculate_time_estimate(s_ra
     if (limit != 0.0f && target_distance > limit)
         target_distance = limit;
     unsigned long flags = input->flags;
-    float rate = character_physics_mode_melee_compute_rate(target_distance, input->count, flags & 1, (flags >> 1) & 1, 0);
+    float rate = character_physics_mode_melee_compute_rate(target_distance, input->count, flags & 1, (flags >> c_character_physics_mode_melee_datum::_multiplayer_dash_bit) & 1, 0);
     float offset = rate * 4.0f;
     offset *= 0.5f;
     float three_times = rate * 3.0f;
@@ -511,9 +511,9 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
         m_time_to_target <= 0 || m_counter >= m_maximum_counter + 6)
         finished = true;
     if (finished)
-        physics_output->flags |= 4;
+        physics_output->flags |= FLAG(s_character_physics_update_output_datum::_mode_failed_bit);
     else
-        physics_output->flags &= ~4UL;
+        physics_output->flags &= ~FLAG(s_character_physics_update_output_datum::_mode_failed_bit);
     if (finished)
         character_physics_mode_melee_datum_pin_localized_velocity((const s_melee_clamp_data *)this, &physics_output->new_velocity);
 }

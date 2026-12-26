@@ -1,6 +1,14 @@
 #ifndef OBJECTS_EMBLEM_INFO_H
 #define OBJECTS_EMBLEM_INFO_H
 
+// bits of s_emblem_info::emblem_info_flags
+enum e_emblem_info_flags
+{
+    _emblem_info_flag_alternate_foreground_channel_off = 0,
+    _emblem_info_flag_flip_foreground,
+    _emblem_info_flag_flip_background
+};
+
 struct s_emblem_info {
     unsigned char foreground_emblem_index;
     unsigned char background_emblem_index;

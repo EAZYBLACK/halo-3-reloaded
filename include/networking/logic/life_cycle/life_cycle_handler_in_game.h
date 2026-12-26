@@ -20,6 +20,13 @@ struct life_cycle_in_game_handler_flags {
     }
     __forceinline operator unsigned char() const { return bits; }
 };
+// bits of c_life_cycle_state_handler_in_game::m_flags
+enum e_life_cycle_state_handler_in_game_flags
+{
+    _life_cycle_state_handler_in_game_map_load = 0,
+    _life_cycle_state_handler_in_game_core_load_pending
+};
+
 class c_life_cycle_state_handler_in_game : public c_life_cycle_state_handler {
 public:
     virtual const char *get_state_string();

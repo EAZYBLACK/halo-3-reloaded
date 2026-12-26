@@ -423,9 +423,9 @@ static __forceinline void object_set_ranged_attack_inhibited(long object_index, 
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (inhibited)
-            object->inhibited_flags |= 2;
+            object->inhibited_flags |= FLAG(_object_ranged_attack_inhibited_bit);
         else
-            object->inhibited_flags &= ~2;
+            object->inhibited_flags &= ~FLAG(_object_ranged_attack_inhibited_bit);
     }
 }
 static __forceinline void object_set_melee_attack_inhibited(long object_index, bool inhibited)
@@ -433,9 +433,9 @@ static __forceinline void object_set_melee_attack_inhibited(long object_index, b
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (inhibited)
-            object->inhibited_flags |= 1;
+            object->inhibited_flags |= FLAG(_object_melee_attack_inhibited_bit);
         else
-            object->inhibited_flags &= ~1;
+            object->inhibited_flags &= ~FLAG(_object_melee_attack_inhibited_bit);
     }
 }
 static __forceinline void object_scripting_set_physics(long object_index, bool physics_enabled)
@@ -443,9 +443,9 @@ static __forceinline void object_scripting_set_physics(long object_index, bool p
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (!physics_enabled)
-            object->physics_flags |= 256;
+            object->physics_flags |= FLAG(_object_disable_physics_bit);
         else
-            object->physics_flags &= ~256;
+            object->physics_flags &= ~FLAG(_object_disable_physics_bit);
     }
 }
 static __forceinline long object_scripting_get_parent(long object_index)
@@ -480,9 +480,9 @@ static __forceinline void unit_scripting_can_blink(long unit_index, bool can_bli
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (!can_blink)
-            unit->unit.unit_flags |= 0x20000;
+            unit->unit.unit_flags |= FLAG(_unit_cannot_blink_bit);
         else
-            unit->unit.unit_flags &= ~0x20000;
+            unit->unit.unit_flags &= ~FLAG(_unit_cannot_blink_bit);
     }
 }
 }
@@ -493,9 +493,9 @@ static __forceinline void unit_scripting_actively_controlled(long unit_index, bo
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (actively_controlled)
-            unit->unit.unit_flags |= 2;
+            unit->unit.unit_flags |= FLAG(_unit_actively_controlled_bit);
         else
-            unit->unit.unit_flags &= ~2;
+            unit->unit.unit_flags &= ~FLAG(_unit_actively_controlled_bit);
     }
 }
 }
@@ -506,9 +506,9 @@ static __forceinline void unit_scripting_aim_without_turning(long unit_index, bo
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (aim_without_turning)
-            unit->unit.unit_flags |= 0x800;
+            unit->unit.unit_flags |= FLAG(_unit_aim_without_turning_bit);
         else
-            unit->unit.unit_flags &= ~0x800;
+            unit->unit.unit_flags &= ~FLAG(_unit_aim_without_turning_bit);
     }
 }
 }
@@ -519,9 +519,9 @@ static __forceinline void unit_scripting_set_enterable_by_player(long unit_index
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (!enterable_by_player)
-            unit->unit.unit_flags |= 0x1000;
+            unit->unit.unit_flags |= FLAG(_unit_not_enterable_by_player_bit);
         else
-            unit->unit.unit_flags &= ~0x1000;
+            unit->unit.unit_flags &= ~FLAG(_unit_not_enterable_by_player_bit);
     }
 }
 }
@@ -532,9 +532,9 @@ static __forceinline void unit_scripting_set_only_takes_damage_from_players_team
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (only_takes_damage_from_players_team)
-            unit->unit.unit_flags |= 0x20000000;
+            unit->unit.unit_flags |= FLAG(_unit_only_takes_damage_from_players_team_bit);
         else
-            unit->unit.unit_flags &= ~0x20000000;
+            unit->unit.unit_flags &= ~FLAG(_unit_only_takes_damage_from_players_team_bit);
     }
 }
 }
@@ -544,7 +544,7 @@ static __forceinline bool unit_scripting_get_enterable_by_player(long unit_index
 {
     bool enterable = true;
     if (unit_index != -1)
-        enterable = (((unit_datum *)object_get(unit_index))->unit.unit_flags >> 12) & 1;
+        enterable = (((unit_datum *)object_get(unit_index))->unit.unit_flags >> _unit_not_enterable_by_player_bit) & 1;
     return enterable;
 }
 }
@@ -573,9 +573,9 @@ static __forceinline void cs_abort_on_alert_thread_1(long thread_index, bool ena
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     if (enabled)
-        thread->ai_flags |= 2;
+        thread->ai_flags |= FLAG(_hs_thread_ai_abort_on_alert_bit);
     else
-        thread->ai_flags &= ~2;
+        thread->ai_flags &= ~FLAG(_hs_thread_ai_abort_on_alert_bit);
 }
 }
 
@@ -584,9 +584,9 @@ static __forceinline void cs_abort_on_damage_thread_1(long thread_index, bool en
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     if (enabled)
-        thread->ai_flags |= 1;
+        thread->ai_flags |= FLAG(_hs_thread_ai_abort_on_damage_bit);
     else
-        thread->ai_flags &= ~1;
+        thread->ai_flags &= ~FLAG(_hs_thread_ai_abort_on_damage_bit);
 }
 }
 
@@ -595,9 +595,9 @@ static __forceinline void cs_abort_on_vehicle_exit_thread_1(long thread_index, b
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
     if (enabled)
-        thread->ai_flags |= 8;
+        thread->ai_flags |= FLAG(_hs_thread_ai_abort_on_vehicle_exit_bit);
     else
-        thread->ai_flags &= ~8;
+        thread->ai_flags &= ~FLAG(_hs_thread_ai_abort_on_vehicle_exit_bit);
 }
 }
 
@@ -662,9 +662,9 @@ static __forceinline void object_scripting_set_phantom_power(long object_index, 
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (phantom_power_on)
-            object->physics_flags |= 0x1000;
+            object->physics_flags |= FLAG(_object_physics_phantom_power_on_bit);
         else
-            object->physics_flags &= ~0x1000;
+            object->physics_flags &= ~FLAG(_object_physics_phantom_power_on_bit);
     }
 }
 }
@@ -675,9 +675,9 @@ static __forceinline void object_cinematic_lod(long object_index, bool enabled)
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (enabled)
-            object->object_flags |= 0x80000;
+            object->object_flags |= FLAG(_object_cinematic_lod_bit);
         else
-            object->object_flags &= ~0x80000;
+            object->object_flags &= ~FLAG(_object_cinematic_lod_bit);
     }
 }
 }
@@ -688,9 +688,9 @@ static __forceinline void object_cinematic_visibility(long object_index, bool vi
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (visible)
-            object->object_flags |= 0x200000;
+            object->object_flags |= FLAG(_object_cinematic_visibility_bit);
         else
-            object->object_flags &= ~0x200000;
+            object->object_flags &= ~FLAG(_object_cinematic_visibility_bit);
     }
 }
 }
@@ -699,7 +699,7 @@ namespace {
 static __forceinline void object_scripting_set_deleted_when_deactivated(long object_index)
 {
     if (object_index != -1)
-        object_get(object_index)->object_flags |= 0x20000;
+        object_get(object_index)->object_flags |= FLAG(_object_deleted_when_deactivated_bit);
 }
 static __forceinline void hs_object_set_shield_stun_infinite(long object_index)
 {
@@ -793,7 +793,7 @@ static __forceinline long hs_interpolator_start_smooth(long name_id, float final
     long result = hs_interpolator_start(name_id, final_value, time_to_reach_final_value);
     if (result != -1) {
         s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, 0);
-        state->flags |= 2;
+        state->flags |= FLAG(_scenario_interpolator_state_smooth_bit);
     }
     return result;
 }
@@ -802,7 +802,7 @@ static __forceinline long hs_interpolator_stop(long name_id)
     long index = -1;
     s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     if (state)
-        state->flags &= ~1;
+        state->flags &= ~FLAG(_scenario_interpolator_state_active_bit);
     return index;
 }
 static __forceinline long hs_interpolator_restart(long name_id)
@@ -814,7 +814,7 @@ static __forceinline long hs_interpolator_restart(long name_id)
         state->start_time += now - state->time_current;
         state->end_time += now - state->time_current;
         state->time_current = now;
-        state->flags |= 1;
+        state->flags |= FLAG(_scenario_interpolator_state_active_bit);
     }
     return index;
 }
@@ -824,7 +824,7 @@ static __forceinline long hs_interpolator_set_current_value(long name_id, float 
     s_scenario_interpolator_state *state = scenario_get_interpolator_state(name_id, &index);
     if (state) {
         state->value_current = value;
-        state->flags |= 1;
+        state->flags |= FLAG(_scenario_interpolator_state_active_bit);
     }
     return index;
 }
@@ -1001,7 +1001,7 @@ static __forceinline long ai_player_get_vehicle_squad(long player_unit_index)
         if ((unsigned short)unit->unit.parent_seat_index != 0xffff && unit->object.parent_object_index != -1) {
             long vehicle_index = ai_get_root_vehicle(unit->object.parent_object_index);
             vehicle_datum *vehicle = (vehicle_datum *)object_get(vehicle_index);
-            if (((1 << vehicle->object.object_type) & 2) != 0 && vehicle->vehicle.squad_index != -1)
+            if (((1 << vehicle->object.object_type) & _object_mask_vehicle) != 0 && vehicle->vehicle.squad_index != -1)
                 result = (vehicle->vehicle.squad_index & 0xffff) | 0x20000000;
         }
     }
@@ -1035,9 +1035,9 @@ static __forceinline void unit_enable_eye_tracking(long unit_index, bool setting
     if (setting && (unit->unit.left_eye_node == -1 || unit->unit.right_eye_node == -1))
         setting = false;
     if (setting)
-        unit->unit.unit_flags |= 0x800000;
+        unit->unit.unit_flags |= FLAG(_unit_enable_eye_tracking);
     else
-        unit->unit.unit_flags &= ~0x800000;
+        unit->unit.unit_flags &= ~FLAG(_unit_enable_eye_tracking);
 }
 static __forceinline bool unit_scripting_has_any_equipment(long unit_index)
 {
@@ -1140,7 +1140,7 @@ static __forceinline void hs_function_interpolators_stop_all()
 {
     if (scenario_interpolator_globals && global_scenario) {
         for (long index = 0; index < global_scenario->interpolators.count; ++index)
-            ((s_scenario_interpolator_globals *)scenario_interpolator_globals)->states[index].flags &= ~1;
+            ((s_scenario_interpolator_globals *)scenario_interpolator_globals)->states[index].flags &= ~FLAG(_scenario_interpolator_state_active_bit);
     }
 }
 static __forceinline void hs_function_interpolators_restart_all()
@@ -1153,7 +1153,7 @@ static __forceinline void hs_function_interpolators_restart_all()
                 state->start_time += now - state->time_current;
                 state->end_time += now - state->time_current;
                 state->time_current = now;
-                state->flags |= 1;
+                state->flags |= FLAG(_scenario_interpolator_state_active_bit);
             }
         }
     }
@@ -1750,9 +1750,9 @@ static __forceinline void hs_object_set_shadowless(long object_index, bool shado
         }
         object_datum *object = object_get(ultimate_parent_index);
         if (shadowless)
-            object->object_flags |= 0x10000;
+            object->object_flags |= FLAG(_object_shadowless_bit);
         else
-            object->object_flags &= ~0x10000;
+            object->object_flags &= ~FLAG(_object_shadowless_bit);
         object_update_visibility_culling(ultimate_parent_index);
     }
 }
@@ -1930,7 +1930,7 @@ static __forceinline void objects_scripting_attach(long parent_object_index, lon
                 parent_index = object_get(parent_index)->parent_object_index;
             }
             if (ultimate_parent_index != child_object_index) {
-                if (!((1 << child_object->object_type) & 0xc) || !((item_datum *)child_object)->inventory_state) {
+                if (!((1 << child_object->object_type) & _object_mask_item) || !((item_datum *)child_object)->inventory_state) {
                     object_attach_to_marker(parent_object_index, parent_marker_name_id, child_object_index, child_marker_name_id);
                     if (child_object->parent_object_index == parent_object_index)
                         ::simulation_action_object_update(child_object_index, 0x800);
@@ -2142,9 +2142,9 @@ static __forceinline void object_cinematic_collision(long object_index, bool ena
     if (object_index != -1) {
         object_datum *object = object_get(object_index);
         if (enabled)
-            object->object_flags |= 0x100000;
+            object->object_flags |= FLAG(_object_cinematic_collision_bit);
         else
-            object->object_flags &= ~0x100000;
+            object->object_flags &= ~FLAG(_object_cinematic_collision_bit);
         object_update_collision_culling(object_index);
     }
 }
@@ -2508,7 +2508,7 @@ static __forceinline void recorded_animation_kill(long unit_index)
 {
     animation_thread *thread = get_controlling_thread(unit_index, 0);
     if (thread)
-        thread->flags |= 3;
+        thread->flags |= (FLAG(_recording_thread_finished_bit) | FLAG(_recording_thread_killed_bit));
 }
 static __forceinline short recorded_animation_get_time_left_for_scripting(long unit_index)
 {
@@ -2899,14 +2899,14 @@ namespace {
 static __forceinline void unit_kill(long unit_index)
 {
     if (unit_index != -1) {
-        object_get(unit_index)->damage_flags |= 0x40;
+        object_get(unit_index)->damage_flags |= FLAG(_object_die_act_of_god_bit);
         object_wake(unit_index);
     }
 }
 static __forceinline void unit_kill_silent(long unit_index)
 {
     if (unit_index != -1) {
-        object_get(unit_index)->damage_flags |= 0x80;
+        object_get(unit_index)->damage_flags |= FLAG(_object_die_act_of_god_silent_bit);
         object_wake(unit_index);
     }
 }
@@ -2938,7 +2938,7 @@ namespace {
 static __forceinline bool unit_scripting_is_emitting(long unit_index)
 {
     bool emitting = false;
-    if (unit_index != -1 && !(bool)((object_get(unit_index)->damage_flags >> 2) & 1))
+    if (unit_index != -1 && !(bool)((object_get(unit_index)->damage_flags >> _object_dead_bit) & 1))
         emitting = action_executing(unit_index, _action_emit_ai);
     return emitting;
 }
@@ -2964,7 +2964,7 @@ static __forceinline short unit_get_custom_animation_scripting_ticks_remaining(l
     if (unit_index != -1) {
         object_datum *unit = object_get(unit_index);
         c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->animation.offset);
-        if ((bool)((animation->m_flags >> 6) & 1) && animation->m_goal_settings.state == 182) {
+        if ((bool)((animation->m_flags >> _animation_manager_valid_goals_underway) & 1) && animation->m_goal_settings.state == 182) {
             float frame_count;
             float frame = motor_animation_get_animation_time(unit_index, &frame_count);
             seconds_remaining = frame_count - frame;
@@ -3300,9 +3300,9 @@ static __forceinline void unit_falling_damage_disable(long unit_index, bool disa
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (disable)
-            unit->unit.unit_flags |= 0x200;
+            unit->unit.unit_flags |= FLAG(_unit_no_falling_damage_bit);
         else
-            unit->unit.unit_flags &= ~0x200;
+            unit->unit.unit_flags &= ~FLAG(_unit_no_falling_damage_bit);
     }
 }
 }
@@ -3327,7 +3327,7 @@ static __forceinline short unit_scripting_object_get_turret_count(long object_in
         long child_index = object->first_child_object_index;
         while (child_index != -1) {
             object_datum *child = object_get(child_index);
-            if (((1 << child->object_type) & 2)) {
+            if (((1 << child->object_type) & _object_mask_vehicle)) {
                 vehicle_definition *definition = (vehicle_definition *)tag_get(0, object_get(child_index)->definition_index);
                 long vehicle_type = 11;
                 for (long physics_type = 0; physics_type < 10; physics_type++) {
@@ -3469,12 +3469,12 @@ static __forceinline void unit_scripting_set_integrated_flashlight(long unit_ind
         if (unit->unit.current_weapon_indices[0] != -1)
             weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[0]];
         if (enable)
-            unit->unit.unit_flags |= 0x8000000;
+            unit->unit.unit_flags |= FLAG(_unit_integrated_light_on_bit);
         else
-            unit->unit.unit_flags &= ~0x8000000;
+            unit->unit.unit_flags &= ~FLAG(_unit_integrated_light_on_bit);
         if (weapon_index != -1) {
             weapon_datum *weapon = (weapon_datum *)(unit_datum *)object_get(weapon_index);
-            weapon->flags &= ~0x10;
+            weapon->flags &= ~FLAG(_weapon_power_changing_bit);
             weapon->desired_power = enable ? 1.0f : 0.0f;
             object_wake(weapon_index);
         }
@@ -3501,7 +3501,7 @@ static __forceinline bool unit_scripting_in_vehicle(long unit_index)
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if ((unsigned short)unit->unit.parent_seat_index != 0xffff) {
             long vehicle_index = ai_get_root_vehicle(object_get(unit_index)->parent_object_index);
-            if (((1 << object_header_get(vehicle_index)->object_type) & 2) && vehicle_get_type(vehicle_index) != 5)
+            if (((1 << object_header_get(vehicle_index)->object_type) & _object_mask_vehicle) && vehicle_get_type(vehicle_index) != 5)
                 in_vehicle = true;
         }
     }
@@ -3555,9 +3555,9 @@ static __forceinline void unit_set_prefer_tight_camera_track(long unit_index, bo
     unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
     if (unit) {
         if (setting)
-            unit->unit.unit_flags |= 0x10000;
+            unit->unit.unit_flags |= FLAG(_unit_desires_tight_camera_track);
         else
-            unit->unit.unit_flags &= ~0x10000;
+            unit->unit.unit_flags &= ~FLAG(_unit_desires_tight_camera_track);
     }
 }
 }
@@ -3692,7 +3692,7 @@ static __forceinline long unit_scripting_unit_riders(long unit_index)
             long rider_index = unit->object.first_child_object_index;
             while (rider_index != -1) {
                 unit_datum *rider = (unit_datum *)object_get(rider_index);
-                if (((1 << rider->object.object_type) & 0x1003) && (unsigned short)rider->unit.parent_seat_index != 0xffff)
+                if (((1 << rider->object.object_type) & _object_mask_unit) && (unsigned short)rider->unit.parent_seat_index != 0xffff)
                     object_list_add(object_list_index, rider_index);
                 rider_index = rider->object.next_object_index;
             }
@@ -3906,7 +3906,7 @@ extern "C" void unit_scripting_drop_support_weapon_evaluate(short function_index
                     object_datum *weapon_object = object_get(weapon_index);
                     weapon_definition *definition =
                         (weapon_definition *)tag_get(0, weapon_object->definition_index);
-                    bool flag = (definition->flags >> 13) & 1;
+                    bool flag = (definition->flags >> _weapon_support_bit) & 1;
                     if (flag) {
                         action_submit(target_index, _action_primary_weapon_drop);
                     }
@@ -3958,9 +3958,9 @@ static __forceinline void unit_scripting_suspended(long unit_index, bool suspend
     if (unit_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(unit_index);
         if (suspend)
-            unit->unit.unit_flags |= 0x80000;
+            unit->unit.unit_flags |= FLAG(_unit_suspended_bit);
         else
-            unit->unit.unit_flags &= ~0x80000;
+            unit->unit.unit_flags &= ~FLAG(_unit_suspended_bit);
         unit->object.translational_velocity = *global_zero_vector3d;
     }
 }
@@ -3988,9 +3988,9 @@ static __forceinline void weapon_hold_trigger_hs(long weapon_index, long trigger
         if (trigger_index >= 0 && trigger_index < definition->trigger_count) {
             weapon_trigger *trigger = &weapon->triggers[trigger_index];
             if (hold)
-                trigger->flags |= 0x80;
+                trigger->flags |= FLAG(_weapon_trigger_held_from_script_bit);
             else
-                trigger->flags &= ~0x80;
+                trigger->flags &= ~FLAG(_weapon_trigger_held_from_script_bit);
             object_wake(weapon_index);
         }
     }
@@ -4294,7 +4294,7 @@ static __forceinline void device_animate_position(long device_index, float targe
     if (device_index != -1) {
         _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
         if (device && (device->device_flags & 0x8)) {
-            device->device_flags &= ~0x20;
+            device->device_flags &= ~FLAG(_device_position_track_animation_complete);
             setup_device_animation_control(&device->position_track, target_pos, travel_time, acceleration_time, deceleration_time,
                 inherit_current_velocity ? device->position_track.current_velocity : 0.0f, 0.0f);
             object_wake(device_index);
@@ -4322,7 +4322,7 @@ static __forceinline void device_animate_overlay(long device_index, float target
     if (device_index != -1) {
         _device_datum *device = (_device_datum *)object_try_and_get_and_verify_type(device_index, 0x190);
         if (device && (device->device_flags & 0x10)) {
-            device->device_flags &= ~0x40;
+            device->device_flags &= ~FLAG(_device_overlay_track_animation_complete);
             setup_device_animation_control(&device->overlay_track, target_pos, travel_time, acceleration_time, deceleration_time,
                 0.0f, 0.0f);
             object_wake(device_index);
@@ -4623,8 +4623,8 @@ static __forceinline void ai_scripting_resurrect(long object_index)
         for (short index = 0; index < 8; index++) {
             if (ai_globals->mission_critical_units[index].object_index == object_index) {
                 unit_datum *unit = (unit_datum *)object_get(object_index);
-                if ((bool)((unit->object.damage_flags >> 2) & 1) && ((biped_datum *)unit)->biped.character_definition_index != -1)
-                    ai_globals->mission_critical_units[index].flags |= 1;
+                if ((bool)((unit->object.damage_flags >> _object_dead_bit) & 1) && ((biped_datum *)unit)->biped.character_definition_index != -1)
+                    ai_globals->mission_critical_units[index].flags |= FLAG(_mission_critical_resurrect_bit);
                 break;
             }
         }
@@ -5263,7 +5263,7 @@ static __forceinline bool hs_function_object_get_ai_index(long object_index, lon
     bool found = false;
     if (object_index != -1) {
         unit_datum *unit = (unit_datum *)object_get(object_index);
-        if (((1 << unit->object.object_type) & 0x1003) && unit->unit.actor_index != -1) {
+        if (((1 << unit->object.object_type) & _object_mask_unit) && unit->unit.actor_index != -1) {
             found = true;
             *ai_index = (unit->unit.actor_index & 0x1fffffff) | (3 << 29);
         }
@@ -6227,7 +6227,7 @@ namespace {
 static __forceinline void cs_abort_on_combat_status_thread_1(long thread_index, short combat_status)
 {
     hs_thread *thread = hs_function_get_thread(thread_index);
-    thread->ai_flags |= 4;
+    thread->ai_flags |= FLAG(_hs_thread_ai_abort_on_combat_status_bit);
     thread->ai_data = (unsigned char)combat_status;
 }
 }
@@ -13595,9 +13595,9 @@ namespace {
 static __forceinline void render_enable_autoexposure(bool enable)
 {
     if (!enable)
-        scripted_exposure_game_globals->m_flags |= 8;
+        scripted_exposure_game_globals->m_flags |= FLAG(s_scripted_exposure::_update_force_disable_autoexposure_bit);
     else
-        scripted_exposure_game_globals->m_flags &= ~8;
+        scripted_exposure_game_globals->m_flags &= ~FLAG(s_scripted_exposure::_update_force_disable_autoexposure_bit);
 }
 }
 
@@ -14075,7 +14075,7 @@ namespace {
 static __forceinline bool mover_scripting_set_program(long object_index, short program_index)
 {
     bool success = false;
-    if ((1 << object_header_get(object_index)->object_type) & 0x1803) {
+    if ((1 << object_header_get(object_index)->object_type) & _object_mask_mover) {
         object_datum *object = object_get(object_index);
         c_motor_program_state *motor = (c_motor_program_state *)((char *)object + ((unit_datum *)object)->unit.motor_offset);
         if (program_index >= 0 && program_index < 16)
@@ -14513,9 +14513,9 @@ extern "C" void biped_force_ground_fitting_on_evaluate(short function_index, lon
             if (header->object_type == 0) {
                 biped_datum *biped = (biped_datum *)header->datum;
                 if (arguments[1].boolean_value)
-                    biped->biped.flags |= 0x2000;
+                    biped->biped.flags |= FLAG(_biped_force_ground_fitting_on_bit);
                 else
-                    biped->biped.flags &= ~0x2000;
+                    biped->biped.flags &= ~FLAG(_biped_force_ground_fitting_on_bit);
             }
         }
         hs_return(thread_index, 0);
@@ -14566,7 +14566,7 @@ static __forceinline bool hs_function_terminal_flag_test(long terminal_object_in
 {
     bool result = false;
     object_datum *object = object_get(terminal_object_index);
-    if (((1 << object->object_type) & 0x10) != 0) {
+    if (((1 << object->object_type) & _object_mask_terminal) != 0) {
         short terminal_index = ((terminal_definition *)tag_get(0, object->definition_index))->terminal_number;
         if (terminal_index > 0)
             result = ((1 << (terminal_index - 1)) & terminal_flags) != 0;
@@ -14922,7 +14922,7 @@ extern "C" void hs_object_buckling_magnitude_get_evaluate(short function_index, 
         long giant_index = arguments[0].long_value;
         hs_value result;
         float value = 0.0f;
-        if (giant_index != -1 && ((1 << object_header_get(giant_index)->object_type) & 0x1000))
+        if (giant_index != -1 && ((1 << object_header_get(giant_index)->object_type) & _object_mask_giant))
             value = giant_buckling_magnitude_get(giant_index);
         result.real_value = value;
         hs_return(thread_index, result.long_value);
@@ -15945,9 +15945,9 @@ static __forceinline void hs_function_object_set_dynamic_simulation_disabled(lon
 {
     object_datum *object = object_get(object_index);
     if (disabled)
-        object->physics_flags |= 64;
+        object->physics_flags |= FLAG(_object_dynamic_simulation_disabled_bit);
     else
-        object->physics_flags &= ~64;
+        object->physics_flags &= ~FLAG(_object_dynamic_simulation_disabled_bit);
 }
 }
 
@@ -15961,7 +15961,7 @@ void object_scripting_dynamic_simulation_disable_evaluate(short function_index, 
         long object_index = arguments[0].long_value;
         bool disabled = arguments[1].boolean_value;
         if (object_index != -1) {
-            bool was_disabled = ((object_get(object_index)->physics_flags >> 6) & 1) != 0;
+            bool was_disabled = ((object_get(object_index)->physics_flags >> _object_dynamic_simulation_disabled_bit) & 1) != 0;
             hs_function_object_set_dynamic_simulation_disabled(object_index, disabled);
             if (was_disabled != disabled)
                 ::havok_object_rebuild(object_index, 0);

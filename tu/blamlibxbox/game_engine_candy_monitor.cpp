@@ -178,7 +178,7 @@ void game_engine_register_object(long object_index)
     if (candy_monitor_current_engine())
     {
         s_object_header *header = object_header_get(object_index);
-        if ((1 << header->object_type) & 0x40e)
+        if ((1 << header->object_type) & _object_mask_multiplayer_candy_monitored)
         {
             object_datum *datum = header->datum;
             if ((unsigned short)datum->multiplayer_data_offset != 0xffff &&
@@ -361,7 +361,7 @@ bool c_candy_spawner::spawn_object(bool)
                     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
                     object_set_at_rest(object_index, false);
                     s_object_header *header = object_header_get(object_index);
-                    if (((1 << header->object_type) & 4) != 0)
+                    if (((1 << header->object_type) & _object_mask_weapon) != 0)
                         item_multiplayer_at_rest_state_initialize(object_index);
                     s_multiplayer_object_properties *multiplayer =
                         (s_multiplayer_object_properties *)((char *)object + (short)object->multiplayer_data_offset);
@@ -376,10 +376,10 @@ bool c_candy_spawner::spawn_object(bool)
                     switch ((signed char)multiplayer->spawn_timer_type)
                     {
                     case 0:
-                        flags |= 8;
+                        flags |= FLAG(_respawn_timer_starts_on_death_bit);
                         break;
                     case 1:
-                        flags |= 4;
+                        flags |= FLAG(_respawn_timer_starts_on_disturbance_bit);
                         break;
                     }
                     m_last_object_spawned_index = object_index;
@@ -390,7 +390,7 @@ bool c_candy_spawner::spawn_object(bool)
                     variant_object.flags.set(_map_variant_object_candy_monitored, true);
                     map_variant->set_variant_object_datum(map_variant_index, &variant_object, false);
                     game_engine_register_object(object_index);
-                    object->simulation_flags |= 4;
+                    object->simulation_flags |= FLAG(_object_simulation_is_respawned_object);
                     simulation_action_object_create(object_index);
                     respawn_timer_seconds = 32767;
                     result = true;
@@ -674,7 +674,7 @@ static __forceinline bool game_engine_candy_monitor_scenario_has_infinite_lifeti
 {
     const s_scenario_multiplayer_object_properties *properties =
         (const s_scenario_multiplayer_object_properties *)scenario_multiplayer_object_properties_try_and_get(type, scenario_index);
-    bool infinite = properties ? (short)properties->abandoned_time_seconds > 0 || ((1 << type) & 0x40e) != 0 : false;
+    bool infinite = properties ? (short)properties->abandoned_time_seconds > 0 || ((1 << type) & _object_mask_multiplayer_candy_monitored) != 0 : false;
     return infinite;
 }
 }
@@ -786,7 +786,7 @@ extern "C" bool game_engine_object_is_item_in_inventory(long object_index)
     if (object_index != -1)
     {
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, 0));
-        if ((1 << object->object_type) & 12)
+        if ((1 << object->object_type) & _object_mask_item)
         {
             if (((item_datum *)object)->inventory_state != 0)
                 result = true;
@@ -866,9 +866,9 @@ bool game_engine_object_has_been_abandoned(long object_index)
         object_datum *datum = object_get(object_index);
         if (datum->parent_object_index == -1)
         {
-            bool respawn_elapsed = (datum->damage_flags >> 2) & 1;
+            bool respawn_elapsed = (datum->damage_flags >> _object_dead_bit) & 1;
             bool hidden = ::object_is_hidden(object_index);
-            bool at_rest = (datum->physics_flags >> 9) & 1;
+            bool at_rest = (datum->physics_flags >> _object_at_rest_bit) & 1;
             int nearby_result;
             if ((unsigned char)game_engine_player_is_nearby(&datum->bounding_sphere_center, 3.0f) != 0)
                 nearby_result = 1;
@@ -1001,7 +1001,7 @@ extern "C" bool game_engine_object_is_useless_weapon(long object_index)
 {
     bool result = false;
     s_object_header *header = object_header_get(object_index);
-    if (((1 << header->object_type) & 4) != 0 && (unsigned char)weapon_can_be_fired(object_index) == 0 &&
+    if (((1 << header->object_type) & _object_mask_weapon) != 0 && (unsigned char)weapon_can_be_fired(object_index) == 0 &&
         (unsigned char)game_engine_object_is_item_in_inventory(object_index) == 0)
         result = true;
     return result;
@@ -1083,7 +1083,7 @@ void c_candy_monitor::update()
 static __forceinline long object_get_attach(object_datum *object)
 {
     long result = -1;
-    if ((unsigned char)((object->physics_flags >> 1) & 1) || (unsigned char)((object->physics_flags >> 2) & 1))
+    if ((unsigned char)((object->physics_flags >> _object_was_in_local_physics_bit) & 1) || (unsigned char)((object->physics_flags >> _object_in_local_physics_bit) & 1))
         result = object->local_physics_space_object_index;
     return result;
 }
@@ -1130,7 +1130,7 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
         entry.position.y = offset.j;
         entry.position.z = offset.k;
         entry.flags.m_storage = flags;
-        if (game_engine_object_is_fixed(object_index) && !(unsigned char)((object->physics_flags >> 4) & 1)) {
+        if (game_engine_object_is_fixed(object_index) && !(unsigned char)((object->physics_flags >> _object_is_early_mover_child_bit) & 1)) {
             if ((unsigned char)object->parent_node_index != 0xff)
                 object_detach(object_index);
             object_attach_to_node(attach, object_index, 0);
@@ -1148,7 +1148,7 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
 void c_multiplayer_candy_monitor_manager::monitor_object(short map_variant_index, long object_index)
 {
     s_object_header *header = object_header_get(object_index);
-    if ((1 << header->object_type) & 0x40e) {
+    if ((1 << header->object_type) & _object_mask_multiplayer_candy_monitored) {
         object_datum *object = header->datum;
         const s_multiplayer_object_properties *properties = (const s_multiplayer_object_properties *)((char *)object + (short)object->multiplayer_data_offset);
         unsigned char delete_object = (unsigned char)(_rotl(properties->flags.m_storage, 25) & 1);

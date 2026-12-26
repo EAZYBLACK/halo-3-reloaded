@@ -4,6 +4,21 @@
 #include "memory/data_types.h"
 #include <stddef.h>
 
+// bits of s_level_datum::flags
+enum e_level_flags
+{
+    _level_from_dlc_bit = 0,
+    _level_unlockable_bit,
+    _level_visible_in_ui,
+    _level_allows_saved_films,
+    _level_is_main_menu_bit,
+    _level_is_campaign_bit,
+    _level_is_multiplayer_bit,
+    _level_in_dlc_directory_bit,
+    _level_in_test_directory_bit,
+    _level_in_temp_directory_bit
+};
+
 struct s_level_datum
 {
     short identifier;

@@ -24,21 +24,21 @@ For the twelve comparison cases run `python -B port/tools/tests/vitality.py --ts
 
 ## Follow the shot
 
-For an eligible object collision the projectile code [initializes the damage event](#projectile-entry), then calls [`object_cause_damage`](../../tu/objectslibxbox/projectiles.cpp#L2179). The fixture starts at the event, with the same mask 8 (bit 3). The projectile's collision gates and tracing are source observations here.
+For an eligible object collision the projectile code [initializes the damage event](#projectile-entry), then calls [`object_cause_damage`](../../tu/objectslibxbox/projectiles.cpp#L2180). The fixture starts at the event, with the same mask 8 (bit 3). The projectile's collision gates and tracing are source observations here.
 
 ### Projectile entry
 
-1. The projectile sets [`damage.flags`](../../tu/objectslibxbox/projectiles.cpp#L2159), fraction, reporting information, [`shot_id`](../../tu/objectslibxbox/projectiles.cpp#L2162), owner and direction. The predicted path has a separate [`projectile_supercombine_game_is_predicted`](../../tu/objectslibxbox/projectiles.cpp#L2154) gate.
+1. The projectile sets [`damage.flags`](../../tu/objectslibxbox/projectiles.cpp#L2160), fraction, reporting information, [`shot_id`](../../tu/objectslibxbox/projectiles.cpp#L2163), owner and direction. The predicted path has a separate [`projectile_supercombine_game_is_predicted`](../../tu/objectslibxbox/projectiles.cpp#L2155) gate.
 2. The damage dispatcher tests for valid player and shot IDs, calls [`port_bot_shot_landed`](../../tu/objectslibxbox/damage.cpp#L3902) and clears [`shot_id`](../../tu/objectslibxbox/damage.cpp#L3903). Our spy saw the call even with an edited target, blocked friendly fire and maximum resistance. Reusing the same event produced no second call. This is a call count before the statistics consumer's own filters. In the [blocked teammate case](../../port/tools/tests/projectile_receipts.h), the shooter unit, player and damage owner share the target's team. The [`unit_damage_aftermath_apply`](../../tu/objectslibxbox/damage.cpp#L2351) still occurred, with zero shield and body damage and no kill statistics request.
-3. Use the projectile trace's [`shields`](../../tu/objectslibxbox/projectiles.cpp#L2175), [`health`](../../tu/objectslibxbox/projectiles.cpp#L2176) and revalidated [`after`](../../tu/objectslibxbox/projectiles.cpp#L2185) object to distinguish actual state changes. The evidence record's [`!after`](../../tu/objectslibxbox/projectiles.cpp#L2189) case signals removal. A missing object does not supply a numeric post-hit vitality.
+3. Use the projectile trace's [`shields`](../../tu/objectslibxbox/projectiles.cpp#L2176), [`health`](../../tu/objectslibxbox/projectiles.cpp#L2177) and revalidated [`after`](../../tu/objectslibxbox/projectiles.cpp#L2186) object to distinguish actual state changes. The evidence record's [`!after`](../../tu/objectslibxbox/projectiles.cpp#L2190) case signals removal. A missing object does not supply a numeric post-hit vitality.
 
 ## Team and mode decisions
 
 ### Selecting the engine and statistics recipient
 
-**Verified** · [`game_engine_get_statborg`](../../tu/blamlibxbox/game_engine.cpp#L396)
+**Verified** · [`game_engine_get_statborg`](../../tu/blamlibxbox/game_engine.cpp#L395)
 
-The [`get_current_entry`](../../tu/blamlibxbox/game_engine.cpp#L243) and [`game_engine_statborg_in_range`](../../tu/blamlibxbox/game_engine.cpp#L251) checks require an engine index in 1–10 and a populated entry. The fixture supplied a default implementation at 2, Infection at 10 and Juggernaut at 7. Invalid indices and an intentionally empty slot returned no engine or statistics recipient. After a lethal hit, disabling the recipient's started flag suppressed the statistics call while unit aftermath still ran.
+The [`get_current_entry`](../../tu/blamlibxbox/game_engine.cpp#L242) and [`game_engine_statborg_in_range`](../../tu/blamlibxbox/game_engine.cpp#L250) checks require an engine index in 1–10 and a populated entry. The fixture supplied a default implementation at 2, Infection at 10 and Juggernaut at 7. Invalid indices and an intentionally empty slot returned no engine or statistics recipient. After a lethal hit, disabling the recipient's started flag suppressed the statistics call while unit aftermath still ran.
 
 ### Team mode and enemy dispatch
 
@@ -48,13 +48,13 @@ The enemy query dispatches to the selected implementation. Clearing engine flag 
 
 ### Default team comparison
 
-**Verified** · [`c_game_engine::team_is_enemy`](../../tu/blamlibxbox/game_engine_default.cpp#L410)
+**Verified** · [`c_game_engine::team_is_enemy`](../../tu/blamlibxbox/game_engine_default.cpp#L411)
 
 Equal assigned teams returned false and different teams returned true. Two unassigned team IDs also returned true. A self-hit has a separate player identity check before this comparison in the damage multiplier.
 
 ### Infection uses infected status
 
-**Verified** · [`c_infection_engine::team_is_enemy`](../../tu/blamlibxbox/game_engine_infection.cpp#L160)
+**Verified** · [`c_infection_engine::team_is_enemy`](../../tu/blamlibxbox/game_engine_infection.cpp#L161)
 
 All 256 infected-team masks and all 64 ordered pairs of team slots behaved as two sides. Different infection status made the pair enemies. With friendly fire disabled, the same shot at team 0 from team 1 did no damage when both were infected and removed a quarter shield when only team 1 was infected. The mask is supplied. Infection progression is outside this check.
 
@@ -72,7 +72,7 @@ Multiplayer delegates to the engine. In campaign the [`game_team_is_enemy`](../.
 
 ### Attacker damage and friendly fire
 
-**Verified** · [`game_engine_get_damage_multiplier`](../../tu/blamlibxbox/game_engine_spawn_influencer.cpp#L107)
+**Verified** · [`game_engine_get_damage_multiplier`](../../tu/blamlibxbox/game_engine_spawn_influencer.cpp#L108)
 
 [`compute_total_damage`](../../tu/objectslibxbox/damage.cpp#L1721) multiplies the damage by the result. Distinct same-team players with social mask 1 clear yielded zero and cleared the event's [`area_of_effect_emp`](../../tu/objectslibxbox/damage.cpp#L1765) flag. Enabling the mask admitted the shooter's 200% modifier. The same player hitting themselves kept a factor of one. A request with bit 8 set skipped this adjustment, as seen in the [vehicle impact path](impact-reviews.md). Bit 8 is mask 256, distinct from the projectile's mask 8.
 
@@ -124,13 +124,13 @@ In a forced simulation-type-4 call, the local depleted bit changed but the dispa
 
 ### Killer selection, assists and death counter requests
 
-**Verified** · [`c_game_statborg::record_kill`](../../tu/blamlibxbox/game_statborg.cpp#L420)
+**Verified** · [`c_game_statborg::record_kill`](../../tu/blamlibxbox/game_statborg.cpp#L421)
 
 The [attribution cases](../../port/tools/tests/death_credit.cpp) check enemy priority, prior damage, unowned and self-inflicted deaths, team kills, driver credit and duplicate filtering. The [replay](../../port/tools/tests/death_replay.py) checks 14 sequences through the notification and counter calls. The game mode and counter storage are intercepted. See [which decisions are covered](death-credit.md#messages-penalties-and-the-scoring-boundary).
 
 ## Section damage and delayed responses
 
-The fixture uses the [`object_damage_section`](../../include/models/model_damage_info.h#L96) declaration and runs [`damage_section_respond_to_damage`](../../tu/objectslibxbox/damage.cpp#L3236). Handler calls are captured before effects, destruction or model changes.
+The fixture uses the [`object_damage_section`](../../include/models/model_damage_info.h#L165) declaration and runs [`damage_section_respond_to_damage`](../../tu/objectslibxbox/damage.cpp#L3236). Handler calls are captured before effects, destruction or model changes.
 
 * A section with bit 0 set absorbed damage without lowering body vitality. With a half-strength section, ten points against a 100-point body stored 50. The single-precision intermediate is 50.999996 before [`new_damage`](../../tu/objectslibxbox/damage.cpp#L3264) truncates to an integer. Rounding to nearest would yield 51. The section response can still appear in [`section_damage`](../../tu/objectslibxbox/damage.cpp#L3679) when shield and direct body responses are zero.
 * Two responses sharing a threshold fired together. A third at a lower threshold waited for another hit. Section bit 2 plus a positive passenger query stopped the damage byte at 254.
@@ -150,7 +150,7 @@ The [script adapter](../../port/tools/tests/vitality_script.h) supplies evaluate
 
 ## Recovery and damage history
 
-The object loop calls [`object_damage_update`](../../tu/objectslibxbox/objects.cpp#L6623). In the fixture, at both 30 and 60 ticks per second, a 90-point hit left half body and no shield. A one-second body delay expired before regeneration, which reached the configured 75% cap. A two-second shield delay reached zero on the last countdown tick. The next update restored the first fraction of shield.
+The object loop calls [`object_damage_update`](../../tu/objectslibxbox/objects.cpp#L6646). In the fixture, at both 30 and 60 ticks per second, a 90-point hit left half body and no shield. A one-second body delay expired before regeneration, which reached the configured 75% cap. A two-second shield delay reached zero on the last countdown tick. The next update restored the first fraction of shield.
 
 * A 200% recharge trait halved the [`shield_stun_time`](../../tu/objectslibxbox/damage.cpp#L3628) delay and doubled recovery speed. Zero recharge kept an empty shield empty. A negative 25% setting drained a full shield to 87.5% in one second with the test rate.
 * A [`0x7fff`](../../tu/objectslibxbox/damage.cpp#L4398) shield timer stayed frozen. Simulated prediction also left nonzero body and shield timers unchanged during the test.

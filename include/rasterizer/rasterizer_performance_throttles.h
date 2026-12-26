@@ -6,6 +6,14 @@
 // How much detail to draw, for one to four players on a screen. A scenario or the rasterizer
 // globals tag can replace the built-in table; the entry in use is copied out once a frame.
 struct s_performance_throttles {
+    // bits of s_performance_throttles::throttle_flags
+    enum e_flags
+    {
+        _bloom_ignore_LDR_bit = 0,
+        _object_disable_prt_bit,
+        _disable_first_person_shadow_bit
+    };
+
     unsigned long throttle_flags;
     float water_lod;
     float decorator_fade_distance_scale;

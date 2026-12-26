@@ -5,6 +5,24 @@
 
 #include <stddef.h>
 
+// bits of s_cache_file_sound_definition::flags
+enum
+{
+    _sound_definition_fit_to_compression_block_size_bit = 0,
+    _sound_definition_always_spatialized_bit,
+    _sound_definition_never_obstruct_bit,
+    _sound_definition_cache_data_stripped_bit,
+    _sound_definition_use_huge_sound_transmission_bit,
+    _sound_definition_link_count_to_controlling_unit_bit,
+    _sound_definition_pitch_range_is_language_bit,
+    _sound_definition_disrespect_sound_class_speaker_bit,
+    _sound_definition_dont_bother_with_lipsync_bit,
+    _sound_definition_infinite_speed_of_sound_bit,
+    _sound_definition_fake_spatialization_with_distance_bit,
+    _sound_definition_overlapping_pitch_ranges_bit,
+    _sound_definition_not_valid_bit
+};
+
 // The cached 'snd!' tag. Holds indexes to codecs, pitch ranges,
 // language sample counts at +8, playbacks at +0xc and extra information at +0x12.
 struct s_cache_file_sound_definition

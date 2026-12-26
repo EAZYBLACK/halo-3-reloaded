@@ -83,6 +83,7 @@
 #include "ai/weapon_datum_types.h"
 
 #include "items/projectile_types.h"
+#include "units/unit_seat_flags.h"
 
 struct s_weapon_actions_grenade_aim_options {
     float walking_speed;
@@ -133,7 +134,7 @@ static __forceinline s_action_state *weapon_actions_header_block_get(unit_datum 
 static __forceinline bool weapon_actions_unit_acceleration_prevent_action(long index)
 {
     unit_datum *unit = ((unit_datum *)object_get(index));
-    return (unit->unit.unit_flags & (1 << 24)) != 0;
+    return (unit->unit.unit_flags & (1 << _unit_acceleration_prevent_actions_bit)) != 0;
 }
 
 static __forceinline bool weapon_actions_unit_can_use_weapon(long unit_index, long weapon_index)
@@ -217,7 +218,7 @@ void unit_action_weapon_set_unarmed_animation(long unit_index, bool primary_weap
             &definition->seats, unit->unit.parent_seat_index, sizeof(unit_seat));
         unit_datum *parent = ((unit_datum *)object_get(unit->object.parent_object_index));
         long parent_weapon_index = weapon_actions_unit_current_weapon_get(parent);
-        if (weapon_actions_seat_flag_test(seat->flags, 3) && !weapon_actions_seat_flag_test(seat->flags, 2) && parent_weapon_index != -1) {
+        if (weapon_actions_seat_flag_test(seat->flags, _unit_seat_is_gunner_bit) && !weapon_actions_seat_flag_test(seat->flags, _unit_seat_is_driver_bit) && parent_weapon_index != -1) {
             weapon_datum *weapon = ((weapon_datum *)object_get(parent_weapon_index));
             weapon_definition *weapon_tag =
                 (weapon_definition *)tag_get('weap', weapon->definition_index);
@@ -655,7 +656,7 @@ extern "C" bool throw_move_to_hand(long unit_index, long object_definition_index
     s_damage_owner owner;
     weapon_actions_grenade_damage_owner_set(&owner, unit_index, weapon_actions_grenade_player_index(unit), unit->unit.team_index);
     object_placement_data_new(&placement, object_definition_index, unit_index, &owner);
-    placement.flags |= 4;
+    placement.flags |= FLAG(_new_object_disable_automatic_deletion_outside_map_bit);
     const _object_definition *definition =
         (const _object_definition *)tag_get('obje', object_definition_index);
     const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
@@ -712,10 +713,10 @@ extern "C" long throw_release(long unit_index, const real_point3d *predicted_aim
         block->throw_object_index = -1;
         block->throw_type_index = -1;
         unsigned long flags = grenade->flags;
-        session_flag_set(grenade->flags, 17, false);
-        grenade->physics_flags &= ~(1 << 1);
+        session_flag_set(grenade->flags, _object_deleted_when_deactivated_bit, false);
+        grenade->physics_flags &= ~(1 << _object_was_in_local_physics_bit);
         object_detach(grenade_index);
-        session_flag_set(grenade->flags, 17, weapon_actions_seat_flag_test(flags, 17));
+        session_flag_set(grenade->flags, _object_deleted_when_deactivated_bit, weapon_actions_seat_flag_test(flags, 17));
         real_point3d camera_position;
         real_vector3d vector;
         if (simulation_query_local_predictive_control(unit_index, 1))
@@ -737,7 +738,7 @@ extern "C" long throw_release(long unit_index, const real_point3d *predicted_aim
                     object_set_position_direct(grenade_index, initial_position, initial_forward, initial_up, 0, false);
                     havok_object_set_position(grenade_index, false, false, true);
                 }
-                if (weapon_actions_seat_flag_test(grenade->physics_flags, 3))
+                if (weapon_actions_seat_flag_test(grenade->physics_flags, _object_accepted_local_physics_bit))
                 {
                     real_vector3d angular_velocity;
                     object_get_center_of_mass(grenade_index, &camera_position);
@@ -788,7 +789,7 @@ bool unit_get_inherited_velocity(long unit_index, bool include_localized_velocit
         subtract_vectors3d(&velocity, &local_velocity, &velocity);
         success = true;
     }
-    if (((1 << object_header_get(unit_index)->object_type) & 1) && !motor_system_in_airborne_state(unit_index)) {
+    if (((1 << object_header_get(unit_index)->object_type) & _object_mask_biped) && !motor_system_in_airborne_state(unit_index)) {
         biped_datum *biped = (biped_datum *)object_get(unit_index);
         if (biped->biped.physics.m_mode == 1) {
             const real_vector3d *ground = biped->biped.physics.get_mode_ground()->get_ground_plane();
@@ -896,7 +897,7 @@ void grenade_throw_release(long unit_index, bool premature, const real_point3d *
                 (unit_definition *)tag_get('unit', parent->object.definition_index);
             unit_seat *seat = (unit_seat *)tag_block_get_element_with_size(
                 &parent_definition->seats, unit->unit.parent_seat_index, sizeof(unit_seat));
-            if (weapon_actions_seat_flag_test(seat->flags, 11))
+            if (weapon_actions_seat_flag_test(seat->flags, _unit_seat_boarding_bit))
                 attached = internal_object_get_markers_by_string_id(unit->object.parent_object_index, seat->boarding_grenade_marker, markers, 1, false) > 0;
         }
         if (unit->unit.actor_index != -1 && grenade_type != -1)
@@ -945,7 +946,7 @@ void grenade_throw_release(long unit_index, bool premature, const real_point3d *
             if (unit_get_inherited_velocity(unit_index, false, &origin, &aiming_vector, &inherited))
             {
                 object_in_early_mover_join(unit_index, grenade_index);
-                object_header_get(grenade_index)->flags |= 8;
+                object_header_get(grenade_index)->flags |= FLAG(_object_header_post_update_bit);
             }
             scale_vector3d(&aiming_vector, definition->grenade_velocity, &velocity);
             add_vectors3d(&inherited, &velocity, &velocity);
@@ -1043,7 +1044,7 @@ static __forceinline bool weapon_actions_actor_allow_weapon_stow(long actor_inde
     bool result = true;
     character_general_properties *properties = character_definition_general_properties_get(
         datum_get<actor_datum>(actor_data, actor_index)->character_definition_index);
-    if (properties && (properties->flags & (1 << 6)))
+    if (properties && (properties->flags & (1 << _character_general_dont_stow_weapons_bit)))
         result = false;
     return result;
 }
@@ -1274,7 +1275,7 @@ void unit_action_weapon_ready(long unit_index, long desired_mode, bool immediate
         long dual_wielding = weapon_actions_inventory_get_weapon(unit_index,
                                  ((unit_datum *)object_get(unit_index))->unit.desired_weapon_indices[other_weapon_set_index]) !=
             -1;
-        bool is_vehicle = ((1 << unit->object.object_type) & 2) != 0;
+        bool is_vehicle = ((1 << unit->object.object_type) & _object_mask_vehicle) != 0;
         long inventory_index = unit->unit.desired_weapon_indices[weapon_set_index];
         long weapon_index = weapon_actions_desired_ready_weapon_get(unit_index, inventory_index);
         if (weapon_index != -1)
@@ -1284,7 +1285,7 @@ void unit_action_weapon_ready(long unit_index, long desired_mode, bool immediate
             item_datum *weapon = weapon_actions_ready_weapon_get(weapon_index);
             weapon_definition *definition =
                 (weapon_definition *)tag_get('weap', weapon->object.definition_index);
-            bool must_ready = weapon_actions_seat_flag_test(definition->flags, 3) || weapon_actions_seat_flag_test(definition->flags, 13);
+            bool must_ready = weapon_actions_seat_flag_test(definition->flags, _weapon_must_be_readied_bit) || weapon_actions_seat_flag_test(definition->flags, _weapon_support_bit);
             bool must_be_readied = must_ready && !is_vehicle && unit->object.parent_object_index == -1;
             long weapon_class = definition->weapon_class_name;
             if (dual_wielding)
@@ -1371,7 +1372,7 @@ static __forceinline bool weapon_actions_weapon_prevents_grenade_throwing(long w
 
 static __forceinline bool weapon_actions_grenade_acceleration_prevent_action(long unit_index)
 {
-    return (((unit_datum *)object_get(unit_index))->unit.unit_flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0;
+    return (((unit_datum *)object_get(unit_index))->unit.unit_flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & FLAG(_unit_controllable_bit)) != 0;
 }
 
 static __forceinline short weapon_actions_grenade_count_get(long unit_index, short grenade_type)
@@ -1444,12 +1445,12 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
                 &definition->seats, unit->unit.parent_seat_index, sizeof(unit_seat));
             object_marker marker;
             unsigned long seat_flags = seat->flags;
-            if (!weapon_actions_seat_flag_test(seat_flags, 11))
+            if (!weapon_actions_seat_flag_test(seat_flags, _unit_seat_boarding_bit))
             {
-                if (!weapon_actions_seat_flag_test(seat_flags, 5))
+                if (!weapon_actions_seat_flag_test(seat_flags, _unit_seat_allows_weapons_bit))
                     throwing = false;
             }
-            if (weapon_actions_seat_flag_test(seat_flags, 11) &&
+            if (weapon_actions_seat_flag_test(seat_flags, _unit_seat_boarding_bit) &&
                 (seat->boarding_grenade_marker == 0 ||
                     internal_object_get_markers_by_string_id(parent_index, seat->boarding_grenade_marker, &marker, 1, false) != 1))
             {

@@ -123,7 +123,7 @@ extern "C" void render_object_get_object_values(long object_index, s_render_obje
     _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);
     if (info->render_info == 0)
         return;
-    if (((1 << header->object_type) & 0x1003) != 0)
+    if (((1 << header->object_type) & _object_mask_unit) != 0)
     {
         info->render_info->active_camo_amount = (unsigned char)(
             PIN(((unit_datum *)object)->unit.active_camouflage, k_visibility_zero, k_visibility_one) * 255.0f);
@@ -444,10 +444,10 @@ long render_visibility_add_object_to_items(long object_index, long player_window
     {
         s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.data[hierarchy_index];
         hierarchy->region_cluster_bitvector_start_index = 0xffff;
-        SET_BIT(hierarchy->flags, 3, true);
-        SET_BIT(hierarchy->flags, 2, true);
-        SET_BIT(hierarchy->flags, 0, lit);
-        SET_BIT(hierarchy->flags, 1, shadow_casting);
+        SET_BIT(hierarchy->flags, _visibility_object_has_shield_impact_effect_bit, true);
+        SET_BIT(hierarchy->flags, _visibility_object_never_active_camos_bit, true);
+        SET_BIT(hierarchy->flags, _visibility_object_visible_bit, lit);
+        SET_BIT(hierarchy->flags, _visibility_object_has_widget_bit, shadow_casting);
     }
     render_visibility_collection_object_marker_end();
     return hierarchy_index;

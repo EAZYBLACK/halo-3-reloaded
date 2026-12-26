@@ -74,16 +74,6 @@ class c_network_session;
 #include "networking/session/network_session_parameter_access.h"
 
 
-// Bit 5 is set on the matchmaking states (start through prepare map): they leave on a lost connection.
-enum e_life_cycle_state_handler_flags {
-    _life_cycle_state_handler_requires_squad_session_bit,
-    _life_cycle_state_handler_requires_group_session_bit,
-    _life_cycle_state_handler_allows_group_session_bit,
-    _life_cycle_state_handler_group_session_disconnect_leaves_squad_bit,
-    _life_cycle_state_handler_group_session_disconnect_recreates_group_bit,
-    _life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit,
-    k_life_cycle_state_handler_flags_count
-};
 
 #include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"
 

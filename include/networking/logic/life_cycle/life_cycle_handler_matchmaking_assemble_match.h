@@ -10,9 +10,21 @@
 
 struct s_transport_qos_listener_stats;
 
+// bits of c_life_cycle_state_handler_matchmaking_assemble_match::m_flag_bits
+enum e_matchmaking_assemble_match_flags
+{
+    _matchmaking_assemble_match_qos_reply_block_set_bit = 0,
+    _matchmaking_assemble_match_session_slots_set_bit,
+    _matchmaking_assemble_match_ready_to_start_bit,
+    _matchmaking_assemble_match_ready_to_lockdown_bit,
+    _matchmaking_assemble_match_attempted_peer_eviction_bit,
+    _matchmaking_assemble_match_evicting_peers_bit,
+    _matchmaking_assemble_match_hit_giveup_timer_bit
+};
+
 class c_life_cycle_state_handler_matchmaking_assemble_match : public c_life_cycle_state_handler {
 public:
-    __forceinline void notify_qos_reply_block_set() { m_flag_bits.set(0, true); }
+    __forceinline void notify_qos_reply_block_set() { m_flag_bits.set(_matchmaking_assemble_match_qos_reply_block_set_bit, true); }
     c_life_cycle_state_handler_matchmaking_assemble_match() : m_flags(0) {}
     virtual const char *get_state_string();
     virtual e_life_cycle_state_transition_type update_for_state_transition();

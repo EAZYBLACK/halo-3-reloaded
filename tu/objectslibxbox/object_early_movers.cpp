@@ -113,8 +113,8 @@ long object_early_mover_local_space_index(long moving_object_index)
     }
     object_datum *root = object_header_get(root_index)->datum;
     int result = -1;
-    bool first = TEST_BIT(root->physics_flags, 1);
-    bool second = TEST_BIT(root->physics_flags, 2);
+    bool first = TEST_BIT(root->physics_flags, _object_was_in_local_physics_bit);
+    bool second = TEST_BIT(root->physics_flags, _object_in_local_physics_bit);
     if (first || second) {
         int owner = root->local_physics_space_object_index;
         s_object_early_movers_globals *table = object_early_movers_globals();
@@ -139,7 +139,7 @@ static __forceinline real_vector3d *object_early_mover_add_vectors3d(const real_
 }
 static __forceinline bool attachment_owner_flag(const s_object_early_movers_globals *globals, long index)
 {
-    bool flag = (TAG_GET(0, _object_definition, object_get(globals->object_indexes[index])->definition_index)->flags >> 7) & 1;
+    bool flag = (TAG_GET(0, _object_definition, object_get(globals->object_indexes[index])->definition_index)->flags >> _object_early_mover_localized_physics_bit) & 1;
     return flag;
 }
 static __forceinline void flag_set(unsigned long *flags, int bit, bool value) { if (value) *flags |= 1 << bit; else *flags &= ~(1 << bit); }
@@ -149,7 +149,7 @@ bool object_get_early_mover_local_space_velocity(long moving_object_index, const
                   real_vector3d *__restrict angular_local_space_velocity, bool localized_physics_early_movers_only, bool current)
 {
   bool result = false;
-  bool attached = (object_get(moving_object_index)->physics_flags >> 3) & 1;
+  bool attached = (object_get(moving_object_index)->physics_flags >> _object_accepted_local_physics_bit) & 1;
   if (attached) {
     long index = object_early_mover_local_space_index(moving_object_index);
     if (index != -1) {
@@ -391,9 +391,9 @@ void object_in_early_mover_join(long object_index, long joining_object_index)
     if (attachment != -1 && object_early_movers_globals()->object_indexes[attachment] != -1) {
         object_datum *source = object_get(object_index);
         object->local_physics_space_object_index = source->local_physics_space_object_index;
-        flag_set(&object->physics_flags, 1, ((source->physics_flags >> 1) & 1) != 0);
-        flag_set(&object->physics_flags, 2, ((source->physics_flags >> 2) & 1) != 0);
-        flag_set(&object->physics_flags, 3, ((source->physics_flags >> 3) & 1) != 0);
+        flag_set(&object->physics_flags, 1, ((source->physics_flags >> _object_was_in_local_physics_bit) & 1) != 0);
+        flag_set(&object->physics_flags, 2, ((source->physics_flags >> _object_in_local_physics_bit) & 1) != 0);
+        flag_set(&object->physics_flags, 3, ((source->physics_flags >> _object_accepted_local_physics_bit) & 1) != 0);
     }
 }
 
@@ -615,7 +615,7 @@ void object_in_early_mover_physics_move(long object_index, void (*localize_callb
                         if (localize_callback)
                             localize_callback(object_index);
                         object_attach_to_node(parent_index, object_index, (short)node_index);
-                        object->physics_flags |= 1 << 4;
+                        object->physics_flags |= 1 << _object_is_early_mover_child_bit;
                         simulation_action_object_update(object_index, 0x800);
                     }
                 }
@@ -686,13 +686,13 @@ void object_early_mover_notify_local_objects(long early_mover_object_index)
                               point_in_rectangle3d(&local_center, &obb.aabb))) {
                 bool already_local = notify_physics_flag(object, 3) &&
                                      early_mover_object_index == object->local_physics_space_object_index;
-                notify_flag_set(&object->physics_flags, 3, already_local);
-                notify_flag_or(&object->physics_flags, 2);
+                notify_flag_set(&object->physics_flags, _object_accepted_local_physics_bit, already_local);
+                notify_flag_or(&object->physics_flags, _object_in_local_physics_bit);
                 object->local_physics_space_object_index = early_mover_object_index;
                 object_wake(object_index);
-                if ((1 << header->object_type) & 32) {
+                if ((1 << header->object_type) & _object_mask_projectile) {
                     object_set_requires_motion(object_index);
-                    header->flags |= 8;
+                    header->flags |= FLAG(_object_header_post_update_bit);
                 }
             }
         }
@@ -747,8 +747,8 @@ void object_early_mover_delete(long early_mover_object_index)
                 object_datum *local_object = object_get(local_object_index);
                 if (object_early_mover_local_physics_object_get(local_object_index) == early_mover_object_index) {
                     do {
-                        if (!((1 << header->object_type) & 12)) {
-                            if (!((1 << header->object_type) & 1))
+                        if (!((1 << header->object_type) & _object_mask_item)) {
+                            if (!((1 << header->object_type) & _object_mask_biped))
                                 break;
                             object_early_mover_biped_notify_deleted(local_object_index);
                         }
@@ -838,7 +838,7 @@ bool object_move_in_early_mover_local_space(long moving_object_index, real_vecto
                                 add_vectors3d(local_space_velocity, &mover->frame_linear_velocity, local_space_velocity);
                                 s_object_early_movers_globals::s_meta *raw = (s_object_early_movers_globals::s_meta *)mover;
                                 if (raw->bsp_reference_count
-                                    && ((1 << ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(moving_object_index)].object_type) & 32)) {
+                                    && ((1 << ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(moving_object_index)].object_type) & _object_mask_projectile)) {
                                     projectile_datum *collision_object = (projectile_datum *)object_get(moving_object_index);
                                     collision_model_instance instance;
                                     if (::collision_model_instance_new(&instance, owner_index)) {

@@ -212,15 +212,25 @@ bool collision_test_line(s_collision_test_flags flags, const real_point3d *point
     return collision_test_line(flags, false, point0, point1, first_ignore_object_index, second_ignore_object_index, collision);
 }
 
+enum
+{
+    _collision_bsp_test_front_facing_surfaces_bit = 0,
+    _collision_bsp_test_back_facing_surfaces_bit,
+    _collision_bsp_test_ignore_two_sided_surfaces_bit,
+    _collision_bsp_test_ignore_invisible_surfaces_bit,
+    _collision_bsp_test_ignore_breakable_surfaces_bit,
+    _collision_bsp_test_allow_early_out_bit
+};
+
 inline unsigned long build_bsp_flags_from_collision_flags(unsigned long collision_flags)
 {
     unsigned long bsp_flags = 0;
-    if (collision_flag_test(collision_flags, 11)) bsp_flags |= 1; else bsp_flags &= ~1ul;
-    if (collision_flag_test(collision_flags, 12)) bsp_flags |= 2; else bsp_flags &= ~2ul;
-    if (collision_flag_test(collision_flags, 13)) bsp_flags |= 4; else bsp_flags &= ~4ul;
-    if (collision_flag_test(collision_flags, 14)) bsp_flags |= 8; else bsp_flags &= ~8ul;
-    if (collision_flag_test(collision_flags, 15)) bsp_flags |= 16; else bsp_flags &= ~16ul;
-    if (collision_flag_test(collision_flags, 16)) bsp_flags |= 32; else bsp_flags &= ~32ul;
+    if (collision_flag_test(collision_flags, _collision_test_front_facing_surfaces_bit)) bsp_flags |= FLAG(_collision_bsp_test_front_facing_surfaces_bit); else bsp_flags &= ~FLAG(_collision_bsp_test_front_facing_surfaces_bit);
+    if (collision_flag_test(collision_flags, _collision_test_back_facing_surfaces_bit)) bsp_flags |= FLAG(_collision_bsp_test_back_facing_surfaces_bit); else bsp_flags &= ~FLAG(_collision_bsp_test_back_facing_surfaces_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_two_sided_surfaces_bit)) bsp_flags |= FLAG(_collision_bsp_test_ignore_two_sided_surfaces_bit); else bsp_flags &= ~FLAG(_collision_bsp_test_ignore_two_sided_surfaces_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_invisible_surfaces_bit)) bsp_flags |= FLAG(_collision_bsp_test_ignore_invisible_surfaces_bit); else bsp_flags &= ~FLAG(_collision_bsp_test_ignore_invisible_surfaces_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_breakable_surfaces_bit)) bsp_flags |= FLAG(_collision_bsp_test_ignore_breakable_surfaces_bit); else bsp_flags &= ~FLAG(_collision_bsp_test_ignore_breakable_surfaces_bit);
+    if (collision_flag_test(collision_flags, _collision_test_allow_early_out_bit)) bsp_flags |= FLAG(_collision_bsp_test_allow_early_out_bit); else bsp_flags &= ~FLAG(_collision_bsp_test_allow_early_out_bit);
     return bsp_flags;
 }
 
@@ -389,21 +399,36 @@ extern "C" bool collision_test_cluster_instanced_geometry(const structure_contex
 }
 
 
+enum
+{
+    _object_collision_cull_hidden_bit = 0,
+    _object_collision_cull_cinematic_bit,
+    _object_collision_cull_non_pathfindable_bit,
+    _object_collision_cull_non_flight_blocking_bit,
+    _object_collision_cull_non_prt_bit,
+    _object_collision_cull_dead_bipeds_bit,
+    _object_collision_cull_non_aoe_blocking_crates_bit,
+    _object_collision_cull_non_collision_model_physics_bit,
+    _object_collision_cull_non_camera_camera_collision_bit,
+    _object_collision_cull_player_can_aim_at_bit,
+    _object_collision_cull_not_for_projectile_aiming_bit
+};
+
 // 0x9efa0
 unsigned short collision_compute_cull_flags(s_collision_test_flags test_flags)
 {
     unsigned long collision_flags = test_flags.collision_flags;
     unsigned short flags = 0;
-    flags |= 1;
-    if (collision_flag_test(collision_flags, 8)) flags |= 2; else flags &= ~2;
-    if (collision_flag_test(collision_flags, 6)) flags |= 4; else flags &= ~4;
-    if (collision_flag_test(collision_flags, 7)) flags |= 8; else flags &= ~8;
-    if (collision_flag_test(collision_flags, 18)) flags |= 16; else flags &= ~16;
-    if (collision_flag_test(collision_flags, 9)) flags |= 32; else flags &= ~32;
-    if (collision_flag_test(collision_flags, 10)) flags |= 64; else flags &= ~64;
-    if (collision_flag_test(collision_flags, 19)) flags |= 128; else flags &= ~128;
-    if (collision_flag_test(collision_flags, 20)) flags |= 0x100; else flags &= ~0x100;
-    if (collision_flag_test(collision_flags, 21)) flags |= 0x400; else flags &= ~0x400;
+    flags |= FLAG(_object_collision_cull_hidden_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_cinematic_objects_bit)) flags |= FLAG(_object_collision_cull_cinematic_bit); else flags &= ~FLAG(_object_collision_cull_cinematic_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_nonpathfindable_objects_bit)) flags |= FLAG(_object_collision_cull_non_pathfindable_bit); else flags &= ~FLAG(_object_collision_cull_non_pathfindable_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_non_flight_blocking_bit)) flags |= FLAG(_object_collision_cull_non_flight_blocking_bit); else flags &= ~FLAG(_object_collision_cull_non_flight_blocking_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_non_prt_objects_bit)) flags |= FLAG(_object_collision_cull_non_prt_bit); else flags &= ~FLAG(_object_collision_cull_non_prt_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_dead_bipeds_bit)) flags |= FLAG(_object_collision_cull_dead_bipeds_bit); else flags &= ~FLAG(_object_collision_cull_dead_bipeds_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_geometry_that_ignores_aoe_bit)) flags |= FLAG(_object_collision_cull_non_aoe_blocking_crates_bit); else flags &= ~FLAG(_object_collision_cull_non_aoe_blocking_crates_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_non_collision_model_physics_bit)) flags |= FLAG(_object_collision_cull_non_collision_model_physics_bit); else flags &= ~FLAG(_object_collision_cull_non_collision_model_physics_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_non_camera_camera_collision_bit)) flags |= FLAG(_object_collision_cull_non_camera_camera_collision_bit); else flags &= ~FLAG(_object_collision_cull_non_camera_camera_collision_bit);
+    if (collision_flag_test(collision_flags, _collision_test_ignore_invisible_to_projectile_aiming_bit)) flags |= FLAG(_object_collision_cull_not_for_projectile_aiming_bit); else flags &= ~FLAG(_object_collision_cull_not_for_projectile_aiming_bit);
     return flags;
 }
 
@@ -417,7 +442,7 @@ static __forceinline bool object_excluded_by_visibility(const s_object_header *h
 static __forceinline bool collisions_object_is_boarding(long index)
 {
     bool result = false;
-    if ((1 << object_header_get(index)->object_type) & 0x1003) {
+    if ((1 << object_header_get(index)->object_type) & _object_mask_unit) {
         const object_datum *unit = object_get(index);
         if (unit->parent_object_index != -1 && ((const unit_datum *)unit)->unit.parent_seat_index != -1) {
             const object_datum *parent = object_get(unit->parent_object_index);
@@ -443,19 +468,19 @@ extern "C" bool test_object(long object_index, const s_object_header *object_hea
         if ((!parent_a && !parent_b && !parent_c) || collisions_object_is_boarding(object_index)) {
             long type = object_header->object_type;
             if (flags.object_flags & (1UL << (type + 1))) {
-                if (!(collision_flag_test(flags.collision_flags, 8) && collision_flag_test(object->flags, 20)) &&
-                    !(collision_flag_test(flags.collision_flags, 6) && !collision_flag_test(object->flags, 22)) &&
-                    !(collision_flag_test(flags.collision_flags, 7) && (object->ai_flags & 4)) &&
-                    !(collision_flag_test(flags.collision_flags, 18) && !collision_flag_test(object->flags, 31)) &&
-                    !(collision_flag_test(flags.collision_flags, 20) && collision_flag_test(object->physics_flags, 21)) &&
-                    !(collision_flag_test(flags.collision_flags, 21) && collision_flag_test(object->physics_flags, 22))) {
+                if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_cinematic_objects_bit) && collision_flag_test(object->flags, _object_cinematic_collision_bit)) &&
+                    !(collision_flag_test(flags.collision_flags, _collision_test_ignore_nonpathfindable_objects_bit) && !collision_flag_test(object->flags, _object_static_pathfinding_bit)) &&
+                    !(collision_flag_test(flags.collision_flags, _collision_test_ignore_non_flight_blocking_bit) && (object->ai_flags & 4)) &&
+                    !(collision_flag_test(flags.collision_flags, _collision_test_ignore_non_prt_objects_bit) && !collision_flag_test(object->flags, _object_is_prt_and_lightmapped_bit)) &&
+                    !(collision_flag_test(flags.collision_flags, _collision_test_ignore_non_camera_camera_collision_bit) && collision_flag_test(object->physics_flags, _object_physics_non_camera_collision_bit)) &&
+                    !(collision_flag_test(flags.collision_flags, _collision_test_ignore_invisible_to_projectile_aiming_bit) && collision_flag_test(object->physics_flags, _object_physics_invisible_to_projectile_aiming_bit))) {
                     switch (type) {
-                    case 0: if (!(collision_flag_test(flags.collision_flags, 9) && collision_flag_test(object->damage_flags,
-                        2))) result = true; break;
-                    case 6: if (!(collision_flag_test(flags.collision_flags, 19)
+                    case 0: if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_dead_bipeds_bit) && collision_flag_test(object->damage_flags,
+                        _object_dead_bit))) result = true; break;
+                    case 6: if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_non_collision_model_physics_bit)
                         && ((long)((const _scenery_datum *)object)->flags & 8))) result = true; break;
                     case _object_type_crate:
-                    if (!(collision_flag_test(flags.collision_flags, 10) && collision_flag_test(((const crate_datum *)object)->flags, 1)))
+                    if (!(collision_flag_test(flags.collision_flags, _collision_test_ignore_geometry_that_ignores_aoe_bit) && collision_flag_test(((const crate_datum *)object)->flags, _crate_does_not_block_aoe_bit)))
                         result = true;
                     break;
                     default: result = true; break;
@@ -543,18 +568,18 @@ unsigned short collision_compute_object_cull_flags(long object_index)
     bool excluded;
     if ((header->flags & 0x10) != 0 || (detail->flags & 1) != 0) excluded = true; else excluded = false;
     if (excluded) flags = 1;
-    if ((unsigned char)((detail->flags >> 20) & 1) != 0) flags |= 2; else flags &= ~2;
-    if ((unsigned char)((detail->flags >> 22) & 1) == 0) flags |= 4; else flags &= ~4;
-    if ((detail->ai_flags & 4) != 0) flags |= 8; else flags &= ~8;
-    if ((unsigned char)((detail->physics_flags >> 21) & 1) != 0) flags |= 0x100; else flags &= ~0x100;
-    if ((unsigned char)((detail->physics_flags >> 22) & 1) != 0) flags |= 0x400; else flags &= ~0x400;
-    if ((unsigned char)(detail->flags >> 31) == 0) flags |= 16;
+    if ((unsigned char)((detail->flags >> _object_cinematic_collision_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_cinematic_bit); else flags &= ~FLAG(_object_collision_cull_cinematic_bit);
+    if ((unsigned char)((detail->flags >> _object_static_pathfinding_bit) & 1) == 0) flags |= FLAG(_object_collision_cull_non_pathfindable_bit); else flags &= ~FLAG(_object_collision_cull_non_pathfindable_bit);
+    if ((detail->ai_flags & 4) != 0) flags |= FLAG(_object_collision_cull_non_flight_blocking_bit); else flags &= ~FLAG(_object_collision_cull_non_flight_blocking_bit);
+    if ((unsigned char)((detail->physics_flags >> _object_physics_non_camera_collision_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_non_camera_camera_collision_bit); else flags &= ~FLAG(_object_collision_cull_non_camera_camera_collision_bit);
+    if ((unsigned char)((detail->physics_flags >> _object_physics_invisible_to_projectile_aiming_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_not_for_projectile_aiming_bit); else flags &= ~FLAG(_object_collision_cull_not_for_projectile_aiming_bit);
+    if ((unsigned char)(detail->flags >> 31) == 0) flags |= FLAG(_object_collision_cull_non_prt_bit);
     if (kind == 0) {
-        if ((unsigned char)((detail->damage_flags >> 2) & 1) != 0) flags |= 32; else flags &= ~32;
+        if ((unsigned char)((detail->damage_flags >> _object_dead_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_dead_bipeds_bit); else flags &= ~FLAG(_object_collision_cull_dead_bipeds_bit);
     } else if (kind == 10) {
-        if ((unsigned char)((((const crate_datum *)detail)->flags >> 1) & 1) != 0) flags |= 64; else flags &= ~64;
+        if ((unsigned char)((((const crate_datum *)detail)->flags >> _crate_does_not_block_aoe_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_non_aoe_blocking_crates_bit); else flags &= ~FLAG(_object_collision_cull_non_aoe_blocking_crates_bit);
     } else if (kind == 6) {
-        if (((int)((const _scenery_datum *)detail)->flags & 8) != 0) flags |= 128; else flags &= ~128;
+        if (((int)((const _scenery_datum *)detail)->flags & 8) != 0) flags |= FLAG(_object_collision_cull_non_collision_model_physics_bit); else flags &= ~FLAG(_object_collision_cull_non_collision_model_physics_bit);
     }
     if (((1 << kind) & 0x1c8b) != 0) return flags | 0x200;
     return flags & ~0x200;
@@ -696,11 +721,11 @@ bool collision_test_cluster(const structure_context *context, s_cluster_referenc
                         if (instanced_geometry_test_vector_internal(context, instance, flags.collision_flags, bsp_flags, point,
                             vector, collision))
                             hit = true;
-                        if (hit && collision_flag_test(flags.collision_flags, 16))
+                        if (hit && collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit))
                             break;
                     }
                 }
-                if (hit && collision_flag_test(flags.collision_flags, 16))
+                if (hit && collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit))
                     break;
             }
         }
@@ -857,7 +882,7 @@ bool collision_find_good_projectile_point(const real_point3d *known_good_point, 
     collision_result collision;
     bool success = false;
     s_collision_test_flags test_flags = _collision_test_for_projectiles_flags;
-    test_flags.collision_flags |= 512;
+    test_flags.collision_flags |= FLAG(_collision_test_ignore_dead_bipeds_bit);
     if (collision_test_line(test_flags, known_good_point, desired_point, first_ignore_object_index, -1, &collision)) {
         if ((unsigned char)collision.location.cluster_reference.bsp_index != 255) {
             real_vector3d direction;
@@ -1118,7 +1143,7 @@ void object_get_features_in_sphere(long object_index, s_collision_test_flags fla
                 default:
                     break;
                 }
-                if (!collision_flag_test(flags.collision_flags, 5)) {
+                if (!collision_flag_test(flags.collision_flags, _collision_test_ignore_child_objects_bit)) {
                     long child_object_index = object->first_child_object_index;
                     if (child_object_index != -1)
                         object_get_features_in_sphere(child_object_index, flags, center, radius, height, width,
@@ -1844,14 +1869,14 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
     s_collision_test_flags &flags = *(s_collision_test_flags *)&test_flags;
     radius += 0.0625f;
     collisions_features_new(features);
-    if (collision_flag_test(flags.collision_flags, 2))
+    if (collision_flag_test(flags.collision_flags, _collision_test_soft_ceilings_bit))
         scenario_soft_ceilings_get_features(features, point, radius, feature_radius, height);
 
     const unsigned long active_mask = g_active_structure_bsp_mask;
     for (long bsp_index = collisions_lowest_bit_index(active_mask); bsp_index != -1;
         bsp_index = collisions_lowest_bit_index(active_mask & ~((unsigned long)((1i64 << (bsp_index + 1)) - 1)))) {
-        unsigned long test_structure = collision_flag_test(flags.collision_flags, 0);
-        if (test_structure || collision_flag_test(flags.collision_flags, 3) || (flags.object_flags & 1)) {
+        unsigned long test_structure = collision_flag_test(flags.collision_flags, _collision_test_structure_bit);
+        if (test_structure || collision_flag_test(flags.collision_flags, _collision_test_instanced_geometry_bit) || (flags.object_flags & 1)) {
             structure_context context;
             collision_bsp_test_sphere_result sphere_result;
             structure_context_build(bsp_index, &context);
@@ -1863,12 +1888,12 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
             }
 
             const collision_bsp_test_sphere_result *result = &sphere_result;
-            if ((result->leaf_count > 0 && collision_flag_test(flags.collision_flags, 3)) ||
+            if ((result->leaf_count > 0 && collision_flag_test(flags.collision_flags, _collision_test_instanced_geometry_bit)) ||
                 (flags.object_flags & 1)) {
                 collisions_cluster_marker_begin();
-                if (collision_flag_test(flags.collision_flags, 3))
+                if (collision_flag_test(flags.collision_flags, _collision_test_instanced_geometry_bit))
                     collisions_instanced_geometry_marker_begin();
-                if (collision_flag_test(flags.object_flags, 0)) {
+                if (collision_flag_test(flags.object_flags, _collision_test_objects_bit)) {
                     collisions_object_marker_begin();
                     const s_collision_test_flags *default_flags = &_collision_test_objects_all_types_flags;
                     if (!(flags.object_flags & default_flags->object_flags)) {
@@ -1883,7 +1908,7 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
                     s_cluster_reference cluster_reference =
                         collisions_ground_plane_cluster_reference_from_leaf(bsp_index, result->leaf_indices[leaf_number]);
                     if (collisions_ground_plane_cluster_mark(cluster_reference)) {
-                        if (collision_flag_test(flags.collision_flags, 3)) {
+                        if (collision_flag_test(flags.collision_flags, _collision_test_instanced_geometry_bit)) {
                             const structure_bsp *structure_bsp = context.structure_bsp;
                             const structure_cluster *cluster =
                                 &((const struct structure_cluster *)structure_bsp->clusters.address)[cluster_reference.cluster_index];
@@ -1901,7 +1926,7 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
                             }
                         }
 
-                        if (collision_flag_test(flags.object_flags, 0)) {
+                        if (collision_flag_test(flags.object_flags, _collision_test_objects_bit)) {
                             long iterator;
                             for (long object_index = collisions_cluster_get_first_collideable_object(&iterator, cluster_reference);
                                 object_index != -1; object_index = collisions_cluster_get_next_collideable_object(&iterator)) {
@@ -1913,9 +1938,9 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
                     }
                 }
 
-                if (collision_flag_test(flags.object_flags, 0))
+                if (collision_flag_test(flags.object_flags, _collision_test_objects_bit))
                     collisions_object_marker_end();
-                if (collision_flag_test(flags.collision_flags, 3))
+                if (collision_flag_test(flags.collision_flags, _collision_test_instanced_geometry_bit))
                     collisions_instanced_geometry_marker_end();
                 collisions_cluster_marker_end();
             }
@@ -1928,8 +1953,8 @@ bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_po
 
 static __forceinline void collisions_normalize_test_flags(s_collision_test_flags &flags)
 {
-    if (!collision_flag_test(flags.collision_flags, 11) && !collision_flag_test(flags.collision_flags, 12))
-        flags.collision_flags |= 0x1800;
+    if (!collision_flag_test(flags.collision_flags, _collision_test_front_facing_surfaces_bit) && !collision_flag_test(flags.collision_flags, _collision_test_back_facing_surfaces_bit))
+        flags.collision_flags |= (FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_back_facing_surfaces_bit));
 }
 
 // @address 0xad3e0 collision_test_vector
@@ -1953,7 +1978,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
     unsigned long bsp_flags = build_bsp_flags_from_collision_flags(flags.collision_flags);
     const real_rectangle3d &empty_bounds = *global_null_rectangle3d;
 
-    for (long structure_bsp_index = 0; !(hit && collision_flag_test(flags.collision_flags, 16))
+    for (long structure_bsp_index = 0; !(hit && collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit))
         && structure_bsp_index < 16; structure_bsp_index++) {
         if (global_structure_bsp_is_active(structure_bsp_index)) {
             real_rectangle3d bounds;
@@ -1970,7 +1995,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
     qsort(&entries[0], entry_count, sizeof(s_structure_bounds_collision_result), (int (__cdecl *)(const void *, const void *))collision_structure_bounds_sort_proc);
 
     long entry_index;
-    for (entry_index = 0; !(hit && collision_flag_test(flags.collision_flags, 16)) && entry_index < entry_count; entry_index++) {
+    for (entry_index = 0; !(hit && collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit)) && entry_index < entry_count; entry_index++) {
         s_structure_bounds_collision_result *entry = &entries[entry_index];
         long structure_bsp_index = entry->structure_bsp_index;
         if (fraction >= entry->t) {
@@ -1983,7 +2008,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
             short set_count = (short)global_structure_bsp_get(structure_bsp_index)->breakable_surface_sets.count;
             if (collision_bsp_test_vector(bsp_flags, bsp, materials, set_count, sets,
                 point, vector, k_real_max, bsp_result)) {
-                if (collision_flag_test(flags.collision_flags, 0) && collision->fraction > bsp_results[structure_bsp_index].t) {
+                if (collision_flag_test(flags.collision_flags, _collision_test_structure_bit) && collision->fraction > bsp_results[structure_bsp_index].t) {
                     collision->type = 1;
                     collision->bsp = bsp;
                     const c_global_material_type *material = (short)bsp_results[structure_bsp_index].material_index != -1
@@ -2008,19 +2033,19 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
         }
     }
 
-    for (entry_index = 0; !(hit && collision_flag_test(flags.collision_flags, 16)) && entry_index < entry_count; entry_index++) {
+    for (entry_index = 0; !(hit && collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit)) && entry_index < entry_count; entry_index++) {
         s_structure_bounds_collision_result *entry = &entries[entry_index];
         long structure_bsp_index = entry->structure_bsp_index;
         if (fraction >= entry->t) {
             const long leaf_count = bsp_results[structure_bsp_index].leaf_count;
             if (leaf_count > 0 &&
-                (collision_flag_test(flags.collision_flags, 1) || collision_flag_test(flags.collision_flags, 3)
+                (collision_flag_test(flags.collision_flags, _collision_test_media_bit) || collision_flag_test(flags.collision_flags, _collision_test_instanced_geometry_bit)
                     || (flags.object_flags & 1)) &&
-                !(hit && collision_flag_test(flags.collision_flags, 16))) {
+                !(hit && collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit))) {
                 structure_context context;
                 structure_context_build(structure_bsp_index, &context);
                 collisions_cluster_marker_begin();
-                if (collision_flag_test(flags.collision_flags, 3))
+                if (collision_flag_test(flags.collision_flags, _collision_test_instanced_geometry_bit))
                     collisions_instanced_geometry_marker_begin();
                 if ((flags.object_flags & 1) && !(flags.object_flags & _collision_test_objects_all_types_flags.object_flags)) {
                     s_collision_test_flags combined_flags;
@@ -2038,7 +2063,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
                         if (collision_test_cluster(&context, cluster_reference, flags, bsp_flags, point, vector,
                             first_ignore_object_index, second_ignore_object_index, third_ignore_object_index, collision)) {
                             hit = true;
-                            if (collision_flag_test(flags.collision_flags, 16))
+                            if (collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit))
                                 break;
                         }
                         if (structure_seams_connected_cluster_references_get(global_scenario_index, cluster_reference, false, &connected)) {
@@ -2051,18 +2076,18 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
                                     collision_test_cluster(&connected_context, *connected_cluster, flags, bsp_flags, point, vector,
                                         first_ignore_object_index, second_ignore_object_index, third_ignore_object_index, collision)) {
                                     hit = true;
-                                    if (collision_flag_test(flags.collision_flags, 16))
+                                    if (collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit))
                                         break;
                                 }
                             }
-                            if (hit && collision_flag_test(flags.collision_flags, 16))
+                            if (hit && collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit))
                                 break;
                         }
                     }
                 }
                 while (++leaf_index < bsp_results[structure_bsp_index].leaf_count);
                 }
-                if (collision_flag_test(flags.collision_flags, 3))
+                if (collision_flag_test(flags.collision_flags, _collision_test_instanced_geometry_bit))
                     collisions_instanced_geometry_marker_end();
                 collisions_cluster_marker_end();
             }
@@ -2212,17 +2237,17 @@ bool object_test_vector_internal(long object_index, bool early_rejection_success
             build_collision_result_from_bsp_result(collision, &model_result.bsp_result,
                 &instance.matrices[model_result.node_index]);
             found = true;
-            if (collision_flag_test(flags.collision_flags, 16))
+            if (collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit))
                 break;
         }
-        if (!collision_flag_test(flags.collision_flags, 5))
+        if (!collision_flag_test(flags.collision_flags, _collision_test_ignore_child_objects_bit))
         {
             long child_index = object->first_child_object_index;
             if (child_index != -1 && object_test_vector_internal(child_index, false, flags, bsp_flags,
                     point, vector, first_ignore_object_index, second_ignore_object_index, third_ignore_object_index, collision))
             {
                 found = true;
-                if (collision_flag_test(flags.collision_flags, 16))
+                if (collision_flag_test(flags.collision_flags, _collision_test_allow_early_out_bit))
                     break;
             }
         }

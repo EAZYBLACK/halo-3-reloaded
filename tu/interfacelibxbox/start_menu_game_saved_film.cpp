@@ -79,7 +79,7 @@ void c_start_menu_game_saved_film::update(unsigned long current_milliseconds)
     c_start_menu_pane_screen_widget::update(current_milliseconds);
     unsigned char game_paused;
     if (game_time_globals->initialized)
-        game_paused = (game_time_globals->paused_flags >> 2) & 1;
+        game_paused = (game_time_globals->paused_flags >> _game_time_pause_debug_menu) & 1;
     else
         game_paused = 0;
     bool show_widget;

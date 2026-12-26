@@ -178,7 +178,7 @@ bool vehicle_physics_disabled(long vehicle_index)
     case 6:
     case 7:
     case 9:
-        return (vehicles_get(vehicle_index)->object.damage_flags >> 2) & 1;
+        return (vehicles_get(vehicle_index)->object.damage_flags >> _object_dead_bit) & 1;
     case 0:
     case 1:
     case 8:
@@ -241,7 +241,7 @@ void vehicle_handle_deleted_object(long vehicle_object_index, long deleted_objec
   
   vehicle_object = vehicles_get(vehicle_object_index);
   vehicle_kind = vehicle_get_type((long)vehicle_object_index);
-  if (((vehicle_kind == 5) && ((bool)(vehicle_object->vehicle.flags >> 7 & 1))) &&
+  if (((vehicle_kind == 5) && ((bool)(vehicle_object->vehicle.flags >> _vehicle_auto_turret_bit & 1))) &&
      (vehicle_object->vehicle.type_component.get_type_turret()->m_auto_turret.m_target_index == deleted_object_index)) {
     vehicle_object->vehicle.type_component.get_type_turret()->m_auto_turret.m_target_index = 0xffffffff;
   }
@@ -359,7 +359,7 @@ bool vehicle_about_to_detonate_near_any_player(long * dangerous_object_index)
                 object_datum *unit = object_get(player_units[i]);
                 if (unit->parent_object_index != vehicles.get_index() &&
                     vehicles_distance_squared(&player_positions[i], &vehicle->bounding_sphere_center) < 100.0f &&
-                    (unsigned char)((vehicle->damage_flags >> 2) & 1)) {
+                    (unsigned char)((vehicle->damage_flags >> _object_dead_bit) & 1)) {
                     long section_count = (unsigned long)vehicle->damage_sections.size / sizeof(object_damage_section);
                     object_damage_section *sections = (object_damage_section *)((char *)vehicle + vehicle->damage_sections.offset);
                     for (long j = 0; j < section_count; j++) {
@@ -411,7 +411,7 @@ void vehicle_set_auto_turret(long vehicle_index, long trigger_volume, float min_
         if (auto_turret != 0)
             result = auto_turret->init(vehicle_index, trigger_volume, min_range, alt_range, alt_time, creator_object_index);
         if (result) {
-            object->vehicle.flags |= 0x80;
+            object->vehicle.flags |= FLAG(_vehicle_auto_turret_bit);
             unit_set_actively_controlled(vehicle_index, true);
             object_wake(vehicle_index);
         }
@@ -634,7 +634,7 @@ bool vehicle_moving_near_any_player(long *dangerous_object_index)
                 long definition_index = ((vehicle_datum *)vehicle)->object.definition_index;
                 const vehicle_definition *definition =
                     (const vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(definition_index)].definition;
-                bool no_detonate = ((definition->flags >> 9) & 1) != 0;
+                bool no_detonate = ((definition->flags >> _vehicle_noncombat_bit) & 1) != 0;
                 if (!no_detonate) {
                     for (short i = 0; i < player_count; i++) {
                         real_vector3d velocity;
@@ -816,10 +816,10 @@ bool vehicle_compute_function_value(long vehicle_index, long function_name, long
         switch (function_name)
         {
         case _string_id_global__jump:
-            result = TEST_BIT(vehicle->unit.control_flags, 1) ? 1.0f : 0.0f;
+            result = TEST_BIT(vehicle->unit.control_flags, _unit_control_jump_bit) ? 1.0f : 0.0f;
             break;
         case _string_id_global__boost:
-            result = TEST_BIT(vehicle->unit.control_flags, 12) ? 1.0f : unit_compute_boost_fraction(vehicle_index);
+            result = TEST_BIT(vehicle->unit.control_flags, _unit_control_turn_boost_bit) ? 1.0f : unit_compute_boost_fraction(vehicle_index);
             break;
         case _string_id_global__wingtip_contrail:
         {

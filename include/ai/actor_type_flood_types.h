@@ -7,6 +7,21 @@
 
 extern "C" void actor_berserk(long actor_index, bool berserk, bool immediate);
 extern "C" bool clump_actor_berserk_allowed(long index, long actor_index, long target_prop_index);
+// bits of character_general_properties::flags
+enum
+{
+    _character_general_swarm_bit = 0,
+    _character_general_flying_bit,
+    _character_general_dual_wields_bit,
+    _character_general_gravemind_bit,
+    _character_general_gravemind_chorus_bit,
+    _character_general_dont_trade_weapons_bit,
+    _character_general_dont_stow_weapons_bit,
+    _character_general_hero_bit,
+    _character_general_leader_independent_bit,
+    _character_general_has_active_camo
+};
+
 struct character_general_properties {
     unsigned long flags;
     unsigned short type;

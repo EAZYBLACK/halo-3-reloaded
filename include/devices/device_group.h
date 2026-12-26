@@ -3,6 +3,14 @@
 
 #include <stddef.h>
 
+// bits of device_group_datum::flags
+enum
+{
+    _device_group_can_change_only_once_bit = 0,
+    _device_group_changed_once_bit,
+    _device_group_runtime_bit
+};
+
 struct device_group_datum {
     unsigned short identifier;
     unsigned short flags;

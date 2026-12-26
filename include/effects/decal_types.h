@@ -23,6 +23,13 @@ struct rasterizer_vertex_world
 class c_decal;
 class c_decal {
 public:
+    // bits of c_decal::m_flags
+    enum
+    {
+        _alive_bit = 0,
+        _floating_bit
+    };
+
     static bool x_apply_floating_z_bias_always;
     class c_vertex_allocator;
     long m_datum_header;
@@ -64,9 +71,9 @@ private:
     __forceinline void set_alive(bool alive)
     {
         if (alive)
-            m_flags |= 1;
+            m_flags |= FLAG(_alive_bit);
         else
-            m_flags &= ~1;
+            m_flags &= ~FLAG(_alive_bit);
     }
 
 public:

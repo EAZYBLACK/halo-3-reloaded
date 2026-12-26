@@ -2,6 +2,12 @@
 #define NETWORKING_LOGIC_LIFE_CYCLE_HANDLER_JOINING_H
 #include "networking/logic/life_cycle/life_cycle_handler_types.h"
 
+// bits of c_life_cycle_state_handler_joining::m_flags
+enum e_joining_flags
+{
+    _joining_can_exit_bit = 0
+};
+
 class c_life_cycle_state_handler_joining : public c_life_cycle_state_handler
 {
 public:

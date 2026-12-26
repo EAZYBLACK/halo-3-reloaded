@@ -133,7 +133,7 @@ void game_engine_player_nearby_item(long player_index, long item_index)
 {
     if (game_engine_get()) {
         item_datum *item = (item_datum *)datum_get<s_object_header>(tls_object_header_data(), item_index)->datum;
-        if ((1 << item->object.object_type) & 4) {
+        if ((1 << item->object.object_type) & _object_mask_weapon) {
             weapon_definition *definition = (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(item->object.definition_index)].definition;
             if (definition->multiplayer_weapon_type != 0) {
                 c_game_engine *engine = (c_game_engine *)current_game_engine();
@@ -225,12 +225,12 @@ static __forceinline void notifications_events_notify_player_deleted(long player
     for (long event_index = 0; event_index < 64; ++event_index)
     {
         s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->game_engine_event_queue[event_index];
-        if (queued_event->flags.test(0) && !queued_event->flags.test(1) &&
+        if (queued_event->flags.test(_game_engine_queued_event_valid_bit) && !queued_event->flags.test(_game_engine_queued_event_played_bit) &&
             (queued_event->event_data.audience_player_index == player_index ||
              queued_event->event_data.cause_player_index == player_index ||
              queued_event->event_data.effect_player_index == player_index))
         {
-            queued_event->flags.set(0, false);
+            queued_event->flags.set(_game_engine_queued_event_valid_bit, false);
         }
     }
 }
@@ -490,7 +490,7 @@ void game_engine_handle_deleted_object(long object_index)
     c_game_engine *engine;
     c_area_set<c_teleporter_area, 32> *table;
 
-    if (((1 << ((item_datum *)object)->object.object_type) & 4) != 0)
+    if (((1 << ((item_datum *)object)->object.object_type) & _object_mask_weapon) != 0)
     {
         if ((unsigned char)((object->weapon_flags.get_unsafe() >> 6) & 1) != 0)
         {
@@ -532,7 +532,7 @@ void game_engine_multiplayer_weapon_register(long weapon_index, short multiplaye
         {
             long tracker_index = ((s_game_engine_globals *)game_engine_globals)->multiplayer_weapon_count++;
             s_multiplayer_weapon_tracker *tracker = notifications_multiplayer_weapon_tracker_get(tracker_index);
-            weapon->weapon_flags.set(6, true);
+            weapon->weapon_flags.set(_weapon_multiplayer_tracking_bit, true);
             weapon->multiplayer_weapon_identifier = multiplayer_weapon_identifier;
             ::simulation_action_object_update(weapon_index, 0x80000);
             tracker->weapon_index = weapon_index;
@@ -559,7 +559,7 @@ void game_engine_multiplayer_weapon_deregister(long weapon_index)
             game_engine_multiplayer_weapon_drop_internal(weapon_index, weapon->item.inventory_unit_index);
         const c_game_engine *engine = game_engine_get();
         engine->multiplayer_weapon_deregister(weapon_index);
-        weapon->weapon_flags.set(6, false);
+        weapon->weapon_flags.set(_weapon_multiplayer_tracking_bit, false);
         weapon->multiplayer_weapon_identifier = -1;
         ::simulation_action_object_update(weapon_index, 0x80000);
         long tracker_index = tracker - &((s_game_engine_globals *)game_engine_globals)->multiplayer_weapons[0];
@@ -581,7 +581,7 @@ void game_engine_multiplayer_weapon_picked_up(long weapon_index, long unit_index
         s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
         tracker->owner_unit_index = unit_index;
         tracker->owner_player_index = unit->unit.player_index;
-        weapon->weapon_flags.set(7, true);
+        weapon->weapon_flags.set(_weapon_multiplayer_inventory_flag, true);
         game_engine_get()->multiplayer_weapon_picked_up(weapon_index, unit_index);
     }
 }
@@ -594,10 +594,10 @@ void item_update_player_inventory(long item_index)
     if (weapon->item.inventory_state != 0)
         owned_by_player = ((unit_datum *)inventory_object_get(weapon->item.inventory_unit_index))->unit.player_index != -1;
     if (owned_by_player)
-        weapon->item.inventory_flags |= 2;
+        weapon->item.inventory_flags |= FLAG(_item_belongs_to_player_bit);
     else
-        weapon->item.inventory_flags &= ~2;
-    if ((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(item_index)].object_type) & 4) {
+        weapon->item.inventory_flags &= ~FLAG(_item_belongs_to_player_bit);
+    if ((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(item_index)].object_type) & _object_mask_weapon) {
         if ((unsigned char)((weapon->weapon_flags.get_unsafe() >> 6) & 1) && game_engine_get()) {
             s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(item_index);
             if (tracker->owner_unit_index != -1)
@@ -1055,7 +1055,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                     {
                         long driver_index = unit_seat_get_occupant(root, driver_seat);
                         s_object_header *headers = ((s_object_header *)tls_object_header_data()->data);
-                        if (driver_index != -1 && ((1 << headers[datum_index_to_absolute_index(driver_index)].object_type) & 0x1003))
+                        if (driver_index != -1 && ((1 << headers[datum_index_to_absolute_index(driver_index)].object_type) & _object_mask_unit))
                         {
                             unit_datum *driver = (unit_datum *)headers[datum_index_to_absolute_index(driver_index)].datum;
                             long player_index = driver->unit.player_index;

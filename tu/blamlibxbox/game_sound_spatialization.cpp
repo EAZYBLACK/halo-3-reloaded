@@ -97,7 +97,7 @@ void game_sound_find_cluster_attributes(long scenario_index, const s_cluster_ref
         const structure_cluster *other = static_cast<const structure_cluster *>(
             tag_block_get_element_with_size(&bsp->clusters, other_cluster, sizeof(structure_cluster)));
         short other_palette = c_ambience_background_helper::get_palette_index(other);
-        if ((portal->flags & (1 << 5)) == 0 && (portal->flags & (1 << 3)) == 0 && other_palette != palette_index)
+        if ((portal->flags & (1 << _cluster_portal_blocks_sound_bit)) == 0 && (portal->flags & (1 << _cluster_portal_no_way_bit)) == 0 && other_palette != palette_index)
         {
             float audibility = structure_get_cluster_distance(
                 bsp,
@@ -258,7 +258,7 @@ void game_sound_find_cluster_attributes<c_reverb_helper, 2>(long scenario_index,
         const structure_cluster *other = static_cast<const structure_cluster *>(
             tag_block_get_element_with_size(&bsp->clusters, other_cluster, sizeof(structure_cluster)));
         short other_palette = c_reverb_helper::get_palette_index(other);
-        if ((portal->flags & (1 << 5)) == 0 && (portal->flags & (1 << 3)) == 0 && other_palette != palette_index)
+        if ((portal->flags & (1 << _cluster_portal_blocks_sound_bit)) == 0 && (portal->flags & (1 << _cluster_portal_no_way_bit)) == 0 && other_palette != palette_index)
         {
             float audibility = structure_get_cluster_distance(
                 bsp,

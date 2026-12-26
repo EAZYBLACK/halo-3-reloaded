@@ -145,6 +145,7 @@ public:
 };
 
 #include "networking/session/network_session_parameter_variants.h"
+#include "cseries/cseries.h"
 
 class c_network_session_parameter_game_start_status : public c_generic_network_session_parameter_data<s_network_session_parameter_game_start_status>
 {
@@ -261,7 +262,7 @@ public:
             result = handle_change_request_payload(rematch_data);
         } else if (change_request_allowed()) {
             m_requested_data = *rematch_data;
-            m_flags |= 2;
+            m_flags |= FLAG(_network_session_parameter_desires_change_request_bit);
             notify_set_change_request();
             result = true;
         }
@@ -303,6 +304,12 @@ public:
 
 // ---- the class ----
 
+// bits of c_network_session_parameters::m_flags
+enum e_network_session_parameters_flags
+{
+    _network_session_parameters_initial_update_received_bit = 0
+};
+
 class c_network_session_parameters
 {
 public:
@@ -317,7 +324,7 @@ public:
     void transition_state(bool is_host);
     const char *get_session_description() const;
     bool initial_update_received() const;
-    void set_initial_update_received() { m_flags |= 1; }
+    void set_initial_update_received() { m_flags |= FLAG(_network_session_parameters_initial_update_received_bit); }
     bool parameters_valid(unsigned __int64 parameter_mask) const;
     bool parameters_transmitted_to_peers(unsigned __int64 parameter_mask) const;
     bool handle_update(const s_network_message_parameters_update *update);

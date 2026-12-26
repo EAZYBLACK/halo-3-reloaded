@@ -163,8 +163,8 @@ static __forceinline void cs_abort_thread_inline(long thread_index)
     hs_thread *thread = hs_thread_get(thread_index);
     if ((thread->flags & 0x80) == 0)
     {
-        thread->flags |= 0x80;
-        thread->flags |= 0x40;
+        thread->flags |= FLAG(_hs_thread_abort_bit);
+        thread->flags |= FLAG(_hs_thread_terminate_bit);
     }
     thread->sleep_until = 0;
 }
@@ -463,11 +463,11 @@ cs_command *cs_initialize_command(long cs_index, short atom_type, bool blocking)
     memset(result, 0, sizeof(*result));
     result->atom_modifier = -1;
     result->atom_type = (char)atom_type;
-    result->flags |= 1;
+    result->flags |= FLAG(_cs_command_start_bit);
     if (blocking)
-      result->flags |= 2;
+      result->flags |= FLAG(_cs_command_blocking_bit);
     else
-      result->flags &= ~2;
+      result->flags &= ~FLAG(_cs_command_blocking_bit);
   }
   return result;
 }

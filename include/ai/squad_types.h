@@ -24,6 +24,23 @@ struct s_style_flags {
     }
 };
 
+// bits of squad_datum::flags
+enum
+{
+    _squad_runtime_blind_bit = 0,
+    _squad_runtime_deaf_bit,
+    _squad_runtime_placed_bit,
+    _squad_runtime_sighted_player_bit,
+    _squad_runtime_sighted_enemy_bit,
+    _squad_runtime_enemy_visible_bit,
+    _squad_runtime_enemy_traitor_bit,
+    _squad_runtime_active_bit,
+    _squad_runtime_status_dirty_bit,
+    _squad_runtime_force_active_bit,
+    _squad_runtime_magically_see_player_bit,
+    _squad_runtime_vehicle_bit
+};
+
 struct squad_datum {
     short identifier;
     short flags;

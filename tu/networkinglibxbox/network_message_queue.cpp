@@ -13,6 +13,7 @@
 #include "networking/network_memory_types.h"
 #include "networking/messages/network_message_queue.h"
 #include "networking/delivery/network_channel.h"
+#include "cseries/cseries.h"
 // @address 0x42cec8 ?handle_fragment@c_network_message_queue@@AAA_NJ_NJJPBX@Z
 // @address 0x42c248 ?write_to_packet@c_network_message_queue@@UAA_NJPAVc_bitstream@@JJ@Z
 // @address 0x42c440 ?read_from_packet@c_network_message_queue@@UAA?AW4e_network_read_result@@PAJPAVc_bitstream@@@Z
@@ -273,9 +274,9 @@ void c_network_message_queue::notify_packet_retired(long outgoing_packet_sequenc
             if (fragment->packet_sequence_number == outgoing_packet_sequence_number) {
                 fragment->packet_sequence_number = -1;
                 if (delivered)
-                    fragment->flags |= 1;
+                    fragment->flags |= FLAG(_outgoing_fragment_delivered_bit);
                 else
-                    fragment->flags |= 4;
+                    fragment->flags |= FLAG(_outgoing_fragment_requires_transmission_bit);
             }
             fragment = fragment->next_fragment;
         }
@@ -368,9 +369,9 @@ void c_network_message_queue::send_message(e_network_message_type network_messag
 #endif
                     fragment->flags = 4;
                     if (last)
-                        fragment->flags |= 8;
+                        fragment->flags |= FLAG(_outgoing_fragment_completes_message_bit);
                     else
-                        fragment->flags &= ~8;
+                        fragment->flags &= ~FLAG(_outgoing_fragment_completes_message_bit);
                     fragment->fragment_size_bits = (unsigned short)fragment_bits;
                     fragment->fragment_size_bytes = (unsigned char)fragment_bytes;
                     fragment->packet_sequence_number = -1;
@@ -591,11 +592,11 @@ bool c_network_message_queue::handle_fragment(
             if ((fragment_record->flags & 1) != 0) {
                 result = true;
             } else {
-                fragment_record->flags |= 1;
+                fragment_record->flags |= FLAG(_incoming_fragment_received_bit);
                 if (fragment_completes_message)
-                    fragment_record->flags |= 2;
+                    fragment_record->flags |= FLAG(_incoming_fragment_completes_message_bit);
                 else
-                    fragment_record->flags &= ~2;
+                    fragment_record->flags &= ~FLAG(_incoming_fragment_completes_message_bit);
                 fragment_record->fragment_size_bits = (unsigned short)fragment_size_bits;
                 fragment_record->fragment_size_bytes = (unsigned char)fragment_size_bytes;
                 memcpy(fragment_record->data, fragment_payload, fragment_size_bytes);
@@ -659,8 +660,8 @@ bool c_network_message_queue::write_to_packet(long packet_sequence_number, c_bit
                     } else {
                         previous_sequence = sequence;
                         --packet->m_position_stack_depth;
-                        fragment->flags &= ~4;
-                        fragment->flags |= 2;
+                        fragment->flags &= ~FLAG(_outgoing_fragment_requires_transmission_bit);
+                        fragment->flags |= FLAG(_outgoing_fragment_transmitted_bit);
                         fragment->packet_sequence_number = packet_sequence_number;
                     }
                 }

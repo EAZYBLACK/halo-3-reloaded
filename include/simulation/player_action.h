@@ -5,6 +5,33 @@
 #include "game/player_interaction.h"
 #include "game/player_types.h"
 
+// bits of player_action::flags
+enum
+{
+    _player_action_map_editor_flag_moving_up = 0,
+    _player_action_map_editor_flag_moving_down
+};
+
+// bits of player_action::action_flags, s_player_control_input::player_action_flags, player_datum::latched_action_flags
+enum
+{
+    _player_action_primary_press_bit = 0,
+    _player_action_primary_held_bit,
+    _player_action_primary_initiate_bit,
+    _player_action_primary_release_bit,
+    _player_action_secondary_press_bit,
+    _player_action_secondary_held_bit,
+    _player_action_secondary_initiate_bit,
+    _player_action_secondary_release_bit,
+    _player_action_tertiary_press_bit,
+    _player_action_tertiary_held_bit,
+    _player_action_tertiary_initiate_bit,
+    _player_action_tertiary_release_bit,
+    _player_action_skip_cinematic_bit,
+    _player_action_dismiss_ui_bit,
+    _player_action_pickup_secondary_weapon_bit
+};
+
 struct player_action
 {
     long control_context;

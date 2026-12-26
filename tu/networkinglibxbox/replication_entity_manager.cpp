@@ -48,7 +48,7 @@ __forceinline long c_replication_entity_manager::preallocate_entity() {
 
 __forceinline long c_replication_entity_manager::create_local_entity_internal(long absolute_index) {
     s_replication_entity_data *entity = &m_entity_data[absolute_index];
-    entity->flags |= 4;
+    entity->flags |= FLAG(_replication_entity_local_flag);
     entity->seed = (entity->seed + 1) % 16;
     long entity_id = absolute_index | (entity->seed << 28);
     long view_index;
@@ -66,7 +66,7 @@ __forceinline unsigned char c_replication_entity_manager::rotate_seed(unsigned c
 __forceinline void c_replication_entity_manager::delete_entity_internal(long entity_index) {
     s_replication_entity_data *entity = get_entity(entity_index);
     m_client->entity_delete_internal(entity_index);
-    entity->flags &= ~1;
+    entity->flags &= ~FLAG(_replication_entity_allocated_flag);
 }
 
 long c_replication_entity_manager::create_local_entity() {
@@ -81,7 +81,7 @@ long c_replication_entity_manager::create_local_entity() {
 // @address 0x42d248 ?delete_local_entity@c_replication_entity_manager@@QAAXJ@Z
 void c_replication_entity_manager::delete_local_entity(long entity_index) {
     s_replication_entity_data *entity = get_entity(entity_index);
-    entity->flags |= 2;
+    entity->flags |= FLAG(_replication_entity_marked_for_deletion_flag);
     m_client->c_simulation_entity_database::notify_mark_entity_for_deletion(entity_index, false);
     if (m_view_mask != 0) {
         long view_index;
@@ -125,7 +125,7 @@ void c_replication_entity_manager::make_all_local() {
                     simulation_entity->entity_index;
             }
             if (!(entity->flags & 4)) {
-                entity->flags |= 4;
+                entity->flags |= FLAG(_replication_entity_local_flag);
                 simulation_queue_entity_promotion_insert((s_simulation_entity *)m_client->entity_get(entity_index));
             }
         }

@@ -96,7 +96,7 @@ static __forceinline bool object_name_traversable(long name_index)
         // match: 0xe05e0: the float loads through the constant-pool base register the function already holds
         if (((1 << object->object_type) & 0x80) && object->position <= (&k_real_zero_storage)[553])
 #else
-        if (((1 << object->object_type) & 0x80) && object->position <= 0.5f)
+        if (((1 << object->object_type) & _object_mask_machine) && object->position <= 0.5f)
 #endif
           result = object->power > k_real_zero_storage && !object->machine_flags.test(_machine_does_not_operate_automatically_bit);
       }
@@ -534,7 +534,7 @@ enum e_action_hoist ai_hint_get_best_hoist_height(long object_index, float heigh
     long allowed = 0xffff;
     unit_datum *object =
         (unit_datum *)object_get_and_verify_type(object_index, NONE);
-    if (((1 << object->object.type) & 0x1003) != 0)
+    if (((1 << object->object.type) & _object_mask_unit) != 0)
     {
         if (object->unit.actor_index != -1)
         {

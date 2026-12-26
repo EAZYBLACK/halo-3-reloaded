@@ -18,6 +18,7 @@
 
 
 #include "game/game_types.h"
+#include "simulation/game_interface/simulation_game_engine_vip.h"
 
 // @address 0x440518 ?entity_type_name@c_simulation_vip_engine_globals_definition@@UAAPBDXZ
 const char *c_simulation_vip_engine_globals_definition::entity_type_name() {
@@ -177,7 +178,7 @@ bool c_simulation_vip_engine_globals_definition::entity_update_decode(bool initi
     {
         state->defending_team_index = ((c_bitstream *)(packet))->read_integer("vip-defending-team", 4) - 1;
         success = success && state->defending_team_index >= -1 && state->defending_team_index < 8;
-        mask |= 1 << 28;
+        mask |= 1 << _simulation_vip_update_defending_team_index;
     }
     success = success && mask != 0;
     *update_mask = mask;

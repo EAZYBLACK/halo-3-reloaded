@@ -287,7 +287,7 @@ void muffin_check_for_delete(long muffin_datum_index)
     if (object_index != -1)
     {
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
-        if (object_get_type(object_index) == 0 && (bool)((object->damage_flags >> 2) & 1))
+        if (object_get_type(object_index) == 0 && (bool)((object->damage_flags >> _object_dead_bit) & 1))
         {
             float time = game_ticks_to_seconds((float)(tls_game_time_globals()->time - object->last_motion_time));
             if (time > 10.0f)
@@ -353,10 +353,10 @@ void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
 extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
     const s_muffin_type *piece_definition)
 {
-    piece->flags |= 4;
+    piece->flags |= FLAG(s_muffin::_muffin_dead_bit);
     if ((piece->flags & 2) != 0)
     {
-        piece->flags &= ~2;
+        piece->flags &= ~FLAG(s_muffin::_muffin_visible_bit);
         if (piece_definition->death_effect.index != -1)
         {
             unsigned int object_index = muffin->object_index;
@@ -472,7 +472,7 @@ bool muffin_create(long muffin_datum_index, long object_index)
         s_muffin *piece = &muffin->muffins[muffin->muffin_count];
         piece->flags = 0;
         if (_real_random_range(get_local_random_seed_address(), 0.0f, 1.0f) < piece_definition->immortal_percentage)
-            piece->flags |= 8;
+            piece->flags |= FLAG(s_muffin::_muffin_immortal_bit);
         piece->type_index = (unsigned char)selected_piece;
         piece->attached_node_index = (unsigned char)marker.node_index;
         piece->mesh_index = (unsigned char)permutation->mesh_start_index;

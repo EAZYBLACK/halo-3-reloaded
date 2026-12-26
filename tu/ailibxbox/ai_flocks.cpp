@@ -625,7 +625,7 @@ extern "C" short flock_choose_source(flock_datum *flock, s_flock_instance *flock
   long count = flock_instance->source_count;
   if (0 >= count) goto return_result;
   if ((short)flock->active_sources > 0) {
-    if (((unsigned short)flock_instance->flags & (1 << 4)) != 0) {
+    if (((unsigned short)flock_instance->flags & (1 << _flock_one_creature_per_source_bit)) != 0) {
       for (short round = 0; round < 2; round = (short)(round + 1)) {
         short fresh = 0;
         for (short i = 0; i < flock_instance->source_count; i = (short)(i + 1)) {
@@ -710,7 +710,7 @@ return_result:
 extern "C" void flock_set_spewing(flock_datum *flock, const s_flock_instance *flock_instance, bool spew)
 {
   if (spew) {
-    if (flock_instance->flags & (1 << 4))
+    if (flock_instance->flags & (1 << _flock_one_creature_per_source_bit))
       flock->spew_source_index = -1;
     else
       flock->spew_source_index = flock_choose_source((flock_datum *)flock, (s_flock_instance *)flock_instance);
@@ -732,7 +732,7 @@ extern "C" void flock_set_spewing(flock_datum *flock, const s_flock_instance *fl
 
 static __forceinline bool ai_flocks_creature_planar(const _creature_definition *definition)
 {
-  return (definition->physics.flags & (1 << 4)) != 0;
+  return (definition->physics.flags & (1 << s_character_physics_definition::_flying_bit)) != 0;
 }
 extern "C" {
 }
@@ -931,7 +931,7 @@ bool flock_place(long flock_instance_index) {
     if(definition->index!=-1) {
      long i=ai_flocks_record_new((short)flock_instance_index,definition->index);
      if(i!=-1) {
-      if(instance->flags&4) { flock_datum *f=datum_get<flock_datum>(g_flocks_data,i); f->emitting=false; }
+      if(instance->flags&FLAG(_flock_initially_stopped)) { flock_datum *f=datum_get<flock_datum>(g_flocks_data,i); f->emitting=false; }
       result=true;
      }
     }
@@ -1193,7 +1193,7 @@ void boid_update(long flock_index, long creature_index)
   float perch_scale_b = instance->scale_to_zero_sink_radius;
   real_vector3d throttle = *global_zero_vector3d;
   _creature_definition *object_definition = (_creature_definition *)tag_get(NONE, object->object.definition_index);
-  bool planar = (((~object_definition->physics.flags) >> 4) & 1) != 0;
+  bool planar = (((~object_definition->physics.flags) >> s_character_physics_definition::_flying_bit) & 1) != 0;
   if (perch_scale_a > ai_flocks_boid_scale_threshold) {
     short perch = state->source_index;
     if (perch >= 0 && perch < instance->source_count) {
@@ -1392,7 +1392,7 @@ void boid_update(long flock_index, long creature_index)
     if (facing > 0.96f) {
       float duration = definition->target_delay_time;
       float chance = definition->target_kill_chance;
-      control.control_flags |= 0x20;
+      control.control_flags |= FLAG(_creature_control_shooting_bit);
       if (chance <= 0.0f)
         chance = 0.25f;
       if (duration <= 0.0f)
@@ -1407,7 +1407,7 @@ void boid_update(long flock_index, long creature_index)
           if (target_index != -1) {
             creature_datum *target_object =
                 (creature_datum *)object_get_and_verify_type(target_index, NONE);
-            target_object->object.damage_flags |= 0x40;
+            target_object->object.damage_flags |= FLAG(_object_die_act_of_god_bit);
             object_wake(target_index);
           }
         }

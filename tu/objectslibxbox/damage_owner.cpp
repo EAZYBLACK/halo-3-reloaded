@@ -46,9 +46,9 @@ void damage_compute_damage_owner_from_object_index(long object_index, s_damage_o
     {
         unit_datum *object = (unit_datum *)object_get(object_index);
         bool handled = false;
-        if ((1 << object->object.type) & 0x1003)
+        if ((1 << object->object.type) & _object_mask_unit)
         {
-            if (((1 << object->object.type) & 2) && try_get_auto_turret_damage_owner((vehicle_datum *)object, object_index, damage_owner))
+            if (((1 << object->object.type) & _object_mask_vehicle) && try_get_auto_turret_damage_owner((vehicle_datum *)object, object_index, damage_owner))
             {
                 handled = true;
             }

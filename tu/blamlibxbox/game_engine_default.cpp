@@ -70,6 +70,7 @@
 #include "main/levels_globals.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_tag.h"
+#include "simulation/game_interface/simulation_game_engine_player_types.h"
 // @flags /TP /O2
 // @address 0x2f7520 ?team_is_enemy@c_game_engine@@UBA_NW4e_game_team@@0@Z
 // @address 0x2f7660 ?score_header_string@c_game_engine@@UBAXPAV?$c_static_wchar_string@$0BAA@@@@Z
@@ -301,9 +302,9 @@ bool c_game_engine::build_player_nav_point(long user_index, long target_player_i
     }
     navpoint->navpoint_identifier = target_player_index;
     if (target_player_index == named_player_index)
-        navpoint->flags |= 32;
+        navpoint->flags |= FLAG(_chud_navpoint_name_bit);
     else
-        navpoint->flags &= ~32;
+        navpoint->flags &= ~FLAG(_chud_navpoint_name_bit);
     if (enemy) {
         navpoint->navpoint_text[0] = 0;
     } else {
@@ -315,12 +316,12 @@ bool c_game_engine::build_player_nav_point(long user_index, long target_player_i
         default_point_from_line3d(&navpoint->position_worldspace, global_up3d, 0.05f, &navpoint->position_worldspace);
         if (!enemy) {
             if (default_voice_lifecycle_in_game() && voice_player_is_talking((unsigned short)target_player_index)) {
-                navpoint->flags |= 16;
+                navpoint->flags |= FLAG(_chud_navpoint_speaking_bit);
             } else {
                 switch ((signed char)waypoint->current_navpoint_action) {
-                case 1: navpoint->flags |= 4; break;
-                case 2: navpoint->flags |= 16; break;
-                case 3: navpoint->flags |= 8; break;
+                case 1: navpoint->flags |= FLAG(_chud_navpoint_firing_bit); break;
+                case 2: navpoint->flags |= FLAG(_chud_navpoint_speaking_bit); break;
+                case 3: navpoint->flags |= FLAG(_chud_navpoint_taking_damage_bit); break;
                 default: goto nav_point_complete;
                 }
             }
@@ -474,30 +475,30 @@ void c_game_engine::build_global_update(unsigned long update_mask, unsigned long
             state_data->active_teams = globals->active_teams;
             state_data->ever_active_teams = globals->ever_active_teams;
             memcpy(state_data->team_designator_to_team_index, &globals->team_designator_to_team_index[0], sizeof(state_data->team_designator_to_team_index));
-            *actual_update_mask |= 1;
+            *actual_update_mask |= FLAG(_simulation_game_engine_update_team_mapping_bit);
         }
     }
     if (update_mask & 2 && memcmp(state_data->shared_team_lives, &((s_game_engine_globals *)game_engine_globals )->shared_team_lives[0],
         sizeof(state_data->shared_team_lives))) {
         memcpy(state_data->shared_team_lives, &((s_game_engine_globals *)game_engine_globals )->shared_team_lives[0],
             sizeof(state_data->shared_team_lives));
-        *actual_update_mask |= 2;
+        *actual_update_mask |= FLAG(_simulation_game_engine_update_team_shared_lives_bit);
     }
     if (update_mask & 4 && state_data->current_state != ((s_game_engine_globals *)game_engine_globals)->current_state) {
         state_data->current_state = (unsigned char)((s_game_engine_globals *)game_engine_globals)->current_state;
-        *actual_update_mask |= 4;
+        *actual_update_mask |= FLAG(_simulation_game_engine_update_current_state_bit);
     }
     if (update_mask & 8 && ((unsigned char)state_data->game_finished != 0) != default_global_status()) {
         state_data->game_finished = default_global_status() != 0;
-        *actual_update_mask |= 8;
+        *actual_update_mask |= FLAG(_simulation_game_engine_update_game_finished_bit);
     }
     if (update_mask & 16 && state_data->round_index != ((s_game_engine_globals *)game_engine_globals)->round_index) {
         state_data->round_index = ((s_game_engine_globals *)game_engine_globals)->round_index;
-        *actual_update_mask |= 16;
+        *actual_update_mask |= FLAG(_simulation_game_engine_update_current_round_bit);
     }
     if (update_mask & 32 && state_data->round_timer != ((s_game_engine_globals *)game_engine_globals)->round_timer_in_seconds) {
         state_data->round_timer = ((s_game_engine_globals *)game_engine_globals)->round_timer_in_seconds;
-        *actual_update_mask |= 32;
+        *actual_update_mask |= FLAG(_simulation_game_engine_update_round_timer_bit);
     }
 }
 
@@ -880,82 +881,82 @@ void c_game_engine::build_player_update(short player_absolute_index, unsigned lo
         if (*update_mask & 1) {
             update->respawn_timer = respawn_timer_ticks;
             update->last_living_location = waypoint_position;
-            result_mask |= 1;
+            result_mask |= FLAG(_simulation_game_engine_player_update_respawn_timer_and_dead_location_bit);
         }
         if (*update_mask & 2) {
             if (!update->shield_vitality.equivalent(&player->player_traits.m_shield_vitality)) {
                 update->shield_vitality.set(&player->player_traits.m_shield_vitality, false);
-                result_mask |= 2;
+                result_mask |= FLAG(_simulation_game_engine_player_update_shield_traits_bit);
             }
         }
         if (*update_mask & 4) {
             if (!update->weapons.equivalent(&player->player_traits.m_weapons)) {
                 update->weapons.set(&player->player_traits.m_weapons, false);
-                result_mask |= 4;
+                result_mask |= FLAG(_simulation_game_engine_player_update_weapon_traits_bit);
             }
         }
         if (*update_mask & 8) {
             if (!update->movement.equivalent(&player->player_traits.m_movement)) {
                 update->movement.set(&player->player_traits.m_movement, false);
-                result_mask |= 8;
+                result_mask |= FLAG(_simulation_game_engine_player_update_movement_traits_bit);
             }
         }
         if (*update_mask & 16) {
             if (!update->appearance.equivalent(&player->player_traits.m_appearance)) {
                 update->appearance.set(&player->player_traits.m_appearance, false);
-                result_mask |= 16;
+                result_mask |= FLAG(_simulation_game_engine_player_update_appearance_traits_bit);
             }
         }
         if (*update_mask & 32) {
             if (!update->sensors.equivalent(&player->player_traits.m_sensors)) {
                 update->sensors.set(&player->player_traits.m_sensors, false);
-                result_mask |= 32;
+                result_mask |= FLAG(_simulation_game_engine_player_update_sensor_traits_bit);
             }
         }
         if ((*update_mask & 64) && (signed char)update->waypoint_action != (signed char)waypoint_state) {
-            result_mask |= 64;
+            result_mask |= FLAG(_simulation_game_engine_player_update_waypoint_action_bit);
             update->waypoint_action = waypoint_state;
         }
         if ((*update_mask & 128) && update->blocking_teleporter != alive) {
-            result_mask |= 128;
+            result_mask |= FLAG(_simulation_game_engine_player_update_blocking_teleporter_bit);
             update->blocking_teleporter = alive;
         }
         if ((*update_mask & 256) && simulation_update_player_netdebug_data(player_datum_index, &update->netdebug_data)) {
             game_engine_default_waypoint_globals()->player_netdebug_data[player_absolute_index] = update->netdebug_data;
-            result_mask |= 256;
+            result_mask |= FLAG(_simulation_game_engine_player_update_network_debug_bit);
         }
         if ((*update_mask & 512) && update->lives_remaining != lives_remaining) {
-            result_mask |= 512;
+            result_mask |= FLAG(_simulation_game_engine_player_update_lives_remaining_bit);
             update->lives_remaining = lives_remaining;
         }
         if ((*update_mask & 1024) && update->last_betrayer_absolute_index != last_betrayer) {
-            result_mask |= 1024;
+            result_mask |= FLAG(_simulation_game_engine_player_update_last_betrayer_bit);
             update->last_betrayer_absolute_index = last_betrayer;
         }
         if ((*update_mask & 2048) && update->respawn_timer_seconds != player->respawn_timer_seconds) {
-            result_mask |= 2048;
+            result_mask |= FLAG(_simulation_game_engine_player_update_respawn_timer_bit);
             update->respawn_timer_seconds = player->respawn_timer_seconds;
         }
-        if ((*update_mask & 4096) && update->vehicle_entrance_ban != ((player->flags >> 10) & 1)) {
-            result_mask |= 4096;
-            update->vehicle_entrance_ban = (player->flags >> 10) & 1;
+        if ((*update_mask & 4096) && update->vehicle_entrance_ban != ((player->flags >> _player_vehicle_entrance_ban_bit) & 1)) {
+            result_mask |= FLAG(_simulation_game_engine_player_update_vehicle_entrance_ban_bit);
+            update->vehicle_entrance_ban = (player->flags >> _player_vehicle_entrance_ban_bit) & 1;
         }
         if ((*update_mask & 8192) && update->active_in_game != ((player->flags & 1) != 0)) {
-            result_mask |= 8192;
+            result_mask |= FLAG(_simulation_game_engine_player_update_active_in_game_bit);
             update->active_in_game = (player->flags & 1) != 0;
         }
-        if ((*update_mask & 16384) && update->sitting_out != ((player->flags >> 12) & 1)) {
-            result_mask |= 16384;
-            update->sitting_out = (player->flags >> 12) & 1;
+        if ((*update_mask & 16384) && update->sitting_out != ((player->flags >> _player_sitting_out_bit) & 1)) {
+            result_mask |= FLAG(_simulation_game_engine_player_update_sitting_out_bit);
+            update->sitting_out = (player->flags >> _player_sitting_out_bit) & 1;
         }
         if ((*update_mask & 32768) && update->dead_camera_target_player_absolute_index != (player->dead_camera_target_player_index & 0xffff)) {
-            result_mask |= 32768;
+            result_mask |= FLAG(_simulation_game_engine_player_update_desired_respawn_bit);
             update->dead_camera_target_player_absolute_index = (short)player->dead_camera_target_player_index;
         }
         if ((*update_mask & 65536) && player->unit_index != -1) {
             update->desired_aiming_vector = default_object_get(player->unit_index)->unit.desired_aiming_vector;
             normalize3d(&update->desired_aiming_vector);
-            result_mask |= 65536;
+            result_mask |= FLAG(_simulation_game_engine_player_update_player_control_aiming_bit);
         }
     }
     *update_mask = result_mask;
@@ -993,9 +994,9 @@ bool c_game_engine::apply_player_update(short player_absolute_index, unsigned lo
             game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].current_navpoint_action = update->waypoint_action;
         if (update_mask & 0x80) {
             if (update->blocking_teleporter)
-                player->flags |= 0x4;
+                player->flags |= FLAG(_player_blocking_teleporter_bit);
             else
-                player->flags &= ~0x4;
+                player->flags &= ~FLAG(_player_blocking_teleporter_bit);
         }
         if (update_mask & 0x100) {
             game_engine_default_waypoint_globals()->player_netdebug_data[player_absolute_index] = update->netdebug_data;
@@ -1013,21 +1014,21 @@ bool c_game_engine::apply_player_update(short player_absolute_index, unsigned lo
             player->respawn_timer_seconds = update->respawn_timer_seconds;
         if (update_mask & 0x1000) {
             if (update->vehicle_entrance_ban)
-                player->flags |= 0x400;
+                player->flags |= FLAG(_player_vehicle_entrance_ban_bit);
             else
-                player->flags &= ~0x400;
+                player->flags &= ~FLAG(_player_vehicle_entrance_ban_bit);
         }
         if (update_mask & 0x2000) {
             if (update->active_in_game)
-                player->flags |= 0x1;
+                player->flags |= FLAG(_player_active_in_game_bit);
             else
-                player->flags &= ~0x1;
+                player->flags &= ~FLAG(_player_active_in_game_bit);
         }
         if (update_mask & 0x4000) {
             if (update->sitting_out)
-                player->flags |= 0x1000;
+                player->flags |= FLAG(_player_sitting_out_bit);
             else
-                player->flags &= ~0x1000;
+                player->flags &= ~FLAG(_player_sitting_out_bit);
         }
         if (update_mask & 0x8000)
             player->dead_camera_target_player_index = datum_absolute_index_to_index(tls_player_data(), update->dead_camera_target_player_absolute_index);

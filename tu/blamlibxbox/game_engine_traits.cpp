@@ -122,9 +122,9 @@ static __forceinline bool respawn_definition_flag(unsigned short flags, long bit
 void c_game_engine_respawn_options::set(const s_game_engine_respawn_options_definition *definition)
 {
     m_flags.set(_inherit_respawn_time_bit, (definition->flags & 1) != 0);
-    m_flags.set(_respawn_with_teammate_bit, respawn_definition_flag(definition->flags, 1));
-    m_flags.set(_respawn_at_location_bit, respawn_definition_flag(definition->flags, 2));
-    m_flags.set(_respawn_on_kills_bit, respawn_definition_flag(definition->flags, 3));
+    m_flags.set(_respawn_with_teammate_bit, respawn_definition_flag(definition->flags, _respawn_with_teammate_bit));
+    m_flags.set(_respawn_at_location_bit, respawn_definition_flag(definition->flags, _respawn_at_location_bit));
+    m_flags.set(_respawn_on_kills_bit, respawn_definition_flag(definition->flags, _respawn_on_kills_bit));
     game_engine_traits_copy_limited(&m_lives_per_round, definition->lives_per_round, 50, 0);
     game_engine_traits_copy_limited(&m_team_lives_per_round, definition->team_lives_per_round, 100, 0);
     game_engine_traits_copy_limited(&m_respawn_time_seconds, definition->respawn_time_seconds, 240, 5);
@@ -141,11 +141,11 @@ void c_game_engine_social_options::set(const s_game_engine_social_options_defini
     long chat_setting = definition->chat_setting;
     if ((unsigned long)chat_setting <= 2)
         m_team_change_setting = (e_team_changing_type)chat_setting;
-    m_flags.set(_friendly_fire_enabled_bit, definition->flags.test(0));
-    m_flags.set(_betrayal_booting_enabled_bit, definition->flags.test(1));
-    m_flags.set(_enemy_voice_enabled_bit, definition->flags.test(2));
-    m_flags.set(_open_channel_voice_enabled_bit, definition->flags.test(3));
-    m_flags.set(_dead_player_voice_enabled_bit, definition->flags.test(4));
+    m_flags.set(_friendly_fire_enabled_bit, definition->flags.test(_friendly_fire_enabled_bit));
+    m_flags.set(_betrayal_booting_enabled_bit, definition->flags.test(_betrayal_booting_enabled_bit));
+    m_flags.set(_enemy_voice_enabled_bit, definition->flags.test(_enemy_voice_enabled_bit));
+    m_flags.set(_open_channel_voice_enabled_bit, definition->flags.test(_open_channel_voice_enabled_bit));
+    m_flags.set(_dead_player_voice_enabled_bit, definition->flags.test(_dead_player_voice_enabled_bit));
 }
 
 void game_engine_social_options_copy(short *destination, const long *source)

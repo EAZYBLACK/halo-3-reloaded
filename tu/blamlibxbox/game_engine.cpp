@@ -211,7 +211,6 @@ struct game_engine_interface_state;
 /* ---- game engine events ----------------------------------------------------------- */
 // @address 0x261080 ?game_engine_send_event@@YAXPAUs_game_engine_event_data@@@Z
 
-enum { _weapon_multiplayer_inventory_flag = 7 };
 
 /* ---- c_game_statborg (game_engine_globals + 0xfea8; same layout as game_engine_scoring.cpp) ----- */
 // @address 0x2ac180 ?stats_reset_for_round_switch@c_game_statborg@@QAAXXZ
@@ -282,7 +281,7 @@ static __forceinline int game_team_out_of_range(long team)
 
 static __forceinline bool game_engine_team_activity_valid(void)
 {
-    return current_game_engine_entry() && TEST_BIT(game_engine_globals->flags, 3);
+    return current_game_engine_entry() && TEST_BIT(game_engine_globals->flags, _game_engine_variant_has_teams_bit);
 }
 
 static __forceinline bool team_is_ever_active(long team)
@@ -380,8 +379,8 @@ void game_engine_update_player_sitting_out(void)
         iterator.begin();
         while (iterator.next()) {
             player_datum *player = iterator.m_player_iterator.m_datum;
-            if (TEST_BIT(player->flags, 12)) {
-                player->flags &= ~0x1000;
+            if (TEST_BIT(player->flags, _player_sitting_out_bit)) {
+                player->flags &= ~FLAG(_player_sitting_out_bit);
                 ::simulation_action_game_engine_player_update((short)iterator.get_index(), 0x4000);
             }
         }
@@ -657,7 +656,7 @@ long game_engine_get_score_to_win_round(void)
 bool game_engine_player_is_awaiting_respawn(unsigned long player_index)
 {
     player_datum *player = player_get(player_index);
-    return (player->unit_index == -1 && player->respawn_timer <= 0) || TEST_BIT(player->flags, 3);
+    return (player->unit_index == -1 && player->respawn_timer <= 0) || TEST_BIT(player->flags, _player_initial_spawn_bit);
 }
 
 // match: 0x217998: unchecked-divide form keeps plain divw for ticks / game_tick_rate()
@@ -683,11 +682,11 @@ bool game_engine_player_is_playing(long player_index)
 {
     player_datum *player = player_get(player_index);
     bool playing = false;
-    if (TEST_BIT(player->flags, 0) && !TEST_BIT(player->flags, 1) &&
+    if (TEST_BIT(player->flags, _player_active_in_game_bit) && !TEST_BIT(player->flags, _player_left_game_bit) &&
         player->configuration.host.team_index != -1) {
         if (player->unit_index != -1) {
             playing = true;
-        } else if (!TEST_BIT(player->flags, 12) && !game_engine_player_is_out_of_lives(player_index)) {
+        } else if (!TEST_BIT(player->flags, _player_sitting_out_bit) && !game_engine_player_is_out_of_lives(player_index)) {
             playing = true;
         }
     }
@@ -1024,7 +1023,7 @@ bool game_engine_adjust_player_score(long player_index, long score_adjustment)
             game_engine_recompute_team_score(player->configuration.host.team_index, score_adjustment);
         for (long i = 0; i < 2; i++)
             g_game_engine_score_cache[i].last_ranking_calculation_tick = -1;
-        game_engine_globals->flags |= 1;
+        game_engine_globals->flags |= FLAG(_game_engine_scoring_update_leaders_dirty_bit);
     }
     return result;
 }
@@ -1161,7 +1160,7 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
     }
     for (long i = 0; i < 2; i++)
         g_game_engine_score_cache[i].last_ranking_calculation_tick = -1;
-    game_engine_globals->flags |= 1;
+    game_engine_globals->flags |= FLAG(_game_engine_scoring_update_leaders_dirty_bit);
 }
 
 // match: 0x219658: unchecked-divide form keeps plain divw for game_time_get() % game_tick_rate()
@@ -1216,7 +1215,7 @@ extern "C" long game_engine_player_is_dead_and_betrayed_by_griefer(unsigned long
             player_datum *respawn_player = (player_datum *)datum_try_and_get(player_data, player->last_betrayer_player_index);
             if (respawn_player && respawn_player->configuration.client.is_griefer &&
                 player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(player->last_betrayer_player_index)] == -1 &&
-                !TEST_BIT(respawn_player->flags, 1) &&
+                !TEST_BIT(respawn_player->flags, _player_left_game_bit) &&
                 !game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)respawn_player->configuration.host.team_index)) {
                 result = 1;
                 *griefer_player_index = player->last_betrayer_player_index;
@@ -1247,7 +1246,7 @@ void game_engine_reset_stats_for_round_switch(void)
         engine->stats_reset_for_round_switch();
     for (long i = 0; i < 2; i++)
         g_game_engine_score_cache[i].last_ranking_calculation_tick = -1;
-    game_engine_globals->flags |= 1;
+    game_engine_globals->flags |= FLAG(_game_engine_scoring_update_leaders_dirty_bit);
 }
 
 
@@ -1403,7 +1402,7 @@ void game_engine_garbage_collect()
                 object_datum *object = iterator.get_datum();
                 long type = object->identifier_type;
                 bool garbage = false;
-                if ((1 << type) & 0xc) {
+                if ((1 << type) & _object_mask_item) {
                     unsigned long multiplayer_type = 0;
                     bool can_be_fired = true;
                     if ((1 << object->identifier_type) & 4) {
@@ -1423,8 +1422,8 @@ void game_engine_garbage_collect()
                             !game_engine_nearby_player_running_towards_object(object_index))
                             garbage = true;
                     }
-                } else if ((1 << type) & 1) {
-                    bool dead = (object->damage_flags >> 2) & 1;
+                } else if ((1 << type) & _object_mask_biped) {
+                    bool dead = (object->damage_flags >> _object_dead_bit) & 1;
                     if (dead) {
                         if (game_engine_20_ticks_to_seconds((float)(time - object->last_motion_time)) >= k_garbage_collect_biped_time[speed] ||
                             game_engine_20_ticks_to_seconds((float)(time - ((unit_datum *)object)->unit.time_of_death)) >=
@@ -1436,7 +1435,7 @@ void game_engine_garbage_collect()
                         game_engine_20_ticks_to_seconds((float)(time - object->recycling_time)) >= k_garbage_collect_garbage_timeout[speed])
                         garbage = true;
                 }
-                if (garbage && ((1 << type) & 0x1003)) {
+                if (garbage && ((1 << type) & _object_mask_unit)) {
                     c_data_iterator<void> players;
                     players.begin(player_data);
                     while (c_data_iterator_advance(&players)) {
@@ -1473,9 +1472,9 @@ long game_engine_compare_players(long player_index_a, long player_index_b, bool 
     bool has_teams = game_engine_has_teams();
     long result = 0;
     if (!has_teams)
-        result = !TEST_BIT(other_player->flags, 1) - !TEST_BIT(player->flags, 1);
+        result = !TEST_BIT(other_player->flags, _player_left_game_bit) - !TEST_BIT(player->flags, _player_left_game_bit);
     if (result == 0) {
-        result = TEST_BIT(other_player->flags, 0) - TEST_BIT(player->flags, 0);
+        result = TEST_BIT(other_player->flags, _player_active_in_game_bit) - TEST_BIT(player->flags, _player_active_in_game_bit);
         if (result == 0) {
             bool player_out_of_lives = game_engine_player_is_out_of_lives(player_index_a);
             bool other_player_out_of_lives = game_engine_player_is_out_of_lives(player_index_b);
@@ -1669,7 +1668,7 @@ bool game_engine_game_object_has_fallen_too_far(long object_index)
         s_scenario_spawn_data *spawn_data = scenario->spawn_data.begin();
         if (spawn_data->game_object_reset_height != 0.0f) {
             real_point3d position;
-            if ((1 << object_header_get(object_index)->object_type) & 12)
+            if ((1 << object_header_get(object_index)->object_type) & _object_mask_item)
                 game_engine_item_get_position_even_if_in_inventory(object_index, &position);
             else
                 object_get_origin(object_index, &position);
@@ -2013,7 +2012,7 @@ void data_mine_insert_multiplayer_game_options(const char *event_name, const c_g
     iterator.begin(player_data);
     while (c_data_iterator_advance(&iterator)) {
         player_datum *player = (player_datum *)iterator.m_datum;
-        if (player->machine_index != -1 && !TEST_BIT(player->flags, 1)) {
+        if (player->machine_index != -1 && !TEST_BIT(player->flags, _player_left_game_bit)) {
             if ((unsigned short)player->machine_index < 16)
                 machine_players[player->machine_index]++;
             if (player->machine_index + 1 > machine_count)
@@ -2159,11 +2158,11 @@ void game_engine_initialize_for_new_map(void)
 #else
         if (TEST_BIT((byte)current_game_variant()->variant_storage[0x100], 0))
 #endif
-            game_engine_globals->flags |= 8;
+            game_engine_globals->flags |= FLAG(_game_engine_variant_has_teams_bit);
         else
-            game_engine_globals->flags &= ~8;
+            game_engine_globals->flags &= ~FLAG(_game_engine_variant_has_teams_bit);
         if (!thread_state_test())
-            game_engine_globals->flags |= 4;
+            game_engine_globals->flags |= FLAG(_game_engine_globals_are_valid);
         c_game_statborg *statborg = game_engine_get_statborg();
         if (statborg) {
             memset(statborg->m_player_stats, 0, sizeof(statborg->m_player_stats));
@@ -2317,13 +2316,13 @@ long game_engine_get_time_left_in_ticks(bool inside_update)
                 event_data.effect_team_index = -1;
                 event_data.territory_index = -1;
                 game_engine_send_event(&event_data);
-                game_engine_globals->flags |= 2;
+                game_engine_globals->flags |= FLAG(_game_engine_sudden_death_has_occurred_bit);
                 return time_left_in_ticks;
             } else {
                 return time_left_in_ticks;
             }
         } else {
-            game_engine_globals->flags &= ~2;
+            game_engine_globals->flags &= ~FLAG(_game_engine_sudden_death_has_occurred_bit);
             return time_left_in_ticks;
         }
     } else {
@@ -2458,7 +2457,7 @@ long game_engine_get_player_state_index(long player_index)
     {
         if (game_engine_player_is_out_of_lives(player_index))
             result = 4;
-        else if (TEST_BIT(player->flags, 12))
+        else if (TEST_BIT(player->flags, _player_sitting_out_bit))
             result = 3;
         else if (player->respawn_timer >= 0)
             result = 2;
@@ -2723,7 +2722,7 @@ extern "C" void game_engine_update_after_game_update_state(void)
                 player_datum *player = iterator.m_player_iterator.m_datum;
                 player->remaining_lives = lives_limit;
                 ::simulation_action_game_engine_player_update((short)player_index, 0x200);
-                player->flags |= 8;
+                player->flags |= FLAG(_player_initial_spawn_bit);
             }
         }
         break;
@@ -2819,7 +2818,7 @@ void game_engine_update_score_and_standing(void)
                     short score = game_engine_get_statborg()->get_player_stat(index, 1);
                     long place = game_engine_get_player_place(index);
                     game_results_set_final_player_score_and_standing(player_index, score, place);
-                    if (!TEST_BIT(player->flags, 1))
+                    if (!TEST_BIT(player->flags, _player_left_game_bit))
                     {
                         long team_index = player->configuration.host.team_index;
                         if (team_index != -1)
@@ -2867,7 +2866,7 @@ void game_engine_update_score_and_standing(void)
                     short score = game_engine_get_statborg()->get_player_stat(index, 1);
                     long place = game_engine_get_player_place(index);
                     game_results_set_final_player_score_and_standing(player_index, score, place);
-                    if (!TEST_BIT(player->flags, 1))
+                    if (!TEST_BIT(player->flags, _player_left_game_bit))
                     {
                         game_results_statistic_set(player_index, _game_team_none, _game_results_statistic_games_completed, 1);
                         if (!tied && game_engine_get_player_place(index) == 0)
@@ -3663,7 +3662,7 @@ void game_engine_garbage_collect_for_round_switch(void)
                     keep = round_reset_map;
                     break;
                 case _object_type_crate:
-                    keep = round_reset_map || TEST_BIT(object->recycling_flags, 1);
+                    keep = round_reset_map || TEST_BIT(object->recycling_flags, _object_recycling_candidate);
                     break;
                 }
             }
@@ -3701,7 +3700,7 @@ void game_engine_garbage_collect_for_round_switch(void)
         {
             device_group_datum *device_group = (device_group_datum *)iterator.m_datum;
             device_group_set_actual_value(iterator.m_iterator.index, device_group->initial_value);
-            device_group->flags &= 0xfffd;
+            device_group->flags &= ~FLAG(_device_group_changed_once_bit);
         }
 
         c_data_iterator<void> light_iterator;
@@ -3785,7 +3784,7 @@ void game_engine_update_global_fade_timers(float world_seconds_elapsed)
                         {
                             special_flag = false;
                             if (player->configuration.host.team_index != -1)
-                                special_flag = ((player->flags >> 3) & 1) != 0;
+                                special_flag = ((player->flags >> _player_initial_spawn_bit) & 1) != 0;
                             if (!special_flag && round_time > ticks_per_second)
                                 break;
                         }
@@ -3858,12 +3857,12 @@ void game_engine_update(void)
         }
     }
     get_current_entry()->update();
-    if (!thread_state_test() && game_engine_in_round() && TEST_BIT(game_engine_globals->flags, 0)) {
+    if (!thread_state_test() && game_engine_in_round() && TEST_BIT(game_engine_globals->flags, _game_engine_scoring_update_leaders_dirty_bit)) {
         s_game_engine_score_list score_list;
         game_engine_scoring_build_score_list(&score_list, 0, false);
         game_engine_scoring_update_leaders_internal((s_game_engine_score_list *)game_engine_globals->round_scoring_list, &score_list);
         memcpy(game_engine_globals->round_scoring_list, &score_list, sizeof(score_list));
-        game_engine_globals->flags &= ~1;
+        game_engine_globals->flags &= ~FLAG(_game_engine_scoring_update_leaders_dirty_bit);
     }
     game_engine_update_player_states();
     if (!thread_state_test() &&

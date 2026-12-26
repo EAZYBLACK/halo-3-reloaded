@@ -2,6 +2,18 @@
 #define MODELS_MODEL_TARGET_TYPES_H
 #include <stddef.h>
 
+// bits of s_model_target::flags
+enum
+{
+    _model_target_lock_on_human_bit = 0,
+    _model_target_lock_on_plasma_bit,
+    _model_target_headshot_bit,
+    _model_target_vulnerable_bit,
+    _model_target_lock_on_plasma_always_bit,
+    _model_target_ignored_on_local_physics_bit,
+    _model_target_network_lead_vector_only_bit
+};
+
 struct s_model_target
 {
     long marker_name;

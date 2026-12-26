@@ -4,6 +4,14 @@
 #include "math/real_math_types.h"
 #include "tag_files/tag_types.h"
 
+// bits of c_atmosphere_setting::m_atmosphere_flags
+enum e_atmosphere_flags
+{
+    k_enable_atmosphere_fog = 0,
+    k_atmosphere_override_sun_colors,
+    k_atmosphere_enable_patchy_fog
+};
+
 struct c_atmosphere_setting
 {
     unsigned short m_atmosphere_flags;

@@ -158,7 +158,7 @@ extern "C" void controllers_update(unsigned long current_milliseconds)
             {
                 c_controller_interface *controller = (c_controller_interface *)&controller_globals().controller[controller_index];
                 bool in_use = controller->is_signed_in_to_machine() ||
-                    TEST_BIT16(((const c_controller_interface *)controller)->m_state_flags, 2);
+                    TEST_BIT16(((const c_controller_interface *)controller)->m_state_flags, _temporary_bit);
                 controller_globals().in_use_controller_game_window_indices[controller_index] = in_use ? controller_window_value((e_window_index)window_index++) : 4;
             }
         }
@@ -194,7 +194,7 @@ bool c_controller_interface::is_signed_in_to_machine() const
   const c_controller_interface *controller = (const c_controller_interface *)this;
   bool signed_in = controller->m_user_index >= 0 && controller->m_user_index < 4 &&
                    (long)g_network_session_interface_local_users[controller->m_user_index].state == 1 &&
-                   !TEST_BIT16(controller->m_state_flags, 2);
+                   !TEST_BIT16(controller->m_state_flags, _temporary_bit);
   long state = XUserGetSigninState(controller - controller_globals().controller);
   bool connected = state == 1 || state == 2;
   return signed_in & connected;
@@ -408,12 +408,12 @@ static __forceinline void network_session_interface_add_local_user(long user_ind
 class c_content_catalogue;
 __forceinline void c_content_catalogue::initialize(long controller_index)
     {
-        bool bit2 = m_flags.test(2);
-        bool bit3 = m_flags.test(3);
+        bool bit2 = m_flags.test(_render_debug_info_open_content_items_bit);
+        bool bit3 = m_flags.test(_render_debug_info_all_content_items_bit);
         content_catalogue_initialize(this, controller_index);
         m_content_item_data_array = (s_data_array *)data_new_disconnected("content items", 151, sizeof(s_content_item), 0, &g_overlapped_allocation);
-        m_flags.set(2, bit2);
-        m_flags.set(3, bit3);
+        m_flags.set(_render_debug_info_open_content_items_bit, bit2);
+        m_flags.set(_render_debug_info_all_content_items_bit, bit3);
     }
 
 static __forceinline void content_catalogue_controller_sign_in(e_controller_index controller_index)
@@ -888,7 +888,7 @@ void c_controller_interface::update(unsigned long)
         if (!user_interface_get_storage_device_selection_deferred()) {
         e_controller_index controller_index = get_controller_index();
         const c_content_catalogue *catalogue = (const c_content_catalogue *)&content_catalogues().user_catalogues[controller_index];
-        if (!content_catalogue_has_storage_device(catalogue) && !TEST_BIT16(this->m_state_flags, 3)) {
+        if (!content_catalogue_has_storage_device(catalogue) && !TEST_BIT16(this->m_state_flags, _storage_device_selection_performed_bit)) {
             if (!content_catalogues().user_storage_devices[controller_index].is_being_selected()) {
                 if (!user_interface_error_manager_get()->any_error_active_for_controller(controller_index))
                     content_catalogue_display_device_selection_guide_interface(controller_index);
@@ -896,7 +896,7 @@ void c_controller_interface::update(unsigned long)
         }
         }
     }
-    bool in_use = is_signed_in_to_machine() || TEST_BIT16(this->m_state_flags, 2);
+    bool in_use = is_signed_in_to_machine() || TEST_BIT16(this->m_state_flags, _temporary_bit);
     if (in_use) {
         c_player_profile_interface *profile = get_player_profile_interface();
         profile->update(get_controller_index());

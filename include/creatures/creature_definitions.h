@@ -5,6 +5,18 @@
 #include "objects/object_definitions.h"
 #include "physics/character_physics_definition_types.h"
 
+// bits of _creature_definition::flags
+enum e_creature_definition_flags
+{
+    _creature_definition_unused1_bit = 0,
+    _creature_definition_headcrab_bit,
+    _creature_definition_immune_to_falling_damage_bit,
+    _creature_definition_rotate_while_airborne_bit,
+    _creature_definition_zapped_by_shields_bit,
+    _creature_definition_attach_upon_impact_bit,
+    _creature_definition_does_not_show_in_motion_sensor_bit
+};
+
 // The creature tag ('crea'). Only the fields after the shared object definition that cleaned units read are named.
 // The character physics definition at 0x110 is what motor_system_creature passes to character_physics_*_initialize.
 struct _creature_definition : _object_definition

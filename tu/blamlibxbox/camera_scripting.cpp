@@ -913,7 +913,7 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
     if (object_index != -1) {
         if (((long)entry->flags & 16) != 0) {
             object_datum *object = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
-            object->flags |= 0x10000;
+            object->flags |= FLAG(_object_shadowless_bit);
             object_update_visibility_culling(object_index);
         }
         bool invalidate;
@@ -940,7 +940,7 @@ extern "C" void cinematic_scripting_destroy_object(long cinematic_index, long sc
             if ((entry_flags & 1) == 0 && (entry_flags & 2) == 0) {
                 ::object_set_hidden(object_index, true);
                 object_set_always_active(object_index, false);
-                ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum->flags &= ~0x200000u;
+                ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum->flags &= ~FLAG(_object_cinematic_visibility_bit);
             }
             long type_bits = 1 << object->object_type;
             if ((type_bits & 0x1003) != 0 && (type_bits & 64) == 0 && (type_bits & 0x2000) == 0) {
@@ -1081,11 +1081,11 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
     float speed = camera_scripting_update_get_speed();
     command->flags = 0;
     command->horizontal_field_of_view = scripted_camera_get_field_of_view();
-    command->flags |= 8;
+    command->flags |= FLAG(_observer_command_force_time_bit);
     if (game_time_get_paused())
-        command->flags |= 128;
+        command->flags |= FLAG(_observer_command_freeze_camera_bit);
     else
-        command->flags &= ~128;
+        command->flags &= ~FLAG(_observer_command_freeze_camera_bit);
     s_scripted_camera_globals *state = g_camera_script_globals;
     switch ((short)state->mode) {
     case 1: {
@@ -1101,7 +1101,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                     command->focus_space.up = *global_up3d;
                     command->focus_space.left = *global_left3d;
                 default:
-                    command->flags |= 0x100;
+                    command->flags |= FLAG(_observer_command_relative_bit);
                     break;
                 case _scenario_camera_type_dolly: {
                     s_scripted_camera_dolly *target = &scripted->dolly;
@@ -1113,7 +1113,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                     camera_scripting_update_plane_from_point_and_normal(&plane, &command->focus_space.position, &target->movement_vector);
                     scale = vector_intersect_plane3d(&target->start_point, &target->movement_vector, &plane);
                     camera_scripting_update_point_from_line(&target->start_point, &target->movement_vector, scale, &command->focus_space.position);
-                    command->flags |= 0x100;
+                    command->flags |= FLAG(_observer_command_relative_bit);
                     break;
                 }
                 }
@@ -1148,7 +1148,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                 command->relative_space_identifier = -1;
             }
             command->focus_position = state->point;
-            command->flags |= 1;
+            command->flags |= FLAG(_observer_command_valid_bit);
         }
         break;
     }
@@ -1171,7 +1171,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
         command->up = matrix.up;
         camera_scripting_update_points_interpolate(&g_camera_script_globals->point, &pan->target_point,
             CAMERA_PIN(scale, 0.0f, 1.0f), &command->focus_position);
-        command->flags |= 1;
+        command->flags |= FLAG(_observer_command_valid_bit);
         break;
     }
     case 3: {
@@ -1183,7 +1183,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
             command->forward = matrix.forward;
             command->up = matrix.up;
             command->focus_position = matrix.position;
-            command->flags |= 25;
+            command->flags |= (FLAG(_observer_command_valid_bit) | FLAG(_observer_command_force_time_bit) | FLAG(_observer_command_ignore_obstructions_bit));
             command->relative_space_identifier = -1;
         }
         break;
@@ -1215,9 +1215,9 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                     }
                     command->horizontal_field_of_view = calculate_field_of_view(frame->focal_length);
                     if (frame->depth_of_field)
-                        command->depth_of_field.flags |= 1;
+                        command->depth_of_field.flags |= FLAG(s_observer_depth_of_field::_active_bit);
                     else
-                        command->depth_of_field.flags &= ~1;
+                        command->depth_of_field.flags &= ~FLAG(s_observer_depth_of_field::_active_bit);
                     command->depth_of_field.near_focal_plane_distance = frame->near_focal_plane_distance;
                     command->depth_of_field.far_focal_plane_distance = frame->far_focal_plane_distance;
                     command->depth_of_field.focal_depth = frame->focal_depth;
@@ -1264,7 +1264,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                     }
                 }
                 command->relative_space_identifier = -1;
-                command->flags |= 25;
+                command->flags |= (FLAG(_observer_command_valid_bit) | FLAG(_observer_command_force_time_bit) | FLAG(_observer_command_ignore_obstructions_bit));
                 for (long object_index = 0; object_index < definition->extra_cameras.count; ++object_index) {
                     s_scene_extra_camera *objects = (s_scene_extra_camera *)definition->extra_cameras.address;
                     s_scene_extra_camera *object = &objects[object_index];
@@ -1287,9 +1287,9 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
                                 command->focus_position = matrix.position;
                                 command->horizontal_field_of_view = calculate_field_of_view(frame->frame.focal_length);
                                 if (frame->frame.depth_of_field)
-                                    command->depth_of_field.flags |= 1;
+                                    command->depth_of_field.flags |= FLAG(s_observer_depth_of_field::_active_bit);
                                 else
-                                    command->depth_of_field.flags &= ~1;
+                                    command->depth_of_field.flags &= ~FLAG(s_observer_depth_of_field::_active_bit);
                                 command->depth_of_field.near_focal_plane_distance = frame->frame.near_focal_plane_distance;
                                 command->depth_of_field.far_focal_plane_distance = frame->frame.far_focal_plane_distance;
                                 command->depth_of_field.focal_depth = frame->frame.focal_depth;
@@ -1326,7 +1326,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
     g_camera_script_globals->first_update = false;
     command->parameter_timers[4] = 0.0f;
     command->parameter_flags[4] = 3;
-    command->flags |= 0x800;
+    command->flags |= FLAG(_observer_command_can_modify_fov_bit);
     observer_validate_camera_command(command);
 }
 

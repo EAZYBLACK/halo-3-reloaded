@@ -24,7 +24,7 @@ An easy name to misread is [`game_globals_initialize_for_new_map`](../../tu/blam
 
 ## Visibility and activation
 
-[`game_update_pvs`](../../tu/blamlibxbox/game.cpp#L1667) compares old and new cluster bit vectors separately. Changes to the global and local potentially visible sets each call `change_pvs_proc` with a different Boolean. Rows 55 (decals) and 58 (atmosphere fog) can each receive both calls in a tick. The activation vector has a separate comparison and just one callback, row 33 [`objects_activation`](../../tu/objectslibxbox/objects.cpp#L4557). It checks clusters active now that were absent from the previous set. A visibility change alone does not establish object activation.
+[`game_update_pvs`](../../tu/blamlibxbox/game.cpp#L1667) compares old and new cluster bit vectors separately. Changes to the global and local potentially visible sets each call `change_pvs_proc` with a different Boolean. Rows 55 (decals) and 58 (atmosphere fog) can each receive both calls in a tick. The activation vector has a separate comparison and just one callback, row 33 [`objects_activation`](../../tu/objectslibxbox/objects.cpp#L4580). It checks clusters active now that were absent from the previous set. A visibility change alone does not establish object activation.
 
 ## What to inspect on quit
 

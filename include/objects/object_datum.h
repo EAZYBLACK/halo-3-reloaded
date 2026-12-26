@@ -14,6 +14,43 @@
 
 enum e_object_recycling_flags;
 
+// bits of object_datum::ai_flags
+enum e_object_ai_flags
+{
+    _object_ai_investigated_bit = 0,
+    _object_ai_perceived_bit,
+    _object_ai_non_flight_blocking_bit
+};
+
+// bits of object_datum::inhibited_flags
+enum e_object_inhibited_flags
+{
+    _object_melee_attack_inhibited_bit = 0,
+    _object_ranged_attack_inhibited_bit,
+    _object_walking_inhibited_bit,
+    _object_hold_weapon_inhibited_bit
+};
+
+// bits of object_datum::simulation_flags
+enum e_object_simulation_flags
+{
+    _object_simulation_requires_interpolation_bit = 0,
+    _object_simulation_multiplayer_cinematic_object_bit,
+    _object_simulation_is_respawned_object,
+    _object_simulation_has_used_death_grenade_bit
+};
+
+// bits of object_datum::recycling_flags
+enum e_object_recycling_flags
+{
+    _object_recycling_ignore = 0,
+    _object_recycling_candidate,
+    _object_recycling_active_candidate,
+    _object_recycling_filtered,
+    _object_recycling_filter_waiting,
+    _object_recycling_filter_visible
+};
+
 // Base object state shared by all object types.
 struct object_datum {
     union {
@@ -195,6 +232,19 @@ typedef char object_environment_contact_offset[(offsetof(object_datum, environme
 typedef char object_cinematic_object_offset[(offsetof(object_datum, air_probe_index) == 0x158) ? 1 : -1];
 typedef object_datum _object_datum;
 typedef object_datum s_object_datum;
+
+// bits of s_object_header::flags
+enum e_object_header_flags
+{
+    _object_header_active_bit = 0,
+    _object_header_awake_bit,
+    _object_header_requires_motion_bit,
+    _object_header_post_update_bit,
+    _object_header_being_deleted_bit,
+    _object_header_do_not_update_bit,
+    _object_header_connected_to_map_bit,
+    _object_header_child_bit
+};
 
 // Object header entries in object_header_data.
 struct s_object_header {

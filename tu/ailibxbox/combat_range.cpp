@@ -36,6 +36,7 @@
 #include "scenario/scenario.h"
 #include "objects/object_header_access.h"
 #include "memory/datum_index.h"
+#include "units/unit_seat_flags.h"
 
 // @address 0x12d0c8 combat_range_get_actor_weapon_bounds
 // @address 0x12d8e0 ?add_actor@c_combat_range@@QAAXJ@Z
@@ -105,7 +106,7 @@ bool combat_range_get_actor_weapon_bounds(long actor_index, float *range_min, fl
                     if (iterator.m_passenger_seat_index != -1 && iterator.m_passenger_parent_unit_index != -1) {
                         object_datum *vehicle = headers[datum_index_to_absolute_index(iterator.m_passenger_parent_unit_index)].datum;
                         unit_definition *definition = (unit_definition *)tags[datum_index_to_absolute_index(vehicle->definition_index)].definition;
-                        gunner = (((unit_seat *)definition->seats.address)[iterator.m_passenger_seat_index].flags >> 3) & 1;
+                        gunner = (((unit_seat *)definition->seats.address)[iterator.m_passenger_seat_index].flags >> _unit_seat_is_gunner_bit) & 1;
                     }
                     if (!best || (gunner && !found_gunner) || best->maximum_firing_range > properties->maximum_firing_range)
                         best = properties;

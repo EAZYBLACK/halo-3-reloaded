@@ -6,6 +6,7 @@
 #include <string.h>
 #include "sound/sound_xaudio_xenon.h"
 #include "sound/sound_permutation_chunk.h"
+#include "sound/sound_manager_runtime_types.h"
 
 
 class c_platform_source_packet_controller
@@ -54,13 +55,13 @@ public:
     c_platform_source_packet_controller *controller;
     long pad; // Tail padding in the 0x20-byte Xbox 360 source datum.
 
-    __forceinline bool is_start_pending() const { return ((flags >> 7) & 1) != 0; }
+    __forceinline bool is_start_pending() const { return ((flags >> _platform_sound_source_not_spatialized_yet_bit) & 1) != 0; }
     __forceinline long get_sound_channel_count() const { return sound_channel_count; }
     __forceinline void signal_complete()
     {
         if (state == 3)
             state = 1;
-        flags |= 1 << 3;
+        flags |= 1 << _platform_sound_source_bypass_global_effects_bit;
     }
     __forceinline void dispose()
     {
@@ -86,7 +87,7 @@ public:
 
     __forceinline bool flushing() const
     {
-        return ((flags >> 2) & 1) != 0;
+        return ((flags >> _platform_sound_source_suppress_global_effects_bit) & 1) != 0;
     }
 
     __forceinline bool is_playing() const

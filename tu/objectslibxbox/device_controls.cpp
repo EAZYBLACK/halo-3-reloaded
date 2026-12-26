@@ -14,14 +14,14 @@ void control_place(long control_index, s_scenario_control *scenario_control)
 {
     control_datum *control = OBJECT_GET(control_index, control_datum, _object_mask_control);
     if ((scenario_control->control_flags & 1) != 0)
-        control->control_flags |= 1;
+        control->control_flags |= FLAG(_control_usable_from_both_sides_bit);
     if ((scenario_control->control_flags & 16) != 0)
-        control->control_flags |= 2;
-    control->control_flags &= ~2UL;
+        control->control_flags |= FLAG(_control_toggled_bit);
+    control->control_flags &= ~FLAG(_control_toggled_bit);
     if ((scenario_control->device_flags & 4) != 0)
-        control->control_flags |= 4;
+        control->control_flags |= FLAG(_control_toggle_only_once_bit);
     else
-        control->control_flags &= ~4UL;
+        control->control_flags &= ~FLAG(_control_toggle_only_once_bit);
     control->hud_override_index = (short)(scenario_control->hud_override_string_list_index - 1);
 }
 
@@ -65,7 +65,7 @@ void control_toggle(long control_index)
                 effect_index = definition->off_effect.index;
             device_effect_new(control_index, effect_index);
             toggled = true;
-            control->control_flags |= 2;
+            control->control_flags |= FLAG(_control_toggled_bit);
         }
     }
     if (!toggled)

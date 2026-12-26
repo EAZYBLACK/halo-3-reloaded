@@ -111,6 +111,14 @@ public:
     public: void adjust_team_stat(enum e_game_team team, enum e_statborg_entry statistic, short adjustment, long game_results_statistic);
 };
 
+// bits of s_game_engine_queued_event::flags
+enum e_game_engine_queued_event_flags
+{
+    _game_engine_queued_event_valid_bit = 0,
+    _game_engine_queued_event_played_bit,
+    _game_engine_queued_event_long_delay_bit
+};
+
 struct s_game_engine_queued_event
 {
     s_game_engine_queued_event() { flags.clear(); }
@@ -145,6 +153,21 @@ struct s_oddball_globals
     c_static_array<long, 5> ball_last_held_time;
 };
 
+// bits of s_ctf_shared_globals::flags
+enum
+{
+    _ctf_shared_flag_single_object_gametype = 0,
+    _ctf_shared_flag_neutral_object_gametype
+};
+
+// bits of s_ctf_shared_globals::helper_flags
+enum
+{
+    _shared_helper_suppress_flag_dropped_message_bit = 0,
+    _shared_helper_sudden_death_bit,
+    _shared_helper_sudden_death_grace_timeout_bit
+};
+
 // Capture the Flag and Assault share the area sets, the defensive side and the sudden death clock.
 struct s_ctf_shared_globals
 {
@@ -158,6 +181,13 @@ struct s_ctf_shared_globals
     unsigned short helper_flags;
     unsigned short flags;                       // bit 0: the sides take turns; bit 1: one neutral flag or bomb
 };
+// bits of s_ctf_globals::flag_weapon_flags
+enum
+{
+    _ctf_engine_flag_weapon_has_been_touched_bit = 0,
+    _ctf_engine_flag_weapon_is_contested_bit
+};
+
 struct s_ctf_globals : s_ctf_shared_globals
 {
     long touch_return_timer[9];
@@ -174,6 +204,15 @@ struct s_assault_globals : s_ctf_shared_globals
     unsigned char bomb_flags[9];                // bit 0: the bomb has left its stand; bit 2: armed
     long player_that_placed_bomb[9];
     short assault_timeout_return_second_counter[9];
+};
+
+// bits of s_game_engine_globals::flags
+enum
+{
+    _game_engine_scoring_update_leaders_dirty_bit = 0,
+    _game_engine_sudden_death_has_occurred_bit,
+    _game_engine_globals_are_valid,
+    _game_engine_variant_has_teams_bit
 };
 
 struct s_game_engine_globals                /* tls game_engine_globals */

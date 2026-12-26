@@ -115,7 +115,7 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
     c_particle_system *system =
         &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(location->m_parent_system_index)];
     const c_particle_system_definition *definition = get_location_system_definition(system);
-    bool flag = particle_location_test_long_flag(location->m_flags, 2) || !particle_location_test_long_flag(location->m_flags, 3);
+    bool flag = particle_location_test_long_flag(location->m_flags, c_particle_location::_location_passed_visibility_last_frame_bit) || !particle_location_test_long_flag(location->m_flags, c_particle_location::_location_failed_visibility_last_frame_bit);
     bool update_emitters = location->m_lod_amount > 0.0f
         && (flag || flag_test(definition->m_flags, 1));
     bool remove_emitters = location->m_lod_amount == 0.0f

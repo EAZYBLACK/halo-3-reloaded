@@ -1027,7 +1027,7 @@ e_geometry_test_vector_outcome c_geometry_sampler::geometry_test_vector(const re
     flags.collision_flags = 0x4811;
     flags.object_flags = 0;
     s_collision_test_flags test_flags = flags;
-    test_flags.collision_flags |= 8;
+    test_flags.collision_flags |= FLAG(_collision_test_instanced_geometry_bit);
     if (!ignore_all_objects)
     {
         s_collision_test_flags object_test_flags;

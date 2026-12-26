@@ -84,8 +84,8 @@ Most control settings reach the game in one place: [`c_player_profile_interface:
 
 ## The in-game display
 
-1. [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4104) gathers the snapshot: weapons, shields, health, zoom, grenades, equipment, vehicle, game type, team, voice and network state.
-2. [`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1603) tests each piece against it: hidden, shown, flashing or a single pulse.
+1. [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4125) gathers the snapshot: weapons, shields, health, zoom, grenades, equipment, vehicle, game type, team, voice and network state.
+2. [`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1604) tests each piece against it: hidden, shown, flashing or a single pulse.
 3. [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2515) places the piece, cuts it into tiles and bends it into the curved shape.
 
 Because the conditions are data, most questions such as "why is this icon not shown" have their answer in the snapshot or the layout and not in code for that icon.
@@ -110,8 +110,8 @@ In the last row, something on screen also decides something in the game. [`weapo
 | Why can we not start the game? | [`get_start_status_text`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407) |
 | Where does this error text come from? | [`gui_error_manager_update`](../../tu/interfacelibxbox/user_interface_error_manager.cpp#L328) |
 | Why does a prompt show the wrong button? | [`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L531) |
-| Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4104) |
-| Why did someone not appear on the motion sensor? | [`c_chud_motion_sensor::object_should_be_tracked`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L338), then [`c_chud_motion_sensor::entity_create_blip`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L630) |
+| Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4125) |
+| Why did someone not appear on the motion sensor? | [`c_chud_motion_sensor::object_should_be_tracked`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L339), then [`c_chud_motion_sensor::entity_create_blip`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L631) |
 | Why does "pick up" not appear? | [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L625) |
 | Why is this armour locked? | [`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L675) |
 | Why did a setting not stay? | [`write_player_profile_interface_to_xenon_profile`](../../tu/interfacelibxbox/c_player_profile_storage.cpp#L523) |

@@ -300,7 +300,7 @@ void task_update_group_state(short objective_index, short task_index)
         }
     }
     if (!(record->behavior_state.flags & 1) && cumulative_fractions[7] > 0.0f && !all_actors_changed)
-        record->behavior_state.flags |= 1;
+        record->behavior_state.flags |= FLAG(_group_behavior_combat_started_bit);
     c_clump_behavior_state *group = &record->behavior_state;
     short new_state = group_state_update(group, state_fractions, cumulative_fractions);
     if (new_state != NONE && (new_state >= group->current_state || record->current_count <= 0 || group->current_state != 1))
@@ -308,7 +308,7 @@ void task_update_group_state(short objective_index, short task_index)
         group->current_state = new_state;
         group->state_timer = task_update_group_state_game_time_get();
         if (new_state == 0)
-            group->flags &= ~1;
+            group->flags &= ~FLAG(_group_behavior_combat_started_bit);
     }
 }
 
@@ -1820,14 +1820,14 @@ void finalize_task_change(long squad_index)
     {
         squad_datum *current_squad = datum_get_absolute<squad_datum>(squad_data, (unsigned short)squad_index);
         if (is_vehicle_task)
-            current_squad->flags |= 0x800;
+            current_squad->flags |= FLAG(_squad_runtime_vehicle_bit);
         else
-            current_squad->flags &= ~0x800;
+            current_squad->flags &= ~FLAG(_squad_runtime_vehicle_bit);
     }
     if (task_vehicle)
-        squad->flags |= 0x400;
+        squad->flags |= FLAG(_squad_runtime_magically_see_player_bit);
     else
-        squad->flags &= ~0x400;
+        squad->flags &= ~FLAG(_squad_runtime_magically_see_player_bit);
 
     short style_index = task != NULL ? task->style_index : NONE;
     squad_update_style(squad_index, style_index);
@@ -2763,7 +2763,7 @@ void objective_update(long objective_index)
             s_task_record *task = objective_get_task_record(squad->objective_index, squad->task_index);
             task->current_count += squad->current_non_swarm_count;
         }
-        if (TEST_BIT(squad->flags, 7))
+        if (TEST_BIT(squad->flags, _squad_runtime_active_bit))
             active++;
         squad_index = squad->objective_next_squad_index;
     }
@@ -2771,7 +2771,7 @@ void objective_update(long objective_index)
     while (squad_index != NONE)
     {
         squad_datum *squad = &((squad_datum *)squad_data->data)[(unsigned short)squad_index];
-        if (TEST_BIT(squad->flags, 7))
+        if (TEST_BIT(squad->flags, _squad_runtime_active_bit))
             active++;
         squad_index = squad->objective_next_squad_index;
     }

@@ -571,7 +571,7 @@ void c_start_menu_screen_widget::dispose()
         saved_film_manager_set_playback_game_speed(m_old_film_playback_speed);
     unsigned char paused;
     if (tls_game_time_globals()->initialized)
-        paused = (tls_game_time_globals()->paused_flags >> 2) & 1;
+        paused = (tls_game_time_globals()->paused_flags >> _game_time_pause_debug_menu) & 1;
     else
         paused = 0;
     if (paused != 0)

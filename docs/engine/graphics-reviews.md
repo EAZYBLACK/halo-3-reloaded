@@ -26,7 +26,7 @@ Runs once per player on the screen, up to four times. It works out the lighting,
 
 ### The order things are drawn in, and how objects are drawn
 
-**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2326)
+**Understood** · [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2334)
 
 Holds the order of one view: solid things, object shadows, moving lights, the first-person weapon, water, fog, see-through things, screen effects and finally the HUD. For each visible object it collects the parts to draw, their lighting and any special look. Camouflage draws the object using a copy of the picture behind it. A shield hit is drawn as an extra glowing layer over the same model. It also blends the fog settings of nearby rooms, so walking between rooms does not make the fog jump.
 

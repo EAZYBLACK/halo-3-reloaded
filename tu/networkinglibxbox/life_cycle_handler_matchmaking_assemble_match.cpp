@@ -414,7 +414,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
         {
             life_cycle_state_handler_update_group_qos_listener_data((c_life_cycle_state_handler *)this, &m_qos_listener_data);
             update_progress();
-            if (m_flag_bits.test(5))
+            if (m_flag_bits.test(_matchmaking_assemble_match_evicting_peers_bit))
             {
                 c_network_session_membership *membership = group->get_session_membership_for_update();
                 unsigned long evict_mask = *group->get_session_parameters()->m_parameters.matchmaking_assembly_peer_evict_mask.get();
@@ -425,9 +425,9 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                         evicted = false;
                 }
                 if (evicted)
-                    m_flag_bits.set(5, false);
+                    m_flag_bits.set(_matchmaking_assemble_match_evicting_peers_bit, false);
             }
-            if (!(m_flag_bits.test(5)))
+            if (!(m_flag_bits.test(_matchmaking_assemble_match_evicting_peers_bit)))
             {
 #if !defined(_XBOX) || defined(__clang__)
                 long elapsed = port_config_bot_backfill() == 1 ?
@@ -441,29 +441,29 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                     memcpy(&m_advertised_session_properties, &properties.session_properties, sizeof(m_advertised_session_properties));
                     c_life_cycle_state_handler::update_advertised_session(&m_advertised_session_properties);
                 }
-                if (!(m_flag_bits.test(1)) && (m_flag_bits.test(0)))
+                if (!(m_flag_bits.test(_matchmaking_assemble_match_session_slots_set_bit)) && (m_flag_bits.test(_matchmaking_assemble_match_qos_reply_block_set_bit)))
                 {
                     group->get_session_membership_for_update()->set_slot_counts(0,
                         multiplayer_game_hoppers_get_current_hopper_configuration()->get_maximum_player_count(), false);
-                    m_flag_bits.set(1, true);
+                    m_flag_bits.set(_matchmaking_assemble_match_session_slots_set_bit, true);
                 }
-                if (!(m_flag_bits.test(2)))
+                if (!(m_flag_bits.test(_matchmaking_assemble_match_ready_to_start_bit)))
                 {
                     if (!ready_to_start())
                         assemble_match_set_join_mode(3);
                     else
                     {
                         m_ready_to_start_time = network_time_get();
-                        m_flag_bits.set(2, true);
+                        m_flag_bits.set(_matchmaking_assemble_match_ready_to_start_bit, true);
                     }
                 }
-                if (m_flag_bits.test(2))
+                if (m_flag_bits.test(_matchmaking_assemble_match_ready_to_start_bit))
                 {
                     if (!ready_to_start())
-                        m_flag_bits.set(2, false);
+                        m_flag_bits.set(_matchmaking_assemble_match_ready_to_start_bit, false);
                     else
                     {
-                        if (!(m_flag_bits.test(3)) && ready_to_lockdown())
+                        if (!(m_flag_bits.test(_matchmaking_assemble_match_ready_to_lockdown_bit)) && ready_to_lockdown())
                         {
                             assemble_match_set_join_mode(4);
 #if !defined(_XBOX) || defined(__clang__)
@@ -476,7 +476,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                                     ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&group
                                             ->get_session_parameters()->m_parameters.matchmaking_assembly_peer_evict_mask)
                                         ->set((const e_campaign_difficulty_level *)&peer_mask);
-                                    m_flag_bits.set(5, true);
+                                    m_flag_bits.set(_matchmaking_assemble_match_evicting_peers_bit, true);
                                     char text[160];
                                     csnzprintf(text, sizeof(text), "port: matchmaking: no map in common; machines without "
                                         "this playlist's maps asked to leave the group (peers %08lx)\n", peer_mask);
@@ -486,7 +486,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                                     PORT_NOTE_DISBAND("assemble match") this->disband_group_session();
                             }
                             else
-                                m_flag_bits.set(3, true);
+                                m_flag_bits.set(_matchmaking_assemble_match_ready_to_lockdown_bit, true);
 #else
                             if (!pick_games())
                                 this->disband_group_session();
@@ -494,10 +494,10 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                                 m_flag_bits.set(3, true);
 #endif
                         }
-                        if (m_flag_bits.test(3))
+                        if (m_flag_bits.test(_matchmaking_assemble_match_ready_to_lockdown_bit))
                         {
                             if (!ready_to_lockdown())
-                                m_flag_bits.set(3, false);
+                                m_flag_bits.set(_matchmaking_assemble_match_ready_to_lockdown_bit, false);
                             else if (assemble_match_parameters_updated(get_manager()->get_group_session()->get_session_parameters()))
                                 group->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_arbitrating);
                         }
@@ -703,8 +703,8 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::continue_assembling(
         if (!life_cycle_handler_matchmaking_assemble_match_composition_valid(group))
             result = false;
     }
-    if (result && !m_flag_bits.test(2) &&
-        !m_flag_bits.test(5))
+    if (result && !m_flag_bits.test(_matchmaking_assemble_match_ready_to_start_bit) &&
+        !m_flag_bits.test(_matchmaking_assemble_match_evicting_peers_bit))
     {
         const c_hopper_configuration *hopper = multiplayer_game_hoppers_get_current_hopper_configuration();
         if (network_time_since(m_gather_start_time) / 1000 > hopper->get_gather_give_up_seconds()) {
@@ -714,10 +714,10 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::continue_assembling(
             if (port_bots_matchmaking_fill_pending(group))
                 return true;
 #endif
-            m_flag_bits.set(6, true);
+            m_flag_bits.set(_matchmaking_assemble_match_hit_giveup_timer_bit, true);
             if (!group->get_session_membership()->all_peers_established())
                 return false;
-            if (m_flag_bits.test(4))
+            if (m_flag_bits.test(_matchmaking_assemble_match_attempted_peer_eviction_bit))
                 return false;
             unsigned long peer_mask = get_peer_mask_to_evict_for_team_balance();
             if (!peer_mask)
@@ -730,8 +730,8 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::continue_assembling(
             ((c_generic_network_session_parameter<e_campaign_difficulty_level> *)&group->get_session_parameters()
                     ->m_parameters.matchmaking_assembly_peer_evict_mask)
                 ->set((const e_campaign_difficulty_level *)&peer_mask);
-            m_flag_bits.set(4, true);
-            m_flag_bits.set(5, true);
+            m_flag_bits.set(_matchmaking_assemble_match_attempted_peer_eviction_bit, true);
+            m_flag_bits.set(_matchmaking_assemble_match_evicting_peers_bit, true);
             bool success = result;
             return success;
         }

@@ -708,7 +708,7 @@ extern "C" int rasterizer_text_cache_initialize(void)
                 // match: 0x8b8efc: volatile pointer cast preserves memory access order
                 ((volatile bitmap_data *)resource)->internal_hardware_format = handle;
                 // match: 0x8b8efc: volatile pointer cast preserves memory access order
-                ((volatile bitmap_data *)resource)->flags |= 128;
+                ((volatile bitmap_data *)resource)->flags |= FLAG(_bitmap_hardware_format_is_tracked_externally_bit);
                 hardware_character_cache_globals.bitmap = resource;
                 hardware_character_cache_globals.hardware_format = handle;
                 hardware_character_cache_globals.one_over_bitmap_width = real_constant_pool_one() / (float)resource->width;
@@ -761,7 +761,7 @@ extern "C" void rasterizer_text_initialize_bitmap_slot(s_rasterizer_text_bitmap_
                 // match: 0x481448: retain the texture-reference assignment boundary for register allocation.
                 (bitmap_texture_ref &)((bitmap_data *)slot->resource)->internal_hardware_format =
                     bitmap_texture_ref(slot->texture_ref.get_datum_ref());
-                ((bitmap_data *)slot->resource)->flags |= 128;
+                ((bitmap_data *)slot->resource)->flags |= FLAG(_bitmap_hardware_format_is_tracked_externally_bit);
                 long *pitch = &slot->pitch;
                 unsigned char *destination = (unsigned char *)rasterizer_texture_lock(
                     rasterizer_text_slot_make_ref(slot->texture_ref.get_datum_ref()), 0, pitch);

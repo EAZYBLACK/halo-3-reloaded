@@ -280,9 +280,9 @@ void c_beam_system::query_effect(float delta_time)
         if (status != 1)
             set_should_live(false);
         else
-            m_flags &= ~6;
+            m_flags &= ~(FLAG(_beam_system_should_frame_advance_bit) | FLAG(_beam_system_should_render_bit));
     } else {
-        m_flags |= 6;
+        m_flags |= (FLAG(_beam_system_should_frame_advance_bit) | FLAG(_beam_system_should_render_bit));
     }
 }
 

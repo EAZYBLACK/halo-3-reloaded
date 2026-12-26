@@ -15,6 +15,12 @@ extern "C" void contrail_gpu_frame_advance(void *, float, void *);
 
 class c_contrail_gpu {
 public:
+    // bits of c_contrail_gpu::flags
+    enum e_flags
+    {
+        _last_profile_was_temporary_bit = 0
+    };
+
     static unsigned char x_debug_synchronous;
     static common_gpu_vertex_buffer x_overall_storage;
     struct s_spawn_vertex_shader_constant_list { enum { slot_count = 1 }; };

@@ -16,6 +16,7 @@
 
 #include "networking/logic/life_cycle/life_cycle_handler_leaving.h"
 #include "networking/logic/life_cycle/life_cycle_handler_joining.h"
+#include "cseries/cseries.h"
 
 
 // @address 0x3fc420 ?update_for_state_transition@c_life_cycle_state_handler_joining@@UAA?AW4e_life_cycle_state_transition_type@@XZ
@@ -52,7 +53,7 @@ void c_life_cycle_state_handler_leaving::update()
         port_bots_host_leaving(session);
 #endif
     if (m_leave_and_disconnect) {
-        if (session->disconnected()) m_flags |= 1;
+        if (session->disconnected()) m_flags |= FLAG(_leaving_ready_for_state_transition);
         else if (!session->leaving_session()) {
             session->m_disconnection_policy = 1;
             session->initiate_leave_protocol(false);
@@ -62,7 +63,7 @@ void c_life_cycle_state_handler_leaving::update()
         else if (!session->leaving_session()) {
             if (session->is_host() && session->get_session_membership()->get_peer_count() <= 1) {
                 session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_idle);
-                m_flags |= 1;
+                m_flags |= FLAG(_leaving_ready_for_state_transition);
             } else session->initiate_leave_protocol(false);
         }
     }
@@ -154,6 +155,6 @@ void c_life_cycle_state_handler_joining::update()
             }
         }
         if (complete)
-            m_flags |= 1;
+            m_flags |= FLAG(_joining_can_exit_bit);
     }
 }

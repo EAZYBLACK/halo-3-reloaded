@@ -46,6 +46,17 @@ STATIC_ASSERT(sizeof(looping_sound_track_datum) == 0x24, looping_sound_track_dat
 STATIC_ASSERT(offsetof(looping_sound_track_datum, current_playback_state) == 0xc, looping_sound_track_current_offset);
 STATIC_ASSERT(offsetof(looping_sound_track_datum, queued_playback_state) == 0xd, looping_sound_track_queued_offset);
 
+// bits of looping_sound_datum::loop_flags
+enum e_looping_sound_datum_flag_bit
+{
+    _looping_sound_datum_play_alternate_bit = 0,
+    _looping_sound_datum_play_to_completion_bit,
+    _looping_sound_datum_dont_play_details_bit,
+    _looping_sound_datum_ordered_permutations_finished_bit,
+    _looping_sound_datum_culled_by_prioritization_bit,
+    _looping_sound_datum_is_music_bit
+};
+
 struct looping_sound_datum                    // 0x124 bytes
 {
     short identifier;
@@ -73,11 +84,11 @@ struct looping_sound_datum                    // 0x124 bytes
     long details[12];
     looping_sound_track_datum tracks[4];
 public:
-  __forceinline bool wait_until_components_finish() const { return loop_flags.test(1) != 0; }
+  __forceinline bool wait_until_components_finish() const { return loop_flags.test(_looping_sound_datum_play_to_completion_bit) != 0; }
 public:
-  __forceinline bool can_play_details() const { return loop_flags.test(2) == 0; }
+  __forceinline bool can_play_details() const { return loop_flags.test(_looping_sound_datum_dont_play_details_bit) == 0; }
 public:
-  __forceinline bool alternate() const { return loop_flags.test(0) != 0; }
+  __forceinline bool alternate() const { return loop_flags.test(_looping_sound_datum_play_alternate_bit) != 0; }
 };
 
 

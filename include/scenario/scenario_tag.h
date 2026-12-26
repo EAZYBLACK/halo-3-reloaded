@@ -27,6 +27,22 @@ struct s_scenario_cinematic_lighting_palette_entry
 };
 typedef char scenario_cinematic_lighting_size[(sizeof(s_scenario_cinematic_lighting_palette_entry) == 0x14) ? 1 : -1];
 
+// bits of scenario::flags
+enum
+{
+    _scenario_cortana_hack_bit = 0,
+    _scenario_always_draw_sky_bit,
+    _scenario_dont_strip_pathfinding_bit,
+    _scenario_symmetrical_multiplayer_map_bit,
+    _scenario_quick_load_bit,
+    _scenario_characters_use_weapons_from_previous_mission_bit,
+    _scenario_lightmaps_smooth_palettes_with_neighbor_clusters_bit,
+    _scenario_snap_to_white_bit,
+    _scenario_override_globals_bit,
+    _scenario_big_vehicle_use_center_light_sampling_bit,
+    _scenario_dont_use_campaign_sharing_bit
+};
+
 // The scenario tag uses four-byte tag pointers.
 struct scenario
 {

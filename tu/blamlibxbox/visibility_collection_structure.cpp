@@ -347,7 +347,7 @@ void c_visibility_collection::generate_structure_visible_subparts()
                 if (definition->world_bounding_sphere_radius > 6.0f)
                     generate_instance_visible_parts(instance);
                 else
-                    instance->flags |= 4;
+                    instance->flags |= FLAG(_visible_item_fully_visible_bit);
             }
         }
     }
@@ -436,11 +436,11 @@ void c_visibility_collection::generate_cluster_visible_parts(s_visible_clusters 
             }
         }
     }
-    visible->flags &= ~4;
+    visible->flags &= ~FLAG(_visibility_collection_ignore_portal_volumes_bit);
     if (success)
-        visible->flags |= 8;
+        visible->flags |= FLAG(_visibility_collection_ignore_lights_bit);
     else
-        visible->flags &= ~8;
+        visible->flags &= ~FLAG(_visibility_collection_ignore_lights_bit);
 }
 
 // @address 0x168ca0 ?generate_instance_visible_parts@c_visibility_collection@@IAAXPAUs_visible_instances@@@Z
@@ -464,9 +464,9 @@ void c_visibility_collection::generate_instance_visible_parts(s_visible_instance
         }
     }
     if (success)
-        visible->flags |= 8;
+        visible->flags |= FLAG(_visible_item_subparts_visible_bit);
     else
-        visible->flags &= ~8;
+        visible->flags &= ~FLAG(_visible_item_subparts_visible_bit);
 }
 
 // @address 0x166f40 ?compute_instance_alpha@c_visibility_collection@@KAMPAUstructure_instanced_geometry_instance@@J@Z

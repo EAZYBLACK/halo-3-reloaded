@@ -39,13 +39,13 @@ bool c_interpolator_control::update()
             m_seconds_elapsed += game_tick_length();
             if (m_seconds_elapsed >= m_seconds_total - 0.0001f) {
                 m_seconds_elapsed = m_seconds_total;
-                m_flags |= 2;
+                m_flags |= FLAG(k_finished);
             }
         } else {
             m_seconds_elapsed -= game_tick_length();
             if (m_seconds_elapsed <= 0.0001f) {
                 m_seconds_elapsed = 0.0f;
-                m_flags |= 2;
+                m_flags |= FLAG(k_finished);
             }
         }
         result = true;

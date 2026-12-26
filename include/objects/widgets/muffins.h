@@ -24,6 +24,16 @@ static __forceinline s_data_array *&tls_muffin_data() { return g_muffin_data; }
 
 struct s_muffin
 {
+    // bits of s_muffin::flags
+    enum e_flags
+    {
+        _muffin_initialize_bit = 0,
+        _muffin_visible_bit,
+        _muffin_dead_bit,
+        _muffin_immortal_bit,
+        _muffin_matrices_valid_bit
+    };
+
     unsigned char flags;
     unsigned char type_index;
     unsigned char attached_node_index;

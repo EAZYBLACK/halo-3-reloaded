@@ -1398,11 +1398,11 @@ void voice_interface_update_local_player_voice(long player_index) {
         bool processing = voice_interface_set_player_processing_mode(player_index, _voice_mode_chat);
         voice_set_process_status(status_flags, processing);
     }
-    SET_BIT(player->voice_flags, 1, disabled);
-    SET_BIT(player->voice_flags, 0, voice_device_is_connected(controller_index));
-    SET_BIT(player->voice_flags, 2, !allowed);
-    SET_BIT(player->voice_flags, 3, g_voice_interface_globals.pad3b8 != 0);
-    SET_BIT(player->voice_flags, 4, controller_state->voice_output == 1);
+    SET_BIT(player->voice_flags, _voice_flag_disabled, disabled);
+    SET_BIT(player->voice_flags, _voice_flag_device_inserted, voice_device_is_connected(controller_index));
+    SET_BIT(player->voice_flags, _voice_flag_not_allowed, !allowed);
+    SET_BIT(player->voice_flags, _voice_flag_away_in_private_chat, g_voice_interface_globals.pad3b8 != 0);
+    SET_BIT(player->voice_flags, _voice_flag_matchmaking_team_only, controller_state->voice_output == 1);
     unsigned short muted_players = 0;
     for (long other_index = 0; other_index < 16; ++other_index) {
         s_voice_player_state *other = &g_voice_interface_globals.player_states[other_index];

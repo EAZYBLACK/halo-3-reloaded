@@ -58,17 +58,22 @@ typedef char sound_output_local_position_offset[(offsetof(s_sound_output_paramet
 typedef char sound_impulse_source_offset[(offsetof(s_sound_impulse_definition, source) == 0xc) ? 1 : -1];
 enum e_sound_playback_bit
 {
-    _sound_manager_channel_primary_flag,
-    _sound_manager_channel_secondary_flag,
-    k_sound_manager_channel_flag_count
+    _sound_playback_first_person_bit = 0,
+    _sound_playback_3d_bit,
+    _sound_playback_override_rolloff_bit,
+    _sound_playback_bypass_global_effects_bit,
+    _sound_playback_override_speaker_output_bit,
+    _sound_playback_naked_bit,
+    _sound_playback_first_person_weapon_bit,
+    k_number_of_sound_playback_flags
 };
 struct sound_channel_datum {    /* 36 bytes */
     long sound_index;
     long managed_voice_index;
     unsigned char type_index;
     bool paused;
-    c_flags_no_init<e_sound_playback_bit, unsigned char, k_sound_manager_channel_flag_count> output_flags;
-    c_flags_no_init<e_sound_playback_bit, unsigned char, k_sound_manager_channel_flag_count> last_update_output_flags;
+    c_flags_no_init<e_sound_playback_bit, unsigned char, k_number_of_sound_playback_flags> output_flags;
+    c_flags_no_init<e_sound_playback_bit, unsigned char, k_number_of_sound_playback_flags> last_update_output_flags;
     short hardware_source_index;
     short hardware_voice_index;
     float estimated_elapsed_seconds;
@@ -81,7 +86,23 @@ struct sound_channel_datum {    /* 36 bytes */
 
 #include "sound/sound_datum.h"
 
-enum e_platform_sound_source_bit { _platform_sound_source_suppress_default_output_bit };
+enum e_platform_sound_source_bit
+{
+    _platform_sound_source_suppress_default_output_bit = 0,
+    _platform_sound_source_use_center_channel_bit,
+    _platform_sound_source_suppress_global_effects_bit,
+    _platform_sound_source_bypass_global_effects_bit,
+    _platform_sound_source_ambient_mix_bit,
+    _platform_sound_source_override_speaker_output_bit,
+    _platform_sound_source_ignore_stereo_headroom_bit,
+    _platform_sound_source_not_spatialized_yet_bit,
+    _platform_sound_source_show_in_debug_bit,
+    _platform_sound_source_play_naked_bit,
+    _platform_sound_source_use_first_person_weapon_stereo_mix_bit,
+    _platform_sound_source_use_3d_radio_bit,
+    _platform_sound_source_is_music_bit,
+    _platform_sound_source_fake_spatialization_if_no_object_bit
+};
 // how loud a sound is through something in the way, and how much of its low end is left
 struct s_platform_sound_reverb_filter { float gain; float low_frequency_ratio; };
 struct s_platform_sound_source_properties {

@@ -206,7 +206,7 @@ long clump_get_clump_prop(long clump_index, long object_index)
     long actor_index = -1;
     bool creature = false;
     long result = -1;
-    if ((1 << object_header_get(object_index)->object_type) & 0x800)
+    if ((1 << object_header_get(object_index)->object_type) & _object_mask_creature)
     {
         actor_index = ai_creature_get_actor(object_index);
         creature = true;
@@ -748,7 +748,7 @@ void clump_prop_update(long clump_index,long prop_index) {
     }
     prop->salience=weight;
     prop->prop_class=maximum;
-    if(maximum>11) prop->flags|=128;
+    if(maximum>11) prop->flags|=FLAG(_prop_flag_has_fired_upon_us);
     if(prop->status<1) {
         const void *state=0;
         bool acknowledge=false;
@@ -806,8 +806,8 @@ void clump_refresh_props(long clump_index)
  while((p=clump_prop_iterator_next(&it))!=0) {
   unit_datum *u=clump_state_object_try_and_get_and_verify_type(p->object_index,4099);
   if(u) {
-   p->ignore=((u->unit.unit_flags>>7)&1)!=0;
-   if(p->enemy) p->state.preferred_target=((u->unit.unit_flags>>8)&1)!=0;
+   p->ignore=((u->unit.unit_flags>>_unit_ignored_by_actors_bit)&1)!=0;
+   if(p->enemy) p->state.preferred_target=((u->unit.unit_flags>>_unit_preferred_target_bit)&1)!=0;
   }
   const prop_type *type=&global_prop_types[p->type];
   if(type->update_policy==0 && p->status==1) prop_state_refresh(&p->state,p->object_index,-1,0);
@@ -960,7 +960,7 @@ void clump_handle_deleted_object(long deleted_object_index)
                 }
             }
         }
-    } else if ((1 << object_type) & 4099) {
+    } else if ((1 << object_type) & _object_mask_unit) {
         multiple_props = true;
     }
     clump_actor_cursor cursor;
@@ -1096,7 +1096,7 @@ float clump_consider_object(long object_index,long clump_index,long existing_pro
      }
     case _object_type_biped:
     case _object_type_giant: {
-     bool dead=((object->damage_flags>>2)&1)!=0;
+     bool dead=((object->damage_flags>>_object_dead_bit)&1)!=0;
      bool player=false;
      long team;
      if(((unit_datum *)object)->unit.actor_index!=-1) team=datum_get<actor_datum>(actor_data, ((unit_datum *)object)->unit.actor_index)->team_index;
@@ -1187,15 +1187,15 @@ void clump_new_prop_init(long clump_index,long prop_index,short type,float impor
  if(type_definition->acknowledgement_policy==0) prop->status=1; else prop->status=0;
  prop->forced_retention_time=-1; prop->first_prop_ref_index=-1;
  object_datum *object=(object_datum *)datum_get<s_object_header>(object_header_data, prop->object_index)->datum;
- clump_init_set_ai_flag(&object->ai_flags,1,true);
- if((1<<object->type)&4099) {
+ clump_init_set_ai_flag(&object->ai_flags,_object_ai_perceived_bit,true);
+ if((1<<object->type)&_object_mask_unit) {
   prop->actor_index=((unit_datum *)object)->unit.actor_index;
   prop->team_index=(short)((unit_datum *)object)->unit.team_index;
   bool enemy=::game_team_is_enemy((e_game_team)clump->team_index, (e_game_team)prop->team_index); prop->enemy=enemy;
   prop->ally=!enemy;
   prop->player=((unit_datum *)object)->unit.player_index!=-1;
   prop->swarm=false;
- } else if((1<<object->type)&2048) {
+ } else if((1<<object->type)&_object_mask_creature) {
   switch(((creature_datum *)object)->creature.ai_state_type) {
    case 0: {
       swarm_creature_state *state=(swarm_creature_state *)object_header_block_get(object, &((creature_datum
@@ -1817,7 +1817,7 @@ void clump_update_behavior_state(long clump_index)
             totals[i] = totals[i] / (float)clump->num_members;
         }
     }
-    if (!(clump->behavior_state.flags & 1) && totals[7] > 0.0f && !all_flagged) clump->behavior_state.flags |= 1;
+    if (!(clump->behavior_state.flags & 1) && totals[7] > 0.0f && !all_flagged) clump->behavior_state.flags |= FLAG(_group_behavior_combat_started_bit);
     c_clump_behavior_state *group = &clump->behavior_state;
     short state = group_state_update(group, counts, totals);
     if (state != -1 && state != group->current_state) {

@@ -62,6 +62,14 @@ struct s_live_service_qos_flags
             bits = (unsigned char)(bits & ~(1 << bit));
     }
 };
+// bits of c_live_service_qos_manager::flags
+enum e_live_service_qos_manager_flags
+{
+    _live_service_qos_manager_qos_in_progress_bit = 0,
+    _live_service_qos_manager_qos_completed_bit,
+    _live_service_qos_manager_qos_failed_bit
+};
+
 class c_live_service_qos_manager
 {
 public:

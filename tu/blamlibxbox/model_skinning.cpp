@@ -205,16 +205,16 @@ extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
     if (model_skinning_can_interpolate(object_index)) {
         s_object_header *header = object_header_get(object_index);
         object_datum *object = header->datum;
-        if (!(bool)((object->flags >> 14) & 1)) {
+        if (!(bool)((object->flags >> _object_render_time_node_matrices_complete_bit) & 1)) {
             const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
             if (definition->model.index != -1) {
                 const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
                 c_animation_manager *manager = (c_animation_manager *)object_header_block_get(object, &object->animation);
                 const render_model_definition *render_model = (const render_model_definition *)tag_get('mode', model->render_model_index);
-                if (!(bool)((((object_datum *)object_get_and_verify_type(object_index, -1))->flags >> 29) & 1) &&
-                    (!TEST_BIT(1 << definition->type, 0) || motor_system_relaxation_state(object_index) == 0))
+                if (!(bool)((((object_datum *)object_get_and_verify_type(object_index, -1))->flags >> _object_orientations_frozen_bit) & 1) &&
+                    (!TEST_BIT(1 << definition->type, _object_type_biped) || motor_system_relaxation_state(object_index) == 0))
                 {
-                    bool animate = TEST_BIT(object->flags, 30);
+                    bool animate = TEST_BIT(object->flags, _object_render_only_orientations_needed_bit);
                     flags256 render_node_mask;
                     memset(&render_node_mask, 0, sizeof(render_node_mask));
                     bool adjust = animation_manager_render_time_node_orientations_requested(manager, &render_node_mask);
@@ -253,16 +253,16 @@ extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
                                 if (node_mask.m_storage[node_index >> 5] & (1UL << (node_index & 31)))
                                     matrix4x3_apply_orientation(&matrices[parent_node_index], &orientations[node_index], &matrices[node_index]);
                             }
-                            if (TEST_BIT(1 << header->object_type, 0))
+                            if (TEST_BIT(1 << header->object_type, _object_type_biped))
                                 unit_animation_apply_eye_tracking(object_index, 0, orientation_count, matrices);
-                            object->flags |= 1UL << 14;
+                            object->flags |= 1UL << _object_render_time_node_matrices_complete_bit;
                             result = matrices;
                         }
-                    } else if (TEST_BIT(1 << header->object_type, 0)) {
+                    } else if (TEST_BIT(1 << header->object_type, _object_type_biped)) {
                         real_matrix4x3 *matrices = (real_matrix4x3 *)object_header_block_get(object, &object->node_matrices);
                         long matrix_count = object->node_matrices.size / sizeof(real_matrix4x3);
                         unit_animation_apply_eye_tracking(object_index, 0, matrix_count, matrices);
-                        object->flags |= 1UL << 14;
+                        object->flags |= 1UL << _object_render_time_node_matrices_complete_bit;
                         result = matrices;
                     }
                 }

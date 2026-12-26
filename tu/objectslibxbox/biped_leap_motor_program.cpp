@@ -656,7 +656,7 @@ static __forceinline long biped_leap_object_get_root_object(long object_index)
     while (object_index != -1)
     {
         object_datum *object = biped_leap_object_get(object_index);
-        if (!(bool)((object->flags >> 26) & 1))
+        if (!(bool)((object->flags >> _object_created_with_parent_bit) & 1))
             break;
         object_index = object->parent_object_index;
     }

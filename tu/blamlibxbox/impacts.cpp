@@ -858,7 +858,7 @@ void impacts_create_orphaned_impact(long object_index, c_havok_contact_point *co
         _object_definition *object_definition = (_object_definition *)tag_get('obje', object->definition_index);
         s_model_definition *model_definition = (s_model_definition *)tag_get('hlmt', object_definition->model.index);
         s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model_definition->physics_model_index);
-        phantom_only = (physics_model->flags & (1UL << 1)) != 0;
+        phantom_only = (physics_model->flags & (1UL << _physics_model_is_expensive_plant_bit)) != 0;
     }
     impact_datum_index = havok_component_a->find_impact_which_includes_contact(&contact_description, true);
     if (impact_datum_index == -1 &&
@@ -908,7 +908,7 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
             s_physics_model_node_constraint_edge_constraint *edge_constraint = &((s_physics_model_node_constraint_edge_constraint
                 *)edge->constraint_references.address)[edge_constraint_index];
             if (edge_constraint->constraint_type == reference.constraint_type && edge_constraint->constraint_type_index == reference.constraint_type_index) {
-                if (edge_constraint->flags & (1 << 1))
+                if (edge_constraint->flags & (1 << _physics_model_rigid_body_constraint_edge_constraint_does_not_generate_impacts_bit))
                     create = false;
                 break;
             }
@@ -1903,12 +1903,12 @@ extern "C" void havok_entity_post_update(const phys_world_object *entity)
     c_havok_component *component = havok_component_get(component_index);
     bool deleted = false;
     bool update_constraint_impacts = (((object_datum *)object_get_and_verify_type(component->m_object_index, -1))->physics_flags & (1UL
-        << 9)) != 0;
+        << _object_at_rest_bit)) != 0;
     for (long rigid_body_index = 0; rigid_body_index < component->get_rigid_body_count(); rigid_body_index++)
     {
-        if (component->m_rigid_bodies[rigid_body_index].m_flags & (1 << 3))
+        if (component->m_rigid_bodies[rigid_body_index].m_flags & (1 << c_havok_component::c_rigid_body::_exceeded_broadphase_bit))
         {
-            component->m_rigid_bodies[rigid_body_index].m_flags &= ~(1 << 3);
+            component->m_rigid_bodies[rigid_body_index].m_flags &= ~(1 << c_havok_component::c_rigid_body::_exceeded_broadphase_bit);
             long object_index = component->m_object_index;
             if (!simulation_query_object_is_predicted(object_index))
             {
@@ -1930,9 +1930,9 @@ extern "C" void havok_entity_post_update(const phys_world_object *entity)
         {
             c_havok_contact_point *contact_point = impacts_iterator_contact_point(&iterator);
             long life_cycle_flags = contact_point->m_life_cycle_flags;
-            bool contact_destroyed = TEST_BIT(contact_point->m_life_cycle_flags, 1);
+            bool contact_destroyed = TEST_BIT(contact_point->m_life_cycle_flags, c_havok_contact_point::_life_cycle_flag_is_deleted);
             contact_point->m_life_cycle_flags = 0;
-            bool contact_created = TEST_BIT(life_cycle_flags, 0);
+            bool contact_created = TEST_BIT(life_cycle_flags, c_havok_contact_point::_life_cycle_flag_is_new);
             if (contact_created)
             {
                 c_global_material_type material_a = contact_point->calculate_global_material_type_a();

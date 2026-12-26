@@ -37,7 +37,7 @@ bool creature_flying_activate(long creature_index)
 	creature_datum *creature = creature_flying_motor_program_get(creature_index);
 	creature->creature.physics.set_mode(c_character_physics_component::_mode_flying);
 	motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, 1, 1, 0.0f, 1, 2, 31, false);
-	creature->creature.flags |= 1 << 5;
+	creature->creature.flags |= 1 << _creature_airborne_bit;
 	return true;
 }
 
@@ -60,7 +60,7 @@ bool creature_flying_update(long creature_index, s_animation_control_data *anima
 	bool result = false;
 	creature_datum *creature = creature_flying_motor_program_get(creature_index);
 	_creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
-	bool dead = (creature->object.damage_flags >> 2) & 1;
+	bool dead = (creature->object.damage_flags >> _object_dead_bit) & 1;
 	if (dead && creature->creature.physics.m_mode != c_character_physics_component::_mode_dead)
 		creature->creature.physics.set_mode(c_character_physics_component::_mode_dead);
 	if (creature->object.havok_component_index != NONE)
@@ -69,7 +69,7 @@ bool creature_flying_update(long creature_index, s_animation_control_data *anima
 		control.state_desired = 226;
 		creature_datum *object = creature_flying_motor_program_get(creature_index);
 		bool control_valid = false;
-		bool object_dead = (object->object.damage_flags >> 2) & 1;
+		bool object_dead = (object->object.damage_flags >> _object_dead_bit) & 1;
 		c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object, &object->object.animation);
 		if (!object_dead)
 		{
@@ -78,11 +78,11 @@ bool creature_flying_update(long creature_index, s_animation_control_data *anima
 			control.state_desired = object->creature.control_data.animation_state;
 			if (flags & 1)
 			{
-				object->creature.flags |= 2;
+				object->creature.flags |= FLAG(_creature_action_playing_bit);
 			}
 			else
 			{
-				bool marker_active = (object->creature.flags >> 1) & 1;
+				bool marker_active = (object->creature.flags >> _creature_action_playing_bit) & 1;
 				if (marker_active && (flags & 4) == 0)
 					control.state_desired = animation->m_goal_settings.state;
 			}

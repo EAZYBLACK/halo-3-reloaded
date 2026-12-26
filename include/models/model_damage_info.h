@@ -10,6 +10,40 @@ struct s_region_transition {
     short new_state;
     short runtime_region_index;
 };
+// bits of s_instantaneous_damage_response::response_flags
+enum e_damage_response_flag
+{
+    _damage_response_forces_object_to_die_bit = 0,
+    _damage_response_inhibits_melee_attack_bit,
+    _damage_response_inhibits_ranged_attack_bit,
+    _damage_response_inhibits_walking_bit,
+    _damage_response_forces_drop_weapon_bit,
+    _damage_response_destroys_weapon_primary_trigger_bit,
+    _damage_response_destroys_weapon_secondary_trigger_bit,
+    _damage_response_destroys_object_bit,
+    _damage_response_damages_weapon_primary_trigger_bit,
+    _damage_response_damages_weapon_secondary_trigger_bit,
+    _damage_response_light_damage_left_turn_bit,
+    _damage_response_major_damage_left_turn_bit,
+    _damage_response_light_damage_right_turn_bit,
+    _damage_response_major_damage_right_turn_bit,
+    _damage_response_light_damage_engine_bit,
+    _damage_response_major_damage_engine_bit,
+    _damage_response_forces_object_to_die_no_player_solo_bit,
+    _damage_response_causes_detonation_bit,
+    _damage_response_fires_on_creation_bit,
+    _damage_response_variant_objects_die_bit,
+    _damage_response_force_unattached_effects_bit,
+    _damage_response_fire_only_under_threshold_bit,
+    _damage_response_triggers_special_death_bit,
+    _damage_response_fires_on_special_death_bit,
+    _damage_response_fires_on_non_special_death_bit,
+    _damage_response_causes_giants_to_buckle,
+    _damage_response_causes_campaign_detonation_bit,
+    _damage_response_skip_sounds_on_generic_effect_bit,
+    _damage_response_causes_giants_to_die
+};
+
 struct s_instantaneous_damage_response {
     short damage_response_type;
     unsigned short constraint_damage_type;
@@ -43,6 +77,21 @@ struct s_instantaneous_damage_response {
     long destroyed_child_object_marker_name;
     float total_damage_threshold;
 };
+// bits of s_model_damage_section::flags
+enum
+{
+    _damage_section_cosmetic_damage_bit = 0,
+    _damage_section_takes_full_damage_when_parent_dies_bit,
+    _damage_section_cannot_die_with_riders_bit,
+    _damage_section_takes_full_damage_when_parent_destroyed_bit,
+    _damage_section_restored_on_resurrection,
+    _damage_section_unused5_bit,
+    _damage_section_unused6_bit,
+    _damage_section_headshottable_bit,
+    _damage_section_ignores_shield_bit,
+    _damage_section_takes_full_damage_when_parent_shield_depleted_bit
+};
+
 struct s_model_damage_section {
     long name;
     long flags;
@@ -59,6 +108,26 @@ struct s_damage_node {
     short damage_part;
     char pad2[16 - 2];
 };
+// bits of s_model_damage_info::flags
+enum
+{
+    _damage_info_takes_shield_damage_for_children_bit = 0,
+    _damage_info_takes_body_damage_for_children_bit,
+    _damage_info_always_shields_friendly_damage_bit,
+    _damage_info_children_take_area_damage_bit,
+    _damage_info_parent_never_takes_body_damage_for_us_bit,
+    _damage_info_only_hurt_by_explosives_bit,
+    _damage_info_parent_never_takes_shield_damage_for_us_bit,
+    _damage_info_cannot_die_from_damage_bit,
+    _damage_info_passes_attached_damage_to_riders_bit,
+    _damage_info_shield_depletion_is_permanent_bit,
+    _damage_info_shield_depletion_force_hard_ping_bit,
+    _damage_info_no_ai_damage_bit,
+    _damage_info_health_regrows_while_dead_bit,
+    _damage_info_play_shield_recharge_only_when_empty_bit,
+    _damage_info_ignore_force_minimum_transfer_bit
+};
+
 struct s_model_damage_info {
     long flags;
     long global_indirect_material_name;

@@ -96,6 +96,22 @@ public:
 class c_network_message_queue : public c_network_channel_client
 {
 public:
+    // bits of c_network_message_queue::s_incoming_fragment_record::flags
+    enum
+    {
+        _incoming_fragment_received_bit = 0,
+        _incoming_fragment_completes_message_bit
+    };
+
+    // bits of c_network_message_queue::s_outgoing_fragment_record::flags
+    enum
+    {
+        _outgoing_fragment_delivered_bit = 0,
+        _outgoing_fragment_transmitted_bit,
+        _outgoing_fragment_requires_transmission_bit,
+        _outgoing_fragment_completes_message_bit
+    };
+
     c_network_message_queue();
     ~c_network_message_queue();
     virtual const char *get_client_name() const;

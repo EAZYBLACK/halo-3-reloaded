@@ -49,6 +49,15 @@ class c_candy_spawner {
     long m_last_object_spawned_index;
     unsigned short respawn_timer_seconds;
 public:
+    // bits of c_candy_spawner::flags
+    enum e_candy_spawner_flags
+    {
+        _initial_spawn_performed_bit = 0,
+        _unique_spawn_object_bit,
+        _respawn_timer_starts_on_disturbance_bit,
+        _respawn_timer_starts_on_death_bit
+    };
+
     void initialize(long spawned_object_index);
     bool spawn_object(bool force);
     void update();

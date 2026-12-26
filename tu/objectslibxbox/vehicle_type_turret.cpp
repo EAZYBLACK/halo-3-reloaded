@@ -167,8 +167,8 @@ void c_vehicle_auto_turret::track_auto_target(long vehicle_index)
         }
     }
 
-    if (tracking) vehicle->vehicle.flags |= 0x100; else vehicle->vehicle.flags &= ~0x100;
-    if (lost) vehicle->vehicle.flags |= 0x200; else vehicle->vehicle.flags &= ~0x200;
+    if (tracking) vehicle->vehicle.flags |= FLAG(_vehicle_auto_trigger_primary_bit); else vehicle->vehicle.flags &= ~FLAG(_vehicle_auto_trigger_primary_bit);
+    if (lost) vehicle->vehicle.flags |= FLAG(_vehicle_auto_trigger_secondary_bit); else vehicle->vehicle.flags &= ~FLAG(_vehicle_auto_trigger_secondary_bit);
     ::simulation_action_object_update(vehicle_index, 0x4000);
 }
 
@@ -178,7 +178,7 @@ bool c_vehicle_auto_turret::control(long vehicle_index)
     bool result = false;
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     do {
-        if (!bit_test(vehicle->vehicle.flags, 7))
+        if (!bit_test(vehicle->vehicle.flags, _vehicle_auto_turret_bit))
             break;
         bool skip_update = false;
         if (tls_game_globals()->options.game_simulation == 4)
@@ -186,15 +186,15 @@ bool c_vehicle_auto_turret::control(long vehicle_index)
         if (!skip_update) {
             if (m_volume_index != NONE && (m_volume_index < 0 || m_volume_index >= global_scenario->trigger_volumes.count)) {
                 m_volume_index = NONE;
-                vehicle->vehicle.flags &= ~0x80;
+                vehicle->vehicle.flags &= ~FLAG(_vehicle_auto_turret_bit);
                 break;
             }
             update_auto_target(vehicle_index);
             track_auto_target(vehicle_index);
         }
         unsigned short flags = vehicle->vehicle.flags;
-        SET_BIT(vehicle->unit.control_flags, 18, bit_test(flags, 8));
-        SET_BIT(vehicle->unit.control_flags, 19, bit_test(flags, 9));
+        SET_BIT(vehicle->unit.control_flags, _unit_control_primary_weapon_primary_trigger_bit, bit_test(flags, _vehicle_auto_trigger_primary_bit));
+        SET_BIT(vehicle->unit.control_flags, _unit_control_primary_weapon_secondary_trigger_bit, bit_test(flags, _vehicle_auto_trigger_secondary_bit));
         unit_set_aiming_vectors(vehicle_index, &vehicle->vehicle.auto_aiming_vector, &vehicle->vehicle.auto_aiming_vector);
         result = true;
     } while (0);

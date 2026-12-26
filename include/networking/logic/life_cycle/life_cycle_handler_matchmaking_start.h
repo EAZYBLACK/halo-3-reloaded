@@ -8,6 +8,17 @@ struct s_matchmaking_start_event;
 
 struct s_matchmaking_start_data { long start_mode; long initial_desperation_sessions_found_count; long initial_session_search_count; };
 
+// bits of c_life_cycle_state_handler_matchmaking_start::m_flags
+enum e_matchmaking_start_flags
+{
+    _matchmaking_start_left_initial_group_bit = 0,
+    _matchmaking_start_squad_ready_bit,
+    _matchmaking_start_allowed_to_start_bit,
+    _matchmaking_start_waiting_to_start_bit,
+    _matchmaking_start_group_creation_initiated_bit,
+    _matchmaking_start_group_created_bit
+};
+
 class c_life_cycle_state_handler_matchmaking_start : public c_life_cycle_state_handler
 {
 public:

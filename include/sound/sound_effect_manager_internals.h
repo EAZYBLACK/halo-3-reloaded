@@ -40,6 +40,16 @@ static __forceinline long create_sound_identifier(long datum_index, e_sound_iden
     return datum_index | generate_sound_identifier_salt(type);
 }
 
+// bits of s_sound_effect_datum::flags
+enum
+{
+    _sound_effect_finished_bit = 0,
+    _sound_effect_stop_abnormally_bit,
+    _sound_effect_use_alternate_bit,
+    _sound_effect_stop_tracking_bit,
+    _sound_effect_source_stopped_bit
+};
+
 struct s_sound_effect_datum
 {
     short identifier;
@@ -56,8 +66,8 @@ struct s_sound_effect_datum
     const s_sound_effect_definition *sound_effect_definition;
 
     long get_identifier(long sound_effect_index) const;
-    __forceinline bool source_stopped() const { return (flags >> 4) & 1; }
-    __forceinline bool stopping_abnormally() const { return (flags >> 1) & 1; }
+    __forceinline bool source_stopped() const { return (flags >> _sound_effect_source_stopped_bit) & 1; }
+    __forceinline bool stopping_abnormally() const { return (flags >> _sound_effect_stop_abnormally_bit) & 1; }
 };
 
 inline long s_sound_effect_datum::get_identifier(long sound_effect_index) const
@@ -82,6 +92,17 @@ struct sound_effect_manager_block
     long count;
     TAG_POINTER(t_type) data;
     TAG_POINTER(void) definition;
+};
+
+// bits of s_sound_effect_component_definition::flags
+enum e_sound_effect_component_flag_bits
+{
+    _sound_effect_component_dont_play_at_start_bit = 0,
+    _sound_effect_component_play_on_stop_bit,
+    _sound_effect_component_play_on_abnormal_stop_bit,
+    _sound_effect_component_play_as_alternate_bit,
+    _sound_effect_component_treat_abnormal_termination_as_alternate_bit,
+    _sound_effect_component_transition_with_origin_looping_sound_bit
 };
 
 struct s_sound_effect_component_definition
@@ -158,12 +179,6 @@ typedef char sound_effect_sound_datum_size[
     (sizeof(void *) != 4 || sizeof(sound_effect_manager_sound_datum) == 0xc0) ? 1 : -1];
 typedef char sound_effect_sound_datum_effect_offset[
     (sizeof(void *) != 4 || offsetof(sound_effect_manager_sound_datum, effect_index) == 0x8c) ? 1 : -1];
-
-enum e_sound_impulse_bit
-{
-    _sound_impulse_controller_valid_bit = 4,
-    _sound_impulse_tracking_valid_bit = 5
-};
 
 #include "sound/sound_datum.h"
 #include "sound/sound_impulse_definition.h"

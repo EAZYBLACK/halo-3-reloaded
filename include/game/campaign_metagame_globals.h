@@ -65,6 +65,17 @@ struct s_campaign_metagame_damage_event {
 
 struct s_campaign_metagame_runtime_globals
 {
+    // bits of s_campaign_metagame_runtime_globals::flags
+    enum
+    {
+        _time_paused_bit = 0,
+        _initialized_bit,
+        _finalized_bit,
+        _postgame_in_progress_bit,
+        _disabled_due_to_saved_game_bit,
+        _suppressed_due_to_no_gameplay_bit
+    };
+
     char saved_secondary_globals[0x68];
     s_metagame_state stats[4];
     c_static_array<s_campaign_metagame_damage_event, 256> damage_stack;

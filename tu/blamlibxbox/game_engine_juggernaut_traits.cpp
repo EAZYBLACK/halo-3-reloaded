@@ -149,9 +149,9 @@ void c_game_engine_vip_variant::set(const s_game_engine_vip_variant_definition *
     int zone_order;
     game_engine_base_variant_set(this, &definition->base, _game_engine_type_vip);
     m_miscellaneous_options.m_flags.m_storage = (m_miscellaneous_options.m_flags.m_storage | 1);
-    update_flag(&m_variant_flags.m_storage, 1, (unsigned char)((unsigned int)definition->flags >> 0 & 1));
-    update_flag(&m_variant_flags.m_storage, 2, (unsigned char)((unsigned int)definition->flags >> 1 & 1));
-    update_flag(&m_variant_flags.m_storage, 4, (unsigned char)((unsigned int)definition->flags >> 2 & 1));
+    update_flag(&m_variant_flags.m_storage, 1, (unsigned char)((unsigned int)definition->flags >> _vip_single_vip_bit & 1));
+    update_flag(&m_variant_flags.m_storage, 2, (unsigned char)((unsigned int)definition->flags >> _vip_destination_zones_enabled & 1));
+    update_flag(&m_variant_flags.m_storage, 4, (unsigned char)((unsigned int)definition->flags >> _vip_end_round_on_vip_death & 1));
     score_limit = (unsigned short)definition->score_to_win_round;
     signed_score_limit = ((short)score_limit);
     if (signed_score_limit < 0 || signed_score_limit > 500)

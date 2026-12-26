@@ -2,6 +2,12 @@
 #define NETWORKING_LOGIC_LIFE_CYCLE_HANDLER_LEAVING_H
 #include "networking/logic/life_cycle/life_cycle_handler_types.h"
 
+// bits of c_life_cycle_state_handler_leaving::m_flags
+enum e_leaving_flags
+{
+    _leaving_ready_for_state_transition = 0
+};
+
 class c_life_cycle_state_handler_leaving : public c_life_cycle_state_handler
 {
 public:

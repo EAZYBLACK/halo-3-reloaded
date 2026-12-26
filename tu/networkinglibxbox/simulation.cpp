@@ -903,7 +903,7 @@ extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates_t
       memset(&update, 0, sizeof(update));
       memset(&metadata, 0, sizeof(metadata));
       metadata.saved_film_position = size;
-      metadata.flags |= 4;
+      metadata.flags |= FLAG(_simulation_update_from_saved_film_bit);
       metadata.saved_film_tick = saved_film_manager_globals.saved_film.get_current_tick();
       c_saved_film *film = &saved_film_manager_globals.saved_film;
       if (film->read_simulation_update(&film_update, &update)) {
@@ -1421,12 +1421,12 @@ void simulation_apply_before_game(const struct simulation_update *update)
     const c_simulation_queue *simulation = &update->game_simulation_queue;
     long lock_token = 0;
     if (simulation->initialized && simulation->m_queued_count > 0) {
-        if ((((unsigned short)update->flags) & 1) == 0) {
+        if ((((unsigned short)update->flags) & FLAG(_simulation_update_simulation_in_progress_bit)) == 0) {
             if (!game_is_playback())
                 lock_token = tag_resources_lock_game();
         }
         c_simulation_world::apply_simulation_queue(simulation);
-        if ((((unsigned short)update->flags) & 1) == 0) {
+        if ((((unsigned short)update->flags) & FLAG(_simulation_update_simulation_in_progress_bit)) == 0) {
             objects_purge_deleted_objects();
             if (!game_is_playback())
                 tag_resources_unlock_game(lock_token);
@@ -1643,7 +1643,7 @@ extern "C" void simulation_build_update(bool build_for_simulation_in_progress, s
         && !simulation_build_update_get_world()->is_out_of_sync())
     {
         bool determinism_failure = false;
-        if (simulation_update_flags_test(((unsigned short)update->flags), 2)) {
+        if (simulation_update_flags_test(((unsigned short)update->flags), _simulation_update_gamestate_flushed_outside_game_tick_bit)) {
             simulation_build_update_get_world()->gamestate_flush();
         }
         if (update->update_number != simulation_build_update_get_world()->m_next_update_number) {

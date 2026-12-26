@@ -137,7 +137,7 @@ e_motor_result vehicle_surge_submit(long vehicle_index, const c_motor_request *r
 bool vehicle_surge_update(long vehicle_index, c_motor_task *motor_task)
 {
     vehicle_datum *datum = (vehicle_datum *)object_get(vehicle_index);
-    datum->unit.control_flags |= 0x2000;
+    datum->unit.control_flags |= FLAG(_unit_control_phantoms_active_bit);
     short remaining = (short)(motor_task->timer_unsigned - 1);
     if (remaining >= 0) {
         motor_task->timer_unsigned = remaining;
@@ -355,7 +355,7 @@ e_motor_result vehicle_flip_submit(long unit_index, const c_motor_request *motor
             } else {
                 vehicle->vehicle.upending_type = 1;
             }
-            vehicle_flip_set_flag(&vehicle->vehicle.flags, 5, true);
+            vehicle_flip_set_flag(&vehicle->vehicle.flags, _vehicle_upending_bit, true);
             vehicle->vehicle.upending_ticks = 0;
             s_damage_owner damage;
             damage_compute_damage_owner_from_object_index(motor_request->m_flip.flipper_unit_index, &damage);
@@ -433,7 +433,7 @@ static __forceinline bool vehicle_motor_program_suspension_ray_cast(long compone
     bool hit = false;
     if (component_index != NONE) {
         c_havok_component *component = datum_get<c_havok_component>((s_data_array *)g_havok_component_data, component_index);
-        if ((bool)((component->m_flags >> 3) & 1) && component->m_aabb_phantom)
+        if ((bool)((component->m_flags >> c_havok_component::_connected_to_world_bit) & 1) && component->m_aabb_phantom)
             hit = havok_ray_cast_in_aabb_phantom(component->m_aabb_phantom, ray, NONE, NONE);
     }
     return hit;
@@ -539,9 +539,9 @@ bool update_suspension(long vehicle_index, bool interpolate)
             object_set_requires_motion(vehicle_index);
     }
     if (interpolate)
-        vehicle->vehicle.flags |= 64;
+        vehicle->vehicle.flags |= FLAG(_vehicle_suspension_uninitialized_bit);
     else
-        vehicle->vehicle.flags &= ~64;
+        vehicle->vehicle.flags &= ~FLAG(_vehicle_suspension_uninitialized_bit);
     return played_sound;
 }
 
@@ -570,7 +570,7 @@ extern "C" bool vehicle_update_wheelie_popping_force(long vehicle_index)
     vehicle_datum *vehicle = (vehicle_datum *)object_get(vehicle_index);
     vehicle_definition *definition =
         (vehicle_definition *)tag_get(0, vehicle->object.definition_index);
-    bool enabled = TEST_BIT(definition->flags, 12);
+    bool enabled = TEST_BIT(definition->flags, _vehicle_allows_wheelie_popping_bit);
     if (enabled)
     {
         long havok_component_index = vehicle->object.havok_component_index;
@@ -710,7 +710,7 @@ bool vehicle_update_flipping(long vehicle_index)
     vehicle_datum *vehicle = (vehicle_datum *)object_get(vehicle_index);
     const vehicle_definition *definition =
         (const vehicle_definition *)tag_get(0, vehicle->object.definition_index);
-    if ((bool)((vehicle->vehicle.flags >> 5) & 1) && vehicle->vehicle.upending_type &&
+    if ((bool)((vehicle->vehicle.flags >> _vehicle_upending_bit) & 1) && vehicle->vehicle.upending_type &&
         vehicle->vehicle.upending_ticks < vehicle_motor_program_seconds_to_ticks(2.0f) && !((up_height = vehicle->object.up.k) > 0.9f))
     {
         c_havok_component *component = (c_havok_component *)datum_get<c_havok_component>((s_data_array *)g_havok_component_data,
@@ -789,7 +789,7 @@ bool vehicle_update_flipping(long vehicle_index)
     {
         vehicle->vehicle.upending_ticks = 0;
         vehicle->vehicle.upending_type = 0;
-        vehicle_flip_set_flag(&vehicle->vehicle.flags, 5, false);
+        vehicle_flip_set_flag(&vehicle->vehicle.flags, _vehicle_upending_bit, false);
     }
     return result;
 }
@@ -918,12 +918,12 @@ static __forceinline c_animation_manager *vehicle_motor_program_animation_get(ve
 static __forceinline void vehicle_motor_program_rebuild_phantom(c_havok_component *component)
 {
     vehicle_datum *object = vehicle_motor_program_update_get(component->m_object_index);
-    if (TEST_BIT(component->m_flags, 9) || TEST_BIT(component->m_flags, 14)) {
+    if (TEST_BIT(component->m_flags, c_havok_component::_has_phantom_shape_in_at_least_one_rigid_body_bit) || TEST_BIT(component->m_flags, c_havok_component::_using_rigid_body_no_phantom_power_version_bit)) {
         unsigned long object_flags = object->object.physics_flags >> 17;
         if (!bit_test(object_flags, 0)) {
-            if (TEST_BIT(component->m_flags, 13) && !TEST_BIT(component->m_flags, 14))
+            if (TEST_BIT(component->m_flags, c_havok_component::_has_rigid_body_with_no_phantom_power_version_bit) && !TEST_BIT(component->m_flags, c_havok_component::_using_rigid_body_no_phantom_power_version_bit))
                 havok_object_rebuild(component->m_object_index, 0);
-        } else if (TEST_BIT(component->m_flags, 14)) {
+        } else if (TEST_BIT(component->m_flags, c_havok_component::_using_rigid_body_no_phantom_power_version_bit)) {
             havok_object_rebuild(component->m_object_index,
                 // match: 0x3a6470: identity rotate keeps the shift-and-mask extract separate.
                 _rotl(object_flags, 0) & 1);
@@ -948,7 +948,7 @@ static __forceinline bool vehicle_motor_program_predicted()
 }
 static __forceinline bool vehicle_motor_program_animation_active(c_animation_manager *manager)
 {
-    return manager && manager->valid() && !bit_test(manager->m_flags, 0) &&
+    return manager && manager->valid() && !bit_test(manager->m_flags, _animation_manager_pause_animation) &&
         !manager->state_channel_paused();
 }
 // @address 0x3a6470
@@ -961,14 +961,14 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
         (const vehicle_definition *)tag_get(0, vehicle->object.definition_index);
     bool physics_disabled = vehicle_physics_disabled(vehicle_index);
     bool result = false;
-    if (bit_test(vehicle->object.physics_flags, 13) && vehicle->object.havok_component_index != NONE) {
+    if (bit_test(vehicle->object.physics_flags, _object_has_havok_shape_phantoms_bit) && vehicle->object.havok_component_index != NONE) {
         c_havok_component *component = datum_get<c_havok_component>((s_data_array *)g_havok_component_data, vehicle->object.havok_component_index);
         bool force;
-        if (TEST_BIT(vehicle->unit.control_flags, 13))
+        if (TEST_BIT(vehicle->unit.control_flags, _unit_control_phantoms_active_bit))
             force = true;
         else {
             force = false;
-            if (bit_test(vehicle->object.physics_flags, 12))
+            if (bit_test(vehicle->object.physics_flags, _object_physics_phantom_power_on_bit))
                 force = true;
         }
         havok_component_update_phantoms(component, force);
@@ -976,22 +976,22 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
         if (force)
             result = true;
     }
-    if (!bit_test(vehicle->object.physics_flags, 9)) {
+    if (!bit_test(vehicle->object.physics_flags, _object_at_rest_bit)) {
         result = true;
         vehicle->object.last_motion_time = game_time_globals->time;
     }
-    if (!physics_disabled && bit_test(vehicle->object.physics_flags, 7)) {
+    if (!physics_disabled && bit_test(vehicle->object.physics_flags, _object_connected_to_physics_bit)) {
         if (vehicle->object.parent_object_index != NONE) {
             object_set_at_rest(vehicle_index, true);
-        } else if (!TEST_BIT(definition->physics.flags, 0)) {
+        } else if (!TEST_BIT(definition->physics.flags, _havok_vehicle_physics_definition_invalid_bit)) {
             c_vehicle_type_component *type_component = &(*((c_vehicle_type_component *)vehicle->vehicle.type_state));
             type_component->update_control(vehicle_index);
             result |= vehicle_update_flipping(vehicle_index);
             result |= vehicle_update_wheelie_popping_force(vehicle_index);
-            bool at_rest = bit_test(vehicle->object.physics_flags, 9);
+            bool at_rest = bit_test(vehicle->object.physics_flags, _object_at_rest_bit);
             if (at_rest && !(*((c_vehicle_type_component
                 *)vehicle_motor_program_update_get(vehicle_index)->vehicle.type_state)).should_override_deactivation(vehicle_index)) {
-                if (bit_test(vehicle->vehicle.flags, 6) && vehicle->object.havok_component_index != NONE) {
+                if (bit_test(vehicle->vehicle.flags, _vehicle_suspension_uninitialized_bit) && vehicle->object.havok_component_index != NONE) {
                     c_havok_component *component = datum_get<c_havok_component>((s_data_array *)g_havok_component_data, vehicle->object.havok_component_index);
                     real_rectangle3d aabb;
                     if (havok_vehicle_physics_get_phantom_aabb(&definition->physics, &aabb)) {
@@ -1022,7 +1022,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                     object_get_orientation(vehicle_index, &vehicle->unit.facing_vector, NULL);
                 }
                 if (havok_vehicle_physics_instance_new(&instance, vehicle_index, type_component->is_e_braking(vehicle_index), true)) {
-                    if (!bit_test(vehicle->vehicle.flags, 2))
+                    if (!bit_test(vehicle->vehicle.flags, _vehicle_hovering_bit))
                         type_component->update_physics(vehicle_index, &instance);
                     vehicle_update_engine_scales((vehicle_utilities_engine_input *)&(*((c_vehicle_type_component
                         *)vehicle_motor_program_update_get(vehicle_index)->vehicle.type_state)), vehicle_index);
@@ -1040,7 +1040,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
             if (!vehicle_motor_program_predicted() && tls_game_globals()->options.game_mode != 2 &&
                 type_component->kills_riders_at_terminal_velocity(vehicle_index))
             {
-                bool invulnerable = bit_test(vehicle->unit.unit_flags, 9);
+                bool invulnerable = bit_test(vehicle->unit.unit_flags, _unit_no_falling_damage_bit);
                 const s_game_globals_falling_damage *globals =
                     (const s_game_globals_falling_damage *)global_game_globals->falling_damage.address;
                 real_vector3d velocity;
@@ -1049,7 +1049,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                     c_multi_unit_passenger_iterator iterator;
                     iterator.begin(vehicle_index);
                     while (iterator.next()) {
-                        if (bit_test(vehicle_motor_program_update_get(iterator.m_passenger_unit_index)->unit.unit_flags, 9)) {
+                        if (bit_test(vehicle_motor_program_update_get(iterator.m_passenger_unit_index)->unit.unit_flags, _unit_no_falling_damage_bit)) {
                             invulnerable = true;
                             break;
                         }
@@ -1059,11 +1059,11 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                         while (iterator.next()) {
                             long passenger_index = iterator.m_passenger_unit_index;
                             object_datum *passenger = object_get(passenger_index);
-                            if ((FLAG(passenger->object_type) & 1) && !bit_test(passenger->damage_flags, 8)) {
+                            if ((FLAG(passenger->object_type) & 1) && !bit_test(passenger->damage_flags, _object_cannot_take_damage_bit)) {
                                 s_damage_data damage;
                                 damage_data_new(&damage, globals->maximum_distance_damage.index);
                                 damage.damage_reporting_info = 4;
-                                damage.flags |= 4;
+                                damage.flags |= FLAG(_damage_kill_instantly_bit);
                                 damage_compute_damage_owner_from_object_index(passenger_index, &damage.damage_owner);
                                 object_cause_damage(&damage, passenger_index, NONE, NONE, NONE, NULL);
                             }
@@ -1073,11 +1073,11 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
             }
             // match: 0x3a6470: zero-bit rotate preserves 32-bit GPR value
             if (TEST_BIT(_rotl(_rotl(vehicle->unit.control_flags, 0), 0), 0))
-                vehicle->unit.unit_flags |= FLAG(22);
+                vehicle->unit.unit_flags |= FLAG(_unit_crouching_bit);
             else
-                vehicle->unit.unit_flags &= ~FLAG(22);
+                vehicle->unit.unit_flags &= ~FLAG(_unit_crouching_bit);
             float power = vehicle->unit.crouch;
-            if (bit_test(vehicle->unit.unit_flags, 22)) {
+            if (bit_test(vehicle->unit.unit_flags, _unit_crouching_bit)) {
                 if (power < 1.0f) {
                     power += game_time_globals->tick_length * definition->runtime_crouch_transition_velocity;
                     vehicle->unit.crouch = power;
@@ -1100,26 +1100,26 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                 bool damaged = function_value >= definition->blur_speed ? true : false;
                 bool changed;
                 if (braking)
-                    changed = damaged != bit_test(vehicle->vehicle.flags, 1);
+                    changed = damaged != bit_test(vehicle->vehicle.flags, _vehicle_e_brake_blurred_bit);
                 else
-                    changed = damaged != bit_test(vehicle->vehicle.flags, 0);
+                    changed = damaged != bit_test(vehicle->vehicle.flags, _vehicle_blurred_bit);
                 if (changed) {
                     short regions = damaged ? 0xffff : 0;
                     if (braking) {
                         for (long i = 0; i < definition->physics.friction_points.count; i++) {
                             const s_friction_point_definition *point = &(
                                 (const s_friction_point_definition *)definition->physics.friction_points.address)[i];
-                            if (bit_test(point->flags, 4) && point->destroyed_runtime_region_index != NONE)
+                            if (bit_test(point->flags, _friciton_point_attached_to_e_brake_bit) && point->destroyed_runtime_region_index != NONE)
                                 regions &= ~FLAG(point->destroyed_runtime_region_index);
                         }
                     }
                     object_set_model_state_property_per_region(vehicle_index, NONE, 0, regions, false);
                     if (braking) {
-                        operation_flag_set(vehicle->vehicle.flags, 1, damaged);
-                        operation_flag_set(vehicle->vehicle.flags, 0, false);
+                        operation_flag_set(vehicle->vehicle.flags, _vehicle_e_brake_blurred_bit, damaged);
+                        operation_flag_set(vehicle->vehicle.flags, _vehicle_blurred_bit, false);
                     } else {
-                        operation_flag_set(vehicle->vehicle.flags, 1, false);
-                        operation_flag_set(vehicle->vehicle.flags, 0, damaged);
+                        operation_flag_set(vehicle->vehicle.flags, _vehicle_e_brake_blurred_bit, false);
+                        operation_flag_set(vehicle->vehicle.flags, _vehicle_blurred_bit, damaged);
                     }
                 }
             }
@@ -1127,14 +1127,14 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
     }
     bool requires_motion = false;
     if (vehicle->object.parent_object_index == NONE) {
-        if (vehicle->object.havok_component_index == NONE || !bit_test(vehicle->object.physics_flags, 9))
+        if (vehicle->object.havok_component_index == NONE || !bit_test(vehicle->object.physics_flags, _object_at_rest_bit))
             requires_motion = true;
     }
     vehicle_datum *animation_object = vehicle_motor_program_update_get(vehicle_index);
     c_animation_manager *manager = (c_animation_manager *)vehicle_motor_program_animation_get(animation_object);
     if (vehicle_motor_program_animation_active(manager)) {
         c_animation_manager *animation = vehicle_motor_program_animation_get(animation_object);
-        if (!bit_test(animation->m_flags, 6) || animation->m_goal_settings.state != 12)
+        if (!bit_test(animation->m_flags, _animation_manager_valid_goals_underway) || animation->m_goal_settings.state != 12)
             requires_motion = true;
     }
     if (requires_motion) {

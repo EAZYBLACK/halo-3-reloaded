@@ -1174,9 +1174,9 @@ static __forceinline void tag_resource_cache_paging_lruv_set_block_locked(s_lruv
 {
     s_lruv_cache_block *block = datum_get<s_lruv_cache_block>((s_data_array *)cache->blocks.block_data, block_index);
     if (locked)
-        block->flags |= 2;
+        block->flags |= FLAG(_lruv_cache_block_always_locked_bit);
     else
-        block->flags &= ~2;
+        block->flags &= ~FLAG(_lruv_cache_block_always_locked_bit);
 }
 __forceinline void c_tag_resource_page_table::set_page_reservation(long handle, e_tag_resource_page_reservation reservation)
 {
@@ -1548,7 +1548,7 @@ void *c_tag_resource_page_table::allocate_page_data(long handle, unsigned long *
         {
             page.set_flag(0, true);
             if (tag_resource_page_datum_is_always_locked(&page))
-                tag_resource_cache_paging_lruv_block(m_resource_page_lruv_cache.m_lruv_cache, handle)->flags |= 2;
+                tag_resource_cache_paging_lruv_block(m_resource_page_lruv_cache.m_lruv_cache, handle)->flags |= FLAG(_lruv_cache_block_always_locked_bit);
         }
     }
     return address;
@@ -3210,7 +3210,7 @@ extern "C" void tag_resource_page_table_restore_page(c_tag_resource_page_table *
         page.m_resource_datum->buffer.m_size = size;
         page.set_flag(0, true);
         if (tag_resource_page_datum_is_always_locked(&page))
-            tag_resource_cache_paging_lruv_block(table->m_resource_page_lruv_cache.m_lruv_cache, handle)->flags |= 2;
+            tag_resource_cache_paging_lruv_block(table->m_resource_page_lruv_cache.m_lruv_cache, handle)->flags |= FLAG(_lruv_cache_block_always_locked_bit);
         table->set_page_state(handle, 2);
 #if !defined(_XBOX) || defined(__clang__)
         const e_relocated_page_result result = tag_resource_page_relocated_to_disc_order(&page);

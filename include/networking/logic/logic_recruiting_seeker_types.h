@@ -40,6 +40,34 @@ enum e_recruiting_seeker_flags {
     _recruiting_seeker_search_failed_bit,
     k_recruiting_seeker_search_flags_count
 };
+// bits of c_recruiting_seeker::m_squad_search_flags
+enum e_available_squad_search_flags
+{
+    _restrict_language_bit = 0,
+    _restrict_gamerzone_bit,
+    _restrict_rating_bit,
+    _restrict_game_mode_campaign_bit,
+    _restrict_game_mode_custom_game_bit,
+    _restrict_game_mode_map_editor_bit,
+    _restrict_game_mode_theater_bit,
+    _restrict_game_size_small_bit,
+    _restrict_game_size_medium_bit,
+    _restrict_game_size_large_bit,
+    _restrict_map_size_small_bit,
+    _restrict_map_size_medium_bit,
+    _restrict_map_size_large_bit,
+    _restrict_game_rules_ctf_bit,
+    _restrict_game_rules_slayer_bit,
+    _restrict_game_rules_oddball_bit,
+    _restrict_game_rules_king_bit,
+    _restrict_game_rules_sandbox_bit,
+    _restrict_game_rules_vip_bit,
+    _restrict_game_rules_juggernaut_bit,
+    _restrict_game_rules_territories_bit,
+    _restrict_game_rules_assault_bit,
+    _restrict_game_rules_infection_bit
+};
+
 class c_recruiting_seeker {
 public:
  c_flags<e_recruiting_seeker_flags, unsigned char, k_recruiting_seeker_search_flags_count> flags;

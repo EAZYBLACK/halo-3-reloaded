@@ -217,7 +217,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
   play->storage = play->storage;
   float lower = start > end ? end : start;
   float upper = start > end ? start : end;
-  if (!play->test(7)) {
+  if (!play->test(_animation_playback_ignore_frame_events)) {
     long total = a->frame_events.begin() ? a->frame_events.count() : 0;
     for (long i = 0; i < total; ++i) {
       const s_frame_event *event = a->frame_events.begin() + i;
@@ -235,7 +235,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
       }
     }
   }
-  if (!play->test(8)) {
+  if (!play->test(_animation_playback_ignore_sound_events)) {
     long total = (const s_animation_asset_event *)a->sound_events.address ? a->sound_events.count : 0;
     for (long i = 0; i < total; ++i) {
       const s_animation_asset_event *event = (const s_animation_asset_event *)a->sound_events.address + i;
@@ -243,7 +243,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
       if (frame >= lower && frame < upper) {
         const animation_graph_sound_reference *ref = animation_definitions_sound_reference(g, event->sound_index);
         if (ref && ref->sound.index != -1 && callback) {
-          if ((!(ref->flags & 2) || play->test(13)) && (!(ref->flags & 4) || play->test(12))) {
+          if ((!(ref->flags & 2) || play->test(_animation_playback_left_arm_sounds_allowed)) && (!(ref->flags & 4) || play->test(_animation_playback_right_arm_sounds_allowed))) {
             bool valid = true;
             if ((ref->flags & 16) && start > end)
               valid = false;
@@ -277,7 +277,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
       }
     }
   }
-  if (!play->test(9)) {
+  if (!play->test(_animation_playback_ignore_effect_events)) {
     long total = (const s_animation_asset_event *)a->effect_events.address ? a->effect_events.count : 0;
     for (long i = 0; i < total; ++i) {
       const s_animation_asset_event *event = (const s_animation_asset_event *)a->effect_events.address + i;
@@ -285,7 +285,7 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
       if (frame >= lower && frame < upper) {
         const animation_graph_sound_reference *ref = animation_definitions_effect_reference(g, event->sound_index);
         if (ref && ref->sound.index != -1) {
-          if ((!(ref->flags & 2) || play->test(13)) && (!(ref->flags & 4) || play->test(12))) {
+          if ((!(ref->flags & 2) || play->test(_animation_playback_left_arm_sounds_allowed)) && (!(ref->flags & 4) || play->test(_animation_playback_right_arm_sounds_allowed))) {
             bool valid = true;
             if ((ref->flags & 16) && start > end)
               valid = false;

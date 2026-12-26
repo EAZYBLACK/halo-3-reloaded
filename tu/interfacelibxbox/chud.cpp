@@ -189,6 +189,7 @@ struct s_chud_widget_collection;
 #include "interface/chud/chud_sampler_filter_mode.h"
 #include "multithreading/thread_tls.h"
 #include "interface/chud/chud_external_input_types.h"
+#include "units/unit_seat_flags.h"
 
 // March 2007 TLS: ?x_persistent_user_data@c_chud_manager@@2PAVc_chud_persistent_user_data@@A.
 __declspec(thread) c_chud_persistent_user_data *c_chud_manager::x_persistent_user_data;
@@ -414,7 +415,7 @@ void c_chud_update_user_data::study_autoaim(long unit_index)
             if ((type_bit & 4099) != 0)
             {
                 if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)target->unit.team_index))
-                    autoaim_flags |= 1;
+                    autoaim_flags |= FLAG(_autoaim_friendly_bit);
                 if (target->unit.player_index != -1)
                     immune_to_headshot = chud_player_is_immune_to_headshot(target->unit.player_index);
                 if (target->object.parent_object_index != -1 && target->unit.parent_seat_index != -1)
@@ -422,18 +423,18 @@ void c_chud_update_user_data::study_autoaim(long unit_index)
                     unit_datum *parent = (unit_datum *)object_get_and_verify_type(target->object.parent_object_index, 4099);
                     unit_definition *parent_definition = (unit_definition *)tag_get(1970170228, parent->object.definition_index);
                     unit_seat *seat = &parent_definition->seats.begin()[target->unit.parent_seat_index];
-                    immune_to_headshot = (bool)((seat->flags >> 23) & 1) | immune_to_headshot;
+                    immune_to_headshot = (bool)((seat->flags >> _unit_seat_blocks_headshots_bit) & 1) | immune_to_headshot;
                 }
             }
             else if ((type_bit & (1 << 11)) != 0)
             {
                 if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)((creature_datum *)target)->creature.team_index))
-                    autoaim_flags |= 1;
+                    autoaim_flags |= FLAG(_autoaim_friendly_bit);
             }
             else if ((type_bit & (1 << 3)) != 0)
             {
                 if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)((equipment_datum *)target)->creator_damage_owner.damage_owner_team_index))
-                    autoaim_flags |= 1;
+                    autoaim_flags |= FLAG(_autoaim_friendly_bit);
             }
             if (definition->model.index != -1)
             {
@@ -443,10 +444,10 @@ void c_chud_update_user_data::study_autoaim(long unit_index)
                     if (unit->unit.aim_assist_data.model_target_index < model->targets.count)
                     {
                         s_model_target *element = &((s_model_target *)model->targets.address)[unit->unit.aim_assist_data.model_target_index];
-                        if ((element->flags & (1 << 2)) != 0 && !immune_to_headshot)
-                            autoaim_flags |= 16;
-                        if ((element->flags & (1 << 3)) != 0)
-                            autoaim_flags |= 4;
+                        if ((element->flags & (1 << _model_target_headshot_bit)) != 0 && !immune_to_headshot)
+                            autoaim_flags |= FLAG(_autoaim_headshot_bit);
+                        if ((element->flags & (1 << _model_target_vulnerable_bit)) != 0)
+                            autoaim_flags |= FLAG(_autoaim_vulnerable_bit);
                     }
                 }
             }
@@ -2355,11 +2356,11 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
             }
 
             if (hidden)
-                widget->flags |= FLAG(0);
+                widget->flags |= FLAG(s_chud_runtime_widget_datum::_widget_hidden_bit);
             else
-                widget->flags &= ~FLAG(0);
+                widget->flags &= ~FLAG(s_chud_runtime_widget_datum::_widget_hidden_bit);
 
-            if ((widget_definition->base_flags & FLAG(1)) == 0 || widget->widget_state == 2)
+            if ((widget_definition->base_flags & FLAG(_chud_widget_base_skip_input_update_when_inactive_bit)) == 0 || widget->widget_state == 2)
                 update_widget_external_inputs(user_index, widget, &update_data);
 
             long list_index = (text ? 1 : 0) + 2 * anchor;
@@ -2455,10 +2456,10 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
                             widget->widget_state = (short)state;
                             widget->state_timer_msec = 0;
                             if (hidden)
-                                widget->flags |= FLAG(0);
+                                widget->flags |= FLAG(s_chud_runtime_widget_datum::_widget_hidden_bit);
                             else
-                                widget->flags &= ~FLAG(0);
-                            if ((widget_definition->base_flags & FLAG(4)) != 0 && update_data.fresh_unit)
+                                widget->flags &= ~FLAG(s_chud_runtime_widget_datum::_widget_hidden_bit);
+                            if ((widget_definition->base_flags & FLAG(_chud_widget_base_equipment_hack_bit)) != 0 && update_data.fresh_unit)
                                 widget->state_timer_msec = 10000;
                             for (long input_index = 0; input_index < 2; input_index++)
                                 widget->input_values[input_index] = 0.0f;
@@ -2861,6 +2862,26 @@ static __forceinline const void *chud_game_variant_get_engine_variant(const c_ga
     return variant->m_game_engine_index == engine_type ? variant->m_variant_storage : 0;
 }
 
+enum
+{
+    _chud_sound_cue_shield_recharging = 0,
+    _chud_sound_cue_shield_damage,
+    _chud_sound_cue_shield_low,
+    _chud_sound_cue_shield_empty,
+    _chud_sound_cue_health_low,
+    _chud_sound_cue_health_empty,
+    _chud_sound_cue_minor_damage,
+    _chud_sound_cue_major_damage,
+    _chud_sound_cue_rocket_locking,
+    _chud_sound_cue_rocket_locked,
+    _chud_sound_cue_tracking_target,
+    _chud_sound_cue_locked_target,
+    _chud_sound_cue_vip,
+    _chud_sound_cue_juggernaut,
+    _chud_sound_cue_zombie,
+    _chud_sound_cue_last_man_standing
+};
+
 // @address 0x141c70 ?get_sound_flags@c_chud_update_user_data@@QAAKXZ
 unsigned long c_chud_update_user_data::get_sound_flags()
 {
@@ -2872,23 +2893,23 @@ unsigned long c_chud_update_user_data::get_sound_flags()
         if (last_shield_vitality != -1.0f && game_engine_player_has_shield(player_index))
         {
             if (damage_flags & 0x400)
-                flags |= 1;
+                flags |= FLAG(_chud_sound_cue_shield_recharging);
             else
-                flags &= ~1;
+                flags &= ~FLAG(_chud_sound_cue_shield_recharging);
             if (last_shield_vitality > shield_vitality)
-                flags |= 2;
+                flags |= FLAG(_chud_sound_cue_shield_damage);
             else
-                flags &= ~2;
+                flags &= ~FLAG(_chud_sound_cue_shield_damage);
             if (!chud_game_skull_is_active(1))
             {
                 if (shield_vitality < low_shield_threshold && shield_vitality > 0.0f)
-                    flags |= 4;
+                    flags |= FLAG(_chud_sound_cue_shield_low);
                 else
-                    flags &= ~4;
+                    flags &= ~FLAG(_chud_sound_cue_shield_low);
                 if (shield_vitality == 0.0f)
-                    flags |= 8;
+                    flags |= FLAG(_chud_sound_cue_shield_empty);
                 else
-                    flags &= ~8;
+                    flags &= ~FLAG(_chud_sound_cue_shield_empty);
             }
         }
         long weapon_index = unit_inventory_get_weapon_or_none(unit_index, ((unit_datum *)object_get_and_verify_type(unit_index,
@@ -2897,22 +2918,22 @@ unsigned long c_chud_update_user_data::get_sound_flags()
         {
             s_chud_definition_weapon_state *weapon = &m_incoming_definition_infos[weapon_is_support_weapon(weapon_index) ? 3 : 0].weapon_state;
             if (weapon->locking)
-                flags |= 0x100;
+                flags |= FLAG(_chud_sound_cue_rocket_locking);
             else
-                flags &= ~0x100;
+                flags &= ~FLAG(_chud_sound_cue_rocket_locking);
             if (weapon->locked)
-                flags |= 0x200;
+                flags |= FLAG(_chud_sound_cue_rocket_locked);
             else
-                flags &= ~0x200;
+                flags &= ~FLAG(_chud_sound_cue_rocket_locked);
         }
         if (tracked_target)
-            flags |= 0x400;
+            flags |= FLAG(_chud_sound_cue_tracking_target);
         else
-            flags &= ~0x400;
+            flags &= ~FLAG(_chud_sound_cue_tracking_target);
         if (locked_target)
-            flags |= 0x800;
+            flags |= FLAG(_chud_sound_cue_locked_target);
         else
-            flags &= ~0x800;
+            flags &= ~FLAG(_chud_sound_cue_locked_target);
         if (game_is_multiplayer())
         {
             const c_game_variant *variant = chud_game_multiplayer_variant();
@@ -2922,26 +2943,26 @@ unsigned long c_chud_update_user_data::get_sound_flags()
             bool vip = vip_variant && (m_game_engine_state.variant_custom_flags & 1);
             bool juggernaut = juggernaut_variant && (m_game_engine_state.variant_custom_flags & 1);
             bool zombie = infection_variant && (m_game_engine_state.variant_custom_flags & 1);
-            bool last_man = infection_variant && (bool)((m_game_engine_state.variant_custom_flags >> 1) & 1);
+            bool last_man = infection_variant && (bool)((m_game_engine_state.variant_custom_flags >> game_engine_interface_state::_variant_custom_b_available_bit) & 1);
             if (vip)
-                flags |= 0x1000;
+                flags |= FLAG(_chud_sound_cue_vip);
             else
-                flags &= ~0x1000;
+                flags &= ~FLAG(_chud_sound_cue_vip);
             if (juggernaut)
-                flags |= 0x2000;
+                flags |= FLAG(_chud_sound_cue_juggernaut);
             else
-                flags &= ~0x2000;
+                flags &= ~FLAG(_chud_sound_cue_juggernaut);
             if (zombie)
-                flags |= 0x4000;
+                flags |= FLAG(_chud_sound_cue_zombie);
             else
-                flags &= ~0x4000;
+                flags &= ~FLAG(_chud_sound_cue_zombie);
             if (last_man)
-                flags |= 0x8000;
+                flags |= FLAG(_chud_sound_cue_last_man_standing);
             else
-                flags &= ~0x8000;
+                flags &= ~FLAG(_chud_sound_cue_last_man_standing);
         }
         if (game_is_multiplayer() && shield_vitality >= 1.0f)
-            flags &= ~2;
+            flags &= ~FLAG(_chud_sound_cue_shield_damage);
     }
     return flags;
 }
@@ -3742,65 +3763,65 @@ void c_chud_update_user_data::compute_weapon_update(long weapon_index, long chud
     update->crosshair_state = 0;
     switch (chud_definition_type) {
     case 0:
-        update->armed_state |= (1 << 0);
+        update->armed_state |= (1 << _chud_weapon_armed_state_right_hand);
         break;
     case 1:
-        update->armed_state |= (1 << 1);
+        update->armed_state |= (1 << _chud_weapon_armed_state_left_hand);
         break;
     case 2:
-        update->armed_state |= (1 << 2);
+        update->armed_state |= (1 << _chud_weapon_armed_state_backpack);
         break;
     case 3:
-        update->armed_state |= (1 << 0);
+        update->armed_state |= (1 << _chud_weapon_armed_state_right_hand);
         break;
     case 4:
-        update->armed_state |= (1 << 0);
+        update->armed_state |= (1 << _chud_weapon_armed_state_right_hand);
         break;
     }
-    if ((autoaim_flags & (1 << 0)) != 0)
-        update->crosshair_state |= (1 << 1);
+    if ((autoaim_flags & (1 << _autoaim_friendly_bit)) != 0)
+        update->crosshair_state |= (1 << _chud_weapon_crosshair_state_friendly);
     else if (interface_state.charged_plasma_pistol && weapons_aim_assist_targeting_is_valid_for_plasma_pistol_lock(aim_assist_targeting) && aim_assist_targeting->primary_autoaim_level >= 1.0f)
-        update->crosshair_state |= (1 << 7);
-    else if ((autoaim_flags & (1 << 1)) != 0)
-        update->crosshair_state |= (1 << 5);
-    else if ((autoaim_flags & (1 << 2)) != 0)
-        update->crosshair_state |= (1 << 4);
+        update->crosshair_state |= (1 << _chud_weapon_crosshair_state_plasma_track);
+    else if ((autoaim_flags & (1 << _autoaim_invincible_bit)) != 0)
+        update->crosshair_state |= (1 << _chud_weapon_crosshair_state_invincible);
+    else if ((autoaim_flags & (1 << _autoaim_vulnerable_bit)) != 0)
+        update->crosshair_state |= (1 << _chud_weapon_crosshair_state_enemy_weakpoint);
     else if (update->lock_available)
-        update->crosshair_state |= (1 << 6);
-    else if ((autoaim_flags & (1 << 4)) != 0)
-        update->crosshair_state |= (1 << 3);
+        update->crosshair_state |= (1 << _chud_weapon_crosshair_state_lock_available);
+    else if ((autoaim_flags & (1 << _autoaim_headshot_bit)) != 0)
+        update->crosshair_state |= (1 << _chud_weapon_crosshair_state_enemy_headshot);
     else if (primary_autoaim < 1.0f)
-        update->crosshair_state |= (1 << 0);
+        update->crosshair_state |= (1 << _chud_weapon_crosshair_state_normal);
     else
-        update->crosshair_state |= (1 << 2);
-    if ((update->crosshair_state & (1 << 6)) == 0)
-        update->crosshair_state |= (1 << 8);
+        update->crosshair_state |= (1 << _chud_weapon_crosshair_state_enemy);
+    if ((update->crosshair_state & (1 << _chud_weapon_crosshair_state_lock_available)) == 0)
+        update->crosshair_state |= (1 << _chud_weapon_crosshair_state_lock_unavailable);
     else
-        update->crosshair_state &= ~(1 << 8);
+        update->crosshair_state &= ~(1 << _chud_weapon_crosshair_state_lock_unavailable);
     if (update->locking)
-        update->misc_state |= (1 << 0);
+        update->misc_state |= (1 << _chud_misc_hidden_state_zoomed_bit);
     else if (update->locked)
-        update->misc_state |= (1 << 1);
-    if ((update->misc_state & (1 << 1)) == 0)
-        update->misc_state |= (1 << 2);
+        update->misc_state |= (1 << _chud_misc_hidden_state_grenades_unusable_bit);
+    if ((update->misc_state & (1 << _chud_misc_hidden_state_grenades_unusable_bit)) == 0)
+        update->misc_state |= (1 << _chud_misc_hidden_state_backpack_weapon_unavailable_bit);
     else
-        update->misc_state &= ~(1 << 2);
+        update->misc_state &= ~(1 << _chud_misc_hidden_state_backpack_weapon_unavailable_bit);
     if (m_incoming_definition_infos[chud_definition_type].chud_definition_index != -1) {
         s_chud_definition *definition = TAG_GET('chdt', s_chud_definition, m_incoming_definition_infos[chud_definition_type].chud_definition_index);
         if (update->primary_clip_remaining <= (float)definition->low_ammo_loaded_threshold && !update->reloading)
-            update->flash_flags |= (1 << 0);
+            update->flash_flags |= (1 << _chud_flash_weapon_ammo_loaded_low_bit);
         else if (update->primary_clip_remaining == 0.0f && !update->reloading)
-            update->flash_flags |= (1 << 1);
+            update->flash_flags |= (1 << _chud_flash_weapon_ammo_loaded_empty_bit);
         if (update->primary_total_remaining <= (float)definition->low_ammo_reserve_threshold)
-            update->flash_flags |= (1 << 2);
+            update->flash_flags |= (1 << _chud_flash_weapon_ammo_reserve_low_bit);
         else if (update->primary_total_remaining == 0.0f)
-            update->flash_flags |= (1 << 3);
+            update->flash_flags |= (1 << _chud_flash_weapon_ammo_reserve_empty_bit);
         if (update->battery <= (float)definition->low_battery_threshold)
-            update->flash_flags |= (1 << 4);
+            update->flash_flags |= (1 << _chud_flash_weapon_battery_low_bit);
         else if (update->battery == 0.0f)
-            update->flash_flags |= (1 << 5);
+            update->flash_flags |= (1 << _chud_flash_weapon_battery_empty_bit);
         if (update->overheating != 0.0f)
-            update->flash_flags |= (1 << 6);
+            update->flash_flags |= (1 << _chud_flash_weapon_overheating_bit);
     }
 }
 
@@ -4157,8 +4178,8 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         }
         motion_sensor_enabled = chud_should_draw_motion_sensor(user_index);
         shield_enabled = game_engine_player_has_shield(this->player_index);
-        tracked_target = (bool)((player->flags >> 14) & 1);
-        locked_target = (bool)((player->flags >> 15) & 1);
+        tracked_target = (bool)((player->flags >> _player_is_tracked_target_bit) & 1);
+        locked_target = (bool)((player->flags >> _player_is_locked_target_bit) & 1);
         equipment_index = OBJECT_GET(this->unit_index, unit_datum, _object_mask_unit)->unit.equipment_object_index;
         if (equipment_index != -1 && verified_equipment_remaining_charges(equipment_index) == 0)
             equipment_index = -1;
@@ -4186,9 +4207,9 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
             unit_seat *seat = &parent_definition->seats.begin()[unit->unit.parent_seat_index];
             m_incoming_definition_infos[6].chud_definition_index = chud_hud_interface_index(&seat->seat_huds);
             m_incoming_definition_infos[6].weapon_index = -1;
-            if (!(bool)((seat->flags >> 5) & 1))
+            if (!(bool)((seat->flags >> _unit_seat_allows_weapons_bit) & 1))
                 weapons_hidden = true;
-            if ((bool)((seat->flags >> 3) & 1))
+            if ((bool)((seat->flags >> _unit_seat_is_gunner_bit) & 1))
             {
                 long weapon_index = unit_get_current_weapon_verified(unit->object.parent_object_index);
                 if (weapon_index == -1)
@@ -4196,9 +4217,9 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
                     for (long child_index = parent->object.first_child_object_index; child_index != -1; )
                     {
                         unit_datum *child = OBJECT_GET(child_index, unit_datum, _object_mask_unit);
-                        if ((bool)((child->object.object_flags >> 26) & 1)
+                        if ((bool)((child->object.object_flags >> _object_created_with_parent_bit) & 1)
                             && (FLAG(child->object.object_type) & 0x1003) != 0
-                            && (bool)((((unit_definition *)tag_get('obje', child->object.definition_index))->flags >> 26) & 1))
+                            && (bool)((((unit_definition *)tag_get('obje', child->object.definition_index))->flags >> _unit_turret_receives_parent_gunner_bit) & 1))
                         {
                             weapon_index = unit_inventory_get_weapon_or_none(child_index,
                                 OBJECT_GET(child_index, unit_datum, _object_mask_unit)->unit.current_weapon_index);
@@ -4266,21 +4287,21 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         const bool has_teams = !chud_game_engine_index_out_of_range(game_engine_index)
             && game_engines[game_engine_index] && (game_engine_globals->flags & 8) != 0;
         if (has_teams)
-            active_flags[0] |= 8;
+            active_flags[0] |= FLAG(_chud_game_state_multiplayer_team);
         else
-            active_flags[0] |= 4;
+            active_flags[0] |= FLAG(_chud_game_state_multiplayer_ffa);
         switch (m_game_engine_state.game_engine_type)
         {
-        case 1: active_flags[0] |= 0x10; break;
-        case 2: active_flags[0] |= 0x20; break;
-        case 3: active_flags[0] |= 0x40; break;
-        case 4: active_flags[0] |= 0x80; break;
-        case 6: active_flags[0] |= 0x800; break;
-        case 7: active_flags[0] |= 0x100; break;
-        case 8: active_flags[0] |= 0x200; break;
-        case 9: active_flags[0] |= 0x400; break;
-        case _game_engine_type_infection: active_flags[0] |= 0x1000; break;
-        case 5: active_flags[0] |= 0x4000; break;
+        case 1: active_flags[0] |= FLAG(_chud_game_state_multiplayer_ctf); break;
+        case 2: active_flags[0] |= FLAG(_chud_game_state_multiplayer_slayer); break;
+        case 3: active_flags[0] |= FLAG(_chud_game_state_multiplayer_oddball); break;
+        case 4: active_flags[0] |= FLAG(_chud_game_state_multiplayer_king); break;
+        case 6: active_flags[0] |= FLAG(_chud_game_state_multiplayer_vip); break;
+        case 7: active_flags[0] |= FLAG(_chud_game_state_multiplayer_juggernaut); break;
+        case 8: active_flags[0] |= FLAG(_chud_game_state_multiplayer_territories); break;
+        case 9: active_flags[0] |= FLAG(_chud_game_state_multiplayer_assault); break;
+        case _game_engine_type_infection: active_flags[0] |= FLAG(_chud_game_state_multiplayer_infection); break;
+        case 5: active_flags[0] |= FLAG(_chud_game_state_multiplayer_sandbox); break;
         }
         c_game_engine *game_engine = chud_game_engine_get_validated();
         long team_designator;
@@ -4293,27 +4314,27 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         const void *vip_variant = chud_game_variant_get_engine_variant(variant, 6);
         const void *juggernaut_variant = chud_game_variant_get_engine_variant(variant, 7);
         const void *infection_variant = chud_game_variant_get_engine_variant(variant, 10);
-        bool vip = vip_variant && (bool)((m_game_engine_state.variant_custom_flags >> 0) & 1);
-        bool juggernaut = juggernaut_variant && (bool)((m_game_engine_state.variant_custom_flags >> 0) & 1);
-        bool infection = infection_variant && (bool)((m_game_engine_state.variant_custom_flags >> 0) & 1);
+        bool vip = vip_variant && (bool)((m_game_engine_state.variant_custom_flags >> game_engine_interface_state::_variant_custom_a_available_bit) & 1);
+        bool juggernaut = juggernaut_variant && (bool)((m_game_engine_state.variant_custom_flags >> game_engine_interface_state::_variant_custom_a_available_bit) & 1);
+        bool infection = infection_variant && (bool)((m_game_engine_state.variant_custom_flags >> game_engine_interface_state::_variant_custom_a_available_bit) & 1);
         bool special_role = vip || juggernaut || infection;
         if (!special_role)
         {
             if (!symmetric)
             {
-                SET_BIT(active_flags[2], 0, team_designator != 0);
-                SET_BIT(active_flags[2], 1, team_designator == 0);
+                SET_BIT(active_flags[2], _chud_game_team_offense, team_designator != 0);
+                SET_BIT(active_flags[2], _chud_game_team_defense, team_designator == 0);
             }
             else
             {
-                active_flags[2] |= 4;
+                active_flags[2] |= FLAG(_chud_game_team_doesnt_apply);
             }
         }
         else
         {
-            active_flags[2] |= 8;
+            active_flags[2] |= FLAG(_chud_game_team_special);
             if (vip && !symmetric)
-                active_flags[2] |= 0x10;
+                active_flags[2] |= FLAG(_chud_game_team_special_and_defense);
         }
     }
     else
@@ -4322,60 +4343,60 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         if (game_globals->options.game_mode == 1)
             multiple_players = players_get_active_and_in_game_count(true) > 1;
         if (multiple_players)
-            active_flags[0] |= 2;
+            active_flags[0] |= FLAG(_chud_game_state_campaign_coop);
         else
-            active_flags[0] |= 1;
+            active_flags[0] |= FLAG(_chud_game_state_campaign_single);
     }
 
     long voice_state;
     long voice_talking;
     voice_get_local_player_hud_state((unsigned short)this->player_index, &voice_state, &voice_talking);
-    SET_BIT(active_flags[2], 5, voice_state == 0);
-    SET_BIT(active_flags[2], 6, voice_state == 1 || voice_state == 2);
-    SET_BIT(active_flags[2], 7, voice_state == 3 && voice_talking == 0);
-    SET_BIT(active_flags[2], 8, voice_state == 3 && voice_talking == 1);
-    SET_BIT(active_flags[2], 9, voice_state == 4 && voice_talking == 0);
-    SET_BIT(active_flags[2], 10, voice_state == 4 && voice_talking == 2);
+    SET_BIT(active_flags[2], _chud_voice_no_voice_icon, voice_state == 0);
+    SET_BIT(active_flags[2], _chud_voice_banned_voice_icon, voice_state == 1 || voice_state == 2);
+    SET_BIT(active_flags[2], _chud_voice_radio_voice_icon, voice_state == 3 && voice_talking == 0);
+    SET_BIT(active_flags[2], _chud_voice_radio_broadcasting_icon, voice_state == 3 && voice_talking == 1);
+    SET_BIT(active_flags[2], _chud_voice_open_icon, voice_state == 4 && voice_talking == 0);
+    SET_BIT(active_flags[2], _chud_voice_open_broadcasting_icon, voice_state == 4 && voice_talking == 2);
     switch ((unsigned long)chud_get_active_skin_type(user_index))
     {
-    case 0: active_flags[1] |= 1; break;
-    case 1: active_flags[1] |= 2; break;
-    case 2: active_flags[1] |= 4; break;
+    case 0: active_flags[1] |= FLAG(_chud_skin_state_spartan); break;
+    case 1: active_flags[1] |= FLAG(_chud_skin_state_elite); break;
+    case 2: active_flags[1] |= FLAG(_chud_skin_state_monitor); break;
     }
-    chud_bit_flag_set(active_flags[0], 15, chud_game_session_active() && game_globals->options.game_playback != 0);
+    chud_bit_flag_set(active_flags[0], _chud_game_state_film_playback, chud_game_session_active() && game_globals->options.game_playback != 0);
     active_flags[3] |= FLAG(chud_get_current_resolution(user_index));
     if (player->unit_index != -1 && game_engine_is_player_in_edit_mode(this->player_index, 0, 0))
         active_flags[6] |= FLAG(m_game_engine_state.crosshair_state) | 0x10;
 
-    SET_BIT(active_flags[4], 0, m_game_engine_state.friendly_score_available);
-    SET_BIT(active_flags[4], 1, m_game_engine_state.enemy_score_available);
-    SET_BIT(active_flags[4], 2, wcslen(m_game_engine_state.variant_name_string) != 0);
-    SET_BIT(active_flags[4], 3, m_game_engine_state.talking_player_available);
-    SET_BIT(active_flags[4], 4, m_game_engine_state.arming_meter_available);
-    SET_BIT(active_flags[4], 5, m_game_engine_state.timed_game || m_game_engine_state.in_sudden_death);
-    SET_BIT(active_flags[4], 6, m_game_engine_state.friendly_has_possession_marker);
-    SET_BIT(active_flags[4], 7, m_game_engine_state.enemy_has_possession_marker);
+    SET_BIT(active_flags[4], _chud_game_engine_state_friendly_score_available, m_game_engine_state.friendly_score_available);
+    SET_BIT(active_flags[4], _chud_game_engine_state_enemy_score_available, m_game_engine_state.enemy_score_available);
+    SET_BIT(active_flags[4], _chud_game_engine_state_variant_name_available, wcslen(m_game_engine_state.variant_name_string) != 0);
+    SET_BIT(active_flags[4], _chud_game_engine_state_talking_player_available, m_game_engine_state.talking_player_available);
+    SET_BIT(active_flags[4], _chud_game_engine_state_arming_meter_available, m_game_engine_state.arming_meter_available);
+    SET_BIT(active_flags[4], _chud_game_engine_state_time_left_available, m_game_engine_state.timed_game || m_game_engine_state.in_sudden_death);
+    SET_BIT(active_flags[4], _chud_game_engine_state_friendly_possession_marker, m_game_engine_state.friendly_has_possession_marker);
+    SET_BIT(active_flags[4], _chud_game_engine_state_enemy_possession_marker, m_game_engine_state.enemy_has_possession_marker);
     bool show_time_remaining = m_game_engine_state.round_starting;
     if (!show_time_remaining)
     {
         unsigned long hud_flags = m_game_engine_state.variant_custom_flags;
-        SET_BIT(active_flags[4], 8, (bool)((hud_flags >> 0) & 1));
-        SET_BIT(active_flags[4], 9, (bool)((hud_flags >> 1) & 1));
-        SET_BIT(active_flags[4], 10, (bool)((hud_flags >> 2) & 1));
+        SET_BIT(active_flags[4], _chud_game_engine_state_variant_custom_a, (bool)((hud_flags >> game_engine_interface_state::_variant_custom_a_available_bit) & 1));
+        SET_BIT(active_flags[4], _chud_game_engine_state_variant_custom_b, (bool)((hud_flags >> game_engine_interface_state::_variant_custom_b_available_bit) & 1));
+        SET_BIT(active_flags[4], _chud_game_engine_state_variant_custom_c, (bool)((hud_flags >> game_engine_interface_state::_variant_custom_c_available_bit) & 1));
     }
-    SET_BIT(active_flags[4], 11, show_time_remaining);
-    SET_BIT(active_flags[4], 12, g_network_interface_show_network_quality || g_chud_network_status_override);
+    SET_BIT(active_flags[4], _chud_game_engine_state_round_start_period, show_time_remaining);
+    SET_BIT(active_flags[4], _chud_game_engine_state_test_enabled, g_network_interface_show_network_quality || g_chud_network_status_override);
 
     c_chud_persistent_user_data *persistent = c_chud_manager::x_persistent_user_data;
     bool training_active = persistent[user_index].m_flags[0];
     if (g_cortana_globals->cortana_effect_index != -1)
         training_active = false;
-    SET_BIT(active_flags[5], 0, training_active);
+    SET_BIT(active_flags[5], _chud_misc_state_texture_cam_available, training_active);
     if (this->zoom_level != -1 && targeted_object_index != -1)
-        active_flags[5] |= 2;
+        active_flags[5] |= FLAG(_chud_misc_state_sniper_flava_available);
     c_chud_persistent_user_data *user_persistent = &persistent[this->user_index];
-    SET_BIT(active_flags[5], 4, user_persistent->m_shared_data.player_training_available);
-    SET_BIT(active_flags[5], 5, user_persistent->m_shared_data.campaign_objective_timer > 0);
+    SET_BIT(active_flags[5], _chud_misc_state_player_training_available, user_persistent->m_shared_data.player_training_available);
+    SET_BIT(active_flags[5], _chud_misc_state_campaign_objective_available, user_persistent->m_shared_data.campaign_objective_timer > 0);
 
     game_globals_storage *game = game_globals;
     float motion_tracker_range;
@@ -4384,25 +4405,25 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
     else
         motion_tracker_range = 25.0f;
     motion_sensor_range = motion_tracker_range;
-    SET_BIT(active_flags[7], 0, fabsf(motion_tracker_range - 10.0f) < 0.0001f);
-    SET_BIT(active_flags[7], 1, fabsf(motion_tracker_range - 25.0f) < 0.0001f);
-    SET_BIT(active_flags[7], 2, fabsf(motion_tracker_range - 75.0f) < 0.0001f);
-    SET_BIT(active_flags[7], 3, fabsf(motion_tracker_range - 150.0f) < 0.0001f);
+    SET_BIT(active_flags[7], _chud_hindsight_state_sensor_range_10m, fabsf(motion_tracker_range - 10.0f) < 0.0001f);
+    SET_BIT(active_flags[7], _chud_hindsight_state_sensor_range_25m, fabsf(motion_tracker_range - 25.0f) < 0.0001f);
+    SET_BIT(active_flags[7], _chud_hindsight_state_sensor_range_75m, fabsf(motion_tracker_range - 75.0f) < 0.0001f);
+    SET_BIT(active_flags[7], _chud_hindsight_state_sensor_range_150m, fabsf(motion_tracker_range - 150.0f) < 0.0001f);
     if (game->options.game_mode == 1)
     {
         long player_count = metagame_state.active_player_count;
         if (player_count > 0)
         {
-            SET_BIT(active_flags[7], 5, metagame_state.active_player_talking[0]);
-            SET_BIT(active_flags[7], 6, player_count > 1);
-            SET_BIT(active_flags[7], 7, metagame_state.active_player_talking[1]);
-            SET_BIT(active_flags[7], 8, player_count > 2);
-            SET_BIT(active_flags[7], 9, metagame_state.active_player_talking[2]);
-            SET_BIT(active_flags[7], 10, player_count > 3);
-            SET_BIT(active_flags[7], 11, metagame_state.active_player_talking[3]);
-            SET_BIT(active_flags[7], 12, metagame_state.transient_score != 0);
-            SET_BIT(active_flags[7], 13, metagame_state.multikill_available);
-            SET_BIT(active_flags[7], 14, metagame_state.negative_transient_score_available);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_primary_talking, metagame_state.active_player_talking[0]);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_secondary_available, player_count > 1);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_secondary_talking, metagame_state.active_player_talking[1]);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_tertiary_available, player_count > 2);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_tertiary_talking, metagame_state.active_player_talking[2]);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_quaternary_available, player_count > 3);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_quaternary_talking, metagame_state.active_player_talking[3]);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_transient_score_available, metagame_state.transient_score != 0);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_multikill_available, metagame_state.multikill_available);
+            SET_BIT(active_flags[7], _chud_hindsight_state_meta_negative_score_available, metagame_state.negative_transient_score_available);
         }
     }
 
@@ -4411,36 +4432,36 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
         bool has_maximum_shield = player->player_traits.m_shield_vitality.get_maximum_shield_vitality() > 0.0f;
         switch (this->zoom_level)
         {
-        case -1: active_flags[9] |= 1; break;
-        case 0: active_flags[9] |= 2; break;
-        case 1: active_flags[9] |= 4; break;
+        case -1: active_flags[9] |= FLAG(_chud_unit_zoom_state_unzoomed); break;
+        case 0: active_flags[9] |= FLAG(_chud_unit_zoom_state_zoom1); break;
+        case 1: active_flags[9] |= FLAG(_chud_unit_zoom_state_zoom2); break;
         }
         if (m_incoming_definition_infos[3].weapon_index != -1)
-            active_flags[10] |= 8;
+            active_flags[10] |= FLAG(_chud_unit_armed_state_support_weapon);
         else if (m_incoming_definition_infos[1].weapon_index != -1)
-            active_flags[10] |= 4;
+            active_flags[10] |= FLAG(_chud_unit_armed_state_dual_wielding);
         else if (m_incoming_definition_infos[0].weapon_index != -1)
-            active_flags[10] |= 2;
+            active_flags[10] |= FLAG(_chud_unit_armed_state_single_wielding);
         else
-            active_flags[10] |= 1;
+            active_flags[10] |= FLAG(_chud_unit_armed_state_unarmed);
         if (motion_sensor_enabled)
-            active_flags[11] |= 1;
+            active_flags[11] |= FLAG(_chud_unit_misc_state_motion_sensor_enabled);
         else
-            active_flags[11] |= 2;
+            active_flags[11] |= FLAG(_chud_unit_misc_state_motion_sensor_disabled);
         long grenade_index = current_grenade_index;
         if (chud_grenade_type_valid(grenade_index) && grenade_counts[grenade_index] > 0)
             active_flags[11] |= FLAG(grenade_index + 2);
         if (binoculars_enabled)
-            active_flags[11] |= 0x40;
+            active_flags[11] |= FLAG(_chud_unit_misc_state_binoculars_enabled);
         else
-            active_flags[11] |= 0x80;
+            active_flags[11] |= FLAG(_chud_unit_misc_state_binoculars_disabled);
         if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 1)
-            active_flags[11] |= 0x200;
+            active_flags[11] |= FLAG(_chud_unit_misc_state_third_person);
         else
-            active_flags[11] |= 0x100;
+            active_flags[11] |= FLAG(_chud_unit_misc_state_first_person);
         long player_index = this->player_index;
         if (player_index != -1 && chud_voice_available() && voice_player_is_talking((unsigned short)player_index))
-            active_flags[11] |= 0x400;
+            active_flags[11] |= FLAG(_chud_unit_misc_state_talking);
         player_index = this->player_index;
         if (player_index != -1 && chud_voice_available())
         {
@@ -4448,16 +4469,16 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
             if (g_voice_interface_globals.initialized)
                 incoming = g_voice_observer.get_player_push_to_talk_mask(player_index & 0xffff) != 0;
             if (incoming)
-                active_flags[11] |= 0x800;
+                active_flags[11] |= FLAG(_chud_unit_misc_state_broadcasting);
         }
         float shield_vitality = this->shield_vitality;
         if (shield_vitality > 3.0f)
-            active_flags[11] |= 0x4000;
+            active_flags[11] |= FLAG(_chud_unit_misc_state_overshield_4);
         if (shield_vitality > 2.0f)
-            active_flags[11] |= 0x2000;
+            active_flags[11] |= FLAG(_chud_unit_misc_state_overshield_3);
         if (shield_vitality > 1.0f)
-            active_flags[11] |= 0x1000;
-        SET_BIT(active_flags[11], 15, has_maximum_shield);
+            active_flags[11] |= FLAG(_chud_unit_misc_state_overshield_2);
+        SET_BIT(active_flags[11], _chud_unit_misc_state_shield_available, has_maximum_shield);
         if (has_maximum_shield && shield_vitality == 0.0f)
             flash_flags |= 2;
         else if (has_maximum_shield && shield_vitality <= 0.25f)
@@ -4470,18 +4491,18 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
     }
     else
     {
-        active_flags[9] |= 1;
-        active_flags[11] |= 0x200;
+        active_flags[9] |= FLAG(_chud_unit_zoom_state_unzoomed);
+        active_flags[11] |= FLAG(_chud_unit_misc_state_third_person);
     }
     bool zoom_visible;
     if (this->unit_index != -1)
         zoom_visible = this->zoom_level != -1;
     else
         zoom_visible = false;
-    SET_BIT(hidden_state_flags, 0, zoom_visible);
-    SET_BIT(hidden_state_flags, 1, !has_no_secondary_weapons());
+    SET_BIT(hidden_state_flags, _chud_misc_hidden_state_zoomed_bit, zoom_visible);
+    SET_BIT(hidden_state_flags, _chud_misc_hidden_state_grenades_unusable_bit, !has_no_secondary_weapons());
     if (m_incoming_definition_infos[2].weapon_index == -1)
-        hidden_state_flags |= 4;
+        hidden_state_flags |= FLAG(_chud_misc_hidden_state_backpack_weapon_unavailable_bit);
     }
 }
 

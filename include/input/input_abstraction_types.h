@@ -3,6 +3,7 @@
 
 #include "math/real_math_types.h"
 #include "shell/shell_types.h"
+#include "cseries/cseries.h"
 
 // Types of input_abstraction_globals (tu/blamlibxbox/input_abstraction.cpp).
 
@@ -43,20 +44,26 @@ enum e_input_action
 class c_abstract_button
 {
 public:
+    // bits of c_abstract_button::m_flags
+    enum
+    {
+        _abstract_button_latch_bit = 0
+    };
+
     c_abstract_button();
     float down_amount();
     unsigned char down_frames() const;
     unsigned short down_msec();
 
     void unlock() { m_button_locked_index = -1; }
-    __forceinline void latch() { m_flags |= 1; }
+    __forceinline void latch() { m_flags |= FLAG(_abstract_button_latch_bit); }
     __forceinline bool latched() const { return (m_flags & 1) != 0; }
     __forceinline void set_latch_bit(bool latch)
     {
         if (latch)
-            m_flags |= 1;
+            m_flags |= FLAG(_abstract_button_latch_bit);
         else
-            m_flags &= ~1;
+            m_flags &= ~FLAG(_abstract_button_latch_bit);
     }
     __forceinline bool access_valid() const { return m_button_locked_index == -1 || m_button_locked_index == m_button_accessor_index; }
     signed char access_context() const { return m_button_locked_index; }
@@ -98,7 +105,7 @@ public:
         if (access_valid() && m_button_locked_index != -1)
         {
             m_button_locked_index = -1;
-            m_flags |= 1;
+            m_flags |= FLAG(_abstract_button_latch_bit);
         }
     }
     void unlock_to_access()
@@ -111,7 +118,7 @@ public:
         if (m_button_locked_index != -1)
         {
             m_button_locked_index = -1;
-            m_flags |= 1;
+            m_flags |= FLAG(_abstract_button_latch_bit);
         }
     }
     void set_unlocked() { m_button_locked_index = m_button_accessor_index; }

@@ -51,6 +51,13 @@ struct s_cache_file_runtime_interop_block
     long count;
     TAG_POINTER(s_tag_resource_interop_location) elements;
 };
+// bits of s_cache_file_tag_resource_data::flags
+enum e_cache_file_tag_resource_data_bit
+{
+    _cache_file_resource_has_pageable_data_bit = 0,
+    _cache_file_resource_has_optional_data_bit
+};
+
 // Shared serialized record used by resource queries, interop sizing and dependency traversal.
 struct s_cache_file_tag_resource_data
 {
@@ -69,6 +76,14 @@ struct s_cache_file_tag_resource_data
     s_cache_file_runtime_interop_block interops;
     TAG_POINTER(void) interop_locations_definition;
 };
+// bits of s_cache_file_resource_shared_file::flags
+enum e_cache_file_resource_shared_file_bit
+{
+    _cache_file_resource_shared_file_use_header_io_offset_bit = 0,
+    _cache_file_resource_shared_file_optional_bit,
+    _cache_file_resource_shared_file_use_header_locations_bit
+};
+
 struct s_cache_file_resource_shared_file
 {
     char file_name[256];

@@ -1074,7 +1074,7 @@ void map_variant_handle_local_physics_attachment(c_map_variant *map_variant, lon
           ::simulation_action_object_update(placement->object_index, 6);
           if (placement->flags.test(_map_variant_hard_attachment)) {
             object_attach_to_node(parent_object_index, placement->object_index, 0);
-            object->flags |= 0x4000000;
+            object->flags |= FLAG(_object_created_with_parent_bit);
             ::simulation_action_object_update(placement->object_index, 0x800);
           }
         }
@@ -1210,7 +1210,7 @@ extern "C" void process_early_mover_attachment_for_scenario_attachments(long obj
       placement.position.y = offset.j;
       placement.position.z = offset.k;
       placement.spawn_attached_to = parent->parent_object_identifier;
-      if (game_engine_object_is_fixed(object_index) && !((bool)((object->physics_flags >> 4) & 1))) {
+      if (game_engine_object_is_fixed(object_index) && !((bool)((object->physics_flags >> _object_is_early_mover_child_bit) & 1))) {
         if ((unsigned char)object->parent_node_index != 0xff)
           object_detach(object_index);
         placement_flags.set(_map_variant_hard_attachment, true);

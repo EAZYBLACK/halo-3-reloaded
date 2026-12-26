@@ -9,6 +9,7 @@
 #include "cseries/cseries.h"
 #include "memory/bitstream.h"
 #include "simulation/simulation_entity_types.h"
+#include "simulation/game_interface/simulation_game_engine_infection.h"
 
 struct s_game_engine_globals_state_data
 {
@@ -230,7 +231,7 @@ bool c_simulation_infection_engine_globals_definition::entity_update_decode(bool
     if (packet->read_bool("first-zombie-bitvector-exists"))
     {
         ((s_infection_engine_state_data *)state_data)->first_zombie_bitvector = (unsigned short)packet->read_integer("first-zombie-bitvector", 16);
-        mask |= 128;
+        mask |= FLAG(_simulation_infection_update_first_zombie_bitvector_bit);
     }
 
     unsigned long final_mask = mask;
@@ -238,19 +239,19 @@ bool c_simulation_infection_engine_globals_definition::entity_update_decode(bool
     {
         ((s_infection_engine_state_data *)state_data)->players_in_safe_haven_bitvector = (unsigned short)packet->read_integer(
             "players-in-safe-haven-bitvector", 16);
-        final_mask |= 256;
+        final_mask |= FLAG(_simulation_infection_update_players_in_safe_haven_bit);
     }
 
     if (packet->read_bool("safe-haven-timer-exists"))
     {
         ((s_infection_engine_state_data *)state_data)->safe_haven_timer = packet->read_integer("safe-haven-timer", 32);
-        final_mask |= 512;
+        final_mask |= FLAG(_simulation_infection_update_safe_haven_timer_bit);
     }
 
     if (packet->read_bool("zombie-team-bitvector-exists"))
     {
         ((s_infection_engine_state_data *)state_data)->zombie_team_bitvector = (unsigned short)packet->read_integer("zombie-team-bitvector", 16);
-        final_mask |= 1024;
+        final_mask |= FLAG(_simulation_infection_update_zombie_team_bitvector_bit);
     }
 
     success = success && final_mask != 0;

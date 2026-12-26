@@ -88,7 +88,7 @@ Reads the first version of the format, in which every change holds the full valu
 
 ### What does this line hit?
 
-**Understood** · [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936)
+**Understood** · [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1961)
 
 The question behind every bullet, camera and sight test. The line first goes through the active pieces of the world, nearest first. Then the separate building parts and objects in the rooms it passed are tested, also in rooms joined to them. The nearest hit wins, unless the caller only wants to know if there is any. The answer says what was hit, where, which way the surface faces and what it is made of. A second set of functions gives all surfaces near a point: cameras use it to stay out of walls, and teleporters to see if the exit is free. Walking uses the physics library instead.
 
@@ -252,7 +252,7 @@ Does the same for the level itself, down to small parts of a room, using a searc
 
 ### Leaving out what the camera does not see
 
-**Understood** · [`c_visibility_collection::postprocess_filter_unlight_non_visible_items`](../../tu/blamlibxbox/visibility_collection_filters.cpp#L9)
+**Understood** · [`c_visibility_collection::postprocess_filter_unlight_non_visible_items`](../../tu/blamlibxbox/visibility_collection_filters.cpp#L10)
 
 A light collects everything it reaches. This goes through that list and removes the light from every object and repeated building part the camera did not collect, because nobody would see it. The walls of the rooms stay in.
 
@@ -356,7 +356,7 @@ Moves a value such as an engine's speed towards a wish, with different rates for
 
 ### Movement of small things
 
-**Understood** · [`point_physics_update`](../../tu/blamlibxbox/point_physics.cpp#L54)
+**Understood** · [`point_physics_update`](../../tu/blamlibxbox/point_physics.cpp#L62)
 
 Moves a single point with gravity, air drag and up to three bounces in a tick, always in steps of 0.0333 seconds. In this source only the antennas on vehicles call it; particles have their own movement.
 
@@ -462,7 +462,7 @@ Each player has one director, and the director holds one camera. The director de
 
 ### The camera in normal play
 
-**Understood** · [`c_game_director::update`](../../tu/blamlibxbox/game_director.cpp#L378)
+**Understood** · [`c_game_director::update`](../../tu/blamlibxbox/game_director.cpp#L379)
 
 Alive on foot means first person; most vehicles, and weapons that ask for it, mean the camera behind. Dead means the death camera, and after a while an orbiting one around the body. If the player has no body or it left the world, the next living teammate is shown. The scoreboard while dead is opened here too.
 
@@ -492,7 +492,7 @@ A free camera for developers; a long press changes between it and the normal cam
 
 ### First person view
 
-**Understood** · [`c_first_person_camera::update`](../../tu/blamlibxbox/first_person_camera.cpp#L214)
+**Understood** · [`c_first_person_camera::update`](../../tu/blamlibxbox/first_person_camera.cpp#L215)
 
 Sits at the head marker of the unit and looks where the player aims. The field of view comes from the unit, the zoom of the weapon, the cutscene effect and the player's setting in the port, and is kept inside fixed limits. Changing the zoom takes 0.18 seconds unless the weapon says something else.
 

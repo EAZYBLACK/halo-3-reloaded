@@ -3,6 +3,23 @@
 
 #include "cseries/cseries_wrapped.h"
 
+// bits of s_game_tick_time_samples::flags
+enum e_game_tick_publishing_flags
+{
+    _game_published_new_game_tick = 0,
+    _game_published_shell_paused,
+    _game_published_game_time_unchanged,
+    _game_published_game_time_paused,
+    _game_published_game_paused,
+    _game_published_pregame,
+    _game_published_main_time_halted,
+    _game_published_game_speed_slowed,
+    _game_published_framerate_infinite,
+    _game_published_ui_request,
+    _game_published_network_playback_client,
+    _game_published_maintain_minimal_framerate
+};
+
 // main.cpp reserves 20 bytes for each timing accumulator; main_render.cpp reads
 // the accumulated seconds at +0xc. Wind consumes the same published samples.
 struct s_game_tick_time_samples

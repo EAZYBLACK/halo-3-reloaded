@@ -54,13 +54,13 @@ The tank supplies throttle magnitude and locks the selector's powered gear choic
 
 ### Wheel status bits, platform velocity and damping
 
-**Verified** · [`havok_vehicle_physics_update`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L783)
+**Verified** · [`havok_vehicle_physics_update`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L784)
 
-The game clears the [`friction_points`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L287) array during initialization. The fixture supplies fresh contact decisions. The output [`slipping_wheels_bit_vector`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L856) mask has a **clear** bit for a touching, non-sliding point. Point 0 sliding and point 2 off the ground produced mask 5. Four sliding points produced 15 and cleared the stop counter. The individual point's `slipping_wheels_bit_vector` field has a different meaning. A wheel can touch the ground and slide at the same time.
+The game clears the [`friction_points`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L288) array during initialization. The fixture supplies fresh contact decisions. The output [`slipping_wheels_bit_vector`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L857) mask has a **clear** bit for a touching, non-sliding point. Point 0 sliding and point 2 off the ground produced mask 5. Four sliding points produced 15 and cleared the stop counter. The individual point's `slipping_wheels_bit_vector` field has a different meaning. A wheel can touch the ground and slide at the same time.
 
 With damping enabled, the update subtracts mover velocity, integrates force and torque, applies horizontal linear damping and yaw damping, then restores mover motion. With a supplied platform speed of 10 and vehicle speed of 13, full damping left 10 and preserved vertical speed 4. Without a platform the horizontal reduction was capped at 270 times the tick length. The yaw reduction was capped at 18 times the tick length. The test separately rejected damping through the compute result and observed the force contribution alone.
 
-**Boundary.** The actual [`havok_vehicle_physics_compute`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L420) return requires [`grounded_count`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L738) above half the active count, enough upright orientation, friction points and no moving-object veto. The synthetic platform case isolates the velocity calculation by forcing acceptance. It cannot establish that a particular moving surface permits damping. Surface queries, friction coefficients, steering geometry, body activation and motion over a map remain open.
+**Boundary.** The actual [`havok_vehicle_physics_compute`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L421) return requires [`grounded_count`](../../tu/blamlibxbox/havok_vehicle_physics.cpp#L739) above half the active count, enough upright orientation, friction points and no moving-object veto. The synthetic platform case isolates the velocity calculation by forcing acceptance. It cannot establish that a particular moving surface permits damping. Surface queries, friction coefficients, steering geometry, body activation and motion over a map remain open.
 
 ## Every type of vehicle
 

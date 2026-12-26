@@ -66,6 +66,7 @@
 #include "game/game_simulation_predicates.h"
 #include "game/game_globals_inline.h"
 #include "physics/havok_shape_key.h"
+#include "physics/collision_surface_types.h"
 
 struct s_havok_collision_damage_tag_instance {
   long group;
@@ -107,7 +108,7 @@ extern "C" void havok_collision_damage_can_apply_to_object(int object_index, int
   unit_datum *datum = (unit_datum *)header->datum;
   long parent_index = datum->object.parent_object_index;
   long child_index = datum->object.first_child_object_index;
-  if (parent_index == -1 || (((1 << header->object_type) & 0x1003) != 0 && (unsigned short)datum->unit.parent_seat_index != 0xffff &&
+  if (parent_index == -1 || (((1 << header->object_type) & _object_mask_unit) != 0 && (unsigned short)datum->unit.parent_seat_index != 0xffff &&
                              !::unit_seat_test_flag(parent_index, (unsigned short)datum->unit.parent_seat_index, _unit_seat_boarding_bit))) {
     int &count = indices[0];
     if (count != 512) {
@@ -119,7 +120,7 @@ extern "C" void havok_collision_damage_can_apply_to_object(int object_index, int
     do {
       header = object_header_get(child_index);
       datum = (unit_datum *)header->datum;
-      if (((1 << header->object_type) & 0x1003) != 0)
+      if (((1 << header->object_type) & _object_mask_unit) != 0)
         havok_collision_damage_can_apply_to_object(child_index, indices);
       child_index = datum->object.next_object_index;
     } while (child_index != -1);
@@ -146,14 +147,14 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
   if (game_simulation::game_is_distributed()) {
     s_object_header *header1 = object_header_get(object_index_a);
     s_object_header *header2 = object_header_get(object_index_b);
-    if (((1 << header1->object_type) & 1) != 0 && ((1 << header2->object_type) & 1) != 0)
+    if (((1 << header1->object_type) & _object_mask_biped) != 0 && ((1 << header2->object_type) & _object_mask_biped) != 0)
       result = false;
   }
   if (result) {
     s_object_header *headers = (s_object_header *)object_header_data->data;
     s_object_header *header1 = &headers[datum_index_to_absolute_index(object_index_a)];
     bool biped1_state6 = false;
-    if ((1 << header1->object_type) & 1) {
+    if ((1 << header1->object_type) & _object_mask_biped) {
       biped_datum *biped = (biped_datum *)header1->datum;
       if (biped->biped.physics.get_mode() == 6)
         biped1_state6 = true;
@@ -163,7 +164,7 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
     } else {
       s_object_header *header2 = &headers[datum_index_to_absolute_index(object_index_b)];
       bool biped2_state6 = false;
-      if ((1 << header2->object_type) & 1) {
+      if ((1 << header2->object_type) & _object_mask_biped) {
         biped_datum *biped = (biped_datum *)header2->datum;
         if (biped->biped.physics.get_mode() == 6)
           biped2_state6 = true;
@@ -182,7 +183,7 @@ extern "C" bool havok_collision_damage_object_is_running_melee_physics(long obje
 {
   s_object_header *header = object_header_get(object_index);
   bool result = false;
-  if ((1 << header->object_type) & 1) {
+  if ((1 << header->object_type) & _object_mask_biped) {
     biped_datum *biped = (biped_datum *)header->datum;
     int state = biped->biped.physics.get_mode();
     result = state == 4 || state == 5;
@@ -418,7 +419,7 @@ bool havok_collision_damage_apply_breakable_surface_damage(long object_index, s_
       breakable_surface_damage_cache->damage_data.damage_reporting_info = damage_reporting_info_build(2, 0);
       breakable_surface_damage_cache->damage_data.global_material_type = contact_point->get_global_material_type_b();
       breakable_surface_damage_cache->damage_data.location = object->location;
-      breakable_surface_damage_cache->damage_data.flags |= FLAG(8);
+      breakable_surface_damage_cache->damage_data.flags |= FLAG(_damage_collision_bit);
       breakable_surface_damage_cache->instanced_geometry_index = instance_index;
       breakable_surface_damage_cache->breakable_surface_index = (short)breakable_surface_set_index;
       breakable_surface_damage_cache->breakable_surface_set_index = (short)breakable_surface_index;
@@ -516,18 +517,18 @@ bool havok_collision_damage_apply_absolute_damage(const s_collision_damage_defin
     } else {
       damage_compute_damage_owner_from_object_index(object_index_a, &damage.damage_owner);
     }
-    damage.flags |= FLAG(14);
-    damage.flags |= FLAG(8);
-    damage.flags |= FLAG(16);
+    damage.flags |= FLAG(_damage_suppress_transfer_damage_bit);
+    damage.flags |= FLAG(_damage_collision_bit);
+    damage.flags |= FLAG(_damage_area_effect_damage_targets_bit);
     bool full;
     damage.multiplier = havok_collision_absolute_damage_calculate_multiplier(damage.definition_index, object_index_a, damage.scale, &full);
     if (!full)
-      damage.flags |= FLAG(15);
+      damage.flags |= FLAG(_damage_suppress_death_bit);
     else
-      damage.flags &= ~FLAG(15);
+      damage.flags &= ~FLAG(_damage_suppress_death_bit);
     if (!game_simulation::game_is_predicted())
       object_cause_damage(&damage, object_index_a, NONE, NONE, NONE, NULL);
-    if (definition->material_effects.index != NONE && havok_collision_damage_test_physics_flag(object->physics_flags, 7)) {
+    if (definition->material_effects.index != NONE && havok_collision_damage_test_physics_flag(object->physics_flags, _object_connected_to_physics_bit)) {
       real_vector3d direction = object->translational_velocity;
       normalize3d_with_default(&direction, global_up3d);
       havok_collision_damage_material_effect_new(definition->material_effects.index, object_index_a, _material_effect_collision_damage, _large_sweetener,
@@ -642,13 +643,13 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
         float impact_speed = object_b_acceleration_maximum * scale;
         if (maximum_velocity_magnitude >= 0.001f && impact_speed > collision_damage_a->v[2] &&
             collision_damage_a->v[3] - collision_damage_a->v[2] >= k_real_epsilon) {
-          bool was_dead = havok_collision_damage_test_physics_flag(object->damage_flags, 2);
+          bool was_dead = havok_collision_damage_test_physics_flag(object->damage_flags, _object_dead_bit);
           float minimum_damage = collision_damage_a->v[4];
           float maximum_damage = collision_damage_a->v[5];
           float damage_range = maximum_damage - minimum_damage;
           bool fixed_turret = false;
           s_damage_data damage;
-          if (game_is_campaign() && !was_dead && havok_collision_damage_test_physics_flag(object->physics_flags, 7) &&
+          if (game_is_campaign() && !was_dead && havok_collision_damage_test_physics_flag(object->physics_flags, _object_connected_to_physics_bit) &&
               TEST_BIT(1 << havok_collision_damage_get_object_type(object_index_a), _object_type_vehicle) &&
               vehicle_get_type(object) == _vehicle_type_turret && havok_collision_damage_index_is_valid(object->havok_component_index)) {
             c_havok_component *havok_component = havok_collision_damage_get_havok_component(object->havok_component_index);
@@ -678,16 +679,16 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
           damage.scale = PIN(damage.scale + minimum_damage, minimum_damage, maximum_damage);
           damage_compute_damage_owner_from_object_index(other_havok_component->get_object_index(), &damage.damage_owner);
           damage.collision_damage_object_index = other_havok_component->get_object_index();
-          damage.flags |= FLAG(8);
-          damage.flags |= FLAG(0);
-          damage.flags |= FLAG(16);
+          damage.flags |= FLAG(_damage_collision_bit);
+          damage.flags |= FLAG(_damage_area_of_effect_bit);
+          damage.flags |= FLAG(_damage_area_effect_damage_targets_bit);
           bool full;
           damage.multiplier = havok_collision_damage_calculate_multiplier(damage.definition_index, object_index_a, damage.scale, &full);
           if (!full)
-            damage.flags |= FLAG(15);
+            damage.flags |= FLAG(_damage_suppress_death_bit);
           else
-            damage.flags &= ~FLAG(15);
-          if (havok_collision_damage_index_is_valid(definition->material_effects.index) && havok_collision_damage_test_physics_flag(object->physics_flags, 7)) {
+            damage.flags &= ~FLAG(_damage_suppress_death_bit);
+          if (havok_collision_damage_index_is_valid(definition->material_effects.index) && havok_collision_damage_test_physics_flag(object->physics_flags, _object_connected_to_physics_bit)) {
             real_vector3d direction = velocity;
             normalize3d_with_default(&direction, global_up3d);
             havok_collision_damage_material_effect_new(definition->material_effects.index, object_index_a, _material_effect_collision_damage,
@@ -703,14 +704,14 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
               request.setup_stun(_action_none);
               motor_system_submit(object_index_a, &request);
             }
-            if (havok_collision_damage_test_physics_flag(object->damage_flags, 2) && fixed_turret) {
+            if (havok_collision_damage_test_physics_flag(object->damage_flags, _object_dead_bit) && fixed_turret) {
               for (long rigid_body_index = 0; rigid_body_index < other_havok_component->get_rigid_body_count(); rigid_body_index++) {
                 c_havok_component::c_rigid_body *const &rigid_body = &other_havok_component->m_rigid_bodies[rigid_body_index];
                 other_havok_component->set_rigid_body_linear_velocity(rigid_body_index, &rigid_body->m_pre_simulation_linear_velocity);
                 other_havok_component->set_rigid_body_angular_velocity(rigid_body_index, &rigid_body->m_pre_simulation_angular_velocity);
               }
             }
-            if (contact_normal && !was_dead && havok_collision_damage_test_physics_flag(object->damage_flags, 2) &&
+            if (contact_normal && !was_dead && havok_collision_damage_test_physics_flag(object->damage_flags, _object_dead_bit) &&
                 TEST_BIT(1 << definition->type, _object_type_biped)) {
               real_vector3d direction = velocity;
               float magnitude = normalize3d(&direction);
@@ -881,7 +882,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
         long other_object_index = contact_point->get_contact_point_object_index();
         if (((other_object_index == NONE && !environment_marked) ||
              (other_object_index != NONE && havok_collision_damage_object_unmarked(other_object_index)) ||
-             TEST_BIT(contact_point->m_surface_flags, 3)) &&
+             TEST_BIT(contact_point->m_surface_flags, _collision_surface_breakable_bit)) &&
             (other_object_index == NONE || !havok_collision_damage_object_is_running_melee_physics(other_object_index))) {
           long other_component_index = contact_point->m_contact_havok_component_index;
           c_havok_component *havok_component_b = other_component_index != NONE ? havok_collision_damage_get_havok_component(other_component_index) : NULL;
@@ -914,7 +915,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
             object_datum *other_object = object_get(other_object_index);
             _object_definition *other_definition =
                 (_object_definition *)tag_get(0, other_object->definition_index);
-            apply_damage = !TEST_BIT(other_definition->flags, 5);
+            apply_damage = !TEST_BIT(other_definition->flags, _object_cannot_cause_collision_damage_bit);
           }
           if (!fixed && apply_damage && relative_impulse > maximum_object_impulse) {
             maximum_object_impulse = relative_impulse;
@@ -928,7 +929,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
             maximum_impulse_position = position;
             maximum_impulse_valid = true;
           }
-          if (TEST_BIT(contact_point->m_surface_flags, 3) && (unsigned long)damage_data_breakable_surface_count < 16 &&
+          if (TEST_BIT(contact_point->m_surface_flags, _collision_surface_breakable_bit) && (unsigned long)damage_data_breakable_surface_count < 16 &&
               havok_collision_damage_apply_breakable_surface_damage(havok_component_a->get_object_index(), *iterator.get_reference(),
                   &breakable_surface_damage_cache_entries[damage_data_breakable_surface_count]))
             damage_data_breakable_surface_count++;
@@ -972,7 +973,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
       }
       s_collision_damage_definition collision_damage_a;
       s_collision_damage_definition collision_damage_b;
-      if ((maximum_environment_impulse >= 0.001f || maximum_object_impulse >= 0.0f) && !havok_collision_damage_test_physics_flag(object->damage_flags, 2) &&
+      if ((maximum_environment_impulse >= 0.001f || maximum_object_impulse >= 0.0f) && !havok_collision_damage_test_physics_flag(object->damage_flags, _object_dead_bit) &&
           object_definition->model.index != NONE &&
               ((s_model_definition *)tag_get(0, object_definition->model.index))
                       ->damage_info.count > 0 &&
@@ -1025,7 +1026,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
         collision_object->environment_interpenetration_ticks = PIN(collision_object->environment_interpenetration_ticks + 1, 0, 32766);
       else
         collision_object->environment_interpenetration_ticks = MAX(collision_object->environment_interpenetration_ticks - 1, -32767);
-      if (!havok_collision_damage_test_physics_flag(object->physics_flags, 23)) {
+      if (!havok_collision_damage_test_physics_flag(object->physics_flags, _object_build_with_inexpensive_physics_bit)) {
         if (collision_object->environment_interpenetration_ticks >=
             (long)((float)game_time_globals->tick_rate * k_havok_collision_damage_contact_duration + k_havok_collision_damage_rounding))
         {

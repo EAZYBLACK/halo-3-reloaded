@@ -133,7 +133,7 @@ bool game_engine_globals_apply_simulation_update(unsigned long update_mask, long
   c_game_engine *engine = active_engine_for_gamestate();
   bool result = engine->apply_simulation_update(update_mask, state_data_size, state_data);
   if (result)
-    tls_game_engine_globals()->flags |= 4;
+    tls_game_engine_globals()->flags |= FLAG(_game_engine_globals_are_valid);
   return result;
 }
 
@@ -235,14 +235,14 @@ void game_engine_promote_to_simulation_authority(void)
         game_engine_build_teams();
     }
 
-    if (!TEST_BIT(tls_game_engine_globals()->flags, 2)) {
+    if (!TEST_BIT(tls_game_engine_globals()->flags, _game_engine_globals_are_valid)) {
         if (!tls_game_globals()->game_finished) {
             long maximum_rounds = game_results_get_maximum_rounds_completed();
             tls_game_engine_globals()->round_index = GAME_ENGINE_MIN(GAME_ENGINE_MAX(maximum_rounds, tls_game_engine_globals()->round_index), 31);
             simulation_action_game_engine_globals_update(16);
         }
         active_engine_for_gamestate()->recover_state_before_promotion();
-        tls_game_engine_globals()->flags |= 4;
+        tls_game_engine_globals()->flags |= FLAG(_game_engine_globals_are_valid);
     }
 
     c_area_set<c_teleporter_area, 32> *slot_table = (c_area_set<c_teleporter_area, 32> *)tls_game_engine_globals()->teleporter_globals;

@@ -47,7 +47,7 @@ bool mover_is_in_entering_state(long mover_index)
     s_object_header *header = object_header_get(mover_index);
     mover_datum *object = (mover_datum *)header->datum;
     bool found;
-    if ((1 << header->object_type) & 0x1003) {
+    if ((1 << header->object_type) & _object_mask_unit) {
         long state = ((c_animation_manager *)object_header_block_get(object, &object->object.animation))->get_state_name();
         long *entering_state = unit_vehicle_enter_animation_names;
         found = false;
@@ -281,7 +281,7 @@ bool mover_update(long mover_index)
                     if (task1 != 0 && task1->valid())
                         motor_system_finished(mover_index, task1, channel1);
                     channel1->reset();
-                    if (((1 << object_header_get(mover_index)->object_type) & 0x1003) != 0) {
+                    if (((1 << object_header_get(mover_index)->object_type) & _object_mask_unit) != 0) {
                         unit_datum *unit = (unit_datum *)mover;
                         unsigned short *animation_flags = (unsigned short *)object_header_block_get(unit, &unit->unit.animation_storage);
                         *animation_flags = (unsigned short)(*animation_flags & 0xfdff);

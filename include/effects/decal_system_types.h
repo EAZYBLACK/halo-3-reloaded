@@ -16,6 +16,14 @@ struct s_decal_collision_result;
 class c_decal_system {
     friend long decal_system_create_at_index(unsigned char, long, long, long, bool, const real_point3d *, const real_vector3d *, const real_vector3d *);
 public:
+    // bits of c_decal_system::m_flags
+    enum
+    {
+        _preplaced_bit = 0,
+        _u_mirror_bit,
+        _v_mirror_bit
+    };
+
     static const c_decal_system *x_latest_created_decal_system;
     static bool x_change_pvs_via_callback;
     static void initialize();
@@ -43,8 +51,8 @@ private:
     __forceinline void set_center(const real_point3d *center) { m_projection.position = *center; }
     __forceinline void set_preplaced(bool preplaced)
     {
-        if (preplaced) m_flags |= 1;
-        else m_flags &= ~1UL;
+        if (preplaced) m_flags |= FLAG(_preplaced_bit);
+        else m_flags &= ~FLAG(_preplaced_bit);
     }
     __forceinline void set_projection_forward(const real_vector3d *projection_forward) { m_projection.rotation.forward = *projection_forward; }
     __forceinline void set_projection_up(const real_vector3d *projection_up) { m_projection.rotation.up = *projection_up; }

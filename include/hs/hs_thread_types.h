@@ -10,6 +10,29 @@ enum e_hs_thread_type
     _hs_thread_type_command_script
 };
 
+// bits of hs_thread::ai_flags
+enum
+{
+    _hs_thread_ai_abort_on_damage_bit = 0,
+    _hs_thread_ai_abort_on_alert_bit,
+    _hs_thread_ai_abort_on_combat_status_bit,
+    _hs_thread_ai_abort_on_vehicle_exit_bit,
+    _hs_thread_ai_cleanup_bit
+};
+
+// bits of hs_thread::flags
+enum
+{
+    _hs_thread_in_function_call_bit = 0,
+    _hs_thread_latent_sleep_bit,
+    _hs_thread_display_expression_bit,
+    _hs_thread_hide_display_bit,
+    _hs_thread_verbose_bit,
+    _hs_thread_woken_bit,
+    _hs_thread_terminate_bit,
+    _hs_thread_abort_bit
+};
+
 // A script thread: the datum of the "det hs thread" and "non-det hs thread" arrays (0x524 bytes). Names follow
 // hs_runtime.cpp; March hs_node_gc deletes the threads whose type is _hs_thread_type_runtime_evaluate.
 struct hs_thread

@@ -65,7 +65,7 @@ long c_scenerio_sky_objects_helper::create_sky_object(long scenario_sky_index)
 
         if (data.object_identifier.find_object_index() == NONE)
         {
-            data.flags |= 64;
+            data.flags |= FLAG(_new_object_sky_visibility_bit);
             object_index = object_new(&data);
             if (object_index != NONE && sky->object_name_index != 0xffff)
             {

@@ -13,6 +13,20 @@ extern "C" bool life_cycle_state_handler_post_match_squad_host_ready_for_matchma
 
 struct s_replicated_life_cycle_progress_post_match;
 
+// bits of c_life_cycle_state_handler_post_match::m_flags
+enum e_life_cycle_post_match_flags
+{
+    _life_cycle_post_match_in_main_menu_bit = 0,
+    _life_cycle_post_match_timer_countdown_bit,
+    _life_cycle_post_match_rematch_squad_host_bit,
+    _life_cycle_post_match_rematch_joining_bit,
+    _life_cycle_post_match_refreshed_stats_bit,
+    _life_cycle_post_match_ready_for_matchmaking_start_bit,
+    _life_cycle_post_match_ready_for_next_match_bit,
+    _life_cycle_post_match_rematch_expected_bit,
+    _life_cycle_post_match_waiting_for_stats_replication_bit
+};
+
 class c_life_cycle_state_handler_post_match : public c_life_cycle_state_handler {
     friend bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(c_life_cycle_state_handler_post_match *handler);
 public:

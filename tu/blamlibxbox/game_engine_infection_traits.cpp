@@ -12,6 +12,7 @@
 #include "game/game_engine_ctf_constants.h"
 #include "game/game_engine_ctf_variant.h"
 #include "game/game_engine_ctf_variant_copy.h"
+#include "cseries/cseries.h"
 // @address 0x277ea0 ?set@c_player_traits@@QAAXPBV1@_N@Z
 // @address 0x231fc8 ?write_value_internal@c_bitstream@@QAAXKJ@Z
 // @address 0x231ee0 ?write_bit_internal@c_bitstream@@AAAX_N@Z
@@ -185,9 +186,9 @@ void c_game_engine_infection_variant::decode(c_bitstream *packet)
     initialize();
     c_game_engine_base_variant::decode(packet);
     if (packet->read_bool("infection-respawn-on-haven-move"))
-        m_flags_byte |= 1;
+        m_flags_byte |= FLAG(_respawn_on_haven_move_bit);
     else
-        m_flags_byte &= ~1;
+        m_flags_byte &= ~FLAG(_respawn_on_haven_move_bit);
     game_engine_infection_traits_copy_limited((unsigned char *)&m_safe_havens, packet->read_integer("infection-safe-havens", 2), 2, 0);
     game_engine_infection_traits_copy_limited((unsigned char *)&m_next_zombie, packet->read_integer("infection-next-zombie", 2), 3, 0);
     game_engine_infection_traits_copy_limited((unsigned char *)&m_initial_zombie_count, packet->read_integer("infection-initial-zombie-count", 5), 16, 2);

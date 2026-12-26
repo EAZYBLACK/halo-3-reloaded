@@ -372,11 +372,11 @@ void c_contrail_system::query_effect(float delta_time)
     unsigned long status = effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age);
     if (status >= 1) {
         if (status != 1)
-            m_flags &= ~3;
+            m_flags &= ~(FLAG(_contrail_system_should_live_bit) | FLAG(_contrail_system_should_pulse_bit));
         else
             set_flag(2, m_age == 0.0f);
     } else {
-        m_flags |= 2;
+        m_flags |= FLAG(_contrail_system_should_pulse_bit);
     }
 }
 void c_contrail_system::pulse(float delta_time, bool force_profile)
@@ -530,8 +530,8 @@ long c_contrail::create(unsigned char priority, long parent_index, long definiti
         contrail->profile_accumulator = 0.0f;
         contrail->length = 0.0f;
         contrail->previous_profile_position = *global_origin3d;
-        contrail->initial0 = (bool)((definition->m_appearance_flags >> 3) & 1) ? contrail->random_seed[0] : 0.0f;
-        contrail->initial1 = (bool)((definition->m_appearance_flags >> 4) & 1) ? contrail->random_seed[1] : 0.0f;
+        contrail->initial0 = (bool)((definition->m_appearance_flags >> c_contrail_definition::_random_u_offset_bit) & 1) ? contrail->random_seed[0] : 0.0f;
+        contrail->initial1 = (bool)((definition->m_appearance_flags >> c_contrail_definition::_random_v_offset_bit) & 1) ? contrail->random_seed[1] : 0.0f;
         contrail->m_emission_rate = -1;
         contrail->m_profile_lifespan = -1;
         g_contrail_last_allocation_succeeded[priority] = true;
@@ -587,7 +587,7 @@ void c_contrail::create_profile(unsigned long priority, c_contrail_states *contr
         initialize_profile(profile, contrail_states, direction, profile_distance);
         profile->set_temporary(temporary);
         if (!temporary) {
-            flags |= 2;
+            flags |= FLAG(_contrail_initialized_bit);
             previous_profile_position = profile->position;
             length = profile->cumulative_length;
         }
@@ -891,7 +891,7 @@ extern "C" void light_volume_systems_frame_advance_all(float delta_time)
             if (iterator.get_index() != -1)
                 light_volume_system_destroy(iterator.get_index());
         } else {
-            unsigned char active = (iterator.get_datum()->m_flags >> 1) & 1;
+            unsigned char active = (iterator.get_datum()->m_flags >> c_light_volume_system::_light_volume_system_should_frame_advance_bit) & 1;
             if (active)
                 light_volume_system_frame_advance(iterator.get_datum(), delta_time);
         }
@@ -917,7 +917,7 @@ extern "C" void contrail_extend(c_contrail *contrail, unsigned long priority, c_
     float end = contrail->length + extend_by;
     float current = contrail->length;
     const c_contrail_definition *definition = contrails_profile_definition_get(contrail);
-    if ((bool)((contrail->flags >> 1) & 1) && (bool)((definition->m_appearance_flags >> 5) & 1)) {
+    if ((bool)((contrail->flags >> c_contrail::_contrail_initialized_bit) & 1) && (bool)((definition->m_appearance_flags >> c_contrail_definition::_origin_faded_bit) & 1)) {
         float first = definition->m_origin_fade_cutoff;
         if (first > current + k_contrail_profile_epsilon && first < end - k_contrail_profile_epsilon) {
             contrail->create_profile(priority, contrail_states, false, direction, first - current);
@@ -958,7 +958,7 @@ void c_contrail::pulse(float delta_time, bool force_profile, c_contrail_states *
         (const c_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
     const c_contrail_definition *definition = &system_definition->contrails[local_definition_index];
     float length = normalize3d(&direction.vector);
-    if ((bool)((flags >> 1) & 1) && length <= k_contrail_profile_epsilon)
+    if ((bool)((flags >> _contrail_initialized_bit) & 1) && length <= k_contrail_profile_epsilon)
         return;
     float remaining_distance = length;
     unsigned long type = c_contrail_system::get(contrails_profile_location_get(m_parent_location_index)->m_parent_system_index)->m_priority;
@@ -978,7 +978,7 @@ void c_contrail::pulse(float delta_time, bool force_profile, c_contrail_states *
             remaining_distance -= profile_distance;
         } while (profile_accumulator >= one);
     }
-    if ((bool)((flags >> 1) & 1) && remaining_distance <= k_contrail_profile_epsilon)
+    if ((bool)((flags >> _contrail_initialized_bit) & 1) && remaining_distance <= k_contrail_profile_epsilon)
         return;
     contrail_extend(this, type, contrail_states, !force_profile, &direction.point, remaining_distance);
 }
@@ -1039,12 +1039,12 @@ void c_contrail::initialize_profile(c_contrail_profile *contrail_profile, c_cont
     offset.z = direction->z * distance + previous_profile_position.z;
     contrail_profile->position = offset;
 
-    if ((bool)((flags >> 1) & 1))
+    if ((bool)((flags >> _contrail_initialized_bit) & 1))
         contrail_profile->cumulative_length = this->length + distance;
 
     real_argb_color sampled_tint;
     const real_argb_color *tint;
-    if ((bool)((definition->m_appearance_flags >> 0) & 1)) {
+    if ((bool)((definition->m_appearance_flags >> c_contrail_definition::_tint_from_lightmap_bit) & 1)) {
         long lightprobe_index = system->m_lightprobe_index;
         sampled_tint = effect_get_lightmap_tint(lightprobe_index);
         tint = &sampled_tint;
@@ -1053,7 +1053,7 @@ void c_contrail::initialize_profile(c_contrail_profile *contrail_profile, c_cont
     }
     contrail_profile->m_initial_color = *tint;
 
-    if ((bool)((definition->m_appearance_flags >> 2) & 1))
+    if ((bool)((definition->m_appearance_flags >> c_contrail_definition::_profile_opacity_from_scale_a_bit) & 1))
         contrail_profile->initial_alpha = system->m_effect_scale_a;
     else
         contrail_profile->initial_alpha = 1.0f;

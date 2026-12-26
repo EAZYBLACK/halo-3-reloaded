@@ -14,10 +14,11 @@
 
 enum e_network_session_matchmaking_composition_flags
 {
-    _network_session_matchmaking_composition_session_of_quitters_bit,
+    _network_session_matchmaking_composition_session_of_quitters_bit = 0,
     _network_session_matchmaking_composition_mixed_skill_bit,
     _network_session_matchmaking_composition_enable_mixed_skill_restriction_bit,
-    k_network_session_matchmaking_composition_flags_count = 4
+    _network_session_matchmaking_composition_valid_bit,
+    k_network_session_matchmaking_composition_flags_count
 };
 
 enum e_matchmaking_session_search_query_flags

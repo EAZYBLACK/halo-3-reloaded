@@ -11,6 +11,23 @@ class c_network_connection : public c_network_channel_client
 {
     friend class c_network_channel;
 public:
+    // bits of c_network_connection::s_connection_incoming_packet::flags
+    enum
+    {
+        _incoming_packet_received_bit = 0
+    };
+
+    // bits of c_network_connection::s_connection_outgoing_packet::flags
+    enum
+    {
+        _outgoing_packet_acknowledged_bit = 0,
+        _outgoing_packet_generated_acknowledgement_event_bit,
+        _outgoing_packet_delivered_bit,
+        _outgoing_packet_lost_bit,
+        _outgoing_packet_retired_bit,
+        _outgoing_packet_explicitly_acknowledged_bit
+    };
+
     c_network_connection();
     ~c_network_connection();
     virtual bool connection_lost(e_network_channel_closure_reason *channel_closure_reason) const;

@@ -198,9 +198,9 @@ void c_network_session_membership::remove_peer(long peer_index)
         }
         s_online_managed_session *managed_session = online_session_get(get_session()->managed_session_index());
         remove_from_player_list(managed_session->desired_online_session_state.players, 16, xuids, xuid_count);
-        operation_flag_set(managed_session->secondary_flags, 6, true);
-        operation_flag_set(managed_session->secondary_flags, 7, true);
-        session_flag_set(managed_session->flags, 2, false);
+        operation_flag_set(managed_session->secondary_flags, _online_managed_session_players_remove_bit, true);
+        operation_flag_set(managed_session->secondary_flags, _online_managed_session_modify_session_bit, true);
+        session_flag_set(managed_session->flags, _online_managed_session_pending_retry_bit, false);
         managed_session->time_of_last_failure = 0;
     }
 

@@ -1,6 +1,14 @@
 #ifndef CACHE_XBOX_SOUND_CACHE_H
 #define CACHE_XBOX_SOUND_CACHE_H
 
+enum
+{
+    _sound_cache_entry_loading_bit = 0,
+    _sound_cache_entry_available_bit,
+    _sound_cache_entry_added_reference_bit,
+    _sound_cache_entry_failed_to_start_io_bit
+};
+
 // Functions defined in tu/blamlibxbox/xbox_sound_cache.cpp.
 
 struct s_sound_permutation_chunk;

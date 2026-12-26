@@ -730,13 +730,13 @@ extern "C" void levels_add_level_from_configuration_file(const s_blf_chunk_scena
         flags = byte_swap_long(flags);
 
     s_level_datum *map = NULL;
-    if (flags & (1 << 4))
+    if (flags & (1 << _level_is_main_menu_bit))
     {
         map = &g_level_globals.main_menu;
     }
-    else if ((flags & (1 << 5)) || (flags & (1 << 6)))
+    else if ((flags & (1 << _level_is_campaign_bit)) || (flags & (1 << _level_is_multiplayer_bit)))
     {
-        s_data_array *levels_data = (flags & (1 << 5)) ? g_level_globals.campaign_levels : g_level_globals.multiplayer_levels;
+        s_data_array *levels_data = (flags & (1 << _level_is_campaign_bit)) ? g_level_globals.campaign_levels : g_level_globals.multiplayer_levels;
         // TU2: a downloadable map whose id is already listed as a multiplayer map is not added again
         // (TU2 really does the same multiplayer lookup twice)
         bool add_map = true;
@@ -759,23 +759,23 @@ extern "C" void levels_add_level_from_configuration_file(const s_blf_chunk_scena
     if (map != NULL)
     {
         map->flags = 0;
-        operation_flag_set(map->flags, 0, dlc_content);
-        operation_flag_set(map->flags, 1, ((flags >> 1) & 1) != 0);
-        operation_flag_set(map->flags, 2, ((flags >> 2) & 1) != 0);
-        operation_flag_set(map->flags, 3, ((flags >> 3) & 1) != 0);
-        if (flags & (1 << 4))
-            map->flags |= (1 << 4);
-        else if (flags & (1 << 5))
-            map->flags |= (1 << 5);
-        else if (flags & (1 << 6))
-            map->flags |= (1 << 6);
+        operation_flag_set(map->flags, _level_from_dlc_bit, dlc_content);
+        operation_flag_set(map->flags, _level_unlockable_bit, ((flags >> _level_unlockable_bit) & 1) != 0);
+        operation_flag_set(map->flags, _level_visible_in_ui, ((flags >> _level_visible_in_ui) & 1) != 0);
+        operation_flag_set(map->flags, _level_allows_saved_films, ((flags >> _level_allows_saved_films) & 1) != 0);
+        if (flags & (1 << _level_is_main_menu_bit))
+            map->flags |= (1 << _level_is_main_menu_bit);
+        else if (flags & (1 << _level_is_campaign_bit))
+            map->flags |= (1 << _level_is_campaign_bit);
+        else if (flags & (1 << _level_is_multiplayer_bit))
+            map->flags |= (1 << _level_is_multiplayer_bit);
 
-        if (flags & (1 << 7))
-            map->flags |= (1 << 7);
-        else if (flags & (1 << 8))
-            map->flags |= (1 << 8);
-        else if (flags & (1 << 9))
-            map->flags |= (1 << 9);
+        if (flags & (1 << _level_in_dlc_directory_bit))
+            map->flags |= (1 << _level_in_dlc_directory_bit);
+        else if (flags & (1 << _level_in_test_directory_bit))
+            map->flags |= (1 << _level_in_test_directory_bit);
+        else if (flags & (1 << _level_in_temp_directory_bit))
+            map->flags |= (1 << _level_in_temp_directory_bit);
 
         if (must_byte_swap)
         {
@@ -804,7 +804,7 @@ extern "C" void levels_add_level_from_configuration_file(const s_blf_chunk_scena
                 map->maximum_teams[i] = level_data->maximum_teams[i];
         }
 
-        if (bit_test(map->flags, 5))
+        if (bit_test(map->flags, _level_is_campaign_bit))
         {
             long insertion_datum_index = datum_new(g_level_globals.campaign_insertions);
             if (insertion_datum_index != -1)

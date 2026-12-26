@@ -18,7 +18,7 @@ static __forceinline void data_disconnect(s_data_array *data)
     data->data = 0;
     data->offset_to_data = 0;
     data->valid = false;
-    data->flags |= 2;
+    data->flags |= FLAG(_data_array_disconnected_bit);
 }
 
 // Out-of-line data.obj functions

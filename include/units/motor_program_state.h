@@ -7,6 +7,14 @@
 
 class c_motor_program_definition;
 
+// bits of c_motor_program_state::generic_flags
+enum e_motor_flags
+{
+    _motor_generic_crouch_velocity_active_bit = 0,
+    _motor_generic_temporary_sprinting_bit,
+    _motor_generic_very_heavy_bit
+};
+
 class c_motor_program_state {
 public:
     e_motor_program m_program_type;

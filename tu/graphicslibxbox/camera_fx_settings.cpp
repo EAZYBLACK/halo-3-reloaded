@@ -81,9 +81,9 @@ void c_camera_fx_settings::s_real_exposure_parameter::calculate_new_value(c_expo
     exposure.m_prev_exposure = exposure.m_exposure;
     exposure_target = MIN(MAX(exposure_target, exposure_min), exposure_max);
     s_scripted_exposure *globals = scripted_exposure_game_globals;
-    if ((unsigned char)((~globals->m_flags >> 1) & 1))
+    if ((unsigned char)((~globals->m_flags >> s_scripted_exposure::_render_disable_autoexposure_bit) & 1))
         camera_fx_settings_update_exposure_buffer(exposure, exposure_target);
-    bool instantly = (unsigned char)((~globals->m_flags >> 1) & 1) && (globals->m_flags & 1);
+    bool instantly = (unsigned char)((~globals->m_flags >> s_scripted_exposure::_render_disable_autoexposure_bit) & 1) && (globals->m_flags & 1);
     if (instantly) {
         exposure.m_exposure = (float)(0.1 * exposure.m_exposure + 0.9 * exposure_target);
     } else {
@@ -94,7 +94,7 @@ void c_camera_fx_settings::s_real_exposure_parameter::calculate_new_value(c_expo
             float delta = fabsf(current - exposure_target) * 0.05f;
             if (blend > delta)
                 blend = delta;
-            if (!c_screen_postprocess::x_editable_settings.m_auto_exposure_lock && (unsigned char)((~(scripted_exposure_game_globals)->m_flags >> 1) & 1))
+            if (!c_screen_postprocess::x_editable_settings.m_auto_exposure_lock && (unsigned char)((~(scripted_exposure_game_globals)->m_flags >> s_scripted_exposure::_render_disable_autoexposure_bit) & 1))
                 exposure.m_exposure = (1.0f - blend) * current + blend * exposure_target;
         }
 #ifndef HALO3_64BIT
@@ -338,7 +338,7 @@ void s_scripted_exposure::initialize_for_new_map()
 // @address 0x4644e8 render_animate_exposure_full
 extern "C" void render_animate_exposure_full(float initial_exposure_stops, float target_exposure_stops, float initial_exposure_blend, float target_exposure_blend, float duration_seconds)
 {
-    scripted_exposure_game_globals->m_flags |= 4;
+    scripted_exposure_game_globals->m_flags |= FLAG(s_scripted_exposure::_update_animate_exposure_bit);
     scripted_exposure_game_globals->g_original_exposure_blend = initial_exposure_blend;
     scripted_exposure_game_globals->g_target_exposure_blend = target_exposure_blend;
     scripted_exposure_game_globals->g_original_exposure_stops = initial_exposure_stops;
@@ -369,21 +369,21 @@ void s_scripted_exposure::update_scripted_exposure(float)
         } else {
             m_exposure_stops = g_target_exposure_stops;
             m_exposure_blend = g_target_exposure_blend;
-            m_flags &= ~4;
+            m_flags &= ~FLAG(_update_animate_exposure_bit);
             g_disable_autoexposure_frames = 3;
         }
     }
     if (m_exposure_blend > 0.0f || (m_flags & 8) != 0 || g_disable_autoexposure_frames > 0)
-        m_flags |= 2;
+        m_flags |= FLAG(_render_disable_autoexposure_bit);
     else
-        m_flags &= ~2;
+        m_flags &= ~FLAG(_render_disable_autoexposure_bit);
     if (g_disable_autoexposure_frames > 0)
         g_disable_autoexposure_frames--;
     if (g_exposure_adapt_instantly_frames > 0) {
         g_exposure_adapt_instantly_frames--;
-        m_flags |= 1;
+        m_flags |= FLAG(_render_fast_adapt_autoexposure_bit);
     } else {
-        m_flags &= ~1;
+        m_flags &= ~FLAG(_render_fast_adapt_autoexposure_bit);
     }
 }
 
@@ -433,7 +433,7 @@ void c_camera_fx_settings::set_defaults(bool)
     m_bling_intensity.set(1.0f, 0.05f, 0.25f, flags);
     m_bling_size.set(250.0f, 2.0f, 0.25f, flags);
     m_bling_angle.set(45.0f, 10.0f, 0.1f, flags);
-    m_bling_count.set(3, flags);
+    m_bling_count.set(_parameter_double_sided_star_bit, flags);
     m_self_illum_preferred.set(0.0f, 0.05f, 0.2f, flags);
     m_self_illum_scale.set(1.0f, 0.05f, 0.1f, flags);
 }

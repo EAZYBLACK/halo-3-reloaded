@@ -160,7 +160,7 @@ bool sound_effect_track_component_sound(long source_identifier, long unused_defi
     bool result = effect != 0 && (effect->flags & 1) == 0;
     if (result && effect != 0)
     {
-        bool stopped = (effect->flags >> 4) & 1;
+        bool stopped = (effect->flags >> _sound_effect_source_stopped_bit) & 1;
         if (!stopped)
             sound_effect_get_source(effect_index, sound_source);
     }
@@ -189,11 +189,11 @@ void sound_effect_on_origin_sound_stop(long source_identifier, long sound_datum_
             sound->tracker->on_stop_proc(source_identifier, sound_datum_index, stop_reason);
         if (stop_reason != _sound_stopped_ended)
         {
-            effect->flags |= 2;
+            effect->flags |= FLAG(_sound_effect_stop_abnormally_bit);
             ::sound_effect_stop_internal(sound->effect_index);
             return;
         }
-        effect->flags &= 0xfffd;
+        effect->flags &= ~FLAG(_sound_effect_stop_abnormally_bit);
         ::sound_effect_stop_internal(sound->effect_index);
     }
 }
@@ -222,7 +222,7 @@ bool sound_effect_track_and_update_internal(long sound_effect_index)
             c_flags<e_sound_datum_flag_bits, unsigned short, 11> track_flags;
             result = sound_track_and_update(sound_index, sound->tracker, &track_flags);
             if (track_flags.test(_sound_stop_tracking_bit))
-                sound_effect->flags |= 8;
+                sound_effect->flags |= FLAG(_sound_effect_stop_tracking_bit);
         }
         else
             result = true;
@@ -305,7 +305,7 @@ void sound_effect_set_track_data(long sound_effect_index, s_sound_impulse_defini
         track_data->original_tracker = impulse_definition->sound_tracker;
     else
     {
-        sound_effect->flags |= 8;
+        sound_effect->flags |= FLAG(_sound_effect_stop_tracking_bit);
         track_data->original_tracker = 0;
     }
     track_data->sound_effect_index = sound_effect_index;
@@ -338,7 +338,7 @@ long sound_effect_manager_create_impulse(long sound_definition_index, s_sound_im
     {
         const s_platform_sound_playback_definition *platform = game_sound_get_platform_playback_definition(sound_definition_index, playback_index);
         if (platform && (platform->flags & 1))
-            in_out_impulse_definition->source.flags |= 0x100;
+            in_out_impulse_definition->source.flags |= FLAG(_sound_source_radioize_hack_bit);
         sound_effect_set_track_data(effect_index, in_out_impulse_definition);
         result = sound_impulse_new(sound_definition_index, in_out_impulse_definition, 0);
         if (result != -1)
@@ -361,10 +361,10 @@ long sound_effect_manager_create_impulse(long sound_definition_index, s_sound_im
 void sound_effect_stop_internal(long sound_effect_index)
 {
     s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), sound_effect_index);
-    effect->flags |= 8;
-    effect->flags |= 16;
+    effect->flags |= FLAG(_sound_effect_stop_tracking_bit);
+    effect->flags |= FLAG(_sound_effect_source_stopped_bit);
     sound_effect_update_components_internal(sound_effect_index, _sound_effect_refresh_stop);
-    effect->flags |= 1;
+    effect->flags |= FLAG(_sound_effect_finished_bit);
 }
 
 static __forceinline void sound_effect_manager_set_scale_manual_internal(long effect_index, float scale)
@@ -477,13 +477,13 @@ void sound_effect_update_components_internal(long sound_effect_index, e_sound_ef
             case 'lsnd':
             {
                 const unsigned long *looping_definition = (const unsigned long *)tag_get(0, component->sound_index);
-                bool use_loop_parameters = (component->flags & (1 << 5)) && sound_effect->source_type == _sound_effect_source_looping;
+                bool use_loop_parameters = (component->flags & (1 << _sound_effect_component_transition_with_origin_looping_sound_bit)) && sound_effect->source_type == _sound_effect_source_looping;
                 e_looping_sound_refresh_state refresh_state = (e_looping_sound_refresh_state)(use_loop_parameters
                     ? k_sound_effect_manager_game_refresh_states[loop_parameters.loop_state]
                     : k_sound_effect_manager_effect_refresh_states[(long)effect_refresh_state]);
                 bool alternate = use_loop_parameters ? loop_parameters.use_alternate
-                    : ((component->flags & (1 << 3)) || (sound_effect->source_stopped()
-                        && sound_effect->stopping_abnormally() && (component->flags & (1 << 4))));
+                    : ((component->flags & (1 << _sound_effect_component_play_as_alternate_bit)) || (sound_effect->source_stopped()
+                        && sound_effect->stopping_abnormally() && (component->flags & (1 << _sound_effect_component_treat_abnormal_termination_as_alternate_bit))));
                 unsigned long playback_flags = (unsigned short)sound_effect->playback_flags;
                 if (*looping_definition & (1 << 3))
                     playback_flags &= ~1;
@@ -511,14 +511,14 @@ void sound_effect_update_components_internal(long sound_effect_index, e_sound_ef
                     if ((long)effect_refresh_state != _sound_effect_refresh_stop)
                     {
                         impulse.controller_identifier = controller_identifier;
-                        impulse.valid_flags |= 32;
+                        impulse.valid_flags |= FLAG(_sound_impulse_tracking_valid_bit);
                         impulse.sound_tracker = &g_sound_effect_component_tracker;
                         memset(&impulse.tracking_data, 0, sizeof(impulse.tracking_data) + sizeof(impulse.effect_track_data));
                         impulse.track_data_size = 48;
                         impulse.effect_track_data.sound_effect_index = sound_effect_index;
                     }
                     impulse.additional_gain_db = component->gain_db;
-                    impulse.valid_flags |= 128;
+                    impulse.valid_flags |= FLAG(_sound_impulse_additional_gain_valid_bit);
                     sound_impulse_new(component->sound_index, &impulse, 0);
                 }
                 break;

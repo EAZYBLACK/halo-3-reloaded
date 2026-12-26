@@ -3,6 +3,24 @@
 
 #include <stddef.h>
 
+// bits of sector_link::flags
+enum
+{
+    _sector_link_environment_edge = 0,
+    _sector_link_intersection_edge,
+    _sector_link_bsp2d_creation_error,
+    _sector_link_topology_error,
+    _sector_link_chain_error,
+    _sector_link_threshold,
+    _sector_link_crouchable,
+    _sector_link_wall_base,
+    _sector_link_ledge,
+    _sector_link_leanable_wall,
+    _sector_link_leanable_start_corner,
+    _sector_link_leanable_end_corner,
+    _sector_link_seam
+};
+
 // Pathfinding links joining sector edges, walked forward and backward.
 struct sector_link
 {

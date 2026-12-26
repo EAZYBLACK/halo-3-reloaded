@@ -1,6 +1,15 @@
 #ifndef ITEMS_ITEM_DEFINITIONS_H
 #define ITEMS_ITEM_DEFINITIONS_H
 #include "objects/object_definitions.h"
+// bits of _item_definition::flags
+enum e_item_definition_flags
+{
+    _item_always_maintains_z_up_bit = 0,
+    _item_destroyed_by_explosions_bit,
+    _item_antigravity_bit,
+    _item_physics_model_based_collision_filter_bit
+};
+
 // Item fields for pickup and damage aftermath handling.
 // Message IDs at +0x108..+0x124 are read by chud_post_action_response.
 struct _item_definition {

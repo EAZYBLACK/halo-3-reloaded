@@ -39,6 +39,13 @@ template<typename t_character>
 class c_xml_parser
 {
 public:
+    // bits of c_xml_parser::m_flags
+    enum
+    {
+        _parser_error_bit = 0,
+        _parser_overflow_bit
+    };
+
     c_xml_parser();
     virtual ~c_xml_parser();
     virtual bool parse_non_tag(const t_character *stream, long *parsed, t_character *output, long capacity, long *written);

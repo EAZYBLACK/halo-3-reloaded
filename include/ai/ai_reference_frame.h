@@ -3,6 +3,12 @@
 
 #include <math.h>
 
+// bits of ai_reference_frame::runtime_flags
+enum
+{
+    _ai_reference_frame_runtime_isolated_bit = 0
+};
+
 // Reference-frame storage: 150 eight-byte entries, allocated by actors.cpp.
 struct ai_reference_frame
 {

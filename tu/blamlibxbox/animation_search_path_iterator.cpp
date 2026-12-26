@@ -17,7 +17,7 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
         if (!m_current_mode)
         {
             bool skip = false;
-            if (TEST_BIT(state, 2))
+            if (TEST_BIT(state, _animation_mode_bit))
             {
                 if (m_desired_mode_name != k_string_id_none)
                     *result_mode = k_string_id_none;
@@ -40,7 +40,7 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
             if (!m_current_weapon_class)
             {
                 bool skip = false;
-                if (TEST_BIT(state, 1))
+                if (TEST_BIT(state, _weapon_class_bit))
                 {
                     if (m_desired_weapon_class != k_string_id_none)
                         *result_weapon_class = k_string_id_none;
@@ -58,7 +58,7 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
             if (weapon_class)
             {
                 bool skip = false;
-                if (TEST_BIT(state, 0))
+                if (TEST_BIT(state, _weapon_name_bit))
                 {
                     if (m_desired_weapon_type != k_string_id_none)
                         *result_weapon_type = k_string_id_none;
@@ -72,26 +72,26 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
                 if (!skip)
                     result = weapon_class->find_type(*result_weapon_type);
                 m_search_bit_flags = state + 1;
-                if (!TEST_BIT(m_search_bit_flags, 0))
+                if (!TEST_BIT(m_search_bit_flags, _weapon_name_bit))
                 {
                     m_current_weapon_class = 0;
-                    if (!TEST_BIT(m_search_bit_flags, 1))
+                    if (!TEST_BIT(m_search_bit_flags, _weapon_class_bit))
                         m_current_mode = 0;
                 }
             }
             else
             {
                 m_search_bit_flags = state + 2;
-                m_search_bit_flags &= ~FLAG(0);
-                if (!TEST_BIT(m_search_bit_flags, 1))
+                m_search_bit_flags &= ~FLAG(_weapon_name_bit);
+                if (!TEST_BIT(m_search_bit_flags, _weapon_class_bit))
                     m_current_mode = 0;
             }
         }
         else
         {
             m_search_bit_flags = state + 4;
-            m_search_bit_flags &= ~FLAG(1);
-            m_search_bit_flags &= ~FLAG(0);
+            m_search_bit_flags &= ~FLAG(_weapon_class_bit);
+            m_search_bit_flags &= ~FLAG(_weapon_name_bit);
             m_current_weapon_class = 0;
         }
     }

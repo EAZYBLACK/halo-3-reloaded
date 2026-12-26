@@ -96,7 +96,7 @@ bool prop_dialogue_event_play_allowed(long clump_index,long prop_index,e_prop_di
  case 5:
   if(prop) {
    if(!(prop->dialogue_ability_flags&16)) prop_calculate_dialogue_flags(clump_index,prop_index);
-   if((prop->dialogue_ability_flags&1) && !(prop->dialogue_completed_flags&1)) {
+   if((prop->dialogue_ability_flags&FLAG(_prop_anounce_bit)) && !(prop->dialogue_completed_flags&FLAG(_prop_anounce_bit))) {
     dialogue_index=3;
    } else if(clump->dialogue_state==1 || clump->dialogue_state==2) {
     if(prop->type==1) {
@@ -350,7 +350,7 @@ void clump_dialogue_update(long clump_index) {
     c_dialogue_option *option=&options[selected];
     if(option->event.subject_actor && option->event.cause_object_index!=-1) {
      long prop_index=clump_get_clump_prop(clump_index,option->event.cause_object_index);
-     if(prop_index!=-1) (datum_get<prop_datum>(tls_ai_prop_data(),prop_index))->dialogue_completed_flags|=1;
+     if(prop_index!=-1) (datum_get<prop_datum>(tls_ai_prop_data(),prop_index))->dialogue_completed_flags|=FLAG(_prop_anounce_bit);
     }
     clump->enemy_sighted_vocalized=true;
    }
@@ -375,7 +375,7 @@ void clump_dialogue_update(long clump_index) {
     bool clear=true;
     if(ref->dialogue_index==3) {
      prop_datum *prop=datum_get<prop_datum>(tls_ai_prop_data(),ref->prop_index);
-     if(!(prop->dialogue_completed_flags&1)) {
+     if(!(prop->dialogue_completed_flags&FLAG(_prop_anounce_bit))) {
       if(!(_real_random_range(tls_random_seed(),0.0f,1.0f)<probability)) {
        clear=false;
        ref->dialogue_ticks=(unsigned char)game_seconds_to_ticks_round(1.0f);
@@ -395,13 +395,13 @@ void clump_dialogue_update(long clump_index) {
    while(prop_datum *prop=clump_prop_iterator_next(&props)) {
     long index=props.index;
     if(prop->enemy) {
-     if((prop->dialogue_ability_flags&2) && !(prop->dialogue_completed_flags&2) && (prop->flags&128) && prop->prop_class>=8 && prop->prop_class<=11) {
+     if((prop->dialogue_ability_flags&FLAG(_prop_remind_bit)) && !(prop->dialogue_completed_flags&FLAG(_prop_remind_bit)) && (prop->flags&FLAG(_prop_flag_has_fired_upon_us)) && prop->prop_class>=8 && prop->prop_class<=11) {
       if(prop->remind_timer>0) --prop->remind_timer;
       if(prop->remind_timer==0) {
        if(clump_dialogue_allowed(clump_index,index,_prop_dialogue_state_acknowledged)) {
         c_dialogue_event dialogue_event(89,actor->unit_index,prop->object_index,-1,-1,0);
         ai_dialogue_event(&dialogue_event);
-        prop->dialogue_completed_flags|=2;
+        prop->dialogue_completed_flags|=FLAG(_prop_remind_bit);
        } else prop->remind_timer=(short)game_seconds_to_ticks_round(3.0f);
       }
      }
@@ -436,10 +436,10 @@ void prop_calculate_dialogue_flags(long clump_index, long prop_index) {
  if(unit_index!=-1) {
   c_dialogue_event visible_event(3,unit_index,prop->object_index,-1,-1,0);
   c_dialogue_event hostile_event(89,unit_index,prop->object_index,-1,-1,0);
-  if(ai_dialogue_test(&visible_event)) prop->dialogue_ability_flags|=1;
-  else prop->dialogue_ability_flags&=~1;
-  if(ai_dialogue_test(&hostile_event)) prop->dialogue_ability_flags|=2;
-  else prop->dialogue_ability_flags&=~2;
+  if(ai_dialogue_test(&visible_event)) prop->dialogue_ability_flags|=FLAG(_prop_anounce_bit);
+  else prop->dialogue_ability_flags&=~FLAG(_prop_anounce_bit);
+  if(ai_dialogue_test(&hostile_event)) prop->dialogue_ability_flags|=FLAG(_prop_remind_bit);
+  else prop->dialogue_ability_flags&=~FLAG(_prop_remind_bit);
  }
  prop->dialogue_ability_flags|=16;
 }

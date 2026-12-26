@@ -6,6 +6,17 @@
 #include "networking/logic/storage/network_http_request_hash.h"
 #include "tag_files/tag_types.h"
 
+// bits of s_cache_file_resource_file_location::flags
+enum e_cache_file_tag_resource_location_bit
+{
+    _cache_file_location_all_checksums_valid_bit = 0,
+    _cache_file_location_shared_required_bit,
+    _cache_file_location_shared_required_dvd_only_bit,
+    _cache_file_location_required_dvd_only_bit,
+    _cache_file_location_referenced_in_header_bit,
+    _cache_file_location_full_checksum_valid_only_bit
+};
+
 // Shared 88-byte resource element used by the fixed and dynamic page arrays.
 struct s_cache_file_resource_file_location
 {

@@ -536,7 +536,7 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long lens_flare_defin
     incident_intensity *= PIN(unknown_scale, 0.0f, 1.0f);
     incident_intensity *= occlusion_fraction;
 
-    if (!TEST_BIT(definition->animation_flags, 0))
+    if (!TEST_BIT(definition->animation_flags, _lens_flare_animation_synchronized_bit))
     {
         dword seed = lens_flare_index;
         seed >>= 5;
@@ -636,7 +636,7 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long lens_flare_defin
             reflection_color.green *= tint_color->green;
             reflection_color.blue *= tint_color->blue;
 
-            if (!TEST_BIT(reflection->flags, 4))
+            if (!TEST_BIT(reflection->flags, _lens_flare_reflection_ignore_external_color_bit))
             {
                 real_rgb_color flare_color;
                 render_lens_flares_pixel32_to_real_rgb_color(flare->color, &flare_color);
@@ -645,17 +645,17 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long lens_flare_defin
                 reflection_color.blue *= flare_color.n[2];
             }
 
-            if (TEST_BIT(reflection->flags, 0))
+            if (TEST_BIT(reflection->flags, _lens_flare_reflection_rotate_from_center_of_screen_bit))
             {
                 rotation += horizon_angle;
             }
 
-            if (TEST_BIT(reflection->flags, 2))
+            if (TEST_BIT(reflection->flags, _lens_flare_reflection_radius_scaled_by_occlusion_bit))
             {
                 size *= PIN(occlusion_fraction * 0.5f + 0.5f, 0.0f, 1.0f);
             }
 
-            if (TEST_BIT(reflection->flags, 1))
+            if (TEST_BIT(reflection->flags, _lens_flare_reflection_radius_scaled_by_distance_bit))
             {
                 size *= incident_distance;
             }

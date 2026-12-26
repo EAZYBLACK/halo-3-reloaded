@@ -232,7 +232,7 @@ bool c_vehicle_type_component::is_e_braking(long vehicle_index)
     return false;
   vehicle_datum *object =
     (vehicle_datum *)object_get_and_verify_type(vehicle_index, NONE);
-  return (object->unit.control_flags >> 11) & 1;
+  return (object->unit.control_flags >> _unit_control_boost_bit) & 1;
 }
 
 bool c_vehicle_type_component::should_override_deactivation(long vehicle_index)

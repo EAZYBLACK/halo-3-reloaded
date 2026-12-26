@@ -320,7 +320,7 @@ void c_live_service_qos_manager::update()
     c_live_service_qos_manager *self = this;
     void *qos;
 
-    if (!self->flags.test(1) && !self->flags.test(0) && online_is_connected_to_live())
+    if (!self->flags.test(_live_service_qos_manager_qos_completed_bit) && !self->flags.test(_live_service_qos_manager_qos_in_progress_bit) && online_is_connected_to_live())
     {
         unsigned long last_attempt = self->m_last_attempt_time;
         if (!last_attempt || (long)(network_time_get() - last_attempt) >= 2000)
@@ -328,12 +328,12 @@ void c_live_service_qos_manager::update()
             self->m_live_service_qos_index = transport_qos_service_new(&qos);
             self->m_last_attempt_time = network_time_get();
             if (self->m_live_service_qos_index == -1)
-                self->flags.set(2, true);
+                self->flags.set(_live_service_qos_manager_qos_failed_bit, true);
             else
-                self->flags.set(0, true);
+                self->flags.set(_live_service_qos_manager_qos_in_progress_bit, true);
         }
     }
-    if (self->flags.test(0))
+    if (self->flags.test(_live_service_qos_manager_qos_in_progress_bit))
     {
         long qos_index = self->m_live_service_qos_index;
         if (transport_qos_is_complete(qos_index))
@@ -351,16 +351,16 @@ void c_live_service_qos_manager::update()
                 memcpy(&online_presence_user_slot(0).quality, &self->live_service_qos, sizeof(self->live_service_qos));
                 online_presence_user_slot(0).nat_flags_a = bandwidth_globals_get()->estimated_bps;
                 online_presence_user_slot(0).nat_flags_b = bandwidth_globals_get()->estimated_max_machine_count;
-                self->flags.set(1, true);
-                self->flags.set(2, false);
+                self->flags.set(_live_service_qos_manager_qos_completed_bit, true);
+                self->flags.set(_live_service_qos_manager_qos_failed_bit, false);
             }
             else
             {
-                self->flags.set(2, true);
+                self->flags.set(_live_service_qos_manager_qos_failed_bit, true);
             }
             transport_qos_delete(self->m_live_service_qos_index);
             self->m_live_service_qos_index = -1;
-            self->flags.set(0, false);
+            self->flags.set(_live_service_qos_manager_qos_in_progress_bit, false);
         }
     }
 }

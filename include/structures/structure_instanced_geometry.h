@@ -8,6 +8,16 @@
 
 struct s_collision_bsp_physics_definition;
 
+// bits of structure_instanced_geometry_instance::flags
+enum
+{
+    _instanced_geometry_not_in_lightprobes_bit = 0,
+    _instanced_geometry_render_only_bit,
+    _instanced_geometry_does_not_block_aoe_damage_bit,
+    _instanced_geometry_instance_is_collidable,
+    _instanced_geometry_decal_spacing_bit
+};
+
 // Instance placements store the transform and world bounds;
 // render_structure supplies the flags and cubemap; visibility supplies the fade limits.
 struct structure_instanced_geometry_instance

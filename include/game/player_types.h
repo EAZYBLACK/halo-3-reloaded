@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "game/player_configuration.h"
+#include "game/player_flags.h"
 
 struct game_player_options {
     bool valid;

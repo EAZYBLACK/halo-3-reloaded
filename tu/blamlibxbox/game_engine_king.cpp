@@ -50,6 +50,7 @@
 #include "math/random_math_range.h"
 #include "tag_files/string_ids.h"
 #include "simulation/simulation_entity_types.h"
+#include "simulation/game_interface/simulation_game_engine_king.h"
 typedef struct __regfix_ret_king_engine_player_get { player_datum * v; } __regfix_ret_king_engine_player_get;
 struct s_king_area_storage
 {
@@ -182,13 +183,13 @@ void c_king_engine::build_simulation_update(unsigned long *update_mask, long sta
     if (*update_mask & 64) {
         if (king_state->players_in_hill != king_globals_get()->players_in_hill) {
             king_state->players_in_hill = king_globals_get()->players_in_hill;
-            updated_mask |= 64;
+            updated_mask |= FLAG(_simulation_king_update_players_in_hill_bit);
         }
     }
     if (*update_mask & 128) {
         if (king_state->hill_timer != king_globals_get()->hill_timer) {
             king_state->hill_timer = (short)king_globals_get()->hill_timer;
-            updated_mask |= 128;
+            updated_mask |= FLAG(_simulation_king_update_hill_timer_bit);
         }
     }
     *update_mask = updated_mask;

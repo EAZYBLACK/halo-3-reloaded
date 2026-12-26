@@ -254,7 +254,7 @@ void network_message_synchronous_update_encode(c_bitstream *packet, long message
 {
     simulation_update_encode(packet, &message_storage->update);
     packet->write_integer("key-flags", message_storage->metadata.flags, 3);
-    if ((bool)((message_storage->metadata.flags >> 2) & 1))
+    if ((bool)((message_storage->metadata.flags >> _simulation_update_from_saved_film_bit) & 1))
     {
         packet->write_integer("saved-film-position", message_storage->metadata.saved_film_position, 32);
         packet->write_integer("saved-film-tick", message_storage->metadata.saved_film_tick, 32);

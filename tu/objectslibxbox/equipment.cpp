@@ -247,9 +247,9 @@ void equipment_place(long equipment_index, s_scenario_equipment *scenario_equipm
     object_set_invalid_for_recycling(equipment_index, true);
     bool flag_clear = (scenario_equipment->equipment_flags & 4) == 0;
     if (flag_clear)
-        equipment->item.inventory_flags |= 4;
+        equipment->item.inventory_flags |= FLAG(_item_does_not_accelerate_bit);
     else
-        equipment->item.inventory_flags &= ~4;
+        equipment->item.inventory_flags &= ~FLAG(_item_does_not_accelerate_bit);
 }
 
 struct s_animation_event_data;
@@ -729,7 +729,7 @@ extern "C" void terminal_start(long terminal_index)
     director_script_camera(true);
     object->can_exit = false;
     players_globals->reading_terminal = true;
-    player_control_globals->action_test_flags &= ~0x4000000;
+    player_control_globals->action_test_flags &= ~FLAG(_player_control_action_test_dismiss_ui_bit);
     s_scripted_exposure *fx = scripted_exposure_game_globals;
     float exposure_scale = fx->m_exposure_blend;
     float exposure = definition->exposure_value;

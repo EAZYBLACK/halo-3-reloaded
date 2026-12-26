@@ -485,12 +485,12 @@ extern "C" void store_local_players(s_blf_chunk_game_local_players *local_player
 {
     for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
         const c_controller_interface *controller = &g_controller_globals.controller[controller_index];
-        bool active = controller->is_signed_in_to_machine() || TEST_BIT16(controller->m_state_flags, 2);
+        bool active = controller->is_signed_in_to_machine() || TEST_BIT16(controller->m_state_flags, _temporary_bit);
         if (active) {
             local_players->players[controller_index].combined = controller->is_signed_in_to_machine()
-                || TEST_BIT16(controller->m_state_flags, 2);
-            local_players->players[controller_index].flag_bit2 = TEST_BIT16(controller->m_state_flags, 2);
-            local_players->players[controller_index].flag_bit1 = TEST_BIT16(controller->m_state_flags, 1);
+                || TEST_BIT16(controller->m_state_flags, _temporary_bit);
+            local_players->players[controller_index].flag_bit2 = TEST_BIT16(controller->m_state_flags, _temporary_bit);
+            local_players->players[controller_index].flag_bit1 = TEST_BIT16(controller->m_state_flags, _has_voice_bit);
             local_players->players[controller_index].machine = controller->is_signed_in_to_machine();
             local_players->players[controller_index].live = controller->is_signed_in_to_live();
             local_players->players[controller_index].silver_gold = controller->is_silver_or_gold_live();

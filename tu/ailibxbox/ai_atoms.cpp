@@ -168,7 +168,7 @@ bool move_direction_start(long actor_index, long object_index, cs_command *comma
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     object_get_origin(object_index, &simple_control->directmovement_start_position);
     vector3d_from_angle(&simple_control->directmovement_vector, command->parameter2 * 0.017453292f);
-    simple_control->simple_control_flags |= 4;
+    simple_control->simple_control_flags |= FLAG(_simple_control_directmovement_bit);
     simple_control->jump_delay_ticks = -1;
     if (command->atom_modifier >= 0 && command->atom_modifier <= 3)
     {
@@ -296,7 +296,7 @@ bool move_towards_start(long actor_index, long atom_index, cs_command *command, 
         result = true;
         simple_control->object_index = object_index;
     }
-    simple_control->simple_control_flags |= 0x10;
+    simple_control->simple_control_flags |= FLAG(_simple_control_move_towards_bit);
     return result;
 }
 
@@ -388,7 +388,7 @@ short vehicle_atom_update(long actor_index, long object_index, cs_command *comma
         if (actor->attachment_status == 3 && actor->attached_seat_unit_index != -1 && actor->attached_seat_index_unsigned != 0xffff)
         {
             *global_new_behavior = 102;
-            simple_control->simple_control_flags |= 0x100;
+            simple_control->simple_control_flags |= FLAG(_simple_control_executing_behavior);
         }
     }
     else
@@ -544,7 +544,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
                 if (!script->approach_within_range)
                 {
                     script->approach_within_range = true;
-                    command->flags &= ~2;
+                    command->flags &= ~FLAG(_cs_command_blocking_bit);
                 }
             }
             else
@@ -568,7 +568,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
         c_sector_ref sector;
         bool destination_found = false;
         s_object_header *header = object_header_get(script->approach_object_index);
-        if (((1 << header->object_type) & 0x1003) != 0)
+        if (((1 << header->object_type) & _object_mask_unit) != 0)
         {
             unit_datum *seat_object = (unit_datum *)header->datum;
             if (!actor->flying)
@@ -594,7 +594,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
             if (actor->flying)
             {
                 s_object_header *header2 = object_header_get(script->approach_object_index);
-                if (((1 << header2->object_type) & 0x1003) != 0)
+                if (((1 << header2->object_type) & _object_mask_unit) != 0)
                     unit_get_head_position(script->approach_object_index, &origin);
                 else
                     object_get_center_of_mass(script->approach_object_index, &origin);
@@ -628,9 +628,9 @@ bool die_atom_start(long actor_index, long object_index, cs_command *command, s_
 {
     object_datum *unit = (object_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
     if (command->atom_modifier == 1)
-        unit->damage_flags |= 0x80;
+        unit->damage_flags |= FLAG(_object_die_act_of_god_silent_bit);
     else
-        unit->damage_flags |= 0x40;
+        unit->damage_flags |= FLAG(_object_die_act_of_god_bit);
     object_wake(object_index);
     return true;
 }
@@ -679,7 +679,7 @@ short formation_atom_update(long actor_index, long object_index, cs_command *com
                 c_formation_data *state = (c_formation_data *)global_new_state_data;
                 ai_atoms_formation_setup(actor_index, command->atom_modifier, command->integer_parameter1,
                     command->ref_index, command->ref_index2, state);
-                simple_control->simple_control_flags |= 0x100;
+                simple_control->simple_control_flags |= FLAG(_simple_control_executing_behavior);
                 *global_new_behavior = 192;
             }
             else
@@ -707,7 +707,7 @@ short deploy_atom_update(long actor_index, long object_index, cs_command *comman
                 request->scripted_cs_index = target;
                 request->scripted_cs_index_valid = 1;
             }
-            simple_control->simple_control_flags |= 0x100;
+            simple_control->simple_control_flags |= FLAG(_simple_control_executing_behavior);
             *global_new_behavior = 196;
         }
         else
@@ -852,7 +852,7 @@ bool cs_movement_perform(long actor_index, cs_command *current_command, long cs_
                 }
                 v = actor_move(actor_index, &orders, 0);
                 if (v)
-                    actor->flags &= ~0x10000000;
+                    actor->flags &= ~FLAG(_actor_control_walk_path_bit);
             }
         }
     }
@@ -881,7 +881,7 @@ bool move_atom_start(long actor_index, long object_index, cs_command *command, s
                 long point_index = command->ref_index & 0xffff;
                 cs_point_set *set = cs_get_point_set((command->ref_index >> 16) & 0xffff);
                 simple_control->point = TAG_BLOCK_GET_ELEMENT(&set->point_data, point_index, cs_point)->position;
-                simple_control->simple_control_flags |= 512;
+                simple_control->simple_control_flags |= FLAG(_simple_control_point_destination);
                 result = true;
             }
         }
@@ -892,12 +892,12 @@ bool move_atom_start(long actor_index, long object_index, cs_command *command, s
                 simple_control->pause_timer = 0;
             if (cs_movement_perform(actor_index, command, cs_index, &failed))
             {
-                simple_control->simple_control_flags |= 1;
+                simple_control->simple_control_flags |= FLAG(_simple_control_started_path_bit);
                 result = true;
             }
             else if (script->failsafe_pathfinding || failed)
             {
-                simple_control->simple_control_flags &= ~1;
+                simple_control->simple_control_flags &= ~FLAG(_simple_control_started_path_bit);
                 result = true;
             }
         }
@@ -928,8 +928,8 @@ bool swarm_from_start(long actor_index,long object_index,cs_command *command,s_a
   scale_vector3d(&simple_control->directmovement_vector,-1.0f,&simple_control->directmovement_vector);
   if(normalize3d(&simple_control->directmovement_vector)>0.0f) {
    simple_control->jump_delay_ticks=-1;
-   simple_control->simple_control_flags|=4;
-   simple_control->simple_control_flags&=~8;
+   simple_control->simple_control_flags|=FLAG(_simple_control_directmovement_bit);
+   simple_control->simple_control_flags&=~FLAG(_simple_control_directmovement_update_continuously_bit);
    result=true;
   }
  }
@@ -1081,7 +1081,7 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
         {
             bool failed = false;
             if (cs_movement_perform(actor_index, command, cs_index, &failed))
-                simple_control->simple_control_flags |= 1;
+                simple_control->simple_control_flags |= FLAG(_simple_control_started_path_bit);
             else if (!script->failsafe_pathfinding && !failed)
                 result = 1;
         }
@@ -1124,7 +1124,7 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
                 if (actor->path.valid != 0 && datum_get<actor_datum>(actor_data, actor_index)->path_status == 1)
                     clear = true;
                 if (!clear && actor->path_status != 3)
-                    simple_control->simple_control_flags &= ~1;
+                    simple_control->simple_control_flags &= ~FLAG(_simple_control_started_path_bit);
             }
         }
     }
@@ -1237,7 +1237,7 @@ bool swarm_to_start(long actor_index, long object_index, cs_command *command, s_
         if (point_index != -1)
         {
             const cs_point *point = TAG_BLOCK_GET_ELEMENT(&point_set->point_data, point_index, cs_point);
-            simple_control->simple_control_flags |= 0x200;
+            simple_control->simple_control_flags |= FLAG(_simple_control_point_destination);
             simple_control->point = point->position;
             simple_control->directmovement_start_position.x = ai_atoms_swarm_random_range(tls_random_seed(), ai_atoms_swarm_min_radius, command->parameter1);
             result = true;
@@ -1293,9 +1293,9 @@ short move_towards_update(long actor_index, long object_index, cs_command *comma
                     object_datum *target_object = ai_atoms_approach_object_get(root);
                     float radius = unit->bounding_sphere_radius;
                     float target_radius = target_object->bounding_sphere_radius;
-                    if (((1 << unit->object_type) & 1) != 0)
+                    if (((1 << unit->object_type) & _object_mask_biped) != 0)
                         radius = TAG_GET('bipd', biped_definition, unit->definition_index)->physics.collision_radius;
-                    if (((1 << target_object->object_type) & 1) != 0)
+                    if (((1 << target_object->object_type) & _object_mask_biped) != 0)
                         target_radius = TAG_GET('bipd', biped_definition, target_object->definition_index)->physics.collision_radius;
                     if (distance - radius - target_radius < k_approach_contact_distance)
                     {

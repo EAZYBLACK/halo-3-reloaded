@@ -17,6 +17,7 @@
 #include <stddef.h>
 
 #include "interface/player_profile_types.h"
+#include "cseries/cseries.h"
 enum e_player_color_index;
 enum e_voice_mute_setting;
 enum e_campaign_game_mode;
@@ -165,6 +166,22 @@ struct s_player_profile_camera_settings
 };
 
 class c_player_profile_interface { public:
+    // bits of c_player_profile_interface::m_flags
+    enum
+    {
+        _look_inverted_bit = 0,
+        _flight_stick_aircraft_controls_bit,
+        _auto_center_look_bit,
+        _crouch_lock_bit,
+        _voice_female_bit,
+        _settings_need_written_bit,
+        _settings_need_retrieval_bit,
+        _settings_need_propagated_bit,
+        _settings_io_busy_bit,
+        _title_specific_settings_previously_retrieved_bit,
+        _settings_unsafe_to_save_bit
+    };
+
     c_player_profile_interface();
 
     unsigned int m_flags;
@@ -309,23 +326,23 @@ class c_player_profile_interface { public:
     bool get_async_io_busy() const { return (m_flags & 0x100) != 0; }
     bool get_unsafe_to_save() const { return (m_flags & 0x400) != 0; }
     bool get_title_specific_settings_previously_retrieved() const { return (m_flags & 0x200) != 0; }
-    void mark_for_update_from_storage() { m_flags |= 0x40; }
+    void mark_for_update_from_storage() { m_flags |= FLAG(_settings_need_retrieval_bit); }
     __forceinline void synchronization_with_storage_complete()
     {
-        m_flags &= ~0x20ul;
-        m_flags &= ~0x40ul;
-        m_flags &= ~0x100ul;
+        m_flags &= ~FLAG(_settings_need_written_bit);
+        m_flags &= ~FLAG(_settings_need_retrieval_bit);
+        m_flags &= ~FLAG(_settings_io_busy_bit);
     }
-    void set_async_io_busy(bool busy) { if (busy) m_flags |= 0x100; else m_flags &= ~0x100; }
-    void set_unsafe_to_save(bool unsafe) { if (unsafe) m_flags |= 0x400; else m_flags &= ~0x400; }
-    void set_title_specific_settings_previously_retrieved(bool retrieved) { if (retrieved) m_flags |= 0x200; else m_flags &= ~0x200; }
+    void set_async_io_busy(bool busy) { if (busy) m_flags |= FLAG(_settings_io_busy_bit); else m_flags &= ~FLAG(_settings_io_busy_bit); }
+    void set_unsafe_to_save(bool unsafe) { if (unsafe) m_flags |= FLAG(_settings_unsafe_to_save_bit); else m_flags &= ~FLAG(_settings_unsafe_to_save_bit); }
+    void set_title_specific_settings_previously_retrieved(bool retrieved) { if (retrieved) m_flags |= FLAG(_title_specific_settings_previously_retrieved_bit); else m_flags &= ~FLAG(_title_specific_settings_previously_retrieved_bit); }
     void set_controller_vibration_enabled(bool enabled, bool dirty)
     {
         dirty_or(dirty && enabled != get_controller_vibration_enabled());
         if (enabled)
-            m_flags &= ~2;
+            m_flags &= ~FLAG(_flight_stick_aircraft_controls_bit);
         else
-            m_flags |= 2;
+            m_flags |= FLAG(_flight_stick_aircraft_controls_bit);
     }
     void set_last_campaign_played_absolute_index(short absolute_campaign_index, bool set_by_user)
     {

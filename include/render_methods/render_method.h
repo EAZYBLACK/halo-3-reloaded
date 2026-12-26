@@ -12,6 +12,14 @@ class c_rasterizer_compiled_vertex_shader;
 class c_render_method
 {
 public:
+    // bits of c_render_method::flags
+    enum
+    {
+        k_shader_flag_atmosphere_fog = 0,
+        k_shader_flag_atmosphere_custom_settings,
+        k_shader_flag_calculate_Z_camera_bit
+    };
+
     const c_rasterizer_compiled_pixel_shader *get_compiled_pixel_shader(e_entry_point entry_point) const;
     const c_rasterizer_compiled_vertex_shader *get_compiled_vertex_shader(e_vertex_type vertex_type, e_entry_point entry_point) const;
     s_tag_reference definition;

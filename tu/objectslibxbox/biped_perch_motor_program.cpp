@@ -478,7 +478,7 @@ static __forceinline long biped_bunker_object_get_root_object(long object_index)
     while (object_index != -1)
     {
         biped_datum *object = (biped_datum *)object_get_and_verify_type(object_index, NONE);
-        if (!(bool)((object->object.flags >> 26) & 1))
+        if (!(bool)((object->object.flags >> _object_created_with_parent_bit) & 1))
             break;
         object_index = object->object.parent_object_index;
     }

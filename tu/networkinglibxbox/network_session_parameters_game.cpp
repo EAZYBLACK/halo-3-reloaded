@@ -536,7 +536,7 @@ extern "C" bool network_session_parameter_saved_film_game_options_request_change
                 parameter->m_data.length_in_ticks = length_in_ticks;
                 parameter->m_data.start_tick = start_tick;
                 memcpy(&parameter->m_data.options, options, sizeof(parameter->m_data.options));
-                parameter->m_flags |= 1;
+                parameter->m_flags |= FLAG(_network_session_parameter_valid_bit);
                 for (long index = 0; index < 16; index++)
                     parameter->m_transmitted_peer_updates[index] = 0;
                 parameter->notify_set_update_required();

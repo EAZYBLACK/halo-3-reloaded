@@ -12,6 +12,7 @@
 #include "simulation/simulation_priority.h"
 #include "cseries/cseries.h"
 #include "memory/bitstream.h"
+#include "simulation/game_interface/simulation_game_engine_assault.h"
 
 struct s_game_engine_state_data;
 
@@ -212,7 +213,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
                 state->bomb_reset_timers[timer_index] = -1;
             }
         }
-        mask |= 0x2000;
+        mask |= FLAG(_simulation_assault_update_bomb_reset_timers_bit);
     }
 
     if (packet->read_bool("bomb-arming-timers"))
@@ -228,7 +229,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
                 state->bomb_arming_timers[timer_index] = -1;
             }
         }
-        mask |= 0x1000;
+        mask |= FLAG(_simulation_assault_update_bomb_arming_timers_bit);
     }
 
     if (packet->read_bool("bomb-weapon-flags"))
@@ -244,7 +245,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
                 state->bomb_flags[flag_index] = 0;
             }
         }
-        mask |= 0x4000;
+        mask |= FLAG(_simulation_assault_update_bomb_flags_bit);
     }
 
     if (packet->read_bool("player-that-placed-bombs"))
@@ -253,7 +254,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
         {
             state->absolute_player_that_placed_bomb[player_index] = packet->read_integer("player-that-placed-bomb", 5) - 1;
         }
-        mask |= 0x8000;
+        mask |= FLAG(_simulation_assault_update_player_that_placed_bomb_bit);
     }
 
     if (packet->read_bool("helper-flags-exist"))

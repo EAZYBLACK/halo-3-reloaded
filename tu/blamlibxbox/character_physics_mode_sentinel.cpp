@@ -112,7 +112,7 @@ void c_character_physics_mode_sentinel_datum::update_origin(
     {
         if (distance_squared3d(&physics_input->sentinel.animation_position, &physics_input->sentinel.position) > 0.010000001f)
         {
-            physics_output->flags |= FLAG(2);
+            physics_output->flags |= FLAG(s_character_physics_update_output_datum::_mode_failed_bit);
         }
     }
 

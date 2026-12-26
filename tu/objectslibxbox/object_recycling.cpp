@@ -177,6 +177,16 @@ extern "C" long get_player_head_positions(real_point3d *player_heads, long max_p
 
 __forceinline long objects_get_free_object_header_count() { return tls_object_header_data()->maximum_count-tls_object_header_data()->count; }
 __forceinline long objects_get_active_garbage_count() { return tls_object_runtime_globals()->active_garbage_object_count; }
+enum e_recycling_tolerance_flag_bits
+{
+    _recycling_reduce_memory = 0,
+    _recycling_reduce_objects,
+    _recycling_reduce_activity,
+    _recycling_tolerances_critical,
+    _recycling_mask_reduce_activity,
+    _recycling_mask_critical = 8
+};
+
 // @address 0x379940 recycling_get_tolerance_flags
 extern "C" c_recycling_tolerance_flags recycling_get_tolerance_flags() {
  c_recycling_tolerance_flags result;
@@ -184,10 +194,10 @@ extern "C" c_recycling_tolerance_flags recycling_get_tolerance_flags() {
  long memory=objects_get_contiguous_free_memory_size();
  long headers=objects_get_free_object_header_count();
  long garbage_count=objects_get_active_garbage_count();
- result.set(0,memory<k_recycling_free_memory_trigger ? true:false);
- result.set(1,headers<102 ? true:false);
- result.set(2,garbage_count>120 ? true:false);
- result.set(3,memory<k_recycling_free_memory_critical || headers<51);
+ result.set(_recycling_reduce_memory,memory<k_recycling_free_memory_trigger ? true:false);
+ result.set(_recycling_reduce_objects,headers<102 ? true:false);
+ result.set(_recycling_reduce_activity,garbage_count>120 ? true:false);
+ result.set(_recycling_tolerances_critical,memory<k_recycling_free_memory_critical || headers<51);
  return result;
 }
 
@@ -197,10 +207,10 @@ c_recycling_tolerance_flags recycling_get_target_flags(c_recycling_tolerance_fla
  long memory=objects_get_contiguous_free_memory_size();
  long free_headers=tls_object_header_data()->maximum_count-tls_object_header_data()->count;
  long active_garbage=tls_object_runtime_globals()->active_garbage_object_count;
- result.set(0,breach_flags.test(0) && memory<k_recycling_free_memory_target);
- result.set(1,breach_flags.test(1) && free_headers<204);
- result.set(2,breach_flags.test(2) && active_garbage>115);
- result.set(3,memory<k_recycling_free_memory_critical || free_headers<51);
+ result.set(_recycling_reduce_memory,breach_flags.test(0) && memory<k_recycling_free_memory_target);
+ result.set(_recycling_reduce_objects,breach_flags.test(1) && free_headers<204);
+ result.set(_recycling_reduce_activity,breach_flags.test(2) && active_garbage>115);
+ result.set(_recycling_tolerances_critical,memory<k_recycling_free_memory_critical || free_headers<51);
  return result;
 }
 
@@ -221,7 +231,7 @@ long find_worst_object_in_group(long filter_flags,s_recycling_group *recycling_g
      object->m_recycling_flags.set(static_cast<e_object_recycling_flags>(4), score >= current_time);
      object->m_recycling_flags.set(static_cast<e_object_recycling_flags>(5), ::object_visible_to_any_player(index));
     }
-    if((!(filter_flags&4) || (header->flags&1)) && ((filter_flags&1) || !(object->recycling_flags&16)) && ((filter_flags&2) || !(object->recycling_flags&32))) {
+    if((!(filter_flags&4) || (header->flags&FLAG(_object_header_active_bit))) && ((filter_flags&1) || !(object->recycling_flags&FLAG(_object_recycling_filter_waiting))) && ((filter_flags&2) || !(object->recycling_flags&FLAG(_object_recycling_filter_visible)))) {
      worst_score=score;
      worst=index;
     }
@@ -882,7 +892,7 @@ void objects_recycling_update(e_recycling_methods method)
         c_recycling_tolerance_flags tolerance = recycling_get_tolerance_flags();
         if (tolerance.value & 15UL) {
             long released = 0;
-            if (tolerance.test(0)) objects_compact_memory_pool();
+            if (tolerance.test(_recycling_reduce_memory)) objects_compact_memory_pool();
             c_recycling_tolerance_flags pressure = recycling_get_target_flags(tolerance);
             if (pressure.value & 15UL) {
             s_recycling_filter_functions *entry = g_recycling_filter_functions;
@@ -904,7 +914,7 @@ void objects_recycling_update(e_recycling_methods method)
                         more &= count != 0;
                         if (count != 0) {
                             compact = true;
-                            if (released % 16 == 0 && pressure.test(0)) {
+                            if (released % 16 == 0 && pressure.test(_recycling_reduce_memory)) {
                                 objects_compact_memory_pool();
                                 compact = false;
                             }
@@ -912,7 +922,7 @@ void objects_recycling_update(e_recycling_methods method)
                         pressure = recycling_get_target_flags(tolerance);
                         more &= (pressure.value & entry->tolerance_flags_mask) != 0;
                     }
-                    if (compact && pressure.test(0)) objects_compact_memory_pool();
+                    if (compact && pressure.test(_recycling_reduce_memory)) objects_compact_memory_pool();
                     pressure = recycling_get_target_flags(tolerance);
                 }
                 offset += sizeof(s_recycling_filter_functions);

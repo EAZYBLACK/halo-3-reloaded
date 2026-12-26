@@ -36,6 +36,27 @@ typedef char object_tag_layout_3[(sizeof(object_change_color_function) == 0x28) 
 typedef char object_tag_layout_4[(sizeof(object_change_color_definition) == 0x18) ? 1 : -1];
 typedef char object_tag_layout_5[(offsetof(object_change_color_definition, functions) == 0x0c) ? 1 : -1];
 
+// bits of _object_definition::flags, _object_definition::object_flags
+enum e_object_definition_flags
+{
+    _object_does_not_cast_shadow_bit = 0,
+    _object_searches_lightmaps_on_failure_bit,
+    _object_preserves_damage_owner_bit,
+    _object_not_pathfinding_obstacle_bit,
+    _object_is_extension_of_parent_bit,
+    _object_cannot_cause_collision_damage_bit,
+    _object_early_mover_bit,
+    _object_early_mover_localized_physics_bit,
+    _object_use_fake_lightprobe_bit,
+    _object_scales_attachments_bit,
+    _object_inherit_player_appearance_bit,
+    _object_non_physical_in_map_editor,
+    _object_attach_to_clusters_using_dynamic_light_sphere_bit,
+    _object_effects_do_not_spawn_objects_in_multiplayer_bit,
+    _object_does_not_collide_with_camera_bit,
+    _object_damage_not_blocked_by_obstructions_bit
+};
+
 struct _object_definition
 {
     short type;

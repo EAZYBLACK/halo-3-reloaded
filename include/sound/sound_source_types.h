@@ -8,10 +8,22 @@
 
 enum e_sound_source_bit
 {
-    _sound_source_overrides_minimum_distance_bit = 2,
-    _sound_source_overrides_maximum_distance_bit = 3,
-    _sound_source_radioize_hack_bit = 8,
-    _sound_source_invert_rolloff_bit = 9
+    _sound_source_dont_obstruct_bit = 0,
+    _sound_source_invalid_bit,
+    _sound_source_overrides_minimum_distance_bit,
+    _sound_source_overrides_maximum_distance_bit,
+    _sound_source_overrides_inner_cone_angle_bit,
+    _sound_source_overrides_outer_cone_angle_bit,
+    _sound_source_overrides_outer_cone_gain_bit,
+    _sound_source_dont_obstruct_with_objects_bit,
+    _sound_source_radioize_hack_bit,
+    _sound_source_invert_rolloff_bit,
+    _sound_source_override_sound_class_disabled_bit,
+    _sound_source_always_use_speakers_bit,
+    _sound_source_unspatialized_cluster_valid_bit,
+    _sound_source_use_huge_object_transmission_bit,
+    _sound_source_stop_bit,
+    _sound_source_long_tail_bit
 };
 
 // Complete sound source layout, also read by the sound manager's source

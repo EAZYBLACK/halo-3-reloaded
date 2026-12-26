@@ -85,7 +85,7 @@ void c_life_cycle_state_handler_in_match::enter(c_life_cycle_state_handler *prev
     c_life_cycle_state_handler::enter(previous, 0, 0);
     m_match_game_instance = -1;
     m_match_start_time = network_time_get();
-    m_flags.set(0, true);
+    m_flags.set(_life_cycle_state_handler_in_match_map_load, true);
     m_simulation_aborted_timestamp = 0xffffffff;
     m_handled_simulation_abort = false;
     c_network_session *session;
@@ -146,7 +146,7 @@ void c_life_cycle_state_handler_in_match::update()
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *session = manager->get_group_session();
     c_network_session_parameters *params = session->get_session_parameters();
-    if (m_flags.test(0))
+    if (m_flags.test(_life_cycle_state_handler_in_match_map_load))
     {
         if (!main_game_globals.map_change_pending)
         {
@@ -179,7 +179,7 @@ void c_life_cycle_state_handler_in_match::update()
                 options.experience_base_increment = hopper->experience_base_increment;
                 options.experience_penalty_decrement = hopper->experience_penalty_decrement;
                 if (life_cycle_state_handler_in_game_begin_load_map(session, &options))
-                    m_flags.set(0, false);
+                    m_flags.set(_life_cycle_state_handler_in_match_map_load, false);
                 else
                     leave_group = true;
             }

@@ -349,7 +349,7 @@ extern "C" bool object_should_have_havok_component(long object_index, long defin
     } else if (mask & 0x1cdf) {
         result = true;
     } else if (mask & (1 << 5)) {
-        result = (((projectile_definition *)definition)->targeting_flags >> 10) & 1;
+        result = (((projectile_definition *)definition)->targeting_flags >> _projectile_affected_by_phantom_volumes_bit) & 1;
     }
     return result;
 }
@@ -418,7 +418,7 @@ void havok_object_delete_internal(long object_index)
 // @address 0x1cb9e0 ?havok_object_delete@@YAXJ@Z
 void havok_object_delete(long object_index)
 {
-    bool physics = (object_get(object_index)->physics_flags & (1UL << 7)) != 0;
+    bool physics = (object_get(object_index)->physics_flags & (1UL << _object_connected_to_physics_bit)) != 0;
 
     if (physics)
         havok_memory_garbage_collect_locked();
@@ -472,7 +472,7 @@ extern "C" void havok_component_release(long object_index, bool recursive)
     {
         if (recursive)
         {
-            bool physics = ((object->physics_flags >> 7) & 1) != 0;
+            bool physics = ((object->physics_flags >> _object_connected_to_physics_bit) & 1) != 0;
 
             if (physics)
                 havok_memory_garbage_collect_locked();
@@ -1013,7 +1013,7 @@ void havok_object_set_velocities(long object_index, const real_vector3d *transla
     object_datum *object = object_get(object_index);
     if (object->havok_component_index == -1)
         return;
-    bool physics = ((object->physics_flags >> 9) & 1) != 0;
+    bool physics = ((object->physics_flags >> _object_at_rest_bit) & 1) != 0;
     if (physics &&
         (translational_velocity == 0 || magnitude_squared3d(translational_velocity) <= 9.999999e-09f) &&
         (angular_velocity == 0 || magnitude_squared3d(angular_velocity) <= 9.999999e-09f))
@@ -1021,7 +1021,7 @@ void havok_object_set_velocities(long object_index, const real_vector3d *transla
     c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
     if (!force_active && !havok_component_is_active(component))
         return;
-    if ((1 << object_header_get(object_index)->object_type) & 2) {
+    if ((1 << object_header_get(object_index)->object_type) & _object_mask_vehicle) {
         short rigid_body_index = havok_velocity_position_controlling_rigid_body_index(component);
         if (rigid_body_index != -1 &&
             !havok_velocity_rigid_body_is_fixed(component, rigid_body_index) &&
@@ -1042,7 +1042,7 @@ void havok_object_set_velocities(long object_index, const real_vector3d *transla
             }
         }
     }
-    bool connected_to_world = ((component->m_flags >> 3) & 1) != 0;
+    bool connected_to_world = ((component->m_flags >> c_havok_component::_connected_to_world_bit) & 1) != 0;
     if (force_active && connected_to_world)
         havok_component_force_activate(component, 0);
 }
@@ -1356,7 +1356,7 @@ void havok_object_rebuild(long object_index, long flags)
     long attached = object->havok_component_index;
     if (attached != -1) {
         c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, attached);
-        bool was_set = ((component->m_flags >> 3) & 1) != 0;
+        bool was_set = ((component->m_flags >> c_havok_component::_connected_to_world_bit) & 1) != 0;
         if (was_set)
             component->disconnect_from_havok_world();
         component->clear_rigid_bodies();
@@ -1387,10 +1387,10 @@ extern "C" void havok_component_construct_postprocess(long object_index, bool co
     unsigned long flags = component->m_flags;
     bool connected = ((_rotl(flags, 23) & 1) != 0) || ((_rotl(flags, 18) & 1) != 0);
     if (connected)
-        object->physics_flags |= 0x2000;
+        object->physics_flags |= FLAG(_object_has_havok_shape_phantoms_bit);
     else
-        object->physics_flags &= ~0x2000;
-    if (((1 << object_header_get(object_index)->object_type) & 1) != 0) {
+        object->physics_flags &= ~FLAG(_object_has_havok_shape_phantoms_bit);
+    if (((1 << object_header_get(object_index)->object_type) & _object_mask_biped) != 0) {
         c_motor_request request;
         request.setup_notify_physics_built();
         motor_system_submit(object_index, &request);
@@ -1423,7 +1423,7 @@ extern "C" bool havok_crate_needs_physics_update(long index)
                     all_clear = all_clear && havok_sleep_body_can_sleep(component->m_rigid_bodies.m_data[body_index].m_rigid_body);
                 }
             }
-            if (havok_sleep_flag_test(component->m_flags, 7) != 0 || !all_clear)
+            if (havok_sleep_flag_test(component->m_flags, c_havok_component::_is_constrained_to_world_bit) != 0 || !all_clear)
                 result = true;
         }
     }
@@ -1517,7 +1517,7 @@ extern "C" bool havok_cull_objects(long havok_reclaim_memory_level, bool active_
         }
         if (needs_rebuild != 0) {
             const s_object_header *header = object_header_get(best_object);
-            header->datum->physics_flags |= 64;
+            header->datum->physics_flags |= FLAG(_object_dynamic_simulation_disabled_bit);
             havok_object_rebuild(best_object, 0);
             return true;
         }
@@ -1609,7 +1609,7 @@ extern "C" void havok_object_set_position(long object_index, bool rotation_only,
         infinite_inertia = 0;
     } else {
         infinite_inertia = (component->m_rigid_bodies.m_data[rigid_body_index].m_flags & 2) != 0 &&
-                           ((1 << header->object_type) & 1) != 0;
+                           ((1 << header->object_type) & _object_mask_biped) != 0;
     }
     if (infinite_inertia && rotation_only)
         return;
@@ -1660,7 +1660,7 @@ void havok_initialize(void)
 void havok_notify_object_changed_region_permutation(long object_index, long old_region_count, const char *old_region_permutation_indices)
 {
     object_datum *object = object_get(object_index);
-    if ((unsigned char)((object->physics_flags >> 17) & 1) && object->havok_component_index != -1) {
+    if ((unsigned char)((object->physics_flags >> _object_phantom_was_on_last_update_bit) & 1) && object->havok_component_index != -1) {
         long buffer[6];
         long count = havok_object_activation_region_calculate(object_index, buffer);
         havok_activate_region(count, buffer);
@@ -1669,7 +1669,7 @@ void havok_notify_object_changed_region_permutation(long object_index, long old_
         return;
     c_havok_component *component =
         datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
-    unsigned char physics_model_component = ((component->m_flags >> 8) & 1) != 0;
+    unsigned char physics_model_component = ((component->m_flags >> c_havok_component::_is_physics_model_havok_component_bit) & 1) != 0;
     if (!physics_model_component)
         return;
     bool rebuild = false;
@@ -1680,7 +1680,7 @@ void havok_notify_object_changed_region_permutation(long object_index, long old_
     object_datum *region_datum = object_get(object_index);
     long size = region_datum->region_information.size;
     char *base = (char *)region_datum + region_datum->region_information.offset;
-    if ((unsigned char)((region_datum->flags >> 11) & 1))
+    if ((unsigned char)((region_datum->flags >> _object_render_model_has_instances_bit) & 1))
         size -= 16;
     long region_count = size / 10;
     char *permutations = base + region_count * 8;
@@ -1764,10 +1764,10 @@ extern "C" void havok_batch_add_entities()
         while (iterator.next())
         {
             object_datum *object = object_get(iterator.get_index());
-            bool connected = (object->physics_flags >> 7) & 1;
+            bool connected = (object->physics_flags >> _object_connected_to_physics_bit) & 1;
             if (connected && object->havok_component_index != -1)
             {
-                bool fixed = (object->physics_flags >> 9) & 1;
+                bool fixed = (object->physics_flags >> _object_at_rest_bit) & 1;
                 c_havok_component *component = havok_velocity_component_get(object->havok_component_index);
                 if (fixed)
                 {
@@ -1805,7 +1805,7 @@ extern "C" void havok_batch_add_entities()
         while (iterator.next())
         {
             object_datum *object = object_get(iterator.get_index());
-            bool connected = (object->physics_flags >> 7) & 1;
+            bool connected = (object->physics_flags >> _object_connected_to_physics_bit) & 1;
             if (connected && object->havok_component_index != -1)
             {
                 c_havok_component *component = havok_velocity_component_get(object->havok_component_index);

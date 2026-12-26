@@ -208,10 +208,10 @@ bool dynamic_firing_point_initialize(long firing_set_index, short position_index
                         firing_point->normal.yaw = 0.0f;
                         firing_point->normal.pitch = 0.0f;
                     }
-                    firing_point->flags |= 0x40;
+                    firing_point->flags |= FLAG(_firing_position_ground_bit);
                     long point_type = type;
                     if (point_type > 0 && point_type <= 3)
-                        firing_point->flags |= 0x90;
+                        firing_point->flags |= (FLAG(_firing_position_wall_lean_bit) | FLAG(_firing_position_dynamic_cover_bit));
                     firing_set->firing_position_types[position_index] = type;
                     result = true;
                 }
@@ -351,7 +351,7 @@ long dynamic_firing_set_new_automatic(long support_object_index)
         _object_definition *definition = (_object_definition *)tag_get(
             'obje', object->definition_index);
         if (definition->ai_properties.count > 0 &&
-            TEST_BIT(TAG_BLOCK_GET_ELEMENT(&definition->ai_properties, 0, object_ai_properties)->flags, 4))
+            TEST_BIT(TAG_BLOCK_GET_ELEMENT(&definition->ai_properties, 0, object_ai_properties)->flags, _object_ai_properties_cover_no_radius_bit))
             radius = 0.5f;
         for (short ring_index = 0; ring_index < 2; ring_index++)
         {
@@ -392,7 +392,7 @@ long dynamic_firing_set_new_automatic(long support_object_index)
                     {
                         firing_point->cluster_index = cluster_reference.cluster_index;
                         firing_point->area_index = -1;
-                        firing_point->flags |= 0x40;
+                        firing_point->flags |= FLAG(_firing_position_ground_bit);
                         firing_point->normal.yaw = 0.0f;
                         firing_point->normal.pitch = 1.5707964f;
                         firing_set->firing_position_types[firing_set->position_count] = 0;
@@ -555,7 +555,7 @@ static __forceinline long dynamic_firing_set_new_cover_markers(long support_obje
     _object_definition *definition = TAG_GET(
         'obje', _object_definition, object_get(support_object_index)->definition_index);
     if (definition->ai_properties.count > 0
-        && TEST_BIT(TAG_BLOCK_GET_ELEMENT(&definition->ai_properties, 0, object_ai_properties)->flags, 2))
+        && TEST_BIT(TAG_BLOCK_GET_ELEMENT(&definition->ai_properties, 0, object_ai_properties)->flags, _object_ai_properties_dynamic_cover_bit))
     {
         firing_set = dynamic_firing_set_new_internal(support_object_index, 1);
         if (firing_set != -1)
@@ -597,11 +597,11 @@ extern "C" bool dynamic_firing_positions_find(
                     {
                         object_ai_properties *properties = TAG_BLOCK_GET_ELEMENT(
                             &definition->ai_properties, 0, object_ai_properties);
-                        if (TEST_BIT(properties->flags, 2)
+                        if (TEST_BIT(properties->flags, _object_ai_properties_dynamic_cover_bit)
                             && (candidate != -1 ? support_object_accessible(actor_index, candidate, false) : false))
                         {
                             long flags = properties->flags;
-                            bool consider = TEST_BIT(flags, 5) ? allow_corner_markers : allow_automatic;
+                            bool consider = TEST_BIT(flags, _object_ai_properties_runtime_has_corner_markers_bit) ? allow_corner_markers : allow_automatic;
                             if (consider)
                             {
                                 real_vector3d offset;
@@ -612,7 +612,7 @@ extern "C" bool dynamic_firing_positions_find(
                                 {
                                     best_distance = distance;
                                     best_object = candidate;
-                                    use_cover = TEST_BIT(flags, 5);
+                                    use_cover = TEST_BIT(flags, _object_ai_properties_runtime_has_corner_markers_bit);
                                 }
                             }
                         }

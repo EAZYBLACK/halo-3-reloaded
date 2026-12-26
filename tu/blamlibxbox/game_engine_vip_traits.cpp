@@ -172,7 +172,7 @@ void c_game_engine_territories_variant::set(const s_game_engine_territories_vari
     game_engine_base_variant_set((c_game_engine_base_variant *)this, (const s_game_engine_base_variant_definition *)definition, _game_engine_type_territories);
     m_miscellaneous_options.m_flags.m_storage = m_miscellaneous_options.m_flags.m_storage | 1;
     set_one_sided((definition->flags & 1) != 0);
-    set_lock_after_first_capture(((definition->flags >> 1) & 1) != 0);
+    set_lock_after_first_capture(((definition->flags >> _territories_lock_after_first_capture_bit) & 1) != 0);
     long respawn_on_capture = definition->respawn_on_capture;
     if ((unsigned long)respawn_on_capture <= _territories_respawn_on_capture_all)
         m_respawn_on_capture = (e_territories_respawn_on_capture_settings)respawn_on_capture;

@@ -48,6 +48,16 @@ class c_chud_motion_sensor {
     __forceinline void set_tracking_distance(float tracking_distance) { m_tracking_distance = tracking_distance; }
     void update_user_properties();
 public:
+    // bits of c_chud_motion_sensor::m_multiplayertracking_flags
+    enum e_multiplayer_tracking_flags
+    {
+        _track_moving_friendlies_bit = 0,
+        _track_moving_enemies_bit,
+        _track_stationary_friendlies_bit,
+        _track_stationary_enemies_bit,
+        _track_moving_neutral_vehicles_bit
+    };
+
     __forceinline void reset() { invalidate(); }
     __forceinline void update(bool find_new_objects, c_chud_navpoint_manager *navpoint_manager)
     {

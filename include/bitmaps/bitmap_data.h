@@ -4,6 +4,31 @@
 #include "math/real_math_types.h"
 #include "tag_files/tag_types.h"
 
+// bits of bitmap_data::more_flags
+enum
+{
+    _bitmap_delete_from_cache_file_bit = 0,
+    _bitmap_xenon_pitch_bit,
+    _bitmap_xenon_byte_order_bit,
+    _bitmap_xenon_tiled_bit,
+    _bitmap_created_correctly_bit,
+    _bitmap_high_res_offset_valid_bit,
+    _bitmap_use_interleaved_texture_bit
+};
+
+// bits of bitmap_data::flags
+enum e_bitmap_flags
+{
+    _bitmap_is_power_of_two_dimensions_bit = 0,
+    _bitmap_is_compressed_bit,
+    _bitmap_flipped_axes_bit,
+    _bitmap_free_on_delete_bit,
+    _bitmap_not_tiled_bit,
+    _bitmap_hardware_only_bit,
+    _bitmap_use_base_address_for_hardware_format_bit,
+    _bitmap_hardware_format_is_tracked_externally_bit
+};
+
 // 48-byte bitmap descriptor shared by the tag and rasterizer.
 struct bitmap_data
 {

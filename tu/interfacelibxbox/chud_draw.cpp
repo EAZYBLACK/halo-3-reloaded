@@ -701,7 +701,7 @@ extern "C" long game_playback_should_display_crosshair(long user_index)
                 object_datum *seat_object = object_get(seat_object_index);
                 weapon_definition *definition =
                     (weapon_definition *)tag_get('weap', seat_object->definition_index);
-                if ((bool)((definition->flags >> 13) & 1))
+                if ((bool)((definition->flags >> _weapon_support_bit) & 1))
                     return 1;
             }
         }
@@ -968,7 +968,7 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw_widget_da
     s_chud_widget_placement_data *placement = widget->base.placement_data.count
         ? (s_chud_widget_placement_data *)tag_block_get_element_with_size(&widget->base.placement_data, 0, sizeof(s_chud_widget_placement_data)) : 0;
     long sequence_offset = 0;
-    if (widget->flags & (1 << 5))
+    if (widget->flags & (1 << _chud_widget_bitmap_auto_permute_bit))
         sequence_offset = g_chud_draw_globals.user_skin_index;
     s_chud_bitmap_info bitmap_info;
     if (chud_bitmap_widget_compute_bitmap_info(widget->bitmap_reference.index, widget->fullscreen_sequence_index + sequence_offset, 0, &bitmap_info) && placement)
@@ -981,8 +981,8 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw_widget_da
             ::bitmap_group_get_xenon_hardware_format(bitmap_info.bitmap_group_index, bitmap_info.bitmap_index,
                 (c_rasterizer_texture_ref *)&result_geometry->texture_reference, (bitmap_data const **)&bitmap, (__int64 *)(0));
         }
-        result_geometry->texture_address_mode = (widget->flags & (1 << 4)) ? 0 : 3;
-        if (widget->flags & (1 << 2))
+        result_geometry->texture_address_mode = (widget->flags & (1 << _chud_widget_bitmap_use_wrap_addressing_bit)) ? 0 : 3;
+        if (widget->flags & (1 << _chud_widget_bitmap_extend_bit))
         {
             float width = g_chud_draw_globals.virtual_width / (placement->widget_scale.i < 0.01f ? 0.01f : placement->widget_scale.i) * 0.75f;
             float height = g_chud_draw_globals.virtual_height / (placement->widget_scale.j < 0.01f ? 0.01f : placement->widget_scale.j) * 0.75f;
@@ -1008,7 +1008,7 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw_widget_da
         set_real_rectangle2d(
             &texture_bounds, bitmap_info.bitmap_sampled_bounds.x0, bitmap_info.bitmap_sampled_bounds.x1 *x_scale, bitmap_info.bitmap_sampled_bounds.y0, bitmap_info.bitmap_sampled_bounds.y1 *y_scale);
         chud_widget_build_quads_from_bounds(
-            &bounds, &position_bounds, &texture_bounds, result_geometry, placement->widget_scale.i, placement->widget_scale.j, (widget->flags & (1 << 2)) != 0);
+            &bounds, &position_bounds, &texture_bounds, result_geometry, placement->widget_scale.i, placement->widget_scale.j, (widget->flags & (1 << _chud_widget_bitmap_extend_bit)) != 0);
         chud_compute_geometry_common(placement, result_geometry);
         result = true;
     }
@@ -1047,25 +1047,25 @@ bool chud_text_widget_compute_string(s_chud_draw_widget_data *draw_widget_data, 
         memset(suffix, 0, sizeof(suffix));
         long prefix_length = 0;
         long suffix_length = 0;
-        if (widget->flags & (1 << 4)) suffix[suffix_length++] = L'm';
-        if (widget->flags & (1 << 9)) suffix[suffix_length++] = L'x';
-        if (widget->flags & (1 << 10))
+        if (widget->flags & (1 << _chud_widget_text_postfix_meters_bit)) suffix[suffix_length++] = L'm';
+        if (widget->flags & (1 << _chud_widget_text_postfix_x_bit)) suffix[suffix_length++] = L'x';
+        if (widget->flags & (1 << _chud_widget_text_brackets_bit))
         {
             prefix[prefix_length++] = L'[';
             suffix[suffix_length++] = L']';
         }
-        if (widget->flags & (1 << 3)) prefix[prefix_length++] = L'+';
-        if (widget->flags & (1 << 14)) prefix[prefix_length++] = L'-';
+        if (widget->flags & (1 << _chud_widget_text_kudos_bit)) prefix[prefix_length++] = L'+';
+        if (widget->flags & (1 << _chud_widget_text_negative_kudos_bit)) prefix[prefix_length++] = L'-';
         float value = chud_draw_text_scalar(widget->input_string, render_data);
         long precision = 0;
-        if (widget->flags & (1 << 5)) precision = 2;
-        else if (widget->flags & (1 << 6)) precision = 3;
-        else if (widget->flags & (1 << 7)) precision = 5;
+        if (widget->flags & (1 << _chud_widget_text_decimal_2_digits_bit)) precision = 2;
+        else if (widget->flags & (1 << _chud_widget_text_decimal_3_digits_bit)) precision = 3;
+        else if (widget->flags & (1 << _chud_widget_text_decimal_5_digits_bit)) precision = 5;
         if (value == 3.402823466e38f)
         {
             parsed_text->print(L"\xe065");
         }
-        else if (widget->flags & (1 << 13))
+        else if (widget->flags & (1 << _chud_widget_text_budget_format_bit))
         {
             c_static_wchar_string_1024 label;
             label.string[0] = 0;
@@ -1074,7 +1074,7 @@ bool chud_text_widget_compute_string(s_chud_draw_widget_data *draw_widget_data, 
                 string_list_get_interface_string(globals->ui_string_list.index, _string_id_global__halo_currency, &label);
             parsed_text->print(L"%s%d", label.string, (long)(float)floor(value));
         }
-        else if (widget->flags & (1 << 12))
+        else if (widget->flags & (1 << _chud_widget_text_hh_mm_ss_time_format_bit))
         {
             long hours = (long)floorf(value * (1.0f / 3600.0f));
             long minutes = (long)(float)floor((value - (float)hours * 3600.0f) * (1.0f / 60.0f));
@@ -1084,14 +1084,14 @@ bool chud_text_widget_compute_string(s_chud_draw_widget_data *draw_widget_data, 
             else
                 parsed_text->print(L"%02d:%02d", minutes, seconds);
         }
-        else if (widget->flags & (1 << 11))
+        else if (widget->flags & (1 << _chud_widget_text_time_format_bit))
         {
             long seconds = (long)(float)floor(value);
             long fraction = (long)(float)floor((value - (float)seconds) * 60.0f);
             const wchar_t *padding = fraction <= 9 ? L"0" : L"";
             parsed_text->print(L"%d:%s%d", seconds, padding, fraction);
         }
-        else if (widget->flags & (1 << 8))
+        else if (widget->flags & (1 << _chud_widget_text_superhuge_number_bit))
         {
             long rounded = chud_draw_round(value);
 bool negative;
@@ -2082,14 +2082,14 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
 
     s_chud_widget_text *widget = draw_widget_data->widget_base;
     chud_apply_widget_animation(draw_widget_data, &basis, &geometry, &render);
-    if (widget->flags & (1 << 10))
+    if (widget->flags & (1 << _chud_widget_text_brackets_bit))
         render.chud_scalar_output_ef.l *= render.chud_color_outputs[0].l;
     if (!chud_apply_render_data(&render, false))
         return;
 
     bool horizontal = (widget->flags & 1) != 0;
     bool vertical = (widget->flags & 2) != 0;
-    bool cortana = ((widget->flags >> 3) & 1) != 0;
+    bool cortana = ((widget->flags >> _chud_widget_text_kudos_bit) & 1) != 0;
     bool use_emblem = (widget->flags & 0x3c0) != 0;
     bool draw_geometry = true;
     if (cortana)
@@ -2113,10 +2113,10 @@ extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data
             s_emblem_info *emblem = 0;
             draw_geometry = false;
             s_chud_shared_persistent_user_data *user = &c_chud_manager::x_persistent_user_data[user_index].m_shared_data;
-            if (widget->flags & (1 << 6)) emblem = &user->emblems[0];
-            if (widget->flags & (1 << 7)) emblem = &user->emblems[1];
-            if (widget->flags & (1 << 8)) emblem = &user->emblems[2];
-            if (widget->flags & (1 << 9)) emblem = &user->emblems[3];
+            if (widget->flags & (1 << _chud_widget_text_decimal_3_digits_bit)) emblem = &user->emblems[0];
+            if (widget->flags & (1 << _chud_widget_text_decimal_5_digits_bit)) emblem = &user->emblems[1];
+            if (widget->flags & (1 << _chud_widget_text_superhuge_number_bit)) emblem = &user->emblems[2];
+            if (widget->flags & (1 << _chud_widget_text_postfix_x_bit)) emblem = &user->emblems[3];
             if (emblem)
             {
                 c_rasterizer_texture_ref background(NONE);

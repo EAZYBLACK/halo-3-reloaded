@@ -391,6 +391,7 @@ struct s_parameter_update { void *data; };
 #include "game/game_options_encoding.h"
 #include "game/game_engine_variant.h"
 #include "scenario/scenario_map_variant.h"
+#include "cseries/cseries.h"
 
 // Parameter type collection registered by network_initialize (March: network_session_parameters_register_parameter_type_collection).
 c_network_session_parameter_type_collection *g_network_session_parameter_type_collection;
@@ -434,7 +435,7 @@ __forceinline void c_network_session_parameter_base::build_update(long peer_inde
 __forceinline bool c_network_session_parameter_base::handle_update(const s_network_session_parameter_update *update, long update_size)
 {
     bool result = handle_update_payload(update->payload);
-    if (result && parameter_data_ready_for_consumption()) m_flags |= 1;
+    if (result && parameter_data_ready_for_consumption()) m_flags |= FLAG(_network_session_parameter_valid_bit);
     return result;
 }
 __forceinline bool c_network_session_parameter_base::handle_change_request(const void *change_request, long change_request_size)
@@ -452,7 +453,7 @@ inline void c_network_session_parameter_base::build_change_request(long peer_ind
     long payload_size) const { get_change_request_payload(peer_index, payload); }
 inline void c_network_session_parameter_base::notify_change_request_sent()
 {
-    notify_change_request_payload_sent(); if (can_clear_change_request_desired()) m_flags &= ~2;
+    notify_change_request_payload_sent(); if (can_clear_change_request_desired()) m_flags &= ~FLAG(_network_session_parameter_desires_change_request_bit);
 }
 template<typename t_type> c_generic_network_session_parameter_data<t_type>::c_generic_network_session_parameter_data() { clear_internal(); }
 template<typename t_type> __forceinline void c_generic_network_session_parameter_data<t_type>::clear_internal()
@@ -746,7 +747,7 @@ bool c_network_session_parameters::handle_update(const s_network_message_paramet
         result = parameters_handle_update(update->updated_parameters, update->payload, 0x1800,
             &handled_payload_size, &handled_parameter_flags);
         if (result && (handled_parameter_flags == 0 || handled_payload_size != 0))
-            m_flags |= 1;
+            m_flags |= FLAG(_network_session_parameters_initial_update_received_bit);
     }
     return result;
 }
@@ -2329,7 +2330,7 @@ template<> bool c_generic_network_session_parameter_data<s_network_session_param
     if (memcmp(&m_data, data, sizeof(m_data)) != 0 || !get_allowed())
     {
         memcpy(&m_data, data, sizeof(m_data));
-        m_flags |= 1;
+        m_flags |= FLAG(_network_session_parameter_valid_bit);
         unsigned char *checksum = (unsigned char *)&m_transmitted_peer_updates;
         int count = sizeof(m_transmitted_peer_updates);
         do { *checksum++ = 0; } while (--count != 0);

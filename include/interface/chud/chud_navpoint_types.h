@@ -4,6 +4,19 @@
 #include <stddef.h>
 #include "math/real_math_types.h"
 
+// bits of s_chud_navpoint::flags, c_chud_navpoint_manager::s_managed_navpoint::flags
+enum
+{
+    _chud_navpoint_draw_offscreen_bit = 0,
+    _chud_navpoint_standing_by_bit,
+    _chud_navpoint_firing_bit,
+    _chud_navpoint_taking_damage_bit,
+    _chud_navpoint_speaking_bit,
+    _chud_navpoint_name_bit,
+    _chud_navpoint_show_on_motion_sensor_bit,
+    _chud_navpoint_can_display_distance_bit
+};
+
 // March c_chud_navpoint_manager::submit_navpoint (836a1938) copies 44 bytes.
 // The
 // identifier may name a player, an object, or a territory; state selects color.

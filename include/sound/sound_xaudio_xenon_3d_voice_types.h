@@ -4,6 +4,14 @@
 #include <stddef.h>
 #include "math/real_math_types.h"
 
+// bits of s_platform_sound_voice_update_definition::flags
+enum
+{
+    _platform_sound_voice_underwater_bit = 0,
+    _platform_sound_voice_override_rolloff_bit,
+    _platform_sound_voice_initializing_bit
+};
+
 struct s_platform_sound_voice_update_definition
 {
     long listener_index;

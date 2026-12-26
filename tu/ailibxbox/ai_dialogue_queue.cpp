@@ -247,7 +247,7 @@ extern "C" bool dialogue_still_desirable(ai_dialogue_definitions *dialogue_globa
     {
         result = true;
         unit_datum *u = dialogue_queue_unit_get(record->speaker_unit_index);
-        if ((unsigned char)((u->object.damage_flags >> 2) & 1))
+        if ((unsigned char)((u->object.damage_flags >> _object_dead_bit) & 1))
             result = false;
         else if (u->unit.actor_index != -1)
         {
@@ -269,7 +269,7 @@ extern "C" bool dialogue_still_desirable(ai_dialogue_definitions *dialogue_globa
                 case _dialogue_forgive:
                 case _dialogue_reanimate:
                     unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(record->ai_packet.listener_object_index, -1);
-                    if (!object || (unsigned char)((object->object.damage_flags >> 2) & 1))
+                    if (!object || (unsigned char)((object->object.damage_flags >> _object_dead_bit) & 1))
                         result = false;
                     break;
                 }
@@ -384,7 +384,7 @@ void ai_dialogue_queue_vocalization_interrupted(long unit_index, long record_ind
 // 0x524418
 void ai_dialogue_queue_handle_object_deleted(long object_deleted_index)
 {
-    if (((1 << object_header_get(object_deleted_index)->object_type) & 0x1823) != 0) {
+    if (((1 << object_header_get(object_deleted_index)->object_type) & (_object_mask_biped | _object_mask_vehicle | _object_mask_projectile | _object_mask_creature | _object_mask_giant)) != 0) {
         s_vocalization_record *record;
         bool remove;
         long next;

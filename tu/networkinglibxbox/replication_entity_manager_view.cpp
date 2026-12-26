@@ -106,11 +106,11 @@ __forceinline void c_replication_entity_manager::notify_delete_remote_entity(
     long entity_index, bool deletion_from_entity_collision)
 {
     s_replication_entity_data *entity = get_entity(entity_index);
-    entity->flags |= 2;
+    entity->flags |= FLAG(_replication_entity_marked_for_deletion_flag);
     entity->deletion_mask = 0;
     m_client->notify_mark_entity_for_deletion(entity_index, deletion_from_entity_collision);
     m_client->entity_delete_internal(entity_index);
-    entity->flags &= ~1;
+    entity->flags &= ~FLAG(_replication_entity_allocated_flag);
 }
 __forceinline void c_replication_entity_manager::process_creation(long entity_index,
     long entity_type, unsigned long initial_update_mask, long block_count, s_replication_allocation_block *blocks)

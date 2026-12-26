@@ -450,7 +450,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
     s_task *task = ::squad_get_task(squad);
 
     if (task != 0) {
-        if (TEST_BIT(task->inhibitions, 8) && TEST_BIT(task->inhibitions, 6) && TEST_BIT(task->inhibitions, 7))
+        if (TEST_BIT(task->inhibitions, _inhibit_pureform_stalker_bit) && TEST_BIT(task->inhibitions, _inhibit_pureform_ranged_bit) && TEST_BIT(task->inhibitions, _inhibit_pureform_tank_bit))
             return;
 
         squad_actor_iterator iterator;
@@ -555,7 +555,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                             if (!fp_ref_equals(best_actor->current_position_index, FP_REF_NONE)) {
                                 firing_position_definition *element = (firing_position_definition
                                     *)firing_position_ref_get_definition(best_actor->current_position_index);
-                                if (TEST_BIT(element->flags, 5)) {
+                                if (TEST_BIT(element->flags, _firing_position_perch_bit)) {
                                     actor_set_current_firing_position(best_actor_index, FP_REF_NONE.value);
                                     best_actor->arrived = 0;
                                 }

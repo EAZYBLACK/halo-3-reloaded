@@ -162,7 +162,7 @@ bool motor_system_object_post_update(long object_index)
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, NONE);
     if (object->object.havok_component_index != -1) {
         do {
-            if ((bool)((object->object.physics_flags >> 9) & 1)) {
+            if ((bool)((object->object.physics_flags >> _object_at_rest_bit) & 1)) {
                 c_animation_manager *manager = (c_animation_manager *)((char *)object + object->object.animation.offset);
 // match: 0x354688: inlining valid() into motor_system_object_post_update adds 88 bytes.
 #pragma inline_depth(0)

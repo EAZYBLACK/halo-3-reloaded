@@ -2,6 +2,15 @@
 #define GEOMETRY_RENDER_GEOMETRY_PARTS_H
 #include <stddef.h>
 
+// bits of s_part::flags
+enum e_part_flags
+{
+    _part_dislikes_photons_bit = 0,
+    _part_ignored_by_lightmapper_bit,
+    _part_has_transparent_sorting_plane_bit,
+    _part_is_water_surface
+};
+
 struct s_part
 {
     short render_method_index;

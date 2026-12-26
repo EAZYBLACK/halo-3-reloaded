@@ -200,7 +200,7 @@ s_data_array *data_new(const char *name, long maximum_count, long size, long ali
     s_data_array *data = (s_data_array *)allocation->allocate(data_allocation_size(maximum_count, size, alignment_bits), name);
     if (data) {
         data_initialize(data, name, maximum_count, size, alignment_bits, allocation);
-        data->flags |= 4;
+        data->flags |= FLAG(_data_array_protection_bit);
     }
     return data;
 }
@@ -242,14 +242,14 @@ void data_initialize(s_data_array *data, const char *name, long maximum_count, l
     data_initialize_disconnected(data, name, maximum_count, size, alignment_bits, allocation, end);
     data->data = storage;
     data->offset_to_data = storage - (char *)data;
-    data->flags &= ~2;
-    data->flags &= ~1;
+    data->flags &= ~FLAG(_data_array_disconnected_bit);
+    data->flags &= ~FLAG(_data_array_can_disconnect_bit);
     memset(data->in_use_bit_vector, 0, ((maximum_count + 31) >> 5) * 4);
 }
 
 void data_connect(s_data_array *data, long maximum_count, void *datums)
 {
-    data->flags &= ~2;
+    data->flags &= ~FLAG(_data_array_disconnected_bit);
     data->maximum_count = maximum_count;
     data->offset_to_data = (char *)datums - (char *)data;
     data->data = (char *)datums;
@@ -387,7 +387,7 @@ void data_initialize_disconnected(s_data_array *data, const char *name, long max
     data->in_use_bit_vector = in_use_bit_vector;
     data->offset_to_bit_vector = in_use_bit_vector - (char *)data;
     data->allocation = allocation;
-    data->flags |= 3;
+    data->flags |= (FLAG(_data_array_can_disconnect_bit) | FLAG(_data_array_disconnected_bit));
 #if !defined(_XBOX) || defined(__clang__)
     g_checkpoint_array_owners.remember(data);
 #endif

@@ -24,7 +24,7 @@ A **surface** is a picture that the game draws into, not yet the one on the scre
 
 ## The order inside one view
 
-The whole list is in [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2326).
+The whole list is in [`c_player_view::render`](../../tu/graphicslibxbox/render_objects.cpp#L2334).
 
 1. Find the rooms that can be seen from the camera, then the objects in them.
 2. Draw solid things with only their colours and the direction each point faces.
@@ -73,7 +73,7 @@ A player's own weapon has its own camera ([`override_projection`](../../tu/graph
 | Why is a shadow blocky or missing? | [`render_lightmap_shadow_calculate_radius`](../../tu/graphicslibxbox/render_lightmap_shadows.cpp#L108) |
 | Why does the picture get brighter or darker? | [`c_camera_fx_values`](../../tu/graphicslibxbox/camera_fx_settings.cpp#L150) |
 | Why does glass or smoke look wrong behind something? | [`transparent_layer_and_z_sort_proc`](../../tu/graphicslibxbox/render_transparents.cpp#L33) |
-| How does camouflage bend the background? | [`render_active_camo_object_context`](../../tu/graphicslibxbox/render_objects.cpp#L1417) |
+| How does camouflage bend the background? | [`render_active_camo_object_context`](../../tu/graphicslibxbox/render_objects.cpp#L1425) |
 | How does a material move or change colour? | [`evaluate_function`](../../tu/graphicslibxbox/render_method_submit.cpp#L1102) |
 | How wide is each window in split screen? | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L194) |
 | What changes when the resolution changes? | [`rasterizer_xenon_main_check_live_resolution`](../../tu/graphicslibxbox/rasterizer_xenon_main.cpp#L524) |

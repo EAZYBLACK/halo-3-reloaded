@@ -96,6 +96,14 @@ struct s_cache_file_sound_codec
     unsigned char compression;
 };
 
+// bits of s_sound_override_playback_location::override_flags
+enum e_sound_override_location_bit
+{
+    _sound_override_location_azimuth_bit = 0,
+    _sound_override_location_positional_gain_bit,
+    _sound_override_location_speaker_gain_bit
+};
+
 struct s_sound_override_playback_location
 {
     unsigned long override_flags;

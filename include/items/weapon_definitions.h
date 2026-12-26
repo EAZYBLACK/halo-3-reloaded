@@ -99,7 +99,24 @@ struct barrel_firing_effect {
 };
 enum e_weapon_barrel_definition_flags
 {
-    _weapon_barrel_fires_locked_projectiles_bit = 13
+    _weapon_barrel_tracks_projectile_bit = 0,
+    _weapon_barrel_random_firing_effects_bit,
+    _weapon_barrel_can_fire_with_partial_ammunition_bit,
+    _weapon_barrel_uses_weapon_origin_bit,
+    _weapon_barrel_ejection_port_during_chamber_animation_bit,
+    _weapon_barrel_use_error_when_unzoomed_bit,
+    _weapon_barrel_projectiles_cannot_be_aimed_bit,
+    _weapon_barrel_projectiles_have_identical_error_bit,
+    _weapon_barrel_projectiles_fire_parallel_bit,
+    _weapon_barrel_cannot_fire_while_others_firing_bit,
+    _weapon_barrel_cannot_fire_while_others_recovering_bit,
+    _weapon_barrel_dont_clear_fire_after_recovering_bit,
+    _weapon_barrel_stagger_across_multiple_markers_bit,
+    _weapon_barrel_fires_locked_projectiles_bit,
+    _weapon_barrel_can_fire_at_maximum_age_bit,
+    _weapon_barrel_use_one_firing_effect_per_burst_bit,
+    _weapon_barrel_ignore_tracked_object_bit,
+    _weapon_barrel_has_beam_attachments_bit = 18
 };
 struct weapon_barrel_definition {
     union
@@ -190,6 +207,14 @@ struct weapon_barrel_definition {
     long firing_effects_definition;          /* (0x134 bytes) */
 };
 typedef char weapon_item_definition_size[(sizeof(_item_definition) == 0x1ac) ? 1 : -1];
+// bits of weapon_definition::secondary_flags
+enum e_weapon_definition_secondary_flags
+{
+    _weapon_magnetizes_only_when_zoomed_bit = 0,
+    _weapon_force_allow_equipment_throwing_bit,
+    _weapon_non_lunge_melee_dash_disabled_bit
+};
+
 struct weapon_definition {
     _item_definition item;
     union {

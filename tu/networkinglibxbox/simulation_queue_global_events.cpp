@@ -272,9 +272,9 @@ void simulation_queue_player_event_apply(const s_simulation_queue_element *eleme
             if ((long)(player->flags & 1) != active)
             {
                 if (active)
-                    player->flags |= 1;
+                    player->flags |= FLAG(_player_active_in_game_bit);
                 else
-                    player->flags &= ~1;
+                    player->flags &= ~FLAG(_player_active_in_game_bit);
                 if (active)
                     game_engine_player_activated(player_index);
                 simulation_action_game_engine_player_update((short)player_index, 0x2000);

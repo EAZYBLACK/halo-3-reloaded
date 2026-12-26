@@ -4,6 +4,17 @@
 #include <stddef.h>
 #include "networking/replication/replication_prediction.h"
 
+// bits of s_player_motion::motion_flags
+enum
+{
+    _player_motion_crouch_bit = 0,
+    _player_motion_jump_bit,
+    _player_motion_boost_bit,
+    _player_motion_e_brake_bit,
+    _player_motion_lift_bit,
+    _player_motion_drop_bit
+};
+
 struct s_player_motion
 {
     long control_context;

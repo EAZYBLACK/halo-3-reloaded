@@ -66,7 +66,7 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
     s_visibility_input *collection_input = g_visibility_globals.collection_input;
     real_point3d point;
     const real_point3d *position = emitter->get_position_world(&point, system, definition);
-    bool first_person = (location->m_flags & 1) || (bool)((system->m_flags >> 7) & 1);
+    bool first_person = (location->m_flags & 1) || (bool)((system->m_flags >> c_particle_system::_system_attached_to_camera_bit) & 1);
     volatile s_screenshot_globals *globals = screenshot_globals_get();
     if (!first_person && !globals->in_progress) {
         if (visibility_volume_test_sphere_planes(collection_input->region.projections[0].volume.vector_planes, position,

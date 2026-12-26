@@ -515,13 +515,13 @@ static __forceinline void props_view_reset_search(prop_view *view)
     view->location.type = 0;
     view->orphan_inspection_ticks = 0;
     view->orphan_visibility = 0;
-    flags &= ~8;
-    flags &= ~16;
-    flags &= ~32;
-    flags |= 2;
-    flags |= 4;
-    flags &= ~64;
-    flags &= ~1;
+    flags &= ~FLAG(_actor_view_tried_to_presearch_bit);
+    flags &= ~FLAG(_actor_view_abandoned_search_bit);
+    flags &= ~FLAG(_actor_view_abandoned_search_restricted_bit);
+    flags |= FLAG(_actor_view_initiate_search_bit);
+    flags |= FLAG(_actor_view_initiate_presearch_bit);
+    flags &= ~FLAG(_actor_view_orphan_inspected_bit);
+    flags &= ~FLAG(_actor_view_advancing_bit);
     view->flags = flags;
 }
 void prop_ref_reset_search(long prop_ref_index, bool update_dialogue_flags)
@@ -537,9 +537,9 @@ void prop_ref_reset_search(long prop_ref_index, bool update_dialogue_flags)
     if (update_dialogue_flags)
     {
         prop_datum *prop = datum_get<prop_datum>(tls_ai_prop_data(), ref->prop_index);
-        prop->flags &= ~2;
-        prop->flags &= ~4;
-        prop->flags &= ~8;
+        prop->flags &= ~FLAG(_prop_flag_vocalized_investigate);
+        prop->flags &= ~FLAG(_prop_flag_vocalized_pursuit);
+        prop->flags &= ~FLAG(_prop_flag_vocalized_pursuit_failure);
     }
     prop_datum *area = datum_get<prop_datum>(tls_ai_prop_data(), ref->prop_index);
     area->current_pursuit_index = 0;
@@ -589,7 +589,7 @@ long prop_object_get_actor_index(long object_index)
     long actor_index = -1;
     if (object_index != -1) {
         unit_datum *object = (unit_datum *)datum_get<object_header_datum>(tls_object_header_data(), object_index)->datum;
-        if ((1 << object->object.type) & 0x1003) {
+        if ((1 << object->object.type) & _object_mask_unit) {
             actor_index = object->unit.actor_index;
         } else if (object->object.type == 11) {
             swarm_creature_state *block = 0;
@@ -614,7 +614,7 @@ extern "C" bool prop_get_battle_vector(long prop_ref_index, real_vector3d *battl
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     unit_datum *object = props_battle_object_get(prop_ref->object_index);
     bool result = false;
-    if ((1 << object->object.type) & 0x1003)
+    if ((1 << object->object.type) & _object_mask_unit)
     {
         if (object->unit.player_index != -1)
         {
@@ -1193,7 +1193,7 @@ extern "C" void actor_prop_update_new_position(long actor_index, long prop_ref_i
             view->orphan_hint_vector_as_point = k_real_math_origin3d;
         }
         view->last_new_position = state->body_position;
-        view->flags |= 0x80;
+        view->flags |= FLAG(_actor_view_last_new_position_valid_bit);
         actor_perception_unassailable(actor_index, prop_ref_index, false, true);
     }
 }
@@ -1213,7 +1213,7 @@ static __forceinline unit_datum *props_audibility_object_get(long object_index)
 short prop_get_audibility(long actor_index, long object_index, actor_position_data *sense_position, real_point3d *body_position, s_location *body_location, short line_of_sight)
 {
     short audibility = 0;
-    long unit_index = ((1 << props_audibility_object_header_get(object_index)->object_type) & 0x1003) ? object_index : -1;
+    long unit_index = ((1 << props_audibility_object_header_get(object_index)->object_type) & _object_mask_unit) ? object_index : -1;
     if (actor_is_deaf(actor_index))
     {
         audibility = 0;
@@ -1329,7 +1329,7 @@ static __forceinline vehicle_definition *vehicle_definition_get(long vehicle_ind
 }
 static __forceinline bool props_refresh_vehicle_causes_collision_damage(long vehicle_index)
 {
-    return !props_refresh_flag_test(vehicle_definition_get(vehicle_index)->flags, 10);
+    return !props_refresh_flag_test(vehicle_definition_get(vehicle_index)->flags, _vehicle_does_not_cause_collision_damage_bit);
 }
 static __forceinline bool props_refresh_actor_is_noncombat(long actor_index)
 {
@@ -1350,7 +1350,7 @@ bool prop_state_refresh(prop_state *state, long object_index, short stimulus, ac
         unit_datum *unit = 0;
         creature_datum *creature = 0;
         long actor_index = -1;
-        if ((1 << object->type) & 0x1003)
+        if ((1 << object->type) & _object_mask_unit)
             unit = (unit_datum *)object;
         else if (object->type == 11)
             creature = (creature_datum *)object;
@@ -1379,7 +1379,7 @@ bool prop_state_refresh(prop_state *state, long object_index, short stimulus, ac
         {
             unit_get_body_position(object_index, &state->center_of_mass);
             props_refresh_unit_get_aiming_vector(object_index, &state->aiming);
-            state->preferred_target = props_refresh_flag_test(unit->unit.unit_flags, 8);
+            state->preferred_target = props_refresh_flag_test(unit->unit.unit_flags, _unit_preferred_target_bit);
         }
         else
         {
@@ -1419,7 +1419,7 @@ bool prop_state_refresh(prop_state *state, long object_index, short stimulus, ac
             state->flying = ((biped_datum *)ultimate_parent)->biped.physics.get_mode() == c_character_physics_component::_mode_flying;
             break;
         case 1:
-            if (props_refresh_flag_test(TAG_GET('vehi', vehicle_definition, ultimate_parent->definition_index)->flags, 6))
+            if (props_refresh_flag_test(TAG_GET('vehi', vehicle_definition, ultimate_parent->definition_index)->flags, _vehicle_ai_driver_flying_bit))
                 state->flying = true;
             else
                 state->flying = false;
@@ -1432,7 +1432,7 @@ bool prop_state_refresh(prop_state *state, long object_index, short stimulus, ac
             break;
         }
 
-        bool damaged = props_refresh_flag_test(object->damage_flags, 2);
+        bool damaged = props_refresh_flag_test(object->damage_flags, _object_dead_bit);
         if (damaged && !state->dead && state->last_update_time != -1)
             state->death_time = tls_game_time_globals()->time;
         state->dead = damaged;

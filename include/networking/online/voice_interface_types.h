@@ -29,6 +29,16 @@ __forceinline bool c_flags_no_init<e_voice_player_status_flags, unsigned char, 4
 
 struct IXAudioVoice;
 struct IXAudioSourceVoice;
+// bits of s_voice_player_state::voice_flags
+enum e_voice_flag
+{
+    _voice_flag_device_inserted = 0,
+    _voice_flag_disabled,
+    _voice_flag_not_allowed,
+    _voice_flag_away_in_private_chat,
+    _voice_flag_matchmaking_team_only
+};
+
 struct s_voice_player_state {
     // Complete session identifier for this player.
     // Keep the older word accessors for existing voice users.

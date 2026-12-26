@@ -149,7 +149,7 @@ bool ai_vehicle_occupied_by_enemy(long vehicle_index, e_game_team team_index)
             const unit_definition *definition = ai_vehicle_definition_get(parent->object.definition_index);
             if (seat_index >= 0 && seat_index < definition->seats.s_tag_block::count) {
                 const unit_seat *seat = &((unit_seat *)definition->seats.address)[iterator.m_passenger_seat_index];
-                if (!ai_vehicle_flag_test(seat->flags, 11)) {
+                if (!ai_vehicle_flag_test(seat->flags, _unit_seat_boarding_bit)) {
                     result = true;
                     break;
                 }
@@ -165,7 +165,7 @@ long ai_get_root_vehicle(long vehicle_index)
     if ((int)vehicle_index != -1) {
         do {
             object_datum *object = object_header_get(current)->datum;
-            bool linked = (object->flags >> 26) & 1;
+            bool linked = (object->flags >> _object_created_with_parent_bit) & 1;
             if (!linked) {
                 break;
             }
@@ -229,7 +229,7 @@ bool ai_unit_seat_disallowed(long actor_index, long unit_index, short seat_index
     long occupant_index = -1;
     actor_datum *actor = 0;
     vehicle_datum *unit = ai_vehicle_unit_get(unit_index);
-    if (ai_vehicles_flag_test_rotl(unit->object.damage_flags, 2)) {
+    if (ai_vehicles_flag_test_rotl(unit->object.damage_flags, _object_dead_bit)) {
         result = true;
     } else {
         if (seat_index >= 0 && seat_index < 64
@@ -395,7 +395,7 @@ void ai_handle_driver_change(long parent_unit_index)
         long child_index = vehicle->object.first_child_object_index;
         while (child_index != -1) {
             vehicle_datum *child = ai_vehicle_unit_get(child_index);
-            if (((1 << child->object.object_type) & 0x1003) != 0 && child->unit.parent_seat_index == -1) {
+            if (((1 << child->object.object_type) & _object_mask_unit) != 0 && child->unit.parent_seat_index == -1) {
                 const unit_definition *definition = ai_vehicle_definition_get(child->object.definition_index);
                 if (definition->automatic_spawn_character.index != -1) {
                     if (vehicle->unit.motion_control_unit_index != -1) {
@@ -522,7 +522,7 @@ void ai_vehicle_lock_actors(long vehicle_index, e_game_team team_index)
     short seat_count = unit_get_all_seats(vehicle_index, seats, 64);
     for (short seat_index = 0; seat_index < seat_count; ++seat_index) {
         const unit_seat *seat = (const unit_seat *)seats[seat_index].seat;
-        if (!ai_vehicles_flag_test_rotl(seat->flags, 11)) {
+        if (!ai_vehicles_flag_test_rotl(seat->flags, _unit_seat_boarding_bit)) {
             short local_seat = seats[seat_index].seat_index;
             long seat_unit_index = seats[seat_index].unit_index;
             long reservation = ::ai_vehicle_get_reservation(seat_unit_index, local_seat, team_index);
@@ -578,7 +578,7 @@ extern "C" bool ai_vehicle_find_seat(long actor_index, long vehicle_unit_index, 
         for (short i = 0; i < num_seats; ++i) {
             seat_entry_info candidate;
             const unit_seat *seat = (const unit_seat *)seat_array[i].seat;
-            if (ai_vehicles_flag_test_rotl(seat->flags, 11))
+            if (ai_vehicles_flag_test_rotl(seat->flags, _unit_seat_boarding_bit))
                 continue;
             if (!::ai_vehicle_evaluate_seat(actor_index, seat_array[i].unit_index, seat_array[i].seat_index, false, &candidate))
                 continue;
@@ -657,17 +657,17 @@ float ai_unit_get_seat_preference(int unit_index, short seat_index, unsigned cha
 #else
     float base = 0.0f;
 #endif
-    if (vehicle_get_type(unit_index) == _vehicle_type_turret && ((unsigned char)((seat->flags >> 3) & 1)) != 0)
+    if (vehicle_get_type(unit_index) == _vehicle_type_turret && ((unsigned char)((seat->flags >> _unit_seat_is_gunner_bit) & 1)) != 0)
 #if defined(_XBOX) && !defined(__clang__)
         return k_real_constant_pool[2193];
 #else
         return 9.0f;
 #endif
     unsigned int flags = seat->flags;
-    if (((unsigned char)((flags >> 2) & 1)) != 0) {
-        if (object->object_type == 1 && ((unsigned char)((((const vehicle_definition *)definition)->flags >> 5) & 1)) == 0)
+    if (((unsigned char)((flags >> _unit_seat_is_driver_bit) & 1)) != 0) {
+        if (object->object_type == 1 && ((unsigned char)((((const vehicle_definition *)definition)->flags >> _vehicle_ai_driver_enable_bit) & 1)) == 0)
             return base;
-        if (((unsigned char)((flags >> 3) & 1)) == 0 && other_actors_available == 0)
+        if (((unsigned char)((flags >> _unit_seat_is_gunner_bit) & 1)) == 0 && other_actors_available == 0)
 #if defined(_XBOX) && !defined(__clang__)
             return k_real_constant_pool[2102];
 #else
@@ -679,7 +679,7 @@ float ai_unit_get_seat_preference(int unit_index, short seat_index, unsigned cha
         return 5.0f;
 #endif
     }
-    if (((unsigned char)((flags >> 3) & 1)) != 0) {
+    if (((unsigned char)((flags >> _unit_seat_is_gunner_bit) & 1)) != 0) {
         if (driver_seat_filled != 0) {
             if (scary_actors_present != 0)
 #if defined(_XBOX) && !defined(__clang__)
@@ -701,7 +701,7 @@ float ai_unit_get_seat_preference(int unit_index, short seat_index, unsigned cha
         return 3.0f;
 #endif
     }
-    if (((unsigned char)((flags >> 11) & 1)) == 0) {
+    if (((unsigned char)((flags >> _unit_seat_boarding_bit) & 1)) == 0) {
         if (driver_seat_filled == 0)
             return base;
         if (scary_actors_present != 0)
@@ -791,7 +791,7 @@ bool ai_vehicle_seats_available(long actor_index, long vehicle_index)
     short seat_count = unit_get_all_seats(vehicle_index, seats, 64);
     for (short seat_index = 0; seat_index < seat_count; ++seat_index) {
         const unit_seat *seat = (const unit_seat *)seats[seat_index].seat;
-        if (!ai_vehicles_flag_test_rotl(seat->flags, 11)) {
+        if (!ai_vehicles_flag_test_rotl(seat->flags, _unit_seat_boarding_bit)) {
             short local_index = seats[seat_index].seat_index;
             long unit_index = seats[seat_index].unit_index;
             if (ai_unit_seat_allowed(actor_index, unit_index, local_index, (e_game_team)actor->team_index)) {
@@ -811,7 +811,7 @@ short ai_vehicle_get_num_reservations(long vehicle_index, e_game_team team_index
     short seat_count = unit_get_all_seats(vehicle_index, seats, 64);
     for (short seat_index = 0; seat_index < seat_count; ++seat_index) {
         const unit_seat *seat = (const unit_seat *)seats[seat_index].seat;
-        if (!ai_vehicles_flag_test_rotl(seat->flags, 11)) {
+        if (!ai_vehicles_flag_test_rotl(seat->flags, _unit_seat_boarding_bit)) {
             short seat_index_value = seats[seat_index].seat_index;
             long seat_unit_index = seats[seat_index].unit_index;
             long reservation = ::ai_vehicle_get_reservation(seat_unit_index, seat_index_value, team_index);
@@ -830,11 +830,11 @@ bool ai_vehicle_turret_valid_angle(long actor_index, long vehicle_index, long pr
     const unit_definition *definition = ai_vehicle_definition_get(vehicle->object.definition_index);
     bool result = false;
     if (prop_ref_index != -1 && vehicle_get_type(vehicle_index) == 5) {
-        if (ai_vehicle_flag_test(definition->flags, 0))
+        if (ai_vehicle_flag_test(definition->flags, _unit_has_circular_aiming_angles_bit))
             result = true;
         else if (vehicle->object.parent_object_index != -1) {
             vehicle_datum *parent = ai_vehicle_unit_get(vehicle->object.parent_object_index);
-            if (((1 << parent->object.object_type) & 0x1003) != 0) {
+            if (((1 << parent->object.object_type) & _object_mask_unit) != 0) {
                 vehicle_datum *unit = parent;
                 if (unit->unit.actor_index != -1 || unit->unit.motion_control_unit_index != -1)
                     result = true;
@@ -845,7 +845,7 @@ bool ai_vehicle_turret_valid_angle(long actor_index, long vehicle_index, long pr
             result = true;
             for (short seat_index = 0; seat_index < definition->seats.s_tag_block::count; ++seat_index) {
                 const unit_seat *seat = &((unit_seat *)definition->seats.address)[seat_index];
-                if (ai_vehicle_flag_test(seat->flags, 3))
+                if (ai_vehicle_flag_test(seat->flags, _unit_seat_is_gunner_bit))
                     gunner_seat = seat;
             }
             if (gunner_seat) {
@@ -929,7 +929,7 @@ bool ai_vehicle_desirable(long actor_index, long vehicle_index, bool check_turre
     bool check_seats = p3;
     if (actor->root_vehicle_index == vehicle_index)
         check_seats = false;
-    if (ai_vehicle_flag_test(vehicle->object.damage_flags, 2)) {
+    if (ai_vehicle_flag_test(vehicle->object.damage_flags, _object_dead_bit)) {
         result = false;
     } else if (ai_vehicle_occupied_by_enemy(vehicle_index, (e_game_team)actor->team_index)) {
         result = false;
@@ -1016,7 +1016,7 @@ bool actor_handle_seat_attach(long actor_index, long parent_unit_index, short pa
                 short seat_count = unit_get_all_seats(root_vehicle_index, seats, 64);
                 for (short i = 0; i < seat_count; ++i) {
                     const unit_seat *seat = (const unit_seat *)seats[i].seat;
-                    if (!ai_vehicles_flag_test_rotl(seat->flags, 11)) {
+                    if (!ai_vehicles_flag_test_rotl(seat->flags, _unit_seat_boarding_bit)) {
                         short local_seat = seats[i].seat_index;
                         long seat_unit_index = seats[i].unit_index;
                         long reservation = ::ai_vehicle_get_reservation(seat_unit_index, local_seat, (e_game_team)actor->team_index);
@@ -1124,7 +1124,7 @@ extern "C" void ai_player_handle_seat_entry(long player_index, long parent_unit_
         for (short index = 0; index < count; ++index) {
             short local_index = seats[index].seat_index;
             long unit_index = seats[index].unit_index;
-            if (!ai_vehicles_flag_test_rotl(((unit_seat *)seats[index].seat)->flags, 11)) {
+            if (!ai_vehicles_flag_test_rotl(((unit_seat *)seats[index].seat)->flags, _unit_seat_boarding_bit)) {
                 long reservation = ::ai_vehicle_get_reservation(unit_index, local_index, (e_game_team)team);
                 if (reservation != -1) {
                     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), reservation);

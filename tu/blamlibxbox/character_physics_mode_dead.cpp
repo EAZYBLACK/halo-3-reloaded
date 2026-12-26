@@ -88,10 +88,10 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
     }
 
     if (magnitude_squared3d(&physics_input->desired_movement_speed) > 0.000000009999999f) {
-        if (TEST_BIT(physics_output->flags, 0))
-            physics_output->flags |= FLAG(0);
+        if (TEST_BIT(physics_output->flags, s_character_physics_update_output_datum::_slipping_bit))
+            physics_output->flags |= FLAG(s_character_physics_update_output_datum::_slipping_bit);
         else
-            physics_output->flags &= ~FLAG(0);
+            physics_output->flags &= ~FLAG(s_character_physics_update_output_datum::_slipping_bit);
         real_point2d acceleration;
         acceleration.x = physics_input->desired_movement_speed.i * physics_input->forward.i - physics_input->desired_movement_speed.j * physics_input->forward.j;
         acceleration.y = physics_input->desired_movement_speed.i * physics_input->forward.j + physics_input->desired_movement_speed.j * physics_input->forward.i;
@@ -100,21 +100,21 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
         delta.j = acceleration.y - physics_input->velocity.j;
         float magnitude = magnitude2d(&delta);
         float maximum;
-        if (TEST_BIT(physics_input->flags, 2))
+        if (TEST_BIT(physics_input->flags, s_character_physics_update_input_datum::_airborne_bit))
             maximum = physics_input->airborne_acceleration_maximum;
         else
             maximum = physics_input->acceleration_maximum;
         float limit = game_tick_length() * maximum;
         if (magnitude > limit)
             scale_vector2d(&delta, limit / magnitude, &delta);
-        if (!TEST_BIT(physics_input->flags, 2)) {
+        if (!TEST_BIT(physics_input->flags, s_character_physics_update_input_datum::_airborne_bit)) {
             physics_output->new_velocity.i += delta.i;
             physics_output->new_velocity.j += delta.j;
         }
     }
 
     const float k_slow_speed = 1.5f;
-    if (TEST_BIT(physics_input->flags, 1) || magnitude_squared3d(&physics_output->new_velocity) < k_slow_speed * k_slow_speed) {
+    if (TEST_BIT(physics_input->flags, s_character_physics_update_input_datum::_at_rest_bit) || magnitude_squared3d(&physics_output->new_velocity) < k_slow_speed * k_slow_speed) {
         m_relaxation_ticks = character_physics_mode_dead_increment_ticks(m_relaxation_ticks);
         m_active_ticks = 0;
     } else {
@@ -180,7 +180,7 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
 // @address 0x2f4ac0 ?snap_facing@c_character_physics_mode_dead_datum@@QAAXPATreal_vector3d@@0PBUs_character_physics_update_input_datum@@@Z
 void c_character_physics_mode_dead_datum::snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *physics_input)
 {
-    if ((physics_input->flags & (1 << 9)) || physics_input->dead.in_relaxation_state || m_contact_with_ground_ticks <= 2 || m_on_restable_slope_ticks <= 2) {
+    if ((physics_input->flags & (1 << s_character_physics_update_input_datum::_physically_controlled_rotation_bit)) || physics_input->dead.in_relaxation_state || m_contact_with_ground_ticks <= 2 || m_on_restable_slope_ticks <= 2) {
         *forward = physics_input->forward;
         *up = physics_input->up;
     } else {
@@ -228,7 +228,7 @@ void c_character_physics_mode_dead_datum::move(s_character_physics_move_output_d
             c_havok_contact_point *contact_point = component->get_contact_point(best.rigid_body_index, best.contact_point_index);
             if (physics_input->early_mover_object_index != NONE && contact_point->get_contact_point_object_index() == physics_input->early_mover_object_index)
                 physics_output->localized_physics_in_use_object_index = physics_input->early_mover_object_index;
-            if (TEST_BIT(flags, 1))
+            if (TEST_BIT(flags, s_character_physics_move_input_datum::_airborne_bit))
                 m_resting_surface_normal = *contact_point->get_normal();
             else
                 add_vectors3d(&m_resting_surface_normal, contact_point->get_normal(), &m_resting_surface_normal);
@@ -246,7 +246,7 @@ void c_character_physics_mode_dead_datum::move(s_character_physics_move_output_d
             has_contact = true;
     }
     if (has_contact) {
-        if (TEST_BIT(physics_input->flags, 0))
+        if (TEST_BIT(physics_input->flags, s_character_physics_move_input_datum::_at_rest_bit))
             m_on_restable_slope_ticks = MIN(m_on_restable_slope_ticks + 1, 254);
         else
             m_on_restable_slope_ticks = (dot_product3d(global_up3d, &m_resting_surface_normal) > 0.5f) ? MIN(m_on_restable_slope_ticks + 1, 254) : 0;
@@ -257,11 +257,11 @@ void c_character_physics_mode_dead_datum::move(s_character_physics_move_output_d
     }
     if (m_on_restable_slope_ticks == 0) {
         if (m_near_zero_velocity_ticks <= game_seconds_to_ticks_round(k_dead_resting_seconds)) {
-            physics_output->flags |= FLAG(0);
+            physics_output->flags |= FLAG(s_character_physics_move_output_datum::_no_contact_with_ground_bit);
             return;
         }
     }
-    physics_output->flags &= ~FLAG(0);
+    physics_output->flags &= ~FLAG(s_character_physics_move_output_datum::_no_contact_with_ground_bit);
 }
 
 #if !defined(_WIN64) && !defined(__LP64__)

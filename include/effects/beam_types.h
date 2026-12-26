@@ -93,41 +93,50 @@ class c_beam_states;
 class c_beam_system
 {
 public:
+    // bits of c_beam_system::m_flags
+    enum
+    {
+        _beam_system_should_live_bit = 0,
+        _beam_system_should_frame_advance_bit,
+        _beam_system_should_render_bit,
+        _beam_system_ever_frame_advanced_bit
+    };
+
     static void dispose_from_game();
     void set_should_live(bool should_live)
     {
         if (should_live)
-            m_flags |= 1;
+            m_flags |= FLAG(_beam_system_should_live_bit);
         else
-            m_flags &= ~1;
+            m_flags &= ~FLAG(_beam_system_should_live_bit);
     }
     void set_should_frame_advance(bool should_frame_advance)
     {
         if (should_frame_advance)
-            m_flags |= 2;
+            m_flags |= FLAG(_beam_system_should_frame_advance_bit);
         else
-            m_flags &= ~2;
+            m_flags &= ~FLAG(_beam_system_should_frame_advance_bit);
     }
     void set_should_render(bool should_render)
     {
         if (should_render)
-            m_flags |= 4;
+            m_flags |= FLAG(_beam_system_should_render_bit);
         else
-            m_flags &= ~4;
+            m_flags &= ~FLAG(_beam_system_should_render_bit);
     }
     void set_ever_frame_advanced(bool ever_frame_advanced)
     {
         if (ever_frame_advanced)
-            m_flags |= 8;
+            m_flags |= FLAG(_beam_system_ever_frame_advanced_bit);
         else
-            m_flags &= ~8;
+            m_flags &= ~FLAG(_beam_system_ever_frame_advanced_bit);
     }
     static __forceinline c_beam_system *get(long datum_index);
     void frame_advance(float delta_time);
     static __forceinline void pulse_all(float delta_time);
     static __forceinline void destroy(long datum_index);
-    bool get_should_live() const { return ((m_flags >> 0) & 1) != 0; }
-    bool get_should_frame_advance() const { return ((m_flags >> 1) & 1) != 0; }
+    bool get_should_live() const { return ((m_flags >> _beam_system_should_live_bit) & 1) != 0; }
+    bool get_should_frame_advance() const { return ((m_flags >> _beam_system_should_frame_advance_bit) & 1) != 0; }
 
 
     union { long m_salt; unsigned short m_identifier; };

@@ -129,6 +129,12 @@ struct s_anchor_basis
 
 struct s_chud_runtime_widget_datum
 {
+    // bits of s_chud_runtime_widget_datum::flags
+    enum
+    {
+        _widget_hidden_bit = 0
+    };
+
     short identifier;
     signed char runtime_hud_num;
     signed char collection_index;

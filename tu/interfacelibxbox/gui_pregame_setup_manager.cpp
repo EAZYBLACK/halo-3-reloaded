@@ -462,7 +462,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
                 map_id = 0xbbd;
             }
             else if (levels_try_and_get_by_map_id(g_level_globals.campaign_levels, campaign->map_id, &level)
-                && (bool)((level.flags >> 2) & 1)) {
+                && (bool)((level.flags >> _level_visible_in_ui) & 1)) {
                 for (long controller_index = 0; controller_index < 4; controller_index++) {
                     c_controller_interface *controller = controller_get((e_controller_index)controller_index);
                     if (controller->in_use()) {

@@ -2,6 +2,7 @@
 #define ITEMS_HIT_REGISTRATION_H
 
 #include "game/game_simulation_types.h"
+#include "game/player_flags.h"
 
 // PC multiplayer. This is per-query state only, never a tag or a network flag.
 // Bits 1..14 of object_flags select object types. Only a marked projectile
@@ -44,7 +45,7 @@ namespace hit_registration
     {
         // game_engine_update_player starts at zero on a new life. The
         // teleporter sets bit 9 until the player clears its receiving area.
-        return object_index == current_unit && ticks_with_unit > 0 && !(player_flags & (1UL << 9));
+        return object_index == current_unit && ticks_with_unit > 0 && !(player_flags & (1UL << _player_standing_in_teleporter_teleported_bit));
     }
 }
 

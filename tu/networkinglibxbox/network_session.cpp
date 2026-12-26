@@ -349,7 +349,7 @@ __forceinline bool c_network_session_parameter_session_size::set_max_peer_count(
     if (this->set_allowed()) {
         if (m_data.maximum_peer_count != max_peer_count || !(m_flags & 1)) {
             m_data.maximum_peer_count = max_peer_count;
-            m_flags |= 1;
+            m_flags |= FLAG(_network_session_parameter_valid_bit);
             for (long peer_index = 0; peer_index < 16; peer_index++)
                 m_transmitted_peer_updates[peer_index] = false;
             notify_set_update_required();
@@ -2032,7 +2032,7 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
                 unsigned char closed = channel->channel.m_channel_state <= 2;
                 if (!closed) {
                     observer->discard_secure_connection(channel_index, false, _network_channel_reason_observer_reset_security);
-                    channel->flags &= ~4;
+                    channel->flags &= ~FLAG(c_network_observer::_observer_ever_connected_bit);
                 }
                 m_observer->observer_channel_initiate_connection((e_network_observer_owner)m_session_index, channel_index);
             }
@@ -2282,8 +2282,8 @@ static __forceinline void network_session_managed_flag_set(unsigned long &flags,
 static __forceinline void network_session_managed_session_reset_players_add_status(long index)
 {
     s_online_managed_session *session = &online_session_manager_globals.managed_sessions[index];
-    network_session_managed_flag_set(session->flags, 11, false);
-    network_session_managed_flag_set(session->flags, 12, false);
+    network_session_managed_flag_set(session->flags, _online_managed_session_players_add_succeeded_bit, false);
+    network_session_managed_flag_set(session->flags, _online_managed_session_players_add_failed_bit, false);
 }
 
 static __forceinline bool network_session_player_identifier_is_valid(const s_player_identifier *identifier)

@@ -55,6 +55,7 @@
 #include "game/game_results.h"
 #include "game/game_engine_slayer_events.h"
 #include "game/player_in_game_iterator.h"
+#include "simulation/game_interface/simulation_game_engine_oddball.h"
 
 // @address 0x8e6420 ?oddball_variant@@3PAVc_game_engine_oddball_variant@@A
 #if !defined(_XBOX) || defined(__clang__)
@@ -374,7 +375,7 @@ bool c_oddball_engine::build_player_nav_point(long user_index, long target_playe
         navpoint->icon_type = 7;
         if (navpoint->arrow_type == -1)
             navpoint->arrow_type = 1;
-        navpoint->flags |= 1;
+        navpoint->flags |= FLAG(_chud_navpoint_draw_offscreen_bit);
     }
     return result;
 }
@@ -432,7 +433,7 @@ void c_oddball_engine::build_simulation_update(unsigned long *update_mask, long 
             if (state->ball_spawn_timer[ball_index] != get_oddball_globals()->ball_spawn_timer[ball_index])
             {
                 state->ball_spawn_timer[ball_index] = get_oddball_globals()->ball_spawn_timer[ball_index];
-                changed |= 64;
+                changed |= FLAG(_simulation_oddball_update_spawn_timers_bit);
             }
         }
     }
@@ -445,7 +446,7 @@ void c_oddball_engine::build_simulation_update(unsigned long *update_mask, long 
                   fabs(state->ball_spawn_position[ball_index].z - get_oddball_globals()->ball_spawn_position[ball_index].z) < 0.0001f))
             {
                 state->ball_spawn_position[ball_index] = get_oddball_globals()->ball_spawn_position[ball_index];
-                changed |= 128;
+                changed |= FLAG(_simulation_oddball_update_spawn_positions_bit);
             }
         }
     }
@@ -456,7 +457,7 @@ void c_oddball_engine::build_simulation_update(unsigned long *update_mask, long 
             if (state->ball_reset_timer[ball_index] != get_oddball_globals()->ball_reset_timer[ball_index])
             {
                 state->ball_reset_timer[ball_index] = get_oddball_globals()->ball_reset_timer[ball_index];
-                changed |= 256;
+                changed |= FLAG(_simulation_oddball_update_reset_timers_bit);
             }
         }
     }
@@ -469,12 +470,12 @@ void c_oddball_engine::build_simulation_update(unsigned long *update_mask, long 
             if (state->ball_owner_player_absolute_index[ball_index] != player_index)
             {
                 state->ball_owner_player_absolute_index[ball_index] = (short)player_index;
-                changed |= 512;
+                changed |= FLAG(_simulation_oddball_update_ownership_bit);
             }
             if (state->ball_second_count[ball_index] != get_oddball_globals()->ball_second_count[ball_index])
             {
                 state->ball_second_count[ball_index] = get_oddball_globals()->ball_second_count[ball_index];
-                changed |= 512;
+                changed |= FLAG(_simulation_oddball_update_ownership_bit);
             }
         }
     }
@@ -652,7 +653,7 @@ void oddball_update_ball(long ball_index)
             simulation_action_game_engine_globals_update(256);
             if (get_oddball_globals()->ball_reset_timer[ball_index] >= return_ticks &&
                 ball->item.object.parent_object_index == -1 &&
-                (unsigned char)((ball->item.object.flags >> 8) & 1) &&
+                (unsigned char)((ball->item.object.flags >> _object_connected_to_map_bit) & 1) &&
                 oddball_reset_ball(ball_index))
             {
                 s_game_engine_event_data event;

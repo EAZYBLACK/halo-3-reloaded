@@ -296,7 +296,7 @@ bool swarm_add_creature(long swarm_index, long creature_index)
             link->swarm_index = swarm_index;
             link->actor_index = swarm->actor_index;
             creature_set_actively_controlled(creature_index, true);
-            unsigned char nondeterministic = (creature->creature.flags >> 9) & 1;
+            unsigned char nondeterministic = (creature->creature.flags >> _creature_from_spawner_bit) & 1;
             if (nondeterministic != 0) {
                 s_spawner_globals *globals = g_spawner_globals;
                 globals->creatures_count = globals->creatures_count + 1;
@@ -317,12 +317,12 @@ void swarm_creature_control(long creature_index)
     if (state) {
         s_creature_control_data control;
         creature_control_clear(&control);
-        if (state->jump_targeted) control.control_flags |= 16; else control.control_flags &= ~16;
+        if (state->jump_targeted) control.control_flags |= FLAG(_creature_control_action_jump_bit); else control.control_flags &= ~FLAG(_creature_control_action_jump_bit);
         control.forward = state->desired_forward;
         control.up = state->desired_up;
         control.throttle = state->throttle;
         if (state->animation_request) {
-            control.control_flags |= 1;
+            control.control_flags |= FLAG(_creature_control_action_initiate_bit);
             control.animation_mode = state->animation_mode_name;
             control.animation_state = state->animation_state_name;
             state->animation_request = false;
@@ -420,7 +420,7 @@ extern "C" void swarm_spawner_new_from_defintion(swarm_spawner_definition *__res
     spawner->form_lifetime_min = spawner_def->form_lifetime_min;
     spawner->form_lifetime_max = spawner_def->form_lifetime_max;
     spawner->ticks_until_next_creation = (short)game_seconds_to_ticks_round(_real_random_range(seed, spawner_def->time_between_min, spawner_def->time_between_max));
-    if (spawner_def->lifetime_ticks <= 1) spawner->flags |= 2;
+    if (spawner_def->lifetime_ticks <= 1) spawner->flags |= FLAG(_swarm_spawner_explode_bit);
 }
 
 // @address 0x53f048 ?swarm_target_get_info@@YA_NFJPAJPATreal_point3d@@1@Z
@@ -470,8 +470,8 @@ extern "C" void creature_state_refresh(long creature_index, swarm_creature_state
  creature_datum *creature=(creature_datum *)object_get(creature_index);
  object_get_origin(creature_index,&creature_state->position);
  creature_state->surface_index=-1;
- if(creature->object.parent_object_index!=-1) creature_state->flags |= 1;
- else creature_state->flags &= ~1;
+ if(creature->object.parent_object_index!=-1) creature_state->flags |= FLAG(_swarm_creature_attached_to_object_bit);
+ else creature_state->flags &= ~FLAG(_swarm_creature_attached_to_object_bit);
 }
 
 namespace {
@@ -560,7 +560,7 @@ bool swarm_remove_creature(long swarm_index, long creature_index, bool allow_cre
             link->next_swarm_creature_index = -1;
         }
         swarm->member_count--;
-        unsigned char nondeterministic = (creature->creature.flags >> 9) & 1;
+        unsigned char nondeterministic = (creature->creature.flags >> _creature_from_spawner_bit) & 1;
         if (nondeterministic != 0) {
             s_spawner_globals *globals = g_spawner_globals;
             globals->creatures_count = globals->creatures_count - 1;
@@ -660,7 +660,7 @@ extern "C" bool ai_allow_attachment(long biped_index, bool *__restrict allow_inf
     if (allow_infection_ref) {
         *allow_infection_ref = false;
         s_object_header *header = object_header_get(biped_index);
-        if ((1 << header->object_type) & 1) {
+        if ((1 << header->object_type) & _object_mask_biped) {
             unit_datum *unit = (unit_datum *)header->datum;
             if (unit->object.body_vitality < 0.4f && unit->unit.player_index == -1) {
                 if (unit->unit.actor_index == -1 || !swarm_actor_infection_immune(unit->unit.actor_index))
@@ -697,7 +697,7 @@ void creature_generate_up_vector(long creature_index, swarm_creature_state *crea
 {
     bool generated = false;
     creature_datum *creature = (creature_datum *)object_get(creature_index);
-    if (creature->creature.physics.m_mode == 1 && !swarm_creature_flag_test(creature->creature.flags, 5)) {
+    if (creature->creature.physics.m_mode == 1 && !swarm_creature_flag_test(creature->creature.flags, _creature_airborne_bit)) {
         creature_state->desired_up = *creature->creature.physics.get_mode_ground()->get_ground_plane();
         real_vector3d left;
         cross_product3d(&creature_state->desired_up, &creature_state->desired_forward, &left);
@@ -753,7 +753,7 @@ void swarm_freeze(long swarm_index)
         control.up = k_real_math_identity_matrix_storage.up;
         ::object_get_orientation(iterator.creature_index, &control.forward, &control.up);
         swarm_object_get(iterator.creature_index)->creature.control_data = control;
-        swarm_object_get(iterator.creature_index)->creature.flags &= ~1;
+        swarm_object_get(iterator.creature_index)->creature.flags &= ~FLAG(_creature_actively_controlled_bit);
     }
 }
 
@@ -870,7 +870,7 @@ long swarm_create_creature(long swarm_index, long character_definition_index, lo
                 state->stuck_point = k_real_math_origin3d;
                 swarms_perlin_state_initialize(&state->perlin);
                 if (from_spawner)
-                    creature->creature.flags |= 0x200;
+                    creature->creature.flags |= FLAG(_creature_from_spawner_bit);
                 if (swarm_add_creature(swarm_index, object_index)) {
                     creature_state_refresh(object_index, state);
                     success = true;
@@ -1127,7 +1127,7 @@ void ai_handle_creature_delete(long creature_index)
     if (link->infection_target_pref_index != -1) {
         prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), link->infection_target_pref_index);
         prop_datum *prop = datum_get<prop_datum>(prop_data, prop_ref->prop_index);
-        prop->flags &= ~32;
+        prop->flags &= ~FLAG(_prop_flag_resurrecting);
         link->infection_target_type = -1;
     }
     swarm_remove_creature(link->swarm_index, creature_index, false, true);
@@ -1154,7 +1154,7 @@ void swarm_creature_handle_action_finished(long creature_index, long, long)
         actor = swarm_actor_get(link->actor_index);
         squad_index = (short)actor->squad_index;
     }
-    if (!(bool)((unit->damage_flags >> 2) & 1))
+    if (!(bool)((unit->damage_flags >> _object_dead_bit) & 1))
         return;
     long actor_index = actor_resurrect(parent_index, creature->creature.team_index, link->infection_target_type, squad_index);
     if (actor)
@@ -1314,11 +1314,11 @@ bool swarm_action_execute_command_script(long actor_index, long creature_index, 
     swarm_creature_state *state = creature_link(creature);
     s_atom_control *command = &state->obey;
     if (state->obey.status == 2) {
-        if (command->simple_control_flags & (1 << 2)) {
+        if (command->simple_control_flags & (1 << _simple_control_directmovement_bit)) {
             *facing_direction = command->directmovement_vector;
             *throttle = *global_forward3d;
             result = true;
-        } else if (command->simple_control_flags & (1 << 9)) {
+        } else if (command->simple_control_flags & (1 << _simple_control_point_destination)) {
             real_point3d origin;
             real_vector3d direction;
             object_get_origin(creature_index, &origin);
@@ -1387,7 +1387,7 @@ void swarm_movement_update(long actor_index, long creature_index)
                 }
                 if (state->stuck_ticks > game_seconds_to_ticks_round(time) && creature_index != -1) {
                     object_datum *object = object_get(creature_index);
-                    object->damage_flags |= 1 << 6;
+                    object->damage_flags |= 1 << _object_die_act_of_god_bit;
                     object_wake(creature_index);
                 }
             }
@@ -1421,12 +1421,12 @@ static __forceinline float swarms_update_magnitude_squared2d(const real_vector3d
 { return v->i*v->i + v->j*v->j; }
 
 static __forceinline bool swarms_update_creature_is_busy(long creature_index)
-{ return swarm_creature_flag_test(swarms_update_object_get(creature_index)->creature.flags, 1); }
+{ return swarm_creature_flag_test(swarms_update_object_get(creature_index)->creature.flags, _creature_action_playing_bit); }
 // @rdata 0x82024330
 static const float swarms_update_maximum_delay = 3.0f;
 static __forceinline unsigned long swarms_update_target_is_acting(long object_index)
 {
-    return object_index != -1 && ((1 << object_header_get(object_index)->object_type) & 0x1803) != 0 &&
+    return object_index != -1 && ((1 << object_header_get(object_index)->object_type) & _object_mask_mover) != 0 &&
         (action_executing(object_index, _action_get_infected) || action_executing(object_index, _action_morph) ||
             action_executing(object_index, _action_hostile_morph));
 }
@@ -1506,7 +1506,7 @@ static __forceinline void swarms_update_infection_target(long creature_index, cr
             *up = *global_forward3d;
             if (dist < 0.2f) {
                 swarm_creature_infect(current_creature, target_object, &marker, &dir);
-            } else if (creature->creature.physics.m_mode == 1 && !swarm_creature_flag_test(creature->creature.flags, 5)) {
+            } else if (creature->creature.physics.m_mode == 1 && !swarm_creature_flag_test(creature->creature.flags, _creature_airborne_bit)) {
                 const real_vector3d *ground_plane = creature->creature.physics.get_mode_ground()->get_ground_plane();
                 dot = (ground_plane->j * dir.j + ground_plane->i * dir.i) + ground_plane->k * dir.k;
                 if (dot < -0.99f || (ground_plane->k > 0.70710677f && dot > 0.99f))
@@ -1543,7 +1543,7 @@ void swarm_creature_update(long actor_index, long creature_index)
     if (properties == 0)
         return;
     swarm_datum *swarm = swarm_get(actor->swarm_index);
-    if (!state->jump_targeted && !swarm_creature_flag_test(creature->creature.flags, 5) && state->attack_delay_ticks > 0)
+    if (!state->jump_targeted && !swarm_creature_flag_test(creature->creature.flags, _creature_airborne_bit) && state->attack_delay_ticks > 0)
         state->attack_delay_ticks--;
     unsigned char target_acting = false;
     short mode = (signed char)actor->swarm_action;
@@ -1553,7 +1553,7 @@ void swarm_creature_update(long actor_index, long creature_index)
     real_point3d target_point;
     real_point3d target_point2;
     object_marker marker;
-    if (TEST_BIT(state->flags, 0)) {
+    if (TEST_BIT(state->flags, _swarm_creature_attached_to_object_bit)) {
         mode = 4;
         target_type = 1;
         target = creature->object.parent_object_index;

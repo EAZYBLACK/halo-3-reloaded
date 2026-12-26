@@ -23,6 +23,49 @@ struct s_saved_film_hud_interface_state
     float chapter_mark_theta[10];
 };
 
+// bits of s_chud_definition_weapon_state::misc_state, c_chud_update_user_data::hidden_state_flags
+enum
+{
+    _chud_misc_hidden_state_zoomed_bit = 0,
+    _chud_misc_hidden_state_grenades_unusable_bit,
+    _chud_misc_hidden_state_backpack_weapon_unavailable_bit
+};
+
+// bits of s_chud_definition_weapon_state::armed_state
+enum
+{
+    _chud_weapon_armed_state_right_hand = 0,
+    _chud_weapon_armed_state_left_hand,
+    _chud_weapon_armed_state_backpack,
+    _chud_weapon_armed_state_hidden
+};
+
+// bits of s_chud_definition_weapon_state::flash_flags
+enum
+{
+    _chud_flash_weapon_ammo_loaded_low_bit = 0,
+    _chud_flash_weapon_ammo_loaded_empty_bit,
+    _chud_flash_weapon_ammo_reserve_low_bit,
+    _chud_flash_weapon_ammo_reserve_empty_bit,
+    _chud_flash_weapon_battery_low_bit,
+    _chud_flash_weapon_battery_empty_bit,
+    _chud_flash_weapon_overheating_bit
+};
+
+// bits of s_chud_definition_weapon_state::crosshair_state
+enum
+{
+    _chud_weapon_crosshair_state_normal = 0,
+    _chud_weapon_crosshair_state_friendly,
+    _chud_weapon_crosshair_state_enemy,
+    _chud_weapon_crosshair_state_enemy_headshot,
+    _chud_weapon_crosshair_state_enemy_weakpoint,
+    _chud_weapon_crosshair_state_invincible,
+    _chud_weapon_crosshair_state_lock_available,
+    _chud_weapon_crosshair_state_plasma_track,
+    _chud_weapon_crosshair_state_lock_unavailable
+};
+
 struct s_chud_definition_weapon_state
 {
     unsigned short weapon_flags;
@@ -83,8 +126,150 @@ typedef char chud_metagame_state_multikill_available_offset[(offsetof(s_campaign
 typedef char chud_metagame_state_negative_transient_score_available_offset[(offsetof(s_campaign_metagame_interface_state, negative_transient_score_available) == 0x58) ? 1 : -1];
 class c_chud_update_user_data;
 struct s_chud_widget_conditions;
+// bits of c_chud_update_user_data::active_flags[1]
+enum
+{
+    _chud_skin_state_spartan = 0,
+    _chud_skin_state_elite,
+    _chud_skin_state_monitor
+};
+
+// bits of c_chud_update_user_data::active_flags[10]
+enum
+{
+    _chud_unit_armed_state_unarmed = 0,
+    _chud_unit_armed_state_single_wielding,
+    _chud_unit_armed_state_dual_wielding,
+    _chud_unit_armed_state_support_weapon
+};
+
+// bits of c_chud_update_user_data::active_flags[9]
+enum
+{
+    _chud_unit_zoom_state_unzoomed = 0,
+    _chud_unit_zoom_state_zoom1,
+    _chud_unit_zoom_state_zoom2
+};
+
+// bits of c_chud_update_user_data::active_flags[5]
+enum
+{
+    _chud_misc_state_texture_cam_available = 0,
+    _chud_misc_state_sniper_flava_available,
+    _chud_misc_state_savedfilm_recording,
+    _chud_misc_state_savedfilm_not_recording,
+    _chud_misc_state_player_training_available,
+    _chud_misc_state_campaign_objective_available
+};
+
+// bits of c_chud_update_user_data::active_flags[2]
+enum
+{
+    _chud_game_team_offense = 0,
+    _chud_game_team_defense,
+    _chud_game_team_doesnt_apply,
+    _chud_game_team_special,
+    _chud_game_team_special_and_defense,
+    _chud_voice_no_voice_icon,
+    _chud_voice_banned_voice_icon,
+    _chud_voice_radio_voice_icon,
+    _chud_voice_radio_broadcasting_icon,
+    _chud_voice_open_icon,
+    _chud_voice_open_broadcasting_icon
+};
+
+// bits of c_chud_update_user_data::active_flags[11]
+enum
+{
+    _chud_unit_misc_state_motion_sensor_enabled = 0,
+    _chud_unit_misc_state_motion_sensor_disabled,
+    _chud_unit_misc_state_human_gren_selected,
+    _chud_unit_misc_state_plasma_gren_selected,
+    _chud_unit_misc_state_claymore_gren_selected,
+    _chud_unit_misc_state_fire_gren_selected,
+    _chud_unit_misc_state_binoculars_enabled,
+    _chud_unit_misc_state_binoculars_disabled,
+    _chud_unit_misc_state_first_person,
+    _chud_unit_misc_state_third_person,
+    _chud_unit_misc_state_talking,
+    _chud_unit_misc_state_broadcasting,
+    _chud_unit_misc_state_overshield_2,
+    _chud_unit_misc_state_overshield_3,
+    _chud_unit_misc_state_overshield_4,
+    _chud_unit_misc_state_shield_available
+};
+
+// bits of c_chud_update_user_data::active_flags[4]
+enum
+{
+    _chud_game_engine_state_friendly_score_available = 0,
+    _chud_game_engine_state_enemy_score_available,
+    _chud_game_engine_state_variant_name_available,
+    _chud_game_engine_state_talking_player_available,
+    _chud_game_engine_state_arming_meter_available,
+    _chud_game_engine_state_time_left_available,
+    _chud_game_engine_state_friendly_possession_marker,
+    _chud_game_engine_state_enemy_possession_marker,
+    _chud_game_engine_state_variant_custom_a,
+    _chud_game_engine_state_variant_custom_b,
+    _chud_game_engine_state_variant_custom_c,
+    _chud_game_engine_state_round_start_period,
+    _chud_game_engine_state_test_enabled
+};
+
+// bits of c_chud_update_user_data::active_flags[7]
+enum
+{
+    _chud_hindsight_state_sensor_range_10m = 0,
+    _chud_hindsight_state_sensor_range_25m,
+    _chud_hindsight_state_sensor_range_75m,
+    _chud_hindsight_state_sensor_range_150m,
+    _chud_hindsight_state_unused,
+    _chud_hindsight_state_meta_primary_talking,
+    _chud_hindsight_state_meta_secondary_available,
+    _chud_hindsight_state_meta_secondary_talking,
+    _chud_hindsight_state_meta_tertiary_available,
+    _chud_hindsight_state_meta_tertiary_talking,
+    _chud_hindsight_state_meta_quaternary_available,
+    _chud_hindsight_state_meta_quaternary_talking,
+    _chud_hindsight_state_meta_transient_score_available,
+    _chud_hindsight_state_meta_multikill_available,
+    _chud_hindsight_state_meta_negative_score_available
+};
+
+// bits of c_chud_update_user_data::active_flags[0]
+enum
+{
+    _chud_game_state_campaign_single = 0,
+    _chud_game_state_campaign_coop,
+    _chud_game_state_multiplayer_ffa,
+    _chud_game_state_multiplayer_team,
+    _chud_game_state_multiplayer_ctf,
+    _chud_game_state_multiplayer_slayer,
+    _chud_game_state_multiplayer_oddball,
+    _chud_game_state_multiplayer_king,
+    _chud_game_state_multiplayer_juggernaut,
+    _chud_game_state_multiplayer_territories,
+    _chud_game_state_multiplayer_assault,
+    _chud_game_state_multiplayer_vip,
+    _chud_game_state_multiplayer_infection,
+    _chud_game_state_multiplayer_target_training,
+    _chud_game_state_multiplayer_sandbox,
+    _chud_game_state_film_playback
+};
+
 class c_chud_update_user_data {
 public:
+    // bits of c_chud_update_user_data::autoaim_flags
+    enum
+    {
+        _autoaim_friendly_bit = 0,
+        _autoaim_invincible_bit,
+        _autoaim_vulnerable_bit,
+        _autoaim_plasma_bit,
+        _autoaim_headshot_bit
+    };
+
  c_chud_update_user_data(long user_index, long previous_unit_index, bool force_initialization);
 
  long user_index;

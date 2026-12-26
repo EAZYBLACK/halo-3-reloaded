@@ -58,6 +58,38 @@ struct s_player_control_output_state
     long unit_index;
     s_player_control_state output;
 };
+// bits of s_player_control_globals::action_test_flags, s_player_control_globals_deterministic::deterministic_action_test_flags
+enum e_player_control_action_test_bit
+{
+    _player_control_action_test_action_bit = 0,
+    _player_control_action_test_jump_bit,
+    _player_control_action_test_accept_bit,
+    _player_control_action_test_cancel_bit,
+    _player_control_action_test_primary_trigger_bit,
+    _player_control_action_test_grenade_trigger_bit,
+    _player_control_action_test_melee_bit,
+    _player_control_action_test_rotate_weapons_bit,
+    _player_control_action_test_rotate_grenades_bit,
+    _player_control_action_test_zoom_bit,
+    _player_control_action_test_look_positive_pitch_bit,
+    _player_control_action_test_look_negative_pitch_bit,
+    _player_control_action_test_look_positive_yaw_bit,
+    _player_control_action_test_look_negative_yaw_bit,
+    _player_control_action_test_move_forward_bit,
+    _player_control_action_test_move_backward_bit,
+    _player_control_action_test_move_right_bit,
+    _player_control_action_test_move_left_bit,
+    _player_control_action_test_start_bit,
+    _player_control_action_test_back_bit,
+    _player_control_action_test_vision_trigger_bit,
+    _player_control_action_test_look_up_training_bit,
+    _player_control_action_test_look_down_training_bit,
+    _player_control_action_test_lookstick_forward_bit,
+    _player_control_action_test_lookstick_backward_bit,
+    _player_control_action_test_cinematic_skip_bit,
+    _player_control_action_test_dismiss_ui_bit
+};
+
 struct s_player_control_globals {
     unsigned long action_test_flags;
     unsigned long testing_for_action_flags;
@@ -82,6 +114,22 @@ typedef char player_control_user_scripted_set_pitch_velocity_offset[(offsetof(s_
 typedef char player_control_user_target_gaze_at_point_offset[(offsetof(s_player_control_input_state, gaze_at_point) == 0xd8) ? 1 : -1];
 typedef char player_control_globals_size[(sizeof(s_player_control_globals) == 0x58c) ? 1 : -1];
 
+
+// bits of s_player_control_input::player_control_flags
+enum
+{
+    _player_control_rotate_weapons_bit = 0,
+    _player_control_rotate_grenades_bit,
+    _player_control_zoom_bit,
+    _player_control_zoom_down_bit,
+    _player_control_accept_bit,
+    _player_control_cancel_bit,
+    _player_control_lift_bit,
+    _player_control_drop_bit,
+    _player_control_machinima_weapon_down_toggle_bit,
+    _player_control_machinima_camera_enable_toggle_bit,
+    _player_control_pc_lower_weapon_bit
+};
 
 struct s_player_control_input {
     real_vector2d throttle;

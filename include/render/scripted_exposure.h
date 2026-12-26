@@ -3,6 +3,15 @@
 
 // Scripted exposure: fades the picture between two exposures, and scales it when the scene is darkened.
 struct s_scripted_exposure {
+    // bits of s_scripted_exposure::m_flags
+    enum e_flags
+    {
+        _render_fast_adapt_autoexposure_bit = 0,
+        _render_disable_autoexposure_bit,
+        _update_animate_exposure_bit,
+        _update_force_disable_autoexposure_bit
+    };
+
     unsigned long m_flags;
     float m_light_intensity_scale;
     float m_exposure_bias;

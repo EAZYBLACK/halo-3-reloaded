@@ -391,7 +391,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
     // PC: the Field of View setting (camera/camera_field_of_view_setting.h), in the third-person vehicle view too.
     result->horizontal_field_of_view *= camera_field_of_view_setting_scale();
     result->horizontal_field_of_view = PIN(result->horizontal_field_of_view, k_following_camera_fov_min, k_following_camera_fov_max);
-    result->flags |= 0x800;
+    result->flags |= FLAG(_observer_command_can_modify_fov_bit);
     if (camera_info.unit_index != m_last_unit_index || camera_info.seat_index != m_seat_index)
     {
         float timer = result->timer;
@@ -415,14 +415,14 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         }
         result->collision_ignore_objects[0] = ultimate;
         result->collision_ignore_objects_count = 1;
-        result->flags |= 0x20;
+        result->flags |= FLAG(_observer_command_has_collision_ignore_objects_bit);
     }
     if (camera_info.unit_camera)
     {
         unit_datum *unit = OBJECT_GET(camera_info.unit_index, unit_datum, _object_mask_unit);
         if (mover_has_variable_camera_up(camera_info.unit_index))
             variable_up = true;
-        if (TEST_BIT(1 << object_header_get(camera_info.unit_index)->object_type, 1))
+        if (TEST_BIT(1 << object_header_get(camera_info.unit_index)->object_type, _object_type_vehicle))
             fixed_yaw = following_camera_vehicle_has_fixed_camera_yaw(camera_info.unit_index);
         bool crouching = (unit->unit.control_flags & 1) != 0 || (unit->unit.control_flags & 2) != 0;
         if (crouching != m_crouched)
@@ -466,7 +466,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         result->focus_offset.y = -(m_distance_scale * offset.j);
         result->focus_offset.z = (result->focus_distance * following_camera_sine(pitch) + offset.k) * m_distance_scale;
         object_get_velocities(camera_info.unit_index, &result->focus_velocity, 0);
-        result->flags |= 1;
+        result->flags |= FLAG(_observer_command_valid_bit);
         if (variable_up)
         {
             real_vector3d left;
@@ -474,7 +474,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             cross_product3d(&offset, &result->forward, &left);
             cross_product3d(&result->forward, &left, &result->up);
             normalize3d(&result->up);
-            result->flags |= 0x200;
+            result->flags |= FLAG(_observer_command_variable_up_bit);
         }
         else
         {
@@ -504,10 +504,10 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             object_index = object_get(object_index)->parent_object_index;
         } while (object_index != -1);
         object_get_center_of_mass(ultimate, &result->safe_position);
-        result->flags |= 0x400;
+        result->flags |= FLAG(_observer_command_has_safe_position_bit);
         if (game_is_playback() && tls_game_globals()->options.game_mode == 2 && saved_film_manager_globals.playback_game_speed == 1.0f)
         {
-            if (m_target_object_index != -1 && ((1 << object_header_get(m_target_object_index)->object_type) & 0x1003) != 0 && !saved_film_director_unit_is_film_recorder(m_target_object_index))
+            if (m_target_object_index != -1 && ((1 << object_header_get(m_target_object_index)->object_type) & _object_mask_unit) != 0 && !saved_film_director_unit_is_film_recorder(m_target_object_index))
             {
                 result->parameter_flags[5] = 1;
                 result->parameter_timers[5] = 0.05f;

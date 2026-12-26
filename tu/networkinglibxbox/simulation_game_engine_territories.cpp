@@ -9,6 +9,7 @@
 #include "simulation/simulation_priority.h"
 #include "cseries/cseries.h"
 #include "simulation/simulation_entity_types.h"
+#include "simulation/game_interface/simulation_game_engine_territories.h"
 
 
 
@@ -220,19 +221,19 @@ bool c_simulation_territories_engine_globals_definition::entity_update_decode(bo
         {
             success = false;
         }
-        mask |= 0x4000;
+        mask |= FLAG(_simulation_territories_update_defending_team_index);
     }
 
     if (packet->read_bool("territories-sudden-death-time-exists"))
     {
         state->sudden_death_time_left = packet->read_integer("territories-sudden-death-time", 24) - 1;
-        mask |= 0x8000;
+        mask |= FLAG(_simulation_territories_update_sudden_death_time_left);
     }
 
     if (packet->read_bool("territories-grace-period-time-exists"))
     {
         state->grace_period_time_left = packet->read_integer("territories-grace-period-time", 16) - 1;
-        mask |= 0x10000;
+        mask |= FLAG(_simulation_territories_update_grace_period_time_left);
     }
 
     if (mask == 0)
