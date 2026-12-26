@@ -358,8 +358,15 @@ c_gui_list_item_widget *find_row_in_list(c_gui_list_widget *list, const pointer_
         rect_reset(g.vis_bmp);
 
         rect2f self_box;
-        if (widget_aabb(item, hit, self_box, &g.anchor))
-            rect_union(g.raw, self_box);
+        if (widget_aabb(item, hit, self_box, &g.anchor)) {
+            // Blam Network slots specify only an offset. Sorting their reversed
+            // corners would extend each hit area back to the grid origin.
+            // Keep the anchor for spacing and let the children define the tile.
+            real_rectangle2d bounds;
+            item->get_current_bounds(&bounds);
+            if (bounds.x1 > bounds.x0 && bounds.y1 > bounds.y0)
+                rect_union(g.raw, self_box);
+        }
 
         if (g.face) {
             if (item->get_animated_state()->color.alpha <= 0.0f)
