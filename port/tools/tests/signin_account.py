@@ -41,8 +41,13 @@ src += function("static void sb_json_str(")
 src += function("static void sb_hex_bytes(")
 src += function("static void sb_hex64(")
 src += function("static void sb_base64(")
-src += section("static int hex_nibble(", "static int parse_ipv4_str(")
-src += section("static const char *skip_ws(", "static int json_read_uint(")
+# Exercise the same readers as the client, whether they live inline or in live_wire.h.
+if '#include "live_wire.h"' in live:
+    src += '#include "live_wire.h"\n'
+    src += section("static int parse_hex_bytes(", "static int parse_ipv4_str(")
+else:
+    src += section("static int hex_nibble(", "static int parse_ipv4_str(")
+    src += section("static const char *skip_ws(", "static int json_read_uint(")
 src += function("static const char *account_json_string(")
 src += function("static int same_text_ci(")
 src += section("static char lower_ascii(", "static int parse_origin(")
