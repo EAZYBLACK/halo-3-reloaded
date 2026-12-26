@@ -206,7 +206,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
         s_object_header *header = object_header_get(object_index);
         s_multiplayer_object_properties *multiplayer =
             (s_multiplayer_object_properties *)((char *)header->datum + header->datum->multiplayer.offset);
-        const bool &unbounded = multiplayer->type == _player_spawn_location && (_rotl(multiplayer->flags.get_unsafe(), 31) & 1) != 0;
+        const bool &unbounded = multiplayer->type == _player_spawn_location && (_rotl(multiplayer->flags.get_unsafe(), 32 - _valid_initial_player_spawn_bit) & 1) != 0;
         object_get_origin(object_index, &origin);
         scores[i] = game_engine_calculate_cumulative_spawn_location_weight(&origin, flag, unbounded,
           multiplayer->respawn_weight, multiplayer->respawn_weight_randomness, &collection);

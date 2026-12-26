@@ -29,7 +29,7 @@ An **action** is one thing a body does, such as reloading. A **marked moment** i
 | 3 | A player's melee, reloading |
 | 2 | Flinching, recoil, overheating |
 
-The table is [`g_action_usage_definitions`](../../tu/objectslibxbox/action_system.cpp#L45) and the decision is [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L393). Some results:
+The table is [`g_action_usage_definitions`](../../tu/objectslibxbox/action_system.cpp#L45) and the decision is [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L394). Some results:
 
 - A grenade can cut off a melee or a reload. A melee cannot cut off a grenade throw until the throw passes a marked moment.
 - A melee can cut off a reload. Both have the same importance, and both may replace an equal.
@@ -39,10 +39,10 @@ Actions only compete when they need the same part of the body: the whole body, a
 
 ## A player's melee
 
-1. Not possible while the weapon forbids it, is overcharged, or while the last melee is not over yet ([`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1885)).
+1. Not possible while the weapon forbids it, is overcharged, or while the last melee is not over yet ([`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1887)).
 2. With a target further away it is a rush that ends in a lunge. Otherwise it is a swing, which can still pull you to a target. If two players rush at each other, both use the shorter time.
 3. The reload stops, zoom ends and camouflage weakens.
-4. The blow lands at the marked moment, but never later than five steps after the start ([`unit_action_melee_player_update`](../../tu/objectslibxbox/actions.cpp#L1921)).
+4. The blow lands at the marked moment, but never later than five steps after the start ([`unit_action_melee_player_update`](../../tu/objectslibxbox/actions.cpp#L1923)).
 5. Who is hit and how hard is [on another page](impact-reviews.md).
 
 ## A grenade throw
@@ -55,7 +55,7 @@ Actions only compete when they need the same part of the body: the whole body, a
 
 ## Boarding a vehicle
 
-The attacker sits in a special seat that usually belongs to another seat, often the driver's. At the marked moment of the animation whoever sits there is thrown out. The attacker then moves over if the seat allows it, and otherwise falls off ([`unit_action_vehicle_board_update`](../../tu/objectslibxbox/actions.cpp#L1414), [`biped_vehicle_board_end`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L126)). While someone sits there, the driver cannot get out ([`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2861)). The attack ends when a friend takes the driver's seat.
+The attacker sits in a special seat that usually belongs to another seat, often the driver's. At the marked moment of the animation whoever sits there is thrown out. The attacker then moves over if the seat allows it, and otherwise falls off ([`unit_action_vehicle_board_update`](../../tu/objectslibxbox/actions.cpp#L1416), [`biped_vehicle_board_end`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L126)). While someone sits there, the driver cannot get out ([`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2863)). The attack ends when a friend takes the driver's seat.
 
 ## Ways of moving
 
@@ -82,18 +82,18 @@ Small creatures have their own two, for crawling and flying.
 
 A limp body freezes when it is at rest and wakes when something disturbs it. Only four bodies from ordinary deaths may be limp and moving at the same time, and a fifth place is open to headshots, melee kills and bodies hit by something heavy, such as a vehicle ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1823)). With all places taken, a body stays in its animation. That is why bodies in a large fight sometimes look stiff. The limit is written into the code.
 
-An explosion throws a body like any other push ([`biped_accelerate`](../../tu/objectslibxbox/motor_tasks_common.cpp#L326)). A living body only takes half of it.
+An explosion throws a body like any other push ([`biped_accelerate`](../../tu/objectslibxbox/motor_tasks_common.cpp#L327)). A living body only takes half of it.
 
 ## Where to look
 
 | Question | Start at |
 | --- | --- |
-| Why did my button press do nothing? | [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L393) |
-| Why did the melee not come out? | [`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1885) |
+| Why did my button press do nothing? | [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L394) |
+| Why did the melee not come out? | [`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1887) |
 | Why did I lose the grenade when I was hit? | [`throw_grenade_interrupt`](../../tu/objectslibxbox/weapon_actions.cpp#L1017) |
-| Why can I not get out of the vehicle? | [`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2861) |
+| Why can I not get out of the vehicle? | [`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2863) |
 | Why did the reload start again? | [`unit_action_weapon_reload_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L442) |
-| Why did the enemy stagger, or not? | [`unit_action_ping_submit`](../../tu/objectslibxbox/actions.cpp#L2697) |
+| Why did the enemy stagger, or not? | [`unit_action_ping_submit`](../../tu/objectslibxbox/actions.cpp#L2699) |
 | Why is this body stiff? | [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L993) |
 | Why does the hand not hold the weapon? | [`unit_animation_allows_weapon_ik`](../../tu/objectslibxbox/unit_animation.cpp#L232) |
 | Why did the character say nothing? | [`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L57) |

@@ -387,7 +387,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
 void equipment_update(long equipment_index, long owner_unit_index)
 {
     equipment_datum *equipment = (equipment_datum *)object_get_and_verify_type(equipment_index, NONE);
-    if ((_rotl(equipment->item.object.damage_flags, 30) & 1) == 0)
+    if ((_rotl(equipment->item.object.damage_flags, 32 - _object_dead_bit) & 1) == 0)
     {
         long which = 0;
         long type = equipment_definition_get_type(equipment->item.object.definition_index, 0);
@@ -714,7 +714,7 @@ static __forceinline _terminal_datum *camera_owner_get(long object_index)
 }
 static void camera_owner_clear_flag(short *flags)
 {
-    *flags &= ~1;
+    *flags &= ~FLAG(_terminal_start_bit);
 }
 // @address 0x37a7c0 terminal_start
 extern "C" void terminal_start(long terminal_index)

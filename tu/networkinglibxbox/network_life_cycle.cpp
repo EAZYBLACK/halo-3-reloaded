@@ -630,7 +630,7 @@ void network_life_cycle_dispose()
     if (g_logic_qos_reply_manager_globals.live_service_qos.flags.bits & 1) {
         transport_qos_delete(g_logic_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index);
         g_logic_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index = -1;
-        g_logic_qos_reply_manager_globals.live_service_qos.flags.bits &= ~1;
+        g_logic_qos_reply_manager_globals.live_service_qos.flags.bits &= ~FLAG(_live_service_qos_manager_qos_in_progress_bit);
     }
     g_logic_qos_reply_manager_globals.squad_qos_reply_manager.m_initialized = 0;
     g_logic_qos_reply_manager_globals.group_qos_reply_manager.m_initialized = 0;

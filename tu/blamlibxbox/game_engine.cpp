@@ -706,14 +706,14 @@ void get_living_or_connecting_team_count(long *living_or_connecting_player_index
         player_datum *player = (player_datum *)iterator.m_datum;
         dword flags = player->flags;
         long team = player->configuration.host.team_index;
-        if (!TEST_BIT(flags, 1) && (dword)team <= 15) {
+        if (!TEST_BIT(flags, _player_left_game_bit) && (dword)team <= 15) {
             long team_bit = 1 << team;
             if ((team_bit & living_teams) == 0) {
                 living_teams = team_bit | living_teams;
                 living_count = living_count + 1;
             }
             long index = iterator.m_iterator.index;
-            if (!game_engine_player_is_playing(index) && TEST_BIT(flags, 0))
+            if (!game_engine_player_is_playing(index) && TEST_BIT(flags, _player_active_in_game_bit))
                 continue;
             *living_or_connecting_player_index = index;
             if ((team_bit & playing_teams) == 0) {
@@ -1405,7 +1405,7 @@ void game_engine_garbage_collect()
                 if ((1 << type) & _object_mask_item) {
                     unsigned long multiplayer_type = 0;
                     bool can_be_fired = true;
-                    if ((1 << object->identifier_type) & 4) {
+                    if ((1 << object->identifier_type) & _object_mask_weapon) {
                         multiplayer_type = game_engine28_weapon_multiplayer_type((unsigned short)object_index);
                         can_be_fired = weapon_can_be_fired(object_index);
                     }
@@ -1414,7 +1414,7 @@ void game_engine_garbage_collect()
                             (!game_engine_nearby_player_running_towards_object(object_index) || !can_be_fired) &&
                             !((item_datum *)object)->inventory_state &&
                             game_engine_20_ticks_to_seconds((float)(time - ((item_datum *)object)->last_relevant_time)) >= k_garbage_collect_item_time[speed] &&
-                            !((1 << object->identifier_type) & 8))
+                            !((1 << object->identifier_type) & _object_mask_equipment))
                             garbage = true;
                     } else {
                         const c_game_engine *engine = current_game_engine();
@@ -3602,7 +3602,7 @@ static __forceinline bool game_engine_round_switch_predicted(void)
 static __forceinline bool game_engine_round_switch_round_reset_map(void)
 {
     const c_game_variant *variant = current_game_variant();
-    return (variant->get_active_variant()->get_miscellaneous_options()->m_flags.get_unsafe() & (1 << 2)) != 0;
+    return (variant->get_active_variant()->get_miscellaneous_options()->m_flags.get_unsafe() & (1 << c_game_engine_miscellaneous_options::_round_reset_map_bit)) != 0;
 }
 
 static __forceinline short game_engine_round_switch_weapon_type(long object_index)
@@ -3930,11 +3930,11 @@ extern "C" void map_variant_create_additional_objects(void *map_variant_data)
             if (!object.flags.is_empty()) {
                 unsigned short owner_flags = 0;
                 if (object.flags.test(_map_variant_spawns_attached)) {
-                    owner_flags = 0x100;
+                    owner_flags = FLAG(_map_variant_spawns_attached);
                     game_engine_variant_restore_parent(game_engine_globals, object_index, &object);
                     game_engine_variant_restore_position(game_engine_globals, object_index, &object);
                     if (object.flags.test(_map_variant_hard_attachment))
-                        owner_flags = 0x300;
+                        owner_flags = (FLAG(_map_variant_spawns_attached) | FLAG(_map_variant_hard_attachment));
                 }
                 long definition_index = -1;
                 bool create_object = object.definition_index != -1;

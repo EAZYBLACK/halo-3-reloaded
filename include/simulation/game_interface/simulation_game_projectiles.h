@@ -5,6 +5,15 @@
 #include "simulation/game_interface/simulation_game_object_entity_definition.h"
 #include "networking/simulation/simulation_event_definition.h"
 
+enum e_simulation_projectile_effect_flag
+{
+    _simulation_projectile_effect_detonation_bit = 0,
+    _simulation_projectile_effect_super_detonation_bit,
+    _simulation_projectile_effect_material_response_bit,
+    _simulation_projectile_effect_detonation_sound_bit,
+    _simulation_projectile_effect_detonation_airborne_bit
+};
+
 class c_bitstream;
 class c_replication_outgoing_event;
 struct s_simulation_entity;

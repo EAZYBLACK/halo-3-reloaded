@@ -164,7 +164,7 @@ long rasterizer_occlusion_submit(e_occlusion_query_types type, long flags, long 
             {
                 query->conditional_rendering_index = g_occlusion_query_globals.conditional_rendering_count;
                 g_occlusion_query_globals.conditional_rendering_count++;
-                d3d_device_issue_occlusion_query((D3D::CDevice *)c_rasterizer::get_device(), query->conditional_rendering_index, (~(unsigned long)flags >> 2) & 1);
+                d3d_device_issue_occlusion_query((D3D::CDevice *)c_rasterizer::get_device(), query->conditional_rendering_index, (~(unsigned long)flags >> _occlusion_query_dont_cull_geometry) & 1);
             }
             render_callback(user_index);
             if (query->conditional_rendering_index >= 0 && query->conditional_rendering_index <= 63)

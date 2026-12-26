@@ -172,6 +172,7 @@
 #include "ai/objective_access.h"
 #include "objects/object_type_access.h"
 #include "units/unit_seat_flags.h"
+#include "game/game_skull_types.h"
 // @address 0x1202040 g_actor_firing_position_hash
 __declspec(thread) s_hash_table *g_actor_firing_position_hash;
 // @address 0x120200c g_ai_reference_frame_data
@@ -358,7 +359,7 @@ unsigned char actor_is_deaf(unsigned short actor_index)
     long index = player->squad_index;
     if (index != -1) {
       squad_datum *squad = datum_get<squad_datum>(squad_data, index);
-      unsigned char bit = _rotl(squad->flags, 31) & 1;
+      unsigned char bit = _rotl(squad->flags, 32 - _squad_runtime_deaf_bit) & 1;
       if (!bit && ::squad_valid_task((squad_datum *)(const s_variant_reference *)squad)) {
         bit = _rotl(*(unsigned short *)::squad_get_task(squad), 25) & 1;
       }
@@ -1101,7 +1102,7 @@ float actor_get_gravity_scale(long actor_index)
 {
   actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
   float gravity_scale = 1.0f;
-  if (actor->unit_index != -1 && (FLAG(object_get_type(actor->unit_index)) & FLAG(0)))
+  if (actor->unit_index != -1 && (FLAG(object_get_type(actor->unit_index)) & FLAG(_object_type_biped)))
     gravity_scale = biped_get_gravity_scale(actor->unit_index);
   return gravity_scale;
 }
@@ -1131,7 +1132,7 @@ bool actor_set_active_camo(long actor_index, bool camo)
   if (actor->unit_index != -1) {
     if (camo) {
       biped_datum *unit = (biped_datum *)object_get(actor->unit_index);
-      if ((_rotl(unit->unit.unit_flags, 29) & 1) == 0)
+      if ((_rotl(unit->unit.unit_flags, 32 - _unit_active_camouflaged_bit) & 1) == 0)
         actor_dialogue_event(actor_index, 98, -1, 0);
       unit_active_camouflage_enable(actor->unit_index, 4.0f, false);
     } else {
@@ -1588,7 +1589,7 @@ void actor_broken_update(long actor_index)
       {
         unsigned short objective_index = squad->objective_index;
         s_objective_datum *entry = &((s_objective_datum *)g_objectives_data->data)[objective_index];
-        task_broken = _rotl((unsigned short)g_tasks_records[(short)(entry->first_task_record_index + squad->task_index)].flags.get_unsafe(), 30) & 1;
+        task_broken = _rotl((unsigned short)g_tasks_records[(short)(entry->first_task_record_index + squad->task_index)].flags.get_unsafe(), 32 - _task_record_broken_bit) & 1;
       }
     }
     if (task_broken == 0 && actor->situation.highest_prop_class < 9)
@@ -1674,7 +1675,7 @@ void actor_vehicle_update(long actor_index)
   if (squad_index != -1) {
     bool exiting = false;
     if ((actor->attached_vehicle_index == -1 && ((short)datum_get<squad_datum>(squad_data, squad_index)->flags & FLAG(_squad_runtime_vehicle_bit)) != 0) ||
-        (actor->vehicle_flags & FLAG(1)) != 0)
+        (actor->vehicle_flags & FLAG(_vehicle_memory_attach_failed_bit)) != 0)
       exiting = true;
     if (!exiting)
       actor->attachment_failure_ticks = 0;
@@ -1692,7 +1693,7 @@ void actor_vehicle_update(long actor_index)
     if (actor->attachment_status > 2) {
       actor->attachment_status = 2;
       actor->attachment_recent_ticks = 0;
-      actor->vehicle_flags &= ~FLAG(2);
+      actor->vehicle_flags &= ~FLAG(_vehicle_memory_scripted_entry_bit);
     } else if (actor->attachment_status < 2) {
       actor_attach_to_vehicle(actor_index, -1, false);
     }
@@ -1700,7 +1701,7 @@ void actor_vehicle_update(long actor_index)
     if (actor->attachment_status == 4) {
       actor->attachment_status = 3;
       actor->attachment_locked_ticks = 0;
-      actor->vehicle_flags &= ~FLAG(1);
+      actor->vehicle_flags &= ~FLAG(_vehicle_memory_attach_failed_bit);
     }
   } else if (actor->attachment_status == 3) {
     actor->attachment_status = 4;
@@ -1720,7 +1721,7 @@ void actor_vehicle_update(long actor_index)
         return;
       }
       actor->attachment_pending_ticks = (short)actors_vehicle_seconds_to_ticks(0.5f);
-      actor->vehicle_flags |= FLAG(1);
+      actor->vehicle_flags |= FLAG(_vehicle_memory_attach_failed_bit);
     }
     break;
   case 2:
@@ -1752,7 +1753,7 @@ void actor_vehicle_update(long actor_index)
     if (!ai_unit_seat_allowed(actor_index, actor->attached_seat_unit_index, actor->attached_seat_index_unsigned, (e_game_team)actor->team_index)) {
       actor->attachment_status = 2;
       actor->attachment_recent_ticks = 0;
-      actor->vehicle_flags &= ~FLAG(2);
+      actor->vehicle_flags &= ~FLAG(_vehicle_memory_scripted_entry_bit);
     }
     if (actor->root_vehicle_index == -1) {
       real_point3d origin;
@@ -2069,11 +2070,11 @@ void actor_suppress_combat_update(long actor_index)
     if (squad_index != -1) {
       squad_datum *squad = datum_get<squad_datum>(squad_data, squad_index);
       if ((unsigned char)::squad_valid_task((squad_datum *)(const s_variant_reference *)squad) != 0) {
-        if (actor->situation.highest_prop_class >= 11 && (_rotl(objective_get_task(squad->objective_index, squad->task_index)->flags, 28) & 1) == 0) {
+        if (actor->situation.highest_prop_class >= 11 && (_rotl(objective_get_task(squad->objective_index, squad->task_index)->flags, 32 - _task_suppress_combat_bit) & 1) == 0) {
           objective_task_request_engage(squad->objective_index, squad->task_index, true);
           allow_combat = true;
         } else {
-          allow_combat = _rotl((unsigned short)objective_get_task_record(squad->objective_index, squad->task_index)->flags.get_unsafe(), 21) & 1;
+          allow_combat = _rotl((unsigned short)objective_get_task_record(squad->objective_index, squad->task_index)->flags.get_unsafe(), 32 - _task_record_engage_allowed_bit) & 1;
         }
       }
     }
@@ -2135,7 +2136,7 @@ void actor_handle_task_change(long actor_index, struct s_task * task)
   bool camo = false;
   if (task) {
     changed = true;
-    camo = (bool)(_rotl(task->flags, 27) & 1);
+    camo = (bool)(_rotl(task->flags, 32 - _task_active_camo_bit) & 1);
   }
   ::actor_handle_change_internal(actor_index, changed, camo);
   if (task && task->command_script_index != -1)
@@ -2713,7 +2714,7 @@ extern "C" void actor_handle_get_attention(long actor_index, long object_index)
 static __forceinline bool actors_weapon_ammo_reduced()
 {
     unsigned long flags = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
-    return (flags & (1UL << 5)) != 0;
+    return (flags & (1UL << _campaign_skull_primary_famine)) != 0;
 }
 // @address 0x518238 actor_customize_weapon
 extern "C" void actor_customize_weapon(long character_definition_index, long weapon_index)
@@ -2768,7 +2769,7 @@ void actor_customize_unit(
             }
         }
         unsigned long skull_flags = game_mode == 1 ? globals->options.campaign_active_primary_skulls : 0;
-        if ((_rotl(skull_flags, 24) & 1) != 0) {
+        if ((_rotl(skull_flags, 32 - _campaign_skull_primary_mythic) & 1) != 0) {
             body_vitality *= 2.0f;
             shield_vitality *= 2.0f;
         }
@@ -2839,7 +2840,7 @@ static __forceinline void actors_unit_persistent_control(long unit_index, long t
 static __forceinline bool actors_grenades_kept()
 {
     unsigned long flags = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
-    return (flags & (1UL << 3)) != 0;
+    return (flags & (1UL << _campaign_skull_primary_catch)) != 0;
 }
 static __forceinline void actors_clump_notify_death(long clump_index)
 {
@@ -3594,7 +3595,7 @@ static __forceinline e_pureform actors_new_get_current_form(long actor_index)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     e_pureform form = _pureform_none;
-    if ((1 << actor->type) & 0x700000)
+    if ((1 << actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged)))
         form = character_get_form(actor->character_index);
     return form;
 }

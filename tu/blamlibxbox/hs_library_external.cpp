@@ -367,12 +367,12 @@ extern "C" void hs_object_orient(
         {
             if (object->object.parent_object_index != -1)
                 object_detach(object_index);
-            else if (hs_library_external_object_test_flag(object, 7))
+            else if (hs_library_external_object_test_flag(object, _object_in_limbo_bit))
                 object_set_in_limbo(object_index, false);
         }
         object_reset(object_index);
         object = (unit_datum *)object_get(object_index);
-        if (hs_library_external_object_test_flag(object, 7) && hs_library_external_object_test_flag(object, 27))
+        if (hs_library_external_object_test_flag(object, _object_in_limbo_bit) && hs_library_external_object_test_flag(object, _object_reconnect_to_map_bit))
         {
             object_set_in_limbo(object_index, false);
             object->object.flags &= ~FLAG(_object_reconnect_to_map_bit);

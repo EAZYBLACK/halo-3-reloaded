@@ -34,7 +34,7 @@ void c_static_camera::update(long user_index, float elapsed_time, s_observer_com
     command->forward = m_forward;
     command->up = m_up;
     command->horizontal_field_of_view = m_field_of_view;
-    command->flags = 1;
+    command->flags = FLAG(_observer_command_valid_bit);
 }
 
 // @address 0x2a92a0 ?get_target@c_authored_camera@@UBAJXZ

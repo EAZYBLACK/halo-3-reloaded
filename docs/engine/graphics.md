@@ -16,7 +16,7 @@ A **surface** is a picture that the game draws into, not yet the one on the scre
 
 | Step | What happens | Where |
 | --- | --- | --- |
-| 1 | The game finishes a step and publishes a copy | [`publish_waiting_gamestate`](../../tu/blamlibxbox/main.cpp#L500) |
+| 1 | The game finishes a step and publishes a copy | [`publish_waiting_gamestate`](../../tu/blamlibxbox/main.cpp#L501) |
 | 2 | The drawing thread claims that copy | [`rasterizer_main_try_render_frame`](../../tu/graphicslibxbox/rasterizer_main.cpp#L346) |
 | 3 | One view is drawn for each player on this screen | [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1808) |
 | 4 | The views are placed in their part of the screen | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L194) |

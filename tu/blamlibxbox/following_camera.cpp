@@ -428,7 +428,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         if (crouching != m_crouched)
         {
             float value = result->parameter_timers[1];
-            result->parameter_flags[1] = 1;
+            result->parameter_flags[1] = FLAG(_observer_time_valid_bit);
             if (value < 0.5f)
                 value = 0.5f;
             result->parameter_timers[1] = value;
@@ -509,7 +509,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         {
             if (m_target_object_index != -1 && ((1 << object_header_get(m_target_object_index)->object_type) & _object_mask_unit) != 0 && !saved_film_director_unit_is_film_recorder(m_target_object_index))
             {
-                result->parameter_flags[5] = 1;
+                result->parameter_flags[5] = FLAG(_observer_time_valid_bit);
                 result->parameter_timers[5] = 0.05f;
                 result->timer += 0.05f;
             }

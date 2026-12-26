@@ -296,6 +296,8 @@ struct s_actions_single_value
 #include "game/game_time_access.h"
 #include "math/random_math_range.h"
 #include "motor/motor_animation_state.h"
+#include "ai/actor_types.h"
+#include "units/unit_animation_types.h"
 
 // @address 0x1129e0 ?setup_leap_anticipation@c_motor_request@@QAAXW4e_action@@JJMPBTreal_vector3d@@@Z
 void c_motor_request::setup_leap_anticipation(e_action action, long mode_name, long animation_name,
@@ -624,7 +626,7 @@ bool unit_action_ai_impulse_submit(long unit_index, const action_request *reques
         unit_datum *unit = ((unit_datum *)object_get_and_verify_type(unit_index,8195));
         unsigned short *animation = (unsigned short *)object_header_block_get(
             object_get_and_verify_type(unit_index, 8195), &unit->unit.animation_storage);
-        *animation |= 1;
+        *animation |= FLAG(_unit_animation_postpone_weapon_ik_until_interpolation_ends_bit);
     }
     return result;
 }
@@ -685,7 +687,7 @@ void unit_action_morph_interrupt(long unit_index, e_action)
     long index = object->unit.actor_index;
     if (index == -1) return;
     actor_datum *player = datum_get_typed<actor_datum>(actor_data, index);
-    if (((1 << player->type) & 0x700000) == 0) return;
+    if (((1 << player->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) == 0) return;
     player->morph.morph_delay_ticks = (int)(((float)game_time_globals->tick_rate * 3.0f) + 0.5f);
     player = datum_get_typed<actor_datum>(actor_data, object->unit.actor_index);
     player->morph.pending_form = -1;
@@ -1195,7 +1197,7 @@ static __forceinline bool actions_weapon_prevents_melee(long weapon_index)
 {
     weapon_datum *weapon = (weapon_datum *)object_header_get(weapon_index)->datum;
     weapon_definition *definition = (weapon_definition *)tag_get(0, weapon->definition_index);
-    return (bool)(_rotl(definition->flags, 23) & 1) || (bool)(_rotl(definition->flags, 19) & 1);
+    return (bool)(_rotl(definition->flags, 32 - _weapon_prevents_melee_attack_bit) & 1) || (bool)(_rotl(definition->flags, 32 - _weapon_support_bit) & 1);
 }
 static __forceinline bool actions_weapon_overcharged(long weapon_index)
 {
@@ -1322,7 +1324,7 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
     if (unit->object.parent_object_index != -1)
     {
         unit_datum *parent_object = (unit_datum *)object_header_get(unit->object.parent_object_index)->datum;
-        if (((1 << parent_object->object.object_identifier.get_type()) & 0x1003) != 0)
+        if (((1 << parent_object->object.object_identifier.get_type()) & _object_mask_unit) != 0)
         {
             long parent_index = unit->object.parent_object_index;
             unit_definition *parent_definition =
@@ -1353,18 +1355,18 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
                         while (object_index != -1)
                         {
                             unit_datum *object = (unit_datum *)object_header_get(object_index)->datum;
-                            if (((1 << object->object.object_identifier.get_type()) & 0x1003) != 0)
+                            if (((1 << object->object.object_identifier.get_type()) & _object_mask_unit) != 0)
                                 vehicle_type = vehicle_get_type(object_index);
                             object_index = object->object.parent_object_index;
                         }
 
-                        if (((1 << vehicle_type) & 0x10b) != 0)
+                        if (((1 << vehicle_type) & (FLAG(_vehicle_type_human_tank) | FLAG(_vehicle_type_human_jeep) | FLAG(_vehicle_type_alien_scout) | FLAG(_vehicle_type_chopper))) != 0)
                         {
                             long event = 0;
                             ::game_engine_award_medal(35, player_absolute_index, player_index, -1, (int *)(&event));
                             event_index = 52;
                         }
-                        if (((1 << vehicle_type) & 0x94) != 0)
+                        if (((1 << vehicle_type) & (FLAG(_vehicle_type_human_plane) | FLAG(_vehicle_type_alien_fighter) | FLAG(_vehicle_type_vtol))) != 0)
                         {
                             long event = 0;
                             ::game_engine_award_medal(36, player_absolute_index, player_index, -1, (int *)(&event));
@@ -1373,7 +1375,7 @@ bool unit_action_vehicle_board_submit(long unit_index, const action_request *req
                         if (event_index != -1 && actions_board_is_authoritative())
                         {
                             unit_datum *occupant = (unit_datum *)object_header_get(occupant_index)->datum;
-                            if (((1 << occupant->object.object_identifier.get_type()) & 0x1003) != 0 && occupant->unit.player_index != -1)
+                            if (((1 << occupant->object.object_identifier.get_type()) & _object_mask_unit) != 0 && occupant->unit.player_index != -1)
                             {
                                 s_game_engine_event_data event_data;
                                 game_engine_initialize_event(0, event_index, &event_data);
@@ -1510,7 +1512,7 @@ bool unit_action_melee_ai_submit(long unit_index, const action_request *request)
         long state = motor_animation_get_state(unit_index);
         long melee_action = -1;
         bool airborne = motor_system_in_airborne_state(unit_index);
-        if ((bool)(_rotl(definition->flags, 24) & 1)) melee_action = 80;
+        if ((bool)(_rotl(definition->flags, 32 - _unit_melee_attack_is_fatal_bit) & 1)) melee_action = 80;
         else if (state == 77) melee_action = 78;
         else if (!airborne && state != 31)
         {
@@ -2194,8 +2196,8 @@ bool action_phase_submit(long mover_index, const action_request *request)
                 bool saved = (projectile->object.flags & 0x20000) != 0;
                 unsigned long *flags = &projectile->object.flags;
                 unsigned long *physics_flags = &projectile->object.physics_flags;
-                *flags &= ~0x20000;
-                *physics_flags &= ~2;
+                *flags &= ~FLAG(_object_deleted_when_deactivated_bit);
+                *physics_flags &= ~FLAG(_object_was_in_local_physics_bit);
                 projectile->projectile.flags.set(_projectile_attached_bit, false);
                 object_detach(child_index);
                 if (saved)
@@ -2284,7 +2286,7 @@ void melee_ai_finished(long mover_index, e_action action_type)
         return;
     unit_datum *unit = (unit_datum *)header->datum;
     unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
-    if (!(bool)(_rotl(definition->flags, 24) & 1))
+    if (!(bool)(_rotl(definition->flags, 32 - _unit_melee_attack_is_fatal_bit) & 1))
         return;
     ::object_destroy_with_information(mover_index, -1, -1, 0, 0);
 }
@@ -2627,7 +2629,7 @@ bool unit_action_berserk_submit(long unit_index, const action_request *request)
     if (motor_system_submit(unit_index, &motor_request) == _motor_persistent)
     {
         c_motor_task *task = motor_task_find_by_action(unit_index, _action_berserk);
-        if (task && !(motor_animation_task_get_channel(unit_index, task)->m_future_event_flags.get_unsafe() & 1))
+        if (task && !(motor_animation_task_get_channel(unit_index, task)->m_future_event_flags.get_unsafe() & FLAG(_animation_frame_event_primary_key_frame_bit)))
             stow_weapon = true;
     }
     else
@@ -2659,7 +2661,7 @@ void unit_action_berserk_interrupt(long unit_index, e_action action_type)
         if (state->berserk_stow_weapon)
         {
             c_animation_channel *channel = motor_animation_task_get_channel(unit_index, task);
-            if (channel->m_future_event_flags.get_unsafe() & 1)
+            if (channel->m_future_event_flags.get_unsafe() & FLAG(_animation_frame_event_primary_key_frame_bit))
                 unit_action_weapon_stow_immediate(unit_index, false);
         }
     }

@@ -132,7 +132,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 				generate_up_vector3d(&command->forward, &command->up);
 				command->horizontal_field_of_view = this->m_field_of_view;
 				object_get_velocities(this->m_target_object_index, &command->focus_velocity, 0);
-				command->flags = 1;
+				command->flags = FLAG(_observer_command_valid_bit);
 				float timer = g_camera_globals.dead_camera_transition_time - this->m_timer;
 				if (timer < 0.0f)
 					timer = 0.0f;
@@ -179,17 +179,17 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 				union { const real_vector3d *as_vector; const real_point3d *as_point; } zero = { global_zero_vector3d };
 				command->focus_offset = *zero.as_point;
 				command->focus_velocity = *zero.as_vector;
-				command->flags = 1;
+				command->flags = FLAG(_observer_command_valid_bit);
 				float remaining = g_camera_globals.dead_camera_transition_time - this->m_timer;
 				command->timer = g_camera_globals.dead_camera_movement_delay <= remaining
 					? remaining : g_camera_globals.dead_camera_movement_delay;
 				command->parameter_timers[0] = 0.0f;
-				command->parameter_flags[0] = 3;
+				command->parameter_flags[0] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
 				if (this->m_timer == 0.0f)
 				{
 					command->focus_distance = g_camera_globals.dead_camera_initial_distance;
 					command->parameter_timers[3] = 0.0f;
-					command->parameter_flags[3] = 3;
+					command->parameter_flags[3] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
 				}
 			}
 		}

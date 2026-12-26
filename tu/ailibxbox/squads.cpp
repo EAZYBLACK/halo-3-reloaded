@@ -146,6 +146,7 @@ typedef char squad_definition_size[(sizeof(squad_definition) == 64) ? 1 : -1];
 
 
 #include "ai/squad_group_datum.h"
+#include "game/game_skull_types.h"
 
 
 
@@ -841,7 +842,7 @@ long emitter_index_get_runtime_object_index(short emitter_index)
 {
     long result = NONE;
     c_object_iterator<vehicle_datum> iterator;
-    iterator.begin(1UL << 1, 0);
+    iterator.begin(1UL << _object_type_vehicle, 0);
     while (iterator.next()) {
         vehicle_datum *vehicle = iterator.get_datum();
         long scenario_object_index;
@@ -1162,7 +1163,7 @@ extern "C" void major_upgrade_chance(
         *is_random = false;
         *force_major = false;
     }
-    bool skull_active = ((squads_game_skull_flags() >> 6) & 1) != 0;
+    bool skull_active = ((squads_game_skull_flags() >> _campaign_skull_primary_thunderstorm) & 1) != 0;
     if (skull_active) {
         *is_random = false;
         *force_major = true;
@@ -1390,7 +1391,7 @@ void squad_attach_actor(long actor_index, short squad_index, bool has_previous_t
         actor->next_actor_index = squad->first_actor_index;
         squad->first_actor_index = actor_index;
         actor->squad_index = squad_index;
-        actor_set_active(actor_index, (_rotl(squad->flags, 25) & 1) != 0);
+        actor_set_active(actor_index, (_rotl(squad->flags, 32 - _squad_runtime_active_bit) & 1) != 0);
         unsigned char team = squad->team_index;
         if (actor->team_index != (signed char)team && !has_previous_team)
             actor_set_team(actor_index, (signed char)team);

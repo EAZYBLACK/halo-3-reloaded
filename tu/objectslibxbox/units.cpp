@@ -595,7 +595,7 @@ void unit_get_camera_position(long unit_index, real_point3d *camera_position)
     unit_datum *unit = unit_get(unit_index);
     unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
     bool success = true;
-    if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 30) & 1) && unit->object.object_type == 0)
+    if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) && unit->object.object_type == 0)
     {
         biped_get_sight_position(unit_index, 0, 1, 0, 0, 0, 0, camera_position);
     }
@@ -780,7 +780,7 @@ bool c_multi_unit_passenger_iterator::next()
                 unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
                 signed char type = object->object.object_type;
                 iterator->m_next_child_index = object->object.next_object_index;
-                if ((1 << type) & 0x1003) {
+                if ((1 << type) & _object_mask_unit) {
                     // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                     unit_datum *__restrict unit = object;
                     result = true;
@@ -819,7 +819,7 @@ bool c_multi_unit_passenger_iterator::next()
                     unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
                     signed char type = object->object.object_type;
                     iterator->m_next_child_index = object->object.next_object_index;
-                    if ((1 << type) & 0x1003) {
+                    if ((1 << type) & _object_mask_unit) {
                         // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                         unit_datum *__restrict unit = object;
                         result = true;
@@ -1160,7 +1160,7 @@ struct unit_datum * unit_passenger_iterator_next(struct unit_passenger_iterator 
             unit_datum *object = (unit_datum *)object_get(object_index);
             char type = object->object.object_type;
             iterator->next_child_index = object->object.next_object_index;
-            if ((1 << type) & 0x1003) {
+            if ((1 << type) & _object_mask_unit) {
                 iterator->passenger_seat_index = object->unit.parent_seat_index;
                 iterator->passenger_unit_index = object_index;
                 result = object;
@@ -1551,7 +1551,7 @@ void unit_update_vision_mode(long unit_index)
                 if (unit->unit.integrated_light_battery <= 0.0f)
                     unit->unit.integrated_light_battery = 0.0f;
             }
-            if (unit->object.parent_object_index != NONE || (bool)(_rotl(unit->object.damage_flags, 30) & 1) ||
+            if (unit->object.parent_object_index != NONE || (bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) ||
                 (lights_game_globals->can_use_flashlight == 0 && unit->unit.integrated_light_battery == 0.0f))
                 unit->unit.m_unit_flags.set(_unit_integrated_light_on_bit, false);
             if (unit->unit.integrated_light_power != 1.0f)
@@ -2035,8 +2035,8 @@ void unit_update_driver_and_gunner(long parent_object_index)
     long old_driver = unit->unit.motion_control_unit_index;
     unit->unit.motion_control_unit_index = NONE;
     unit->unit.weapon_control_unit_index = NONE;
-    if ((bool)(_rotl(definition->flags, 6) & 1) && unit->object.parent_object_index != NONE && unit->unit.actor_index == NONE &&
-        ((1 << object_get_type(unit->object.parent_object_index)) & 0x1003) != 0 &&
+    if ((bool)(_rotl(definition->flags, 32 - _unit_turret_receives_parent_gunner_bit) & 1) && unit->object.parent_object_index != NONE && unit->unit.actor_index == NONE &&
+        ((1 << object_get_type(unit->object.parent_object_index)) & _object_mask_unit) != 0 &&
         !units_object_is_being_deleted(unit->object.parent_object_index))
         unit->unit.weapon_control_unit_index = unit->object.parent_object_index;
     for (long pass = 0; pass < 2; pass++)
@@ -2051,12 +2051,12 @@ void unit_update_driver_and_gunner(long parent_object_index)
                 if (child->unit.parent_seat_index != NONE)
                 {
                     unit_seat *seat = &definition->seats[child->unit.parent_seat_index];
-                    bool boarding = (bool)(_rotl(seat->flags, 21) & 1);
-                    if (!boarding || (bool)(_rotl(seat->flags, 19) & 1))
+                    bool boarding = (bool)(_rotl(seat->flags, 32 - _unit_seat_boarding_bit) & 1);
+                    if (!boarding || (bool)(_rotl(seat->flags, 32 - _unit_seat_boarding_enter_seat_bit) & 1))
                     {
-                        bool driver = (bool)(_rotl(seat->flags, 30) & 1);
-                        bool gunner = (bool)(_rotl(seat->flags, 29) & 1);
-                        if ((bool)(_rotl(seat->flags, 14) & 1) && child->unit.player_index != NONE)
+                        bool driver = (bool)(_rotl(seat->flags, 32 - _unit_seat_is_driver_bit) & 1);
+                        bool gunner = (bool)(_rotl(seat->flags, 32 - _unit_seat_is_gunner_bit) & 1);
+                        if ((bool)(_rotl(seat->flags, 32 - _unit_seat_is_player_only_gunner_bit) & 1) && child->unit.player_index != NONE)
                             gunner = true;
                         bool active;
                         if (pass == 0)
@@ -2066,14 +2066,14 @@ void unit_update_driver_and_gunner(long parent_object_index)
                         if (boarding && (short)seat->boarding_seat != NONE)
                         {
                             unit_seat *boarded_seat = &definition->seats[(short)seat->boarding_seat];
-                            if ((bool)(_rotl(boarded_seat->flags, 30) & 1))
+                            if ((bool)(_rotl(boarded_seat->flags, 32 - _unit_seat_is_driver_bit) & 1))
                                 driver = true;
-                            if ((bool)(_rotl(boarded_seat->flags, 29) & 1))
+                            if ((bool)(_rotl(boarded_seat->flags, 32 - _unit_seat_is_gunner_bit) & 1))
                                 gunner = true;
                         }
                         if (active)
                         {
-                            if (driver && !(bool)(_rotl(unit->unit.unit_flags, 31) & 1) && unit->unit.motion_control_unit_index == NONE)
+                            if (driver && !(bool)(_rotl(unit->unit.unit_flags, 32 - _unit_actively_controlled_bit) & 1) && unit->unit.motion_control_unit_index == NONE)
                             {
                                 unit->unit.motion_control_unit_index = child_index;
                                 if (gunner && unit->unit.weapon_control_unit_index == NONE)
@@ -2088,7 +2088,7 @@ void unit_update_driver_and_gunner(long parent_object_index)
                 else
                 {
                     unit_definition *child_definition = (unit_definition *)tag_get(0, child->object.definition_index);
-                    if ((bool)(_rotl(child_definition->flags, 7) & 1) &&
+                    if ((bool)(_rotl(child_definition->flags, 32 - _unit_turret_controls_parent_gunner_bit) & 1) &&
                         (unit->unit.weapon_control_unit_index == NONE || unit->unit.weapon_control_unit_index == unit->unit.motion_control_unit_index))
                         unit->unit.weapon_control_unit_index = child_index;
                 }
@@ -2971,10 +2971,10 @@ bool unit_update_damage(long unit_index)
     if (unit->unit.emp_campaign_metagame_timer > 0)
         unit->unit.emp_campaign_metagame_timer--;
 
-    if ((bool)(_rotl(unit->unit.ai_flags, 31) & 1) &&
+    if ((bool)(_rotl(unit->unit.ai_flags, 32 - _unit_ai_destroyed_when_no_driver_bit) & 1) &&
         unit->unit.actor_index == NONE &&
         unit->unit.motion_control_unit_index == NONE &&
-        !(bool)(_rotl(unit->object.damage_flags, 30) & 1))
+        !(bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1))
     {
         iterator.begin(unit_index);
         if (iterator.next()) {
@@ -2983,7 +2983,7 @@ bool unit_update_damage(long unit_index)
                     unit_datum *parent = unit_get(iterator.m_passenger_parent_unit_index);
                     unit_definition *parent_definition = (unit_definition *)tag_get(0, parent->object.definition_index);
                     unit_seat *seat = units_seat_element_get(parent_definition, iterator.m_passenger_seat_index);
-                    if ((bool)(_rotl(seat->flags, 21) & 1)) {
+                    if ((bool)(_rotl(seat->flags, 32 - _unit_seat_boarding_bit) & 1)) {
                         action_submit(iterator.m_passenger_unit_index, _action_vehicle_exit_immediate);
                     }
                 }
@@ -3865,7 +3865,8 @@ extern "C" int unit_calculate_is_in_illegal_position(int unit_index)
         {
             s_collision_test_flags flags;
             flags.object_flags = 0;
-            flags.collision_flags = 0x14809;
+            flags.collision_flags = (FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit) |
+                    FLAG(_collision_test_ignore_invisible_surfaces_bit) | FLAG(_collision_test_allow_early_out_bit));
             real_point3d center_of_mass;
             component->get_rigid_body_center_of_mass(rigid_body_index, &center_of_mass);
             if (collision_test_point(flags, &center_of_mass, parent_index, unit_index, 0))
@@ -4339,7 +4340,7 @@ extern "C" void unit_play_random_ping(long unit_index)
     if ((unsigned char)unit_is_player_controlled(unit_index))
         return;
     unit_datum *unit = unit_get(unit_index);
-    if ((_rotl(unit->object.damage_flags, 30) & 1) != 0)
+    if ((_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) != 0)
         return;
     if (unit->object.parent_object_index != NONE)
         return;
@@ -4355,7 +4356,7 @@ extern "C" void unit_play_random_ping(long unit_index)
     *direction = unit->object.forward;
     request.ping.incoming_direction_valid = 1;
     float one = 1.0f;
-    if ((_rotl(definition->flags, 23) & 1) == 0) {
+    if ((_rotl(definition->flags, 32 - _unit_does_not_reorient_during_pings_bit) & 1) == 0) {
         unsigned long sign_random = random_seed_next(TLS_RANDOM_SEED);
         float sign;
         if ((sign_random & 0x80000000) != 0)
@@ -4394,7 +4395,7 @@ extern "C" void unit_play_random_ping(long unit_index)
         return;
     if ((unsigned char)((const c_animation_channel *)channel)->playing() == 0)
         return;
-    unsigned char flag = (unsigned char)((*(unsigned short *)((char *)unit + animation_offset) >> 9) & 1);
+    unsigned char flag = (unsigned char)((*(unsigned short *)((char *)unit + animation_offset) >> _unit_animation_playing_soft_ping) & 1);
     if (flag == 0)
         return;
     unsigned long rate_random = random_seed_next(TLS_RANDOM_SEED);
@@ -4856,7 +4857,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
             if (ai_globals->ai_initialized_for_map)
                 ((void (*)(long, long, short))ai_handle_death)(unit_index, owner_object, material);
         }
-        else if (!(bool)(_rotl(unit->object.damage_flags, 30) & 1)) {
+        else if (!(bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1)) {
             ai_handle_damage(unit_index, owner_object, material, result_data->flags, total_damage, &result_data->direction, false);
         }
     }
@@ -4980,11 +4981,11 @@ void unit_cause_player_melee_damage(
     if (damage_target->object_index != NONE)
     {
         unit_datum *target = unit_get(damage_target->object_index);
-        bool was_dead = units_object_damage_flags_test(target, 2);
+        bool was_dead = units_object_damage_flags_test(target, _object_dead_bit);
         if (target->object.object_type == 7)
             machine_try_to_open_with_damage(damage_target->object_index);
         object_cause_damage_simple(&damage_data, damage_target->object_index);
-        if (!was_dead && !damage_target->disable_death && units_object_damage_flags_test(target, 2) &&
+        if (!was_dead && !damage_target->disable_death && units_object_damage_flags_test(target, _object_dead_bit) &&
             ((1 << object_header_get(damage_target->object_index)->object_type) & _object_mask_biped))
         {
             target = unit_get(damage_target->object_index);
@@ -6454,7 +6455,7 @@ void unit_estimate_position(long unit_index, short estimate_mode, const real_poi
     const real_vector3d *desired_facing_vector, const real_vector3d *desired_gun_offset, real_point3d *estimated_position)
 {
     unit_datum *unit = unit_get(unit_index);
-    if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 30) & 1) && unit->object.object_type == 0)
+    if (unit->object.parent_object_index == NONE && !(bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) && unit->object.object_type == 0)
     {
         biped_get_sight_position(unit_index, estimate_mode, body_normal == NULL, body_position, body_normal, desired_facing_vector, desired_gun_offset,
             estimated_position);
@@ -6614,7 +6615,7 @@ void unit_place(long unit_index, s_scenario_unit_datum *scenario_unit)
         memset(unit->unit.grenade_counts, 0, sizeof(unit->unit.grenade_counts));
         unit_died(unit_index, NONE, NULL, true, false);
         object_compute_node_matrices(unit_index);
-        if ((bool)(_rotl(unit->object.physics_flags, 23) & 1) && unit->object.parent_object_index == NONE)
+        if ((bool)(_rotl(unit->object.physics_flags, 32 - _object_at_rest_bit) & 1) && unit->object.parent_object_index == NONE)
             object_header_get(unit_index)->flags &= ~FLAG(_object_header_awake_bit);
     }
 }
@@ -6867,7 +6868,7 @@ static __forceinline long units_access_get_ultimate_parent(long object_index)
 bool unit_can_access_object(long unit_index, long object_index)
 {
     bool can_access = true;
-    if (((1 << object_get_type(unit_index)) & 1) && ((1 << object_get_type(object_index)) & 0xC) != 0) {
+    if (((1 << object_get_type(unit_index)) & _object_mask_biped) && ((1 << object_get_type(object_index)) & _object_mask_item) != 0) {
         float sink_depth = ((scenario *)global_scenario)->soft_surfaces_block[0].maximum_sink_depth[4];
         collision_result collision;
         collision.global_material_type.m_index = NONE;
@@ -8069,14 +8070,14 @@ static __forceinline long units_toss_accepted_physics_object(long object_index)
     long result = NONE;
     unit_datum *object = unit_get(object_index);
     unsigned long flags = object->object.physics_flags;
-    if ((bool)((flags >> 3) & 1) && ((bool)((flags >> 1) & 1) || (bool)((flags >> 2) & 1)))
+    if ((bool)((flags >> _object_accepted_local_physics_bit) & 1) && ((bool)((flags >> _object_was_in_local_physics_bit) & 1) || (bool)((flags >> _object_in_local_physics_bit) & 1)))
         result = object->object.local_physics_space_object_index;
     return result;
 }
 
 static __forceinline void units_toss_clear_early_mover_flag(unsigned long *flags)
 {
-    *flags &= ~0x400;
+    *flags &= ~FLAG(_object_in_water_bit);
 }
 
 // @address 0x340150

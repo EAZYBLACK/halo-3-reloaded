@@ -219,6 +219,7 @@
 #include "game/game_globals_inline.h"
 #include "game/game_state_procs_types.h"
 #include "units/unit_seat_flags.h"
+#include "game/game_skull_types.h"
 
 
 // @address 0xa91c8 ?player_build_aiming_vector_from_facing@@YAXJPBTreal_euler_angles2d@@PATreal_vector3d@@@Z
@@ -886,7 +887,7 @@ static __forceinline bool players_campaign_death_disabled()
         flags = game_globals->options.campaign_active_primary_skulls;
     else
         flags = 0;
-    return (bool)((flags >> 1) & 1);
+    return (bool)((flags >> _campaign_skull_primary_black_eye) & 1);
 }
 }
 // @address 0x1e9a30 ?player_find_player_character_unit_and_variant_info@@YAXJPAJ0@Z
@@ -956,7 +957,7 @@ extern "C" void player_teleport_on_bsp_switch(long player_index, long source_uni
                 unit_root_index = unit_child_index;
                 unit_child_index = object_get(unit_child_index)->parent_object_index;
             } while (unit_child_index != NONE);
-            if (can_bring_vehicle && TEST_BIT(1 << object_get_type(unit_root_index), 1)) {
+            if (can_bring_vehicle && TEST_BIT(1 << object_get_type(unit_root_index), _object_type_vehicle)) {
                 bool usable = true;
                 if (vehicle_get_type(unit_root_index) == 5)
                     usable = false;
@@ -1439,7 +1440,7 @@ bool players_any_are_in_the_air(long *dangerous_object_index)
                 }
             } else {
                 long root_object_index = object_get_attachment_root(unit->parent_object_index);
-                if (TEST_BIT(FLAG(1), object_get_type(root_object_index))) {
+                if (TEST_BIT(FLAG(_object_type_vehicle), object_get_type(root_object_index))) {
                     vehicle_datum *vehicle = (vehicle_datum *)object_get(root_object_index);
                     if (((c_vehicle_type_component *)vehicle->vehicle.type_state)
                             ->kills_riders_at_terminal_velocity(root_object_index) &&
@@ -2208,7 +2209,7 @@ bool zone_set_switches_compatible(long local_begin_zone_set_switch_trigger_volum
         short zone_set_index =
             ((s_scenario_zone_set_switch_trigger_volume *)scenario_definition->zone_set_switch_trigger_volumes.address)[local_begin_zone_set_switch_trigger_volume_index].begin_zone_set_index;
         s_scenario_game_state zone_state;
-        zone_state.flags = 1;
+        zone_state.flags = FLAG(_scenario_using_designer_zones_bit);
         zone_state.zone_set_index = global_zone_set_index;
         zone_state.active_bsp_mask = g_active_structure_bsp_mask;
         zone_state.designer_zone_mask = g_active_designer_zone_mask;
@@ -2730,13 +2731,13 @@ extern "C" bool player_consider_vehicle_interaction(long player_index, long vehi
                 }
             }
         }
-        if (TEST_BIT(1 << object_get_type(player->unit_index), 0)) {
+        if (TEST_BIT(1 << object_get_type(player->unit_index), _object_type_biped)) {
             c_multi_unit_passenger_iterator iterator;
             iterator.begin(vehicle_index);
             if (iterator.next()) {
                 do {
                     long passenger_index = iterator.m_passenger_unit_index;
-                    if (TEST_BIT(1 << object_get_type(passenger_index), 0)
+                    if (TEST_BIT(1 << object_get_type(passenger_index), _object_type_biped)
                         && game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)((unit_datum
                             *)object_get(passenger_index))->unit.team_index)) {
                         context->melee_target_unit_index = biped_calculate_better_melee_target(player->unit_index, passenger_index, context->melee_target_unit_index);
@@ -2832,7 +2833,7 @@ extern "C" void player_teleport_internal_postprocess(long player_index, long sou
             real_vector3d facing = object_get(source_unit_index)->forward;
             player_set_facing(player_index, &facing);
         }
-        if (TEST_BIT(1 << object_get_type(source_unit_index), 0) && TEST_BIT(1 << object_get_type(player->unit_index), 0)) {
+        if (TEST_BIT(1 << object_get_type(source_unit_index), _object_type_biped) && TEST_BIT(1 << object_get_type(player->unit_index), _object_type_biped)) {
             real_point3d position;
             object_get_center_of_mass(source_unit_index, &position);
             real_vector3d velocity, angular_velocity;
@@ -2911,7 +2912,7 @@ extern "C" bool player_find_zone_set_switches(long unit_index, long *__restrict 
         long transition = NONE;
         scenario *definition = global_scenario;
         s_scenario_game_state zone_state;
-        zone_state.flags = 1;
+        zone_state.flags = FLAG(_scenario_using_designer_zones_bit);
         long zone_set_index = global_zone_set_index;
         zone_state.zone_set_index = zone_set_index;
         zone_state.active_bsp_mask = g_active_structure_bsp_mask;
@@ -2962,12 +2963,12 @@ static __forceinline void players_set_camo_maximum(long unit_index, float maximu
 static __forceinline bool players_camo_active(long unit_index)
 {
     unsigned long flags = ((unit_datum *)object_get(unit_index))->unit.unit_flags;
-    return (bool)(_rotl(flags, 29) & 1) || (bool)(_rotl(flags, 28) & 1);
+    return (bool)(_rotl(flags, 32 - _unit_active_camouflaged_bit) & 1) || (bool)(_rotl(flags, 32 - _unit_super_camouflaged_bit) & 1);
 }
 static __forceinline unsigned char players_camo_held(long unit_index)
 {
     unsigned long flags = ((unit_datum *)object_get(unit_index))->unit.unit_flags;
-    return (flags >> 4) & 1;
+    return (flags >> _unit_super_camouflaged_bit) & 1;
 }
 void player_update_invisibility(long player_index)
 {
@@ -3014,17 +3015,17 @@ static __forceinline unsigned long players_pickup_weapon_flags(long index)
 }
 static __forceinline bool players_pickup_support_weapon(long index)
 {
-    return (bool)(_rotl(players_pickup_weapon_flags(index), 32-13) & 1);
+    return (bool)(_rotl(players_pickup_weapon_flags(index), 32 - _weapon_support_bit) & 1);
 }
 static __forceinline bool players_pickup_must_be_readied(long index)
 {
-    return (bool)(_rotl(players_pickup_weapon_flags(index), 32-3) & 1);
+    return (bool)(_rotl(players_pickup_weapon_flags(index), 32 - _weapon_must_be_readied_bit) & 1);
 }
 static __forceinline bool players_pickup_counts(long index)
 {
     unit_datum *weapon = players_pickup_get_unit(index);
     weapon_definition *definition=(weapon_definition *)tag_get(0, weapon->object.definition_index);
-    return !(bool)(_rotl(definition->flags,28) & 1) && !(bool)(_rotl(definition->flags,19) & 1);
+    return !(bool)(_rotl(definition->flags,32 - _weapon_doesnt_count_toward_maximum_bit) & 1) && !(bool)(_rotl(definition->flags,32 - _weapon_support_bit) & 1);
 }
 static __forceinline long players_pickup_inventory_weapon(long unit_index, short slot)
 {
@@ -3997,7 +3998,7 @@ void player_reset(long player_index, bool initial_creation, bool join_in_progres
     }
     player->flags = 0;
     if (initial_creation && !(game_globals->options.game_mode == 1 && join_in_progress))
-        player->flags = 8;
+        player->flags = FLAG(_player_initial_spawn_bit);
     else
         player->flags = 0;
     SET_BIT(player->flags, _player_joined_in_progress_bit, join_in_progress);
@@ -4216,7 +4217,7 @@ extern "C" void player_examine_nearby_item(long player_index, long item_index)
     bool attached_usable = false;
     long game_mode = game_globals->options.game_mode;
     if (item->object.parent_object_index != NONE) {
-        if ((unsigned char)((item->object.physics_flags >> _object_is_early_mover_child_bit) & 1) != 0 || ((1UL << object_get_type(item->object.parent_object_index)) & 0x14c2) != 0)
+        if ((unsigned char)((item->object.physics_flags >> _object_is_early_mover_child_bit) & 1) != 0 || ((1UL << object_get_type(item->object.parent_object_index)) & _object_mask_sightblocking) != 0)
             attached_usable = true;
     }
     if (item->object.parent_object_index != NONE && !attached_usable)
@@ -4288,7 +4289,7 @@ extern "C" void player_examine_nearby_item(long player_index, long item_index)
             }
         }
     }
-    if (TEST_BIT(1 << object_get_type(item_index), 2)) {
+    if (TEST_BIT(1 << object_get_type(item_index), _object_type_weapon)) {
         unit_weapon_pickup_result pickup_result;
         if (unit_can_pickup_weapon(player->unit_index, item_index, _unit_add_weapon_unknown_method, &pickup_result)
             && pickup_result.can_pick_up[0]
@@ -4351,7 +4352,7 @@ extern "C" bool player_consider_biped_interaction(long player_index, long biped_
     player_datum *player = player_get(player_index);
     unit_datum *biped = (unit_datum *)object_get(biped_index);
     bool result = false;
-    if (TEST_BIT(1 << object_get_type(player->unit_index), 0) && (unsigned char)((biped->object.damage_flags >> _object_dead_bit) & 1) == 0)
+    if (TEST_BIT(1 << object_get_type(player->unit_index), _object_type_biped) && (unsigned char)((biped->object.damage_flags >> _object_dead_bit) & 1) == 0)
     {
         if (game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)biped->unit.team_index))
         {
@@ -4378,7 +4379,7 @@ extern "C" void players_calculate_safe_position(long player_index, real_point3d 
     object_get_orientation(player->unit_index, facing, NULL);
     facing->k = 0.0f;
     normalize3d_with_default(facing, &global_identity4x3->forward);
-    if (TEST_BIT(1 << object_get_type(player->unit_index), 0)) {
+    if (TEST_BIT(1 << object_get_type(player->unit_index), _object_type_biped)) {
         float height;
         float radius;
         ::biped_get_physics_pill_from_definition(player->unit_index, safe_point, (float *)(&height), (float *)(&radius));
@@ -4502,7 +4503,7 @@ static __forceinline bool players_submit_weapon_charges_melee(long weapon_index)
 {
     bool result = false;
     if (weapon_index != NONE)
-        result = players_submit_weapon_flag(weapon_index, 28);
+        result = players_submit_weapon_flag(weapon_index, _weapon_allows_unaimed_lunge_bit);
     return result;
 }
 static __forceinline float players_submit_distance_squared(const real_point3d *a, const real_point3d *b)
@@ -4700,7 +4701,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
     if (TEST_BIT(buttons, _unit_control_melee_attack_bit) || TEST_BIT(buttons, _unit_control_melee_lunge_bit)) {
         long weapon_index = players_submit_unit_inventory_get_weapon(unit_index, ((unit_datum
             *)object_get(unit_index))->unit.current_weapon_set.weapon_indices[0]);
-        bool melee_weapon = weapon_index != NONE && players_submit_weapon_flag(weapon_index, 24);
+        bool melee_weapon = weapon_index != NONE && players_submit_weapon_flag(weapon_index, _weapon_melee_only_bit);
         bool lunge_weapon = weapon_index != NONE && players_submit_weapon_allows_lunge(weapon_index);
         bool melee = false;
         bool charged = false;
@@ -4771,7 +4772,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
             if (action_submit(unit_index, (const action_request *)&request) && set_recovery)
                 player->sword_exploit_timer = (unsigned char)players_submit_seconds_to_ticks(1.1f);
         }
-        if (TEST_BIT(action->control_flags, _unit_control_melee_attack_bit) && weapon_index != NONE && players_submit_weapon_flag(weapon_index, 13))
+        if (TEST_BIT(action->control_flags, _unit_control_melee_attack_bit) && weapon_index != NONE && players_submit_weapon_flag(weapon_index, _weapon_support_bit))
             player_try_to_drop_weapon(player_index, true);
         if (TEST_BIT(action->control_flags, _unit_control_melee_attack_bit) && unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE
             && players_submit_seat_flag(unit->object.parent_object_index, unit->unit.parent_seat_index, 22)) {
@@ -4789,7 +4790,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         long weapon_index = players_submit_unit_inventory_get_weapon(unit_index, ((unit_datum
             *)object_get(unit_index))->unit.current_weapon_set.weapon_indices[0]);
         unsigned long flags = players_get_weapon_object_definition(weapon_index)->flags;
-        if (FLAG_TEST(flags, 12) || FLAG_TEST(flags, 13))
+        if (FLAG_TEST(flags, _weapon_secondary_trigger_overrides_grenades_bit) || FLAG_TEST(flags, _weapon_support_bit))
             action->control_flags &= ~FLAG(_unit_control_throw_grenade_bit);
     }
     if (TEST_BIT(action->control_flags, _unit_control_throw_grenade_bit))
@@ -4797,7 +4798,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
 
     long current_weapon_index = players_submit_unit_inventory_get_weapon(unit_index, ((unit_datum
         *)object_get(unit_index))->unit.current_weapon_set.weapon_indices[0]);
-    if (current_weapon_index != NONE && players_submit_weapon_flag(current_weapon_index, 3)) {
+    if (current_weapon_index != NONE && players_submit_weapon_flag(current_weapon_index, _weapon_must_be_readied_bit)) {
         action->desired_weapon_set = unit->unit.desired_weapon_set;
         if (TEST_BIT(action->control_flags, _unit_control_primary_weapon_primary_trigger_bit) || TEST_BIT(action->control_flags, _unit_control_throw_grenade_bit))
             player_try_to_drop_weapon(player_index, true);
@@ -4929,9 +4930,9 @@ void player_leave_game_internal(long player_index)
         mapping->active_input_controller_count--;
     }
     player_mapping_detach_output_users(player_index);
-    player->flags |= 2;
+    player->flags |= FLAG(_player_left_game_bit);
     player->left_game_time = game_time_get();
-    player->flags &= ~1;
+    player->flags &= ~FLAG(_player_active_in_game_bit);
     players_globals->players_in_game_count--;
     game_engine_player_left(player_index);
     if (game_globals->options.game_mode == 1) {
@@ -6449,7 +6450,7 @@ extern "C" bool player_teleport_internal(long player_index, long source_unit_ind
             } while (spawn_child_index != NONE);
             object_datum *unit_object = object_get(source_unit_index);
             float clearance;
-            bool is_vehicle = TEST_BIT(1 << object_get_type(parent_root_index), 1);
+            bool is_vehicle = TEST_BIT(1 << object_get_type(parent_root_index), _object_type_vehicle);
             if (is_vehicle)
                 clearance = 2.0f;
             else
@@ -6569,7 +6570,7 @@ static bool weapon_can_be_picked_up_check_for_achievement_oddball_hack(long weap
     object_datum *object = object_get(weapon_index);
     if (weapon_definition_multiplayer_type(weapon_index) != 2 || (unsigned short)object->multiplayer_data_offset == 0xffff)
         return true;
-    return !(*(unsigned short *)((char *)object + (short)object->multiplayer_data_offset) & 1);
+    return !(*(unsigned short *)((char *)object + (short)object->multiplayer_data_offset) & FLAG(_only_visible_in_editor_bit));
 }
 enum
 {
@@ -6946,7 +6947,7 @@ extern "C" void equipment_throw_release(long unit_handle, long premature, const 
         object_in_early_mover_join(unit_handle, new_object_index);
         damage_compute_damage_owner_from_object_index(unit_handle, &owner);
         object_set_damage_owner(new_object_index, &owner, true);
-        if (TEST_BIT(1 << object_get_type(new_object_index), 3)) {
+        if (TEST_BIT(1 << object_get_type(new_object_index), _object_type_equipment)) {
             ((equipment_datum *)((unit_datum *)object_get(new_object_index)))->creator_damage_owner = owner;
             unit_datum *new_unit = ((unit_datum *)object_get(new_object_index));
             unsigned short animation_offset = (unsigned short)new_unit->object.animation.offset;
@@ -7032,7 +7033,7 @@ bool throw_equipment_submit(long unit_index, const action_request *request)
         unit_definition *definition =
             (unit_definition *)tag_get(0, ((unit_datum *)object_get(unit->object.parent_object_index))->object.definition_index);
         unsigned long flags = definition->seats[unit->unit.parent_seat_index].flags;
-        if (!FLAG_TEST(flags, 5) || FLAG_TEST(flags, 11))
+        if (!FLAG_TEST(flags, _unit_seat_allows_weapons_bit) || FLAG_TEST(flags, _unit_seat_boarding_bit))
             allowed = false;
     }
     if (allowed) {
@@ -7107,11 +7108,11 @@ static __forceinline void players_spawn_stop_screen_effect(long user_index)
     player_effect_datum *effect = &g_player_effect_globals->player_effects[user_index];
     memset(&effect->screen_flash, 0, sizeof(effect->screen_flash));
     effect->screen_flash_time_left = 0;
-    effect->flags &= ~1;
+    effect->flags &= ~FLAG(_screen_flash_just_started_bit);
     s_damage_response_motion_blur_definition *values = &effect->motion_blur;
     memset(values, 0, sizeof(effect->motion_blur));
     effect->motion_blur_time_left = 0;
-    effect->flags &= 0xfd;
+    effect->flags &= ~FLAG(_motion_blur_just_started_bit);
 }
 
 template<long k_depth>

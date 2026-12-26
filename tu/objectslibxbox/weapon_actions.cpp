@@ -444,7 +444,7 @@ bool unit_action_weapon_reload_submit(long unit_index, e_action action_type, lon
     bool result = false;
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_action_state *block = weapon_actions_header_block_get(unit);
-    block->flags &= ~8;
+    block->flags &= ~FLAG(_unit_action_reload_dont_stop_on_interruption_bit);
     long config;
     long animation;
     short resource_mask;
@@ -469,9 +469,9 @@ bool unit_action_weapon_reload_submit(long unit_index, e_action action_type, lon
                 if (weapon->magazines[magazine].state != 2) {
                     c_motor_request motor;
                     motor.setup_weapon_animation(action_type, animation, config, k_standard_interpolation_time);
-                    block->flags |= 8;
+                    block->flags |= FLAG(_unit_action_reload_dont_stop_on_interruption_bit);
                     motor_system_submit(unit_index, &motor);
-                    block->flags &= ~8;
+                    block->flags &= ~FLAG(_unit_action_reload_dont_stop_on_interruption_bit);
                 } else {
                     motor_task_interrupt(unit_index, resource_mask, resource_mask);
                 }
@@ -716,7 +716,7 @@ extern "C" long throw_release(long unit_index, const real_point3d *predicted_aim
         session_flag_set(grenade->flags, _object_deleted_when_deactivated_bit, false);
         grenade->physics_flags &= ~(1 << _object_was_in_local_physics_bit);
         object_detach(grenade_index);
-        session_flag_set(grenade->flags, _object_deleted_when_deactivated_bit, weapon_actions_seat_flag_test(flags, 17));
+        session_flag_set(grenade->flags, _object_deleted_when_deactivated_bit, weapon_actions_seat_flag_test(flags, _object_deleted_when_deactivated_bit));
         real_point3d camera_position;
         real_vector3d vector;
         if (simulation_query_local_predictive_control(unit_index, 1))
@@ -751,7 +751,7 @@ extern "C" long throw_release(long unit_index, const real_point3d *predicted_aim
                 }
                 cross_product3d(&unit->object.up, &unit->object.forward, &vector);
                 object_set_velocities(grenade_index, &k_real_math_zero_vector3d_storage, &k_real_math_zero_vector3d_storage);
-                if ((1 << grenade->object_identifier.get_type()) & (1 << 5))
+                if ((1 << grenade->object_identifier.get_type()) & (1 << _object_type_projectile))
                     projectile_accelerate(grenade_index, initial_velocity, &vector);
                 else
                     object_set_velocities(grenade_index, initial_velocity, 0);
@@ -782,7 +782,7 @@ bool unit_get_inherited_velocity(long unit_index, bool include_localized_velocit
     real_vector3d velocity;
     ::object_get_velocities(unit_index, &velocity, 0);
     real_vector3d local_velocity, angular_velocity;
-    if ((bool)(_rotl(object->object.physics_flags, 29) & 1) &&
+    if ((bool)(_rotl(object->object.physics_flags, 32 - _object_accepted_local_physics_bit) & 1) &&
         ::object_get_early_mover_local_space_velocity(unit_index, position, &local_velocity,
             &angular_velocity, true, false))
     {
@@ -1293,9 +1293,9 @@ void unit_action_weapon_ready(long unit_index, long desired_mode, bool immediate
             bool valid_animation = unit_animation_test_weapon(unit_index, desired_mode, weapon_class, definition->weapon_name, must_be_readied);
             if (valid_animation || is_vehicle)
             {
-                block->flags |= 16;
+                block->flags |= FLAG(_unit_action_suppress_weapon_ready_bit);
                 unit_animation_set_weapon(unit_index, weapon_class, definition->weapon_name, primary_weapon);
-                block->flags &= ~16;
+                block->flags &= ~FLAG(_unit_action_suppress_weapon_ready_bit);
                 if ((unsigned char)unit->unit.current_weapon_indices[weapon_set_index] != 255)
                 {
                     uninterrupted = false;

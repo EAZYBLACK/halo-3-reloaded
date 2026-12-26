@@ -1171,7 +1171,7 @@ e_motor_result biped_dead_handle_simulation_warp(long biped_index, const c_motor
 // the physics flag bit kept in shift-extract form through the helper boundary
 static __forceinline bool biped_dead_physics_bit4_set(unsigned long physics_flags)
 {
-    return ((physics_flags >> 4) & 1) != 0;
+    return ((physics_flags >> _object_is_early_mover_child_bit) & 1) != 0;
 }
 
 // the frozen-orientations bit, read through a fresh lookup so the test keeps
@@ -1250,7 +1250,7 @@ static __forceinline c_animation_manager *biped_dead_animation_manager_get(long 
 }
 static __forceinline bool biped_dead_physics_bit9_set(unsigned long physics_flags)
 {
-    return ((physics_flags >> 9) & 1) != 0;
+    return ((physics_flags >> _object_at_rest_bit) & 1) != 0;
 }
 
 static __forceinline bool biped_dead_animation_nodes_frozen(long object_index)
@@ -1259,15 +1259,15 @@ static __forceinline bool biped_dead_animation_nodes_frozen(long object_index)
 }
 static __forceinline bool biped_dead_animation_delete_finished(unsigned long flags)
 {
-    return ((flags >> 1) & 1) != 0;
+    return ((flags >> _unit_is_destroyed_after_dying_bit) & 1) != 0;
 }
 static __forceinline bool biped_dead_animation_is_damaged(unsigned long flags)
 {
-    return ((flags >> 2) & 1) != 0;
+    return ((flags >> _object_dead_bit) & 1) != 0;
 }
 static __forceinline bool biped_dead_animation_can_resurrect(unsigned long flags)
 {
-    return ((flags >> 10) & 1) != 0;
+    return ((flags >> _biped_dead_physics_when_stunned_bit) & 1) != 0;
 }
 static __forceinline bool biped_dead_animation_resurrection_pending(const biped_datum *biped)
 {
@@ -1308,7 +1308,7 @@ bool biped_dead_update_animation(long biped_index, s_animation_control_data *ani
         object_start_interpolation(biped_index, k_standard_interpolation_time);
         animation->mode_desired = 226;
         animation->state_desired = 79;
-        animation->animation_flags = 0x210;
+        animation->animation_flags = (FLAG(_stop_current_animation) | FLAG(_disable_transitions));
         result = true;
     }
     else if (manager->valid() && manager->state_channel_finished() && !biped_dead_animation_nodes_frozen(biped_index)

@@ -269,7 +269,7 @@ bool device_update(long device_index)
     {
         if ((machine->device_flags & 0x80) != 0)
         {
-            if (((1 << object_get_type(device_index)) & 0x80) != 0)
+            if (((1 << object_get_type(device_index)) & _object_mask_machine) != 0)
             {
                 object_compute_node_matrices(device_index);
                 machine_align_rigid_bodies_to_node_positions(device_index);
@@ -363,8 +363,8 @@ bool machine_new(long machine_index, object_placement_data *placement, bool *out
         (_machine_datum *)object_get_and_verify_type(machine_index, 128);
     const machine_definition *definition =
         (const machine_definition *)tag_get('mach', machine->definition_index);
-    machine->object_flag_bits().set(_object_static_lighting_recompute_bit, machine_definition_flag_test(definition, 2));
-    machine->object_flag_bits().set(_object_static_lighting_raycast_sideways_bit, machine_definition_flag_test(definition, 2));
+    machine->object_flag_bits().set(_object_static_lighting_recompute_bit, machine_definition_flag_test(definition, _machine_is_elevator_bit));
+    machine->object_flag_bits().set(_object_static_lighting_raycast_sideways_bit, machine_definition_flag_test(definition, _machine_is_elevator_bit));
     machine->door_machine_first_portal_index = -1;
     machine->door_machine_portal_index_count = 0;
     machine->door_machine_portal_structure_bsp_index = -1;
@@ -398,12 +398,12 @@ bool machine_door_test_object(long machine_index, long *object_indices, short ob
         {
             long index = object_indices[i];
             unit_datum *obj = (unit_datum *)object_get_and_verify_type(index, -1);
-            if (((1 << obj->object.identifier_type) & 4099) != 0)
+            if (((1 << obj->object.identifier_type) & _object_mask_unit) != 0)
             {
                 unit_datum *unit = obj;
                 unit_definition *definition = (unit_definition *)tag_get('unit', unit->object.definition_index);
                 bool opens = true;
-                if (((1 << object_get_type(index)) & 2) != 0)
+                if (((1 << object_get_type(index)) & _object_mask_vehicle) != 0)
                 {
                     vehicle_definition *vehicle = (vehicle_definition *)tag_get('vehi', unit->object.definition_index);
                     if (!test_bit(vehicle->flags, 1))

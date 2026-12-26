@@ -108,11 +108,11 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
             if (m_last_zoomed != following)
             {
                 command->parameter_timers[4] = g_camera_globals.flying_camera_zoom_transition_time;
-                command->parameter_flags[4] = 1;
+                command->parameter_flags[4] = FLAG(_observer_time_valid_bit);
             }
             command->timer = (unit_index == -1) ? 0.033333335f : 0.0f;
             sub_camera_following = following;
-            command->flags = 0x801;
+            command->flags = (FLAG(_observer_command_valid_bit) | FLAG(_observer_command_can_modify_fov_bit));
         }
     }
     m_last_update_first_person = sub_camera_active;

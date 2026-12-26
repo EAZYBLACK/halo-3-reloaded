@@ -150,6 +150,7 @@
 #include "ai/clump_iterator.h"
 #include "memory/datum_index.h"
 #include "cseries/bit_operations.h"
+#include "ai/actor_types.h"
 
 struct line_of_fire_pill {
     bool spherical;
@@ -627,7 +628,7 @@ long actor_endangering_player(bool must_be_attacking,bool build_player_mask,unsi
        if(weapon_index!=-1) {
         biped_datum *weapon=ai_unit_get_and_verify_type(weapon_index,4);
         character_weapon_properties *properties=character_weapon_properties_get(actor->character_index,weapon->object.definition_index);
-        if(properties && ((properties->flags&4) || actor_is_giant(actor) || actor->gunner)) {
+        if(properties && ((properties->flags&FLAG(_weapon_properties_use_extended_safe_to_save_range)) || actor_is_giant(actor) || actor->gunner)) {
          range=range>properties->maximum_firing_range+5.0f?range:properties->maximum_firing_range+5.0f;
         }
        }
@@ -894,7 +895,7 @@ extern "C" void ai_handle_equipment_release(long object_index, long creator_obje
         biped_datum *unit = (biped_datum *)header->datum;
         vehicle_definition *definition =
             (vehicle_definition *)tag_get(0, unit->object.definition_index);
-        if ((bool)(_rotl(definition->flags, 19) & 1)) {
+        if ((bool)(_rotl(definition->flags, 32 - _vehicle_ai_auto_turret) & 1)) {
             unit->unit.team_index = _campaign_team_default;
             if (game_globals->options.game_mode == 1) {
                 long character_index = ((unit_definition *)definition)->automatic_spawn_character.index;
@@ -980,7 +981,7 @@ bool ai_try_vehicle_eviction(long actor_index, long requesting_unit_index, bool 
                 if (((1 << vehicle->object_type) & _object_mask_vehicle) != 0) {
                     vehicle_definition *definition =
                         (vehicle_definition *)tag_get(0, vehicle->definition_index);
-                    if (((_rotl(definition->flags, 23) & 1) == 0)) {
+                    if (((_rotl(definition->flags, 32 - _vehicle_noncombat_bit) & 1) == 0)) {
                         result = true;
                         if (actually_evict)
                             actor_stimulus_vehicle_eviction(actor_index, unit->unit.player_index);
@@ -1584,7 +1585,7 @@ extern "C" void ai_handle_noisemaker(long equipment_index)
                             unsigned short first_task = ((s_objective_datum *)objective_ptr)->first_task_record_index;
                             short task_index = (short)(first_task + (unsigned short)squad->task_index);
                             s_task_record *task = (s_task_record *)((char *)g_tasks_records + task_index * 56);
-                            invalid = (_rotl(task->flags.get_unsafe(), 30) & 1) != 0;
+                            invalid = (_rotl(task->flags.get_unsafe(), 32 - _task_record_broken_bit) & 1) != 0;
                         }
                         if (!invalid && game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)team)) {
                             float dx = actor->position.body_position.x - center_x;
@@ -1906,7 +1907,9 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
                 clump_datum *clump = datum_get<clump_datum>(clump_data, killer_actor->clump_index);
                 if (type == 16)
                     clump->fought_flags |= FLAG(_clump_fought_brutes);
-                else if ((1 << type) & 0x780e00)
+                else if ((1 << type) & (FLAG(_actor_combat_form) | FLAG(_actor_infection_form) | FLAG(_actor_carrier_form) |
+                        FLAG(_actor_juggernaut) | FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) |
+                        FLAG(_actor_pureform_ranged)))
                     clump->fought_flags |= FLAG(_clump_fought_flood);
             }
         }
@@ -2066,7 +2069,7 @@ extern "C" void squads_create_for_new_map()
     while (u_ai7_squad_iterator_next(&iterator)) {
         long squad_index = iterator.index;
         struct scenario *scenario = global_scenario;
-        if (ai_scenario_squad_test_flag(&((squad_definition *)scenario->ai_squads.address)[datum_index_to_absolute_index(squad_index)], 4))
+        if (ai_scenario_squad_test_flag(&((squad_definition *)scenario->ai_squads.address)[datum_index_to_absolute_index(squad_index)], _squad_initially_placed))
             squad_create(squad_index, -1, -1, -1, false, false, false);
     }
 }

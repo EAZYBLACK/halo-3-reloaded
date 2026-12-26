@@ -136,7 +136,7 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
     location->m_flags = flags;
     if (!update_emitters)
         return count;
-    if (!particle_location_test_long_flag(flags, 1)) {
+    if (!particle_location_test_long_flag(flags, c_particle_location::_location_bounding_sphere_initialized_bit)) {
         location->m_flags = flags | 2;
         location->m_bounding_sphere_center = location->m_matrix.position;
         return count;

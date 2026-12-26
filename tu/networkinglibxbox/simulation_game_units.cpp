@@ -108,6 +108,7 @@
 #include "ai/weapon_datum_types.h"
 #include "game/game_types.h"
 #include "units/unit_facing.h"
+#include "units/unit_seat_flags.h"
 union real_point3d;
 class c_bitstream;
 union real_rectangle3d;
@@ -1227,7 +1228,7 @@ bool c_simulation_unit_board_vehicle_event_definition::apply_game_event(long ref
                 unit_definition *vehicle_definition = (unit_definition *)tag_get('vehi', vehicle->object.definition_index);
                 if (event_data->boarding_seat_index < vehicle_definition->seats.count()) {
                     unit_seat *seat = &vehicle_definition->seats[event_data->boarding_seat_index];
-                    if ((bool)(_rotl(seat->flags, 21) & 1) && seat->boarding_seat != -1) {
+                    if ((bool)(_rotl(seat->flags, 32 - _unit_seat_boarding_bit) & 1) && seat->boarding_seat != -1) {
                         bool board = false;
                         if (unit->object.parent_object_index == -1) {
                             board = true;

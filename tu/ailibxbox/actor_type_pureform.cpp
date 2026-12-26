@@ -71,6 +71,7 @@
 #include "scenario/scenario_tag.h"
 #include "ai/pathfinding_data.h"
 #include "ai/path_state.h"
+#include "ai/actor_types.h"
 
 struct s_pureform_distribution {
     short counts[3];
@@ -115,7 +116,7 @@ static __forceinline e_pureform actor_type_pureform_get_current_form(long actor_
 {
     long form = -1;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (((1 << actor->type) & 0x700000) != 0)
+    if (((1 << actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0)
         form = character_get_form(actor->character_index);
     return (e_pureform)form;
 }
@@ -212,7 +213,7 @@ enum e_pureform actor_get_current_form(long actor_index)
   int result;
   result = -1;
   actor = datum_get<actor_datum>(actor_data, actor_index);
-  if ((int)((1 << ((int)actor->type) & 0x700000U)) != 0) {
+  if ((int)((1 << ((int)actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged)))) != 0) {
     result = character_get_form(actor->character_index);
   }
   return (e_pureform)result;
@@ -223,7 +224,7 @@ extern "C" int actor_pureform_get_firing_point_selection_form(int actor_index)
 {
     int result = -1;
     actor_datum *player = datum_get<actor_datum>(actor_data, actor_index);
-    if (((1 << player->type) & 0x700000) != 0) {
+    if (((1 << player->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0) {
         short index = player->morph.pending_form;
         if (index != -1) {
             if (player->morph.pending_form_is_default)
@@ -271,7 +272,7 @@ bool actor_is_morphing(long actor_index, e_pureform *current_form, e_pureform *t
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (current_form) {
         long form = -1;
-        if (((1 << actor->type) & 0x700000) != 0)
+        if (((1 << actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0)
             form = character_get_form(actor->character_index);
         *current_form = (e_pureform)form;
     }
@@ -457,7 +458,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
         squad_actor_iterator_new(&iterator, squad_index, true);
         actor_datum *actor;
         while ((actor = (actor_datum *)::squad_actor_iterator_next(&iterator)) != 0) {
-            if (((1 << actor->type) & 0x700000) == 0)
+            if (((1 << actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) == 0)
                 continue;
 
             pureform_count++;
@@ -534,7 +535,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                     redistributed = true;
                     actor_datum *actor;
                     while ((actor = (actor_datum *)::squad_actor_iterator_next(&iterator)) != 0) {
-                        if (((1 << actor->type) & 0x700000) != 0 && actor->morph.pending_form_priority < 1) {
+                        if (((1 << actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0 && actor->morph.pending_form_priority < 1) {
                             float score = 0.0f;
                             if (counts[form] > 0) {
                                 float distance = actor_type_pureform_redistribution_distance3d(&actor->position.body_position, &centers[form]);

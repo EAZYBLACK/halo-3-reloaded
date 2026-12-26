@@ -5,6 +5,19 @@
 #include "math/real_math_types.h"
 #include "tag_files/tag_types.h"
 
+// bits of effect_part_definition::flags
+enum e_effect_part_flags
+{
+    _effect_part_definition_world_down_bit = 0,
+    _effect_part_definition_offset_sphere_bit,
+    _effect_part_definition_never_attached_bit,
+    _effect_part_definition_disabled_for_debugging_bit,
+    _effect_part_definition_draw_regardless_of_distance_bit,
+    _effect_part_definition_make_every_tick_bit,
+    _effect_part_definition_inherit_parent_variant_bit,
+    _effect_part_definition_batched_aoe_damage_bit
+};
+
 struct effect_acceleration_definition {
     short environment;
     short disposition;
@@ -31,6 +44,14 @@ struct effect_event_definition {
     s_tag_block parts;
     s_tag_block accelerations;
     s_tag_block particle_systems;
+};
+
+// bits of effect_location_definition::flags
+enum e_effect_location_flags
+{
+    _effect_location_optional_bit = 0,
+    _effect_location_destructible_bit,
+    _effect_location_track_subframe_movements_bit
 };
 
 struct effect_location_definition {

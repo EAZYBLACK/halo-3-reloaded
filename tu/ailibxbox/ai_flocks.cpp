@@ -611,7 +611,7 @@ void boid_state_initialize(long flock_index, boid_state *state, short source_ind
     state->sink_index = ai_flocks_short_random_range(0, (short)definition->sink_count);
   }
   unsigned short mflags = definition->flags;
-  if ((((unsigned short)mflags >> 3) & 1) != 0)
+  if ((((unsigned short)mflags >> _flock_initially_perched) & 1) != 0)
     state->perched = 1;
 }
 

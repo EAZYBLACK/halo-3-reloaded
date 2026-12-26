@@ -432,7 +432,7 @@ static __forceinline bool gui_screen_main_menu_input_suppressed()
 }
 static __forceinline bool gui_screen_main_menu_unsigned_in_user(e_controller_index controller)
 {
-    return (_rotl(g_controller_globals.controller[controller].m_state_flags, 30) & 1) != 0;
+    return (_rotl(g_controller_globals.controller[controller].m_state_flags, 32 - _temporary_bit) & 1) != 0;
 }
 
 // @address 0x4c0c08 ?handle_controller_input_message@c_main_menu_screen_widget@@UAA_NPBVc_controller_input_message@@@Z

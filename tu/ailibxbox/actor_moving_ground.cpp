@@ -708,11 +708,11 @@ e_movement_result actor_move_calculate_ground_movement(
                         can_jump = actor_ground_dot3d_yzx(facing, &movement_vector) > 0.95;
                     }
                 }
-                if (can_jump && current_step->type == 1 && hint_data != 0 && TEST_BIT(hint_data->raw_data[2], 0)) {
+                if (can_jump && current_step->type == 1 && hint_data != 0 && TEST_BIT(hint_data->raw_data[2], _jump_control_magic_lift_bit)) {
                     can_jump = false;
                 }
                 if (can_jump) {
-                    bool parabolic = (hint_data != 0 && !TEST_BIT(hint_data->raw_data[2], 2) && hint_data->jump_geometry_end != hint_data->jump_geometry_start);
+                    bool parabolic = (hint_data != 0 && !TEST_BIT(hint_data->raw_data[2], _jump_control_seam_bit) && hint_data->jump_geometry_end != hint_data->jump_geometry_start);
                     char force_velocity = hint_data != 0 ? hint_data->jump_height : 0;
                     if (actor_moving_jump(actor_index, hint_ref, hint_data != 0, force_velocity, &current_step->point, current_step->sector_ref, !parabolic)) {
                         *desired_throttle = *global_forward3d;

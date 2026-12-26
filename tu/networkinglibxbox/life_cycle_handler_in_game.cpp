@@ -46,6 +46,7 @@ enum e_controller_index;
 #include "saved_games/saved_film_description.h"
 #include "networking/session/network_session_parameter_variant_types.h"
 #include "saved_games/saved_film_globals.h"
+#include "networking/session/network_session_peer_properties_status_flags_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "game/game_simulation_types.h"
 extern "C" void port_write_error(const char *text);
@@ -193,7 +194,7 @@ void c_life_cycle_state_handler_in_game::update()
                     if (peer_index != -1) {
                         do {
                             const s_network_session_peer *peer = membership->get_peer(peer_index);
-                            if (((peer->properties.flags.get_unsafe() >> 16) & 1) != 0 &&
+                            if (((peer->properties.flags.get_unsafe() >> _network_session_peer_properties_status_simulation_aborted_bit) & 1) != 0 &&
                                 m_game_instance != -1 && peer->properties.peer_game_instance == (unsigned __int64)m_game_instance)
                                 peer_mask |= (unsigned long)(1 << peer_index);
                             peer_index = membership->get_next_peer(peer_index);

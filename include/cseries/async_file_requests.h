@@ -1,6 +1,7 @@
 #ifndef CSERIES_ASYNC_FILE_REQUESTS_H
 #define CSERIES_ASYNC_FILE_REQUESTS_H
 
+#include "tag_files/file_flags.h"
 #include "cseries/async_types.h"
 #include "tag_files/file_open_disposition_types.h"
 struct s_file_handle;

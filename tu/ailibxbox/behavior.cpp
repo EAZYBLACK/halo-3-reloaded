@@ -214,6 +214,8 @@ struct actor_datum;
 /* ---------------------------------------------------------------- behavior state */
 #include "ai/behavior.h"
 #include "items/projectile_definitions.h"
+#include "ai/prop_ref_flags.h"
+#include "game/game_skull_types.h"
 
 // Behavior-specific payloads start after the 0x24-byte behavior-stack header.
 struct c_posture_data : c_behavior_state { short vocalization_delay_ticks; short involuntary_vocalization_index; };
@@ -302,6 +304,15 @@ struct c_stunned_data : public c_behavior_state {  short ticks; real_vector3d di
 
 #include "math/random_math_range.h"
 struct c_pursuit_sync_individual_data : public c_joint_behavior_data { short wait_ticks; };
+
+// bits of c_charge_state_data::melee_directions
+enum
+{
+    _charge_direction_front_bit = 0,
+    _charge_direction_back_bit,
+    _charge_direction_left_bit,
+    _charge_direction_right_bit
+};
 
 struct c_charge_state_data : public c_behavior_state {
     long charge_end_time;
@@ -2195,7 +2206,7 @@ short leader_abandoned_charge_get_impulse(long actor_index, c_behavior_state *ne
     if (properties && actor->target_prop_index != NONE) {
         float chance = real_random(get_random_seed_address());
         unsigned long skulls = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
-        if ((bool)((skulls >> 2) & 1) || chance < properties->leader_abandoned_berserk_chance) {
+        if ((bool)((skulls >> _campaign_skull_primary_tough_luck) & 1) || chance < properties->leader_abandoned_berserk_chance) {
             prop_ref_datum *prop_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index);
             if (prop_ref->line_of_sight >= 1 && prop_state_get(prop_ref)->vehicle_index == NONE) {
                 result = 27;
@@ -2289,7 +2300,7 @@ void behavior_melee_charge_deactivate(long actor_index, c_behavior_state *state_
 static __forceinline bool behavior_game_options_bit2()
 {
     unsigned long options = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
-    return (bool)((options >> 2) & 1);
+    return (bool)((options >> _campaign_skull_primary_tough_luck) & 1);
 }
 // @address 0x547360 ?behavior_melee_leaping_charge_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_melee_leaping_charge_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
@@ -2431,7 +2442,7 @@ short broken_flee_impulse_get_impulse(long actor_index, c_behavior_state *)
     if (actor->target_prop_index != NONE) {
         actor->retreat_target_prop_index_unsigned = actor->target_prop_index;
         long unit_index = actor->unit_index;
-        if (unit_index != NONE && (bool)((BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index)->stimulus_flags >> 4) & 1)) {
+        if (unit_index != NONE && (bool)((BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index)->stimulus_flags >> _stimulus_leader_dead) & 1)) {
             c_dialogue_event event(37, unit_index, NONE, NONE, NONE, 0);
             ai_dialogue_event(&event);
         }
@@ -5108,7 +5119,7 @@ short shield_depleted_cover_get_impulse(long actor_index, c_behavior_state *new_
     character_cover_properties *properties = character_definition_cover_multi_properties_get(actor_index);
     if (properties && !actor->berserk && !actor->suppress_combat && !(actor->covered_flags & 1) && target_get_prop_class(actor) >= 7) {
         unsigned long skulls = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
-        if ((bool)((skulls >> 2) & 1) || real_random(get_random_seed_address()) < properties->shield_depleted_cover_chance) {
+        if ((bool)((skulls >> _campaign_skull_primary_tough_luck) & 1) || real_random(get_random_seed_address()) < properties->shield_depleted_cover_chance) {
             result = 66;
             behavior_self_preservation_setup(80, new_data);
         }
@@ -5832,7 +5843,7 @@ short behavior_vehicle_flip_select_actors(long actor_index, long jindex, c_behav
         unit_seat_source seats[64];
         short seat_count = pickup_unit_get_all_seats(joint_state->vehicle_flip.vehicle_index, seats, 64);
         for (short seat = 0; seat < seat_count; seat++) {
-            if (!seats[seat].seat->test_flag(11)) {
+            if (!seats[seat].seat->test_flag(_unit_seat_boarding_bit)) {
                 short seat_index = seats[seat].seat_index;
                 long unit_index = seats[seat].unit_index;
                 long passenger_index = ::ai_vehicle_get_reservation(unit_index, seat_index, (e_game_team)actor->team_index);
@@ -6438,7 +6449,7 @@ bool behavior_board_perform(long actor_index, c_behavior_state *state)
                                 result = false;
                             if (count > 3) {
                                 if (data->prop_index != NONE)
-                                    BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, data->prop_index)->flags.m_storage |= 0x10;
+                                    BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, data->prop_index)->flags.m_storage |= FLAG(_prop_ref_unboardable_bit);
                                 result = false;
                             }
                         }
@@ -6595,7 +6606,7 @@ short leader_dead_retreat_get_impulse(long retreating_actor_index, c_behavior_st
         bool ok = false;
         character_retreat_properties *var = character_definition_retreat_multi_properties_get(retreating_actor_index);
         unsigned long f = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
-        bool bit = ((f >> 2) & 1) != 0;
+        bool bit = ((f >> _campaign_skull_primary_tough_luck) & 1) != 0;
         if (bit || var == 0) {
             ok = true;
         } else {
@@ -7616,7 +7627,7 @@ long pickup_find_passenger(long actor_index)
     unit_seat_source seats[64];
     short seat_count = pickup_unit_get_all_seats(actor->root_vehicle_index, seats, 64);
     for (short seat = 0; seat < seat_count; seat++) {
-        if (seats[seat].seat->test_flag(11))
+        if (seats[seat].seat->test_flag(_unit_seat_boarding_bit))
             continue;
         short unit_seat_index = seats[seat].seat_index;
         long unit_index = seats[seat].unit_index;
@@ -8330,14 +8341,14 @@ short vehicle_flip_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     short result = -1;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    if (!actor->berserk && actor->attached_vehicle_index != -1 && ((1 << vehicle_get_type(actor->attached_vehicle_index)) & 148) == 0 &&
+    if (!actor->berserk && actor->attached_vehicle_index != -1 && ((1 << vehicle_get_type(actor->attached_vehicle_index)) & (FLAG(_vehicle_type_human_plane) | FLAG(_vehicle_type_alien_fighter) | FLAG(_vehicle_type_vtol))) == 0 &&
         vehicle_is_flipped(actor->attached_vehicle_index)) {
         short reservations = ai_vehicle_get_num_reservations(actor->attached_vehicle_index, (e_game_team)actor->team_index, false);
         short flip_actors = ai_vehicle_get_num_flip_actors(actor->attached_vehicle_index);
         if (reservations >= flip_actors)
             result = 121;
         else
-            actor->vehicle_flags |= 2;
+            actor->vehicle_flags |= FLAG(_vehicle_memory_attach_failed_bit);
     }
     return result;
 }
@@ -9026,7 +9037,7 @@ bool boarding_find_seat(long actor_index, long vehicle_index, long *unit_index_o
     short seat_count = pickup_unit_get_all_seats(vehicle_index, seats, 64);
     for (short seat = 0; seat < seat_count; seat++) {
         const unit_seat *definition = seats[seat].seat;
-        if (!definition->test_flag(11))
+        if (!definition->test_flag(_unit_seat_boarding_bit))
             continue;
         long occupant_index = NONE;
         long seat_unit_index = seats[seat].unit_index;
@@ -9269,7 +9280,7 @@ short vehicle_enter_get_impulse(long actor_index, c_behavior_state *new_data)
             bool desirable = squad_vehicle && vehicle->vehicle.squad_index != NONE &&
                 !(bool)(_rotl(((vehicle_definition *)tag_get('vehi', vehicle->object.definition_index))
                                   ->flags,
-                            23) &
+                            32 - _vehicle_noncombat_bit) &
                     1);
             if (!desirable && vehicle_is_flipped(object_index) && object_index != actor->attached_vehicle_index) {
                 short count = ai_vehicle_get_num_reservations(object_index, (e_game_team)actor->team_index, false);
@@ -11381,7 +11392,7 @@ bool behavior_melee_charge_activate(long actor_index, c_behavior_state *state_da
                 s_task *task = ::squad_get_task(BEHAVIOR_DATUM_GET(squad_data, squad_datum, actor->squad_index));
                 bool leader_valid = true;
                 if (task)
-                    leader_valid = (_rotl(~(int)task->inhibitions, 28) & 1) != 0;
+                    leader_valid = (_rotl(~(int)task->inhibitions, 32 - _inhibit_berserk_bit) & 1) != 0;
                 if (leader_valid)
                     actor_berserk(actor_index, 1, 0);
             }
@@ -11395,13 +11406,13 @@ bool behavior_melee_charge_activate(long actor_index, c_behavior_state *state_da
                 mode_601 = 0;
                 mode_600 = 0;
             }
-            melee->melee_directions |= 1;
+            melee->melee_directions |= FLAG(_charge_direction_front_bit);
             if (mode_599)
-                melee->melee_directions |= 2;
+                melee->melee_directions |= FLAG(_charge_direction_back_bit);
             else
-                melee->melee_directions &= ~2;
-            behavior_melee_charge_flag_set(&melee->melee_directions, 4, mode_600);
-            behavior_melee_charge_flag_set(&melee->melee_directions, 8, mode_601);
+                melee->melee_directions &= ~FLAG(_charge_direction_back_bit);
+            behavior_melee_charge_flag_set(&melee->melee_directions, FLAG(_charge_direction_left_bit), mode_600);
+            behavior_melee_charge_flag_set(&melee->melee_directions, FLAG(_charge_direction_right_bit), mode_601);
         }
     }
     return result;
@@ -11805,7 +11816,7 @@ static __forceinline long behavior_obstacle_root_object(long object_index)
 {
     while (object_index != NONE) {
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, NONE);
-        if (!(_rotl(object->flags, 6) & 1))
+        if (!(_rotl(object->flags, 32 - _object_created_with_parent_bit) & 1))
             break;
         object_index = object->parent_object_index;
     }
@@ -11933,7 +11944,7 @@ extern "C" short shield_depleted_berserk_get_impulse(long actor_index, c_behavio
     {
         prop_ref_datum *prop_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index);
         unsigned long skulls = game_globals->options.game_mode == 1 ? game_globals->options.campaign_active_primary_skulls : 0;
-        bool berserk = (bool)((skulls >> 2) & 1);
+        bool berserk = (bool)((skulls >> _campaign_skull_primary_tough_luck) & 1);
         if (!berserk)
         {
             float vitality = prop_ref->distance;
@@ -12168,7 +12179,7 @@ short vehicle_enter_friendly_get_impulse(long actor_index, class c_behavior_stat
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     if (actor->first_command_script_index != NONE || actor->berserk)
         return NONE;
-    if (actor->attached_vehicle_index != NONE && ((short)actor->vehicle_flags & (1 << 2)) != 0)
+    if (actor->attached_vehicle_index != NONE && ((short)actor->vehicle_flags & (1 << _vehicle_memory_scripted_entry_bit)) != 0)
         return NONE;
 
     long best_vehicle = NONE;
@@ -13168,7 +13179,7 @@ static __forceinline void perimeter_evaluate_next_behavior(long actor_index, con
     {
         if (bit_vector_test(global_style_vector, 39) && data->timeout_ticks <= 0
             && !motor_animation_busy(actor->unit_index)
-            && ((1 << (short)actor->type) & 0x700000) != 0)
+            && ((1 << (short)actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0)
         {
             e_pureform form = target->line_of_sight >= 1 ? _pureform_ranged : _pureform_stealth;
             data->timeout_ticks = (short)game_seconds_to_ticks_round(1.0f);
@@ -13215,7 +13226,9 @@ static __forceinline void perimeter_evaluate_next_behavior(long actor_index, con
                 }
             }
         }
-        if (((1 << (short)actor->type) & 0x780E00) != 0)
+        if (((1 << (short)actor->type) & (FLAG(_actor_combat_form) | FLAG(_actor_infection_form) | FLAG(_actor_carrier_form) |
+                FLAG(_actor_juggernaut) | FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) |
+                FLAG(_actor_pureform_ranged))) != 0)
             break;
 
         if ((!actor_path_executing(actor_index) || data->damage_ticks > 0) && target->stimulus == 3)
@@ -14715,7 +14728,7 @@ static __forceinline bool behavior_fight_air_destination(const c_destination_ord
     bool air;
     switch (orders->m_destination_type) {
     case 2: air = true; break;
-    case 3: air = (_rotl(orders->m_flags, 26) & 1); break;
+    case 3: air = (_rotl(orders->m_flags, 32 - _destination_air_bit) & 1); break;
     case 0:
     case 1:
     case 4: air = false; break;
@@ -15610,14 +15623,14 @@ bool behavior_melee_charge_perform(long actor_index, c_behavior_state *data)
                     bool sideways = false;
                     real_vector3d left;
                     escape_set_real_vector3d(&left, -actor->facing_vector.j, actor->facing_vector.i, 0.0f);
-                    if (TEST_BIT(charge_data->melee_directions, 2))
+                    if (TEST_BIT(charge_data->melee_directions, _charge_direction_left_bit))
                     {
                         rear_threshold = -0.70710677f;
                         sideways = true;
                     }
                     if (facing_dot < rear_threshold)
                     {
-                        if (TEST_BIT(charge_data->melee_directions, 1))
+                        if (TEST_BIT(charge_data->melee_directions, _charge_direction_back_bit))
                         {
                             melee = true;
                             melee_direction = 1;

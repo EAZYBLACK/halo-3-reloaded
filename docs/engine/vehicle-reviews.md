@@ -130,6 +130,6 @@ The Scarab is moved by its walking animation. For each foot this looks ahead in 
 
 ### Walking, going down and getting up
 
-**Understood** · [`giant_update_buckling_state`](../../tu/objectslibxbox/giant_scarab_motor_program.cpp#L344)
+**Understood** · [`giant_update_buckling_state`](../../tu/objectslibxbox/giant_scarab_motor_program.cpp#L345)
 
 This picks the next step: forwards, back, sideways or a turn. Going down on its knees has three parts: down, waiting and up. How long it waits depends on the difficulty. It does not get up while it has the order to stay down, and in its last form it stays down for good.

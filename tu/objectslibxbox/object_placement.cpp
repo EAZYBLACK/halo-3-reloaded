@@ -239,7 +239,7 @@ e_object_bsp_placement_policy get_runtime_object_placement_policy(const s_scenar
         switch ((signed char)scenario_object->object_identifier.m_source) {
         case 0:
         case 1:
-            result = ((1 << scenario_object->object_identifier.get_type()) & 0x1c0f) == 0;
+            result = ((1 << scenario_object->object_identifier.get_type()) & _object_mask_bsp_policy_always_placed) == 0;
             break;
         }
         break;
@@ -866,7 +866,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_active_structur
             if (object->parent_object_index == -1 && object->object_identifier.m_source != -1)
             {
                 long index = iterator.get_index();
-                const s_scenario_object_datum *scenario_object = ((1L << object->object_identifier.m_source) & 3)
+                const s_scenario_object_datum *scenario_object = ((1L << object->object_identifier.m_source) & (FLAG(_object_source_structure_object) | FLAG(_object_source_editor)))
                     ? object_placement_scenario_object_get(object->object_type, object->scenario_datum_index)
                     : 0;
                 bool in_limbo = test_bit(object->flags, 7);
@@ -1147,7 +1147,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
             vectors3d_from_euler_angles3d(&out_placement_data->forward, &out_placement_data->up, &scenario_object->rotation);
             out_placement_data->bsp_placement_policy = (char)get_runtime_object_placement_policy(scenario_object);
             result = true;
-            if (((1 << object_type) & 0x1447) && (unsigned short)type_definition->placement_tag_block_element_size >= 108) {
+            if (((1 << object_type) & _object_mask_has_permutation) && (unsigned short)type_definition->placement_tag_block_element_size >= 108) {
                 const s_scenario_object_with_permutation *permutation = (const s_scenario_object_with_permutation *)scenario_object;
                 out_placement_data->variant_name = permutation->variant_id;
                 out_placement_data->change_color_override_mask = permutation->active_change_color_flags;
@@ -1159,7 +1159,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
             }
         }
         out_placement_data->object_identifier = scenario_object->object_identifier;
-        if (force_physically_simulated_objects_at_rest && ((1 << scenario_object->object_identifier.get_type()) & 0x1cdf))
+        if (force_physically_simulated_objects_at_rest && ((1 << scenario_object->object_identifier.get_type()) & _object_mask_physically_simulated))
             out_placement_data->flags |= FLAG(_new_object_at_rest_bit);
         else if (test_bit(scenario_object->placement_flags, 8))
             out_placement_data->flags |= FLAG(_new_object_at_rest_bit);
@@ -1219,10 +1219,10 @@ static __forceinline e_object_bsp_placement_policy scenario_object_runtime_place
     case _scenario_object_bsp_placement_default:
         switch ((signed char)scenario_object->object_identifier.m_source) {
         case 0:
-            result = ((1 << scenario_object->object_identifier.get_type()) & 0x1c0f) == 0;
+            result = ((1 << scenario_object->object_identifier.get_type()) & _object_mask_bsp_policy_always_placed) == 0;
             break;
         case 1:
-            result = ((1 << scenario_object->object_identifier.get_type()) & 0x1c0f) == 0;
+            result = ((1 << scenario_object->object_identifier.get_type()) & _object_mask_bsp_policy_always_placed) == 0;
             break;
         }
         break;
@@ -1367,7 +1367,7 @@ void object_placement_create_active_zone_set_objects(long create_mode)
             iterator.begin(0, 0);
             while (iterator.next()) {
                 object_datum *object = iterator.get_datum();
-                if ((1L << object->object_identifier.m_source) & 3)
+                if ((1L << object->object_identifier.m_source) & (FLAG(_object_source_structure_object) | FLAG(_object_source_editor)))
                     existing_objects.set(g_scenario_object_offsets[object->object_type] + object->scenario_datum_index, true);
             }
         }

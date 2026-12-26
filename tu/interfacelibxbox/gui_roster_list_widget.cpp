@@ -14,6 +14,7 @@
 #include "interface/gui_widget.h"
 #include "interface/c_gui_list_widget.h"
 #include "tag_files/string_ids.h"
+#include "interface/bitmap_widget_definition.h"
 // c_gui_roster_list_widget::update_render_state (gui_roster_list_widget.obj)
 // @address 0x5050b0 ?update_render_state@c_gui_roster_list_widget@@UAAXK@Z
 // @address 0x573c8 ??_7c_gui_roster_list_widget@@6B@
@@ -182,7 +183,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                     // TU2 (12070): matchmaking rows draw the rank icons with explicit shader -2
                     // (see c_gui_bitmap_widget::assemble_render_data).
                     if (matchmaking_row)
-                        experience_bitmap_0->m_definition.flags |= 0x400;
+                        experience_bitmap_0->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_playlist_rating);
                     else
                         experience_bitmap_0->m_definition.flags &= ~0x400;
                     if (matchmaking_row)
@@ -197,7 +198,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                 {
                     // TU2 (12070): and these two with explicit shader -3.
                     if (matchmaking_row)
-                        player_bitmap_2->m_definition.flags |= 0x800;
+                        player_bitmap_2->m_definition.flags |= FLAG(s_bitmap_widget_definition::_render_as_au2_rank_tray);
                     else
                         player_bitmap_2->m_definition.flags &= ~0x800;
                     if (matchmaking_row)

@@ -1304,7 +1304,7 @@ bool sound_track_and_update(long sound_index, const s_sound_tracker *tracker, c_
             result = !sound_manager_sound_unknown_type(sound_index)
                 && !sound_manager_sound_class_stops_when_attached_to_object(sound_class_get(definition->class_index))
                 && !sound_manager_flag_test16(sound->source.flags, _sound_source_stop_bit);
-            out_sound_flags->m_storage |= 0x20;
+            out_sound_flags->m_storage |= FLAG(_sound_stop_tracking_bit);
         }
     }
     return result;
@@ -2095,25 +2095,25 @@ void channel_properties_initialize_from_sound(
     channel_properties->source.left_stereo_mix_db = channel_output_parameters->lower;
     channel_properties->source.right_stereo_mix_db = channel_output_parameters->upper;
     bool bypass = (sound->playback_flags & 8) != 0;
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 1, sound_manager_class_flag_test(class_definition, 3));
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 3, sound_manager_class_flag_test(class_definition, 1));
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 4, class_definition->stereo_playback_type == 1);
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 2, sound_manager_class_flag_test(class_definition, 1) || bypass);
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 6, sound_manager_class_flag_test(class_definition, 9));
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 7, sound->source.current_spatialization == 0);
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 13,
-        sound_manager_class_flag_test(class_definition, 7) && sound_manager_class_flag_test(class_definition, 3));
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 9, (sound->playback_flags & 0x20) != 0);
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 10, (channel_output_parameters->output_flags & 0x40) != 0);
-    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 12,
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_use_center_channel_bit, sound_manager_class_flag_test(class_definition, _sound_class_use_center_speaker_unspatialized_bit));
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_bypass_global_effects_bit, sound_manager_class_flag_test(class_definition, _sound_class_bypass_global_effects_bit));
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_ambient_mix_bit, class_definition->stereo_playback_type == 1);
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_suppress_global_effects_bit, sound_manager_class_flag_test(class_definition, _sound_class_bypass_global_effects_bit) || bypass);
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_ignore_stereo_headroom_bit, sound_manager_class_flag_test(class_definition, _sound_class_ignore_stereo_headroom_bit));
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_not_spatialized_yet_bit, sound->source.current_spatialization == 0);
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_fake_spatialization_if_no_object_bit,
+        sound_manager_class_flag_test(class_definition, _sound_class_always_have_speaker_output_bit) && sound_manager_class_flag_test(class_definition, _sound_class_use_center_speaker_unspatialized_bit));
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_play_naked_bit, (sound->playback_flags & 0x20) != 0);
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_use_first_person_weapon_stereo_mix_bit, (channel_output_parameters->output_flags & 0x40) != 0);
+    sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_is_music_bit,
         sound_manager_sound_class_is_dialog(definition->class_index) || sound_manager_sound_class_is_music(definition->class_index));
     if (channel_output_parameters->output_flags & 0x10)
     {
-        sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 5, true);
+        sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_override_speaker_output_bit, true);
         channel_properties->source.override_speaker_gain_db = channel_output_parameters->speaker_output_db;
     }
     if (channel_properties->source.override_speaker_index != -1)
-        sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, 0, true);
+        sound_manager_platform_source_flag_set(&channel_properties->source.flags.m_storage, _platform_sound_source_suppress_default_output_bit, true);
     s_platform_sound_effect_input_parameters input;
     input.inputs[1] = (float)((sound_manager_globals_view_get()->render_time - sound->start_time) / 1000);
     input.inputs[0] = 0.0f;
@@ -2592,7 +2592,7 @@ long sound_impulse_new_internal(long definition_index, long listener_index, cons
             sound->promotion_rule_index = (signed char)promotion_rule_index;
             sound->fade_upper_time = 0;
             sound->fade_lower_time = 0;
-            if (delay > 100 && !sound_manager_source_flag_test(&sound->source, 8) && !sound_manager_source_flag_test(&sound->source, 11)) {
+            if (delay > 100 && !sound_manager_source_flag_test(&sound->source, _sound_source_radioize_hack_bit) && !sound_manager_source_flag_test(&sound->source, _sound_source_always_use_speakers_bit)) {
                 sound->start_time = sound_manager_globals_view_get()->render_time + delay;
                 sound->flags.set(_sound_delayed_bit, true);
             } else {

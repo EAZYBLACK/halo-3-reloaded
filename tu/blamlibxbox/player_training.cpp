@@ -72,6 +72,7 @@ enum e_training_data_save
 #include "interface/chud/chud_user_data_types.h"
 #include "units/unit_passenger_iterator_types.h"
 #include "items/weapon_interface_state_types.h"
+#include "units/unit_seat_flags.h"
 
 namespace {
 struct s_player_training_globals_publisher
@@ -437,8 +438,8 @@ bool training_is_triggerable(long input_user_index, long training_index)
                             (vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(parent->object.definition_index)]
                                 .definition;
                         unit_seat *seat = &vehicle->seats[unit->unit.parent_seat_index];
-                        if (!(bool)(_rotl(seat->flags, 30) & 1) && !(bool)(_rotl(seat->flags, 29) & 1) && !(bool)(_rotl(seat->flags,
-                            21) & 1))
+                        if (!(bool)(_rotl(seat->flags, 32 - _unit_seat_is_driver_bit) & 1) && !(bool)(_rotl(seat->flags, 32 - _unit_seat_is_gunner_bit) & 1) && !(bool)(_rotl(seat->flags,
+                            32 - _unit_seat_boarding_bit) & 1))
                         {
                             bool driver_found = false;
                             unit_passenger_iterator iterator;
@@ -451,7 +452,7 @@ bool training_is_triggerable(long input_user_index, long training_index)
                             while (unit_passenger_iterator_next(&iterator))
                             {
                                 if (iterator.passenger_seat_index != NONE && iterator.passenger_unit_index != player->unit_index
-                                    && (bool)(_rotl(vehicle->seats[iterator.passenger_seat_index].flags, 30) & 1))
+                                    && (bool)(_rotl(vehicle->seats[iterator.passenger_seat_index].flags, 32 - _unit_seat_is_driver_bit) & 1))
                                 {
                                     driver_found = true;
                                     break;
@@ -595,12 +596,12 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 break;
             case _player_training_low_shields_take_cover:
                 if (player_training_is_active(input_user_index, training_index) ||
-                    (unit->object.shield_vitality < 0.25f && !(bool)(_rotl(unit->object.damage_flags, 22) & 1)))
+                    (unit->object.shield_vitality < 0.25f && !(bool)(_rotl(unit->object.damage_flags, 32 - _object_shield_charging_bit) & 1)))
                     result = true;
                 break;
             case _player_training_shields_recharging_take_cover:
                 if (player_training_is_active(input_user_index, training_index) ||
-                    ((bool)(_rotl(unit->object.damage_flags, 22) & 1) && unit->object.shield_vitality < 0.25f))
+                    ((bool)(_rotl(unit->object.damage_flags, 32 - _object_shield_charging_bit) & 1) && unit->object.shield_vitality < 0.25f))
                     result = true;
                 break;
             case _player_training_activate_device_hold:
@@ -794,38 +795,38 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 }
                 break;
             case _player_training_flashlight:
-                if ((user->current_action.control_flags & 4) != 0 || (bool)(_rotl(unit->unit.unit_flags, 5) & 1))
+                if ((user->current_action.control_flags & 4) != 0 || (bool)(_rotl(unit->unit.unit_flags, 32 - _unit_integrated_light_on_bit) & 1))
                 {
                     result = true;
-                    user->scripted_training &= ~1;
+                    user->scripted_training &= ~FLAG(_scripted_training_flashlight_bit);
                 }
                 break;
             case _player_training_crouch:
                 if ((user->current_action.control_flags & 1) != 0)
                 {
                     result = true;
-                    user->scripted_training &= ~2;
+                    user->scripted_training &= ~FLAG(_scripted_training_crouch_bit);
                 }
                 break;
             case _player_training_stealth:
                 if ((user->current_action.control_flags & 4) != 0)
                 {
                     result = true;
-                    user->scripted_training &= ~4;
+                    user->scripted_training &= ~FLAG(_scripted_training_stealth_bit);
                 }
                 break;
             case _player_training_equipment:
                 if ((user->current_action.control_flags & 16) != 0)
                 {
                     result = true;
-                    user->scripted_training &= ~8;
+                    user->scripted_training &= ~FLAG(_scripted_training_equipment_bit);
                 }
                 break;
             case _player_training_jump:
                 if ((user->current_action.control_flags & 2) != 0)
                 {
                     result = true;
-                    user->scripted_training &= ~16;
+                    user->scripted_training &= ~FLAG(_scripted_training_jump_bit);
                 }
                 break;
             case _player_training_grenades:
@@ -925,7 +926,7 @@ bool training_is_satisfied(long input_user_index, long training_index)
                     result = true;
                 break;
             case _player_training_low_shields_take_cover:
-                if ((bool)(_rotl(((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->object.damage_flags, 22) & 1))
+                if ((bool)(_rotl(((unit_datum *)object_get_and_verify_type(player->unit_index, 0x2003))->object.damage_flags, 32 - _object_shield_charging_bit) & 1))
                     result = true;
                 break;
             case _player_training_shields_recharging_take_cover:
@@ -996,13 +997,13 @@ bool unit_in_driving_seat(long unit_index, long desired_vehicle_type, bool any_v
     unit_datum *unit = ((unit_datum *)object_get_and_verify_type(unit_index, 0x2003));
     bool result = false;
     if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE
-        && ((1 << object_get_type(unit->object.parent_object_index)) & 2) != 0)
+        && ((1 << object_get_type(unit->object.parent_object_index)) & _object_mask_vehicle) != 0)
     {
         unit_datum *parent = ((unit_datum *)object_get_and_verify_type(unit->object.parent_object_index, 2));
         vehicle_definition *definition =
             (vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(parent->object.definition_index)].definition;
         unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
-        if ((bool)(_rotl(seat->flags, 30) & 1)
+        if ((bool)(_rotl(seat->flags, 32 - _unit_seat_is_driver_bit) & 1)
             && (definition->physics.player_training_vehicle_type == desired_vehicle_type || (any_valid_vehicle_type &&
                 definition->physics.player_training_vehicle_type != 0)))
             result = true;

@@ -90,6 +90,7 @@
 #include "items/weapon_definition_access.h"
 #include "game/game_time_access.h"
 #include "game/game_time_inlines.h"
+#include "ai/prop_ref_flags.h"
 extern "C" {
 #include "math/real_math_constants.h"
 }
@@ -523,7 +524,7 @@ static __forceinline bool actor_combat_uninspected_orphan(prop_ref_datum *ref)
   {
    short *flags = &orphan->view.flags;
    if (flags)
-    result = ((unsigned long)~*flags >> 6) & 1;
+    result = ((unsigned long)~*flags >> _actor_view_orphan_inspected_bit) & 1;
    else
     result = false;
   }
@@ -1027,7 +1028,7 @@ bool actor_aim_projectile(long actor_index, const real_point3d *origin, real_vec
  else if (actor->fire_state == 2)
  {
   character_weapon_properties *weapon_properties = actor_weapon_properties_get(actor_index);
-  bool aim_locked = weapon_properties && TEST_BIT(((character_weapon_properties *)weapon_properties)->flags, 3);
+  bool aim_locked = weapon_properties && TEST_BIT(((character_weapon_properties *)weapon_properties)->flags, _weapon_properties_fixed_aiming_vector);
   result = true;
   if (actor->current_fire_target_type_unsigned == 1 && actor->current_fire_target_prop_index != -1)
   {
@@ -1229,7 +1230,7 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
   bool valid = false;
   if ((type_mask & 1) != 0 && target->parent_object_index == -1)
    valid = true;
-  else if ((type_mask & 2) != 0 && ((1 << vehicle_get_type(target_object)) & 0x10b) != 0)
+  else if ((type_mask & 2) != 0 && ((1 << vehicle_get_type(target_object)) & (FLAG(_vehicle_type_human_tank) | FLAG(_vehicle_type_human_jeep) | FLAG(_vehicle_type_alien_scout) | FLAG(_vehicle_type_chopper))) != 0)
   {
    void *definition = tag_get(NONE, target->definition_index);
    valid = ((vehicle_definition *)definition)->physics.vehicle_size <= 0;
@@ -1263,10 +1264,10 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
  }
  if (!result && prop_ref_index == actor->combat_target_prop_index)
  {
-  if (((_rotl(actor->targeting_flags, 31)) & 1) == 0)
+  if (((_rotl(actor->targeting_flags, 32 - _ai_target_region_chosen_this_tick_bit)) & 1) == 0)
   {
    actor_target_choose_target_marker(actor_index, target_object);
-   actor->targeting_flags |= 2;
+   actor->targeting_flags |= FLAG(_ai_target_region_chosen_this_tick_bit);
   }
   if (actor->targeting_marker != 0 && internal_object_get_markers_by_string_id(target_object, actor->targeting_marker, &marker, 1, false) != 0)
   {
@@ -1400,7 +1401,7 @@ bool actor_weapon_aim(long actor_index, long weapon_index, short barrel_index, c
    if (projectile_definition_index != -1)
    {
     const projectile_definition *projectile = (const projectile_definition *)tag_get(NONE, projectile_definition_index);
-    if (((_rotl(projectile->targeting_flags, 31) & 1) != 0) && projectile->air_gravity_scale > 0.0f
+    if (((_rotl(projectile->targeting_flags, 32 - _projectile_aim_ballistic_bit) & 1) != 0) && projectile->air_gravity_scale > 0.0f
      && properties->ballistic_range_bounds.lower > 0.0f
      && properties->ballistic_range_bounds.upper > properties->ballistic_range_bounds.lower
      && properties->ballistic_fraction_bounds.lower > 0.0f
@@ -1564,7 +1565,7 @@ void actor_combat_update(long actor_index)
   weapon_definition = actor_combat_update_weapon_definition_get(actor_index);
   weapon_properties = character_weapon_properties_get(actor_get_direct(actor_index)->character_definition_index, weapon->object.definition_index);
   if (actor_combat_update_flag_test(((weapon_datum *)weapon)->flags, _weapon_overheated_bit))
-   actor->weapon_flags = 1;
+   actor->weapon_flags = FLAG(_actor_weapon_overheated_bit);
  }
  actor_unit_control_lower_weapon(actor_index, actor_should_lower_weapon(actor_index));
  bool has_ranged_weapon = actor_has_ranged_weapon(actor_index);
@@ -1711,7 +1712,7 @@ void actor_combat_update(long actor_index)
   character_weapon_properties *properties = (character_weapon_properties *)weapon_properties;
   if (unit)
   {
-   if ((!actor->passenger && TEST_BIT(properties->flags, 1) && unit->unit.crouch_amount < k_actor_combat_update_one) ||
+   if ((!actor->passenger && TEST_BIT(properties->flags, _weapon_properties_crouch_to_shoot) && unit->unit.crouch_amount < k_actor_combat_update_one) ||
     (actor_combat_update_header_get(unit_index)->object_type == 12 && giant_waiting_to_buckle_or_buckling(unit_index)))
     { should_fire = false; goto fire_decided; }
   }
@@ -1780,7 +1781,7 @@ void actor_combat_update(long actor_index)
     actor->current_fire_target_range = prop_ref->distance;
     actor_target_get_target_point(actor_index, prop_ref_index, &target_position, &actor->current_fire_target_position);
     target_valid = true;
-    if (TEST_BIT(prop_ref->flags.m_storage, 2))
+    if (TEST_BIT(prop_ref->flags.m_storage, _prop_ref_behind_glass))
     {
      actor->current_fire_target_line_of_sight = 4;
     }
@@ -1909,7 +1910,7 @@ void actor_combat_update(long actor_index)
    { should_fire = false; goto fire_decided; }
   should_fire = true;
   actor->flags |= FLAG(_actor_control_aiming_at_fire_target_bit);
-  if (!TEST_BIT(properties->flags, 3))
+  if (!TEST_BIT(properties->flags, _weapon_properties_fixed_aiming_vector))
   {
    float threshold;
    if (actor->current_fire_target_range < 1.5f)

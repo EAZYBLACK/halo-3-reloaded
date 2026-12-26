@@ -28,6 +28,16 @@ struct looping_sound_definition
     s_tag_block tracks;
     s_tag_block details;
 };
+// bits of looping_sound_track::flags
+enum
+{
+    _fade_in_at_start_bit = 0,
+    _fade_out_at_stop_bit,
+    _fade_in_alternate_bit,
+    _track_use_as_surround_master_control_bit,
+    _fade_out_at_alt_stop_bit
+};
+
 struct looping_sound_track
 {
     long name;

@@ -151,25 +151,25 @@ void c_game_engine_social_options::set(const s_game_engine_social_options_defini
 void game_engine_social_options_copy(short *destination, const long *source)
 {
     if (bit_test(*source, 3))
-        destination[0] |= 1;
+        destination[0] |= FLAG(c_game_engine_social_options::_friendly_fire_enabled_bit);
     else
-        destination[0] &= ~1;
+        destination[0] &= ~FLAG(c_game_engine_social_options::_friendly_fire_enabled_bit);
     if (bit_test(*source, 4))
-        destination[0] |= 2;
+        destination[0] |= FLAG(c_game_engine_social_options::_betrayal_booting_enabled_bit);
     else
-        destination[0] &= ~2;
+        destination[0] &= ~FLAG(c_game_engine_social_options::_betrayal_booting_enabled_bit);
     if (bit_test(*source, 5))
-        destination[0] |= 4;
+        destination[0] |= FLAG(c_game_engine_social_options::_enemy_voice_enabled_bit);
     else
-        destination[0] &= ~4;
+        destination[0] &= ~FLAG(c_game_engine_social_options::_enemy_voice_enabled_bit);
     if (bit_test(*source, 6))
-        destination[0] |= 8;
+        destination[0] |= FLAG(c_game_engine_social_options::_open_channel_voice_enabled_bit);
     else
-        destination[0] &= ~8;
+        destination[0] &= ~FLAG(c_game_engine_social_options::_open_channel_voice_enabled_bit);
     if (bit_test(*source, 7))
-        destination[0] |= 16;
+        destination[0] |= FLAG(c_game_engine_social_options::_dead_player_voice_enabled_bit);
     else
-        destination[0] &= ~16;
+        destination[0] &= ~FLAG(c_game_engine_social_options::_dead_player_voice_enabled_bit);
     if (*source & 4)
         destination[1] = 2;
     else
@@ -225,9 +225,9 @@ void game_engine_map_override_options_copy(
     c_game_engine_map_override_options *destination, const c_game_engine_map_override_options *source)
 {
     destination->m_flags.set(c_game_engine_map_override_options::_grenades_on_map_bit,
-        bit_test(source->m_flags.m_storage, 0));
+        bit_test(source->m_flags.m_storage, c_game_engine_map_override_options::_grenades_on_map_bit));
     destination->m_flags.set(c_game_engine_map_override_options::_indestructible_vehicles_bit,
-        bit_test(source->m_flags.m_storage, 1));
+        bit_test(source->m_flags.m_storage, c_game_engine_map_override_options::_indestructible_vehicles_bit));
     destination->m_player_traits.set(&source->m_player_traits, true);
     destination->set_weapon_set_absolute_index(source->m_weapon_set_absolute_index);
     destination->set_vehicle_set_absolute_index(source->m_vehicle_set_absolute_index);
@@ -362,7 +362,7 @@ void game_engine_base_variant_set(c_game_engine_base_variant *variant, const s_g
     if (definition->social_options.count() > 0) {
         game_engine_social_options_copy((short *)&variant->m_social_options, definition->social_options.begin());
     } else {
-        variant->m_social_options.m_flags.m_storage = 7;
+        variant->m_social_options.m_flags.m_storage = (FLAG(c_game_engine_social_options::_friendly_fire_enabled_bit) | FLAG(c_game_engine_social_options::_betrayal_booting_enabled_bit) | FLAG(c_game_engine_social_options::_enemy_voice_enabled_bit));
         variant->m_social_options.m_team_change_setting = _team_changing_enabled;
     }
     if (definition->map_override_options.count() > 0)
@@ -381,7 +381,7 @@ void c_game_engine_base_variant::initialize()
     m_miscellaneous_options.m_round_limit = 1;
     m_miscellaneous_options.m_early_victory_win_count = 2;
     m_respawn_options.initialize();
-    m_social_options.m_flags.m_storage = 7;
+    m_social_options.m_flags.m_storage = (FLAG(c_game_engine_social_options::_friendly_fire_enabled_bit) | FLAG(c_game_engine_social_options::_betrayal_booting_enabled_bit) | FLAG(c_game_engine_social_options::_enemy_voice_enabled_bit));
     m_social_options.m_team_change_setting = _team_changing_enabled;
     m_map_override_options.initialize();
     m_flags.m_storage = 0;
@@ -649,8 +649,8 @@ void c_game_engine_sandbox_variant::set(const s_game_engine_sandbox_variant_defi
 
     unsigned char flag = variant_definition->flags & 1;
     if (flag)
-        m_variant_flags.m_storage |= 1;
+        m_variant_flags.m_storage |= FLAG(_sandbox_open_channel_voice);
     else
-        m_variant_flags.m_storage &= ~1;
+        m_variant_flags.m_storage &= ~FLAG(_sandbox_open_channel_voice);
     m_player_traits.set(game_engine_settings_player_traits_get_by_name(variant_definition->player_traits), true);
 }

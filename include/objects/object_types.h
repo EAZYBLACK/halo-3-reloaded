@@ -26,25 +26,52 @@ enum {
     _object_mask_device = _object_mask_terminal | _object_mask_machine | _object_mask_control,
     _object_mask_unit = _object_mask_biped | _object_mask_vehicle | _object_mask_giant,
     _object_mask_mover = _object_mask_biped | _object_mask_vehicle | _object_mask_creature | _object_mask_giant,
+    _object_mask_bsp_policy_always_placed = _object_mask_biped | _object_mask_vehicle | _object_mask_weapon |
+        _object_mask_equipment | _object_mask_crate | _object_mask_creature | _object_mask_giant,
     _object_mask_persistent_state_always = _object_mask_biped | _object_mask_vehicle | _object_mask_weapon |
         _object_mask_equipment | _object_mask_terminal | _object_mask_machine | _object_mask_control |
         _object_mask_crate | _object_mask_creature | _object_mask_giant,
+    _object_mask_can_have_persistent_state = _object_mask_scenery,
+    _object_mask_unit_non_giant = _object_mask_biped | _object_mask_vehicle,
     _object_mask_sightblocking = _object_mask_vehicle | _object_mask_scenery | _object_mask_machine |
         _object_mask_crate | _object_mask_giant,
     _object_mask_cannot_interpolate = _object_mask_terminal | _object_mask_projectile | _object_mask_scenery |
         _object_mask_machine | _object_mask_control | _object_mask_sound_scenery | _object_mask_effect_scenery,
+    _object_mask_placed_per_bsp = _object_mask_scenery,
+    _object_mask_has_permutation = _object_mask_biped | _object_mask_vehicle | _object_mask_weapon |
+        _object_mask_scenery | _object_mask_crate | _object_mask_giant,
+    _object_mask_pathfinding_obstacle = _object_mask_biped | _object_mask_vehicle | _object_mask_equipment |
+        _object_mask_scenery | _object_mask_machine | _object_mask_crate | _object_mask_giant,
     _object_mask_physically_simulated = _object_mask_biped | _object_mask_vehicle | _object_mask_weapon |
         _object_mask_equipment | _object_mask_terminal | _object_mask_scenery | _object_mask_machine |
         _object_mask_crate | _object_mask_creature | _object_mask_giant,
     _object_mask_computes_own_node_matrices = _object_mask_machine | _object_mask_giant,
     _object_mask_custom_activation = _object_mask_scenery | _object_mask_machine | _object_mask_sound_scenery,
+    _object_mask_awoken_by_movement = _object_mask_mover,
+    _object_mask_player_spawn_location = _object_mask_scenery,
+    _object_mask_player_respawn_zone = _object_mask_scenery,
+    _object_mask_teleporter = _object_mask_scenery | _object_mask_crate,
+    _object_mask_ctf_area = _object_mask_scenery | _object_mask_crate,
+    _object_mask_koth_hill = _object_mask_scenery | _object_mask_crate,
+    _object_mask_oddball_spawn_location = _object_mask_scenery | _object_mask_crate,
+    _object_mask_infection_safe_haven = _object_mask_scenery | _object_mask_crate,
+    _object_mask_territories_territory = _object_mask_scenery | _object_mask_crate,
+    _object_mask_juggernaut_destination_zone = _object_mask_scenery | _object_mask_crate,
+    _object_mask_vip_destination_zone = _object_mask_scenery | _object_mask_crate,
     _object_mask_multiplayer_candy_monitored = _object_mask_vehicle | _object_mask_weapon | _object_mask_equipment |
-        _object_mask_crate
+        _object_mask_crate,
+    _object_mask_multiplayer_teleportable = _object_mask_vehicle
 };
 
 // March asserts name _object_source_sky (objects.cpp 2296); the other sources are not attested by value.
-enum e_object_source {
-    _object_source_sky = 4
+enum e_object_source
+{
+    _object_source_structure_object = 0,
+    _object_source_editor,
+    _object_source_dynamic,
+    _object_source_legacy,
+    _object_source_sky,
+    _object_source_parent
 };
 
 class c_object_identifier {

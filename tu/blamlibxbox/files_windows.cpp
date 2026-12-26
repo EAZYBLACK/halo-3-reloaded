@@ -119,29 +119,29 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *__res
     char name[256];
     unsigned long access = 0;
     unsigned long share = 0;
-    unsigned long attributes = 128;
+    unsigned long attributes = FILE_ATTRIBUTE_NORMAL;
     void *handle;
     bool success = false;
     unsigned long *error_code = error;
 
     *error_code = 0;
     file_location_get_full_path(file->location, file->path, path, 256);
-    if ((flags & 1) != 0)
-        access |= 0x80000000;
-    if ((flags & 2) != 0)
-        access |= 0x40000000;
-    if ((flags & 2) == 0 || (flags & 8) != 0)
-        share = 1;
-    if ((flags & 32) != 0) {
-        attributes &= ~128;
-        attributes |= 256;
+    if ((flags & FLAG(_permission_read_bit)) != 0)
+        access |= GENERIC_READ;
+    if ((flags & FLAG(_permission_write_bit)) != 0)
+        access |= GENERIC_WRITE;
+    if ((flags & FLAG(_permission_write_bit)) == 0 || (flags & FLAG(_permission_write_allow_read_bit)) != 0)
+        share = FILE_SHARE_READ;
+    if ((flags & FLAG(_file_open_temporary_bit)) != 0) {
+        attributes &= ~FILE_ATTRIBUTE_NORMAL;
+        attributes |= FILE_ATTRIBUTE_TEMPORARY;
     }
-    if ((flags & 64) != 0)
-        attributes = 0x4000000;
-    if ((flags & 128) != 0)
-        attributes = 0x10000000;
-    if ((flags & 256) != 0)
-        attributes = 0x8000000;
+    if ((flags & FLAG(_file_open_delete_on_close_bit)) != 0)
+        attributes = FILE_FLAG_DELETE_ON_CLOSE;
+    if ((flags & FLAG(_file_open_random_access_bit)) != 0)
+        attributes = FILE_FLAG_RANDOM_ACCESS;
+    if ((flags & FLAG(_file_open_sequential_scan_bit)) != 0)
+        attributes = FILE_FLAG_SEQUENTIAL_SCAN;
     handle = CreateFileA(path, access, share, 0, 3, attributes, 0);
     if (handle != 0 && handle != (void *)-1) {
         file->handle = handle;
@@ -158,7 +158,7 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *__res
         default: *error_code = 6; break;
         }
     }
-    if (success && (flags & 4) != 0) {
+    if (success && (flags & FLAG(_permission_write_append_bit)) != 0) {
         file->position = SetFilePointer(file->handle, 0, 0, 2);
         if (file->position == -1) {
             CloseHandle(file->handle);
@@ -167,7 +167,7 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *__res
             file->handle = (void *)-1;
         }
     }
-    if ((flags & 2) != 0) {
+    if ((flags & FLAG(_permission_write_bit)) != 0) {
         file_reference_get_name(file, 13, name, 256);
         if (file_is_cache_path(name))
             file->flags |= 2;
@@ -175,7 +175,7 @@ bool file_open(s_file_reference *file, unsigned long flags, unsigned long *__res
             file->flags &= ~2;
     }
     if (!success)
-        file_error("file_open", (named_object *)file, 0, (flags >> 4) & 1);
+        file_error("file_open", (named_object *)file, 0, (flags >> _file_open_silent_bit) & 1);
     return success;
 }
 

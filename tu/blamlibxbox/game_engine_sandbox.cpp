@@ -239,7 +239,7 @@ bool game_engine_is_object_being_edited(long object_index, long * editing_player
 
 static __forceinline unsigned char game_engine_sandbox_placement_is_active(unsigned short flags)
 {
-  return (flags >> 1) & 1;
+  return (flags >> _map_variant_object_edited) & 1;
 }
 
 static __forceinline long game_engine_sandbox_object_root(long object_index, s_object_header *headers)
@@ -362,7 +362,7 @@ static __forceinline bool sandbox_game_is_playback()
 }
 static __forceinline unsigned long game_engine_sandbox_multiplayer_is_selected(unsigned long flags)
 {
-  return _rotl(flags, 21) & 1;
+  return _rotl(flags, 32 - _object_tracked_in_sandbox) & 1;
 }
 static __forceinline s_multiplayer_object_properties *game_engine_sandbox_multiplayer_properties(object_datum *object)
 {
@@ -549,8 +549,8 @@ void c_sandbox_engine::player_added(long player_index) const
   c_map_variant *players = &((s_game_engine_globals *)game_engine_globals)->runtime_map_variant;
   for (int i = 0; i < players->m_number_of_variant_objects; i++) {
     unsigned short flags = players->m_variant_objects[i].flags.m_storage;
-    unsigned char a = (flags >> 6) & 1;
-    unsigned char b = (flags >> 1) & 1;
+    unsigned char a = (flags >> _map_variant_object_suspended) & 1;
+    unsigned char b = (flags >> _map_variant_object_edited) & 1;
     if (a != 0 && b != 0)
       simulation_action_game_map_variant_update_internal(i, 1, 0);
     simulation_action_game_map_variant_update_internal(i, 8, 0);
@@ -627,7 +627,7 @@ void c_sandbox_engine::player_delete_object(long player_index, long map_variant_
   event.boundary_positive_height = zero;
   event.boundary_box_length = zero;
   event.boundary_width = zero;
-  event.placement_flags = 12;
+  event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
   event.team_designator = 9;
   for (int i = 15; i != 0; i--)
     event.words[15 - i] = 0;
@@ -789,7 +789,7 @@ extern "C" bool detach_biped_from_player(long player_index)
       action_submit(unit_index, _action_vehicle_exit_immediate);
       if (unit->object.parent_object_index != -1)
         object_detach(unit_index);
-      unit->unit.map_editor_helper_flags.m_storage |= 1;
+      unit->unit.map_editor_helper_flags.m_storage |= FLAG(_unit_map_editor_detached_from_world);
       simulation_action_object_update(unit_index, 0x40000000);
       object_deactivate(unit_index, false);
       object_disconnect_from_physics(unit_index);
@@ -1042,7 +1042,7 @@ extern "C" void game_engine_sandbox_change_gametype(int player_index, int select
   }
   if (player_index != -1) {
     s_sandbox_player_event event;
-    event.placement_flags = 12;
+    event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
     event.game_engine_flags = 0;
     event.boundary_shape = 0;
     event.spawn_rate = 0;
@@ -1100,7 +1100,7 @@ void game_engine_sandbox_update_budget_quotas(long player_index, long object_def
     event.boundary_positive_height = 0.0f;
     event.boundary_box_length = 0.0f;
     event.boundary_width = 0.0f;
-    event.placement_flags = 12;
+    event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
     event.team_designator = 9;
     for (int i = 15; i != 0; i--)
       event.words[15 - i] = 0;
@@ -1174,7 +1174,7 @@ extern "C" void game_engine_sandbox_update_variant_object_properties(long player
   local.event.boundary_positive_height = 0.0f;
   local.event.boundary_box_length = 0.0f;
   local.event.boundary_width = 0.0f;
-  local.event.placement_flags = 12;
+  local.event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
   local.event.team_designator = 9;
   _ReadWriteBarrier();
   for (int i = 15; i != 0; i--)
@@ -1217,7 +1217,7 @@ void game_engine_sandbox_variant_properties_change_enqueue(long player_index, lo
     // The editor action reuses the datum slot after the comparison.
     s_simulation_queue_sandbox_event_data &action = *new (&datum) s_simulation_queue_sandbox_event_data;
     action.properties.game_engine_flags = 0;
-    action.properties.flags = 12;
+    action.properties.flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
     action.properties.shape = _shape_unused;
     action.properties.spawn_time_in_seconds = 0;
     action.properties.shared_storage = 0;
@@ -1438,7 +1438,7 @@ void player_drop_object(long object_index, float throw_force)
   action.properties.spawn_time_in_seconds = 0;
   action.properties.boundary_width_or_radius = k_real_zero_storage;
   action.properties.shared_storage = 0;
-  action.properties.flags = 12;
+  action.properties.flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
   action.properties.cached_object_type = 0;
   action.properties.team_affiliation = _map_variant_team_designator_invalid;
   __int64 *p = (__int64 *)&action;
@@ -1635,7 +1635,7 @@ void c_sandbox_engine::player_unlock_object(long player_index, float throw_force
   event.boundary_positive_height = zero;
   event.boundary_box_length = zero;
   event.boundary_width = zero;
-  event.placement_flags = 12;
+  event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
   event.team_designator = 9;
   for (int i = 15; i != 0; i--)
     event.words[15 - i] = 0;
@@ -1659,7 +1659,7 @@ static __forceinline bool game_engine_sandbox_physics_flag_test(const object_dat
 static __forceinline long game_engine_sandbox_object_get_early_mover(const object_datum *object)
 {
   long result = -1;
-  if (game_engine_sandbox_physics_flag_test(object, 1) || game_engine_sandbox_physics_flag_test(object, 2))
+  if (game_engine_sandbox_physics_flag_test(object, _object_was_in_local_physics_bit) || game_engine_sandbox_physics_flag_test(object, _object_in_local_physics_bit))
     result = object->local_physics_space_object_index;
   return result;
 }
@@ -1695,7 +1695,7 @@ void c_sandbox_engine::player_lock_object_for_edit(long player_index, long objec
         object->flags &= ~FLAG(_object_created_with_parent_bit);
         ::simulation_action_object_update(object_index, 0x800);
       }
-      variant_object.flags.set_unsafe(variant_object.flags.get_unsafe() & ~0x300);
+      variant_object.flags.set_unsafe(variant_object.flags.get_unsafe() & ~(FLAG(_map_variant_spawns_attached) | FLAG(_map_variant_hard_attachment)));
       variant_object.spawn_attached_to.clear();
       ((s_game_engine_globals *)game_engine_globals)->runtime_map_variant.set_variant_object_datum(variant_object_index, &variant_object, true);
       simulation_action_game_map_variant_update_internal(variant_object_index, 2, false);
@@ -1751,7 +1751,7 @@ void c_sandbox_engine::toggle_player_mode(long player_index) const
     event.boundary_positive_height = 0.0f;
     event.boundary_box_length = 0.0f;
     event.boundary_width = 0.0f;
-    event.placement_flags = 12;
+    event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
     event.team_designator = 9;
     const object_datum *unit = object_get(unit_index);
     for (int i = 15; i != 0; i--)
@@ -1962,7 +1962,7 @@ bool remove_object_from_tracking_queue(long object_index, long tracking_index)
     if (object) {
       short *flags = (short *)game_engine_sandbox_multiplayer_properties(object);
       if (flags) {
-        *flags &= ~0x800;
+        *flags &= ~FLAG(_object_tracked_in_sandbox);
         ::simulation_action_object_update(object_index, 0x1000);
       }
     }
@@ -2069,7 +2069,7 @@ extern "C" void game_engine_sandbox_set_object_definition_index(long object_defi
     event.boundary_positive_height = 0.0f;
     event.boundary_box_length = 0.0f;
     event.boundary_width = 0.0f;
-    event.placement_flags = 12;
+    event.placement_flags = (FLAG(_map_variant_symmetric_placement) | FLAG(_map_variant_asymmetric_placement));
     event.team_designator = 9;
     for (int i = 15; i != 0; i--)
       event.words[15 - i] = 0;
@@ -2453,14 +2453,14 @@ void c_sandbox_engine::player_update(long player_index) const
       }
       object_datum *object = object_get(object_index);
       if (((unsigned char)((unit_datum *)object_get(object_index))->unit.map_editor_helper_flags.m_storage & 1) == 0) {
-        ((unit_datum *)object)->unit.map_editor_helper_flags.m_storage |= 1;
+        ((unit_datum *)object)->unit.map_editor_helper_flags.m_storage |= FLAG(_unit_map_editor_detached_from_world);
         simulation_action_object_update(object_index, 0x40000000);
       }
       if ((object->flags & 1) == 0)
         object_set_hidden(object_index, true);
       if (((*object_header_get(object_index)).flags & 1) != 0)
         object_deactivate(object_index, false);
-      if (game_engine_sandbox_physics_flag_test(object, 7))
+      if (game_engine_sandbox_physics_flag_test(object, _object_connected_to_physics_bit))
         object_disconnect_from_physics(object_index);
     }
   }

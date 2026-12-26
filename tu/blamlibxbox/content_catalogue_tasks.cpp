@@ -334,10 +334,10 @@ extern "C" void content_catalogue_delete_item_array(s_content_item *items);
 // @address 0x30d580 ?complete@c_content_enumeration_overlapped_task@@UAAXXZ
 void c_content_enumeration_overlapped_task::complete()
 {
-    if (!(bool)(_rotl(m_flags, 31) & 1)) {
+    if (!(bool)(_rotl(m_flags, 32 - c_overlapped_task::_restarted_during_completion_bit) & 1)) {
         c_content_catalogue *catalogue = m_content_catalogue;
         if (content_catalogue_has_storage_device(catalogue))
-            catalogue->m_flags.value |= 1;
+            catalogue->m_flags.value |= FLAG(c_content_catalogue::_need_to_enumerate_content_item_metadata_bit);
         else
             catalogue->dispose();
         if (m_enumeration_handle != 0 && m_enumeration_handle != (void *)-1) {

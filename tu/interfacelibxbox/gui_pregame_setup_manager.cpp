@@ -351,7 +351,7 @@ void c_gui_pregame_setup_manager::set_default_privacy(e_gui_game_mode, bool squa
 
 static __forceinline bool pregame_setup_controller_in_use(const c_controller_interface *controller)
 {
-    return ((const c_controller_interface *)controller)->is_signed_in_to_machine() || _rotl(controller->m_state_flags, 30) & 1;
+    return ((const c_controller_interface *)controller)->is_signed_in_to_machine() || _rotl(controller->m_state_flags, 32 - _temporary_bit) & 1;
 }
 // @address 0x1aa7a8 ??0game_options@@QAA@XZ
 // @address 0x1ac280 ?game_state_read_game_options_from_persistent_storage_blocking@@YA_NW4e_controller_index@@PAUgame_options@@@Z

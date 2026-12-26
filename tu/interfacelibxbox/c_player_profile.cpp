@@ -919,7 +919,7 @@ void c_player_profile_interface::update(e_controller_index controller_index)
     c_controller_interface *controller = (c_controller_interface *)profile_controller;
     if (controller->is_signed_in_to_machine() && !controller->is_guest()) {
         unsigned int profile_flags = m_flags;
-        bool bit8 = (bool)(_rotl(profile_flags, 24) & 1);
+        bool bit8 = (bool)(_rotl(profile_flags, 32 - _settings_io_busy_bit) & 1);
         if (!bit8) {
             m_settings_read_retry_count = 0;
             m_next_settings_read_retry_time_milliseconds = 0;

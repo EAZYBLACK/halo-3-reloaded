@@ -63,6 +63,17 @@ public:
     // Only the values units name are listed; the rest are used by number until they are settled.
     enum e_splitscreen_res { _res_default = 0 };
 
+    enum e_clear
+    {
+        _clear_target0 = 1 << 0,
+        _clear_target1 = 1 << 1,
+        _clear_target2 = 1 << 2,
+        _clear_target3 = 1 << 3,
+        _clear_target = _clear_target0 | _clear_target1 | _clear_target2 | _clear_target3,
+        _clear_zbuffer = 1 << 4,
+        _clear_stencil = 1 << 5
+    };
+
     enum e_surface
     {
         _surface_none = 0,

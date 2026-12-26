@@ -932,13 +932,13 @@ void swarm_spawner_new_swarm(short spawner_index)
     short squad_index = -1;
     if ((spawner->flags & 2) != 0)
     {
-        starting_location.flags = 1;
+        starting_location.flags = FLAG(_actor_infection_form_explode_bit);
         starting_location.swarm_count = 3;
     }
     if (spawner->object_index != -1)
     {
         unit_datum *object = (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(spawner->object_index)].datum;
-        if (((1 << object->object.object_identifier.m_type) & 0x40) != 0)
+        if (((1 << object->object.object_identifier.m_type) & _object_mask_scenery) != 0)
         {
             scenario *scenario = global_scenario;
             s_scenario_object_datum *scenario_object = swarms_find_scenario_object_in_scenario(&object->object.object_identifier, scenario, 0);
@@ -949,7 +949,7 @@ void swarm_spawner_new_swarm(short spawner_index)
                     squad_index = scenario_squad_index;
             }
         }
-        else if ((((1 << object->object.object_identifier.m_type) & 0x1003) != 0) && object->unit.actor_index != -1)
+        else if ((((1 << object->object.object_identifier.m_type) & _object_mask_unit) != 0) && object->unit.actor_index != -1)
             squad_index = (short)swarm_actor_get(object->unit.actor_index)->squad_index;
     }
     long actor_index = actor_place(spawner->character_definition_index, squad_index, -1, &starting_location, 4);
@@ -1021,7 +1021,7 @@ bool swarm_spawner_starting_location_new(actor_starting_location_definition *sta
                                               tls_random_seed(), spawner->pitch_min, spawner->pitch_max) +
             starting_location->facing_angles.pitch;
         starting_location->roll = 0.0f;
-        starting_location->flags = 2;
+        starting_location->flags = FLAG(_actor_swarm_lock_on_position_bit);
         starting_location->swarm_count = 1;
     }
     return success;

@@ -2029,7 +2029,7 @@ static __forceinline bool decals_vector_test(s_collision_test_flags flags, const
     if (!decals_collision_flags_empty(decals_collision_flags_intersect(flags, k_decal_vector_test_mask))) {
         if (instance_index == -1)
             result = collision_test_vector(flags, false, point, vector, ignore_object_index, -1, -1, collision);
-        else if ((_rotl(flags.collision_flags, 29) & 1) != 0)
+        else if ((_rotl(flags.collision_flags, 32 - _collision_test_instanced_geometry_bit) & 1) != 0)
             result = instanced_geometry_test_vector(structure_index, instance_index, flags.collision_flags, point, vector, collision);
         if (result)
             result = decals_query_has_valid_surface((const s_decal_collision_result *)collision);
@@ -2432,8 +2432,8 @@ bool c_decal_system::collide(const real_point3d *origin, const real_vector3d *ve
     const unsigned long &collision_flags = _collision_test_objects_all_types_flags.collision_flags | _collision_test_environment_flags.collision_flags;
     const unsigned long &object_flags = _collision_test_objects_all_types_flags.object_flags | _collision_test_environment_flags.object_flags;
     s_collision_test_flags flags;
-    flags.collision_flags = collision_flags | FLAG(14);
-    flags.object_flags = object_flags | FLAG(0);
+    flags.collision_flags = collision_flags | FLAG(_collision_test_ignore_invisible_surfaces_bit);
+    flags.object_flags = object_flags | FLAG(_collision_test_objects_bit);
     s_collision_tester tester;
     tester.flags = flags;
     tester.origin = *origin;

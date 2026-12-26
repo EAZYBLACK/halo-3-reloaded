@@ -242,9 +242,9 @@ Keeps up to 20 markers for each player: teammates, objectives, script markers an
 
 ### The weapon in your hands
 
-**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2373)
+**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2378)
 
-The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1626)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L761)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
+The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1631)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L762)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
 
 ## Players and profiles
 
@@ -308,7 +308,7 @@ Rebuilds the player list on every update, with at most 16 rows. Besides players 
 
 ### Drawing the player list
 
-**Understood** · [`c_gui_roster_list_widget::update`](../../tu/interfacelibxbox/gui_roster_list_widget.cpp#L66)
+**Understood** · [`c_gui_roster_list_widget::update`](../../tu/interfacelibxbox/gui_roster_list_widget.cpp#L67)
 
 Draws those rows: colour, emblem, rank, skill, voice icon, party bracket and "not ready" mark. Rows take the team colour in a team game and the player's own colour otherwise. A row is skipped if the layout lacks one of the expected pieces. While a player is choosing another team, the name of the chosen team is shown. On PC, the extra player colours are drawn with their own tint.
 
@@ -350,7 +350,7 @@ Only the map can be chosen here, plus the game options. After a map was saved in
 
 ### The matchmaking lobby
 
-**Understood** · [`c_gui_screen_pregame_lobby_matchmaking::update_population`](../../tu/interfacelibxbox/gui_screen_pregame_lobby_matchmaking.cpp#L336)
+**Understood** · [`c_gui_screen_pregame_lobby_matchmaking::update_population`](../../tu/interfacelibxbox/gui_screen_pregame_lobby_matchmaking.cpp#L337)
 
 Shows the playlist, the number of players in it and the world map of players, which are two separate downloads. If the party is not online, the player is first asked to go online. On PC, the player count stays visible where the original layout has no place for it.
 

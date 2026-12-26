@@ -128,7 +128,7 @@ bool scenery_update(long scenery_index)
       }
     }
   }
-  if ((bool)(_rotl(scenery->object.physics_flags, 12) & 1) && (bool)(_rotl(scenery->object.flags, 24) & 1))
+  if ((bool)(_rotl(scenery->object.physics_flags, 32 - _object_physics_force_dynamic) & 1) && (bool)(_rotl(scenery->object.flags, 32 - _object_connected_to_map_bit) & 1))
     object_in_early_mover_physics_update(scenery_index);
   return requires_motion;
 }
@@ -283,9 +283,9 @@ bool scenery_animation_start_private(
         {
           long goal_flags = custom_animation ? 0x4001 : 31;
           if (enable_looping)
-            goal_flags |= 2;
+            goal_flags |= FLAG(_animation_playback_loop_bit);
           else
-            goal_flags &= ~2;
+            goal_flags &= ~FLAG(_animation_playback_loop_bit);
           if (((c_animation_manager *)manager)->set_custom_goal(animation, goal_flags))
           {
             success = true;
@@ -297,7 +297,7 @@ bool scenery_animation_start_private(
             {
               if (scenery->object.parent_object_index != -1)
                 object_detach(scenery_index);
-              if ((bool)(_rotl(scenery->object.physics_flags, 25) & 1))
+              if ((bool)(_rotl(scenery->object.physics_flags, 32 - _object_connected_to_physics_bit) & 1))
                 object_disconnect_from_physics(scenery_index);
               ::object_set_position_direct(scenery_index, global_origin3d,
                   global_forward3d, global_up3d, 0, false);

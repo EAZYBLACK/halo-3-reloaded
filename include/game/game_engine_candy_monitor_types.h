@@ -2,6 +2,7 @@
 #define GAME_GAME_ENGINE_CANDY_MONITOR_TYPES_H
 
 #include "game/game_engine_candy_monitor.h"
+#include "cseries/cseries.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -62,8 +63,8 @@ public:
     bool spawn_object(bool force);
     void update();
     __forceinline void respawn_timer_update();
-    __forceinline bool respawn_timer_starts_on_disturbance() const { return (_rotl(flags, 30) & 1) != 0; }
-    __forceinline bool respawn_timer_starts_on_death() const { return (_rotl(flags, 29) & 1) != 0; }
+    __forceinline bool respawn_timer_starts_on_disturbance() const { return (_rotl(flags, 32 - _respawn_timer_starts_on_disturbance_bit) & 1) != 0; }
+    __forceinline bool respawn_timer_starts_on_death() const { return (_rotl(flags, 32 - _respawn_timer_starts_on_death_bit) & 1) != 0; }
     __forceinline bool monitoring_something() const { return map_variant_index != -1; }
     __forceinline short get_map_variant_index() const { return (short)map_variant_index; }
     __forceinline short get_respawn_timer_seconds() const { return respawn_timer_seconds; }

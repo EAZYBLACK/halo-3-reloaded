@@ -1080,7 +1080,7 @@ static __forceinline int campaign_metagame_progress_out_of_range(long index, lon
 }
 static __forceinline bool campaign_metagame_progress_controller_active(const c_controller_interface *controller)
 {
-    return ((const c_controller_interface *)controller)->is_signed_in_to_machine() || (_rotl((unsigned short)controller->m_state_flags.m_storage, 30) & 1) != 0;
+    return ((const c_controller_interface *)controller)->is_signed_in_to_machine() || (_rotl((unsigned short)controller->m_state_flags.m_storage, 32 - _temporary_bit) & 1) != 0;
 }
 static __forceinline bool campaign_metagame_progress_test(const c_player_profile_interface *profile, long table, long level, long difficulty)
 {
@@ -1223,13 +1223,13 @@ extern "C" void campaign_metagame_process_kill(
                 vehicle_index = parent_index;
                 parent_index = OBJECT_GET(vehicle_index, unit_datum, _object_mask_unit)->object.parent_object_index;
             } while (parent_index != -1);
-            if (campaign_metagame_object_type_mask(vehicle_index) & 0x1003)
+            if (campaign_metagame_object_type_mask(vehicle_index) & _object_mask_unit)
             {
                 long driver_seat = unit_get_driver_seat(vehicle_index);
                 if (driver_seat != -1)
                 {
                     long driver_index = unit_seat_get_occupant(vehicle_index, driver_seat);
-                    if (driver_index != -1 && (campaign_metagame_object_type_mask(driver_index) & 0x1003))
+                    if (driver_index != -1 && (campaign_metagame_object_type_mask(driver_index) & _object_mask_unit))
                     {
                         unit_datum *driver = OBJECT_GET(driver_index, unit_datum, _object_mask_unit);
                         if (driver->unit.player_index != -1 && game_team_is_ally((e_game_team)driver->unit.team_index, (e_game_team)unit->unit.team_index))
@@ -1241,21 +1241,21 @@ extern "C" void campaign_metagame_process_kill(
     }
 
     player_datum *player = player_index != -1 ? (player_datum *)datum_try_and_get(tls_player_data(), player_index) : 0;
-    if (player && player->unit_index != -1 && (campaign_metagame_object_type_mask(object_index) & 0x1803))
+    if (player && player->unit_index != -1 && (campaign_metagame_object_type_mask(object_index) & _object_mask_mover))
     {
         long victim_type = ((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].object_type;
         unit_datum *killer = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit);
         long victim_team = -1;
-        if ((1 << victim_type) & 0x1003)
+        if ((1 << victim_type) & _object_mask_unit)
             victim_team = OBJECT_GET(object_index, unit_datum, _object_mask_unit)->unit.team_index;
-        else if ((1 << victim_type) & 0x800)
+        else if ((1 << victim_type) & _object_mask_creature)
             victim_team = OBJECT_GET(object_index, creature_datum, _object_mask_creature)->creature.team_index;
         bool enemy = game_team_is_enemy((e_game_team)killer->unit.team_index, (e_game_team)victim_team) &&
             !game_team_is_ally((e_game_team)killer->unit.team_index, (e_game_team)victim_team);
         long medal = campaign_metagame_style_from_damage_reporting_info(damage_flags);
         if (!enemy)
         {
-            if (campaign_metagame_object_type_mask(object_index) & 0x1003)
+            if (campaign_metagame_object_type_mask(object_index) & _object_mask_unit)
             {
                 unit_datum *victim = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
                 long victim_player_index = victim->unit.player_index;
@@ -1310,7 +1310,7 @@ extern "C" void campaign_metagame_process_kill(
                     event->damage_owner_player_index = player_index;
                     event->game_time = tls_game_time_globals()->time;
                     event->style_type = (signed char)medal;
-                    event->emp_kill = (campaign_metagame_object_type_mask(object_index) & 0x1003)
+                    event->emp_kill = (campaign_metagame_object_type_mask(object_index) & _object_mask_unit)
                         ? OBJECT_GET(object_index, unit_datum, _object_mask_unit)->unit.emp_campaign_metagame_timer != 0
                         : false;
                     c_player_output_user_iterator iterator;
@@ -1329,7 +1329,7 @@ extern "C" void campaign_metagame_process_kill(
         }
     }
 
-    if (campaign_metagame_object_type_mask(object_index) & 0x1003)
+    if (campaign_metagame_object_type_mask(object_index) & _object_mask_unit)
     {
         unit_datum *victim = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
         long medal = campaign_metagame_style_from_damage_reporting_info(damage_flags);

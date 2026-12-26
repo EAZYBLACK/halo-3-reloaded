@@ -1908,7 +1908,7 @@ void c_network_observer::observer_channel_send_message(e_network_observer_owner 
         }
         else
         {
-            ready = build_secure_connection(owner_type, (bool)(_rotl(observer->flags, 27) & 1), &observer->remote_secure_address, &address);
+            ready = build_secure_connection(owner_type, (bool)(_rotl(observer->flags, 32 - _observer_use_new_security_bit) & 1), &observer->remote_secure_address, &address);
         }
         if (ready)
             m_message_gateway->send_message_directed(&address, message_type, message_size, message_payload);
@@ -2759,7 +2759,7 @@ bool c_network_observer::acquire_secure_connection(long observer_index)
                 (observer->secure_connection_discarded_owner_mask & (1 << owner_index)) == 0)
             {
                 if (build_secure_connection((e_network_observer_owner)owner_index,
-                    (bool)(_rotl(observer->flags, 27) & 1), &observer->remote_secure_address, &observer->secure_connection_address))
+                    (bool)(_rotl(observer->flags, 32 - _observer_use_new_security_bit) & 1), &observer->remote_secure_address, &observer->secure_connection_address))
                 {
                     observer->secure_connection_owner = owner_index;
                     acquired = true;
@@ -2821,7 +2821,7 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
     else
     {
         unsigned long request_flags = message->requested_channel_flags;
-        unsigned long new_channel_flags = (request_flags >> 1) & 1;
+        unsigned long new_channel_flags = (request_flags >> _observer_owners_connected_bit) & 1;
         if ((request_flags & 1) != 0)
             new_channel_flags |= FLAG(_observer_owners_connected_bit);
         else
@@ -3532,7 +3532,7 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
             if (observer->owner_flags & (1 << owner_index))
             {
                 c_network_observer_owner *owner = m_owners[owner_index].owner;
-                if (owner->should_initiate_connection(observer_index, (bool)(_rotl(observer->flags, 30) & 1)))
+                if (owner->should_initiate_connection(observer_index, (bool)(_rotl(observer->flags, 32 - _observer_ever_connected_bit) & 1)))
                     proceed = true;
             }
         }

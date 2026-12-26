@@ -17,17 +17,19 @@ enum e_metadata_file_type;
 
 #include "game/map_variant_object_properties_types.h"
 
-enum e_variant_object_placement_flags {
+enum e_variant_object_placement_flags
+{
     _map_variant_occupied_slot = 0,
-    _map_variant_object_edited = 1,
-    _map_variant_never_created_scenario_object = 2,
-    _map_variant_scenario_object_bit = 3,
-    _map_variant_scenario_object_removed = 5,
-    _map_variant_object_suspended = 6,
-    _map_variant_object_candy_monitored = 7,
-    _map_variant_spawns_attached = 8,
-    _map_variant_hard_attachment = 9,
-    k_number_of_map_variant_object_placement_flags = 10
+    _map_variant_object_edited,
+    _map_variant_never_created_scenario_object,
+    _map_variant_scenario_object_bit,
+    _map_variant_placement_create_at_rest_bit,
+    _map_variant_scenario_object_removed,
+    _map_variant_object_suspended,
+    _map_variant_object_candy_monitored,
+    _map_variant_spawns_attached,
+    _map_variant_hard_attachment,
+    k_number_of_map_variant_object_placement_flags
 };
 
 

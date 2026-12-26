@@ -203,7 +203,7 @@ void actor_perception_find_target_data(long object_index, struct actor_position_
     object_get_origin(object_index, &target_data->body_position);
     object_get_velocities(root_index, &target_data->velocity, 0);
     target_data->body_location = root->location;
-    if ((1 << object->object_identifier.get_type()) & 0x1003) {
+    if ((1 << object->object_identifier.get_type()) & _object_mask_unit) {
         unit_get_head_position(object_index, &target_data->head_position);
     } else if (object->object_identifier.get_type() == 11) {
         object_marker marker;
@@ -538,7 +538,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
         }
         if (salient) {
             if (prop_ref_index == actor->target_prop_index && !state->dead) {
-                if ((bool)(_rotl(actor->target_flags, 30) & 1))
+                if ((bool)(_rotl(actor->target_flags, 32 - _ai_target_loose_target_selection_bit) & 1))
                     target_bonus = 0.1f;
                 else if (prop_ref->status >= 1 && prop_ref->status <= 2)
                     target_bonus = one;
@@ -617,7 +617,7 @@ void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_s
         salient = false;
     }
     prop_ref->salience = salience;
-    if (salient) prop_ref->flags.m_storage |= 1; else prop_ref->flags.m_storage &= ~1;
+    if (salient) prop_ref->flags.m_storage |= FLAG(_prop_ref_valid_target_bit); else prop_ref->flags.m_storage &= ~FLAG(_prop_ref_valid_target_bit);
     prop_ref->flags.set(_prop_ref_salience_dirty_bit, false);
     prop = datum_get_typed<prop_datum>(prop_data, prop_ref->prop_index);
     if (prop->salience < salience)
@@ -1467,7 +1467,7 @@ float actor_get_inherent_scariness(long object_index)
         s_ai_globals_definition *ai_globals = 0;
         if (game_globals->ai_globals.count() > 0)
             ai_globals = (s_ai_globals_definition *)game_globals->ai_globals.address;
-        if ((_rotl(unit->object.damage_flags, 30) & 1) == 0 && ((1 << unit->object.identifier.get_type()) & 0x1003) != 0) {
+        if ((_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) == 0 && ((1 << unit->object.identifier.get_type()) & _object_mask_unit) != 0) {
             long actor_index = unit->unit.actor_index;
             actor_datum *actor = 0;
             if (actor_index != -1)
@@ -1691,7 +1691,7 @@ extern "C" void actor_situation_update(long actor_index)
     }
     actor->situation.highest_prop_class = best_class;
     actor->situation.highest_prop_class_prop_index = best_index;
-    if (best_prop != actor->target_prop_index && (((_rotl(actor->target_flags, 29) & 1) == 0) || !target_seen)) {
+    if (best_prop != actor->target_prop_index && (((_rotl(actor->target_flags, 32 - _ai_target_disallow_target_change_bit) & 1) == 0) || !target_seen)) {
         actor_perception_set_target(actor_index, best_prop);
         stimulus_register(actor_index, _stimulus_changed_target, 1, 3);
     }
@@ -1970,9 +1970,9 @@ void prop_status_refresh(long actor_index, long prop_ref_index, actor_position_d
         if (view)
             view->line_of_sight = los;
         if (transparent_hit)
-            prop_ref->flags.m_storage |= (unsigned char)FLAG(2);
+            prop_ref->flags.m_storage |= (unsigned char)FLAG(_prop_ref_behind_glass);
         else
-            prop_ref->flags.m_storage &= (unsigned char)~FLAG(2);
+            prop_ref->flags.m_storage &= (unsigned char)~FLAG(_prop_ref_behind_glass);
         if (!prop->ignore && !blind) {
             bool visible_out = false;
             short visibility = prop_get_visibility(actor_index, prop_ref_index, prop->player, los, sense_position, target_data, &visible_out);

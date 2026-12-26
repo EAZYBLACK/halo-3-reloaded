@@ -308,7 +308,7 @@ Loads the package of letters. Languages such as Japanese, Korean and Chinese nee
 
 ### Letters that are used now
 
-**Understood** · [`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L647)
+**Understood** · [`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L654)
 
 A package is too large to keep in memory. It is read in pages of 32 KB and only the pages used last are kept. When the package can not be opened or its first part is bad, the game tries again three times and then shows an error and stops. A single page that can not be read only leaves its letters out.
 

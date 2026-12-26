@@ -101,6 +101,7 @@
 #include "math/real_constant_pool.h"
 #include "memory/data_typed_access.h"
 #include "objects/object_type_access.h"
+#include "units/unit_seat_flags.h"
 
 __declspec(thread) s_player_mapping_globals *player_mapping_globals;
 
@@ -385,7 +386,7 @@ bool aim_assist_object_should_be_aimed_at(long object_index,long localized_physi
     if (result)
     {
         long type_mask=1<<object_get_type(object_index);
-        if (type_mask&0x1003)
+        if (type_mask&_object_mask_unit)
         {
             unit_datum *unit=(unit_datum *)object_get_and_verify_type(object_index,0x1003);
             unit_definition *definition=(unit_definition *)tag_get('unit',unit->object.definition_index);
@@ -398,7 +399,7 @@ bool aim_assist_object_should_be_aimed_at(long object_index,long localized_physi
             else
                 *friendly_target=game_team_is_friendly(ignore_team_index,(e_game_team)object_team);
         }
-        else if (type_mask&0x800)
+        else if (type_mask&_object_mask_creature)
         {
             creature_datum *object=(creature_datum *)object_get_and_verify_type(object_index,0x800);
             result=result && !flags_test(object->object.damage_flags,2);
@@ -418,8 +419,8 @@ extern "C" bool aim_assist_teamless_vehicle_should_be_aimed_at(long vehicle_inde
         result=true;
     }
     else if (vehicle->parent_object_index != -1 && flags_test(vehicle->flags, 26) &&
-        ((1 << object_get_type(vehicle->parent_object_index)) & 0x1003) &&
-        !((1 << object_get_type(vehicle->parent_object_index)) & 0x1000))
+        ((1 << object_get_type(vehicle->parent_object_index)) & _object_mask_unit) &&
+        !((1 << object_get_type(vehicle->parent_object_index)) & _object_mask_giant))
     {
         result=aim_assist_object_should_be_aimed_at(vehicle->parent_object_index,localized_physics_object_index,ignore_object_index,(e_game_team)ignore_team_index,friendly_target);
     } else if (aim_assist_teamless_vehicle_has_passenger(vehicle_index,ignore_team_index,friendly_target)) {
@@ -456,7 +457,7 @@ extern "C" bool aim_assist_teamless_vehicle_has_passenger(long vehicle_index,lon
   if(iterator.passenger_seat_index!=-1) {
    if(game_team_is_friendly(ignore_team_index,passenger->unit.team_index) && iterator.passenger_seat_index!=-1) {
     unit_seat *s=(unit_seat*)tag_block_get_element_with_size(&vehicle_definition->seats,iterator.passenger_seat_index,sizeof(unit_seat));
-    if(!aim_assist_seat_flag_test(s, 11)) { result=true; *has_friendly_passenger=true; break; }
+    if(!aim_assist_seat_flag_test(s, _unit_seat_boarding_bit)) { result=true; *has_friendly_passenger=true; break; }
    } else result=true;
   }
  }
@@ -628,7 +629,7 @@ void aim_assist_object_get_translational_velocity(long object_index, bool shared
     *support_rigid_body_index=-1;
     *early_mover_index=-1;
     *support_object_index=-1;
-    if ((1<<object_get_type(object_index))&1)
+    if ((1<<object_get_type(object_index))&_object_mask_biped)
     {
         biped_datum *biped=(biped_datum *)object_get_and_verify_type(object_index,1);
         if (biped->object.parent_object_index==-1 && !flags_test(biped->object.physics_flags,9))
@@ -691,7 +692,7 @@ long aim_assist_compute_targets_from_object(const aim_assist_parameters *query, 
     float strength = 1.0f;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
     _object_definition *definition = (_object_definition *)tag_get(0x6f626a65, object->definition_index);
-    if (!query->melee_only || ((1 << object_get_type(object_index)) & 2) == 0)
+    if (!query->melee_only || ((1 << object_get_type(object_index)) & _object_mask_vehicle) == 0)
     {
         if (definition->model.index != -1)
         {
@@ -875,7 +876,7 @@ long unit_ignore_object_index_get(long unit_index)
             long object_index=parent_index;
             while (object_index!=-1)
             {
-                if (!((1<<object_get_type(object_index)) & 2)) break;
+                if (!((1<<object_get_type(object_index)) & _object_mask_vehicle)) break;
                 object_datum *object=(object_datum *)object_get_and_verify_type(object_index, _object_mask_vehicle);
                 vehicle_definition *definition=(vehicle_definition *)tag_get(0x76656869,object->definition_index);
                 if (flags_test(definition->flags,11))
@@ -1360,7 +1361,7 @@ extern "C" void player_aim_assist(long input_user_index, c_flags<e_aim_assist_fl
             }
             if (out_aim_assist_targeting->object_index != -1)
             {
-                if (((1 << object_get_type(out_aim_assist_targeting->object_index)) & 0x1003) != 0)
+                if (((1 << object_get_type(out_aim_assist_targeting->object_index)) & _object_mask_unit) != 0)
                 {
                     const unit_datum *unit = (const unit_datum *)object_get_and_verify_type(
                         out_aim_assist_targeting->object_index, 0x1003);

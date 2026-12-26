@@ -154,6 +154,7 @@ typedef char game_state_cache_hash_offset[
 
 
 #include "saved_games/game_state_header_types.h"
+#include "game/game_state_procs_types.h"
 // 0x19b970
 
 extern "C" {
@@ -299,7 +300,7 @@ void game_state_shell_gobble_first_physical_allocation(void)
 
 static __forceinline void game_state_initialize_scenario(s_scenario_game_state *scenario_game_state)
 {
-    scenario_game_state->flags = 1;
+    scenario_game_state->flags = FLAG(_scenario_using_designer_zones_bit);
     scenario_game_state->designer_zone_mask = 0;
     scenario_game_state->touched_bsp_mask = 0;
     scenario_game_state->cinematic_zone_mask = 0;
@@ -403,7 +404,7 @@ void game_state_initialize_for_new_structure_bsp(unsigned long activating_struct
 {
     // match: 0x1ab210: __restrict lets the zone-mask loads hoist above the state stores
     s_scenario_game_state * __restrict state = &game_state_current_header()->scenario_game_state;
-    state->flags = 1;
+    state->flags = FLAG(_scenario_using_designer_zones_bit);
     state->zone_set_index = global_zone_set_index;
     state->active_bsp_mask = g_active_structure_bsp_mask;
     state->designer_zone_mask = g_active_designer_zone_mask;
@@ -416,7 +417,7 @@ void game_state_initialize_for_new_designer_zone_set(const s_game_non_bsp_zone_s
 {
     // match: 0x1ab210: __restrict lets the zone-mask loads hoist above the state stores
     s_scenario_game_state * __restrict state = &game_state_current_header()->scenario_game_state;
-    state->flags = 1;
+    state->flags = FLAG(_scenario_using_designer_zones_bit);
     state->zone_set_index = global_zone_set_index;
     state->active_bsp_mask = g_active_structure_bsp_mask;
     state->designer_zone_mask = g_active_designer_zone_mask;
@@ -1476,7 +1477,7 @@ void game_state_revert(unsigned long flags)
             && game_state_header_matches(game_state_current_header(), &header)) {
             unsigned long base = (flags & 1) << 4;
             unsigned long load_flags = base | 32;
-            bool second = ((flags >> 1) & 1) != 0;
+            bool second = ((flags >> _game_state_revert_keep_playing_cinematic_outros_bit) & 1) != 0;
             if (!second)
                 load_flags = base & ~32u;
             bool loaded;
@@ -1571,7 +1572,7 @@ extern "C" unsigned char game_state_header_prepare_to_load(game_state_header *he
     unsigned char result = true;
     if (!allow_networking) {
         if ((*network_life_cycle_globals_get()).manager.get_current_state() == 3)
-            (*network_life_cycle_globals_get()).life_cycle_state_handler_in_game.get_flags().bits |= 2;
+            (*network_life_cycle_globals_get()).life_cycle_state_handler_in_game.get_flags().bits |= FLAG(_life_cycle_state_handler_in_game_core_load_pending);
         network_life_cycle_end();
     }
     header->options.game_simulation = 1;
@@ -1597,7 +1598,7 @@ extern "C" unsigned char game_state_header_prepare_to_load(game_state_header *he
         long designer = g_active_cinematic_zone_mask;
         long cinematic = g_touched_cinematic_zone_mask;
         s_scenario_game_state *scenario_game_state = &game_state_current_header()->scenario_game_state;
-        scenario_game_state->flags = 1;
+        scenario_game_state->flags = FLAG(_scenario_using_designer_zones_bit);
         scenario_game_state->zone_set_index = zone_set;
         scenario_game_state->active_bsp_mask = active_bsps;
         scenario_game_state->designer_zone_mask = non_bsp;
@@ -1769,7 +1770,7 @@ extern "C" void main_game_change_update()
         if (g_campaign_metagame_runtime_globals != 0) {
             long flags = g_campaign_metagame_runtime_globals->flags;
             if ((flags & 2) != 0)
-                metagame_blocks_change = ((unsigned long)flags >> 3) & 1;
+                metagame_blocks_change = ((unsigned long)flags >> s_campaign_metagame_runtime_globals::_postgame_in_progress_bit) & 1;
         }
         if (metagame_blocks_change == 0) {
             if (game_is_playback()) {

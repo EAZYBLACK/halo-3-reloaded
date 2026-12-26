@@ -1008,7 +1008,7 @@ extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulati
 void c_game_results_replicator::handle_view_establishment(bool simulation_established)
 {
     if (simulation_established) {
-        if ((1 << m_view->m_view_type) & 20U) {
+        if ((1 << m_view->m_view_type) & (FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client))) {
             memset(&m_game_results_incremental, 0, sizeof(m_game_results_incremental));
             m_sending_updates = 1;
             m_update_timestamp = -1;
@@ -1350,7 +1350,7 @@ void c_simulation_view::attach_observer_channel(c_network_observer *observer, lo
     c_network_channel_client *clients[4];
     if (this->is_distributed())
     {
-        client_flags[client_count] = 26;
+        client_flags[client_count] = (FLAG(_network_channel_client_simulation_client_bit) | FLAG(_network_channel_client_wants_retired_events_bit) | FLAG(_network_channel_client_can_lose_connection_bit));
         clients[client_count] = &m_distributed_view->m_replication_scheduler;
         client_count++;
     }

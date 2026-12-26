@@ -216,7 +216,7 @@ extern "C" bool consider_firing_position(long actor_index, actor_datum *actor, f
                  ((definition->flags & 64) == 0 && (definition->flags & 32) == 0))) {
                 tr30 = 0;
             } else {
-                tr30 = _rotl((unsigned short)definition->flags, 27) & 1;
+                tr30 = _rotl((unsigned short)definition->flags, 32 - _firing_position_perch_bit) & 1;
                 if (evaluation_context->perch_only == 0) {
                     if (evaluation_context->allow_perch != 0) {
                         tr30 = 1;
@@ -406,7 +406,7 @@ static __forceinline bool actor_firing_position_perch(c_destination_orders *orde
    orders->m_destination_action.m_point = destination.m_point;
    orders->m_destination_action.m_alignment.direction_type = 5;
    orders->m_destination_action.m_alignment.vector = *anchor_alignment;
-   orders->m_flags.m_storage |= 8;
+   orders->m_flags.m_storage |= FLAG(_destination_action_valid_bit);
   }
  }
  return result;
@@ -1619,7 +1619,7 @@ static __forceinline bool actor_firing_position_relocate_camo_active(long actor_
  actor_datum *actor = actor_firing_position_relocate_actor_get(actor_index);
  bool result = false;
  if (actor->unit_index != -1)
-  result = (_rotl(actor_firing_position_relocate_object_get(actor->unit_index)->unit.unit_flags, 29) & 1) != 0;
+  result = (_rotl(actor_firing_position_relocate_object_get(actor->unit_index)->unit.unit_flags, 32 - _unit_active_camouflaged_bit) & 1) != 0;
  return result;
 }
 static __forceinline bool actor_firing_position_relocate_set_active_camo(long actor_index, bool camo, float transition_time)

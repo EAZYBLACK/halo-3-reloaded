@@ -453,12 +453,12 @@ extern "C" void tag_resource_page_table_flush_page_data_no_notification(c_tag_re
     s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index];
     if (((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_flags & 8)
     {
-        page->m_flags &= ~8;
+        page->m_flags &= ~FLAG(_tag_resource_page_should_prefetch_bit);
     }
     if (page->m_flags & 1)
     {
         lruv_block_delete(table->m_resource_page_lruv_cache.m_lruv_cache, handle, false);
-        page->m_flags &= ~1;
+        page->m_flags &= ~FLAG(_tag_resource_page_allocated_bit);
     }
     long old_state = ((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_state;
     ((s_tag_resource_page_datum *)table->m_resource_page_data->data)[index].m_state = 0;
@@ -1026,7 +1026,7 @@ static void trace_resource_page(const char *event, c_tag_resource_page_datum *pa
 static void reject_resource_page(c_tag_resource_page_table *table, c_tag_resource_page_datum *page)
 {
     table->set_page_state(page->m_internal_resource_handle, 1);
-    page->set_flag(2, true);
+    page->set_flag(_tag_resource_page_failed_checksum_bit, true);
 }
 #endif
 
@@ -1040,7 +1040,7 @@ extern "C" void tag_resource_page_table_mark_valid_page_internal(
         trace_resource_page("read:hash_failed", &page);
 #endif
         table->set_page_state(handle, 1);
-        page.set_flag(2, true);
+        page.set_flag(_tag_resource_page_failed_checksum_bit, true);
     }
     else
     {
@@ -1083,7 +1083,7 @@ extern "C" void tag_resource_page_table_mark_prefetch_pages(c_tag_resource_page_
         c_tag_resource_page_datum page = table->get_resource_page_from_handle(iterator.get_index());
         if (prefetch_set->should_prefetch_location(page.m_internal_resource_handle))
         {
-            page.set_flag(3, true);
+            page.set_flag(_tag_resource_page_should_prefetch_bit, true);
             if (page.should_actually_prefetch())
             {
                 table->m_total_prefetch_bytes += page.get_file_size();
@@ -1092,7 +1092,7 @@ extern "C" void tag_resource_page_table_mark_prefetch_pages(c_tag_resource_page_
             }
         }
         else
-            page.set_flag(3, false);
+            page.set_flag(_tag_resource_page_should_prefetch_bit, false);
     }
 }
 
@@ -1133,7 +1133,7 @@ void c_tag_resource_page_table::lruv_delete_tag_resource_page_thunk(void *contex
     c_tag_resource_page_datum page = table->get_resource_page_from_handle(block_index);
     if (deleting_during_block_alloc)
         table->m_published_resource_interface->release_address(block_index);
-    page.set_flag(0, false);
+    page.set_flag(_tag_resource_page_allocated_bit, false);
     table->set_page_state(block_index, 0);
     page.m_resource_datum->buffer.m_address = 0;
     page.m_resource_datum->buffer.m_size = 0;
@@ -1183,7 +1183,7 @@ __forceinline void c_tag_resource_page_table::set_page_reservation(long handle, 
     c_tag_resource_page_datum page = get_resource_page_from_handle(handle);
     long old_reservation = page.get_reservation();
     page.set_reservation(reservation);
-    if (page.test_flag(0))
+    if (page.test_flag(_tag_resource_page_allocated_bit))
     {
         if (old_reservation < 2 && reservation >= 2)
             tag_resource_cache_paging_lruv_set_block_locked(m_resource_page_lruv_cache.m_lruv_cache, handle, true);
@@ -1546,7 +1546,7 @@ void *c_tag_resource_page_table::allocate_page_data(long handle, unsigned long *
         *out_size = tag_resource_cache_paging_lruv_block_size(lruv, block_index);
         if (address != 0)
         {
-            page.set_flag(0, true);
+            page.set_flag(_tag_resource_page_allocated_bit, true);
             if (tag_resource_page_datum_is_always_locked(&page))
                 tag_resource_cache_paging_lruv_block(m_resource_page_lruv_cache.m_lruv_cache, handle)->flags |= FLAG(_lruv_cache_block_always_locked_bit);
         }
@@ -1623,9 +1623,9 @@ extern "C" void tag_resource_page_table_request_page_internal(c_tag_resource_pag
             if (tag_resource_cache_paging_build_read_request(table, handle, &request) && reader->request_data(handle, &request))
             {
                 table->set_page_state(handle, 2);
-                page.set_flag(2, false);
+                page.set_flag(_tag_resource_page_failed_checksum_bit, false);
                 unsigned char *flags = &page.m_resource_datum->m_flags;
-                *flags &= ~2;
+                *flags &= ~FLAG(_tag_resource_page_failed_to_read_bit);
             }
         }
     }
@@ -1716,7 +1716,7 @@ void c_tag_resource_page_table::update_async_requests(c_tag_resource_page_table_
         else if (status == 0)
         {
             set_page_state(handle, 1);
-            page.set_flag(1, true);
+            page.set_flag(_tag_resource_page_failed_to_read_bit, true);
             if (page.should_actually_prefetch())
                 m_current_prefetch_bytes += tag_resource_page_datum_get_file_size(&page);
             ::datum_delete(m_pending_resource_requests, iterator.get_index());
@@ -1726,7 +1726,7 @@ void c_tag_resource_page_table::update_async_requests(c_tag_resource_page_table_
 
 static __forceinline bool tag_resource_page_datum_failed(const c_tag_resource_page_datum &page)
 {
-    return page.test_flag(2) || page.test_flag(1);
+    return page.test_flag(_tag_resource_page_failed_checksum_bit) || page.test_flag(_tag_resource_page_failed_to_read_bit);
 }
 // @address 0x2c0fe0 tag_resource_page_table_load_required_pages_nonblocking_io
 extern "C" bool tag_resource_page_table_load_required_pages_nonblocking_io(c_tag_resource_page_table *table,
@@ -1966,7 +1966,7 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_page_table_io
             else
             {
                 set_page_state(handle, 1);
-                page.set_flag(1, true);
+                page.set_flag(_tag_resource_page_failed_to_read_bit, true);
                 complete = false;
             }
             if (tag_resource_page_datum_failed(page))
@@ -3208,7 +3208,7 @@ extern "C" void tag_resource_page_table_restore_page(c_tag_resource_page_table *
         unsigned long size = tag_resource_cache_paging_lruv_block_size(&table->m_resource_page_lruv_cache, handle);
         page.m_resource_datum->buffer.m_address = page_buffer.m_address;
         page.m_resource_datum->buffer.m_size = size;
-        page.set_flag(0, true);
+        page.set_flag(_tag_resource_page_allocated_bit, true);
         if (tag_resource_page_datum_is_always_locked(&page))
             tag_resource_cache_paging_lruv_block(table->m_resource_page_lruv_cache.m_lruv_cache, handle)->flags |= FLAG(_lruv_cache_block_always_locked_bit);
         table->set_page_state(handle, 2);

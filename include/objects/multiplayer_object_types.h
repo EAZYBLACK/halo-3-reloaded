@@ -10,13 +10,18 @@
 enum e_multiplayer_object_data_flags
 {
     _only_visible_in_editor_bit = 0,
-    _valid_initial_player_spawn_bit = 1,
-    _unique_spawn_bit = 6,
-    _not_initially_placed_bit = 7,
-    _active_goal_area_bit = 8,
-    _object_standing_in_teleporter_bit = 9,
-    _object_standing_in_teleporter_teleported_bit = 10,
-    k_multiplayer_object_data_flags_count = 12
+    _valid_initial_player_spawn_bit,
+    _fixed_boundary_orientation_bit,
+    _candy_monitor_should_ignore_bit,
+    _use_opaque_boundary_shader_bit,
+    _boundary_stops_projectiles_bit,
+    _unique_spawn_bit,
+    _not_initially_placed_bit,
+    _active_goal_area_bit,
+    _object_standing_in_teleporter_bit,
+    _object_standing_in_teleporter_teleported_bit,
+    _object_tracked_in_sandbox,
+    k_multiplayer_object_data_flags_count
 };
 enum e_multiplayer_object_type
 {

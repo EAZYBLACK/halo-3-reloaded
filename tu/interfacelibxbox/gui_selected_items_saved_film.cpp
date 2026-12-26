@@ -552,7 +552,7 @@ extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_g
     c_content_catalogue *catalogue = &content_catalogues().user_catalogues[screen->m_controller_index];
     if (!content_catalogue_has_storage_device(catalogue))
         return;
-    if (!(_rotl(catalogue->m_flags.value, 31) & 1))
+    if (!(_rotl(catalogue->m_flags.value, 32 - c_content_catalogue::_enumeration_completed_bit) & 1))
         return;
     int index = content_catalogue_first_content_item_index(catalogue);
     {

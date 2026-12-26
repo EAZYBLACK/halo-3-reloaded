@@ -90,6 +90,12 @@ enum e_player_control_action_test_bit
     _player_control_action_test_dismiss_ui_bit
 };
 
+// bits of s_player_control_globals::control_flags
+enum e_player_control_bit
+{
+    _player_control_camera_off_bit = 0
+};
+
 struct s_player_control_globals {
     unsigned long action_test_flags;
     unsigned long testing_for_action_flags;

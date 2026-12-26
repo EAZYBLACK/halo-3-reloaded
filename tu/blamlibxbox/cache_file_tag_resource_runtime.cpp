@@ -1191,7 +1191,7 @@ bool c_cache_file_tag_resource_runtime_manager::c_cache_file_tag_resource_datum_
     const s_cache_file_resource_gestalt *gestalt = (const s_cache_file_resource_gestalt *)m_tags_header->instances[(short)m_cache_file_resource_gestalt_index].definition;
     const s_cache_file_tag_resource_data *entry
         = &((const s_cache_file_tag_resource_data *)gestalt->resources.address)[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)];
-    return (bool)(_rotl(((const s_cache_file_tag_resource_definition *)gestalt->resource_definitions.address)[entry->cache_file_build_time_type_index].flags, 31) & 1)
+    return (bool)(_rotl(((const s_cache_file_tag_resource_definition *)gestalt->resource_definitions.address)[entry->cache_file_build_time_type_index].flags, 32 - _cache_file_resource_has_optional_data_bit) & 1)
         && !m_cache_streaming_data;
 }
 

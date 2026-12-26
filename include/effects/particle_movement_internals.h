@@ -86,6 +86,20 @@ private:
 class c_particle_movement_definition
 {
 public:
+    // bits of c_particle_movement_definition::m_flags
+    enum
+    {
+        _flag_physics = 0,
+        _flag_collide_with_structure,
+        _flag_collide_with_media,
+        _flag_collide_with_scenery,
+        _flag_collide_with_vehicles,
+        _flag_collide_with_bipeds,
+        _flag_flocking,
+        _flag_wind,
+        _flag_gpu
+    };
+
     __forceinline const c_particle_controller *get_controller_by_index(long index) const
     {
         return TAG_BLOCK_GET_ELEMENT(&m_controllers, index, const c_particle_controller);

@@ -338,8 +338,8 @@ static __forceinline s_multiplayer_object_properties *king_object_get_owner_data
 extern "C" void king_initialize_areas(c_area_set<c_area, 10> *areas, long type_mask, long match_flags, long team_designator)
 {
     areas->m_team_designator = 8;
-    areas->m_area_type_flags = 0x440;
-    areas->m_area_iteration_match_flags = 0x800;
+    areas->m_area_type_flags = _object_mask_koth_hill;
+    areas->m_area_iteration_match_flags = FLAG(_multiplayer_object_koth_hill_area_bit);
     areas->update();
     bool predicted = false;
     if (tls_game_globals()->options.game_simulation == 4)

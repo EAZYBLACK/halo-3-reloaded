@@ -297,7 +297,7 @@ void actor_handle_seat_exit(long actor_index, long vehicle_index, short seat_ind
     if ((short &)actor->attached_seat_index_unsigned == seat_index && actor->attached_seat_unit_index == vehicle_index) {
         actor->attachment_status = 2;
         actor->attachment_recent_ticks = 0;
-        actor->vehicle_flags &= ~4;
+        actor->vehicle_flags &= ~FLAG(_vehicle_memory_scripted_entry_bit);
     }
     if (motor_program)
         *motor_program = _motor_program_none;
@@ -437,9 +437,9 @@ void actor_attach_to_seat(long actor_index, long unit_index, short seat_index, f
                 actor->attached_seat_score = FLT_MAX;
             }
             if (scripted)
-                actor->vehicle_flags |= 4;
+                actor->vehicle_flags |= FLAG(_vehicle_memory_scripted_entry_bit);
             else
-                actor->vehicle_flags &= ~4;
+                actor->vehicle_flags &= ~FLAG(_vehicle_memory_scripted_entry_bit);
         }
     }
     else
@@ -458,9 +458,9 @@ void actor_attach_to_seat(long actor_index, long unit_index, short seat_index, f
                 actor->attachment_locked_ticks = 0;
             }
             if (scripted)
-                actor->vehicle_flags |= 4;
+                actor->vehicle_flags |= FLAG(_vehicle_memory_scripted_entry_bit);
             else
-                actor->vehicle_flags &= ~4;
+                actor->vehicle_flags &= ~FLAG(_vehicle_memory_scripted_entry_bit);
         }
     }
 }
@@ -486,7 +486,7 @@ void actor_attach_to_vehicle(long actor_index, long vehicle_index, bool scripted
         (short &)actor->attached_seat_index_unsigned = -1;
         actor->vehicle_flags = 0;
         if (scripted)
-            actor->vehicle_flags |= 4;
+            actor->vehicle_flags |= FLAG(_vehicle_memory_scripted_entry_bit);
 
         if (vehicle_index == -1) {
             if (actor->attachment_status >= 2)
@@ -742,7 +742,7 @@ short ai_vehicle_seat_count(long vehicle_index, bool include_boarding_seats)
 
   ::unit_get_all_seats_internal(vehicle_index, (unit_seat_source *)entries, (short *)(&entry_count), 64, false);
   for (short i = 0; i < entry_count; i++) {
-    bool flag = (*(unsigned int *)entries[i].seat >> 11) & 1;
+    bool flag = (*(unsigned int *)entries[i].seat >> _unit_seat_boarding_bit) & 1;
     if (!flag)
       count++;
   }
@@ -772,7 +772,7 @@ void ai_vehicle_handle_allegiance_change(long actor_index)
         }
         if (cleared) {
             actor->attachment_status = 1;
-            actor->vehicle_flags &= ~4;
+            actor->vehicle_flags &= ~FLAG(_vehicle_memory_scripted_entry_bit);
             (short &)actor->attached_seat_index_unsigned = -1;
             actor->attached_seat_unit_index = -1;
             actor->attachment_recent_ticks = 0;

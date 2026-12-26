@@ -106,9 +106,9 @@ A slider moves from where it is to a new strength over a set time, in one of sev
 
 ### What an effect can do
 
-**Understood** · [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5586)
+**Understood** · [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5587)
 
-An effect is a small script from the map's data: a list of events, each with a delay, a length and a chance to be skipped. An event can start particles, sounds, lights, marks on walls, trails and beams. It can also do real things: [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5586) causes damage in an area and puts objects or characters into the world. That is why effects that must be the same on every machine have their own half of the list (320 of 640 places) and are run first.
+An effect is a small script from the map's data: a list of events, each with a delay, a length and a chance to be skipped. An event can start particles, sounds, lights, marks on walls, trails and beams. It can also do real things: [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5587) causes damage in an area and puts objects or characters into the world. That is why effects that must be the same on every machine have their own half of the list (320 of 640 places) and are run first.
 
 ### Things touching things
 
@@ -294,13 +294,13 @@ Turns a loudness between nothing and full into decibels, where minus 64 is silen
 
 ### Sounds that go on
 
-**Understood** · [`process_looping_sounds`](../../tu/blamlibxbox/looping_sound_manager.cpp#L1910)
+**Understood** · [`process_looping_sounds`](../../tu/blamlibxbox/looping_sound_manager.cpp#L1912)
 
 Engines, music and wind have a start, a loop and an end, and can have several layers and random extra sounds around them. The loops start and stop on the beat of the recordings. When too many of the same loop would play, only the nearest ones are heard and the others are marked as too far away.
 
 ### Sounds that bring other sounds
 
-**Understood** · [`sound_effect_update_components_internal`](../../tu/blamlibxbox/sound_effect_manager.cpp#L448)
+**Understood** · [`sound_effect_update_components_internal`](../../tu/blamlibxbox/sound_effect_manager.cpp#L450)
 
 A sound can have companions that start with it, run along with it or play when it stops, and that can use another loudness. When it stops in an unusual way, another ending can be used.
 
@@ -374,7 +374,7 @@ Gives the settings of a room's echo to the hardware and shares it over the four 
 
 ### One playing channel
 
-**Understood** · [`c_platform_source_datum::queue_sound`](../../tu/blamlibxbox/sound_xaudio_xenon_source.cpp#L241)
+**Understood** · [`c_platform_source_datum::queue_sound`](../../tu/blamlibxbox/sound_xaudio_xenon_source.cpp#L242)
 
 A channel holds at most two pieces of sound: the one that plays and the one that follows. As one ends the next is added, so there is no gap. If a sound is cut off, the pieces that never played are given back as if they had finished.
 

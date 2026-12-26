@@ -25,7 +25,7 @@ static __forceinline e_controller_index next_controller(e_controller_index contr
 
 static __forceinline bool controller_in_use(const c_controller_interface *controller)
 {
-    return controller->is_signed_in_to_machine() || (_rotl(controller->m_state_flags, 30) & 1);
+    return controller->is_signed_in_to_machine() || (_rotl(controller->m_state_flags, 32 - _temporary_bit) & 1);
 }
 
 #endif // INTERFACE_CONTROLLER_INLINE_H

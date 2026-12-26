@@ -221,6 +221,7 @@
 #include "objects/object_node_matrices_inline.h"
 #include "objects/object_region_information_inline.h"
 #include "objects/object_ai_properties.h"
+#include "simulation/game_interface/simulation_game_object_data_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_campaign_state.h"
 #endif
@@ -471,7 +472,7 @@ long object_accepted_local_physics_object_get(long object_index)
   long result = -1;
   object_datum *object = object_get(object_index);
   unsigned long flags = object->physics_flags;
-  if ((bool)(flags >> 3 & 1) && ((bool)(flags >> 1 & 1) || (bool)(flags >> 2 & 1)))
+  if ((bool)(flags >> _object_accepted_local_physics_bit & 1) && ((bool)(flags >> _object_was_in_local_physics_bit & 1) || (bool)(flags >> _object_in_local_physics_bit & 1)))
     result = object->local_physics_space_object_index;
   return result;
 }
@@ -543,7 +544,7 @@ void object_get_velocities(long object_index, real_vector3d *translational_veloc
     long root_index = inl_object_get_ultimate_parent(object_index);
     object_datum *object = ((object_datum *)object_get_and_verify_type(root_index, -1));
     bool found = false;
-    bool at_rest = (bool)(_rotl(object->physics_flags, 23) & 1);
+    bool at_rest = (bool)(_rotl(object->physics_flags, 32 - _object_at_rest_bit) & 1);
     if (at_rest) {
         if (translational_velocity)
             *translational_velocity = *global_zero_vector3d;
@@ -864,7 +865,7 @@ bool object_is_or_contains_player(long object_index)
             parent_index = parent_object->parent_object_index;
         }
     }
-    if (!result && ((1 << object->identifier_type) & 12)) {
+    if (!result && ((1 << object->identifier_type) & _object_mask_item)) {
         item_datum *item = (item_datum *)object;
         if ((item->inventory_flags & (1 << _item_belongs_to_player_bit)) != 0)
             result = true;
@@ -875,7 +876,7 @@ bool object_is_or_contains_player(long object_index)
 // 0xf53b0
 static __forceinline unsigned char lift_sel_bit_u16_2(unsigned short value)
 {
-    return (value >> 2) & 1;
+    return (value >> _object_preserves_damage_owner_bit) & 1;
 }
 
 // @address 0x105278 object_set_damage_owner
@@ -885,7 +886,7 @@ void object_set_damage_owner(long object_index, const s_damage_owner *damage_own
     int valid = 1;
     object_datum *object = object_get(object_index);
     if (skip == 0) {
-        if (((valid << object->identifier_type) & 32) != 0)
+        if (((valid << object->identifier_type) & _object_mask_projectile) != 0)
             valid = 0;
         else {
             const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
@@ -932,7 +933,7 @@ void object_set_invalid_for_recycling(long object_index, bool invalid)
     unsigned char *object = (unsigned char *)object_try_and_get_and_verify_type(object_index, 0xffffffff);
     if (object) {
       if (invalid) {
-        object[0x11a] |= 1;
+        object[0x11a] |= FLAG(_object_recycling_ignore);
       } else {
         object[0x11a] &= ~1;
       }
@@ -1021,7 +1022,7 @@ static __forceinline bool objects_location_valid(const s_location *location)
 bool object_force_inside_bsp(long object_index, const real_point3d *known_good_point, long ignore_object_index)
 {
     s_collision_test_flags flags;
-    flags.collision_flags = _collision_test_structure_geometry_flags.collision_flags | (1 << 17);
+    flags.collision_flags = _collision_test_structure_geometry_flags.collision_flags | (1 << _collision_test_try_to_keep_location_valid_bit);
     flags.object_flags = _collision_test_structure_geometry_flags.object_flags;
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     collision_result collision;
@@ -1180,28 +1181,6 @@ void objects_handle_deleted_object(long deleted_object_index)
             objects_object_type_handle_deleted_object(iterator.get_index(), deleted_object_index);
     }
 }
-enum e_object_iterator_match_flags
-{
-    _multiplayer_object_ordinary_bit = 0,
-    _multiplayer_object_player_spawn_location_bit,
-    _multiplayer_object_player_initial_spawn_location_bit,
-    _multiplayer_object_player_respawn_zone_bit,
-    _multiplayer_object_teleporter_receiver_bit,
-    _multiplayer_object_teleporter_sender_bit,
-    _multiplayer_object_teleporter_2way_bit,
-    _multiplayer_object_oddball_spawn_location_bit,
-    _multiplayer_object_ctf_flag_spawn_location_bit,
-    _multiplayer_object_target_spawn_location_bit,
-    _multiplayer_object_ctf_flag_return_area_bit,
-    _multiplayer_object_koth_hill_area_bit,
-    _multiplayer_object_infection_safe_area_bit,
-    _multiplayer_object_territory_area_bit,
-    _multiplayer_object_vip_influence_area_bit,
-    _multiplayer_object_vip_destination_zone_bit,
-    _multiplayer_object_juggernaut_destination_zone_bit,
-    _multiplayer_object_projectile_or_grenade_bit,
-    _multiplayer_object_active_goal_area_bit
-};
 
 bool c_object_iterator_base::object_iterator_next_with_match_flags_internal()
 {
@@ -1673,7 +1652,7 @@ void object_delete(long object_index)
             map_variant_handle_deleted_object(&game_engine_globals->runtime_map_variant, object_index);
         }
         header->flags |= FLAG(_object_header_being_deleted_bit);
-        if ((bool)(_rotl(object->physics_flags, 15) & 1) && object->havok_component_index != -1) {
+        if ((bool)(_rotl(object->physics_flags, 32 - _object_phantom_was_on_last_update_bit) & 1) && object->havok_component_index != -1) {
             real_rectangle3d bounds;
             unsigned long filter_info = (unsigned long)havok_object_activation_region_calculate(object_index, &bounds);
             havok_activate_region(filter_info, &bounds);
@@ -1881,11 +1860,11 @@ void object_set_velocities_internal(long object_index, const real_vector3d *tran
     unsigned long flags = 0;
     if (translational_velocity != 0) {
         object->translational_velocity = *translational_velocity;
-        flags |= 16;
+        flags |= FLAG(_simulation_object_update_translational_velocity_bit);
     }
     if (angular_velocity != 0) {
         object->angular_velocity = *angular_velocity;
-        flags |= 32;
+        flags |= FLAG(_simulation_object_update_angular_velocity_bit);
     }
     if (!desired_velocities_only && flags != 0)
         ::simulation_action_object_update(object_index, flags);
@@ -1973,7 +1952,7 @@ static __forceinline void objects_physics_flags_set(unsigned long *flags, long b
 // 0x318cf0
 static __forceinline unsigned char objects318cf0_sel_bit_u16_11(unsigned short value)
 {
-    return (value >> 11) & 1;
+    return (value >> _object_non_physical_in_map_editor) & 1;
 }
 
 // @address 0x32eb28 object_physics_dynamic_force
@@ -2074,7 +2053,7 @@ long object_get_marker_object(long object_index)
     object_datum *object = object_get(object_index);
     if (object->parent_object_index != -1 && object_definition_uses_parent_markers(object))
         result = object_get_marker_object(object->parent_object_index);
-    else if ((object->flags & 1) != 0 && ((1 << object->identifier_type) & 0xc) != 0 && object_has_marker_object(object))
+    else if ((object->flags & 1) != 0 && ((1 << object->identifier_type) & _object_mask_item) != 0 && object_has_marker_object(object))
         result = ((item_datum *)object)->inventory_unit_index;
     return result;
 }
@@ -3754,7 +3733,7 @@ void object_compute_node_matrices(long object_index)
     object_compute_bounding_sphere(object_index);
     for (long child_index = object->first_child_object_index; child_index != -1; ) {
         object_datum *child_object = ((object_datum *)object_get_and_verify_type(child_index, -1));
-        if (!(bool)((child_object->physics_flags >> _object_is_early_mover_child_bit) & 1) && !((1 << child_object->identifier_type) & 0x1080))
+        if (!(bool)((child_object->physics_flags >> _object_is_early_mover_child_bit) & 1) && !((1 << child_object->identifier_type) & _object_mask_computes_own_node_matrices))
             object_compute_node_matrices(child_index);
         child_index = child_object->next_object_index;
     }
@@ -4051,7 +4030,7 @@ bool object_compute_function_value(long object_index, long function_name, long f
     case _string_id_global__shield_depleted: {
         float maximum_shield_vitality = object->maximum_shield_vitality;
         float recharge_rate = 1.0f;
-        if (game_globals->options.game_mode == 2 && ((1 << object->identifier_type) & 4099) != 0 && ((unit_datum *)object)->unit.player_index != -1) {
+        if (game_globals->options.game_mode == 2 && ((1 << object->identifier_type) & _object_mask_unit) != 0 && ((unit_datum *)object)->unit.player_index != -1) {
             const player_datum *player =
                 datum_get<player_datum>(player_data, ((unit_datum *)object)->unit.player_index);
             const c_player_trait_shield_vitality *traits = &player->player_traits.m_shield_vitality;
@@ -4101,7 +4080,7 @@ bool object_compute_function_value(long object_index, long function_name, long f
         function_value = objects_flags_test_ptr(&object->physics_flags, _object_phantom_was_on_last_update_bit) ? k_objects_function_value_maximum : 0.0f;
         break;
     case _string_id_global__jetpack_exhaust:
-        function_value = ((1 << object->identifier_type) & 1) != 0
+        function_value = ((1 << object->identifier_type) & _object_mask_biped) != 0
             ? (biped_get_gravity_scale(object_index) < k_objects_function_value_maximum ? k_objects_function_value_maximum : 0.0f)
             : 0.0f;
         break;
@@ -4132,16 +4111,16 @@ bool object_compute_function_value(long object_index, long function_name, long f
         function_value = game_engine_compute_object_function(object_index, function_name);
         break;
     case _string_id_game_engine__teleporter_active:
-        function_value = ((1 << object->identifier_type) & 1088) != 0 ? game_engine_teleporter_active(object_index) : 0.0f;
+        function_value = ((1 << object->identifier_type) & _object_mask_teleporter) != 0 ? game_engine_teleporter_active(object_index) : 0.0f;
         break;
     case _string_id_game_engine__teleporter_blocked:
         function_value = 0.0f;
         break;
     case _string_id_game_engine__teleporter_cannot_send:
-        function_value = ((1 << object->identifier_type) & 1088) != 0 ? game_engine_teleporter_cannot_send(object_index) : 0.0f;
+        function_value = ((1 << object->identifier_type) & _object_mask_teleporter) != 0 ? game_engine_teleporter_cannot_send(object_index) : 0.0f;
         break;
     case _string_id_game_engine__teleporter_sent:
-        function_value = ((1 << object->identifier_type) & 1088) != 0 ? game_engine_teleporter_recently_teleported(object_index) : 0.0f;
+        function_value = ((1 << object->identifier_type) & _object_mask_teleporter) != 0 ? game_engine_teleporter_recently_teleported(object_index) : 0.0f;
         break;
     default:
         result = false;
@@ -4654,7 +4633,7 @@ void object_deactivate(long object_index, bool becoming_child_object)
             object_globals->active_garbage_object_count--;
             object->recycling_flags &= ~FLAG(_object_recycling_active_candidate);
         }
-        if (placement != 0 && !becoming_child_object && (_rotl(placement->placement_flags, 22) & 1) != 0)
+        if (placement != 0 && !becoming_child_object && (_rotl(placement->placement_flags, 32 - _scenario_object_placement_pvs_bound_bit) & 1) != 0)
             object_delete(object_index);
     }
 }
@@ -4716,7 +4695,7 @@ void object_delete_recursive(long object_index, bool top_level_of_deletion)
         if (object->parent_object_index != -1)
             object_detach_internal(object_index);
         ::object_deactivate(object_index, false);
-        if ((_rotl(object->flags, 24) & 1) != 0)
+        if ((_rotl(object->flags, 32 - _object_connected_to_map_bit) & 1) != 0)
             object_disconnect_from_map(object_index, true);
     }
     object_datum *parent = object_get(object_index);
@@ -4896,7 +4875,7 @@ void objects_dispose_from_old_structure_bsp(unsigned long deactivating_structure
         object_datum *object = iterator.get_datum();
         long object_index = iterator.get_index();
         s_object_header *object_header = object_header_get(object_index);
-        if ((_rotl(object->flags, 24) & 1) != 0)
+        if ((_rotl(object->flags, 32 - _object_connected_to_map_bit) & 1) != 0)
             object_disconnect_from_map(object_index, true);
         object_type_definition *type_definition = (object_type_definition *)object_type_definitions[object_get(object_index)->identifier_type];
         for (short i = 0; type_definition->part_definitions[i]; i++)
@@ -4922,7 +4901,7 @@ void object_set_always_active(long object_index, bool always_active)
         object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
         unsigned long outer_flags = object->flags;
         _ReadWriteBarrier();
-        if ((bool)((outer_flags >> 1) & 1) != always_active) {
+        if ((bool)((outer_flags >> _object_always_active_bit) & 1) != always_active) {
             if (always_active)
                 object->flags |= FLAG(_object_always_active_bit);
             else
@@ -5198,7 +5177,7 @@ void object_detach_immediate(long child_object_index)
     long root_index = -1;
     long cursor = parent_index;
     unsigned long *flags = &object->flags;
-    *flags &= ~0x4000000u;
+    *flags &= ~FLAG(_object_created_with_parent_bit);
     object->child_variant_index = -1;
     if (parent_index != -1) {
         do {
@@ -5432,10 +5411,10 @@ void object_respond_to_physics(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     bool at_rest;
-    if (objects_physics_flags_test(object, 7)) {
+    if (objects_physics_flags_test(object, _object_connected_to_physics_bit)) {
         c_havok_component *component = objects_havok_component_get(object->havok_component_index);
         unsigned char is_active = havok_component_is_active(component);
-        if (is_active || objects_physics_flags_test(object, 9)) {
+        if (is_active || objects_physics_flags_test(object, _object_at_rest_bit)) {
             if (is_active)
                 component->m_flags &= ~FLAG(c_havok_component::_matrices_dirty_bit);
             if (component->m_rigid_bodies.getSize() > 0) {
@@ -5503,8 +5482,8 @@ void object_compute_bounding_sphere_recursive(long object_index, const real_poin
     bool check_havok_thread = get_current_thread_index() == 1 && restricted_region_primary_locked_for_current_thread(3);
     if (!(check_havok_thread
         && object->havok_component_index != -1
-        && ((1 << object->identifier_type) & (1 << 10)) != 0
-        && objects_physics_flags_test(object, 7)
+        && ((1 << object->identifier_type) & (1 << _object_type_crate)) != 0
+        && objects_physics_flags_test(object, _object_connected_to_physics_bit)
         && objects_havok_component_get(object->havok_component_index)->calculate_physics_bounding_sphere(&recursive_center, &bound_radius)))
     {
         object_datum *datum = object_get(object_index);
@@ -5813,7 +5792,7 @@ void object_reinitialize_from_placement(long object_index, object_placement_data
     if (parent_index != -1) {
         object_datum *parent = (object_datum *)object_try_and_get_and_verify_type(parent_index, -1);
         if (parent) {
-            if (((1 << object->identifier_type) & 0x1003) && ((1 << parent->identifier_type) & 0x1003)
+            if (((1 << object->identifier_type) & _object_mask_unit) && ((1 << parent->identifier_type) & _object_mask_unit)
                 && unit_placement_try_to_put_unit_in_seat_using_marker_name(object_index, parent_index, placement->parent_marker))
                 return;
             object_attach_to_marker(placement->parent_object_index, placement->parent_marker, object_index,
@@ -5882,7 +5861,7 @@ bool object_compute_bounding_sphere(long object_index)
     object->attached_bounds_center = center;
     if (connected_to_map) {
         object_reconnect_to_map(object_index, false, 0);
-        if ((bool)(_rotl(object->flags, 23) & 1))
+        if ((bool)(_rotl(object->flags, 32 - _object_uses_collidable_list_bit) & 1))
             object_broadphase_update_object(object_index);
     }
     result = true;
@@ -5914,7 +5893,7 @@ void object_move(long object_index)
         object_respond_to_physics(object_index);
     if (!((1 << header->object_type) & _object_mask_computes_own_node_matrices)) {
         object_compute_node_matrices_non_recursive(object_index);
-    } else if (object->havok_component_index != -1 && objects_physics_flags_test(object, 7)) {
+    } else if (object->havok_component_index != -1 && objects_physics_flags_test(object, _object_connected_to_physics_bit)) {
         c_havok_component *component = objects_havok_component_get(object->havok_component_index);
         if (objects_havok_has_dynamic_bodies(component)) {
             c_static_flags<255> simulation_controlled_nodes;
@@ -5923,10 +5902,10 @@ void object_move(long object_index)
         }
     }
     objects_object_type_move(object_index);
-    objects_physics_flags_set(&object->physics_flags, _object_was_in_local_physics_bit, objects_physics_flags_test(object, 2));
+    objects_physics_flags_set(&object->physics_flags, _object_was_in_local_physics_bit, objects_physics_flags_test(object, _object_in_local_physics_bit));
     objects_physics_flags_set(&object->physics_flags, _object_in_local_physics_bit, false);
     if (objects_havok_last_state_reset_time_get() != game_time_get()) {
-        objects_physics_flags_set(&object->physics_flags, _object_phantom_volume_was_latched_bit, objects_physics_flags_test(object, 16));
+        objects_physics_flags_set(&object->physics_flags, _object_phantom_volume_was_latched_bit, objects_physics_flags_test(object, _object_phantom_volume_latched_bit));
         objects_physics_flags_set(&object->physics_flags, _object_phantom_volume_latched_bit, false);
     }
     bool bounding_sphere_valid = object_compute_bounding_sphere(object_index);
@@ -6008,8 +5987,8 @@ void object_compute_node_matrices_non_recursive(long object_index)
     objects_flags_set(&object->flags, _object_render_only_orientations_needed_bit, false);
     objects_flags_set(&object->flags, _object_render_time_node_matrices_complete_bit, false);
     simulation_controlled_nodes.clear();
-    if (object->havok_component_index != -1 && objects_physics_flags_test(object, 7)) {
-        if (!((1 << definition->type) & _object_mask_biped) || !objects_biped_flags_test(object_index, 9)) {
+    if (object->havok_component_index != -1 && objects_physics_flags_test(object, _object_connected_to_physics_bit)) {
+        if (!((1 << definition->type) & _object_mask_biped) || !objects_biped_flags_test(object_index, _biped_setting_relaxation_pose_bit)) {
             c_havok_component *component = objects_havok_component_get(object->havok_component_index);
             float z_offset;
             if ((1 << definition->type) & _object_mask_biped)
@@ -6041,7 +6020,7 @@ void object_compute_node_matrices_non_recursive(long object_index)
                 parent_mirrored = (bool)((((object_datum *)object_get_and_verify_type(object->parent_object_index, -1))->flags >> _object_mirrored_bit) & 1);
             }
             if (!objects_node_orientations_frozen(object_index)
-                && !((1 << definition->type) & _object_mask_biped && motor_system_relaxation_state(object_index) != 0 && !objects_biped_flags_test(object_index, 9))) {
+                && !((1 << definition->type) & _object_mask_biped && motor_system_relaxation_state(object_index) != 0 && !objects_biped_flags_test(object_index, _biped_setting_relaxation_pose_bit))) {
                 if (!node_orientations_initialized)
                     model_get_node_orientations((s_objects_element_array *)render_model, node_matrices_count, (char (*)[32])node_orientations);
                 if (objects_has_animation_manager(object_index)) {
@@ -6153,7 +6132,7 @@ void object_attach_to_node_immediate(long parent_object_index, long child_object
     bool can_attach = true;
     if (child->parent_object_index != -1 || child->next_object_index != -1)
         can_attach = false;
-    if (((1 << child->identifier_type) & 12) != 0 && ((item_datum *)child)->inventory_state != 0 && ((item_datum *)child)->inventory_unit_index !=
+    if (((1 << child->identifier_type) & _object_mask_item) != 0 && ((item_datum *)child)->inventory_state != 0 && ((item_datum *)child)->inventory_unit_index !=
         parent_object_index)
         can_attach = false;
     for (long ancestor = parent_object_index; ancestor != -1; ancestor = headers[datum_index_to_absolute_index(ancestor)].datum->parent_object_index) {
@@ -6166,12 +6145,12 @@ void object_attach_to_node_immediate(long parent_object_index, long child_object
         s_object_header *child_header = &headers[absolute_child_index];
         object_datum *parent = headers[datum_index_to_absolute_index(parent_object_index)].datum;
         bool requires_motion = (bool)((child_header->flags >> _object_header_requires_motion_bit) & 1);
-        if ((bool)(_rotl(child->flags, 25) & 1))
+        if ((bool)(_rotl(child->flags, 32 - _object_in_limbo_bit) & 1))
             object_set_in_limbo(child_object_index, false);
         ::object_deactivate(child_object_index, true);
-        if ((bool)(_rotl(child->flags, 24) & 1))
+        if ((bool)(_rotl(child->flags, 32 - _object_connected_to_map_bit) & 1))
             object_disconnect_from_map(child_object_index, true);
-        if ((bool)(_rotl(child->physics_flags, 25) & 1) && ((1 << child_header->object_type) & _object_mask_machine) == 0)
+        if ((bool)(_rotl(child->physics_flags, 32 - _object_connected_to_physics_bit) & 1) && ((1 << child_header->object_type) & _object_mask_machine) == 0)
             object_disconnect_from_physics(child_object_index);
         const real_matrix4x3 *matrices = objects_get_node_matrix(parent_object_index, 0);
         child->parent_object_index = parent_object_index;
@@ -6306,11 +6285,11 @@ void object_placement_data_new(object_placement_data *data, long definition_inde
         data->creator_object_index = creator_object_index;
         data->creator_player_index = -1;
         data->creator_team_index = -1;
-        if (objects_physics_flags_test(owner, 2))
+        if (objects_physics_flags_test(owner, _object_in_local_physics_bit))
             data->flags |= FLAG(_new_object_in_local_physics_bit);
         else
             data->flags &= ~FLAG(_new_object_in_local_physics_bit);
-        if (((1 << owner->identifier_type) & 0x1003) != 0)
+        if (((1 << owner->identifier_type) & _object_mask_unit) != 0)
         {
             data->creator_player_index = ((unit_datum *)owner)->unit.player_index;
             data->creator_team_index = ((unit_datum *)owner)->unit.team_index;
@@ -6385,7 +6364,7 @@ void object_apply_acceleration(long object_index, long node_index, const real_po
     const real_vector3d *angular_acceleration)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-    if (objects_physics_flags_test(object, 4))
+    if (objects_physics_flags_test(object, _object_is_early_mover_child_bit))
         object_in_early_mover_detach(object_index);
     long applied_object_index;
     real_vector3d linear_velocity;
@@ -6395,7 +6374,7 @@ void object_apply_acceleration(long object_index, long node_index, const real_po
     {
 
         object_datum *applied_object = ((object_datum *)object_get_and_verify_type(applied_object_index, -1));
-        if (objects_physics_flags_test(applied_object, 4))
+        if (objects_physics_flags_test(applied_object, _object_is_early_mover_child_bit))
             object_in_early_mover_detach(applied_object_index);
         object_set_velocities(applied_object_index, &linear_velocity, &angular_velocity);
         if (linear_acceleration != NULL)
@@ -6522,15 +6501,15 @@ extern "C" bool crate_update(long crate_index)
 {
     bool result = false;
     object_datum *object = object_get(crate_index);
-    if ((bool)(_rotl(object->physics_flags, 19) & 1) && object->havok_component_index != -1) {
+    if ((bool)(_rotl(object->physics_flags, 32 - _object_has_havok_shape_phantoms_bit) & 1) && object->havok_component_index != -1) {
         havok_component_update_phantoms(objects_havok_component_get(object->havok_component_index), true);
         result = true;
     }
-    if (!(bool)(_rotl(object->physics_flags, 23) & 1)) {
+    if (!(bool)(_rotl(object->physics_flags, 32 - _object_at_rest_bit) & 1)) {
         result = true;
         object->last_motion_time = game_time_get();
     }
-    if ((bool)(_rotl(object->flags, 24) & 1))
+    if ((bool)(_rotl(object->flags, 32 - _object_connected_to_map_bit) & 1))
         object_in_early_mover_physics_update(crate_index);
     if (!game_simulation::game_is_predicted() && ((crate_datum *)object)->self_destruction_timer != -1) {
         if (--((crate_datum *)object)->self_destruction_timer <= 0) {
@@ -6629,7 +6608,7 @@ bool object_update(long object_index)
         {
             object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
             header->flags &= ~FLAG(_object_header_requires_motion_bit);
-            if (objects_physics_flags_test(object, 2))
+            if (objects_physics_flags_test(object, _object_in_local_physics_bit))
                 object_set_requires_motion(object_index);
             bool simulate = false;
             if ((unsigned long)(game_globals->options.game_simulation - 4) <= 1)
@@ -6649,11 +6628,11 @@ bool object_update(long object_index)
             for (long child_index = object->first_child_object_index; child_index != -1;
                 child_index = ((object_datum *)object_get_and_verify_type(child_index, -1))->next_object_index)
                 result |= object_update(child_index);
-            if (object->havok_component_index != -1 && objects_physics_flags_test(object, 7))
+            if (object->havok_component_index != -1 && objects_physics_flags_test(object, _object_connected_to_physics_bit))
             {
                 c_havok_component *component = objects_havok_component_get(object->havok_component_index);
                 component->pre_simulation_update();
-                if (!objects_physics_flags_test(object, 9) && !(header->flags & 4))
+                if (!objects_physics_flags_test(object, _object_at_rest_bit) && !(header->flags & 4))
                     object_set_requires_motion(object_index);
             }
             if (havok_crate_needs_physics_update(object_index))
@@ -6677,7 +6656,7 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
     if (event_data->event_type == 1 && event_data->event_tag_index != -1)
     {
         long player_index = -1;
-        if (((1 << object_get(user_param)->identifier_type) & 0x1003) != 0)
+        if (((1 << object_get(user_param)->identifier_type) & _object_mask_unit) != 0)
             player_index = objects_player_index_from_unit_index(user_param);
         if (((event_data->event_flags & 1) != 0) || player_index == -1)
         {
@@ -6935,7 +6914,7 @@ static __forceinline long light_new_attached(long definition_index, long object_
         light->object_change_color_reference = object_change_color_reference;
         light->unattached_object_index = -1;
         light->object_node_index = -1;
-        light->flags = 1;
+        light->flags = FLAG(_light_dynamic_bit);
         light->first_cluster_reference_index = -1;
         light_update_state(light_index);
         light->precomputed_structure_visibility_block_index = -1;
@@ -7051,7 +7030,7 @@ void attachments_update(long object_index)
                         s_damage_owner damage_owner = object_get(object_index)->damage_owner;
                         // match: 0x335688: byte local moves the reporting byte with mr; a long local inserts clrlwi zero-extend
                         unsigned char damage_reporting_type = _damage_reporting_type_unknown;
-                        if ((1 << object->identifier_type) & 0x20)
+                        if ((1 << object->identifier_type) & _object_mask_projectile)
                             damage_reporting_type = object_get_damage_reporting_type(object_index);
                         attachment->light_index = objects_attachments_effect_new_looping(
                             s_attachment_effect_parameters(attachment_definition), &damage_owner,
@@ -7209,7 +7188,7 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
         float acceleration = (unsigned long)(type_mask & 1) ? objects_soft_ceiling_thirty : objects_soft_ceiling_twenty;
         float perpendicular_damping = (unsigned long)(type_mask & 1) ? objects_soft_ceiling_two : objects_soft_ceiling_one;
         float parallel_damping = (unsigned long)(type_mask & 1) ? 8.0f : 4.0f;
-        bool was_touching = (bool)((parent->physics_flags >> 19) & 1);
+        bool was_touching = (bool)((parent->physics_flags >> _object_soft_ceilings_active_bit) & 1);
         bool grounded = false;
         bool vehicle_flag = false;
         if (type_mask & 2) {
@@ -7276,7 +7255,7 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
                 result = true;
             }
         }
-        objects_flags_set(&parent->physics_flags, 19, result);
+        objects_flags_set(&parent->physics_flags, _object_soft_ceilings_active_bit, result);
         if (hit_mask & 2) {
             unit_datum *unit = (unit_datum *)object_get(object_index);
             long minimum_ticks = (long)((float)game_time_globals->tick_rate * objects_soft_ceiling_three + 0.5f);

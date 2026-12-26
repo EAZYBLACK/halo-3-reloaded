@@ -271,7 +271,7 @@ bool c_gui_start_menu_hq_service_record_file_share_item_selected::handle_dialog_
             m_keyboard_task->set_title_text(title);
             m_keyboard_task->set_description_text(description_text);
             m_keyboard_task->m_maximum_input_characters = 16;
-            m_keyboard_task->m_character_flags = 0x4001;
+            m_keyboard_task->m_character_flags = (FLAG(_virtual_keyboard_default_bit) | FLAG(_virtual_keyboard_highlight_initial_text_bit));
             if (overlapped_task_start_internal(m_keyboard_task, k_file_share_keyboard_task_name, 364))
                 m_prepare_to_download_state = 6;
             else

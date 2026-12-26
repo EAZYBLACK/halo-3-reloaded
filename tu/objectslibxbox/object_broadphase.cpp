@@ -494,10 +494,10 @@ extern "C" void object_broadphase_add_all_objects(void)
     {
         object_datum *header = iterator.get_datum();
         unsigned long flags = header->flags;
-        unsigned char active = (flags >> 9) & 1;
+        unsigned char active = (flags >> _object_uses_collidable_list_bit) & 1;
         if (active)
         {
-            unsigned char visible = (flags >> 8) & 1;
+            unsigned char visible = (flags >> _object_connected_to_map_bit) & 1;
             if (visible)
             {
                 long object_index = iterator.get_index();

@@ -1,6 +1,8 @@
 #ifndef TAG_FILES_FILES_WINDOWS_H
 #define TAG_FILES_FILES_WINDOWS_H
 
+#include "tag_files/file_flags.h"
+
 // Functions defined in tu/blamlibxbox/files_windows.cpp that other units call.
 
 struct s_file_last_modification_date;

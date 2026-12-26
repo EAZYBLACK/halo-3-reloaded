@@ -1657,7 +1657,7 @@ extern "C" void clean_up_task(s_work_item_transfer_task *task)
 
 static __forceinline bool online_files_catalogue_flag_1_set(const c_content_catalogue *catalogue)
 {
-    return (bool)(_rotl(catalogue->m_flags.value, 31) & 1);
+    return (bool)(_rotl(catalogue->m_flags.value, 32 - c_content_catalogue::_enumeration_completed_bit) & 1);
 }
 extern "C" unsigned char online_file_manager_users_signed_in_and_ready(void)
 {

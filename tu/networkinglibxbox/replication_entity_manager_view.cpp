@@ -116,7 +116,7 @@ __forceinline void c_replication_entity_manager::process_creation(long entity_in
     long entity_type, unsigned long initial_update_mask, long block_count, s_replication_allocation_block *blocks)
 {
     s_replication_entity_data *entity = get_entity(entity_index);
-    entity->flags = 1;
+    entity->flags = FLAG(_replication_entity_allocated_flag);
     entity->seed = (unsigned char)((unsigned long)entity_index >> 28);
     entity->deletion_mask = 0;
     m_client->process_creation(entity_index, entity_type, initial_update_mask, block_count, blocks);

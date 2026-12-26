@@ -523,10 +523,10 @@ static __forceinline bool network_session_state_has_vote(const unsigned long &vo
 static __forceinline void network_session_state_start_host_migration(long index)
 {
     s_online_managed_session *session = &online_session_manager_globals.managed_sessions[index];
-    if ((bool)(_rotl(session->flags, 26) & 1))
+    if ((bool)(_rotl(session->flags, 32 - _online_managed_session_host_migration_in_process_bit) & 1))
         managed_session_cancel_new_host(index);
     session->we_are_the_new_host = true;
-    session->we_were_the_host = (bool)((session->desired_online_session_state.flags.m_storage >> 0) & 1);
+    session->we_were_the_host = (bool)((session->desired_online_session_state.flags.m_storage >> _online_session_create_as_host_bit) & 1);
     operation_flag_set(session->pending_operation_flags, _online_managed_session_create_host_migration_bit, true);
     session_flag_set(session->flags, _online_managed_session_pending_retry_bit, false);
     session->time_of_last_failure = 0;

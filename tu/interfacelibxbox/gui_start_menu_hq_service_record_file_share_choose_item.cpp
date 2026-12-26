@@ -365,7 +365,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_re
                 m_keyboard_task->set_title_text(title.m_string);
                 m_keyboard_task->set_description_text(description.m_string);
                 m_keyboard_task->m_maximum_input_characters = maximum_length;
-                m_keyboard_task->m_character_flags = 0x4001;
+                m_keyboard_task->m_character_flags = (FLAG(_virtual_keyboard_default_bit) | FLAG(_virtual_keyboard_highlight_initial_text_bit));
                 if (overlapped_task_start_internal(m_keyboard_task,
                         "..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
                         "gui_start_menu_hq_service_record_file_share_choose_item.cpp", 0x21a))

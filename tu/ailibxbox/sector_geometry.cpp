@@ -169,7 +169,7 @@ bool pathfinding_test_vector(const real_point3d *point, c_sector_ref sector_ref,
             pathfinding_sector *end_sector = pathfinding_get_sector(sector_ref2);
             flags |= end_sector->flags & 0x3f0;
             if (end_sector->flags & 0x1000)
-                flags |= 16;
+                flags |= FLAG(_sector_floor);
         }
     }
     return pathfinding_test_ray2d(point, sector_ref, sector_ref2, vector, length, flags, error_info, result);
@@ -448,9 +448,9 @@ bool pathfinding_test_ray2d(const real_point3d *start, c_sector_ref start_sector
         if (sqrtf((cross.j * cross.j + cross.i * cross.i) + cross.k * cross.k) > 0.00001)
         {
             if (orientation_mask & 0x10)
-                orientation_mask |= 0x1000;
+                orientation_mask |= FLAG(_sector_step);
             else if (sector->flags & 0x1000)
-                orientation_mask |= 0x10;
+                orientation_mask |= FLAG(_sector_floor);
             real_vector2d projected_vector;
             project_vector3d(direction3d, projection, sign, &projected_vector);
             real_vector2d projected_cross;
@@ -727,7 +727,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_d
                 pathfinding_sector *end_sector = pathfinding_get_sector(end_sector_ref);
                 flags |= end_sector->flags & 0x3f0;
                 if (end_sector->flags & 0x1000)
-                    flags |= 16;
+                    flags |= FLAG(_sector_floor);
             }
             path_collision_result first;
             if (pathfinding_test_ray2d(point, sector_ref, end_sector_ref, vector, max_distance, flags, error_info, &first))

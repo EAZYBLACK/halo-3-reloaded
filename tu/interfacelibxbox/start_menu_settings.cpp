@@ -1239,7 +1239,7 @@ void c_start_menu_settings_appearance::set_service_tag(e_controller_index contro
 
 static __forceinline bool start_menu_settings_unsigned_in_user(const c_controller_interface *controller)
 {
-    return (_rotl(controller->m_state_flags, 30) & 1) != 0;
+    return (_rotl(controller->m_state_flags, 32 - _temporary_bit) & 1) != 0;
 }
 
 // @address 0x4d2330 ?handle_list_item_chosen@c_start_menu_settings_appearance@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
@@ -1290,7 +1290,7 @@ bool c_start_menu_settings_appearance::handle_list_item_chosen(
                                     m_virtual_keyboard_task->set_title_text(title.m_string);
                                     m_virtual_keyboard_task->set_description_text(description.m_string);
                                     m_virtual_keyboard_task->m_maximum_input_characters = 4;
-                                    m_virtual_keyboard_task->m_character_flags = 16392;
+                                    m_virtual_keyboard_task->m_character_flags = (FLAG(_virtual_keyboard_latin_gamertag_bit) | FLAG(_virtual_keyboard_highlight_initial_text_bit));
                                     if (overlapped_task_start_internal((c_overlapped_task *)m_virtual_keyboard_task,
                                         "..\\interface\\gui_screens\\start_menu\\panes\\"
                                         "settings_appearance\\start_menu_settings_appearance.cpp" /* __FILE__ */, 248))

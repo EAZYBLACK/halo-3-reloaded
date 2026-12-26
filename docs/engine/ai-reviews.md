@@ -10,7 +10,7 @@ One entry per file for the 66 AI files that no other page rates. [How the AI wor
 
 **Understood** · [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2396)
 
-Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3883). It allows at most one sight check per tick, refreshes the present target every tick and the others in turn, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1069) rates the threat. [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1648) picks the target with a separate score, mostly from distance and what the enemy is doing. Sight distances and angles come from character data.
+Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3884). It allows at most one sight check per tick, refreshes the present target every tick and the others in turn, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1069) rates the threat. [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1648) picks the target with a separate score, mostly from distance and what the enemy is doing. Sight distances and angles come from character data.
 
 ### What a group and its members remember
 
@@ -22,7 +22,7 @@ Noises, bumps, damage and tips from others call this to create or refresh a reco
 
 **Understood** · [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1495)
 
-Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2402). Membership follows distance to the group's centre, within 5 units (15 for giants) or by a score further out. [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1297) keeps 20 objects within 50 units, or further if a member can see further, [`clump_actor_berserk_allowed`](../../tu/ailibxbox/clump.cpp#L2120) limits who may rage, and [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1798) decides when the fight is over.
+Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2405). Membership follows distance to the group's centre, within 5 units (15 for giants) or by a score further out. [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1297) keeps 20 objects within 50 units, or further if a member can see further, [`clump_actor_berserk_allowed`](../../tu/ailibxbox/clump.cpp#L2120) limits who may rage, and [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1798) decides when the fight is over.
 
 ### Who hears a noise
 
@@ -32,9 +32,9 @@ Offers a sound to the maker's own group or to every group in range, 30 or 40 uni
 
 ### Short events that trigger special reactions
 
-**Understood** · [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L174)
+**Understood** · [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L175)
 
-Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7540). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L210) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
+Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7551). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L211) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
 
 ### Danger, and where character settings come from
 
@@ -60,13 +60,13 @@ Holds the table of actor types and which type leads which. The leader test compa
 
 **Understood** · [`behavior_plan_grenade_throw`](../../tu/ailibxbox/behavior_misc.cpp#L164)
 
-Finds an arc for a requested throw and rejects one that would catch friends. [`behavior_try_to_throw_grenade`](../../tu/ailibxbox/behavior_misc.cpp#L222) finishes the throw later, from [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1533). [`behavior_blind_panic_activate`](../../tu/ailibxbox/behavior_misc.cpp#L283) tests eight directions, five units each, and prefers a clear one close to the way it already faces.
+Finds an arc for a requested throw and rejects one that would catch friends. [`behavior_try_to_throw_grenade`](../../tu/ailibxbox/behavior_misc.cpp#L222) finishes the throw later, from [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1534). [`behavior_blind_panic_activate`](../../tu/ailibxbox/behavior_misc.cpp#L283) tests eight directions, five units each, and prefers a clear one close to the way it already faces.
 
 ### Acts that several actors agree on
 
 **Understood** · [`joint_post_invitation`](../../tu/ailibxbox/joint_behavior.cpp#L325)
 
-An actor posts an invitation, friends accept in [`joint_accept`](../../tu/ailibxbox/joint_behavior.cpp#L397) and leave in [`joint_withdraw`](../../tu/ailibxbox/joint_behavior.cpp#L523). An actor holds four invitations and a group ten, and at most ten join one act. [`joint_state_update`](../../tu/ailibxbox/joint_behavior.cpp#L290), called through [`ai_update`](../../tu/ailibxbox/ai.cpp#L2402), decides about an act for named friends when everyone asked has answered or the deadline has passed: it starts if enough have joined and is dropped if not.
+An actor posts an invitation, friends accept in [`joint_accept`](../../tu/ailibxbox/joint_behavior.cpp#L397) and leave in [`joint_withdraw`](../../tu/ailibxbox/joint_behavior.cpp#L523). An actor holds four invitations and a group ten, and at most ten join one act. [`joint_state_update`](../../tu/ailibxbox/joint_behavior.cpp#L290), called through [`ai_update`](../../tu/ailibxbox/ai.cpp#L2405), decides about an act for named friends when everyone asked has answered or the deadline has passed: it starts if enough have joined and is dropped if not.
 
 ### Which style a task applies
 
@@ -92,7 +92,7 @@ Behaviors request a position for a purpose. Unreachable ones are dropped, evalua
 
 **Understood** · [`actor_dynamic_firing_positions_update`](../../tu/ailibxbox/actor_dynamic_firing_position.cpp#L703)
 
-Called from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3883). It builds sets of positions around cover objects and vehicles. [`firing_set_update`](../../tu/ailibxbox/actor_dynamic_firing_position.cpp#L228) checks that the object has not moved or tilted; if it has, the set is thrown away and a new one is made. They enter the same scoring as placed positions. The object's tag decides which points it offers.
+Called from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3884). It builds sets of positions around cover objects and vehicles. [`firing_set_update`](../../tu/ailibxbox/actor_dynamic_firing_position.cpp#L228) checks that the object has not moved or tilted; if it has, the set is thrown away and a new one is made. They enter the same scoring as placed positions. The object's tag decides which points it offers.
 
 ### Preferred fighting distances
 
@@ -122,9 +122,9 @@ Called after movement. A burst in progress wins, then a strong distraction, the 
 
 ### When an actor shoots and throws
 
-**Understood** · [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1533)
+**Understood** · [`actor_combat_update`](../../tu/ailibxbox/actor_combat.cpp#L1534)
 
-Moves through first-burst delay, burst and pause. Holds fire without a valid target, with friends near an explosive hit, or when the seat forbids it. [`actor_aim_projectile`](../../tu/ailibxbox/actor_combat.cpp#L1018), called by the weapon, bends the shot by up to 30 degrees. Burst lengths, error and lead are character data. Difficulty changes the waits before and between bursts, and how fast the actor moves to its second firing pattern.
+Moves through first-burst delay, burst and pause. Holds fire without a valid target, with friends near an explosive hit, or when the seat forbids it. [`actor_aim_projectile`](../../tu/ailibxbox/actor_combat.cpp#L1019), called by the weapon, bends the shot by up to 30 degrees. Burst lengths, error and lead are character data. Difficulty changes the waits before and between bursts, and how fast the actor moves to its second firing pattern.
 
 ## Moving on foot
 
@@ -132,7 +132,7 @@ Moves through first-burst delay, burst and pause. Holds fire without a valid tar
 
 **Understood** · [`actor_move_update`](../../tu/ailibxbox/actor_moving.cpp#L1979)
 
-[`actor_destination_update`](../../tu/ailibxbox/actor_moving.cpp#L1714) follows or rebuilds the path. This function then chooses the movement code for the body or vehicle, counts lack of progress, and declares the actor stuck after two seconds. The unit receives the result in [`actor_unit_control`](../../tu/ailibxbox/actors.cpp#L2413).
+[`actor_destination_update`](../../tu/ailibxbox/actor_moving.cpp#L1714) follows or rebuilds the path. This function then chooses the movement code for the body or vehicle, counts lack of progress, and declares the actor stuck after two seconds. The unit receives the result in [`actor_unit_control`](../../tu/ailibxbox/actors.cpp#L2414).
 
 ### Walking a path
 
@@ -256,7 +256,7 @@ Rates seats within 30 units, holds one for an actor and handles its arrival and 
 
 **Understood** · [`ai_player_state_update`](../../tu/ailibxbox/ai_player.cpp#L465)
 
-Tracks up to four players from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2402): whether an enemy is in view, the vehicle, and waiting for a lift. [`actor_player_update_vehicle_interest`](../../tu/ailibxbox/ai_player.cpp#L201) tells an actor with a vehicle that a friendly player on foot nearby wants a lift, so that it can wait. Friendly vehicle behaviors read this state.
+Tracks up to four players from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2405): whether an enemy is in view, the vehicle, and waiting for a lift. [`actor_player_update_vehicle_interest`](../../tu/ailibxbox/ai_player.cpp#L201) tells an actor with a vehicle that a friendly player on foot nearby wants a lift, so that it can wait. Friendly vehicle behaviors read this state.
 
 ### Driving wheeled vehicles
 
@@ -298,7 +298,7 @@ Tests ahead of the craft and returns a push away from what it finds. The flying 
 
 ### What each script command does
 
-**Understood** · [`cs_movement_perform`](../../tu/ailibxbox/ai_atoms.cpp#L755)
+**Understood** · [`cs_movement_perform`](../../tu/ailibxbox/ai_atoms.cpp#L756)
 
 Defines 29 kinds of command with start and update functions, called from [`cs_command_update`](../../tu/ailibxbox/cl_engine.cpp#L635). Movement commands share this function and report success when the actor arrives. The kinds that start a behavior by number or a formation have no producer among the script commands in this source.
 
@@ -362,9 +362,9 @@ A form with both attacking limbs gone bursts, and [`actor_flood_eject_parasite`]
 
 ### Pure forms changing shape
 
-**Understood** · [`actor_morph_impl`](../../tu/ailibxbox/actor_type_pureform.cpp#L138)
+**Understood** · [`actor_morph_impl`](../../tu/ailibxbox/actor_type_pureform.cpp#L139)
 
-Requests the change as an action on the body, using the character that the settings name for that form. [`actor_allowed_to_morph`](../../tu/ailibxbox/actor_type_pureform.cpp#L245) and flags on the task can forbid it. Friends can copy a change, and [`squad_handle_morph_redistribution`](../../tu/ailibxbox/actor_type_pureform.cpp#L446) plans the mix for a squad.
+Requests the change as an action on the body, using the character that the settings name for that form. [`actor_allowed_to_morph`](../../tu/ailibxbox/actor_type_pureform.cpp#L246) and flags on the task can forbid it. Friends can copy a change, and [`squad_handle_morph_redistribution`](../../tu/ailibxbox/actor_type_pureform.cpp#L447) plans the mix for a squad.
 
 ### The stalker form
 
@@ -374,15 +374,15 @@ Creeps at 3 to 10 units. After three seconds without a way forward it plans to b
 
 ### The tank form
 
-**Understood** · [`tank_morph_perform`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L83)
+**Understood** · [`tank_morph_perform`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L84)
 
-Walks when near and runs when far. A player who keeps hurting it from out of reach makes it change to the ranged form on the spot, in [`pureform_tank_distance_damage_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L177). Changes planned elsewhere wait for a suitable place.
+Walks when near and runs when far. A player who keeps hurting it from out of reach makes it change to the ranged form on the spot, in [`pureform_tank_distance_damage_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_tank.cpp#L178). Changes planned elsewhere wait for a suitable place.
 
 ### The ranged form
 
-**Understood** · [`ranged_turtle_activate`](../../tu/ailibxbox/actor_type_flood_ranged.cpp#L295)
+**Understood** · [`ranged_turtle_activate`](../../tu/ailibxbox/actor_type_flood_ranged.cpp#L296)
 
-Curls up for 5 to 9 seconds when hurt and makes others of its form within five units do the same. An enemy that comes close makes it change through [`pureform_ranged_proximity_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_ranged.cpp#L148).
+Curls up for 5 to 9 seconds when hurt and makes others of its form within five units do the same. An enemy that comes close makes it change through [`pureform_ranged_proximity_morph_get_impulse`](../../tu/ailibxbox/actor_type_flood_ranged.cpp#L149).
 
 ### The Guardian's dash
 
@@ -406,7 +406,7 @@ Keeps 14 to 30 units from the target and fires at the last seen place for up to 
 
 ### What a swarm decides
 
-**Understood** · [`infect_get_impulse`](../../tu/ailibxbox/swarm_behavior.cpp#L246)
+**Understood** · [`infect_get_impulse`](../../tu/ailibxbox/swarm_behavior.cpp#L247)
 
 Chooses between scattering, circling for a bigger ally and attacking, and sends one form to a usable body. Sending stops above 25 active actors or when a script forbids it. The swarm has one decision for all its bodies.
 

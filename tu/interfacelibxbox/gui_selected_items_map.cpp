@@ -410,7 +410,7 @@ void c_gui_map_subitem_selectable_item_datasource::update_content_enumeration(lo
     if (!m_enumeration_complete)
     {
         c_content_catalogue *session = &content_catalogues().user_catalogues[m_controller_index];
-        if (content_catalogue_has_storage_device(session) && (unsigned char)((session->m_flags.value >> 1) & 1))
+        if (content_catalogue_has_storage_device(session) && (unsigned char)((session->m_flags.value >> c_content_catalogue::_enumeration_completed_bit) & 1))
         {
             int handle = content_catalogue_first_content_item_index(session);
             while (handle != -1 && m_map_count < 151)

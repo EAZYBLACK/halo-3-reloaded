@@ -40,7 +40,7 @@ public:
 
     __forceinline c_user_interface_text()
     {
-        m_flags = 4;
+        m_flags = FLAG(_wrap_horizontally_bit);
         m_argb_color = -1;
         m_controller_index = -1;
         m_font = 0;

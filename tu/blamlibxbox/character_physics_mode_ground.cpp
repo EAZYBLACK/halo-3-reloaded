@@ -396,7 +396,7 @@ void c_character_physics_mode_ground_datum::update_internal(
             result.k -= physics_input->gravity * character_physics_mode_ground_game_tick_length();
         add_vectors3d(localized_velocity, &result, &physics_output->new_velocity);
     }
-    bool update_limit = !character_physics_definition_test_flag(physics_input->character_physics_definition, 2) && (physics_input->flags & (1 << s_character_physics_update_input_datum::_airborne_bit)) == 0;
+    bool update_limit = !character_physics_definition_test_flag(physics_input->character_physics_definition, s_character_physics_definition::_use_player_physics_bit) && (physics_input->flags & (1 << s_character_physics_update_input_datum::_airborne_bit)) == 0;
     if (update_limit)
     {
         if (m_last_time_animation_velocity != -1 && game_time_globals->time - 1 == m_last_time_animation_velocity)
@@ -513,7 +513,7 @@ void c_character_physics_mode_ground_datum::build_composite_ground_plane(const s
         {
             const c_havok_contact_point *contact = character_physics_mode_ground_get_contact(component, &references[index]);
             if (ignore_bipeds == 0 || contact->m_contact_point_object_index == -1 ||
-                ((1 << character_physics_mode_ground_object_type(contact->m_contact_point_object_index)) & 1) == 0)
+                ((1 << character_physics_mode_ground_object_type(contact->m_contact_point_object_index)) & _object_mask_biped) == 0)
             {
                 real_vector3d normal;
                 character_physics_mode_ground_get_normal(contact, &normal);
@@ -606,7 +606,7 @@ static __forceinline bool character_physics_mode_ground_vehicle_is_stopped(void 
 }
 static __forceinline unsigned long character_physics_mode_ground_actor_controls_support(long index, const c_havok_component *component)
 {
-    if (index != -1 && ((1 << character_physics_mode_ground_object_type(index)) & 1) != 0) {
+    if (index != -1 && ((1 << character_physics_mode_ground_object_type(index)) & _object_mask_biped) != 0) {
         s_object_header *own_header = character_physics_mode_ground_get_object_header(component->m_object_index);
         if (((1 << own_header->object_type) & _object_mask_biped) != 0 && ((unit_datum *)own_header->datum)->unit.actor_index != -1)
             return true;
@@ -715,7 +715,7 @@ bool c_character_physics_mode_ground_datum::update_ground_velocity(
             contact_component->get_rigid_body_transform(body_index_byte, &transform);
             if (contact_component_index == physics_input->ground.last_support_havok_component_index && body_index == physics_input->ground.last_support_rigid_body_index) {
                 long object_index = contact->m_contact_point_object_index;
-                if ((object_index == -1 || ((1 << character_physics_mode_ground_contact_object_type(object_index)) & 2) == 0 ||
+                if ((object_index == -1 || ((1 << character_physics_mode_ground_contact_object_type(object_index)) & _object_mask_vehicle) == 0 ||
                     !character_physics_mode_ground_vehicle_is_stopped(
                         ((vehicle_datum *)character_physics_mode_ground_get_object_header(object_index)->datum)->vehicle.type_state,
                         object_index)) &&
@@ -870,9 +870,9 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
         while (contact_point_iterator.valid())
         {
             const c_havok_contact_point *contact_point = contact_point_iterator.get_contact_point();
-            if (!character_physics_definition_test_flag(physics_input->character_physics_definition, 7) ||
+            if (!character_physics_definition_test_flag(physics_input->character_physics_definition, s_character_physics_definition::_suppress_ground_planes_on_bipeds_bit) ||
                 contact_point->m_contact_point_object_index == -1 ||
-                ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & 1) == 0)
+                ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & _object_mask_biped) == 0)
             {
                 bool contact_matches_ground =
                     (physics_input->last_support_havok_component_index == contact_point->m_contact_havok_component_index &&
@@ -949,9 +949,9 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
                     (physics_input->flags & (1 << s_character_physics_move_input_datum::_airborne_bit)) != 0,
                     contact_point))
                 {
-                    if (!character_physics_definition_test_flag(physics_input->character_physics_definition, 7) ||
+                    if (!character_physics_definition_test_flag(physics_input->character_physics_definition, s_character_physics_definition::_suppress_ground_planes_on_bipeds_bit) ||
                         contact_point->m_contact_point_object_index == -1 ||
-                        ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & 1) == 0)
+                        ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & _object_mask_biped) == 0)
                     {
                         if ((physics_input->flags & (1 << s_character_physics_move_input_datum::_airborne_bit)) == 0 ||
                             physics_input->last_support_havok_component_index == -1 ||
@@ -985,9 +985,9 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
                 while (fallback_iterator.valid())
                 {
                     const c_havok_contact_point *contact_point = fallback_iterator.get_contact_point();
-                    if (!character_physics_definition_test_flag(physics_input->character_physics_definition, 7) ||
+                    if (!character_physics_definition_test_flag(physics_input->character_physics_definition, s_character_physics_definition::_suppress_ground_planes_on_bipeds_bit) ||
                         contact_point->m_contact_point_object_index == -1 ||
-                        ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & 1) == 0)
+                        ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & _object_mask_biped) == 0)
                     {
                         real_vector3d contact_normal;
                         character_physics_mode_ground_copy_contact_normal(contact_point, &contact_normal);
@@ -1076,7 +1076,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
             }
         }
         if (contact_point->m_contact_point_object_index != -1 &&
-            (*bumped_object_index == -1 || ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & 1) != 0))
+            (*bumped_object_index == -1 || ((1 << character_physics_mode_ground_object_type(contact_point->m_contact_point_object_index)) & _object_mask_biped) != 0))
         {
             *bumped_object_index = contact_point->m_contact_point_object_index;
         }
@@ -1178,7 +1178,7 @@ void c_character_physics_mode_ground_datum::move(s_character_physics_move_output
             character_physics_mode_ground_copy_contact_normal(havok_component->get_contact_point(&best_contact_point_reference), &ground_normal);
             normalize3d_with_default(&ground_normal, global_up3d);
             set_contact(physics_input->havok_component_index, &best_contact_point_reference, &ground_normal);
-            physics_output->set_flag(1, true);
+            physics_output->set_flag(s_character_physics_move_output_datum::_landed_bit, true);
         }
         else
         {
@@ -1194,14 +1194,14 @@ void c_character_physics_mode_ground_datum::move(s_character_physics_move_output
 #endif
                 if (havok_contact_point_reference_valid(&best_contact_point_reference))
                 {
-                    physics_output->set_flag(1, true);
+                    physics_output->set_flag(s_character_physics_move_output_datum::_landed_bit, true);
                     if (!best_is_ground)
                         physics_output->ground = best_contact_point_reference;
                 }
             }
             else
             {
-                physics_output->set_flag(0, true);
+                physics_output->set_flag(s_character_physics_move_output_datum::_no_contact_with_ground_bit, true);
             }
         }
     }
@@ -1211,10 +1211,10 @@ void c_character_physics_mode_ground_datum::move(s_character_physics_move_output
         if ((physics_input->flags & (1 << s_character_physics_move_input_datum::_airborne_bit)) != 0 || reset_ground)
             initialize_internal(false);
         if (reset_ground)
-            physics_output->set_flag(0, true);
+            physics_output->set_flag(s_character_physics_move_output_datum::_no_contact_with_ground_bit, true);
     }
     if (!havok_component_is_active(havok_component))
-        physics_output->set_flag(0, false);
+        physics_output->set_flag(s_character_physics_move_output_datum::_no_contact_with_ground_bit, false);
     if (physics_input->early_mover_object_index != -1 && physics_input->accepted_early_mover_object_index == -1)
     {
         m_last_localized_physics_velocity = *global_zero_vector3d;

@@ -1,6 +1,7 @@
 // blamlibxbox/game_engine_assault_traits.obj: from the records 0x26bdf8 0x26c4c8 0x26c678 0x26c6d0 0x26c8b0 0x26ca60 0x26cb50
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "cseries/cseries.h"
 #include "cseries/cseries_wrapped.h"
 #include "game/player_traits.h"
 #include <string.h>
@@ -58,7 +59,7 @@ struct s_game_engine_assault_variant_definition
 
 static __forceinline void assault_traits_enable_teams(unsigned char *flags)
 {
-    *flags |= 1;
+    *flags |= FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
 }
 
 static __forceinline void assault_traits_initialize_shield_vitality(c_player_trait_shield_vitality *traits)
@@ -145,7 +146,7 @@ void c_game_engine_assault_variant::validate()
 void c_game_engine_assault_variant::set(const c_game_engine_assault_variant *variant)
 {
     c_game_engine_base_variant::set(variant);
-    m_miscellaneous_options.m_flags.m_storage |= 1;
+    m_miscellaneous_options.m_flags.m_storage |= FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
     set_game_type(variant->m_game_type);
     set_respawn(variant->m_respawn);
     set_enemy_bomb_waypoint(variant->m_enemy_bomb_waypoint);
@@ -183,21 +184,21 @@ void c_game_engine_assault_variant::encode(c_bitstream *packet) const
 void c_game_engine_juggernaut_variant::set(const s_game_engine_juggernaut_variant_definition *definition)
 {
     game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)definition, _game_engine_type_juggernaut);
-    m_miscellaneous_options.m_flags.m_storage &= ~1;
+    m_miscellaneous_options.m_flags.m_storage &= ~FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
     short *reserved = &m_pad1b2;
     *reserved = 0;
     if (definition->flags & 1)
-        m_flags.m_storage |= 1;
+        m_flags.m_storage |= FLAG(_juggernaut_allied_against_juggernaut_bit);
     else
-        m_flags.m_storage &= ~1;
+        m_flags.m_storage &= ~FLAG(_juggernaut_allied_against_juggernaut_bit);
     if ((unsigned char)((definition->flags >> _juggernaut_respawn_on_lone_juggernaut_bit) & 1))
-        m_flags.m_storage |= 2;
+        m_flags.m_storage |= FLAG(_juggernaut_respawn_on_lone_juggernaut_bit);
     else
-        m_flags.m_storage &= ~2;
+        m_flags.m_storage &= ~FLAG(_juggernaut_respawn_on_lone_juggernaut_bit);
     if ((unsigned char)((definition->flags >> _juggernaut_destination_zones_enabled_bit) & 1))
-        m_flags.m_storage |= 4;
+        m_flags.m_storage |= FLAG(_juggernaut_destination_zones_enabled_bit);
     else
-        m_flags.m_storage &= ~4;
+        m_flags.m_storage &= ~FLAG(_juggernaut_destination_zones_enabled_bit);
     short score_to_win_round = definition->score_to_win_round;
     if (score_to_win_round < 0 || score_to_win_round > 500)
         score_to_win_round = 15;
@@ -267,14 +268,14 @@ static __forceinline short assault_traits_lookup_sudden_death_time(short index)
 void c_game_engine_assault_variant::set(const s_game_engine_assault_variant_definition *variant_definition)
 {
     game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)variant_definition, _game_engine_type_assault);
-    m_miscellaneous_options.m_flags.m_storage |= 1;
+    m_miscellaneous_options.m_flags.m_storage |= FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
     set_game_type(variant_definition->game_type);
     set_respawn(variant_definition->respawn_type);
     set_enemy_bomb_waypoint(variant_definition->enemy_bomb_waypoint);
     if ((variant_definition->flags & 1) != 0)
-        m_assault_flags.m_storage |= 1;
+        m_assault_flags.m_storage |= FLAG(_assault_reset_bomb_on_disarm);
     else
-        m_assault_flags.m_storage &= ~1;
+        m_assault_flags.m_storage &= ~FLAG(_assault_reset_bomb_on_disarm);
     short score_to_win = variant_definition->score_to_win;
     if (score_to_win < 0 || score_to_win > 50)
         m_score_to_win = 3;

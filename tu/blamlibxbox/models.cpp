@@ -253,7 +253,7 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
                         creation.scale_a_function_reference = 574;
                         creation.scale_b_function_reference = 574;
                         creation.input_marker_name = possibility->looping_effect_marker_name;
-                        creation.flags = 3;
+                        creation.flags = (FLAG(_effect_creation_create_attached_bit) | FLAG(_effect_creation_create_looping_bit));
                         region->looping_effect_index = effect_new_from_creation_data(&creation);
                     }
                 }

@@ -262,6 +262,7 @@
 #include "tag_files/tag_groups.h"
 #include "math/random_math_range.h"
 #include "hs/object_list_inlines.h"
+#include "interface/first_person_weapon_runtime_types.h"
 // @address 0x8c3f2c g_active_designer_zone_mask
 // @address 0x8c3f30 g_active_cinematic_zone_mask
 // @address 0x119cb88 g_controller_globals
@@ -965,9 +966,9 @@ static __forceinline bool scripted_player_control_set_camera_control(bool enable
 {
     s_player_control_globals *globals = (s_player_control_globals *)player_control_globals;
     if (!enabled)
-        globals->control_flags |= 1;
+        globals->control_flags |= FLAG(_player_control_camera_off_bit);
     else
-        globals->control_flags &= ~1;
+        globals->control_flags &= ~FLAG(_player_control_camera_off_bit);
     return enabled;
 }
 static __forceinline void camera_render_main_camera_to_texture_camera(bool render_to_texture_camera)
@@ -3883,7 +3884,7 @@ void unit_scripting_lower_weapon_evaluate(short function_index, long thread_inde
             }
             if (user_index >= 0 && user_index < 4) {
                 first_person_handle_lowering_weapon_on_unit(user_index, duration);
-                hs_function38_first_person_user_get(user_index)->flags |= 0x100;
+                hs_function38_first_person_user_get(user_index)->flags |= FLAG(_first_person_waiting_for_scripting_bit);
             }
         }
         hs_return(thread_index, 0);
@@ -4038,7 +4039,7 @@ static __forceinline void device_set_never_appears_locked(long device_index, boo
             if (never_appears_locked)
                 device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 0x10);
             else
-                device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~0x10);
+                device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_never_appears_locked_bit));
         }
     }
 }
@@ -4149,7 +4150,7 @@ static __forceinline void device_one_sided_set(long device_index, bool one_sided
         if (one_sided)
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 4);
         else
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~4);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_one_sided_bit));
     }
 }
 }
@@ -4199,7 +4200,7 @@ static __forceinline void device_ignore_player_set(long device_index, bool ignor
         if (ignore_player)
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 0x80);
         else
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~0x80);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_ignores_player_bit));
         object_wake(device_index);
     }
 }
@@ -4210,7 +4211,7 @@ static __forceinline void device_operates_automatically_set(long device_index, b
         if (!operates_automatically)
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 1);
         else
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~1);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_does_not_operate_automatically_bit));
         object_wake(device_index);
     }
 }
@@ -4221,7 +4222,7 @@ static __forceinline void device_closes_automatically_set(long device_index, boo
         if (!closes_automatically)
             device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() | 2);
         else
-            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~2);
+            device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_does_not_close_automatically_bit));
         object_wake(device_index);
     }
 }
@@ -11472,7 +11473,7 @@ void player_control_action_test_lookstick_backward_evaluate(short function_index
 {
     hs_value result;
     result.long_value = 0;
-    result.boolean_value = (g_player_control_globals_deterministic->action_test_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0;
+    result.boolean_value = (g_player_control_globals_deterministic->action_test_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & FLAG(_player_control_action_test_action_bit)) != 0;
     hs_return(thread_index, result.long_value);
 }
 
@@ -12537,9 +12538,9 @@ static __forceinline void scripting_sound_class_enable_ducker(const char *substr
         if (*sound_class_name && strstr(sound_class_name, substring)) {
             sound_class_datum *sound_class = &((sound_class_datum *)g_sound_class_data)[sound_class_index];
             if (!enable_ducker)
-                sound_class->flags |= 1;
+                sound_class->flags |= FLAG(_sound_class_disable_ducker_bit);
             else
-                sound_class->flags &= ~1;
+                sound_class->flags &= ~FLAG(_sound_class_disable_ducker_bit);
         }
     }
 }
@@ -12593,7 +12594,7 @@ static __forceinline void biped_ragdoll(long biped_index)
         biped_datum *biped = (biped_datum *)object_try_and_get_and_verify_type(biped_index, 1);
         if (biped) {
             unsigned long &flags = biped->object.damage_flags;
-            flags |= 128;
+            flags |= FLAG(_object_die_act_of_god_silent_bit);
             biped->unit.special_death_type = 1;
             object_wake(biped_index);
             object_set_at_rest(biped_index, false);
@@ -12676,7 +12677,7 @@ namespace {
 static __forceinline void player_training_activate_flashlight()
 {
     for (long user_index = hs_function_first_active_user(); user_index != -1; user_index = players_get_next_user_with_player(user_index))
-        ((s_player_training_user *)player_training_globals)[user_index].scripted_training |= 1;
+        ((s_player_training_user *)player_training_globals)[user_index].scripted_training |= FLAG(_scripted_training_flashlight_bit);
 }
 }
 
@@ -13097,9 +13098,9 @@ static __forceinline void closed_caption_enable(bool enable)
         memset(g_closed_caption_globals.entries, 0, sizeof(g_closed_caption_globals.entries));
     }
     if (enable)
-        g_closed_caption_globals.flags |= 1;
+        g_closed_caption_globals.flags |= FLAG(s_closed_caption_globals::_caption_active_bit);
     else
-        g_closed_caption_globals.flags &= ~1;
+        g_closed_caption_globals.flags &= ~FLAG(s_closed_caption_globals::_caption_active_bit);
 }
 }
 
@@ -16392,7 +16393,7 @@ void unit_scripting_raise_weapon_evaluate(short function_index, long thread_inde
                 }
             }
             if (user_index >= 0 && user_index < 4) {
-                hs_function38_first_person_user_get(user_index)->flags &= ~0x100;
+                hs_function38_first_person_user_get(user_index)->flags &= ~FLAG(_first_person_waiting_for_scripting_bit);
                 first_person_handle_raising_weapon(user_index, duration);
             }
         }

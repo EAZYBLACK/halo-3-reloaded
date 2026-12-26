@@ -123,7 +123,7 @@ bool flight_test_points(const real_point3d *point0,const real_point3d *point1,lo
    else
    {
     result=false;
-    if(collision.type==4 && ((1<<object_get_type(collision.object_index))&128))
+    if(collision.type==4 && ((1<<object_get_type(collision.object_index))&_object_mask_machine))
     {
      _machine_datum *object=(_machine_datum *)object_get_and_verify_type(collision.object_index, NONE);
      machine_definition *definition=(machine_definition *)tag_get('mach',object->definition);

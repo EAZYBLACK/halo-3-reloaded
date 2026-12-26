@@ -39,6 +39,18 @@ struct s_platform_sound_status
 
 class c_xenon_audio_source_manager;
 
+// c_platform_source_datum::state
+enum e_platform_sound_source_state
+{
+    _sound_source_idle = 0,
+    _sound_source_stopping,
+    _sound_source_waiting_for_first_packet,
+    _sound_source_starving,
+    _sound_source_playing,
+    _sound_source_full,
+    k_needs_packet_states = 60
+};
+
 class c_platform_source_datum
 {
 public:

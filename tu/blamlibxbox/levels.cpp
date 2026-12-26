@@ -50,6 +50,13 @@
 #include "cache/cache_files_windows_paths.h"
 
 
+// bits of s_campaign_datum::flags
+enum e_campaign_flags
+{
+    _campaign_from_dlc_bit = 0,
+    _campaign_unlockable_bit
+};
+
 struct s_campaign_datum
 {
     short identifier;
@@ -132,7 +139,7 @@ extern "C" void levels_initialize()
     data_make_valid(g_level_globals.campaign_levels);
     data_make_valid(g_level_globals.campaign_insertions);
     data_make_valid(g_level_globals.multiplayer_levels);
-    g_level_globals.main_menu.flags = 16;
+    g_level_globals.main_menu.flags = FLAG(_level_is_main_menu_bit);
     g_level_globals.main_menu.map_id = 0x10231971;
     g_maps_directory = "d:\\maps\\";
     csnzprintf(g_level_globals.main_menu.scenario_file, 256, "%s%s", "d:\\maps\\", "mainmenu");
@@ -669,8 +676,8 @@ extern "C" void levels_add_campaign_from_configuration_file(const s_blf_chunk_ca
         if (must_byte_swap)
             flags = byte_swap_long(flags);
         campaign->flags = 0;
-        operation_flag_set(campaign->flags, 0, dlc_content);
-        operation_flag_set(campaign->flags, 1, ((flags >> 1) & 1) != 0);
+        operation_flag_set(campaign->flags, _campaign_from_dlc_bit, dlc_content);
+        operation_flag_set(campaign->flags, _campaign_unlockable_bit, ((flags >> _campaign_unlockable_bit) & 1) != 0);
         if (must_byte_swap)
         {
             campaign->campaign_id = byte_swap_long(campaign_data->campaign_id);

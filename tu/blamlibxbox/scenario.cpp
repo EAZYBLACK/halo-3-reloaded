@@ -795,7 +795,7 @@ extern "C" bool scenario_prepare_for_game_state_revert(const s_scenario_game_sta
 {
     s_scenario_game_state local;
     bool result = false;
-    local.flags = 1;
+    local.flags = FLAG(_scenario_using_designer_zones_bit);
     local.zone_set_index = global_zone_set_index;
     local.active_bsp_mask = g_active_structure_bsp_mask;
     local.designer_zone_mask = g_active_designer_zone_mask;

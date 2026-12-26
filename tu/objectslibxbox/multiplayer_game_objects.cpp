@@ -335,7 +335,7 @@ void multiplayer_object_calculate_boundary_geometry_from_properties(long object_
     }
 
     out_geometry_data->boundary_transform.scale = 1.0f;
-    if ((bool)(_rotl(multiplayer_object_properties->flags, 30) & 1))
+    if ((bool)(_rotl(multiplayer_object_properties->flags, 32 - _fixed_boundary_orientation_bit) & 1))
     {
         out_geometry_data->boundary_transform.forward = *global_forward3d;
         out_geometry_data->boundary_transform.left = *global_left3d;

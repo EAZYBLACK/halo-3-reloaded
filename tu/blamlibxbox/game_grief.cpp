@@ -19,6 +19,7 @@
 #include "interface/user_interface_controller_globals.h"
 #include "game/game_variant_inline.h"
 #include "memory/datum_index.h"
+#include "game/game_engine_base_variant.h"
 // @address 0x80974c game_grief_globals
 s_game_grief_globals game_grief_globals;
 
@@ -36,7 +37,7 @@ static inline game_options *game_grief_options_get()
 
 static inline bool game_grief_betrayal_booting_enabled(const c_game_variant *variant)
 {
-    return _rotl(variant->social_options_flags, 31) & 1;
+    return _rotl(variant->social_options_flags, 32 - c_game_engine_social_options::_betrayal_booting_enabled_bit) & 1;
 }
 
 // @address 0x233b20 ?game_grief_initialize@@YAXXZ

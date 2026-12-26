@@ -282,7 +282,7 @@ static __forceinline c_message *gui_screen_sandbox_menu_property_message(
 
 static __forceinline bool gui_screen_sandbox_menu_placement_flag(unsigned short flags)
 {
-    return ((flags >> 7) & 1) != 0;
+    return ((flags >> _map_variant_object_candy_monitored) & 1) != 0;
 }
 
 // @address 0x4be758 ?handle_controller_input_message@c_sandbox_budget_summary_screen_widget@@UAA_NPBVc_controller_input_message@@@Z

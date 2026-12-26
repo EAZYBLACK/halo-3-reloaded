@@ -28,6 +28,14 @@ struct s_global_material_underwater_proxy
 typedef char underwater_material_proxy_size[
     (sizeof(s_global_material_underwater_proxy) == 0x0c) ? 1 : -1];
 
+// bits of s_global_material_definition::flags
+enum e_global_material_bit
+{
+    _global_material_flammable_bit = 0,
+    _global_material_biomass_bit,
+    _global_material_radiance_transfer_interior_bit
+};
+
 // Material properties and sound references for the globals tag.
 struct s_global_material_definition
 {

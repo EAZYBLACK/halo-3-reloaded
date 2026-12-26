@@ -31,6 +31,8 @@
 #include "sound/sound_effect_manager_externs.h"
 #include "sound/sound_effect_manager_internals.h"
 #include "tag_files/tag_groups.h"
+#include "sound/looping_sound_definitions.h"
+#include "sound/sound_manager_runtime_types.h"
 
 
 void sound_effect_notify_origin_in_channel(long source_identifier, long definition_index, long sound_datum_index, void *update_data)
@@ -385,7 +387,7 @@ long sound_effect_manager_create_manual(long playback_index, float scale)
             s_sound_effect_datum *effect = datum_get<s_sound_effect_datum>(((s_data_array *)g_sound_effect_data), effect_index);
             effect->source_type = _sound_effect_source_manual;
             sound_effect_manager_set_scale_manual_internal(effect_index, scale);
-            effect->playback_flags = 8;
+            effect->playback_flags = FLAG(_sound_playback_bypass_global_effects_bit);
             sound_effect_update_components_internal(effect_index, _sound_effect_refresh_start);
         }
     }
@@ -485,13 +487,13 @@ void sound_effect_update_components_internal(long sound_effect_index, e_sound_ef
                     : ((component->flags & (1 << _sound_effect_component_play_as_alternate_bit)) || (sound_effect->source_stopped()
                         && sound_effect->stopping_abnormally() && (component->flags & (1 << _sound_effect_component_treat_abnormal_termination_as_alternate_bit))));
                 unsigned long playback_flags = (unsigned short)sound_effect->playback_flags;
-                if (*looping_definition & (1 << 3))
-                    playback_flags &= ~1;
-                if (*looping_definition & (1 << 6))
-                    playback_flags &= ~2;
+                if (*looping_definition & (1 << _looping_sound_always_spatialized_bit))
+                    playback_flags &= ~FLAG(_sound_playback_first_person_bit);
+                if (*looping_definition & (1 << _looping_sound_fake_spatialized_bit))
+                    playback_flags &= ~FLAG(_sound_playback_3d_bit);
                 unsigned long flags = 0;
-                if (alternate) flags |= 1; else flags &= ~1;
-                if ((long)effect_refresh_state == _sound_effect_refresh_stop) flags |= 2; else flags &= ~2;
+                if (alternate) flags |= FLAG(_sound_effect_component_dont_play_at_start_bit); else flags &= ~FLAG(_sound_effect_component_dont_play_at_start_bit);
+                if ((long)effect_refresh_state == _sound_effect_refresh_stop) flags |= FLAG(_sound_effect_component_play_on_stop_bit); else flags &= ~FLAG(_sound_effect_component_play_on_stop_bit);
                 s_sound_source component_source;
                 memcpy(&component_source, &source, sizeof(source));
                 component_source.gain += component->gain_db;
@@ -505,7 +507,7 @@ void sound_effect_update_components_internal(long sound_effect_index, e_sound_ef
                     || ((long)effect_refresh_state == _sound_effect_refresh_stop && (component->flags & 2)))
                 {
                     s_sound_impulse_definition impulse;
-                    impulse.valid_flags = 21;
+                    impulse.valid_flags = (FLAG(_sound_impulse_playback_flags_valid_bit) | FLAG(_sound_impulse_source_valid_bit) | FLAG(_sound_impulse_controller_valid_bit));
                     impulse.sound_playback_flags = (unsigned short)sound_effect->playback_flags;
                     memcpy(&impulse.source, &source, sizeof(source));
                     if ((long)effect_refresh_state != _sound_effect_refresh_stop)

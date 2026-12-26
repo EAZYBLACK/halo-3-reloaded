@@ -482,8 +482,8 @@ void c_area_set<t_area, k_area_count>::initialize(long maximum_count_value, long
     e_multiplayer_team_designator team_designator)
 {
     m_team_designator = 8;
-    m_area_type_flags = 1088;
-    m_area_iteration_match_flags = 8192;
+    m_area_type_flags = _object_mask_territories_territory;
+    m_area_iteration_match_flags = FLAG(_multiplayer_object_territory_area_bit);
     update_areas();
     if (territories_game_is_predicted())
         return;
@@ -847,7 +847,7 @@ void c_territories_engine::submit_nav_points(long user_index, long named_player_
         territories_navpoint_get_center(territory, &navpoint.position_worldspace);
         navpoint.navpoint_identifier = territory - territories_globals()->areas;
         navpoint.icon_type = navpoint.navpoint_identifier + 11;
-        navpoint.flags = 0xc0;
+        navpoint.flags = (FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
         navpoint.navpoint_text[0] = 0;
         if (territory->controlling_team_designator == team)
             navpoint.color_type = 0;
@@ -862,7 +862,7 @@ void c_territories_engine::submit_nav_points(long user_index, long named_player_
         }
         else if (territory->state == 3 || territory->state == 2)
         {
-            navpoint.flags = 0xc1;
+            navpoint.flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
             float frequency = k_territories_navpoint_frequency;
             float maximum = k_territories_navpoint_maximum;
             navpoint.alpha = blink(0.25f, maximum, frequency);

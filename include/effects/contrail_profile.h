@@ -15,6 +15,12 @@ class c_contrail_states;
 
 class c_contrail_profile {
 public:
+    // bits of c_contrail_profile::flags
+    enum
+    {
+        _profile_temporary_bit = 0
+    };
+
     static const real_argb_color x_default_initial_color;
     static void initialize_for_map();
     __forceinline float get_age() const { return age; }
@@ -37,7 +43,7 @@ public:
     real_argb_color m_initial_color;
     float initial_alpha;
     __forceinline bool get_temporary() const { return (flags & 1) != 0; }
-    __forceinline void set_temporary(bool temporary) { if (temporary) flags |= 1; else flags &= ~1u; }
+    __forceinline void set_temporary(bool temporary) { if (temporary) flags |= FLAG(_profile_temporary_bit); else flags &= ~FLAG(_profile_temporary_bit); }
     static long create(const class c_contrail *contrail);
     static __forceinline c_contrail_profile *get(long datum_index) { return datum_get<c_contrail_profile>(g_contrail_profile_data, datum_index); }
     __forceinline long get_next_sibling_index() const { return m_next_sibling_index; }

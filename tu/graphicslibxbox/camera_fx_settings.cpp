@@ -166,11 +166,11 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
         unsigned char palette_flags = cluster_palette_entry->flags;
         if (palette_flags & 1) {
             target = cluster_palette_entry->forced_exposure;
-            flags &= ~4;
+            flags &= ~FLAG(c_camera_fx_settings::_parameter_auto_bit);
         }
         if (palette_flags & 2) {
             adjustment = cluster_palette_entry->forced_exposure;
-            flags |= 4;
+            flags |= FLAG(c_camera_fx_settings::_parameter_auto_bit);
         }
         if (palette_flags & 4) {
             minimum = cluster_palette_entry->exposure_min;
@@ -403,13 +403,13 @@ static __forceinline void camera_fx_settings_init_exposure(c_camera_fx_settings:
 }
 static __forceinline void camera_fx_settings_init_instant(c_camera_fx_settings::s_real_instant_parameter *p, float v)
 {
-    p->flags = 1;
+    p->flags = FLAG(c_camera_fx_settings::_parameter_use_default_bit);
     p->target = v;
 }
 
 static __forceinline void camera_fx_settings_init_color(c_camera_fx_settings::s_color_parameter *p)
 {
-    p->flags = 1;
+    p->flags = FLAG(c_camera_fx_settings::_parameter_use_default_bit);
     p->red = 1.0f;
     p->green = 1.0f;
     p->blue = 1.0f;

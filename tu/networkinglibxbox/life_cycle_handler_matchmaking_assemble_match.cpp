@@ -491,7 +491,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update()
                             if (!pick_games())
                                 this->disband_group_session();
                             else
-                                m_flag_bits.set(3, true);
+                                m_flag_bits.set(_matchmaking_assemble_match_ready_to_lockdown_bit, true);
 #endif
                         }
                         if (m_flag_bits.test(_matchmaking_assemble_match_ready_to_lockdown_bit))

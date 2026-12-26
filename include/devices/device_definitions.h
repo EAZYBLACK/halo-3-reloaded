@@ -4,6 +4,17 @@
 #include <stddef.h>
 #include "objects/object_definitions.h"
 
+// bits of machine_definition::flags
+enum
+{
+    _machine_is_pathfinding_obstacle_bit = 0,
+    _machine_is_not_pathfinding_obstacle_when_open_bit,
+    _machine_is_elevator_bit,
+    _machine_is_door_portal_blocker_bit,
+    _machine_is_pathfinding_stationary_bit,
+    _machine_using_default_occlusion_bounds_bit
+};
+
 struct device_definition : _object_definition
 {
     unsigned long device_flags;

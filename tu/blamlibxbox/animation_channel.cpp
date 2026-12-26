@@ -585,7 +585,7 @@ extern "C" void facial_animation_channel_get_nodes_moved_by_animation(const c_fa
     if (channel->valid())
     {
         c_animation_id reference = channel->m_animation_ids[0];
-        if ((channel->m_state_flags.m_storage >> 3) & 1)
+        if ((channel->m_state_flags.m_storage >> k_facial_animation_state_cinematic_bit) & 1)
             reference = channel->m_animation_ids[1];
         if (reference.valid())
         {
@@ -663,7 +663,7 @@ void c_animation_channel::internal_note_all_events(long past_or_future)
 {
     m_future_event_flags.clear();
     if (valid()) {
-        bool paused = (m_playback_flags.m_storage >> 7) & 1;
+        bool paused = (m_playback_flags.m_storage >> _animation_playback_ignore_frame_events) & 1;
         if (!paused) {
         const c_model_animation *animation = get_dominant_animation();
         float frame = m_frame_position;

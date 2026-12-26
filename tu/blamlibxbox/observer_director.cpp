@@ -139,14 +139,14 @@ extern "C" unsigned char can_switch_to_first_person(int target_object_index)
             if (tr11 != -1) {
                 tr31 =
                     _rotl(~TAG_GET('weap', const weapon_definition, datum_get<s_object_header>(object_header_data, tr11)->object->definition_index)->flags,
-                        19) &
+                        32 - _weapon_support_bit) &
                     1;
             }
             int l50[4];
             if ((unsigned int)tr31 != 0 && ((long)::director_game_desired_perspective(target_object_index, (e_seat_state *)((long *)(char *)&l50))) == 1) {
                 tr31 = 0;
             }
-            if ((unsigned int)tr31 != 0 && (_rotl(unit->object.damage_flags, 30) & 1) != 0) {
+            if ((unsigned int)tr31 != 0 && (_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1) != 0) {
                 tr31 = 0;
             }
             if ((unsigned int)tr31 != 0 && (unsigned char)game_is_playback() != 0) {
@@ -177,7 +177,7 @@ static __forceinline bool observer3_unit_desires_third_person(long unit_index)
     if (unit_index != -1) {
         s_object_header *header = datum_get<s_object_header>(object_header_data, unit_index);
         if ((1 << header->object_type) & _object_mask_unit)
-            result = (bool)(_rotl(~header->object->damage_flags, 30) & 1);
+            result = (bool)(_rotl(~header->object->damage_flags, 32 - _object_dead_bit) & 1);
     }
     return result;
 }

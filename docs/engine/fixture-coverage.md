@@ -52,7 +52,7 @@ The ten individual tests produced these results on the reconstructed source. Fre
 | [Vehicle control and physics](vehicle-reviews.md) | 5 | 24 of 24 | 187 / 268 |
 | [Contacts, damage credit and melee](impact-reviews.md) | 6 | 29 of 29 | 210 / 370 |
 
-Across ten runs there are 407 distinct selected functions in 39 files. Of those, 379 appear in one suite, 24 in two and 4 in three. Shared bodies include [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L4296) and [`compute_total_damage`](../../tu/objectslibxbox/damage.cpp#L1721) as well as the death attribution path. Do not add the outcome counts to calculate a global coverage percentage. Conditions can overlap between tests.
+Across ten runs there are 407 distinct selected functions in 39 files. Of those, 379 appear in one suite, 24 in two and 4 in three. Shared bodies include [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L4301) and [`compute_total_damage`](../../tu/objectslibxbox/damage.cpp#L1721) as well as the death attribution path. Do not add the outcome counts to calculate a global coverage percentage. Conditions can overlap between tests.
 
 The [Slayer fixture](slayer-reviews.md) observed 43 of 44 outcomes in [`player_killed_player`](../../tu/blamlibxbox/game_engine_slayer.cpp#L142), 6 of 6 in [`player_assisted_with_kill`](../../tu/blamlibxbox/game_engine_slayer.cpp#L80), 20 of 20 in [`recompute_team_score`](../../tu/blamlibxbox/game_engine_default.cpp#L200), 57 of 64 in [`update_for_scoreboard_mode`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L1202) and 45 of 74 in [`scoreboard_sort_proc`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L269). Two sorting templates from [sort.cpp](../../tu/blamlibxbox/sort.cpp) and the separate 14-case Slayer replay are outside these counts.
 
@@ -62,7 +62,7 @@ The event fixture observed 89 of 104 outcomes in the fire [`apply_game_event`](.
 
 The projectile fixture observed 127 of 178 outcomes in [`projectile_translate`](../../tu/objectslibxbox/projectiles.cpp#L2837), 205 of 318 in [`projectile_collision`](../../tu/objectslibxbox/projectiles.cpp#L2079) and 61 of 86 in [`projectile_detonate`](../../tu/objectslibxbox/projectiles.cpp#L2529). The separate 15-case [damage replay](projectile-flight.md) is excluded from the profile totals.
 
-The firing fixture observed 308 of 630 reported outcomes in [`weapon_update`](../../tu/objectslibxbox/weapons.cpp#L701), 114 of 192 in [`weapon_barrel_fire`](../../tu/objectslibxbox/weapons.cpp#L4472) and 214 of 322 in [`weapon_barrel_create_projectiles`](../../tu/objectslibxbox/weapons.cpp#L4912). Animation callbacks were invoked directly. Actual animation playback, object allocation and initial projectile movement remain outside this test.
+The firing fixture observed 308 of 630 reported outcomes in [`weapon_update`](../../tu/objectslibxbox/weapons.cpp#L704), 114 of 192 in [`weapon_barrel_fire`](../../tu/objectslibxbox/weapons.cpp#L4477) and 214 of 322 in [`weapon_barrel_create_projectiles`](../../tu/objectslibxbox/weapons.cpp#L4917). Animation callbacks were invoked directly. Actual animation playback, object allocation and initial projectile movement remain outside this test.
 
 The vitality fixture entered [`object_cause_damage`](../../tu/objectslibxbox/damage.cpp#L3835) 655 times and observed 84 of 150 reported outcomes in its body. Examples of gaps include assassination eligibility, named parent regions and live passenger transfer. The tests use synthetic data and substitute calls into other systems. Entering every selected function says nothing about the unselected functions, actual maps, Xbox parity or how often a path runs in play.
 
@@ -77,7 +77,7 @@ Run `python -B port/tools/tests/trigger_score.py --coverage` for the [two-shoote
 | DAMAGE | 39 of 69 | 315 / 1,190 |
 | SCORE | 69 of 93 | 549 / 1,502 |
 
-Across those stages 168 distinct functions ran in 18 source files. Four functions appeared in two stages. Two entered functions were absent from the ten separate suites above. [`unit_damage_aftermath_apply`](../../tu/objectslibxbox/units.cpp#L4719) reached 60 of 176 condition outcomes and [`game_engine_player_damaged_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1126) reached 4 of 8. Each ran 20 times. The combined distinct count is 409 functions in 39 files. Both additional functions belong to files with existing scoped ratings.
+Across those stages 168 distinct functions ran in 18 source files. Four functions appeared in two stages. Two entered functions were absent from the ten separate suites above. [`unit_damage_aftermath_apply`](../../tu/objectslibxbox/units.cpp#L4720) reached 60 of 176 condition outcomes and [`game_engine_player_damaged_player`](../../tu/blamlibxbox/game_engine_notifications.cpp#L1126) reached 4 of 8. Each ran 20 times. The combined distinct count is 409 functions in 39 files. Both additional functions belong to files with existing scoped ratings.
 
 ## Read a row
 

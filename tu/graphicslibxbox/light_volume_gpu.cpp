@@ -880,7 +880,7 @@ void c_light_volume_gpu::render(const c_light_volume_states *light_volume_states
         long count = (long)product;
         if (count > 0)
         {
-            bool flag = ((light_volume_definition->m_appearance_flags >> 1) & 1) != 0;
+            bool flag = ((light_volume_definition->m_appearance_flags >> c_light_volume_definition::_light_volume_fogged) & 1) != 0;
             if (flag && c_atmosphere_fog_interface::m_last_custom_index != -2)
             {
                 c_atmosphere_fog_interface::m_last_custom_index = -2;

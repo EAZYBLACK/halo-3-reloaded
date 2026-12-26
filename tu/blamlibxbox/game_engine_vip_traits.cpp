@@ -11,6 +11,7 @@
 #include "game/game_engine_vip_variant.h"
 #include "game/game_engine_territories_variant.h"
 #include "game/game_engine_player_traits.h"
+#include "cseries/cseries.h"
 // @address 0x231fc8 ?write_value_internal@c_bitstream@@QAAXKJ@Z
 // @address 0x231ee0 ?write_bit_internal@c_bitstream@@AAAX_N@Z
 // @address 0x276278 ?encode@c_game_engine_base_variant@@UBAXPAVc_bitstream@@@Z
@@ -39,8 +40,8 @@ void c_game_engine_vip_variant::encode(c_bitstream *packet) const
 {
     c_game_engine_base_variant::encode(packet);
     packet->write_bool("vip-single-vip", m_variant_flags.m_storage & 1);
-    packet->write_bool("vip-destination-zones-enabled", _rotl(m_variant_flags.m_storage, 31) & 1);
-    packet->write_bool("vip-end-round-on-vip-death", _rotl(m_variant_flags.m_storage, 30) & 1);
+    packet->write_bool("vip-destination-zones-enabled", _rotl(m_variant_flags.m_storage, 32 - _vip_destination_zones_enabled) & 1);
+    packet->write_bool("vip-end-round-on-vip-death", _rotl(m_variant_flags.m_storage, 32 - _vip_end_round_on_vip_death) & 1);
     packet->write_integer("vip-score-to-win-round", get_score_to_win_round(), 10);
     packet->write_integer("vip-kill-points", m_kill_points & 31, 5);
     packet->write_integer("vip-takedown-points", m_takedown_points & 31, 5);
@@ -239,9 +240,9 @@ static __forceinline void game_engine_vip_traits_initialize_player(c_player_trai
 static __forceinline void game_engine_vip_traits_set_teams(unsigned char *flags, bool enabled)
 {
     if (enabled)
-        *flags |= 1;
+        *flags |= FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
     else
-        *flags &= ~1;
+        *flags &= ~FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
 }
 
 // @address 0x27c0f0 ?initialize@c_game_engine_vip_variant@@UAAXXZ

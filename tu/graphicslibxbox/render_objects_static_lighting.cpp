@@ -1151,7 +1151,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float l
         lights_prepare_for_object_static_new(ultimate_parent_index, 1, &g_fallback_render_lighting.lightprobe_sample, 0);
         g_fallback_render_lighting.cubemap_state.search_for_cubemap_sample(&object->bounding_sphere_center, 0.1f);
     }
-    if ((object->flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0)
+    if ((object->flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & FLAG(_object_hidden_bit)) != 0)
         cinematic_sh_lighting_interface_apply_cinematic_lighting(object_index, result);
     else if (result)
         result->cinematic_sh_light_index = -1;
@@ -1416,7 +1416,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
             fade[2] = (unsigned char)((1.0f - factor) * (float)fade[2]);
         }
     }
-    if (fade[2] != 0 && ((1 << object_type) & 0x1003) != 0)
+    if (fade[2] != 0 && ((1 << object_type) & _object_mask_unit) != 0)
     {
         float function_value = 0.0f;
         bool active = false;
@@ -1730,10 +1730,10 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         (const _object_definition
             *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
     long model_index = definition->model.index;
-    bool sky_only = render_objects_static_lighting_sample_model_flag(model_index, 8, global_tag_instances);
+    bool sky_only = render_objects_static_lighting_sample_model_flag(model_index, FLAG(_model_use_sky_lighting_bit), global_tag_instances);
     // match: 0x16ca78: const reference binding preserves temporary lifetime
     const unsigned long &effects_only_value = (unsigned
-        char)render_objects_static_lighting_sample_model_flag(model_index, 32, global_tag_instances);
+        char)render_objects_static_lighting_sample_model_flag(model_index, FLAG(_model_use_airprobe_lighting_bit), global_tag_instances);
     // match: 0x16ca78: const reference binding preserves temporary lifetime
     const unsigned char &effects_only = (unsigned char)effects_only_value;
     if (sky_only)
@@ -1801,7 +1801,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         bool vertical_only = false;
         if (definition->type == 1)
         {
-            if ((1 << vehicle_get_type(object_index)) & 0x94)
+            if ((1 << vehicle_get_type(object_index)) & (FLAG(_vehicle_type_human_plane) | FLAG(_vehicle_type_alien_fighter) | FLAG(_vehicle_type_vtol)))
                 vertical_only = true;
         }
         else if (definition->type == 0)

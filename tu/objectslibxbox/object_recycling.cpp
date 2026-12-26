@@ -207,9 +207,9 @@ c_recycling_tolerance_flags recycling_get_target_flags(c_recycling_tolerance_fla
  long memory=objects_get_contiguous_free_memory_size();
  long free_headers=tls_object_header_data()->maximum_count-tls_object_header_data()->count;
  long active_garbage=tls_object_runtime_globals()->active_garbage_object_count;
- result.set(_recycling_reduce_memory,breach_flags.test(0) && memory<k_recycling_free_memory_target);
- result.set(_recycling_reduce_objects,breach_flags.test(1) && free_headers<204);
- result.set(_recycling_reduce_activity,breach_flags.test(2) && active_garbage>115);
+ result.set(_recycling_reduce_memory,breach_flags.test(_recycling_reduce_memory) && memory<k_recycling_free_memory_target);
+ result.set(_recycling_reduce_objects,breach_flags.test(_recycling_reduce_objects) && free_headers<204);
+ result.set(_recycling_reduce_activity,breach_flags.test(_recycling_reduce_activity) && active_garbage>115);
  result.set(_recycling_tolerances_critical,memory<k_recycling_free_memory_critical || free_headers<51);
  return result;
 }

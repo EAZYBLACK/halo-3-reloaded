@@ -179,8 +179,8 @@ extern "C" unsigned char teleporter_has_object_inside_boundary_area(c_teleporter
 {
     bool result = false;
     s_collision_test_flags flags;
-    flags.collision_flags = 0x200;
-    flags.object_flags = 7;
+    flags.collision_flags = FLAG(_collision_test_ignore_dead_bipeds_bit);
+    flags.object_flags = (FLAG(_collision_test_objects_bit) | FLAG(_collision_test_objects_first_type_bit) | FLAG(_collision_test_objects_vehicles_bit));
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x2aedb8: 0.5f (+0x2ac) and 0.75f load off one 0x82022b14 base; spelled literals move the flag stores after the float loads
     float height = literal_0_75f[171];
@@ -352,7 +352,7 @@ extern "C" void update_objects_after_teleporters()
     while (objects.next()) {
         long object_index = objects.get_index();
         s_multiplayer_object_properties *properties = teleporter_try_multiplayer_inline(object_index);
-        if (properties && !(_rotl(properties->flags, 23) & 1))
+        if (properties && !(_rotl(properties->flags, 32 - _object_standing_in_teleporter_bit) & 1))
             properties->flags.set(_object_standing_in_teleporter_teleported_bit, false);
     }
 }
@@ -488,7 +488,7 @@ void c_teleporter_area::update_projectiles()
                 continue;
             multiplayer->flags.set(_object_standing_in_teleporter_bit, true);
             cant_send = 1;
-            if (!(_rotl(multiplayer->flags, 22) & 1))
+            if (!(_rotl(multiplayer->flags, 32 - _object_standing_in_teleporter_teleported_bit) & 1))
             {
                 c_teleporter_area *receiver = ::teleporter_try_and_get_random_available_receiver(this, object_index, (long *)(0));
                 cant_send = teleporter_teleport_object(this, receiver, object_index) == 0;
@@ -526,7 +526,7 @@ void c_teleporter_area::update_vehicles()
                 continue;
             multiplayer->flags.set(_object_standing_in_teleporter_bit, true);
             cant_send = 1;
-            if (!(_rotl(multiplayer->flags, 22) & 1))
+            if (!(_rotl(multiplayer->flags, 32 - _object_standing_in_teleporter_teleported_bit) & 1))
             {
                 c_teleporter_area *receiver = ::teleporter_try_and_get_random_available_receiver(this, object_index, (long *)(0));
                 cant_send = teleporter_teleport_object(this, receiver, object_index) == 0;
@@ -661,9 +661,9 @@ bool teleporter_can_pass_object(c_teleporter_area *teleporter, long teleported_o
     unit_datum *object = teleporter_get_object_datum(teleported_object_index);
     s_multiplayer_object_properties *multiplayer = teleporter_try_and_get_multiplayer(teleported_object_index);
     bool result = false;
-    if ((1 << object->object.identifier.m_type) & 4099)
+    if ((1 << object->object.identifier.m_type) & _object_mask_unit)
     {
-        if ((1 << object->object.identifier.m_type) & 2)
+        if ((1 << object->object.identifier.m_type) & _object_mask_vehicle)
         {
             if (multiplayer)
             {
@@ -782,7 +782,7 @@ void teleporter_flag_object_as_having_teleported_recursive(long parent_object_in
         multiplayer->flags.set(_object_standing_in_teleporter_bit, true);
         multiplayer->flags.set(_object_standing_in_teleporter_teleported_bit, true);
     }
-    if ((1 << object->object.identifier.m_type) & 4099)
+    if ((1 << object->object.identifier.m_type) & _object_mask_unit)
     {
         unit_datum *unit = teleporter_get_object_datum(parent_object_index);
         if (unit->unit.player_index != -1)
@@ -896,8 +896,8 @@ void c_area_set<t_area, k_area_count>::initialize(long type_mask, long flags_mas
     c_area_set<c_teleporter_area, 32> *table = (c_area_set<c_teleporter_area, 32> *)this;
     // match: 0x2af608: all callers use the same team, type mask and flags.
     table->m_team_designator = 8;
-    table->m_area_type_flags = 0x440;
-    table->m_area_iteration_match_flags = 112;
+    table->m_area_type_flags = _object_mask_teleporter;
+    table->m_area_iteration_match_flags = (FLAG(_multiplayer_object_teleporter_receiver_bit) | FLAG(_multiplayer_object_teleporter_sender_bit) | FLAG(_multiplayer_object_teleporter_2way_bit));
     table->update();
     if (!teleporter_game_mode_is_4()) {
         c_teleporter_area *slot = teleporter_slot_table_find_selected(table);
@@ -1092,7 +1092,7 @@ extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *sender, c
         object_set_position_direct(teleported_object_index, &position, &forward, &up, 0, false);
         object_set_velocities(teleported_object_index, &linear_velocity, &angular_velocity);
 
-        if ((1 << object->object.identifier.m_type) & 0x1003)
+        if ((1 << object->object.identifier.m_type) & _object_mask_unit)
         {
             unit_datum *player_object = teleporter_get_object_datum(teleported_object_index);
             long player_index = player_object->unit.player_index;

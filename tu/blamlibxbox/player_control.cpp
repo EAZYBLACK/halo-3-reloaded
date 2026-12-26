@@ -581,19 +581,19 @@ extern "C" void player_control_action_test_input(s_game_input_state *input_state
     if (flag_test((unsigned long)globals->testing_for_action_flags, 0L)) {
         input->player_action_flags = (input->player_action_flags & 0xfff1) | 8;
     } else if (flag_test((unsigned long)globals->inhibit_button_flags, 0L)) {
-        player_control_flags_set(&globals->inhibit_button_flags, 0, flag_test((unsigned long)input->player_action_flags, 2L));
+        player_control_flags_set(&globals->inhibit_button_flags, _player_control_action_test_action_bit, flag_test((unsigned long)input->player_action_flags, 2L));
         input->player_action_flags = (input->player_action_flags & 0xfff1) | 8;
     }
     if (flag_test((unsigned long)globals->testing_for_action_flags, 2L)) {
         input->player_control_flags &= ~FLAG(_player_control_accept_bit);
     } else if (flag_test((unsigned long)globals->inhibit_button_flags, 2L)) {
-        player_control_flags_set(&globals->inhibit_button_flags, 2, flag_test((unsigned long)input->player_control_flags, 4L));
+        player_control_flags_set(&globals->inhibit_button_flags, _player_control_action_test_accept_bit, flag_test((unsigned long)input->player_control_flags, 4L));
         input->player_control_flags &= ~FLAG(_player_control_accept_bit);
     }
     if (flag_test((unsigned long)globals->testing_for_action_flags, 3L)) {
         input->player_control_flags &= ~FLAG(_player_control_cancel_bit);
     } else if (flag_test((unsigned long)globals->inhibit_button_flags, 3L)) {
-        player_control_flags_set(&globals->inhibit_button_flags, 3, flag_test((unsigned long)input->player_control_flags, 5L));
+        player_control_flags_set(&globals->inhibit_button_flags, _player_control_action_test_cancel_bit, flag_test((unsigned long)input->player_control_flags, 5L));
         input->player_control_flags &= ~FLAG(_player_control_cancel_bit);
     }
     if (flag_test((unsigned long)globals->action_test_flags, 21L))
@@ -638,7 +638,7 @@ namespace {
 static __forceinline bool player_control_object_is_vehicle(long object_index)
 {
     unit_datum *object = ((unit_datum *)object_get(object_index));
-    return ((1 << object->object.object_identifier.m_type) & 2) != 0;
+    return ((1 << object->object.object_identifier.m_type) & _object_mask_vehicle) != 0;
 }
 }
 // @address 0x227228 ?user_currently_piloting_aircraft@@YA_NJ@Z
@@ -653,7 +653,7 @@ bool user_currently_piloting_aircraft(long input_user_index)
             player_control_object_is_vehicle(unit->object.parent_object_index)) {
             long vehicle_index = ((unit_datum *)object_get_and_verify_type(unit_index, 3))->object.parent_object_index;
             short seat_index = unit->unit.parent_seat_index;
-            if (((1 << vehicle_get_type(vehicle_index)) & 148) != 0) {
+            if (((1 << vehicle_get_type(vehicle_index)) & (FLAG(_vehicle_type_human_plane) | FLAG(_vehicle_type_alien_fighter) | FLAG(_vehicle_type_vtol))) != 0) {
                 unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(vehicle_index, 2);
                 unit_definition *definition =
                     (unit_definition *)tag_get(0, vehicle->object.definition_index);
@@ -833,8 +833,8 @@ extern "C" unsigned char player_control_compute_input_inhibition(
     if (globals)
     {
         long flags = globals->flags;
-        if ((flags & (1 << 1)) != 0)
-            globals_inhibited = (flags & (1 << 3)) != 0;
+        if ((flags & (1 << s_campaign_metagame_runtime_globals::_initialized_bit)) != 0)
+            globals_inhibited = (flags & (1 << s_campaign_metagame_runtime_globals::_postgame_in_progress_bit)) != 0;
     }
     return players_globals->reading_terminal | globals_inhibited | inhibited;
 }
@@ -927,7 +927,7 @@ static __forceinline bool player_control_object_get_early_mover_transform(long o
 
 static __forceinline bool player_control_look_allowed()
 {
-    bool input_enabled = !PLAYER_CONTROL_TEST_BIT(player_control_globals->control_flags, 0);
+    bool input_enabled = !PLAYER_CONTROL_TEST_BIT(player_control_globals->control_flags, _player_control_camera_off_bit);
     return input_enabled && !game_time_get_paused();
 }
 
@@ -1573,9 +1573,9 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         long first_frames = actions->get_button(_button_machinima_lower_weapon_toggle).down_frames();
         long second_frames = actions->get_button(_button_machinima_camera_enable_toggle).down_frames();
         if (first_frames == 90)
-            input->player_control_flags |= 0x100;
+            input->player_control_flags |= FLAG(_player_control_machinima_weapon_down_toggle_bit);
         if (second_frames == 90)
-            input->player_control_flags |= 0x200;
+            input->player_control_flags |= FLAG(_player_control_machinima_camera_enable_toggle_bit);
 #endif
     }
 #if !defined(_XBOX) || defined(__clang__)
@@ -2108,8 +2108,8 @@ extern "C" void player_control_update_player(
         }
 
         user->state.map_editor_data.flags = 0;
-        PLAYER_CONTROL_SET_FLAG(user->state.map_editor_data.flags, 0, PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_lift_bit));
-        PLAYER_CONTROL_SET_FLAG(user->state.map_editor_data.flags, 1, PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_drop_bit));
+        PLAYER_CONTROL_SET_FLAG(user->state.map_editor_data.flags, _player_action_map_editor_flag_moving_up, PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_lift_bit));
+        PLAYER_CONTROL_SET_FLAG(user->state.map_editor_data.flags, _player_action_map_editor_flag_moving_down, PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_drop_bit));
 
         bool dual_wield = PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_rotate_weapons_bit);
         signed char weapon_index = user->state.desired_weapon_set.weapon_indices[0];

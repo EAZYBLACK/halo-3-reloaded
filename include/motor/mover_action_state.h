@@ -5,6 +5,16 @@
 #include "math/real_math_types.h"
 #include <stddef.h>
 
+// bits of s_action_state::flags
+enum
+{
+    _unit_action_vehicle_exit_to_standing_bit = 0,
+    _unit_action_vehicle_exit_and_detach_bit,
+    _unit_action_vehicle_ejection_kill_bit,
+    _unit_action_reload_dont_stop_on_interruption_bit,
+    _unit_action_suppress_weapon_ready_bit
+};
+
 // What a character remembers about the actions it is carrying out (mover_datum::action), cleared by mover_new.
 struct s_action_state
 {

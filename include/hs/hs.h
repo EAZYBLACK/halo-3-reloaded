@@ -46,6 +46,18 @@ typedef char hs_global_definition_size[(sizeof(hs_global_internal) == 40) ? 1 : 
 typedef char hs_global_definition_type_offset[(offsetof(hs_global_internal, type) == 32) ? 1 : -1];
 typedef char hs_global_definition_root_offset[(offsetof(hs_global_internal, initialization_expression_index) == 36) ? 1 : -1];
 
+// bits of hs_syntax_node::flags
+enum
+{
+    _hs_syntax_node_primitive_bit = 0,
+    _hs_syntax_node_script_bit,
+    _hs_syntax_node_variable_bit,
+    _hs_syntax_node_permanent_bit,
+    _hs_syntax_node_parameter_bit,
+    _hs_syntax_node_line_number_bit,
+    _hs_syntax_node_stripped_bit
+};
+
 struct hs_syntax_node
 {
     unsigned short identifier;

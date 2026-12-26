@@ -57,6 +57,7 @@
 #include "motor/mover_inline.h"
 #include "units/unit_inventory_inline.h"
 #include "tag_files/string_ids.h"
+#include "units/unit_animation_types.h"
 
 struct ai_information_packet;
 // @address 0x3ab418 ?animation_task_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
@@ -194,7 +195,7 @@ e_motor_result biped_stun_submit(long biped_index, const c_motor_request *reques
             ? game_seconds_to_ticks_round(definition->stun_duration)
             : 255);
     ::unit_scream(biped_index, 21, -1, 13, 0, 0);
-    if (biped->biped.stun_ticks > 1 && motor_tasks_common_biped_test_flag(definition, 10) && biped->biped.physics.get_mode() != 3)
+    if (biped->biped.stun_ticks > 1 && motor_tasks_common_biped_test_flag(definition, _biped_dead_physics_when_stunned_bit) && biped->biped.physics.get_mode() != 3)
     {
         long half_ticks = biped->biped.stun_ticks >> 1;
         if (half_ticks > 0)
@@ -301,13 +302,13 @@ e_motor_result unit_exit_submit(long unit_index, const c_motor_request *request)
         {
             s_action_state *action = (s_action_state *)((char *)unit + unit->unit.action.offset);
             if (request->m_exit.exit_to_standing)
-                action->flags |= 1;
+                action->flags |= FLAG(_unit_action_vehicle_exit_to_standing_bit);
             else
-                action->flags &= ~1;
+                action->flags &= ~FLAG(_unit_action_vehicle_exit_to_standing_bit);
             if (request->m_exit.exit_and_detach)
-                action->flags |= 2;
+                action->flags |= FLAG(_unit_action_vehicle_exit_and_detach_bit);
             else
-                action->flags &= ~2;
+                action->flags &= ~FLAG(_unit_action_vehicle_exit_and_detach_bit);
             if (unit->unit.actor_index != -1)
                 motor_tasks_common_actor_handle_seat_exit_start(unit->unit.actor_index);
             else if (unit->unit.player_index != -1)
@@ -609,7 +610,7 @@ e_motor_result ping_task_submit(long unit_index, const c_motor_request *request)
         if (resource == 0)
         {
             object_start_interpolation(unit_index, 0.13333334f);
-            *ping_flags |= 1;
+            *ping_flags |= FLAG(_unit_animation_postpone_weapon_ik_until_interpolation_ends_bit);
         }
         result = _motor_persistent;
         align = (actual_direction == request->m_ping.damage_direction) & align;
@@ -619,14 +620,14 @@ e_motor_result ping_task_submit(long unit_index, const c_motor_request *request)
     {
         bool enable_ping_direction = actual_direction == 3;
         if (enable_ping_direction)
-            *ping_flags |= 8;
+            *ping_flags |= FLAG(_unit_animation_fallen_on_front_bit);
         else
-            *ping_flags &= ~8;
+            *ping_flags &= ~FLAG(_unit_animation_fallen_on_front_bit);
         if (result == _motor_failed)
         {
             const biped_definition *definition = ((biped_definition *)tag_get(0, unit->object.definition_index));
             animation_manager->m_flags |= FLAG(_animation_manager_pause_animation);
-            *ping_flags |= 4;
+            *ping_flags |= FLAG(_unit_animation_ignore_translation_bit);
             bool destroy_on_death = (definition->unit.flags >> _unit_is_destroyed_after_dying_bit) & 1;
             if (destroy_on_death && !simulation_query_object_is_predicted(unit_index))
                 ::object_destroy_with_information(unit_index, -1, -1, 0, 0);
@@ -852,7 +853,7 @@ e_motor_result unit_die_submit(long unit_index, const c_motor_request *request)
             motor_tasks_common_reset_interpolation(unit_index);
         }
     }
-    if ((1L << object_type) & 1)
+    if ((1L << object_type) & _object_mask_biped)
     {
         biped_datum *biped = OBJECT_GET(unit_index, biped_datum, _object_mask_biped);
         bool airborne = motor_system_in_airborne_state(unit_index);
@@ -1004,7 +1005,7 @@ bool unit_exit_finished(long unit_index, c_motor_task *motor_task)
     long parent_object = object->object.parent_object_index;
     s_action_state *action = (s_action_state *)object_header_block_get(object_get(unit_index), &object->unit.action);
     unsigned long immediate = action->flags & 1;
-    unsigned long detach = (action->flags >> 1) & 1;
+    unsigned long detach = (action->flags >> _unit_action_vehicle_exit_and_detach_bit) & 1;
     motor_animation_exit_seat_immediate(unit_index, immediate, 0, true, detach, &result);
     if (detach != 0)
         unit_perform_detach_and_damage(unit_index, parent_object);

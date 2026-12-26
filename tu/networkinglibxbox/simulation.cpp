@@ -800,7 +800,7 @@ void simulation_initialize_for_saved_game(long game_state_proc_flags)
 {
   if (game_state_proc_flags & 2) {
     if (network_life_cycle_globals_get()->manager.get_current_state() == _life_cycle_state_in_game)
-      network_life_cycle_globals_get()->life_cycle_state_handler_in_game.get_flags().bits |= 2;
+      network_life_cycle_globals_get()->life_cycle_state_handler_in_game.get_flags().bits |= FLAG(_life_cycle_state_handler_in_game_core_load_pending);
     network_life_cycle_end();
     if (simulation_game_simulation_type_get() == 1 && ((c_simulation_world *)g_simulation_globals.world)->is_local()) {
       ((c_simulation_world *)g_simulation_globals.world)->disconnect();
@@ -1432,7 +1432,7 @@ void simulation_apply_before_game(const struct simulation_update *update)
                 tag_resources_unlock_game(lock_token);
         }
     }
-    if ((_rotl(((unsigned short)update->flags), 31) & 1) != 0) {
+    if ((_rotl(((unsigned short)update->flags), 32 - _simulation_update_flush_gamestate_bit) & 1) != 0) {
         c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
         if (!simulation_world_type_is_client(world->m_world_type)) {
             if (!world->m_gamestate_flush_client_skip) {

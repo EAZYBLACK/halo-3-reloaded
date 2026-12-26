@@ -23,10 +23,14 @@ enum e_network_session_matchmaking_composition_flags
 
 enum e_matchmaking_session_search_query_flags
 {
-    _matchmaking_session_search_query_average_skill_excluded,
+    _matchmaking_session_search_query_average_skill_excluded = 0,
     _matchmaking_session_search_query_average_mu_excluded,
     _matchmaking_session_search_query_average_experience_excluded,
     _matchmaking_session_search_query_gamer_zone_excluded,
+    _matchmaking_session_search_query_gamer_region_excluded,
+    _matchmaking_session_search_query_language_excluded,
+    _matchmaking_session_search_query_connection_threshold_excluded,
+    _matchmaking_session_search_query_session_of_quitters_excluded,
     k_matchmaking_session_search_query_flags_count = 9
 };
 

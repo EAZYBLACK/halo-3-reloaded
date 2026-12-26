@@ -142,7 +142,7 @@ The fixture uses the [`object_damage_section`](../../include/models/model_damage
 
 **Verified** · [`unit_scripting_set_current_vitality`](../../tu/objectslibxbox/unit_scripting.cpp#L560)
 
-The [`unit_scripting_set_maximum_vitality_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L3577) and [`unit_scripting_set_current_vitality_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L16504) functions pass a unit and two absolute values. With body and shield capacities of 100 and 40, current values of 25 and 20 wrote fractions 0.25 and 0.5. Setting [`unit_scripting_set_maximum_vitality`](../../tu/objectslibxbox/unit_scripting.cpp#L122) to those same numbers called [`object_initialize_vitality`](../../tu/objectslibxbox/damage.cpp#L328) and refilled both fractions to one. A 25-point hit then left 20 body points. Above-capacity requests saturated at one. A zero shield capacity stayed empty.
+The [`unit_scripting_set_maximum_vitality_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L3578) and [`unit_scripting_set_current_vitality_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L16505) functions pass a unit and two absolute values. With body and shield capacities of 100 and 40, current values of 25 and 20 wrote fractions 0.25 and 0.5. Setting [`unit_scripting_set_maximum_vitality`](../../tu/objectslibxbox/unit_scripting.cpp#L122) to those same numbers called [`object_initialize_vitality`](../../tu/objectslibxbox/damage.cpp#L328) and refilled both fractions to one. A 25-point hit then left 20 body points. Above-capacity requests saturated at one. A zero shield capacity stayed empty.
 
 Taking a positive body to zero through the script called [`object_deplete_body_internal`](../../tu/objectslibxbox/unit_scripting.cpp#L593) directly. The test saw the depleted bit and no statistics request from that call. The list evaluators skipped the dead target and continued to the other player.
 
@@ -150,7 +150,7 @@ The [script adapter](../../port/tools/tests/vitality_script.h) supplies evaluate
 
 ## Recovery and damage history
 
-The object loop calls [`object_damage_update`](../../tu/objectslibxbox/objects.cpp#L6646). In the fixture, at both 30 and 60 ticks per second, a 90-point hit left half body and no shield. A one-second body delay expired before regeneration, which reached the configured 75% cap. A two-second shield delay reached zero on the last countdown tick. The next update restored the first fraction of shield.
+The object loop calls [`object_damage_update`](../../tu/objectslibxbox/objects.cpp#L6625). In the fixture, at both 30 and 60 ticks per second, a 90-point hit left half body and no shield. A one-second body delay expired before regeneration, which reached the configured 75% cap. A two-second shield delay reached zero on the last countdown tick. The next update restored the first fraction of shield.
 
 * A 200% recharge trait halved the [`shield_stun_time`](../../tu/objectslibxbox/damage.cpp#L3628) delay and doubled recovery speed. Zero recharge kept an empty shield empty. A negative 25% setting drained a full shield to 87.5% in one second with the test rate.
 * A [`0x7fff`](../../tu/objectslibxbox/damage.cpp#L4398) shield timer stayed frozen. Simulated prediction also left nonzero body and shield timers unchanged during the test.

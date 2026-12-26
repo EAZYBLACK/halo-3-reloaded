@@ -155,7 +155,7 @@ bool c_chud_motion_sensor::slow_moving_boardable_enemy_vehicles_nearby()
                 if (object_index != -1)
                 {
                     object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, ~0ul);
-                    if (object && ((1 << object->object_identifier.get_type()) & 2))
+                    if (object && ((1 << object->object_identifier.get_type()) & _object_mask_vehicle))
                     {
                         object_datum *vehicle = object;
                         long type = object_get_blip_type(object_index);
@@ -210,9 +210,9 @@ c_chud_motion_sensor::e_blip_type c_chud_motion_sensor::object_get_blip_type(lon
             result = _blip_type_self;
         } else {
             object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
-            if ((1 << object->object_identifier.get_type()) & 0x1003) {
+            if ((1 << object->object_identifier.get_type()) & _object_mask_unit) {
                 object_datum *unit = object;
-                if ((1 << unit->object_identifier.get_type()) & 2) {
+                if ((1 << unit->object_identifier.get_type()) & _object_mask_vehicle) {
                     if (((unit_datum *)unit)->unit.actor_index != -1 && (unsigned char)::game_team_is_enemy((e_game_team)((unit_datum
                         *)unit)->unit.team_index, (e_game_team)team)) {
                         result = _blip_type_enemy;
@@ -231,7 +231,7 @@ c_chud_motion_sensor::e_blip_type c_chud_motion_sensor::object_get_blip_type(lon
                     result = (unsigned char)::game_team_is_enemy((e_game_team)((unit_datum *)unit)->unit.team_index, (e_game_team)team) ? _blip_type_enemy
                         : _blip_type_friend;
                 }
-            } else if ((1 << object->object_identifier.get_type()) & 0x800) {
+            } else if ((1 << object->object_identifier.get_type()) & _object_mask_creature) {
                 object_datum *device = object;
                 if (!game_is_multiplayer()) {
                     result = (unsigned char)::game_team_is_enemy((e_game_team)((creature_datum *)device)->creature.team_index, (e_game_team)team) ?
@@ -239,7 +239,7 @@ c_chud_motion_sensor::e_blip_type c_chud_motion_sensor::object_get_blip_type(lon
                 } else {
                     result = _blip_type_none;
                 }
-            } else if ((1 << object->object_identifier.get_type()) & 8) {
+            } else if ((1 << object->object_identifier.get_type()) & _object_mask_equipment) {
                 result = _blip_type_enemy;
             }
         }
@@ -344,7 +344,7 @@ bool c_chud_motion_sensor::object_should_be_tracked(long object_index, const rea
     vector_from_points3d(sensor_origin, &object->bounding_sphere_center, &delta);
     delta.k = 0.0f;
     if (magnitude_squared3d(&delta) < m_tracking_distance * m_tracking_distance) {
-        if ((1 << object->object_identifier.get_type()) & 8) {
+        if ((1 << object->object_identifier.get_type()) & _object_mask_equipment) {
             if (chud_motion_sensor_equipment_is_active_noise_maker(object_index))
                 result = true;
         } else {
@@ -405,7 +405,7 @@ long c_chud_motion_sensor::new_tracked_entity(long object_index) {
         entity->ping_timer = 0;
         entity->squared_distance = 0.0f;
         object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
-        if (game_is_multiplayer() && game_engine_has_teams() && ((1 << object->object_identifier.get_type()) & 0x1003)) {
+        if (game_is_multiplayer() && game_engine_has_teams() && ((1 << object->object_identifier.get_type()) & _object_mask_unit)) {
             object_datum *unit = object;
             long viewer_index = player_index_from_user_index_render(m_user_index);
             if (((unit_datum *)unit)->unit.player_index != -1 && viewer_index != -1) {
@@ -436,7 +436,7 @@ bool c_chud_motion_sensor::enemies_nearby()
                 if (entity->tracked_object_index != -1)
                 {
                     object_datum *object = (object_datum *)object_try_and_get_and_verify_type(entity->tracked_object_index, ~0ul);
-                    if (object && ((1 << object->object_identifier.get_type()) & 0x1003))
+                    if (object && ((1 << object->object_identifier.get_type()) & _object_mask_unit))
                     {
                         e_blip_type blip_type = object_get_blip_type(entity->tracked_object_index);
                         if (blip_type == _blip_type_enemy && entity->squared_distance < m_radar_distance * m_radar_distance)
@@ -484,7 +484,7 @@ bool object_velocity_exceeds_threshold(long object_index)
         float vk = velocity.k * 0.33f;
         float vi;
         float vj;
-        if (((1 << object->object_identifier.get_type()) & 0x1003) && ((unit_datum *)object)->unit.player_index != -1 &&
+        if (((1 << object->object_identifier.get_type()) & _object_mask_unit) && ((unit_datum *)object)->unit.player_index != -1 &&
             bit_test(((unit_datum *)object)->unit.unit_flags, _unit_crouching_bit)) {
             vi = velocity.i * 0.5f;
             vj = velocity.j * 0.5f;
@@ -494,7 +494,7 @@ bool object_velocity_exceeds_threshold(long object_index)
         }
         speed = sqrtf(vi * vi + vj * vj + vk * vk);
     }
-    if (((1 << object->object_identifier.get_type()) & 0x1003) && ((unit_datum *)object)->unit.player_index != -1) {
+    if (((1 << object->object_identifier.get_type()) & _object_mask_unit) && ((unit_datum *)object)->unit.player_index != -1) {
         float factor = 1.05f;
         if (speed >= global_game_globals->player_information[0].sneak_forward_speed * factor)
             result = true;

@@ -342,7 +342,7 @@ void c_oddball_engine::submit_nav_points(long user_index, long named_player_inde
             long index = tracker->weapon_index;
             navpoint.navpoint_identifier = index;
             navpoint.alpha = 1.0f;
-            navpoint.flags = 65;
+            navpoint.flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit));
             navpoint.arrow_type = 2;
             navpoint.icon_type = 7;
             navpoint.color_type = 1;
@@ -584,7 +584,7 @@ void c_oddball_engine::player_killed_player(
             game_engine_adjust_player_score(killing_player_index, carrier_kill_points);
     }
     if (killing_player_index != -1 && !friendly_fire && killing_player_index != dead_player_index && game_engine_get_carried_multiplayer_weapon_index(killing_player_index, 2) != -1 &&
-        ((((unsigned long)special_kill_flags & 1) != 0) || (unsigned char)(((unsigned long)special_kill_flags >> 1) & 1) != 0))
+        ((((unsigned long)special_kill_flags & 1) != 0) || (unsigned char)(((unsigned long)special_kill_flags >> _game_engine_special_kill_assassination_bit) & 1) != 0))
     {
         long team = game_engine_has_teams() ? ((player_datum *)tls_player_data()->data)[absolute_index].configuration.host.team_index : -1;
         game_results_statistic_increment(absolute_index, (e_game_team)team, _game_results_statistic_oddball_kills_with_ball, 1);

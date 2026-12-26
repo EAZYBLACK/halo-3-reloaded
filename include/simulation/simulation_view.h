@@ -29,6 +29,16 @@ extern "C" void screenshots_file_share_previewer_screen_widget_update_download(c
 extern "C" bool simulation_view_establishment_verify_cache_file_signature(c_simulation_view *view, unsigned long foreign_signature_size, const void *foreign_signature_bytes);
 extern "C" void set_joining_view_establishment(c_simulation_view *, e_simulation_view_establishment_mode, long);
 
+// c_simulation_view::m_view_type
+enum e_simulation_view_type
+{
+    _simulation_view_type_none = 0,
+    _simulation_view_type_synchronous_to_remote_authority,
+    _simulation_view_type_synchronous_to_remote_client,
+    _simulation_view_type_distributed_to_remote_authority,
+    _simulation_view_type_distributed_to_remote_client
+};
+
 class c_simulation_view
 {
 public:
@@ -79,7 +89,7 @@ public:
     bool active() const { return m_simulation_active; }
     bool established() const { bool result = false; if (m_channel) result = m_channel_interface.established(); return result; }
     bool is_distributed() const { return m_view_type == 3 || m_view_type == 4; }
-    bool is_client_view() const { return ((1 << m_view_type) & 20U) != 0; }
+    bool is_client_view() const { return ((1 << m_view_type) & (FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client))) != 0; }
     bool is_dead(long *death_reason = 0) const { if (death_reason) *death_reason = m_view_death_reason; return m_view_death_reason != 0; }
     c_simulation_world *get_world() const { return m_world; }
     long get_world_view_index() const { return m_world_view_index; }

@@ -1024,7 +1024,7 @@ e_geometry_test_vector_outcome c_geometry_sampler::geometry_test_vector(const re
     result.m_has_per_pixel_lightmaps = false;
     result.m_has_single_lightprobe = false;
     s_collision_test_flags flags;
-    flags.collision_flags = 0x4811;
+    flags.collision_flags = (FLAG(_collision_test_structure_bit) | FLAG(_collision_test_render_only_bsps_bit) | FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_ignore_invisible_surfaces_bit));
     flags.object_flags = 0;
     s_collision_test_flags test_flags = flags;
     test_flags.collision_flags |= FLAG(_collision_test_instanced_geometry_bit);
@@ -1428,7 +1428,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                 {
                     const object_render_state *render_state = geometry_sampling_cached_render_state_get(cached_render_state_index);
                     const s_global_material_definition *material = geometry_sampling_global_get_material(geometry.m_global_material_type);
-                    if (material && (bool)((material->flags >> 2) & 1) && object_has_lighting_samples(geometry.m_object_index))
+                    if (material && (bool)((material->flags >> _global_material_radiance_transfer_interior_bit) & 1) && object_has_lighting_samples(geometry.m_object_index))
                     {
                         const _object_definition *object_definition =
                             (const _object_definition *)tag_get('obje', object->definition_index);

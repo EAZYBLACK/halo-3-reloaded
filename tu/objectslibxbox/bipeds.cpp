@@ -1083,7 +1083,7 @@ void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type bipe
 {
     s_object_header *headers = ((s_object_header *)object_header_data->data);
     object_datum *biped = (object_datum *)bipeds_object_get_and_verify_type_known(headers, biped_index);
-    if (biped->parent_object_index != NONE && ((1 << bipeds_object_get_type_known(headers, biped->parent_object_index)) & 2) != 0)
+    if (biped->parent_object_index != NONE && ((1 << bipeds_object_get_type_known(headers, biped->parent_object_index)) & _object_mask_vehicle) != 0)
     {
         biped_definition *biped_tag = (biped_definition *)tag_get('bipd', biped->definition_index);
         long vehicle_index = biped->parent_object_index;

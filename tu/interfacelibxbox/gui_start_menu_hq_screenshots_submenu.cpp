@@ -147,7 +147,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         m_keyboard_task->set_title_text(case4_title_text);
         m_keyboard_task->set_description_text(case4_description_text);
         m_keyboard_task->m_maximum_input_characters = 16;
-        m_keyboard_task->m_character_flags = 0x4000;
+        m_keyboard_task->m_character_flags = FLAG(_virtual_keyboard_highlight_initial_text_bit);
         if (!overlapped_task_start_internal((c_overlapped_task *)m_keyboard_task, k_gui_start_menu_hq_screenshots_submenu_source_file, 165))
             break;
         m_state = _hq_screenshots_options_state_getting_title;
@@ -213,7 +213,7 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
         m_keyboard_task->set_title_text(case7_title_text);
         m_keyboard_task->set_description_text(case7_description_text);
         m_keyboard_task->m_maximum_input_characters = 128;
-        m_keyboard_task->m_character_flags = 0x4000;
+        m_keyboard_task->m_character_flags = FLAG(_virtual_keyboard_highlight_initial_text_bit);
         if (!overlapped_task_start_internal((c_overlapped_task *)m_keyboard_task, k_gui_start_menu_hq_screenshots_submenu_source_file, 251))
             break;
         m_state = _hq_screenshots_options_state_getting_description;

@@ -152,13 +152,13 @@ Without other settings a dropped flag returns after 30 seconds, and a defender n
 
 ### Starting values for Juggernaut
 
-**Understood** · [`c_game_engine_juggernaut_variant::initialize`](../../tu/blamlibxbox/game_engine_juggernaut_traits.cpp#L365)
+**Understood** · [`c_game_engine_juggernaut_variant::initialize`](../../tu/blamlibxbox/game_engine_juggernaut_traits.cpp#L366)
 
 15 points to win, no teams, a random first Juggernaut, one point for killing the Juggernaut or killing as one. The file also checks the rules of VIP and reads its built-in versions.
 
 ### Starting values for Assault
 
-**Understood** · [`c_game_engine_assault_variant::initialize`](../../tu/blamlibxbox/game_engine_assault_traits.cpp#L117)
+**Understood** · [`c_game_engine_assault_variant::initialize`](../../tu/blamlibxbox/game_engine_assault_traits.cpp#L118)
 
 Three points to win; arming, disarming and the fuse take five seconds each, and a dropped bomb returns after 30. The file also reads the built-in rules of Juggernaut.
 
@@ -170,7 +170,7 @@ Two zombies at first, a point for a survivor who kills a zombie, none for infect
 
 ### Starting values for VIP
 
-**Understood** · [`c_game_engine_vip_variant::initialize`](../../tu/blamlibxbox/game_engine_vip_traits.cpp#L248)
+**Understood** · [`c_game_engine_vip_variant::initialize`](../../tu/blamlibxbox/game_engine_vip_traits.cpp#L249)
 
 15 points to win, a VIP in every team and no zones. All points start at zero, so the scoring of VIP comes completely from the chosen rules.
 
@@ -208,7 +208,7 @@ Nothing can be earned while a film plays. Mission achievements need the campaign
 
 ### Who may throw out a betrayer
 
-**Understood** · [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L81)
+**Understood** · [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L82)
 
 Counts how often a player killed teammates and marks the player when a limit from the network settings is reached. There is no vote: the betrayed player alone may throw the betrayer out. That is possible only if the game type allows it, if they have not thrown out too many people already, and if ten seconds have passed since they last chose to forgive.
 
@@ -226,13 +226,13 @@ Every kill in the campaign is kept with its style, such as a headshot or a stick
 
 ### Checkpoints
 
-**Understood** · [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L460)
+**Understood** · [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L461)
 
-A checkpoint is one plain copy of the whole game memory that matters: just under eight megabytes. It is copied first and written to disk afterwards, so the game stops only for the copy. A checksum in the header shows later whether the copy is intact. Two copies are kept. If the player dies five times in a row within eight seconds of a checkpoint, the older one is used ([`game_state_prepare_for_revert`](../../tu/blamlibxbox/game_state.cpp#L504)). The port also keeps a save on disk for resuming later, one for each number of players. It is left alone when it cannot be read while resuming or quitting. When going back fails during play, the mission starts again and that save is removed.
+A checkpoint is one plain copy of the whole game memory that matters: just under eight megabytes. It is copied first and written to disk afterwards, so the game stops only for the copy. A checksum in the header shows later whether the copy is intact. Two copies are kept. If the player dies five times in a row within eight seconds of a checkpoint, the older one is used ([`game_state_prepare_for_revert`](../../tu/blamlibxbox/game_state.cpp#L505)). The port also keeps a save on disk for resuming later, one for each number of players. It is left alone when it cannot be read while resuming or quitting. When going back fails during play, the mission starts again and that save is removed.
 
 ### Borrowing memory for a checkpoint
 
-**Understood** · [`_optional_cache_try_to_allocate`](../../tu/blamlibxbox/game_state_procs.cpp#L230)
+**Understood** · [`_optional_cache_try_to_allocate`](../../tu/blamlibxbox/game_state_procs.cpp#L231)
 
 On the console there was no spare memory for a second copy of the game. This file borrows it from the graphics textures or other large buffers while the copy is made, and tells the owner when it is free again. If nobody can lend it, the caller has to do the work directly.
 
@@ -250,7 +250,7 @@ Holds the list of playlists that came from the server. From the chosen playlist 
 
 ### Settings of the machine
 
-**Understood** · [`global_preferences_write`](../../tu/blamlibxbox/game_preferences.cpp#L359)
+**Understood** · [`global_preferences_write`](../../tu/blamlibxbox/game_preferences.cpp#L360)
 
 Keeps the last menu choices, brightness, subtitles and language in one small file with a checksum. Changes are written only when the earlier write is finished and something really changed.
 

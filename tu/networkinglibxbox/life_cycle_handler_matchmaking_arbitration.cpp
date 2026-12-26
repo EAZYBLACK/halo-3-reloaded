@@ -26,6 +26,7 @@
 #include "networking/logic/network_join.h"
 #include "networking/logic/network_join_types.h"
 #include "networking/online/online_xenon.h"
+#include "networking/online/managed_session_status_flags.h"
 #include "networking/session/network_session.h"
 #include "networking/session/network_session_parameters.h"
 #include "game/multiplayer_game_hopper.h"
@@ -467,10 +468,10 @@ void c_life_cycle_state_handler_matchmaking_arbitration::update_start_match()
         !life_cycle_arbitration_update_test(&m_flags, _matchmaking_arbitration_start_match_session_failed_bit)) {
         unsigned short status;
         managed_session_get_status(&status, managed_session_index);
-        if (!life_cycle_arbitration_start_match_status_test(status, 8)) {
-            if (life_cycle_arbitration_start_match_status_test(status, 9))
+        if (!life_cycle_arbitration_start_match_status_test(status, _managed_session_game_start_in_progress_bit)) {
+            if (life_cycle_arbitration_start_match_status_test(status, _managed_session_game_started_bit))
                 life_cycle_arbitration_start_match_mark_complete(&m_flags);
-            else if (life_cycle_arbitration_start_match_status_test(status, 10))
+            else if (life_cycle_arbitration_start_match_status_test(status, _managed_session_game_start_failed_bit))
                 life_cycle_arbitration_start_match_mark_failed(&m_flags);
         }
     }
@@ -624,7 +625,7 @@ static __forceinline bool life_cycle_handler_matchmaking_arbitration_peers_regis
                 remote = false;
 #endif
             if (remote
-                && !life_cycle_arbitration_update_test((const unsigned int *)&members->m_shared_network_membership.peers[peer].properties.flags.m_storage, 2)) {
+                && !life_cycle_arbitration_update_test((const unsigned int *)&members->m_shared_network_membership.peers[peer].properties.flags.m_storage, _network_session_peer_properties_status_match_arbitration_succeeded_bit)) {
                 result = false;
                 break;
             }

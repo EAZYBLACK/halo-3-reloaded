@@ -1251,7 +1251,7 @@ static __forceinline bool network_session5_managed_compare_id(long index, const 
     bool result = false;
     if (index != -1) {
         const s_online_managed_session *session = &online_session_manager_globals.managed_sessions[index];
-        if ((bool)(_rotl(session->flags, 28) & 1))
+        if ((bool)(_rotl(session->flags, 32 - _online_managed_session_created_bit) & 1))
             result = memcmp(id, &session->actual_online_session_state.session_description.id, sizeof(*id)) == 0;
         if (!result && memcmp(id, &session->host_migration_description.id, sizeof(*id)) == 0)
             result = true;
@@ -2064,7 +2064,7 @@ e_peer_reestablish_state c_network_session::check_to_send_peer_reestablish(e_pee
             managed_session_commit_new_host(managed_session_index);
             flags = &m_observer->m_channel_observers[0].flags;
             for (i = 32; i != 0; i--) {
-                *flags &= ~0x20;
+                *flags &= ~FLAG(c_network_observer::_observer_use_new_security_bit);
                 flags += sizeof(c_network_observer::s_channel_observer);
             }
             peer_reestablish_state = (e_peer_reestablish_state)4;

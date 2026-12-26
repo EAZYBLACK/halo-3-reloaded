@@ -736,7 +736,7 @@ bool decide_task_group(short objective_index, short root_task_index, s_task_info
     if (root_task_index != NONE)
     {
         s_task *parent = objective_get_task(objective_index, root_task_index);
-        if ((_rotl((short)parent->flags, 30) & 1) != 0)
+        if ((_rotl((short)parent->flags, 32 - _task_gate_bit) & 1) != 0)
         {
             s_objective_datum *objective = objective_record_get_absolute(g_objectives_data, (unsigned short)objective_index);
             long squad_index = objective->first_squad_index;
@@ -895,7 +895,7 @@ bool decide_tasks_priority_group(short objective_index, short root_task_index, s
             ((s_objective_datum *)g_objectives_data->data)[(unsigned short)objective_index].first_task_record_index + task_index)];
         if (info[task_index].broken)
             disallow_task(objective_index, task_index, disallowed_tasks);
-        else if (((_rotl(task->flags, 29) & 1) != 0 && record->flags.test(_task_record_has_been_occupied_bit)) ||
+        else if (((_rotl(task->flags, 32 - _task_single_use_bit) & 1) != 0 && record->flags.test(_task_record_has_been_occupied_bit)) ||
             (task->lifetime_count > 0 && record->lifetime_count >= task->lifetime_count))
             disallow_task(objective_index, task_index, exhausted_tasks);
         task_index = task->next_task_index;
@@ -1603,7 +1603,7 @@ void objective_task_break_nearby(short objective_index, short task_index, short 
 void objective_task_request_engage(short objective_index, short task_index, bool force)
 {
     s_task *task = objective_get_task(objective_index, task_index);
-    if (force || (_rotl(task->flags, 28) & 1) == 0)
+    if (force || (_rotl(task->flags, 32 - _task_suppress_combat_bit) & 1) == 0)
     {
         s_task_record *record = objective_get_task_record(objective_index, task_index);
         if (record->leader != NONE)
@@ -1760,7 +1760,7 @@ void finalize_task_change(long squad_index)
         if (task != NULL)
         {
             changed = true;
-            camo = (bool)(_rotl(task->flags, 27) & 1);
+            camo = (bool)(_rotl(task->flags, 32 - _task_active_camo_bit) & 1);
         }
         actor_handle_change_internal(iterator.index, changed, camo);
         if (task != NULL && task->command_script_index != NONE)
@@ -1794,8 +1794,8 @@ void finalize_task_change(long squad_index)
         if (!record->flags.test(_task_record_dialogue_has_played_bit) && task->dialogue_type != 0)
             record->flags.set(_task_record_dialogue_needs_to_play_bit, true);
 
-        task_frozen = (_rotl((short)task->flags, 24) & 1) != 0;
-        task_vehicle = (_rotl((short)task->flags, 23) & 1) != 0;
+        task_frozen = (_rotl((short)task->flags, 32 - _task_braindead_bit) & 1) != 0;
+        task_vehicle = (_rotl((short)task->flags, 32 - _task_magic_player_sight_bit) & 1) != 0;
         is_vehicle_task = objective_task_is_vehicle_task(objective_index, (short)task_index_unsigned);
     }
 
@@ -2548,7 +2548,7 @@ bool objective_task_test_activation(short objective_index, short task_index, str
         task_exhausted = true;
         active = false;
     }
-    else if (!TEST_BIT(task->difficulty_inhibitions, objectives_game_difficulty_level_get()) && !objectives_task_flag_test(task,10))
+    else if (!TEST_BIT(task->difficulty_inhibitions, objectives_game_difficulty_level_get()) && !objectives_task_flag_test(task,_task_disable_bit))
     {
         if (task->max_body_count > 0 && task_record->body_count >= task->max_body_count)
         {
@@ -2561,7 +2561,7 @@ bool objective_task_test_activation(short objective_index, short task_index, str
             active = false;
         }
         else if (task_info && task_info->original_number == 0 && task_record->lifetime_count > 0 &&
-            (objectives_task_flag_test(task,3) || task->lifetime_count > 0 && task_record->lifetime_count >= task->lifetime_count))
+            (objectives_task_flag_test(task,_task_single_use_bit) || task->lifetime_count > 0 && task_record->lifetime_count >= task->lifetime_count))
         {
             task_exhausted = true;
             active = false;
@@ -2575,9 +2575,9 @@ bool objective_task_test_activation(short objective_index, short task_index, str
             active = objectives_objective_task_test_script_activation(objective_index, task_index);
             if (update)
             {
-                if (objectives_task_flag_test(task,0) && active)
+                if (objectives_task_flag_test(task,_task_latch_on_bit) && active)
                     task_record->flags.set(_task_record_latched_on_bit, true);
-                else if (objectives_task_flag_test(task,1) && !active)
+                else if (objectives_task_flag_test(task,_task_latch_off_bit) && !active)
                     task_exhausted = true;
             }
         }
@@ -2694,7 +2694,7 @@ void task_record_new(short objective_index, short task_index)
  rfS0->flags=0;
  rfS0->state_timer=objective_game_time_get();
  record->flags.clear();
- if ((_rotl(task->flags, 28) & 1) == 0)
+ if ((_rotl(task->flags, 32 - _task_suppress_combat_bit) & 1) == 0)
   record->flags.set(_task_record_engage_allowed_bit,true);
  else
   record->flags.set(_task_record_engage_allowed_bit,false);

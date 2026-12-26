@@ -7,6 +7,16 @@
 
 struct character_firing_pattern;
 
+// bits of character_weapon_properties::flags
+enum
+{
+    _weapon_properties_burst_inhibits_movement = 0,
+    _weapon_properties_crouch_to_shoot,
+    _weapon_properties_use_extended_safe_to_save_range,
+    _weapon_properties_fixed_aiming_vector,
+    _weapon_properties_aim_at_feet
+};
+
 struct character_weapon_properties
 {
     unsigned long flags;

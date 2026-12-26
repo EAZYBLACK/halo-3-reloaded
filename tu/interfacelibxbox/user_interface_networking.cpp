@@ -421,7 +421,7 @@ static __forceinline bool user_interface_networking_join_is_silent()
             result = g_network_life_cycle_globals.life_cycle_state_handler_joining.m_previous_state == _life_cycle_state_post_match;
             break;
         case _life_cycle_state_post_match:
-            result = (_rotl(g_network_life_cycle_globals.life_cycle_state_handler_post_match.get_flags(), 29) & 1) != 0;
+            result = (_rotl(g_network_life_cycle_globals.life_cycle_state_handler_post_match.get_flags(), 32 - _life_cycle_post_match_rematch_joining_bit) & 1) != 0;
             break;
         }
     }
@@ -735,7 +735,7 @@ static __forceinline bool uinl_advert_session_established(c_network_session *ses
                 long index = advert->m_managed_session_index; \
                 advert->m_session_class = _network_session_class_offline; \
                 s_online_managed_session *managed = &online_session_manager_globals.managed_sessions[index]; \
-                managed->flags |= 8; \
+                managed->flags |= FLAG(_online_managed_session_force_create_offline_bit); \
                 ((c_network_session *)advert)->disband_and_reestablish_as_host(false); \
             } \
             result = true; \

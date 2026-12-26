@@ -178,16 +178,16 @@ long c_particle_system::create(const c_particle_system_definition *definition, l
             effect_globals->component_holdbacks[_effect_holdback_type_particle_system].holdbacks[type].m_budget) {
             result = datum_new((s_data_array *)g_particle_system_data_array);
             c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, result);
-            system->set_flag(2, false);
+            system->set_flag(FLAG(_system_ever_frame_advanced_bit), false);
             system->set_flag(0x40, true);
-            system->set_flag(1, true);
+            system->set_flag(FLAG(_system_update_particles_bit), true);
             system->set_flag(0x20, true);
-            system->set_flag(8, true);
+            system->set_flag(FLAG(_system_should_live_bit), true);
             system->set_flag(0x10, true);
             if (definition->get_particle_system_die_when_orphaned() || definition->get_freeze_when_offscreen())
-                system->set_flag(4, true);
+                system->set_flag(FLAG(_system_die_when_orphaned_bit), true);
             else
-                system->set_flag(4, false);
+                system->set_flag(FLAG(_system_die_when_orphaned_bit), false);
             system->m_random_seed = random_seed;
             for (long i = 0; i < 4; i++)
                 system->m_random_seeds[i] = _real_random_range(&system->m_random_seed, 0.0f, 1.0f);
@@ -255,9 +255,9 @@ void c_particle_system::frame_advance_all(float delta_time)
             keep = false;
         }
         if (keep) {
-            if ((short)system->m_particle_count > 0 && particle_system_test_long_flag(particle->m_appearance_flags, 12))
+            if ((short)system->m_particle_count > 0 && particle_system_test_long_flag(particle->m_appearance_flags, _particle_depth_fade_active_bit))
                 c_render_globals::set_depth_fade_active(true);
-            if ((short)system->m_particle_count > 0 && particle_system_test_long_flag(particle->m_appearance_flags, 13))
+            if ((short)system->m_particle_count > 0 && particle_system_test_long_flag(particle->m_appearance_flags, _particle_distortion_active_bit))
                 c_render_globals::set_distortion_active(true);
         }
     }
@@ -475,9 +475,9 @@ extern "C" long particle_system_calculate_pass(const c_particle_system *system, 
     long result = visible;
     bool in_player_mask = ((short)system->m_first_person_user_mask & (visible << player_index)) != 0;
 
-    if (_rotl(flags2, 19) & 1)
+    if (_rotl(flags2, 32 - _particle_distortion_active_bit) & 1)
         result = 2;
-    else if (_rotl(flags2, 16) & 1)
+    else if (_rotl(flags2, 32 - _particle_opaque_bit) & 1)
         result = 0;
     else if (in_player_mask)
         result = 3;

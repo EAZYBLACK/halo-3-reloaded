@@ -226,7 +226,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                     long cluster_entry_index = items.clusters.add();
                     if (cluster_entry_index != -1) {
                             s_visible_clusters *visible_cluster = &items.clusters[cluster_entry_index];
-                            visible_cluster->flags = 3;
+                            visible_cluster->flags = (FLAG(_visibility_collection_using_region_intersection_bit) | FLAG(_visibility_collection_render_debug_bit));
                             visible_cluster->cluster_reference = cluster->cluster_reference;
                             visible_cluster->zone_index = 0;
                             visible_cluster->region_cluster_index = region_index;

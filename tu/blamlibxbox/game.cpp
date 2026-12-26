@@ -2031,7 +2031,7 @@ static __forceinline bool game_won_in_progress(void)
 
 static __forceinline bool game_won_controller_signed_in(c_controller_interface *controller)
 {
-    return controller->is_signed_in_to_machine() || (_rotl(((s_controller *)controller)->m_state_flags, 30) & 1) != 0;
+    return controller->is_signed_in_to_machine() || (_rotl(((s_controller *)controller)->m_state_flags, 32 - _temporary_bit) & 1) != 0;
 }
 
 static __forceinline void game_won_unlock_map(c_player_profile_interface *profile, short map_index)

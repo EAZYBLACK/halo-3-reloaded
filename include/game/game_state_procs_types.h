@@ -1,6 +1,12 @@
 #ifndef GAME_GAME_STATE_PROCS_TYPES_H
 #define GAME_GAME_STATE_PROCS_TYPES_H
 
+enum e_game_state_revert_bit
+{
+    _game_state_revert_by_scripting_bit = 0,
+    _game_state_revert_keep_playing_cinematic_outros_bit
+};
+
 enum e_game_state_proc_flags
 {
     _flush_physics_environment_bit = 0,

@@ -84,7 +84,7 @@ void s_animation_control_data::set_defaults()
     state_is_urgent = false;
     crouching = false;
     animation_flags = 0;
-    playback_flags = 29;
+    playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_allow_random_start) | FLAG(_animation_playback_allow_random_speed) | FLAG(_animation_playback_allow_random_variation));
     for (int i = 0; i < 2; i++)
     {
         blend_state[i] = -1;
@@ -106,8 +106,9 @@ extern "C" void giant_exit_buckle(long giant_index, s_animation_control_data *an
     giant->buckling_state = k_giant_buckle_state_none;
     (animation_control)->set_defaults();
     animation_control->state_desired = _string_id_global__idle;
-    animation_control->animation_flags = 784;
-    animation_control->playback_flags = 31;
+    animation_control->animation_flags = (FLAG(_stop_current_animation) | FLAG(_disable_analog_blending) | FLAG(_disable_transitions));
+    animation_control->playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_loop_bit) | FLAG(_animation_playback_allow_random_start) |
+            FLAG(_animation_playback_allow_random_speed) | FLAG(_animation_playback_allow_random_variation));
     ::object_damage_handle_resurrection(giant_index);
 }
 
@@ -133,8 +134,8 @@ extern "C" bool giant_handle_buckling_desire(long giant_index, s_animation_contr
             (animation_control)->set_defaults();
             result = true;
             animation_control->state_desired = entry->buckle_animation;
-            animation_control->animation_flags = 784;
-            animation_control->playback_flags = 80;
+            animation_control->animation_flags = (FLAG(_stop_current_animation) | FLAG(_disable_analog_blending) | FLAG(_disable_transitions));
+            animation_control->playback_flags = (FLAG(_animation_playback_allow_random_variation) | FLAG(_animation_playback_force_subframe_interpolation));
         }
     }
     return result;
@@ -177,7 +178,7 @@ static __forceinline bool giant_locomotion_use_channel(c_animation_manager *m)
     bool channel_ready = m->m_state_channel.m_initialized && m->m_state_channel.m_graph_index != -1
         && (unsigned short)m->m_state_channel.m_animation_id.m_index < 0x8000;
     if (channel_ready)
-        use_channel = ((_rotl(m->m_state_channel.m_state_flags.get_unsafe(), 31) & 1) != 0);
+        use_channel = ((_rotl(m->m_state_channel.m_state_flags.get_unsafe(), 32 - _animation_state_reached_last_frame_bit) & 1) != 0);
     return use_channel;
 }
 static __forceinline bool giant_locomotion_channel_valid(const c_animation_manager *m)
@@ -298,7 +299,7 @@ bool giant_build_locomotion_cycle(long giant_index, s_giant_locomotion_cycle *lo
         locomotion_cycle->secondary_blend_weight = weights.k;
         locomotion_cycle->state_animation = primary;
         locomotion_cycle->primary_blend = secondary;
-        locomotion_cycle->animation_flags = 784;
+        locomotion_cycle->animation_flags = (FLAG(_stop_current_animation) | FLAG(_disable_analog_blending) | FLAG(_disable_transitions));
         locomotion_cycle->playback_flags = 31;
         locomotion_cycle->secondary_blend = 834;
         result = true;
@@ -441,7 +442,7 @@ bool giant_update_buckling_state(long giant_index, s_animation_control_data *ani
                     giant->buckling_state = k_giant_buckle_state_dead;
                     manager->get_mixing_board_animation_channel(3)->reset();
                 }
-                else if (!((bool)(_rotl(giant->unit.unit_flags, 10) & 1)))
+                else if (!((bool)(_rotl(giant->unit.unit_flags, 32 - _unit_crouching_bit) & 1)))
                 {
                     giant->buckling_timeout -= tls_game_time_globals()->tick_length;
                     if (giant->buckling_timeout < 0.0f)
@@ -504,12 +505,13 @@ bool giant_scarab_update(long giant_index, s_animation_control_data *animation_c
 // @address 0x3aa408 ?giant_update_animation_desires@@YA_NJPAUs_animation_control_data@@@Z
 bool giant_update_animation_desires(long giant_index, s_animation_control_data *animation_control)
 {
-    long locomotion_flags = 784;
-    long locomotion_count = 31;
+    long locomotion_flags = FLAG(_stop_current_animation) | FLAG(_disable_analog_blending) | FLAG(_disable_transitions);
+    long locomotion_playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_loop_bit) | FLAG(_animation_playback_allow_random_start) |
+        FLAG(_animation_playback_allow_random_speed) | FLAG(_animation_playback_allow_random_variation));
     animation_control->set_defaults();
     animation_control->state_desired = _string_id_global__current;
     animation_control->animation_flags = locomotion_flags;
-    animation_control->playback_flags = locomotion_count;
+    animation_control->playback_flags = locomotion_playback_flags;
     giant_datum *giant = giant_scarab_motor_get(giant_index);
     giant_definition *definition = giant_locomotion_tag_definition(giant->object.definition_index);
     c_animation_manager *manager = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
@@ -527,7 +529,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
         animation_control->set_defaults();
         animation_control->state_desired = _string_id_global__idle;
         animation_control->animation_flags = locomotion_flags;
-        animation_control->playback_flags = locomotion_count;
+        animation_control->playback_flags = locomotion_playback_flags;
         {
             bool filled = false;
             if (!(giant->custom_animation_recovery_time > 0.0f) && !giant_handle_buckling_desire(giant_index, animation_control)
@@ -559,7 +561,7 @@ bool giant_update_animation_desires(long giant_index, s_animation_control_data *
         result = true;
     }
     giant_datum *giant2 = giant_scarab_motor_get(giant_index);
-    if (((giant2->flags & 1) != 0) && (((_rotl(giant->flags, 30) & 1) == 0)))
+    if (((giant2->flags & 1) != 0) && (((_rotl(giant->flags, 32 - k_giant_buckle_crouch_bit) & 1) == 0)))
     {
         c_animation_channel *channel = ((const c_animation_manager *)manager)->get_mixing_board_animation_channel(3);
         bool channel_ready = channel->m_initialized != 0 && channel->m_graph_index != -1 && (unsigned short)channel->m_animation_id.m_index < 0x8000;

@@ -553,7 +553,7 @@ void c_vip_engine::submit_nav_points(long user_index, long named_player_index) c
     if (area && game_engine_in_round()) {
         long player_index = vip_player_index_from_user_index(user_index);
         s_chud_navpoint navpoint;
-        navpoint.flags = 65;
+        navpoint.flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit));
         navpoint.navpoint_text[0] = 0;
         navpoint.arrow_type = 2;
         navpoint.icon_type = 4;

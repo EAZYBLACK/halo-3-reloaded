@@ -1971,7 +1971,7 @@ static bool game_results_player_holding_achievement_oddball(long player_absolute
             continue;
         object_datum *weapon = (object_datum *)object_get(weapon_index);
         if (TAG_GET('weap', weapon_definition, weapon->definition_index)->multiplayer_weapon_type == 2 &&
-            (*(const unsigned short *)((const char *)weapon + weapon->multiplayer_data_offset) & 1))
+            (*(const unsigned short *)((const char *)weapon + weapon->multiplayer_data_offset) & FLAG(_only_visible_in_editor_bit)))
             return true;
     }
     return false;

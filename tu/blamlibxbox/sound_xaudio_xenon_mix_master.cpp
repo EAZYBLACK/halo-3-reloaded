@@ -125,7 +125,7 @@ void c_sound_xaudio_xenon_mix_master::source_update_properties(long source, cons
         g_source_sound_class[source] = properties->sound_class_index;
     state->flags = (unsigned short)properties->flags.get_unsafe();
     state->status = 0;
-    sound_xaudio_set_flag(&state->status, 1, (unsigned short)properties->output_3d_channel_index != 0xffff);
+    sound_xaudio_set_flag(&state->status, FLAG(_sound_xaudio2_source_state_using_3d_bit), (unsigned short)properties->output_3d_channel_index != 0xffff);
     state->speaker_encoding = properties->effect_type;
     state->gain_db = properties->gain_db;
     state->direct_path_gain_db = properties->direct_path_gain_db;
@@ -152,7 +152,7 @@ void c_sound_xaudio_xenon_mix_master::source_update_properties(long source, cons
     state->channel = submit_parameters->radio_channel_index;
     if (state->channel == -1 && (bool)((state->flags >> _platform_sound_source_use_3d_radio_bit) & 1))
         state->cone_rolloff_factor = 1.0f;
-    if (sound_xaudio_test_flag(properties->flags.get_unsafe(), 5)) {
+    if (sound_xaudio_test_flag(properties->flags.get_unsafe(), _platform_sound_source_override_speaker_output_bit)) {
         float total = 0.0f;
         for (long i = 0; i < 4; i++) {
             float gain = sound_xaudio_real_decibels_to_gain(properties->override_speaker_gain_db.v[i]);
@@ -313,7 +313,7 @@ void c_sound_xaudio_xenon_mix_master::update_source_hardware_output(
             final_output.pitch_octaves = state->pitch / 1200.0f;
             final_output.reverb_level = sound_xaudio_xenon_mix_master_hardware_gain(state->reverb_gain_db) * unspatialized_gain;
         }
-        else if (sound_xaudio_test_flag(state->status, 0) && !sound_xaudio_test_flag(state->flags, _platform_sound_source_not_spatialized_yet_bit))
+        else if (sound_xaudio_test_flag(state->status, _sound_xaudio2_source_state_using_3d_bit) && !sound_xaudio_test_flag(state->flags, _platform_sound_source_not_spatialized_yet_bit))
         {
             real_decibel attenuation = source_datum->get_sound_channel_count() == 2
                 ? g_xaudio_mix_master.global_mix.stereo_to_3d_attenuation_db : k_mono_spatial_attenuation;

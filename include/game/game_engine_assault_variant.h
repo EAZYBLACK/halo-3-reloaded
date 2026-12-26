@@ -15,6 +15,12 @@ protected:
     virtual long get_game_engine_name_string_id() const;
     virtual long get_game_engine_default_description_string_id() const;
 public:
+    // bits of c_game_engine_assault_variant::m_assault_flags
+    enum e_assault_variant_flags
+    {
+        _assault_reset_bomb_on_disarm = 0
+    };
+
     void set(const c_game_engine_assault_variant *variant);
     void set(const s_game_engine_assault_variant_definition *variant_definition);
     virtual void initialize();

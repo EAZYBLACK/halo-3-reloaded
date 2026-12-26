@@ -531,7 +531,7 @@ s_collision_test_flags observer_collision_flags_get(int user_index)
     if (!entry || !&entry->get_director()->m_camera || entry->get_director()->get_camera()->get_type() != _camera_mode_dead)
         bits = 0x2984;
     s_collision_test_flags mask;
-    mask.collision_flags = 0x100000;
+    mask.collision_flags = FLAG(_collision_test_ignore_non_camera_camera_collision_bit);
     mask.object_flags = bits | 1;
     s_collision_test_flags result;
     result.collision_flags = _collision_test_environment_flags.collision_flags | mask.collision_flags;
@@ -993,7 +993,7 @@ extern "C" void observer_penetration_check_volume(real_point3d *focus_position, 
         unsigned __int64 flags_as_bits;
     };
 
-    flags.collision_flags = 0x100001;
+    flags.collision_flags = (FLAG(_collision_test_structure_bit) | FLAG(_collision_test_ignore_non_camera_camera_collision_bit));
     flags.object_flags = 0;
     end.x = forward->i * (focus_distance * -1.0f) + focus_position->x;
     end.y = forward->j * (focus_distance * -1.0f) + focus_position->y;
@@ -1400,7 +1400,7 @@ void observer_update_velocities(long user_index)
                 velocities[index] = 5.0f * coefficients_a[index] * t4 + 4.0f * coefficients_b[index] * t3
                     + 3.0f * coefficients_c[index] * t2 + 2.0f * coefficients_d[index] * t + coefficients_e[index];
             }
-        } else if (TEST_BIT(observer->last_command.flags, _observer_command_valid_bit) && (TEST_BIT(*parameter_flags, 1) || TEST_BIT(observer->last_command.flags, _observer_command_force_time_bit))) {
+        } else if (TEST_BIT(observer->last_command.flags, _observer_command_valid_bit) && (TEST_BIT(*parameter_flags, _observer_time_force_bit) || TEST_BIT(observer->last_command.flags, _observer_command_force_time_bit))) {
             memset(velocities, 0, observer_parameter_count(parameter) * sizeof(float));
         } else if (TEST_BIT(observer->last_command.flags, _observer_command_valid_bit)) {
             for (short index = 0; index < observer_parameter_count(parameter); index++)

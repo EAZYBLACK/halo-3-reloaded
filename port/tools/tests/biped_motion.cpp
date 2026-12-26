@@ -49,7 +49,10 @@ struct biped_datum {
 };
 struct c_biped_ground_state { signed char airborne_ticks, jump_recovery_timer; };
 struct biped_definition { struct { struct { float airborne_reaction_time_scale; } ground; } physics; };
-struct s_character_physics_move_output_datum { unsigned long flags; };
+struct s_character_physics_move_output_datum {
+    enum { _no_contact_with_ground_bit, _landed_bit, _localized_physics_accepted_bit };
+    unsigned long flags;
+};
 enum e_motor_program { _motor_program_none = -1, _motor_program_biped_ground, _motor_program_biped_airborne };
 enum { _action_none = -1 };
 struct c_motor_request {

@@ -5,6 +5,13 @@
 #include "math/real_math_types.h"
 #include <stddef.h>
 
+// bits of s_vehicle_phantom_shape_definition::flags
+enum
+{
+    _vehicle_phantom_shape_has_aabb_phantom_bit = 0,
+    _vehicle_phantom_shape_has_suspension_bit
+};
+
 struct s_vehicle_phantom_shape_definition
 {
     phys_list_shape list_shape;

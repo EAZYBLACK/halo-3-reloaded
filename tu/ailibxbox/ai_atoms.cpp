@@ -86,6 +86,7 @@ typedef char check_actor_size[sizeof(actor_datum) == 0xA8C ? 1 : -1];
 
 
 #include "units/biped_definitions.h"
+#include "units/unit_seat_flags.h"
 
 
 
@@ -190,7 +191,7 @@ bool move_direction_start(long actor_index, long object_index, cs_command *comma
     }
     if (actor->unit_index == object_index)
         ai_atoms_actor_path_clear(actor_index);
-    simple_control->simple_control_flags = (simple_control->simple_control_flags & ~12) | (1 << 2);
+    simple_control->simple_control_flags = (simple_control->simple_control_flags & ~12) | (1 << _simple_control_directmovement_bit);
     return true;
 }
 
@@ -364,7 +365,7 @@ bool vehicle_atom_start(long actor_index, long object_index, cs_command *command
                     short seat_index = seat->seat_index;
                     if (seat_index != -1 && unit_has_seat_entrance_animation(actor->unit_index, vehicle_index, seat_index)
                         && ::unit_seat_get_occupant(vehicle_index, seat_index) == -1
-                        && !(_rotl(seat->seat->flags, 21) & 1))
+                        && !(_rotl(seat->seat->flags, 32 - _unit_seat_boarding_bit) & 1))
                     {
                         actor_attach_to_seat(actor_index, seat->unit_index, seat->seat_index, 0.0f, true);
                         result = true;
@@ -807,9 +808,9 @@ bool cs_movement_perform(long actor_index, cs_command *current_command, long cs_
                     bool set_radius = air | (current_command->parameter1 != 0.0f);
                     orders.to_point(&point->position, sector);
                     if (set_radius)
-                        orders.m_flags.m_storage |= 4;
+                        orders.m_flags.m_storage |= FLAG(_destination_keep_moving_bit);
                     else
-                        orders.m_flags.m_storage &= ~4;
+                        orders.m_flags.m_storage &= ~FLAG(_destination_keep_moving_bit);
                     if (set_radius)
                         orders.m_scripted_goal_throttle = current_command->parameter1;
                 }
@@ -845,9 +846,9 @@ bool cs_movement_perform(long actor_index, cs_command *current_command, long cs_
                     if (normalize3d(&orders.m_destination_facing) != 0.0f)
                     {
                         if (type == 2)
-                            orders.m_flags.m_storage |= 1;
+                            orders.m_flags.m_storage |= FLAG(_destination_desired_facing_go_by_bit);
                         else
-                            orders.m_flags.m_storage |= 2;
+                            orders.m_flags.m_storage |= FLAG(_destination_desired_facing_valid_bit);
                     }
                 }
                 v = actor_move(actor_index, &orders, 0);
@@ -1092,7 +1093,7 @@ short move_atom_update(long actor_index, long object_index, cs_command *command,
         unsigned char facing = (unsigned char)ai_atoms_move_facing(mode, script);
         if (facing)
         {
-            unsigned long order_flag = _rotl((unsigned short)actor->destination_orders.m_flags.m_storage, 31) & 1;
+            unsigned long order_flag = _rotl((unsigned short)actor->destination_orders.m_flags.m_storage, 32 - _destination_desired_facing_valid_bit) & 1;
             if (order_flag != 0 && actor->vehicle_driver_type == 0)
             {
                 real_vector2d direction = actor->destination_orders.m_destination_facing.xy;

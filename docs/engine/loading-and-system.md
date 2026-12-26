@@ -74,7 +74,7 @@ All of the game's own state sits in one block. That is what makes checkpoints, f
 ## Text, fonts and films
 
 - Words are kept per language in the map, and only one language is loaded ([`security_validate_hash`](../../tu/blamlibxbox/text_group.cpp#L93)).
-- Letters are read in pages of 32 KB, and only those used last stay ([`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L647)). If the package itself can not be opened, the game stops with an error.
+- Letters are read in pages of 32 KB, and only those used last stay ([`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L654)). If the package itself can not be opened, the game stops with an error.
 - Films can be opened ahead of time so that they start at once ([`bink_playback_start_internal`](../../tu/blamlibxbox/bink_playback.cpp#L760)).
 
 ## When it crashes
@@ -94,7 +94,7 @@ This is the original code for the console. The PC version has its own crash repo
 | Why does the game stop for a moment in a new area? | [`cache_file_tag_resource_runtime_manager_idle`](../../tu/blamlibxbox/cache_file_tag_resource_runtime.cpp#L3245), then [`async_work_function`](../../tu/blamlibxbox/async.cpp#L216) |
 | Why was nothing created? | [`datum_new`](../../tu/blamlibxbox/data.cpp#L73): the list may be full |
 | Is this save from a version that fits? | [`shell_build_string_is_compatible`](../../tu/blamlibxbox/shell.cpp#L40) |
-| Why is a letter missing? | [`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L647) |
+| Why is a letter missing? | [`font_package_get`](../../tu/blamlibxbox/font_cache.cpp#L654) |
 | Where does this line break come from? | [`utf32_can_line_break`](../../tu/blamlibxbox/unicode.cpp#L486) |
 | How is this value packed for the network? | [`c_bitstream::write_axes`](../../tu/blamlibxbox/bitstream.cpp#L238), [`quantize_real`](../../tu/blamlibxbox/real_math.cpp#L290) |
 | Is this random number shared by all machines? | [`_distriubuite_vector_in_cone3d`](../../tu/blamlibxbox/random_math.cpp#L1150) and the seed that is passed to it |

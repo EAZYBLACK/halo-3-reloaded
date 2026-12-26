@@ -429,7 +429,7 @@ void c_ctf_engine::process_player_holding_object(long player_index, long object_
     s_ctf_globals *globals = ctf_globals_get();
     if (globals->goal_areas_by_team_designator[team].player_in_set(player_index, 0)) {
         bool can_score = true;
-        if (((byte)ctf_variant->m_flags.m_storage) & 1) {
+        if (((byte)ctf_variant->m_flags.m_storage) & FLAG(_flag_at_home_to_score_bit)) {
             player_team = player->configuration.host.team_index;
             if (game_engine_multiplayer_weapon_get((short)player_team))
                 can_score = (globals->flag_weapon_flags[player_team] & FLAG(_ctf_engine_flag_weapon_has_been_touched_bit)) == 0;
@@ -526,7 +526,7 @@ static __forceinline const s_multiplayer_constants *game_engine_ctf_get_constant
 }
 static __forceinline bool game_engine_ctf_object_is_outside_map(const s_ctf_object_datum *weapon)
 {
-    return (weapon->object_flags >> 8) & 1;
+    return (weapon->object_flags >> _active_goal_area_bit) & 1;
 }
 
 
@@ -654,7 +654,7 @@ long c_ctf_engine::object_get_emblem_player(long object_index) const
 {
     long result = -1;
     s_ctf_object_datum *object = ctf_object_get(object_index);
-    if ((1 << object->identifier.get_type() & 4) != 0) {
+    if ((1 << object->identifier.get_type() & _object_mask_weapon) != 0) {
         s_ctf_object_datum *weapon = object;
         if (weapon->multiplayer_weapon_identifier >= 0 && weapon->multiplayer_weapon_identifier < 9)
             result = ctf_globals_get()->player_emblem_for_flag[weapon->multiplayer_weapon_identifier];
@@ -912,7 +912,7 @@ static __forceinline void ctf_engine_build_goal_nav_point(s_chud_navpoint *navpo
     const real_point3d *position)
 {
     navpoint->navpoint_identifier = object_index;
-    navpoint->flags = 193;
+    navpoint->flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
     navpoint->arrow_type = 2;
     navpoint->icon_type = -1;
     navpoint->alpha = 1.0f;
@@ -1331,7 +1331,7 @@ static __forceinline void game_engine_ctf_item_get_position_even_if_in_inventory
 // @address 0x2fc5a0 ?ctf_engine_build_flag_nav_point@@YA_NPAUs_chud_navpoint@@J_N11@Z
 bool ctf_engine_build_flag_nav_point(s_chud_navpoint *navpoint, long weapon_index, bool is_flag, bool enemy_flag, bool at_home)
 {
-    navpoint->flags = 193;
+    navpoint->flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
     navpoint->navpoint_identifier = weapon_index;
     navpoint->arrow_type = 2;
     navpoint->icon_type = is_flag ? 6 : 5;
@@ -1455,7 +1455,7 @@ template <typename t_area_type, long k_area_count>
 void c_area_set<t_area_type, k_area_count>::initialize(long type_flags, long area_flags, e_multiplayer_team_designator team_designator)
 {
     m_team_designator = team_designator;
-    m_area_type_flags = 0x440;
+    m_area_type_flags = _object_mask_ctf_area;
     m_area_iteration_match_flags = area_flags;
     update_areas();
     if (!game_engine_ctf_is_predicted()) {

@@ -2,6 +2,7 @@
 #define GAME_GAME_ENGINE_VIP_VARIANT_H
 
 #include "game/game_engine_base_variant.h"
+#include "cseries/cseries.h"
 #include <stdlib.h>
 
 enum e_vip_zone_order_settings
@@ -39,12 +40,12 @@ public:
     __forceinline char get_kill_as_vip_points() const { return m_kill_as_vip_points; }
     __forceinline char get_vip_suicide_points() const { return m_vip_suicide_points; }
     __forceinline char get_vip_death_points() const { return m_vip_death_points; }
-    __forceinline bool get_should_end_round_on_vip_death() const { return (_rotl((unsigned short)m_variant_flags, 30) & 1) != 0; }
+    __forceinline bool get_should_end_round_on_vip_death() const { return (_rotl((unsigned short)m_variant_flags, 32 - _vip_end_round_on_vip_death) & 1) != 0; }
     __forceinline char get_kill_points() const { return m_kill_points; }
     __forceinline char get_suicide_points() const { return m_suicide_points; }
     __forceinline char get_betrayal_points() const { return m_betrayal_points; }
     __forceinline bool get_single_vip() const { return (m_variant_flags & 1) != 0; }
-    __forceinline bool get_destination_zones_enabled() const { return (_rotl((unsigned short)m_variant_flags, 31) & 1) != 0; }
+    __forceinline bool get_destination_zones_enabled() const { return (_rotl((unsigned short)m_variant_flags, 32 - _vip_destination_zones_enabled) & 1) != 0; }
     __forceinline const c_player_traits *get_vip_team_traits() const { return &m_vip_team_traits; }
     __forceinline const c_player_traits *get_vip_influence_traits() const { return &m_vip_influence_traits; }
     __forceinline const c_player_traits *get_vip_traits() const { return &m_vip_traits; }

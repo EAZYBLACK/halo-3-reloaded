@@ -1081,7 +1081,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                                 result = true;
                         }
                     }
-                    if (result && !assault_weapon_test_object_flag(object, 8) && object->item.object.parent_node_index == -1)
+                    if (result && !assault_weapon_test_object_flag(object, _object_connected_to_map_bit) && object->item.object.parent_node_index == -1)
                         result = false;
                 }
                 if ((has_carrier && !player_in_enemy_area(object_tracker->owner_player_index, 0)) || !has_carrier)
@@ -1237,7 +1237,7 @@ void c_assault_engine::submit_nav_points(long user_index, long named_player_inde
                             {
                                 s_chud_navpoint navpoint;
                                 navpoint.navpoint_identifier = area->get_object_index();
-                                navpoint.flags = 193;
+                                navpoint.flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
                                 navpoint.arrow_type = 2;
                                 navpoint.icon_type = NONE;
                                 navpoint.color_type = !assault_player_has_bomb(player_index);

@@ -564,7 +564,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *water_phy
                         s_water_physics_model::s_sphere *sphere = water_rigid_body->spheres.get(0);
                         sphere->position = center;
                         sphere->radius = max_extent;
-                        if (((1 << object_get_type(object_index)) & 0x801) != 0)
+                        if (((1 << object_get_type(object_index)) & (_object_mask_biped | _object_mask_creature)) != 0)
                         {
                             sphere->radius = radius;
                             sphere->position.z = sphere->position.z - 0.5f * (bounds.z1 - bounds.z0) + radius;
@@ -673,10 +673,10 @@ bool water_physics_update(long object_index)
         bool update = false;
         // match: 0xee5b0: zero-bit rotate preserves 32-bit GPR value
         const unsigned long &physics_flags = _rotl(water_physics_update_get_flags(object).get_unsafe(), 0);
-        bool was_in_water = (bool)(_rotl(physics_flags, 22) & 1);
+        bool was_in_water = (bool)(_rotl(physics_flags, 32 - _object_in_water_bit) & 1);
         // match: 0xee5b0: const reference binding preserves temporary lifetime
-        const bool &was_static = (bool)(_rotl(physics_flags, 23) & 1);
-        if ((!was_static || was_in_water) && (bool)(_rotl(physics_flags, 25) & 1) && object->havok_component_index != -1)
+        const bool &was_static = (bool)(_rotl(physics_flags, 32 - _object_at_rest_bit) & 1);
+        if ((!was_static || was_in_water) && (bool)(_rotl(physics_flags, 32 - _object_connected_to_physics_bit) & 1) && object->havok_component_index != -1)
         {
             if (was_in_water ||
                 (TLS_GAME_TIME_GLOBALS->time + TLS_GAME_TIME_GLOBALS->tick_rate / 5 + object_index) % (TLS_GAME_TIME_GLOBALS->tick_rate / 5) == 0)

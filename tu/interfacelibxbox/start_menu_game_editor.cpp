@@ -1014,7 +1014,7 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     (*task_slot)->set_title_text(text.title);
     (*task_slot)->set_description_text(text.description);
     (*task_slot)->m_maximum_input_characters = 16;
-    (*task_slot)->m_character_flags = 0x4001;
+    (*task_slot)->m_character_flags = (FLAG(_virtual_keyboard_default_bit) | FLAG(_virtual_keyboard_highlight_initial_text_bit));
     if (overlapped_task_start_internal((c_overlapped_task *)*task_slot,
             "..\\interface\\gui_screens\\start_menu\\panes\\game_editor\\start_menu_game_editor.cpp" /* __FILE__ */, 0x4d1))
     {

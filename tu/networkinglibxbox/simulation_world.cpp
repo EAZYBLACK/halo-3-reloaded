@@ -820,7 +820,7 @@ static __forceinline void simulation_world_queue_deallocate(c_simulation_queue *
 void c_simulation_world::simulation_queue_free(s_simulation_queue_element *element)
 {
     if (runs_simulation()) {
-        if ((unsigned long)(1 << element->type) & 0x780)
+        if ((unsigned long)(1 << element->type) & (FLAG(_simulation_queue_element_type_game_global_bookkeeping_event) | FLAG(_simulation_queue_element_type_player_event) | FLAG(_simulation_queue_element_type_player_update) | FLAG(_simulation_queue_element_type_gamestates_delete)))
             simulation_world_queue_deallocate(&m_bookkeeping_simulation_queue, element);
         else
             simulation_world_queue_deallocate(&m_game_simulation_queue, element);
@@ -830,7 +830,7 @@ void c_simulation_world::simulation_queue_free(s_simulation_queue_element *eleme
 void c_simulation_world::simulation_queue_enqueue(s_simulation_queue_element *element)
 {
     if (runs_simulation()) {
-        if ((unsigned long)(1 << element->type) & 0x780)
+        if ((unsigned long)(1 << element->type) & (FLAG(_simulation_queue_element_type_game_global_bookkeeping_event) | FLAG(_simulation_queue_element_type_player_event) | FLAG(_simulation_queue_element_type_player_update) | FLAG(_simulation_queue_element_type_gamestates_delete)))
             m_bookkeeping_simulation_queue.enqueue(element);
         else
             m_game_simulation_queue.enqueue(element);

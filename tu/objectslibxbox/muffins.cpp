@@ -480,7 +480,7 @@ bool muffin_create(long muffin_datum_index, long object_index)
             game_seconds_to_ticks_real(
                 _real_random_range(get_local_random_seed_address(), piece_definition->delay_min, piece_definition->delay_max)));
         if (piece->event_delay <= 0)
-            piece->flags = 1;
+            piece->flags = FLAG(s_muffin::_muffin_initialize_bit);
         float scale = _real_random_range(get_local_random_seed_address(), piece_definition->scale_min, piece_definition->scale_max);
         scale = PIN(scale * 256.0f, 1.0f, 255.0f);
         piece->marker_name = marker_name;

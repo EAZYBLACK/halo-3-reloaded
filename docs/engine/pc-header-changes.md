@@ -15,7 +15,7 @@ Each of these headers makes room for a change in the source files. In the "Kind"
 | File | Kind | What the PC version does |
 | --- | --- | --- |
 | render_transparents.h<br>[`k_maximum_transparent_count`](../../include/render/render_transparents.h#L105) | Different | One view can hold 2,048 see-through parts, such as smoke, glass and glows. The console stops at 1,024. |
-| render_object_globals_types.h<br>[`object_render_contexts`](../../include/render/render_object_globals_types.h#L36) | Different | One view can hold 2,048 objects made of 16,384 parts, twice as many as on the console. |
+| render_object_globals_types.h<br>[`object_render_contexts`](../../include/render/render_object_globals_types.h#L52) | Different | One view can hold 2,048 objects made of 16,384 parts, twice as many as on the console. |
 | render_visibility_cached_state_types.h<br>[`last_access_frame`](../../include/render/render_visibility_cached_state_types.h#L33) | Fix | The stored light of an object remembers the picture it was last used in, so an entry that is in use is not given to another object. |
 | camera_fx_values.h<br>[`last_update_interval`](../../include/render/camera_fx_values.h#L18) | Fix | Remembers the thirtieth of a second in which the brightness last moved. That is how the eye gets used to light and dark at the console's speed at any frame rate. |
 | rasterizer_globals.h<br>[`port_d3d_vertical_blank_rate`](../../include/rasterizer/rasterizer_globals.h#L15) | Added | Gives the game the PC's own timing: how often the screen refreshes, and an exact clock. |
@@ -40,7 +40,7 @@ Each of these headers makes room for a change in the source files. In the "Kind"
 | gui_start_menu_hq_service_record_file_share.h<br>[`update_slots`](../../include/interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share.h#L71) | Added | The file share page can be built upon by the pages of the Blam Network menu. |
 | life_cycle_handler_pre_game.h<br>[`LIFE_CYCLE_PRE_GAME_MAXIMUM_CAMPAIGN_LOCAL_PLAYERS`](../../include/networking/logic/life_cycle/life_cycle_handler_pre_game.h#L11) | Different | Up to four players on one PC can start a campaign, a setting that is on by default. The console allows two. |
 | simulation.h<br>[`simulation_campaign_starting_on_channel`](../../include/simulation/simulation.h#L26) | Added | For the predicted campaign: tells that a machine is still loading, so the wait for it is not taken for a lost connection. |
-| simulation_view.h<br>[`reopen`](../../include/simulation/simulation_view.h#L112) | Added | For the predicted campaign: after a checkpoint is loaded, the host sends everything to the other machines again, without a new connection. |
+| simulation_view.h<br>[`reopen`](../../include/simulation/simulation_view.h#L122) | Added | For the predicted campaign: after a checkpoint is loaded, the host sends everything to the other machines again, without a new connection. |
 | scenario.h<br>[`scenario_try_commit_zone_resources`](../../include/scenario/scenario.h#L46) | Fix | Loading a part of a level can report that it failed, so the game can go back to the menu. |
 | game_state.h<br>[`game_state_header_valid`](../../include/saved_games/game_state.h#L60) | Added | A save can be checked before "Resume" is offered. |
 | saved_film_runtime.h<br>[`saved_film_is_recording_to_file`](../../include/saved_games/saved_film_runtime.h#L24) | Fix | Tells whether a film file is being written at this moment, so the clean-up leaves it alone. |
@@ -90,7 +90,7 @@ In some records the same place was described as a true or false value and as a n
 
 | File | What it holds |
 | --- | --- |
-| effect_datum.h<br>[`first_person_weapon_user_mask`](../../include/effects/effect_datum.h#L61) | Which of the four players see an effect as their own. As a true/false value it only worked for the first: players 2 to 4 in split screen had no muzzle flash. |
+| effect_datum.h<br>[`first_person_weapon_user_mask`](../../include/effects/effect_datum.h#L63) | Which of the four players see an effect as their own. As a true/false value it only worked for the first: players 2 to 4 in split screen had no muzzle flash. |
 | weapon_datum_types.h<br>[`predicted_delay_timer`](../../include/ai/weapon_datum_types.h#L120) | A number of steps. |
 | actor_type_grunt_types.h<br>[`status`](../../include/ai/actor_type_grunt_types.h#L46) | The stage of an action that several characters do together, from 0 to 3. |
 | path_types.h<br>[`ignore_broken_surfaces`](../../include/ai/path_types.h#L25) | The kind of route a character looks for. |

@@ -81,7 +81,7 @@ void c_network_channel::allocate(unsigned long flags, const char *remote_address
     m_channel_state = _network_channel_state_empty;
     m_channel_closure_reason = _network_channel_reason_none;
     memset(&m_channel_closure_address, 0, sizeof(m_channel_closure_address));
-    m_channel_flags = 8;
+    m_channel_flags = FLAG(_network_channel_simulation_bit);
     m_channel_identifier = 0xffffffff;
     m_remote_channel_identifier = 0xffffffff;
     m_observer = observer;
@@ -431,7 +431,7 @@ void c_network_channel::send_packet(c_bitstream *packet, bool sequenced_packet, 
         else
         {
             m_simulation_gatekeeper.m_write_simulation_data_available = false;
-            client_flags = 1;
+            client_flags = FLAG(_network_channel_client_base_client_bit);
         }
         s_client_iterator iterator;
         iterator_begin(&iterator, client_flags);
@@ -529,7 +529,7 @@ bool c_network_channel::receive_packet(c_bitstream *packet, long packet_size_on_
     else
     {
         m_simulation_gatekeeper.m_read_simulation_data_expected = false;
-        client_flags = 1;
+        client_flags = FLAG(_network_channel_client_base_client_bit);
     }
     s_client_iterator iterator;
     iterator_begin(&iterator, client_flags);
@@ -628,7 +628,7 @@ bool c_network_channel::idle()
         if (m_simulation_interface && m_simulation_interface->m_established)
             flags = 0;
         else
-            flags = 1;
+            flags = FLAG(_network_channel_client_base_client_bit);
         s_client_iterator iterator;
         iterator_begin(&iterator, flags);
         while (iterator_next(&iterator))

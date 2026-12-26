@@ -348,7 +348,7 @@ bool c_network_message_peer_properties::decode(c_bitstream *packet, long message
     valid = valid && out->properties.client_badness_rating >= 0 && out->properties.client_badness_rating <= 100;
     valid = valid && out->properties.peer_map_status >= 0 && out->properties.peer_map_status < 5;
     valid = valid && out->properties.peer_map_progress_percentage >= 0 && out->properties.peer_map_progress_percentage <= 100;
-    valid = valid && (((out->properties.flags.get_unsafe() & ~0x1ffff) == 0) & 1u);
+    valid = valid && (((out->properties.flags.get_unsafe() & ~0x1ffff) == 0) & FLAG(_network_session_peer_properties_status_game_stats_written_bit));
     return valid;
 }
 

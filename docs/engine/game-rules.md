@@ -93,7 +93,7 @@ A Forge map is a list with room for 640 objects: those of the original map, chan
 | Holds | A copy of the game's memory, just under 8 MB | The state at the start, then every input |
 | Going back | Copy it back | Load the nearest copy before that moment and run forward from there |
 | Can fail when | The checksum is wrong | The version of the game computes something else |
-| Start at | [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L460) | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2235) |
+| Start at | [`game_state_save`](../../tu/blamlibxbox/game_state.cpp#L461) | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2235) |
 
 Two checkpoints are kept. After five deaths within eight seconds of one, the older is used. Because a film is played by running the game again, a film is also a test: if a change to the rules makes an old film end differently, the change was not harmless.
 
@@ -108,7 +108,7 @@ Two checkpoints are kept. After five deaths within eight seconds of one, the old
 | Why did this weapon not come back? | [`c_candy_spawner::update`](../../tu/blamlibxbox/game_engine_candy_monitor.cpp#L256) |
 | Why was there no medal or announcer? | [`find_event_response`](../../tu/blamlibxbox/game_engine_simulation.cpp#L444), then [`game_engine_update_multiplayer_sound`](../../tu/blamlibxbox/game_engine_multiplayer_sounds.cpp#L184) |
 | Why was there no achievement? | [`game_conditions_allow_achievement`](../../tu/blamlibxbox/game_achievements.cpp#L53) |
-| Why can this player not be thrown out? | [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L81) |
+| Why can this player not be thrown out? | [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L82) |
 | Why this map in this playlist? | [`multiplayer_game_hoppers_pick_one_entry`](../../tu/blamlibxbox/multiplayer_game_hopper.cpp#L272) |
 | Why will this film not play? | [`saved_film_determinism_version_compatible`](../../tu/blamlibxbox/saved_film.cpp#L1481) |
 
@@ -130,7 +130,7 @@ These look like mistakes, but the console game does exactly the same, so they be
 - In King of the Hill, a kill from inside the hill adds one to the same statistic twice ([`c_king_engine::player_killed_player`](../../tu/blamlibxbox/game_engine_king.cpp#L727)).
 - [`c_ctf_engine::validate_team_designator_for_new_map`](../../tu/blamlibxbox/game_engine_ctf.cpp#L1022) fills in goals and flag stands with the two kinds the other way round from [`c_ctf_engine::initialize_for_new_round`](../../tu/blamlibxbox/game_engine_ctf.cpp#L270).
 - [`game_engine_player_is_nearby`](../../tu/blamlibxbox/game_engine_candy_monitor.cpp#L931) takes a distance but always uses 3 units. Its only caller also asks for 3.
-- [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L81) is told which player it is about but does not use it.
+- [`game_grief_can_eject`](../../tu/blamlibxbox/game_grief.cpp#L82) is told which player it is about but does not use it.
 
 ## Evidence limits
 

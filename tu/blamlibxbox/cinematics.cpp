@@ -646,7 +646,7 @@ long cinematic_object_get_scenery(const char *object_name)
             long object_index = cinematic_new_globals->object[index].object_index;
             if (object_index != -1) {
                 long t = object_get(object_index)->object_type;
-                if (((1 << t) & (1 << 6)) || ((1 << t) & (1 << 13))) {
+                if (((1 << t) & (1 << _object_type_scenery)) || ((1 << t) & (1 << _object_type_effect_scenery))) {
                     result = object_index;
                 }
             }
@@ -2069,7 +2069,7 @@ extern "C" void cinematic_render(bool letterbox, bool render_titles)
                             switch (definition->vertical_justification)
                             {
                             case 1:
-                                draw.m_flags.set_unsafe(draw.m_flags.get_unsafe() & ~(FLAG(2) | FLAG(3)));
+                                draw.m_flags.set_unsafe(draw.m_flags.get_unsafe() & ~(FLAG(c_draw_string::_draw_text_center_vertically_bit) | FLAG(c_draw_string::_draw_text_align_bottom_vertically_bit)));
                                 break;
                             case 2:
                                 draw.m_flags.set(c_draw_string::_draw_text_center_vertically_bit, true);

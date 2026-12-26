@@ -5,6 +5,14 @@
 #include "objects/widgets/widget_type.h"
 #include "objects/object_reference_types.h"
 
+// bits of widget_type_definition::flags
+enum
+{
+    _widget_uses_shader_rendering_bit = 0,
+    _widget_all_are_transparent_bit,
+    _widget_can_be_unnattached_from_object_bit
+};
+
 // March widget_get_type_data sign-extends the type at +2.
 struct widget_datum
 {

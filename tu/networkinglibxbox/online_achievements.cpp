@@ -293,7 +293,7 @@ void gamer_grant_achievement(e_controller_index controller_index, e_achievement 
  s_controller *controller = controller_get(controller_index);
  if (!((c_controller_interface *)controller)->in_use()) return;
  if (((c_controller_interface *)controller)->is_guest()) return;
- if ((bool)(_rotl(controller->m_state_flags, 30) & 1)) return;
+ if ((bool)(_rotl(controller->m_state_flags, 32 - _temporary_bit) & 1)) return;
  if (gamer_has_achievement(controller_index, achievement)) return;
  g_achievement_globals.pending_achievement_writes[controller_index].bits[achievement >> 5] |= 1 << (achievement & 31);
 }

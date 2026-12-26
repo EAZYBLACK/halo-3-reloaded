@@ -98,7 +98,7 @@ void c_particle_state_list::set_particle_location(class c_particle_location cons
     unsigned long states = this->m_used_states;
     this->m_particle_location = location;
     states &= ~flags;
-    states &= 0x10800;
+    states &= (FLAG(_location_lod) | FLAG(_location_random_seed_1));
     this->m_updated_states = flags;
     if (states)
     {

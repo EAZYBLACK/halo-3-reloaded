@@ -182,7 +182,7 @@ void game_engine_register_object(long object_index)
         {
             object_datum *datum = header->datum;
             if ((unsigned short)datum->multiplayer_data_offset != 0xffff &&
-                !(_rotl(*(unsigned short *)((char *)datum + (short)datum->multiplayer_data_offset), 29) & 1))
+                !(_rotl(*(unsigned short *)((char *)datum + (short)datum->multiplayer_data_offset), 32 - _candy_monitor_should_ignore_bit) & 1))
             {
                 if ((unsigned short)datum->map_variant_index != 0xffff || (unsigned short)datum->scenario_datum_index != 0xffff)
                     candy_monitor_manager_get()->monitor_object(datum->map_variant_index, object_index);
@@ -262,9 +262,9 @@ void c_candy_spawner::update()
         bool disturbed = (monitor && monitor->disturbed_from_initial_placement()) ? true : false;
         bool dead =
             (monitor && ((_rotl(((object_datum *)object_get_and_verify_type(
-                monitor->get_spawned_object_index(), -1))->damage_flags, 30) & 1) != 0)) ? true : false;
+                monitor->get_spawned_object_index(), -1))->damage_flags, 32 - _object_dead_bit) & 1) != 0)) ? true : false;
         bool at_rest =
-            monitor && ((_rotl(((object_datum *)object_get_and_verify_type(monitor->get_spawned_object_index(), -1))->physics_flags, 23) & 1) != 0);
+            monitor && ((_rotl(((object_datum *)object_get_and_verify_type(monitor->get_spawned_object_index(), -1))->physics_flags, 32 - _object_at_rest_bit) & 1) != 0);
         bool update_timer = !monitor || get_respawn_timer_seconds() != 32767
             || (disturbed && at_rest && respawn_timer_starts_on_disturbance())
             || (dead && respawn_timer_starts_on_death());
@@ -372,7 +372,7 @@ bool c_candy_spawner::spawn_object(bool)
                         weapon_set_initial_rounds_from_scenario_weapon(object_index,
                                                                        (const s_scenario_weapon *)scenario_weapon);
                     }
-                    flags = 1;
+                    flags = FLAG(_initial_spawn_performed_bit);
                     switch ((signed char)multiplayer->spawn_timer_type)
                     {
                     case 0:
@@ -533,7 +533,7 @@ extern "C" long multiplayer_candy_monitor_manager_get_active_object_count(c_mult
                     if ((unsigned short)((object_datum *)object_get_and_verify_type(object_index, 0))->multiplayer_data_offset != 0xffff && object_index != -1)
                         monitor = manager->monitor_try_and_get(object_index);
                     long counted;
-                    if (monitor == 0 || !(bool)(_rotl(*(unsigned short *)((char *)object + (short)object->multiplayer_data_offset), 26) & 1))
+                    if (monitor == 0 || !(bool)(_rotl(*(unsigned short *)((char *)object + (short)object->multiplayer_data_offset), 32 - _unique_spawn_bit) & 1))
                         counted = 1;
                     else
                         counted = (object->map_variant_index == map_variant_index);
@@ -805,7 +805,7 @@ bool game_engine_object_has_been_disturbed(long object_index)
         {
             s_object_header *header = object_header_get(object_index);
             object_datum *datum = (object_datum *)header->datum;
-            if ((bool)(_rotl(datum->damage_flags, 30) & 1))
+            if ((bool)(_rotl(datum->damage_flags, 32 - _object_dead_bit) & 1))
                 disturbed = true;
             else if ((unsigned char)game_engine_object_is_item_in_inventory(object_index) != 0)
                 disturbed = true;
@@ -1136,7 +1136,7 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
             object_attach_to_node(attach, object_index, 0);
             entry.flags.m_storage = flags | 0x200;
             unsigned long *f4 = &object->object_flags;
-            *f4 |= 0x4000000;
+            *f4 |= FLAG(_object_created_with_parent_bit);
             ::simulation_action_object_update(object_index, 0x800);
         }
         ((s_game_engine_globals *)tls_game_engine_globals())->runtime_map_variant.set_variant_object_datum(object->map_variant_index, &entry, true);
@@ -1151,7 +1151,7 @@ void c_multiplayer_candy_monitor_manager::monitor_object(short map_variant_index
     if ((1 << header->object_type) & _object_mask_multiplayer_candy_monitored) {
         object_datum *object = header->datum;
         const s_multiplayer_object_properties *properties = (const s_multiplayer_object_properties *)((char *)object + (short)object->multiplayer_data_offset);
-        unsigned char delete_object = (unsigned char)(_rotl(properties->flags.m_storage, 25) & 1);
+        unsigned char delete_object = (unsigned char)(_rotl(properties->flags.m_storage, 32 - _not_initially_placed_bit) & 1);
         c_candy_spawner *spawner = spawner_try_and_get(map_variant_index);
         if (spawner && delete_object)
             delete_object = false;

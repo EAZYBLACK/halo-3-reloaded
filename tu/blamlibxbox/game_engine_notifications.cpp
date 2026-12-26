@@ -260,7 +260,7 @@ static __forceinline void notifications_events_player_changed_indices(long old_p
     for (long event_index = 0; event_index < 64; ++event_index)
     {
         s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->game_engine_event_queue[event_index];
-        if ((queued_event->flags.get_unsafe() & 1) != 0 && (queued_event->flags.get_unsafe() & 2) == 0)
+        if ((queued_event->flags.get_unsafe() & FLAG(_game_engine_queued_event_valid_bit)) != 0 && (queued_event->flags.get_unsafe() & FLAG(_game_engine_queued_event_played_bit)) == 0)
         {
             if (queued_event->event_data.audience_player_index == old_player_index)
                 queued_event->event_data.audience_player_index = new_player_index;
@@ -492,7 +492,7 @@ void game_engine_handle_deleted_object(long object_index)
 
     if (((1 << ((item_datum *)object)->object.object_type) & _object_mask_weapon) != 0)
     {
-        if ((unsigned char)((object->weapon_flags.get_unsafe() >> 6) & 1) != 0)
+        if ((unsigned char)((object->weapon_flags.get_unsafe() >> _weapon_multiplayer_tracking_bit) & 1) != 0)
         {
             game_engine_multiplayer_weapon_deregister(object_index);
         }
@@ -598,7 +598,7 @@ void item_update_player_inventory(long item_index)
     else
         weapon->item.inventory_flags &= ~FLAG(_item_belongs_to_player_bit);
     if ((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(item_index)].object_type) & _object_mask_weapon) {
-        if ((unsigned char)((weapon->weapon_flags.get_unsafe() >> 6) & 1) && game_engine_get()) {
+        if ((unsigned char)((weapon->weapon_flags.get_unsafe() >> _weapon_multiplayer_tracking_bit) & 1) && game_engine_get()) {
             s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(item_index);
             if (tracker->owner_unit_index != -1)
                 tracker->owner_player_index = ((unit_datum *)inventory_object_get(tracker->owner_unit_index))->unit.player_index;
@@ -660,7 +660,7 @@ void game_engine_unit_entered_vehicle(long unit_index, long vehicle_index)
         if (unit->unit.player_index != -1 && unit->unit.parent_seat_index != -1) {
             item_datum *vehicle = (item_datum *)datum_get<s_object_header>(tls_object_header_data(), vehicle_index)->datum;
             unit_definition *definition = (unit_definition *)global_tag_instances[datum_index_to_absolute_index(vehicle->object.definition_index)].definition;
-            if ((bool)(_rotl(definition->seats[unit->unit.parent_seat_index].flags, 21) & 1)) {
+            if ((bool)(_rotl(definition->seats[unit->unit.parent_seat_index].flags, 32 - _unit_seat_boarding_bit) & 1)) {
                 s_game_engine_event_data event;
                 notifications_event_initialize(0, 45, &event);
                 notifications_event_set_cause(unit->unit.player_index, &event);

@@ -47,7 +47,7 @@ When a vehicle is destroyed the driving code stops, except for tanks, cars and c
 
 ## How the Scarab walks
 
-1. Its animation walks, and the body follows ([`giant_update_animation_desires`](../../tu/objectslibxbox/giant_scarab_motor_program.cpp#L505)).
+1. Its animation walks, and the body follows ([`giant_update_animation_desires`](../../tu/objectslibxbox/giant_scarab_motor_program.cpp#L506)).
 2. For each foot the code looks ahead to where it will land and finds the ground there ([`giant_find_ground_point`](../../tu/objectslibxbox/giants.cpp#L446)).
 3. The body rises and sinks with its feet, and each leg is bent to reach ([`giant_ik_foot_chain`](../../tu/objectslibxbox/giants.cpp#L794)).
 4. When damage tells it to, it goes down. The ground below is measured, many tilts are tried, and the best one is used ([`giant_setup_buckling_parameters`](../../tu/objectslibxbox/giants.cpp#L981)).
@@ -68,7 +68,7 @@ Such a turret looks for the best target at every update, except in the first sec
 | Why does the wreck still move? | [`vehicle_physics_disabled`](../../tu/objectslibxbox/vehicles.cpp#L169) |
 | Why is there no checkpoint near this vehicle? | [`vehicle_moving_near_any_player`](../../tu/objectslibxbox/vehicles.cpp#L609) |
 | Why is the leg of the Scarab in the ground? | [`giant_update_foot_tracking`](../../tu/objectslibxbox/giants.cpp#L416) |
-| Why does the Scarab not get up? | [`giant_update_buckling_state`](../../tu/objectslibxbox/giant_scarab_motor_program.cpp#L344) |
+| Why does the Scarab not get up? | [`giant_update_buckling_state`](../../tu/objectslibxbox/giant_scarab_motor_program.cpp#L345) |
 
 ## Names that mislead
 

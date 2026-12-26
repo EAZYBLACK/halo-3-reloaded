@@ -1918,7 +1918,7 @@ extern "C" void havok_entity_post_update(const phys_world_object *entity)
             break;
         }
     }
-    if (!deleted && impacts_havok_component_flag_test(component, 3))
+    if (!deleted && impacts_havok_component_flag_test(component, c_havok_component::_connected_to_world_bit))
     {
         object_set_requires_motion(component->m_object_index);
         if (update_constraint_impacts && havok_component_is_active(component))

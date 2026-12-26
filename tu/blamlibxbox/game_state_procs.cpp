@@ -26,6 +26,7 @@
 #include "camera/observer.h"
 #include "game/player_training.h"
 #include "cache/cache_files_pending_load_types.h"
+#include "game/game_state_procs_types.h"
 
 
 // @address 0x1abab0 ?restricted_region_handle_gamestate_load@@YAXXZ
@@ -167,7 +168,7 @@ extern "C" void game_state_call_before_save_procs(int game_state_proc_flags)
     ::tag_resources_unlock_game(token);
     _InterlockedExchange(&g_game_state_locked.value, 1);
     if ((game_state_proc_flags & 0x200) == 0) {
-        game_state_security_write_signature((unsigned char)(((unsigned int)game_state_proc_flags >> 8) & 1), 0);
+        game_state_security_write_signature((unsigned char)(((unsigned int)game_state_proc_flags >> _use_insecure_signature_bit) & 1), 0);
     }
 }
 

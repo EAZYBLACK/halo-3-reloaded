@@ -25,7 +25,7 @@ static __forceinline bool player_hidden(long player_index)
 {
     bool result = false;
     if (g_voice_interface_globals.initialized)
-        result = (g_voice_interface_globals.player_states[player_index].status_flags.m_storage >> 1) & 1;
+        result = (g_voice_interface_globals.player_states[player_index].status_flags.m_storage >> _voice_player_local) & 1;
     return result;
 }
 static __forceinline long player_peer_index(long player_index)

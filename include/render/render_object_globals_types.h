@@ -20,6 +20,22 @@ struct s_object_render_context {              // 0x10 bytes
   const s_shader_extern_info *shader_extern_info;
 };
 
+// bits of s_context_mesh_part::flags
+enum e_render_object_mesh_part_flags
+{
+    _render_object_mesh_part_lit_bit = 0,
+    _render_object_mesh_part_shadow_casting_bit,
+    _render_object_mesh_part_transparent_bit,
+    _render_object_mesh_part_instance_bit,
+    _render_object_mesh_part_generates_heat_bit,
+    _render_object_mesh_part_decal_bit,
+    _render_object_mesh_part_is_sky_bit,
+    _render_object_mesh_part_tron_bit,
+    _render_object_mesh_part_first_person_squished_bit,
+    _render_object_mesh_part_first_person_unsquished_bit,
+    _render_object_mesh_part_cancel_shadows_for_first_person_albedo
+};
+
 struct s_context_mesh_part {
   long flags;
   s_render_object_info *info;

@@ -215,14 +215,14 @@ bool c_life_cycle_state_manager::current_state_ready_for_state_transition_or_que
     
     bool ready = true;
     unsigned char flags = get_current_state_handler()->get_handler_flags();
-    if (inl_test_flag(flags, 0))
+    if (inl_test_flag(flags, _life_cycle_state_handler_requires_squad_session_bit))
     {
         c_network_session *session = m_active_squad_session;
         const c_network_session_parameter_base *parameters = &session->get_session_parameters()->m_parameters.session_mode;
         ready = ready && life_cycle_manager_states_established(session);
         ready = ready && parameters->get_allowed();
     }
-    if (inl_test_flag(flags, 1))
+    if (inl_test_flag(flags, _life_cycle_state_handler_requires_group_session_bit))
     {
         c_network_session *session = m_group_session;
         const c_network_session_parameter_base *parameters = &session->get_session_parameters()->m_parameters.session_mode;
@@ -239,7 +239,7 @@ bool c_life_cycle_state_manager::current_state_ready_for_update() const
     if (ready)
     {
         c_life_cycle_state_handler *handler = get_current_state_handler();
-        if (handler->test_flag(0))
+        if (handler->test_flag(_life_cycle_state_handler_requires_squad_session_bit))
         {
             c_network_session *squad_session = get_active_squad_session();
             const c_network_session_parameters *parameters = squad_session->get_session_parameters();
@@ -250,7 +250,7 @@ bool c_life_cycle_state_manager::current_state_ready_for_update() const
                 ready = false;
             }
         }
-        if (handler->test_flag(1))
+        if (handler->test_flag(_life_cycle_state_handler_requires_group_session_bit))
         {
             c_network_session *group_session = get_group_session();
             const c_network_session_parameters *parameters = group_session->get_session_parameters();
@@ -1080,7 +1080,7 @@ void c_life_cycle_state_manager::update_handle_session_states()
     c_network_session *group = get_group_session();
     c_network_session *squad = get_active_squad_session();
     c_life_cycle_state_handler *handler = get_current_state_handler();
-    if (inl_test_flag(handler->get_handler_flags(), 5) && !online_is_connected_to_live())
+    if (inl_test_flag(handler->get_handler_flags(), _life_cycle_state_handler_live_disconnection_returns_to_pre_game_bit) && !online_is_connected_to_live())
     {
         bool leaving = false;
         request_state_change(_life_cycle_state_leaving, sizeof(leaving), &leaving);
@@ -1105,7 +1105,7 @@ void c_life_cycle_state_manager::update_handle_session_states()
                     squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_idle);
                 }
             }
-            if (inl_test_flag(handler->get_handler_flags(), 3))
+            if (inl_test_flag(handler->get_handler_flags(), _life_cycle_state_handler_group_session_disconnect_leaves_squad_bit))
             {
                 long squad_state = squad->m_local_state;
                 if (life_cycle_manager_states_established(squad) && squad->is_host() && squad->get_session_membership()->get_peer_count() == 1)
@@ -1129,7 +1129,7 @@ void c_life_cycle_state_manager::update_handle_session_states()
     {
         group->leave_session();
     }
-    if (inl_test_flag(handler->get_handler_flags(), 0))
+    if (inl_test_flag(handler->get_handler_flags(), _life_cycle_state_handler_requires_squad_session_bit))
     {
         if (squad->leaving_session())
         {

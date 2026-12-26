@@ -148,7 +148,7 @@ e_motor_program biped_airborne_move(long biped_index, c_motor_request *new_progr
     biped_datum *biped = biped_airborne_object_get(biped_index);
     unsigned long move_flags;
     if (biped_airborne_physics_move(biped_index, &move_flags) && biped->biped.physics.get_mode() == c_character_physics_component::_mode_ground &&
-        (move_flags & (1 << 1)) != 0)
+        (move_flags & (1 << s_character_physics_move_output_datum::_landed_bit)) != 0)
     {
         float landing_velocity = biped->biped.physics.get_mode_ground()->get_landing_velocity();
         real_vector3d velocity;
@@ -440,5 +440,5 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
     animation_control_data->blend_state[0] = -1;
     animation_control_data->state_desired = 988;
     animation_control_data->blend_state[1] = -1;
-    animation_control_data->playback_flags = 64;
+    animation_control_data->playback_flags = FLAG(_animation_playback_force_subframe_interpolation);
 }

@@ -1375,7 +1375,7 @@ float periodic_function_evaluate(short function_type, float time)
   const unsigned char *table = periodic_function_tables[function_type];
   float first_sample = (float)table[index] * k_byte_scale;
   float next_sample = (float)table[next] * k_byte_scale;
-  if ((1 << function_type) & 0xc0) {
+  if ((1 << function_type) & (FLAG(_periodic_function_slide) | FLAG(_periodic_function_slide_with_random_period))) {
     if (first_sample > k_three_quarters && next_sample < k_quarter)
       next_sample += k_one;
     float result = (k_one - fraction) * first_sample + next_sample * fraction;

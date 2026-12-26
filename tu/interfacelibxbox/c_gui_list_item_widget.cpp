@@ -114,7 +114,7 @@ bool c_gui_list_item_widget::can_receive_focus()
 {
     c_gui_list_widget *list = (c_gui_list_widget *)gui_widget_get_parent_list(this);
     // match: 0x501710: preserve the old view's unsigned flags read; the canonical header's signed shift adds 4 bytes (check 1).
-    if (list != 0 && (bool)((unsigned long)list->m_definition.flags >> 7 & 1))
+    if (list != 0 && (bool)((unsigned long)list->m_definition.flags >> s_list_widget_definition::_non_interactive_bit & 1))
         return false;
     if ((m_flags & 0x10) != 0)
         return true;

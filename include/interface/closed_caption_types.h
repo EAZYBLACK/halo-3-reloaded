@@ -15,6 +15,12 @@ struct s_caption_entry
 
 struct s_closed_caption_globals
 {
+    // bits of s_closed_caption_globals::flags
+    enum e_caption_globals_flags
+    {
+        _caption_active_bit = 0
+    };
+
     unsigned long flags;
     long font;
     long justification;

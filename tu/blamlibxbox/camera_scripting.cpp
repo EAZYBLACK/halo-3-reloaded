@@ -1325,7 +1325,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
     }
     g_camera_script_globals->first_update = false;
     command->parameter_timers[4] = 0.0f;
-    command->parameter_flags[4] = 3;
+    command->parameter_flags[4] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
     command->flags |= FLAG(_observer_command_can_modify_fov_bit);
     observer_validate_camera_command(command);
 }

@@ -94,6 +94,7 @@ struct s_hopper_information;
 
 
 #include "networking/session/network_session_class.h"
+#include "interface/bitmap_widget_definition.h"
 
 
 
@@ -405,7 +406,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update_nightmap()
             if (bitmap_widget)
             {
                 s_runtime_core_widget_definition *definition = bitmap_widget->get_core_definition();
-                if (!(definition->flags & (1 << 3)))
+                if (!(definition->flags & (1 << s_bitmap_widget_definition::_scale_to_fit_bounds_bit)))
                 {
                     long width = (long)(definition->authored_bounds.x1 - definition->authored_bounds.x0);
                     long height = (long)(definition->authored_bounds.y1 - definition->authored_bounds.y0);

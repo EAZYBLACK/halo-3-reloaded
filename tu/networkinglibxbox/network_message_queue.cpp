@@ -321,7 +321,7 @@ void network_message_queue_send_message_in_first_fragment(c_network_message_queu
         g_network_connect_establish_buffer.crc = (unsigned long)-1;
         long byte_count = (total_bits + 7) / 8;
         g_network_connect_establish_buffer.crc = crc_checksum_buffer(-1, &g_network_connect_establish_buffer, byte_count);
-        fragment->flags = 12;
+        fragment->flags = (FLAG(c_network_message_queue::_outgoing_fragment_requires_transmission_bit) | FLAG(c_network_message_queue::_outgoing_fragment_completes_message_bit));
         fragment->fragment_size_bits = (unsigned short)total_bits;
         fragment->packet_sequence_number = -1;
         memcpy(fragment->payload, &g_network_connect_establish_buffer, byte_count);
@@ -367,7 +367,7 @@ void c_network_message_queue::send_message(e_network_message_type network_messag
                     m_outgoing_window.open(m_outgoing_window.newest_sequence_number() + 1);
                     memset(fragment, 0, sizeof(*fragment));
 #endif
-                    fragment->flags = 4;
+                    fragment->flags = FLAG(_outgoing_fragment_requires_transmission_bit);
                     if (last)
                         fragment->flags |= FLAG(_outgoing_fragment_completes_message_bit);
                     else

@@ -364,8 +364,8 @@ void c_simulation_projectile_entity_definition::build_object_creation_data(long 
         data->target_entity_index = entity_index;
         data->target_entity_model_target_index = projectile->projectile.model_target_index;
     }
-    data->tracer = (projectile->projectile.flags.m_storage & (1 << 1)) != 0;
-    data->disable_deceleration = (projectile->projectile.flags.m_storage & (1 << 8)) != 0;
+    data->tracer = (projectile->projectile.flags.m_storage & (1 << _projectile_tracer_bit)) != 0;
+    data->disable_deceleration = (projectile->projectile.flags.m_storage & (1 << _projectile_disable_deceleration_bit)) != 0;
 }
 
 enum
@@ -790,7 +790,7 @@ long c_simulation_projectile_entity_definition::create_object(long creation_data
         if (result != -1)
         {
             if (creation->disable_deceleration)
-                ((projectile_datum *)object_get_and_verify_type(result, 32))->projectile.flags.m_storage |= 0x100;
+                ((projectile_datum *)object_get_and_verify_type(result, 32))->projectile.flags.m_storage |= FLAG(_projectile_disable_deceleration_bit);
             if (creation->target_entity_index != -1)
             {
                 long target_object_index = creation->target_gamestate_index;
@@ -805,7 +805,7 @@ long c_simulation_projectile_entity_definition::create_object(long creation_data
                 }
             }
             if (!creation->tracer)
-                ((projectile_datum *)object_get_and_verify_type(result, 32))->projectile.flags.m_storage &= ~2;
+                ((projectile_datum *)object_get_and_verify_type(result, 32))->projectile.flags.m_storage &= ~FLAG(_projectile_tracer_bit);
         }
     }
     return result;
@@ -1142,8 +1142,8 @@ bool c_simulation_projectile_supercombine_request_event_definition::apply_game_e
                 if (ratio > g_network_configuration.simulation_event_projectile_supercombine_request_fraction)
                 {
                     projectile_datum *projectile = ((projectile_datum *)object_get_and_verify_type(projectile_index, 32));
-                    simulation_game_projectiles_flags_set(&projectile->projectile.flags.m_storage, 16, true);
-                    simulation_game_projectiles_flags_set(&projectile->projectile.flags.m_storage, 17, true);
+                    simulation_game_projectiles_flags_set(&projectile->projectile.flags.m_storage, _projectile_super_combine_on_detonation_bit, true);
+                    simulation_game_projectiles_flags_set(&projectile->projectile.flags.m_storage, _projectile_super_combine_from_networking_bit, true);
                     simulation_game_projectiles_projectile_set_action(projectile_index, 1);
                 }
             }

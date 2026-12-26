@@ -5,6 +5,15 @@
 #include "math/real_math_types.h"
 #include "effects/player_effect_types.h"
 
+// bits of player_effect_datum::flags
+enum
+{
+    _screen_flash_just_started_bit = 0,
+    _motion_blur_just_started_bit,
+    _camera_impulse_just_started_bit,
+    _camera_shake_just_started_bit
+};
+
 struct player_effect_datum {
     real_vector3d direction;
     real_vector3d jitter;

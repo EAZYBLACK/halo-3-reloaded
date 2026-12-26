@@ -12,6 +12,16 @@
 #include "networking/network_channel_client_info_types.h"
 #include "networking/network_memory.h"
 
+enum e_network_channel_client_flags
+{
+    _network_channel_client_base_client_bit = 0,
+    _network_channel_client_simulation_client_bit,
+    _network_channel_client_wants_acknowledgement_events_bit,
+    _network_channel_client_wants_retired_events_bit,
+    _network_channel_client_can_lose_connection_bit,
+    _network_channel_client_data_may_be_delayed_safely_bit
+};
+
 class c_network_link;
 class c_network_observer;
 class c_network_message_gateway;
@@ -196,6 +206,15 @@ struct s_channel_configuration
     long connect_request_count;
     long connect_request_timeout_msec;
     long establish_timeout_msec;
+};
+
+// bits of c_network_channel::m_channel_flags
+enum e_network_channel_flags
+{
+    _network_channel_transmit_only_bit = 0,
+    _network_channel_receive_only_bit,
+    _network_channel_voice_only_bit,
+    _network_channel_simulation_bit
 };
 
 // Method names and qualifiers: March networking/delivery/network_channel.h.

@@ -869,7 +869,7 @@ void projectile_attach(long projectile_index, long parent_index, short parent_no
         }
         matrix4x3_transpose_transform_normal(node_matrix, &projectile->hit_normal, &projectile->hit_normal);
         simulation_action_object_update(projectile_index, 0x800);
-        if (((1 << projectile_supercombine_object_type(parent_index)) & 0x1003) != 0)
+        if (((1 << projectile_supercombine_object_type(parent_index)) & _object_mask_unit) != 0)
             ai_handle_projectile_attach(parent_index, projectile_index);
     }
     float timescale = 0.0f;
@@ -1449,11 +1449,11 @@ bool projectile_update(long projectile_index)
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     unsigned long projectile_flags = projectile->flags;
     unsigned long physics_flags = projectile->physics_flags;
-    bool at_rest = (_rotl(projectile_flags, 18) & 1);
-    bool attached = (_rotl(physics_flags, 23) & 1);
+    bool at_rest = (_rotl(projectile_flags, 32 - _projectile_at_rest_on_early_mover_object_bit) & 1);
+    bool attached = (_rotl(physics_flags, 32 - _object_at_rest_bit) & 1);
     real_vector3d velocity = projectile->translational_velocity;
     real_vector3d mover_velocity;
-    bool use_physics = (_rotl(projectile_flags, 14) & 1) && (_rotl(physics_flags, 29) & 1);
+    bool use_physics = (_rotl(projectile_flags, 32 - _projectile_ran_first_translate_bit) & 1) && (_rotl(physics_flags, 32 - _object_accepted_local_physics_bit) & 1);
     bool moved = (!attached || at_rest) && object_move_in_early_mover_local_space(projectile_index, &mover_velocity, &velocity, use_physics);
     projectile_translate(projectile_index, &velocity);
     projectile_brute_grenade_update(projectile_index);
@@ -1461,7 +1461,7 @@ bool projectile_update(long projectile_index)
         if (!use_physics || object_get_early_mover_local_space_velocity(projectile_index, &projectile->relative_position, &mover_velocity, &velocity, true, false))
             add_vectors3d(&mover_velocity, &projectile->translational_velocity, &projectile->translational_velocity);
     }
-    if (projectile->havok_component_index != -1 && (_rotl(projectile->physics_flags, 25) & 1) != 0) {
+    if (projectile->havok_component_index != -1 && (_rotl(projectile->physics_flags, 32 - _object_connected_to_physics_bit) & 1) != 0) {
         c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, projectile->havok_component_index);
         real_matrix4x3 matrix;
         memcpy(&matrix, &k_real_math_identity_matrix_storage, sizeof(matrix));
@@ -2250,17 +2250,17 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
     if (TEST_BIT(response->possible_response_flags, _projectile_possible_response_never_against_non_giant_units_bit))
         potential = potential
             && (collision->type != 4
-            || !(FLAG(projectiles_collision_type(projectiles_collision_ultimate_parent(collision->object_index))) & 3));
+            || !(FLAG(projectiles_collision_type(projectiles_collision_ultimate_parent(collision->object_index))) & _object_mask_unit_non_giant));
     if (TEST_BIT(response->possible_response_flags, _projectile_possible_response_only_against_non_giant_units_bit))
-        potential = potential && collision->type == 4 && (FLAG(projectiles_collision_type(projectiles_collision_ultimate_parent(collision->object_index))) & 3);
+        potential = potential && collision->type == 4 && (FLAG(projectiles_collision_type(projectiles_collision_ultimate_parent(collision->object_index))) & _object_mask_unit_non_giant);
     if (TEST_BIT(response->possible_response_flags, _projectile_possible_response_never_against_wuss_players_bit)) {
         bool player = false;
         long object_index = collision->object_index;
         short difficulty = projectiles_collision_game_get()->options.game_mode == 1 ? projectiles_collision_game_get()->options.campaign_difficulty : 1;
         if (projectiles_collision_game_get()->options.game_mode == 1 && collision->type == 4 && difficulty <= 1 && object_index != -1) {
-            if (!(FLAG(projectiles_collision_type(object_index)) & 0x1003))
+            if (!(FLAG(projectiles_collision_type(object_index)) & _object_mask_unit))
                 object_index = projectiles_collision_ultimate_parent(object_index);
-            if ((FLAG(projectiles_collision_type(object_index)) & 0x1003)
+            if ((FLAG(projectiles_collision_type(object_index)) & _object_mask_unit)
                 && ((const unit_datum *)projectile_object_get_datum(object_index))->unit.player_index != -1)
                 player = true;
         }
@@ -2274,8 +2274,8 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
         long object_index = collision->object_index;
         long parent_index = projectile_object_get_datum(object_index)->parent;
         if ((parent_index != -1 && projectiles_collision_type(parent_index) != -1 &&
-                (FLAG(projectiles_collision_type(parent_index)) & 1)) ||
-            (FLAG(projectiles_collision_type(object_index)) & 1))
+                (FLAG(projectiles_collision_type(parent_index)) & _object_mask_biped)) ||
+            (FLAG(projectiles_collision_type(object_index)) & _object_mask_biped))
             response_type = 2;
     }
     if (response_type == 2 && collision->type != 4)
@@ -2673,7 +2673,7 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
         projectiles_detonate_owner_get(projectile_index, &damage_owner);
         if (material.m_index != -1 && !projectile->flags.test(_projectile_has_created_material_detonation_effect_bit)) {
             projectile->flags.set(_projectile_has_created_material_detonation_effect_bit, true);
-            event_flags |= 4;
+            event_flags |= FLAG(_simulation_projectile_effect_material_response_bit);
             real_vector3d hit_normal;
             projectile_hit_normal_get(projectile_index, &hit_normal);
             normalize3d(&hit_normal);
@@ -2684,9 +2684,9 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
             const s_effect_vector *override_vector = 0;
             s_effect_vector effect_vector;
             if (super_detonation)
-                event_flags |= 2;
+                event_flags |= FLAG(_simulation_projectile_effect_super_detonation_bit);
             else
-                event_flags |= 1;
+                event_flags |= FLAG(_simulation_projectile_effect_detonation_bit);
             if (definition->fire_bomb_grenade.count) {
                 const float *offset_definition = (const float *)definition->fire_bomb_grenade.address;
                 detonate_collision_result collision;
@@ -2710,13 +2710,13 @@ void projectile_detonate(long projectile_index, long collision_object_index, boo
                 super_detonation, air_detonation, &location, override_vector);
         }
         if (definition->detonation_sound.index != -1)
-            event_flags |= 8;
+            event_flags |= FLAG(_simulation_projectile_effect_detonation_sound_bit);
         if (projectiles_detonate_game_is_server() && event_flags) {
             if (air_detonation)
-                event_flags |= 16;
+                event_flags |= FLAG(_simulation_projectile_effect_detonation_airborne_bit);
             real_vector3d hit_normal;
             simulation_action_projectile_detonate(projectile_index, event_flags, &material,
-                projectile_hit_normal_get(projectile_index, &hit_normal), (const s_projectile_hit *)&location, TEST_BIT(event_flags, 1));
+                projectile_hit_normal_get(projectile_index, &hit_normal), (const s_projectile_hit *)&location, TEST_BIT(event_flags, _simulation_projectile_effect_super_detonation_bit));
         }
         projectile_apply_detonation_damage(projectile_index, &origin, super_detonation, damage_scale, &forward, collision_object_index, 0);
         widgets_new(projectile_index);

@@ -24,6 +24,7 @@
 // @address 0x1afce8 global_preferences_create_default
 // @address 0x4ba1a8 gui_pregame_setup_manager_restore_from_last
 
+#include <xtl.h>
 #include <ppcintrinsics.h>
 #include <string.h>
 #include "multithreading/synchronization.h"
@@ -469,10 +470,10 @@ void global_preferences_init(void)
     memset(&create_task, 0, sizeof(create_task));
     strncpy(create_task.file_name, "cache0:\\preferences.dat", sizeof(create_task.file_name));
     create_task.file_name[sizeof(create_task.file_name) - 1] = 0;
-    create_task.access_mode = 0xc0000000;
+    create_task.access_mode = GENERIC_READ | GENERIC_WRITE;
     create_task.sharing_mode = 0;
-    create_task.creation_flags = 4;
-    create_task.file_attributes = 0x8000000;
+    create_task.creation_flags = OPEN_ALWAYS;
+    create_task.file_attributes = FILE_FLAG_SEQUENTIAL_SCAN;
     create_task.file = file;
     create_task.create_directories = false;
     async_task_add_ex(_async_priority_blocking_generic, (s_async_task *)&create_task,

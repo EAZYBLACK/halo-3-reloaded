@@ -136,12 +136,12 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                 case _string_id_gui__maximum_count:
                     break;
                 case _string_id_gui__on_map_at_start:
-                    values->get_text_value(!(properties->flags.get_unsafe() & 2), _string_id_global__name, buffer);
+                    values->get_text_value(!(properties->flags.get_unsafe() & FLAG(_map_variant_not_initially_placed_bit)), _string_id_global__name, buffer);
                     break;
                 case _string_id_gui__symmetry:
                 {
-                    bool asymmetric = (bool)(_rotl(properties->flags.get_unsafe(), 29) & 1);
-                    bool symmetric = (bool)(_rotl(properties->flags.get_unsafe(), 30) & 1);
+                    bool asymmetric = (bool)(_rotl(properties->flags.get_unsafe(), 32 - _map_variant_asymmetric_placement) & 1);
+                    bool symmetric = (bool)(_rotl(properties->flags.get_unsafe(), 32 - _map_variant_symmetric_placement) & 1);
                     long index = _game_engine_disregard_symmetry_for_placement;
                     if (symmetric != asymmetric)
                     {
@@ -610,7 +610,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
                     break;
                 case _string_id_gui__on_map_at_start:
                 value_index = map_variant_value_pair_get_value_index(
-                    property_name, (long)(((unsigned long)~properties->flags.get_unsafe() >> 1) & 1));
+                    property_name, (long)(((unsigned long)~properties->flags.get_unsafe() >> _map_variant_not_initially_placed_bit) & 1));
                 break;
                 case _string_id_gui__team_affiliation:
                     value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->team_affiliation);

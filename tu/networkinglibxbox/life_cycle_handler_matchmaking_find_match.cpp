@@ -87,7 +87,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update()
             handler->squad_session_host_abort_matchmaking();
         } else {
             handler->update_matchmaking_search_criteria(false);
-            handler->update_search_progress(&m_matchmaking_seeker, (m_flags.m_storage >> 2) & 1, m_desperation_start_time);
+            handler->update_search_progress(&m_matchmaking_seeker, (m_flags.m_storage >> _matchmaking_find_match_search_in_desperation_bit) & 1, m_desperation_start_time);
             update_joining();
             update_leaving();
         }
@@ -171,10 +171,10 @@ void c_life_cycle_state_handler_matchmaking_find_match::enter(c_life_cycle_state
 static __forceinline void life_cycle_handler_matchmaking_find_match_seeker_search_end(c_matchmaking_seeker *seeker)
 {
     if (seeker->m_flags.m_storage & 4) {
-        seeker->m_flags.m_storage &= ~4;
+        seeker->m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_in_progress_bit);
     }
     session_tracker_globals.session_tracker.release_storage();
-    seeker->m_flags.m_storage &= ~1;
+    seeker->m_flags.m_storage &= ~FLAG(_matchmaking_seeker_search_in_progress_bit);
 }
 
 void c_life_cycle_state_handler_matchmaking_find_match::exit(c_life_cycle_state_handler *life_cycle_state_handler)
@@ -272,7 +272,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
         parameters.search_preference = *squad->get_session_parameters()->m_parameters.matchmaking_search_preference.get();
         m_matchmaking_seeker.search_begin(&parameters, &composition.session_properties,
             manager->get_matchmaking_quality());
-        m_flags.m_storage |= 1;
+        m_flags.m_storage |= FLAG(_matchmaking_find_match_search_started_bit);
     }
     if (m_flags.m_storage & 1) {
         network_session_build_matchmaking_composition((c_network_session *)squad, &composition);
@@ -286,11 +286,11 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
             network_time_since(search_time) >= g_network_configuration.matchmaking_find_match_join_wait_time_ms;
         if (stale && !(m_flags.m_storage & 2)) {
             if (m_matchmaking_seeker.m_flags.m_storage & 4)
-                m_matchmaking_seeker.m_flags.m_storage &= ~4;
-            m_matchmaking_seeker.m_flags.m_storage &= ~16;
+                m_matchmaking_seeker.m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_in_progress_bit);
+            m_matchmaking_seeker.m_flags.m_storage &= ~FLAG(_matchmaking_seeker_online_search_results_being_tracked_bit);
             session_tracker_globals.session_tracker.clear();
         }
-        if (!life_cycle_handler_matchmaking_find_match_flag(m_flags.m_storage, 1) && !stale && can_join &&
+        if (!life_cycle_handler_matchmaking_find_match_flag(m_flags.m_storage, _matchmaking_find_match_joining_remote_session_bit) && !stale && can_join &&
             !network_join_is_join_to_squad_in_progress()) {
             if (m_matchmaking_seeker.get_session_to_join(&m_current_session_join_attempt)) {
                 s_matchmaking_search_party_properties properties;
@@ -301,10 +301,10 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
                     properties.connection_latency_ms = m_current_session_join_attempt.qos_result.ping_msec_median;
                     life_cycle_handler_matchmaking_find_match_begin_join(&m_current_session_join_attempt.description.id,
                         &m_current_session_join_attempt.description.host_address, &m_current_session_join_attempt.description.key, &properties);
-                    m_flags.m_storage |= 2;
+                    m_flags.m_storage |= FLAG(_matchmaking_find_match_joining_remote_session_bit);
                 }
             }
-        } else if (life_cycle_handler_matchmaking_find_match_flag(m_flags.m_storage, 1)) {
+        } else if (life_cycle_handler_matchmaking_find_match_flag(m_flags.m_storage, _matchmaking_find_match_joining_remote_session_bit)) {
             s_networking_join_data *join = life_cycle_handler_matchmaking_find_match_join_data();
             long result = join->group_join_result;
             if (result != 1) {
@@ -314,7 +314,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
                     manager->m_matchmaking_quality.m_ping_msec = m_current_session_join_attempt.qos_result.ping_msec_median;
                     squad->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_matchmaking_slave);
                 }
-                m_flags.m_storage &= ~2;
+                m_flags.m_storage &= ~FLAG(_matchmaking_find_match_joining_remote_session_bit);
                 join->group_join_result = 0;
             }
         }

@@ -108,7 +108,7 @@ extern "C" void compute_structure_obstruction(
     {
         float obstruction = 0.0f;
         s_collision_test_flags flags;
-        flags.collision_flags = 0x801;
+        flags.collision_flags = (FLAG(_collision_test_structure_bit) | FLAG(_collision_test_front_facing_surfaces_bit));
         flags.object_flags = 0;
         real_vector3d vector;
         collision_result collision;

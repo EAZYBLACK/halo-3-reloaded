@@ -380,7 +380,7 @@ extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_game_var
             ((c_network_session_parameter_game_variant *)&parameters->m_parameters.game_variant)->set(&multiplayer_game_hopper_globals.game_variant))
         {
             result = true;
-            handler->m_flags.m_storage |= 8;
+            handler->m_flags.m_storage |= FLAG(_matchmaking_prepare_map_game_variant_ready_bit);
         }
     }
     return result;
@@ -401,7 +401,7 @@ extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_map_vari
         if (parameters->m_parameters.map_variant.set(&multiplayer_game_hopper_globals.map_variant) &&
             picked_games->games[current_map_game_index].map_id == multiplayer_game_hopper_globals.map_variant.map_id)
         {
-            handler->m_flags.m_storage |= 16;
+            handler->m_flags.m_storage |= FLAG(_matchmaking_prepare_map_map_variant_ready_bit);
             result = true;
         }
     }

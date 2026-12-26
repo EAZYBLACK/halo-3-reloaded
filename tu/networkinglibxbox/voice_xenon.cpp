@@ -811,7 +811,7 @@ extern "C" void voice_interface_add_players_with_membership(const c_network_sess
                 bool local = player->peer_index == g_voice_interface_globals.local_peer_index;
                 if (local)
                 {
-                    if (player->controller_index != -1 && !(*voice_register_controller_flags(player->controller_index) & 1))
+                    if (player->controller_index != -1 && !(*voice_register_controller_flags(player->controller_index) & FLAG(_voice_controller_valid)))
                         add = true;
                 }
                 else
@@ -822,13 +822,13 @@ extern "C" void voice_interface_add_players_with_membership(const c_network_sess
         {
             const s_network_session_player *player = &members->m_shared_network_membership.players[i];
             bool local = player->peer_index == g_voice_interface_globals.local_peer_index;
-            *flags |= 1;
+            *flags |= FLAG(_voice_player_in_session);
             voice_register_player(i, local, player);
             if (local)
             {
                 unsigned char *controller_flags = voice_register_controller_flags(player->controller_index);
-                *flags |= 2;
-                *controller_flags |= 1;
+                *flags |= FLAG(_voice_player_local);
+                *controller_flags |= FLAG(_voice_controller_valid);
                 voice_register_controller(player->controller_index, i);
             }
         }
@@ -974,7 +974,7 @@ static __forceinline bool voice_should_process(long i) {
     return result;
 }
 static __forceinline void voice_set_process_status(unsigned char *p, bool value) {
-    if (value) *p |= 8; else *p &= ~8;
+    if (value) *p |= FLAG(_voice_player_has_voice); else *p &= ~FLAG(_voice_player_has_voice);
 }
 // @address 0x3d7e10 ?voice_interface_update_remote_player_voice@@YAXJ@Z
 void voice_interface_update_remote_player_voice(long player_index) {
@@ -1339,8 +1339,8 @@ extern "C" bool voice_players_can_communicate(long player_index, long other_play
         communication = (g_voice_observer.get_player_out_of_game_mask(player_index) & (1 << other_player_index)) != 0 &&
             (g_voice_observer.get_player_out_of_game_mask(other_player_index) & (1 << player_index)) != 0;
     }
-    if (voice_xenon_flag(player_index, 1, initialized) || voice_player_has_voice_disabled(other_player_index)) communication = false;
-    if (voice_xenon_flag(player_index, 2, initialized) || voice_player_is_voice_not_allowed(other_player_index)) communication = false;
+    if (voice_xenon_flag(player_index, _voice_flag_disabled, initialized) || voice_player_has_voice_disabled(other_player_index)) communication = false;
+    if (voice_xenon_flag(player_index, _voice_flag_not_allowed, initialized) || voice_player_is_voice_not_allowed(other_player_index)) communication = false;
     const long matchmaking_state = g_voice_interface_globals.matchmaking_state;
     if (communication && voice_xenon_lifecycle_matchmaking(initialized, matchmaking_state) && voice_player_wants_team_only_chat_in_matchmaking(player_index)) {
         unsigned long team_mask = voice_xenon_team_mask(player_index, observer_initialized);

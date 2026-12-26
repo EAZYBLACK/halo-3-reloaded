@@ -229,7 +229,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
     bool repeat = false;
     s_recruiting_session_search *current;
     if (m_current_session_search_index != -1) {
-        if (flags.get_unsafe() & 8) {
+        if (flags.get_unsafe() & FLAG(_recruiting_seeker_online_search_failed_bit)) {
             long time = m_session_searches[m_current_session_search_index].status.last_failure_time;
             if ((long)network_time_get() - time > g_network_configuration.failed_session_search_wait_time_ms) {
                 repeat = true;
@@ -252,7 +252,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
     }
     if (advance) {
         m_total_session_searches++;
-        flags.set_unsafe(flags.get_unsafe() & ~8);
+        flags.set_unsafe(flags.get_unsafe() & ~FLAG(_recruiting_seeker_online_search_failed_bit));
         session_tracker_globals.session_tracker.clear();
         m_total_session_contacted_count = m_current_sessions_contacted_count + m_total_session_contacted_count;
         if (repeat) {

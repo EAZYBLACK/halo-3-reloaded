@@ -5,6 +5,12 @@
 #include "math/real_math_types.h"
 #include "memory/data_types.h"
 
+// bits of lens_flare_entry::flags
+enum
+{
+    _lens_flare_first_person_bit = 0
+};
+
 struct lens_flare_entry
 {
     int tag_index;

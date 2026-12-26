@@ -370,7 +370,7 @@ extern "C" void prop_view_new(prop_view *view)
     view->location.type = 0;
     view->orphan_inspection_ticks = 0;
     view->orphan_visibility = 0;
-    view->flags = 6;
+    view->flags = (FLAG(_actor_view_initiate_search_bit) | FLAG(_actor_view_initiate_presearch_bit));
 }
 
 // @address 0xdc060 ?prop_track_weight@@YAMJ@Z
@@ -454,7 +454,7 @@ bool pref_inspected_orphan(prop_ref_datum *prop_ref)
     if (prop_ref->status >= 3) {
         prop_view *view = prop_view_from_reference(prop_ref);
         if (view)
-            result = (_rotl(view->flags, 26) & 1) != 0;
+            result = (_rotl(view->flags, 32 - _actor_view_orphan_inspected_bit) & 1) != 0;
     }
     return result;
 }

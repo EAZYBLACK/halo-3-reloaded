@@ -110,7 +110,7 @@ void c_channel_base::internal_apply_weighted_node_orientations(c_animation_id an
     long profile_user_data, bool force_subframe_interpolation)
 {
     c_static_flags_no_init<255> node_flags;
-    bool computation_default = force_subframe_interpolation || (bool)((m_playback_flags.get_unsafe() >> 6) & 1);
+    bool computation_default = force_subframe_interpolation || (bool)((m_playback_flags.get_unsafe() >> _animation_playback_force_subframe_interpolation) & 1);
     bool computation_forced = !computation_default;
     bool computation_flags = !computation_forced;
     // match: 0x311c20: pointer __restrict qualifier prevents alias reload

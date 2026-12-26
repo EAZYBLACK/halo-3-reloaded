@@ -44,7 +44,7 @@ public:
     void get_surface_normal(real_vector3d *surface_normal) const;
     void update(bool new_point, const phys_vec4 *position, const phys_vec4 *normal, phys_dynamics_contact_manager *dynamics_contact_mgr,
         const phys_shape *contact_shape, bool reversed_normal, long havok_component_index, long rigid_body_index);
-    bool get_life_cycle_flag_is_deleted() const { return (bool)(_rotl(m_life_cycle_flags, 31) & 1); }
+    bool get_life_cycle_flag_is_deleted() const { return (bool)(_rotl(m_life_cycle_flags, 32 - _life_cycle_flag_is_deleted) & 1); }
     void notify_is_deleted() { m_life_cycle_flags |= FLAG(_life_cycle_flag_is_deleted); }
     void update_contact_point_properties(phys_contact_point_props *properties, long havok_component_index);
     // Inline accessors for the contacted component, object, and surface normal.

@@ -39,6 +39,7 @@
 #include "ai/actor_nearby_iterator_types.h"
 #include "ai/actor_stimulus.h"
 #include "math/random_math_range.h"
+#include "ai/actor_types.h"
 
 
 static __forceinline void *flood_ranged_datum_get(s_data_array *array,long index,long size) { return array->data+(index&65535)*size; }
@@ -82,7 +83,7 @@ static __forceinline e_pureform flood_ranged_current_form(long actor_index)
 {
     e_pureform form = _pureform_none;
     actor_datum *actor = flood_ranged_pureform_actor_get(actor_index);
-    if ((((1 << actor->type) & ((1 << 20) | (1 << 21) | (1 << 22))) != 0))
+    if ((((1 << actor->type) & ((1 << _actor_pureform_stealth) | (1 << _actor_pureform_tank) | (1 << _actor_pureform_ranged))) != 0))
         form = character_get_form(actor->character_index);
     return form;
 }

@@ -76,6 +76,16 @@ struct s_player_training_zoom_state     // 8 bytes
     long zoom_ticks;
 };
 
+// bits of s_player_training_user::scripted_training
+enum
+{
+    _scripted_training_flashlight_bit = 0,
+    _scripted_training_crouch_bit,
+    _scripted_training_stealth_bit,
+    _scripted_training_equipment_bit,
+    _scripted_training_jump_bit
+};
+
 struct s_player_training_user     // 532 bytes (March 460)
 {
     unsigned __int64 training_player_identifier;

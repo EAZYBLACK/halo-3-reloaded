@@ -224,7 +224,7 @@ static __forceinline char *game_engine_variant_begin_built_in(c_game_variant *ga
 {
     build_default_game_variant(game_variant, type);
     char *storage = game_variant->variant_storage;
-    ((c_game_engine_base_variant *)storage)->m_flags.m_storage &= ~1;
+    ((c_game_engine_base_variant *)storage)->m_flags.m_storage &= ~FLAG(_built_in_variant_bit);
     return storage;
 }
 

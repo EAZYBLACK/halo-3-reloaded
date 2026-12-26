@@ -221,6 +221,20 @@ enum
     _actor_control_tank_throttle_near_target_bit
 };
 
+// bits of actor_datum::weapon_flags
+enum
+{
+    _actor_weapon_overheated_bit = 0
+};
+
+// bits of actor_datum::vehicle_flags
+enum
+{
+    _vehicle_memory_need_vehicle_bit = 0,
+    _vehicle_memory_attach_failed_bit,
+    _vehicle_memory_scripted_entry_bit
+};
+
 // Actor state stored in the actor_data pool.
 struct actor_datum {
     short identifier;                             // datum salt

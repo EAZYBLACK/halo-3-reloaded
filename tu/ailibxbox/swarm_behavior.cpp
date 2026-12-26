@@ -41,6 +41,7 @@
 #include "tag_files/tag_groups.h"
 #include "creatures/creature_datum.h"
 #include "units/biped_definitions.h"
+#include "ai/behavior_stimulus_types.h"
 
 struct s_behavior_input;
 struct s_behavior_arguments;
@@ -73,7 +74,7 @@ short behavior_swarm_scatter_get_desire(long actor_index, const s_behavior_input
  if(properties) {
   swarm_datum *swarm=datum_get<swarm_datum>(tls_swarm_data(), datum_get<actor_datum>(tls_actor_data(), actor_index)->swarm_index);
   if(swarm->num_killed>properties->scatter_num_killed) result=3;
-  else if(_rotl(datum_get<actor_datum>(tls_actor_data(), actor_index)->stimulus_flags,12)&1) result=3;
+  else if(_rotl(datum_get<actor_datum>(tls_actor_data(), actor_index)->stimulus_flags,32 - _stimulus_flood_disperse)&1) result=3;
  }
  return result;
 }
@@ -109,7 +110,7 @@ short behavior_swarm_scatter_next(long actor_index,c_behavior_state *behavior_st
   character_swarm_properties *p=::character_definition_swarm_multi_properties_get(actor_index);
   if(p) {
    result=-2;
-   unsigned char suppress=(a->stimulus_flags>>20)&1;
+   unsigned char suppress=(a->stimulus_flags>>_stimulus_flood_disperse)&1;
    if(!suppress) {
     if(state->safe) {
      state->safe_ticks++;

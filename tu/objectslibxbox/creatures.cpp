@@ -175,7 +175,7 @@ extern "C" void creature_cause_attached_damage(long creature_index)
 void creature_accelerate(long creature_index, union real_vector3d const * acceleration)
 {
   creature_datum *object = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
-  if ((bool)(_rotl(object->object.physics_flags, 28) & 1))
+  if ((bool)(_rotl(object->object.physics_flags, 32 - _object_is_early_mover_child_bit) & 1))
     object_in_early_mover_detach(creature_index);
   ::object_set_at_rest(creature_index, false);
   real_vector3d linear;
@@ -287,7 +287,7 @@ bool creature_update(long creature_index)
         ::object_destroy_with_information(creature_index, -1, -1, 0, 0);
       result = true;
     }
-    creature->creature.m_flags.m_storage &= ~0x40;
+    creature->creature.m_flags.m_storage &= ~FLAG(_creature_effected_by_phantom_this_tick_bit);
   }
   return result;
 }

@@ -163,7 +163,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
             real_point3d camera_position = result->focus_position;
             biped_compute_lean(unit_index, &camera_position, &result->forward, &result->up);
         }
-        result->flags = 1;
+        result->flags = FLAG(_observer_command_valid_bit);
     }
     observer_validate_camera_command(result);
 }

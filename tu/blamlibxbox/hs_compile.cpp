@@ -21,8 +21,8 @@ void hs_compile_postprocess_fast(void)
         long next_index;
         do {
             hs_syntax_node *node = datum_get<hs_syntax_node>(syntax_data, node_index);
-            if (hs_compile_test_node_flag(node->flags, 0) && node->type == _hs_type_string &&
-                !hs_compile_test_node_flag(datum_get<hs_syntax_node>(syntax_data, node_index)->flags, 2))
+            if (hs_compile_test_node_flag(node->flags, _hs_syntax_node_primitive_bit) && node->type == _hs_type_string &&
+                !hs_compile_test_node_flag(datum_get<hs_syntax_node>(syntax_data, node_index)->flags, _hs_syntax_node_variable_bit))
             {
                 node->string_value = script_string_data + node->source_offset;
             }

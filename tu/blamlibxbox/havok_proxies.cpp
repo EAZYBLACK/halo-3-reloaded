@@ -473,7 +473,7 @@ void havok_proxies_update()
         long free_proxies = 16 - ((s_data_array *)proxy_data)->actual_count;
         object_datum *object = objects.get_datum();
         bool active = (header->flags & 1) != 0;
-        bool requires_proxy = (object->m_physics_flags.m_storage & (1 << 7)) != 0;
+        bool requires_proxy = (object->m_physics_flags.m_storage & (1 << _object_connected_to_physics_bit)) != 0;
         bool damaged = (object->damage_flags & (1 << _object_dead_bit)) != 0;
         long object_index = objects.get_index();
         if (object->m_physics_flags.test(_object_has_proxy_bit)) {

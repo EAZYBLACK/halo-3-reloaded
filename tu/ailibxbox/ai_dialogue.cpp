@@ -716,11 +716,11 @@ extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_
                 unsigned short objective_index = squad->objective_index;
                 s_objective *objective = &((s_objective *)global_scenario->ai_objectives.address)[(short)objective_index];
                 s_task *task = &((s_task *)objective->tasks.address)[(short)task_index];
-                if ((_rotl(task->flags, 28) & 1) != 0)
+                if ((_rotl(task->flags, 32 - _task_suppress_combat_bit) & 1) != 0)
                 {
                     s_objective_datum *record = &((s_objective_datum *)g_objectives_data->data)[objective_index];
                     s_task_record *task_record = &g_tasks_records[(short)((unsigned short)record->first_task_record_index + task_index)];
-                    if ((_rotl((unsigned short)task_record->flags.get_unsafe(), 21) & 1) != 0)
+                    if ((_rotl((unsigned short)task_record->flags.get_unsafe(), 32 - _task_record_engage_allowed_bit) & 1) != 0)
                         can_vocalize = true;
                     else
                         can_vocalize = dialogue_category_survives_suppression(event->dialogue_index) != 0;
@@ -1090,10 +1090,10 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             result = actor != 0;
             break;
         case _pattern_cause_type_biped:
-            result = object->object.type == 0 && (_rotl(object->object.damage_flags, 30) & 1) == 0;
+            result = object->object.type == 0 && (_rotl(object->object.damage_flags, 32 - _object_dead_bit) & 1) == 0;
             break;
         case _pattern_cause_type_body:
-            result = object->object.type == 0 && (_rotl(object->object.damage_flags, 30) & 1) != 0;
+            result = object->object.type == 0 && (_rotl(object->object.damage_flags, 32 - _object_dead_bit) & 1) != 0;
             break;
         case _pattern_cause_type_vehicle:
             result = object->object.type == 1 && vehicle_get_type(object_index) != 5;
@@ -1279,7 +1279,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
             break;
         case _pattern_cause_type_pureform:
             if (actor != 0)
-                result = ((1 << (short)actor->type) & 0x700000) != 0;
+                result = ((1 << (short)actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0;
             break;
         case _pattern_cause_type_player_in_empty_vehicle:
             if (unit == 0 || unit->unit.player_index == NONE)
@@ -1292,7 +1292,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                     break;
                 do {
                     unit_datum *link = (unit_datum *)datum_get<s_object_header>(headers, parent)->datum;
-                    if ((_rotl(link->object.flags, 6) & 1) == 0)
+                    if ((_rotl(link->object.flags, 32 - _object_created_with_parent_bit) & 1) == 0)
                         break;
                     parent = link->object.parent;
                 } while (parent != NONE);
@@ -1302,7 +1302,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 ::unit_get_all_seats_internal(parent, (unit_seat_source *)scan_seats, (short *)(&seat_count), 64, false);
                 for (short i = 0; i < seat_count; i++)
                 {
-                    if ((_rotl(*(const unsigned int *)scan_seats[i].seat, 21) & 1) == 0
+                    if ((_rotl(*(const unsigned int *)scan_seats[i].seat, 32 - _unit_seat_boarding_bit) & 1) == 0
                         && ::unit_seat_get_occupant(scan_seats[i].unit_index, scan_seats[i].seat_index) == NONE)
                     {
                         found = true;
@@ -1933,7 +1933,9 @@ static __forceinline long ai_dialogue_prop_ref_get_object(long prop_index)
 }
 static __forceinline bool ai_dialogue_actor_type_is_ally(actor_datum *actor)
 {
-    return ((1 << actor->type) & 0x780e00) != 0;
+    return ((1 << actor->type) & (FLAG(_actor_combat_form) | FLAG(_actor_infection_form) | FLAG(_actor_carrier_form) |
+            FLAG(_actor_juggernaut) | FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) |
+            FLAG(_actor_pureform_ranged))) != 0;
 }
 // @address 0x53b2f8 ?dialogue_unit_can_vocalize@@YAFPAUai_dialogue_definitions@@PAVc_dialogue_event@@PAUvocalization_pattern@@JPAJPAM@Z
 short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_dialogue_event *event, vocalization_pattern *pattern,
@@ -2400,7 +2402,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                         pattern.speaker_type = _speaker_type_leader;
                         break;
                     case 6:
-                        pattern.flags = 512;
+                        pattern.flags = FLAG(_pattern_speaker_is_infantry_bit);
                         pattern.speaker_type = _speaker_type_friend;
                         break;
                     default:
@@ -2452,7 +2454,7 @@ static __forceinline long ai_dialogue_player_get_vehicle(long unit_index)
         do
         {
             unit_datum *object = (unit_datum *)datum_get<s_object_header>(headers, parent)->datum;
-            if ((_rotl(object->object.flags, 6) & 1) == 0)
+            if ((_rotl(object->object.flags, 32 - _object_created_with_parent_bit) & 1) == 0)
                 break;
             parent = object->object.parent;
         } while (parent != NONE);

@@ -276,7 +276,7 @@ static __forceinline bool collisions_test_instanced_geometry(
 {
     bool result = true;
     if (definition->bsp.surfaces.count > 0) {
-        if ((bool)((flags >> 6) & 1)) {
+        if ((bool)((flags >> _collision_test_ignore_nonpathfindable_objects_bit) & 1)) {
             const pathfinding_data *runtime = context->pf_data;
             if (runtime) {
                 if (instance_index >= 0 && instance_index < runtime->instanced_geometry_refs.count) {
@@ -315,7 +315,7 @@ bool collision_test_point(s_collision_test_flags flags, const real_point3d *poin
                 continue;
             } else {
                 hit = false;
-                if (!(bool)(_rotl(flags.collision_flags, 31) & 1) && !(bool)(_rotl(flags.collision_flags, 29) & 1)
+                if (!(bool)(_rotl(flags.collision_flags, 32 - _collision_test_media_bit) & 1) && !(bool)(_rotl(flags.collision_flags, 32 - _collision_test_instanced_geometry_bit) & 1)
                     && !(flags.object_flags & 1)) {
                     break;
                 } else {
@@ -325,7 +325,7 @@ bool collision_test_point(s_collision_test_flags flags, const real_point3d *poin
                     cluster.cluster_index = ((const unsigned char *)structure_bsp->leaves.address)[leaf_index];
                     structure_context context;
                     structure_context_build(structure_bsp_index, &context);
-                    if ((bool)(_rotl(flags.collision_flags, 29) & 1) && !hit) {
+                    if ((bool)(_rotl(flags.collision_flags, 32 - _collision_test_instanced_geometry_bit) & 1) && !hit) {
                         const structure_cluster *structure_cluster =
                             &((const struct structure_cluster *)context.structure_bsp->clusters.address)[cluster.cluster_index];
                         const s_mesh *group =
@@ -504,7 +504,7 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
     const structure_instanced_geometry_definition *definition =
         &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_block_index];
     if (!(instance->flags & 2) &&
-        (!(bool)((flags >> 10) & 1) || !(instance->flags & 4)) &&
+        (!(bool)((flags >> _collision_test_ignore_geometry_that_ignores_aoe_bit) & 1) || !(instance->flags & 4)) &&
         collisions_test_instanced_geometry(context, instance_index, instance, definition, flags) &&
         fast_vector_intersects_sphere(point, vector, &instance->world_bounding_sphere_center, instance->world_bounding_sphere_radius)) {
         const collision_bsp *bsp = &definition->bsp;
@@ -512,7 +512,7 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
         real_vector3d local_vector;
         matrix4x3_inverse_transform_point(&instance->world_transform, point, &local_point);
         matrix4x3_inverse_transform_vector(&instance->world_transform, vector, &local_vector);
-        if ((bool)((flags >> 4) & 1) && definition->render_bsp.count != 0)
+        if ((bool)((flags >> _collision_test_render_only_bsps_bit) & 1) && definition->render_bsp.count != 0)
             bsp = (const collision_bsp *)definition->render_bsp.address;
         collision_bsp_test_vector_result bsp_result;
         if (collision_bsp_test_vector(bsp_flags, bsp, 0,
@@ -567,7 +567,7 @@ unsigned short collision_compute_object_cull_flags(long object_index)
     unsigned short flags = 0;
     bool excluded;
     if ((header->flags & 0x10) != 0 || (detail->flags & 1) != 0) excluded = true; else excluded = false;
-    if (excluded) flags = 1;
+    if (excluded) flags = FLAG(_object_collision_cull_hidden_bit);
     if ((unsigned char)((detail->flags >> _object_cinematic_collision_bit) & 1) != 0) flags |= FLAG(_object_collision_cull_cinematic_bit); else flags &= ~FLAG(_object_collision_cull_cinematic_bit);
     if ((unsigned char)((detail->flags >> _object_static_pathfinding_bit) & 1) == 0) flags |= FLAG(_object_collision_cull_non_pathfindable_bit); else flags &= ~FLAG(_object_collision_cull_non_pathfindable_bit);
     if ((detail->ai_flags & 4) != 0) flags |= FLAG(_object_collision_cull_non_flight_blocking_bit); else flags &= ~FLAG(_object_collision_cull_non_flight_blocking_bit);
@@ -597,7 +597,7 @@ bool instanced_geometry_test_point(const structure_context *context, long instan
     const structure_instanced_geometry_definition *definition =
         &((const structure_instanced_geometry_definition *)context->structure_resources->instanced_geometry_definitions.address)[instance->definition_block_index];
     if (!(instance->flags & 2) &&
-        (!(bool)((flags >> 10) & 1) || !(instance->flags & 4)) &&
+        (!(bool)((flags >> _collision_test_ignore_geometry_that_ignores_aoe_bit) & 1) || !(instance->flags & 4)) &&
         collisions_test_instanced_geometry(context, instance_index, instance, definition, flags) &&
         point_in_sphere(point, &instance->world_bounding_sphere_center, instance->world_bounding_sphere_radius)) {
         real_point3d local_point;
@@ -657,7 +657,7 @@ extern "C" bool object_test_point_internal(long object_index, bool early_rejecti
                 break;
             }
         }
-        if ((bool)(_rotl(flags.collision_flags, 27) & 1))
+        if ((bool)(_rotl(flags.collision_flags, 32 - _collision_test_ignore_child_objects_bit) & 1))
             continue;
         child_object_index = object->first_child_object_index;
         if (child_object_index == -1)
@@ -1594,7 +1594,7 @@ static __forceinline bool collisions_ground_plane_test_instanced_geometry(const 
 {
     bool result = true;
     if (definition->bsp.surfaces.count > 0) {
-        if ((bool)((flags >> 6) & 1)) {
+        if ((bool)((flags >> _collision_test_ignore_nonpathfindable_objects_bit) & 1)) {
             if (runtime) {
                 if (instance_index >= 0 && instance_index < runtime->instanced_geometry_refs.count) {
                     const s_pathfinding_instanced_geometry_ref *runtime_instance =
@@ -2103,14 +2103,14 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
     bool compute_location;
     if (hit) {
         c_global_material_type material;
-        compute_location = collision->type != 1 && !collision_flag_test(result_flags, 16);
+        compute_location = collision->type != 1 && !collision_flag_test(result_flags, _collision_test_allow_early_out_bit);
         if (test_material && collision->structure_bsp_index != -1 && collision->object_index == -1) {
             if ((material = collision_calculate_structure_global_material_type(collision->structure_bsp_index,
                 (const collision_bsp *)collision->bsp, &collision->point, collision->surface_index,
                     collision->instanced_geometry_instance_index)) != k_global_material_type_invalid)
                 collision->global_material_type = material;
         }
-        if (collision_flag_test(result_flags, 17)) {
+        if (collision_flag_test(result_flags, _collision_test_try_to_keep_location_valid_bit)) {
             const collision_bsp *bsp = 0;
             const real_matrix4x3 *matrix = 0;
             if (collision->type != 1)
@@ -2146,7 +2146,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
         }
         if (compute_location)
             scenario_location_from_point(&collision->location, &collision->point);
-    } else if (collision_flag_test(result_flags, 17)) {
+    } else if (collision_flag_test(result_flags, _collision_test_try_to_keep_location_valid_bit)) {
         scenario_location_from_point(&collision->location, &collision->point);
     }
     return hit;

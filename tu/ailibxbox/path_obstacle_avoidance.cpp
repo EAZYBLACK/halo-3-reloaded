@@ -430,9 +430,9 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         if (recent_obstacle && recent_obstacle->successful())
             return false;
     }
-    if (obstacle_object_flag_test(object, 22))
+    if (obstacle_object_flag_test(object, _object_static_pathfinding_bit))
         pathfinding_object = true;
-    else if (obstacle_object_flag_test(object, 23))
+    else if (obstacle_object_flag_test(object, _object_dynamic_pathfinding_disabled_bit))
         return false;
     if (object_is_hidden(object_index))
         return false;
@@ -450,7 +450,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
         unit_datum *unit = (unit_datum *)object;
         if (actor && actor_is_giant(actor))
             return false;
-        if (obstacle_object_damage_flag_test(object, 2))
+        if (obstacle_object_damage_flag_test(object, _object_dead_bit))
             return false;
         if (actor) {
             long prop_ref_index = prop_ref_get_by_object_index(actor_index, object_index, false, _clump_importance_ignore);
@@ -644,7 +644,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                 }
             }
             if (actor && actor->root_vehicle_index != -1 && (profile->flags & 0x80) &&
-                ((1 << obstacle_object_get_type(object)) & 0x1003)) {
+                ((1 << obstacle_object_get_type(object)) & _object_mask_unit)) {
                 real_point3d origin;
                 real_vector3d to_object;
                 object_get_origin(object_index, &origin);
@@ -736,7 +736,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                             if (obstacle_object_get_type(object) == 0 &&
                                 dot_product3d(&delta, &profile->movement_direction) > 0.0f &&
                                 dot_product3d(&object->translational_velocity, &profile->movement_direction) > 2.0f)
-                                flags |= 1;
+                                flags |= FLAG(_disc_optional_bit);
                         }
                         obstacles *list = ignorable ? ignored_obstacles : obstacle_list;
                         obstacles_add_disc(list, object_index, flags, &center, radius + radius_bonus);

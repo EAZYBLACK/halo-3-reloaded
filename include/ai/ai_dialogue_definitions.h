@@ -6,6 +6,21 @@
 
 // AI dialogue (adlg) tag layouts.
 struct s_involuntary_vocalization { short vocalization_index; short pad; };
+// bits of vocalization_pattern::flags
+enum
+{
+    _pattern_subject_visible_bit = 0,
+    _pattern_cause_visible_bit,
+    _pattern_friends_present_bit,
+    _pattern_subject_is_target_bit,
+    _pattern_cause_is_target_bit,
+    _pattern_cause_is_player_or_speaker_is_player_ally_bit,
+    _pattern_cause_is_primary_player_ally_bit,
+    _pattern_cause_is_infantry_bit,
+    _pattern_subject_is_infantry_bit,
+    _pattern_speaker_is_infantry_bit
+};
+
 struct vocalization_pattern {
     short dialogue_type;
     short vocalization_index;

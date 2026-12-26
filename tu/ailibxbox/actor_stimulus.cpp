@@ -51,6 +51,7 @@
 #include "game/game_time_inline.h"
 #include "objects/object_header.h"
 #include "objects/object_type_access.h"
+#include "items/projectile_definitions.h"
 // @address 0xbf638 ?actor_stimulus_allegiance_update@@YAXJJ@Z
 // @address 0xc4d58 ?stimulus_register@@YA_NJW4e_behavior_stimulus@@FF@Z
 // @address 0xcf210 ?actor_stimuli_update@@YAXJ@Z
@@ -322,7 +323,7 @@ void actor_stimulus_friend_body_sighted(long actor_index, long prop_ref_index)
     if (actor->combat_status < 3) {
         prop_ref_datum *body_ref = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
         object_datum *body = (object_datum *)object_get_and_verify_type(body_ref->object_index, NONE);
-        if ((1 << body->object_identifier.m_source) & 3)
+        if ((1 << body->object_identifier.m_source) & (FLAG(_object_source_structure_object) | FLAG(_object_source_editor)))
             return;
         long closest_prop_ref_index = NONE;
         bool success = false;
@@ -387,7 +388,7 @@ void actor_stimulus_tracking_or_locking(long actor_index, long tracking_object_i
     character_perception_properties *perception = actor_perception_properties_get(actor_index);
     bool allow_tracking = !perception || !((unsigned long)perception->flags & 4);
     if ((!perception || !((unsigned long)perception->flags & 2)) && tracking_object_index != NONE && (flags & 8)
-        && ((1 << object_get_type(tracking_object_index)) & 32)) {
+        && ((1 << object_get_type(tracking_object_index)) & _object_mask_projectile)) {
         object_datum *projectile = (object_datum *)object_get_and_verify_type(tracking_object_index, NONE);
         actor_stimulus_projectile_definition *definition = actor_stimulus_projectile_definition_get(projectile->definition_index);
         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
@@ -396,7 +397,7 @@ void actor_stimulus_tracking_or_locking(long actor_index, long tracking_object_i
         float distance = sqrtf(displacement.i * displacement.i +
             (displacement.j * displacement.j + displacement.k * displacement.k));
         bool interesting;
-        if ((bool)(_rotl(definition->flags, 18) & 1)) {
+        if ((bool)(_rotl(definition->flags, 32 - _projectile_ai_minor_tracking_threat) & 1)) {
             if (!allow_tracking)
                 return;
             if (actor->tracking_projectile_start_time == NONE)
@@ -452,7 +453,7 @@ void actor_stimulus_switched_danger_zone(long actor_index, long object_index)
             actor_dialogue_event(actor_index, 95, object_index, 0);
             break;
         case 3:
-            if ((1 << object_get_type(object_index)) & 2)
+            if ((1 << object_get_type(object_index)) & _object_mask_vehicle)
                 actor_dialogue_event(actor_index, 96, object_index, 0);
             break;
         }
@@ -516,7 +517,7 @@ void actor_stimulus_heard_shooting(long actor_index, long prop_ref_index, long a
                 if (player->aim_assist_object_index != NONE) {
                     if (player->aim_assist_timestamp + game_seconds_to_ticks_round(3.0f) >= game_time_get()
                         && object_try_and_get_and_verify_type(player->aim_assist_object_index, NONE)
-                        && ((1 << object_get_type(player->aim_assist_object_index)) & 0x1003)) {
+                        && ((1 << object_get_type(player->aim_assist_object_index)) & _object_mask_unit)) {
                         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
                         unit_datum *target_unit = (unit_datum *)object_get_and_verify_type(player->aim_assist_object_index, 0x1003);
                         if (game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)target_unit->unit.team_index))

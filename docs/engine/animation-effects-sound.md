@@ -37,7 +37,7 @@ Damage to a body part changes which version of that part is shown ([`model_set_s
 
 1. Something happens: a hit, a footstep, a landing. [`material_effect_find_effects`](../../tu/blamlibxbox/material_effects.cpp#L201) looks for the effect for that event and material, then for a related event. If no local player is near enough, it stops here.
 2. The effect starts as a list of events with delays and chances.
-3. [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5586) carries out each: particles, light, sound, mark, trail, damage or a new object.
+3. [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5587) carries out each: particles, light, sound, mark, trail, damage or a new object.
 
 | Limit | Value found in the code |
 | --- | --- |
@@ -78,7 +78,7 @@ The steps below run in roughly this order. Some, such as the walls in between, a
 | Why does everything ring after a grenade? | [`game_sound_player_effects_update`](../../tu/blamlibxbox/game_sound_player_effects.cpp#L105) |
 | Why did the bullet hole disappear? | [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2537) and its limits |
 | Why is this the wrong sound for this floor? | [`material_effect_find_effects`](../../tu/blamlibxbox/material_effects.cpp#L201), then [`global_material_is_type`](../../tu/blamlibxbox/materials.cpp#L21) |
-| Why did this explosion hurt, or make nothing? | [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5586), then [blast reach and cover](explosions.md) |
+| Why did this explosion hurt, or make nothing? | [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5587), then [blast reach and cover](explosions.md) |
 | Why does this weapon look wrong in the hands? | [`c_animation_search_path_iterator::get_next_weapon_type`](../../tu/blamlibxbox/animation_search_path_iterator.cpp#L10) |
 | Why did the action not happen although the animation started? | [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L212) |
 | Why is there no snow or rain? | [`c_atmosphere_fog_interface::change_pvs`](../../tu/blamlibxbox/atmosphere.cpp#L379) |

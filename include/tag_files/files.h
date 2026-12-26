@@ -1,6 +1,8 @@
 #ifndef TAG_FILES_FILES_H
 #define TAG_FILES_FILES_H
 
+#include "tag_files/file_flags.h"
+
 // Functions defined in tu/blamlibxbox/files.cpp.
 
 struct s_file_reference;

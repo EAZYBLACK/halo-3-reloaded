@@ -24,12 +24,12 @@ class c_character_physics_mode_melee_datum
 {
 public:
     __forceinline void initialize();
-    __forceinline bool is_initialized() const { return ((m_flags.get_unsafe() >> 2) & 1) != 0; }
+    __forceinline bool is_initialized() const { return ((m_flags.get_unsafe() >> _has_target_bit) & 1) != 0; }
     __forceinline long get_time_to_target() const { return m_time_to_target; }
-    __forceinline bool is_uber_dash() const { return (m_flags.get_unsafe() & 1) != 0; }
+    __forceinline bool is_uber_dash() const { return (m_flags.get_unsafe() & FLAG(_uber_dash_bit)) != 0; }
     __forceinline long get_exit_invisible_crouched_uber_melee_offset() const { return m_exit_invisible_crouched_uber_melee_offset; }
-    __forceinline bool is_running_invisible_crouched_uber_melee() const { return (m_flags.get_unsafe() & (1 << 4)) != 0; }
-    __forceinline bool is_invisible_crouched_uber_melee_physics_initialized() const { return (m_flags.get_unsafe() & (1 << 5)) != 0; }
+    __forceinline bool is_running_invisible_crouched_uber_melee() const { return (m_flags.get_unsafe() & (1 << _invisible_crouched_uber_melee_bit)) != 0; }
+    __forceinline bool is_invisible_crouched_uber_melee_physics_initialized() const { return (m_flags.get_unsafe() & (1 << _invisible_crouched_uber_melee_physics_initialized_bit)) != 0; }
     __forceinline void start_invisible_crouched_uber_melee(long offset)
     {
         m_exit_invisible_crouched_uber_melee_offset = offset;
@@ -65,7 +65,7 @@ public:
     __forceinline void exit_invisible_crouched_uber_melee(long final_offset)
     {
         m_exit_invisible_crouched_uber_melee_offset = final_offset;
-        m_flags.set_unsafe(m_flags.get_unsafe() & ~((1 << 4) | (1 << 5)));
+        m_flags.set_unsafe(m_flags.get_unsafe() & ~((1 << _invisible_crouched_uber_melee_bit) | (1 << _invisible_crouched_uber_melee_physics_initialized_bit)));
     }
     void update(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input);
 

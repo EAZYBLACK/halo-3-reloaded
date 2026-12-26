@@ -2747,7 +2747,7 @@ extern "C" unsigned char saved_film_snippet_update()
             ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->set_title_text(title.string);
             ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->set_description_text(description.string);
             ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->m_maximum_input_characters = 16;
-            ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->m_character_flags = 0x4000;
+            ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->m_character_flags = FLAG(_virtual_keyboard_highlight_initial_text_bit);
             saved_film_snippet_globals.snippet_name.m_string[0] = 0;
             saved_film_snippet_globals.snippet_description.m_string[0] = 0;
             if (overlapped_task_start_internal(saved_film_snippet_globals.virtual_keyboard_task, "..\\saved_games\\saved_film_snippet.cpp", 0x1d1)) {
@@ -2815,7 +2815,7 @@ extern "C" unsigned char saved_film_snippet_update()
             ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->set_title_text(title.string);
             ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->set_description_text(message.string);
             ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->m_maximum_input_characters = 128;
-            ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->m_character_flags = 0x4000;
+            ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->m_character_flags = FLAG(_virtual_keyboard_highlight_initial_text_bit);
             saved_film_snippet_globals.snippet_description.m_string[0] = 0;
             if (overlapped_task_start_internal(saved_film_snippet_globals.virtual_keyboard_task, "..\\saved_games\\saved_film_snippet.cpp", 0x237)) {
                 saved_film_snippet_globals.current_state = _saved_film_snippet_state_commiting_waiting_description_keyboard;

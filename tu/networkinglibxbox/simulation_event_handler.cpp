@@ -135,7 +135,7 @@ long c_simulation_event_handler::calculate_requirements(c_replication_outgoing_e
                         if (index >= 0 && (unsigned int)index < 1024 && table->m_entity_data[index].entity_index == entity_reference) {
                             entry_flags = table->m_entity_manager->m_entity_data[index].flags;
                             if ((entry_flags & 4) != 0) {
-                                marked = _rotl(entry_flags, 31) & 1;
+                                marked = _rotl(entry_flags, 32 - _replication_entity_marked_for_deletion_flag) & 1;
                             }
                         }
                         if ((unsigned int)marked != 0)

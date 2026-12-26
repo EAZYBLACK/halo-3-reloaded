@@ -120,7 +120,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long unit_index, cons
    {
     if (datum->object.parent_object_index != -1)
      object_detach(unit_index);
-    if (((1 << unit_custom_animation_object_type_get(unit_index)) & 1) != 0)
+    if (((1 << unit_custom_animation_object_type_get(unit_index)) & _object_mask_biped) != 0)
      biped_enter_default_physics(unit_index);
     bool disconnect = ((datum->object.physics_flags >> _object_connected_to_physics_bit) & 1) != 0;
     if (disconnect)
@@ -167,7 +167,7 @@ extern "C" bool unit_custom_animation_play_animation_finished(long unit_index, c
  unit_custom_animation_channel *channel = (unit_custom_animation_channel *)motor_animation_task_get_channel(unit_index, task);
  bool result = true;
  bool interrupted = false;
- if ((unsigned char)((channel->m_playback_flags.get_unsafe() >> 14) & 1) != 0)
+ if ((unsigned char)((channel->m_playback_flags.get_unsafe() >> _animation_playback_custom_animation_bit) & 1) != 0)
  {
   if (state->animate_to_death != 0)
   {
@@ -196,7 +196,7 @@ extern "C" bool unit_custom_animation_play_animation_finished(long unit_index, c
    reset->m_animation_node_interpolator.m_flags = 0;
    object_wake(unit_index);
   }
-  else if ((unsigned char)((channel->m_playback_flags.get_unsafe() >> 1) & 1) != 0)
+  else if ((unsigned char)((channel->m_playback_flags.get_unsafe() >> _animation_playback_loop_bit) & 1) != 0)
   {
    result = false;
   }
@@ -406,7 +406,7 @@ void unit_custom_animation_deactivate(long unit_index)
     motor_task_interrupt(unit_index, 15, 0);
     motor->motor.generic_flags &= ~FLAG(_motor_generic_very_heavy_bit);
     havok_object_rebuild(unit_index, 0);
-    if (custom_animation->test_flag(4))
+    if (custom_animation->test_flag(_unit_animation_custom_bit))
     {
         long saved_land_index = custom_animation->custom_animation_object_index;
         custom_animation->flags &= ~(FLAG(_unit_animation_custom_bit) | FLAG(_unit_animation_reattach_after_custom_animation_bit));

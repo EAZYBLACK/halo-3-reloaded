@@ -496,7 +496,7 @@ unsigned char ai_hint_get_jump_destination_rail(short structure_index, hint_jump
                 *point_ref0 = *TAG_BLOCK_GET_ELEMENT(&destination_data->sector_vertices, (unsigned short)destination->data[0], real_point3d);
             if (point_ref1)
             {
-                if ((destination->data[2] & 2) || (unsigned short)(destination->data[0] >> 16) == 0xffff)
+                if ((destination->data[2] & FLAG(_jump_control_contains_normals_bit)) || (unsigned short)(destination->data[0] >> 16) == 0xffff)
                     *point_ref1 = *TAG_BLOCK_GET_ELEMENT(&destination_data->sector_vertices, (unsigned short)destination->data[0], real_point3d);
                 else
                     *point_ref1 = *TAG_BLOCK_GET_ELEMENT(&destination_data->sector_vertices, (unsigned short)(destination->data[0] >> 16), real_point3d);
@@ -889,7 +889,7 @@ bool ai_hint_get_maneuver_point(long actor_index, float pathfinding_radius, long
             entry_point_reference, entry_sector_reference, exit_point_reference, exit_sector_reference))
         {
             result = true;
-            if (TEST_BIT(hint->fields.flags, 5))
+            if (TEST_BIT(hint->fields.flags, _jump_control_vault_bit))
             {
                 real_point3d start;
                 real_point3d end;

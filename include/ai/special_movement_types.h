@@ -3,6 +3,17 @@
 
 class c_recent_obstacle;
 
+// bits of special_movement::jump_height_flags
+enum
+{
+    _jump_height_down_bit = 0,
+    _jump_height_step_bit,
+    _jump_height_crouch_bit,
+    _jump_height_stand_bit,
+    _jump_height_storey_bit,
+    _jump_height_tower_bit
+};
+
 // What an actor may do to get past obstacles, filled by actor_special_movement_new (actor_moving.cpp) from the
 // character's movement block and style, and read by the obstacle and path code.
 struct special_movement

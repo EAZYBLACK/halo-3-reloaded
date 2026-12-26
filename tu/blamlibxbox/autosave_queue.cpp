@@ -1031,7 +1031,7 @@ extern "C" bool free_up_autosave_space(long autosave_queue_type)
 
 static __forceinline bool autosave_queue_catalogue_enumeration_complete(const c_content_catalogue *catalogue)
 {
-    return (catalogue->m_flags.value >> 1) & 1;
+    return (catalogue->m_flags.value >> c_content_catalogue::_enumeration_completed_bit) & 1;
 }
 
 // @address 0x232ab0 screenshots_handler_update_screenshot_enumeration

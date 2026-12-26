@@ -313,7 +313,7 @@ long s_cache_file_sound_pitch_range::get_first_deterministic_flag_index(s_cache_
       // match: 0x206970: volatile tag-reference read preserves access order.
       DATUM_INDEX_TO_ABSOLUTE_INDEX(((const volatile s_sound_globals_definition *)sound_globals_entry)->sound_classes_reference.index)].definition)
       ->classes[owning_sound->class_index].external_flags;
-  b = (flags >> 5) & 1;
+  b = (flags >> _sound_class_deterministic_bit) & 1;
   if (b && (internal_first_flag_index != 0xffff)) {
     return (unsigned int)internal_first_flag_index;
   }

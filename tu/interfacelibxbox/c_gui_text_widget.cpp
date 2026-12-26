@@ -313,7 +313,7 @@ void c_gui_text_widget::set_text_internal(const wchar_t *string, const s_text_so
             if (get_text_internal()->has_overflowed())
                 overflowed = true;
             if (overflowed)
-                definition.core.flags |= 0x200000;
+                definition.core.flags |= FLAG(s_text_widget_definition::_brackets_added_for_focus_current_frame_bit);
             else
                 definition.core.flags &= ~0x200000;
             m_text_source_data = *source_data;

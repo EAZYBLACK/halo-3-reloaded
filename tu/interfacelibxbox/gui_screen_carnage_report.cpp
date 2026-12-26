@@ -1322,7 +1322,7 @@ void c_gui_screen_carnage_report::dispose()
     if (g_campaign_metagame_runtime_globals != 0) {
         long flags = g_campaign_metagame_runtime_globals->flags;
         if ((flags & 2) != 0)
-            metagame_finished = (((unsigned long)flags >> 3) & 1);
+            metagame_finished = (((unsigned long)flags >> s_campaign_metagame_runtime_globals::_postgame_in_progress_bit) & 1);
     }
     if (metagame_finished)
         metagame_postgame_end();

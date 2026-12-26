@@ -292,6 +292,7 @@ typedef char weapons_create_projectile_shot_offset[(sizeof(void *) != 4 || ((off
 #include "objects/damage_data.h"
 #include "items/weapon_control_flags.h"
 #include "units/unit_seat_flags.h"
+#include "motor/state_change_flag_bits_types.h"
 
 // match: 0x364a78: the owner player/actor/targeting reads before the gunner walk and the primary-weapon
 // lookup read through this view; spelling all of them through unit_datum::unit recolors fr0/fr10-fr13 in the
@@ -598,14 +599,16 @@ void weapon_owner_update(long weapon_index, c_flags<e_weapon_control_flags, unsi
                 object_wake(weapon_index);
         }
     }
-    if (control_flags.get_unsafe() & 0x19f)
+    if (control_flags.get_unsafe() & (FLAG(_weapon_control_power_toggle_bit) | FLAG(_weapon_control_primary_trigger_bit) | FLAG(_weapon_control_secondary_trigger_bit) |
+            FLAG(_weapon_control_primary_predicted_trigger_bit) | FLAG(_weapon_control_secondary_predicted_trigger_bit) | FLAG(_weapon_control_zoomed_bit) |
+            FLAG(_weapon_control_tertiary_weapon_bit)))
         object_wake(weapon_index);
 }
 
 inline bool c_animation_channel::playing() const
 {
-    bool result = entry_valid(this) && (m_playback_flags.get_unsafe() & 1) != 0 && (m_state_flags.get_unsafe() & 1) == 0 &&
-        (m_state_flags.get_unsafe() & 4) == 0;
+    bool result = entry_valid(this) && (m_playback_flags.get_unsafe() & FLAG(_animation_playback_autoplay_bit)) != 0 && (m_state_flags.get_unsafe() & FLAG(_animation_state_paused_bit)) == 0 &&
+        (m_state_flags.get_unsafe() & FLAG(_animation_state_playback_complete_bit)) == 0;
     return result;
 }
 
@@ -2814,8 +2817,8 @@ bool weapon_update_first_person_emulation(long weapon_index)
             if (animation_manager.setup_animation_channel_by_index(&animation_channel,
                     weapon->first_person_emulation.animation_id,
                     weapon->first_person_emulation.weapon_slot
-                        ? ((1 << 0) | (1 << 9) | (1 << 13) | (1 << 14))
-                        : ((1 << 0) | (1 << 9) | (1 << 12) | (1 << 14))))
+                        ? ((1 << _animation_playback_autoplay_bit) | (1 << _animation_playback_ignore_effect_events) | (1 << _animation_playback_left_arm_sounds_allowed) | (1 << _animation_playback_custom_animation_bit))
+                        : ((1 << _animation_playback_autoplay_bit) | (1 << _animation_playback_ignore_effect_events) | (1 << _animation_playback_right_arm_sounds_allowed) | (1 << _animation_playback_custom_animation_bit))))
             {
                 weapons_set_frame_position_from_authored_time(&animation_channel, weapon->first_person_emulation.animation_time);
                 animation_manager.update_animation_channel(&animation_channel, emulated_first_person_animation_callback, weapon_index);
@@ -3653,12 +3656,14 @@ bool weapon_set_state(long weapon_index, long new_state, bool immediate)
         weapon_datum *object = weapon_get(weapon_index);
         if ((unsigned short)object->item.object.animation.offset != 0xffff) {
             c_animation_manager *manager = (c_animation_manager *)((char *)weapon + (short)weapon->item.object.animation.offset);
-            long playback_flags = 29;
+            long playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_allow_random_start) | FLAG(_animation_playback_allow_random_speed) |
+                FLAG(_animation_playback_allow_random_variation));
             long animation_state;
             switch (new_state) {
             case 0:
                 animation_state = _string_id_global__idle;
-                playback_flags = 31;
+                playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_loop_bit) | FLAG(_animation_playback_allow_random_start) |
+                    FLAG(_animation_playback_allow_random_speed) | FLAG(_animation_playback_allow_random_variation));
                 break;
             case 1:
                 animation_state = _string_id_global__fire_1;
@@ -3690,9 +3695,9 @@ bool weapon_set_state(long weapon_index, long new_state, bool immediate)
                 // match: 0x3662c0: without it the switch gains a cmplwi 10/bgt bound check and animation_state spills (frame 0xb0 -> 0xc0)
                 __assume(0);
             }
-            long flags = 130;
+            long flags = FLAG(_allow_default_state) | FLAG(_ignore_weapon);
             if (animation_state == _string_id_global__idle) {
-                flags = 150;
+                flags = (FLAG(_allow_default_state) | FLAG(_animation_not_required) | FLAG(_stop_current_animation) | FLAG(_ignore_weapon));
                 long owner_unit_index = weapon_owner_unit_index_get(weapon_index);
                 if (owner_unit_index == -1 || weapons_is_stowed(weapon_index))
                     animation_state = _string_id_global__disabled;
@@ -4509,7 +4514,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool simulated)
               weapon_is_depleted(weapon_index) && !simulated) &&
             (rounds_loaded >= barrel_definition->minimum_rounds_loaded_per_shot || simulated) &&
             !(definition->m_flags.test(_weapon_cannot_fire_while_boosting_bit) && owner_unit_index != -1 &&
-              ((1 << object_get_type(owner_unit_index)) & 2) && weapons_can_fire_unit_is_boosting(owner_unit_index)) &&
+              ((1 << object_get_type(owner_unit_index)) & _object_mask_vehicle) && weapons_can_fire_unit_is_boosting(owner_unit_index)) &&
             !(barrel->flags & 4))
         {
             if (rounds > 0 && (weapon->item.inventory_flags & 2))
@@ -4669,7 +4674,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool simulated)
             barrel->flags |= FLAG(_weapon_barrel_create_projectiles_bit);
             weapon->weapon_flags.set(_weapon_create_projectiles_bit, true);
             long firing_noise = barrel_definition->firing_noise;
-            if (owner_unit_index != -1 && ((1 << object_get_type(owner_unit_index)) & 0x1003))
+            if (owner_unit_index != -1 && ((1 << object_get_type(owner_unit_index)) & _object_mask_unit))
                 ai_handle_unit_effect(owner_unit_index, (e_sound_type)1, (e_ai_sound_volume)firing_noise);
             if (firing_noise == 2)
                 tls_object_runtime_globals()->last_loud_noise_time = game_time_globals->time;
@@ -5418,11 +5423,11 @@ void weapon_barrel_create_projectiles(
                             projectile->damage_scale = damage_scale;
                             projectile->shot_id = shot_id;
                             if (projectile_velocity > 0.0f)
-                                projectile->flags.m_storage |= 0x100;
+                                projectile->flags.m_storage |= FLAG(_projectile_disable_deceleration_bit);
                             if (weapon_should_set_targeting_data(weapon_index, &targeting))
                                 ((weapons_create_projectile *)weapon_get(projectile_index))->targeting_data = targeting;
                             if (!tracer)
-                                ((weapons_create_projectile *)weapon_get(projectile_index))->flags.m_storage &= ~2;
+                                ((weapons_create_projectile *)weapon_get(projectile_index))->flags.m_storage &= ~FLAG(_projectile_tracer_bit);
                             if (replicate_projectiles)
                                 simulation_action_object_create(projectile_index);
                             bool initial_seed_valid = false;
@@ -5459,7 +5464,7 @@ void weapon_barrel_create_projectiles(
                                         (::projectile_definition *)weapon_definition_get(projectile->definition_index);
                                     if (bit_test(projectile_definition->targeting_flags, _projectile_instantaneous_update_bit) &&
                                         projectile_definition->conical_projection.count == 0 &&
-                                        bit_test(projectile->flags.m_storage, 11) && bit_test(projectile->flags.m_storage, 13))
+                                        bit_test(projectile->flags.m_storage, _projectile_collided_once_anywhere_bit) && bit_test(projectile->flags.m_storage, _projectile_collided_with_simulation_object_bit))
                                     {
                                         long hit_object_index = projectile->simulation_collision_object_index;
                                         object_datum *hit_object = (object_datum *)weapon_get(hit_object_index);

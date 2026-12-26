@@ -154,7 +154,7 @@ e_movement_result actor_move_calculate_nondirectional_ground_movement(
                         desired_flag14 = false;
                 }
                 float direct_threshold = props->ai_sideslip_distance;
-                unsigned char allow_direct = (unsigned char)(((unsigned long)actor_flags >> 1) & 1);
+                unsigned char allow_direct = (unsigned char)(((unsigned long)actor_flags >> _actor_control_moving_forced_by_aiming_bit) & 1);
                 if (allow_direct != 0 && ((props->flags >> _character_vehicle_snap_facing_to_forward) & 1) != 0)
                 {
                     velocity = &actor->moving_forced_aim_direction.xy;

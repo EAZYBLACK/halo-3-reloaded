@@ -183,7 +183,7 @@ void giant_place(long giant_index, s_scenario_giant *scenario_giant)
 {
     unit_place(giant_index, &scenario_giant->unit);
     giant_setup_foot_tracking_data(giant_index);
-    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 1 << 13);
+    giant_datum *giant = OBJECT_GET(giant_index, giant_datum, 1 << _object_type_giant);
     short policy;
     switch (scenario_giant->pathfinding_policy)
     {
@@ -245,34 +245,34 @@ bool giant_update(long giant_index)
                 giant->custom_animation_recovery_time = 0.0f;
             if (giant->custom_animation_recovery_time > 0.0f)
                 break;
-            if (giants_physics_flag_test(giant, 13))
+            if (giants_physics_flag_test(giant, _object_has_havok_shape_phantoms_bit))
             {
                 long havok_component_index = giant->object.havok_component_index;
                 if (havok_component_index != -1)
                     havok_component_update_phantoms(objects_havok_component_get(havok_component_index), (bool)((giant->object.physics_flags >> _object_physics_phantom_power_on_bit) & 1));
             }
             giant_datum *object = OBJECT_GET(giant_index, giant_datum, 0x2000);
-            if (giants_control_flag_test(object, 0))
+            if (giants_control_flag_test(object, _unit_control_crouch_modifier_bit))
             {
-                if (!giants_unit_flag_test(object, 22))
+                if (!giants_unit_flag_test(object, _unit_crouching_bit))
                 {
                     unsigned long *object_flags = &object->flags;
-                    *object_flags |= 1;
+                    *object_flags |= FLAG(k_giant_waiting_to_buckle);
                     object->flags |= FLAG(k_giant_buckle_crouch_bit);
                     unsigned long *object_unit_flags = &object->unit.unit_flags;
-                    *object_unit_flags |= 0x400000;
+                    *object_unit_flags |= FLAG(_unit_crouching_bit);
                     break;
                 }
                 if ((object->unit.control_flags & 1) != 0)
                     break;
             }
-            if ((bool)(_rotl(object->unit.unit_flags, 10) & 1))
+            if ((bool)(_rotl(object->unit.unit_flags, 32 - _unit_crouching_bit) & 1))
             {
                 unsigned long *object_flags = &object->flags;
-                *object_flags &= ~1UL;
+                *object_flags &= ~FLAG(k_giant_waiting_to_buckle);
                 object->flags |= FLAG(k_giant_buckle_crouch_bit);
                 unsigned long *object_unit_flags = &object->unit.unit_flags;
-                *object_unit_flags &= ~0x400000UL;
+                *object_unit_flags &= ~FLAG(_unit_crouching_bit);
             }
         }
         else
@@ -436,7 +436,7 @@ void giant_update_foot_tracking(long giant_index)
                 foot->foot_flags.set(k_giant_foot_target_ready_bit, false);
             if (old_state == k_foot_tracking_unlocked && foot->state.get() == k_foot_tracking_locked)
                 foot->foot_flags.set(k_giant_foot_target_ready_bit, false);
-            if (!TEST_BIT(foot->foot_flags.get_unsafe(), 0))
+            if (!TEST_BIT(foot->foot_flags.get_unsafe(), k_giant_foot_target_ready_bit))
             {
                 bool success = false;
                 real_matrix4x3 matrix;
@@ -504,7 +504,7 @@ extern "C" void giant_set_buckle_desire(long object_index)
     if (!active)
     {
         unsigned long *flags = &giant->flags;
-        *flags |= 1;
+        *flags |= FLAG(k_giant_waiting_to_buckle);
         giant->flags &= ~FLAG(k_giant_buckle_crouch_bit);
         return;
     }

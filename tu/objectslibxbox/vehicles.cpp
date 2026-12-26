@@ -545,7 +545,7 @@ void vehicle_find_pathfinding_location(long vehicle_index, short *structure_inde
 {
     bool found = false;
     vehicle_datum *vehicle = (vehicle_datum *)vehicles_get(vehicle_index);
-    if (((1 << vehicle_get_type(vehicle_index)) & 148) == 0)
+    if (((1 << vehicle_get_type(vehicle_index)) & (FLAG(_vehicle_type_human_plane) | FLAG(_vehicle_type_alien_fighter) | FLAG(_vehicle_type_vtol))) == 0)
     {
         long time = game_time_globals->time;
         if (time > vehicle->vehicle.last_pathfinding_attempt_time)

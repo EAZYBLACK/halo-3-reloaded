@@ -43,7 +43,7 @@ void stationary_steering_control(long actor_index, long unit_index, real_vector3
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     real_vector3d direction;
-    if (actor_moving_vehicle_flags_test(actor->destination_orders.m_flags.m_storage, 1))
+    if (actor_moving_vehicle_flags_test(actor->destination_orders.m_flags.m_storage, _destination_desired_facing_valid_bit))
     {
         memcpy(&direction, &actor->destination_orders.m_destination_facing, sizeof(direction));
     }

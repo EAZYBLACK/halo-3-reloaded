@@ -46,6 +46,7 @@
 #include "networking/network_configuration.h"
 #include "networking/logic/life_cycle/life_cycle_session.h"
 #include "tag_files/string_ids.h"
+#include "game/game_engine_base_variant.h"
 // @address 0x4abc00 ?clear_error@c_gui_error_manager@@QAAXJW4e_controller_index@@PB_W@Z
 
 enum e_network_game_start_mode;
@@ -908,7 +909,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                         else
                         {
                             const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
-                            if (game_variant != NULL && TEST_BIT(game_variant->flags, 0))
+                            if (game_variant != NULL && TEST_BIT(game_variant->flags, c_game_engine_miscellaneous_options::_teams_enabled_bit))
                             {
                                 unsigned long team_mask = 0;
                                 long team_count = 0;

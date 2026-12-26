@@ -1236,7 +1236,7 @@ static __forceinline bool voice_observer_player_voice_flag(long player_index)
         unsigned long flags = 0;
         if (g_voice_interface_globals.player_states[player_index].status_flags.test(_voice_player_in_session))
             flags = g_voice_interface_globals.player_states[player_index].voice_flags;
-        result = ((flags >> 3) & 1) != 0;
+        result = ((flags >> _voice_flag_away_in_private_chat) & 1) != 0;
     }
     return result;
 }

@@ -3,6 +3,12 @@
 
 #include <stddef.h>
 
+// bits of s_scenario_game_state::flags
+enum e_scenario_game_state_bit
+{
+    _scenario_using_designer_zones_bit = 0
+};
+
 // Serialized by game_state.cpp; populated and compared by scenario.cpp.
 struct s_scenario_game_state
 {

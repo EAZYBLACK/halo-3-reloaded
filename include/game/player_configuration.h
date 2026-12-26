@@ -77,6 +77,21 @@ typedef char player_types_size_global_statistics[(sizeof(s_queried_player_global
 typedef char player_types_size_hopper_statistics[(sizeof(s_queried_player_hopper_statistics) == 0x1c) ? 1 : -1];
 typedef char player_types_size_calculated_statistics[(sizeof(s_calculated_player_statistics) == 0x20) ? 1 : -1];
 
+// bits of s_player_configuration_from_client::ban_flags
+enum e_network_banhammer_ban_flags
+{
+    _network_banhammer_banned_generic_bit = 0,
+    _network_banhammer_banned_from_matchmaking_bit,
+    _network_banhammer_banned_from_hosting_in_matchmaking_bit,
+    _network_banhammer_banned_from_hosting_bit,
+    _network_banhammer_reduced_hosting_chance_bit,
+    _network_banhammer_bad_client_bit,
+    _network_banhammer_quick_disconnect_bit,
+    _network_banhammer_voice_banned_bit,
+    _network_banhammer_banned_from_live_sessions_bit,
+    _network_banhammer_disallow_experience_adjustment_bit
+};
+
 struct s_player_configuration_from_client {
     s_player_configuration_from_client() { memset(this, 0, sizeof(*this)); }
 

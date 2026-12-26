@@ -226,7 +226,7 @@ extern "C" void character_physics_mode_melee_datum_calculate_target(
         else
             margin = tenth;
         float lead = zero;
-        bool lead_flag = ((input->flags >> 1) & 1) != 0;
+        bool lead_flag = ((input->flags >> c_character_physics_mode_melee_datum::_multiplayer_dash_bit) & 1) != 0;
         if (lead_flag && !(input->flags & 1))
             lead = tenth;
         lead = target_biped_physics_radius - lead;

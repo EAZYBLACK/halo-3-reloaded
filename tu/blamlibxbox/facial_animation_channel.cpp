@@ -230,7 +230,7 @@ void c_facial_animation_channel::apply_node_orientations(
     long profile_user_data)
 {
     if (valid()) {
-        bool secondary_animation = ((m_state_flags.m_storage >> 3) & 1) != 0;
+        bool secondary_animation = ((m_state_flags.m_storage >> k_facial_animation_state_cinematic_bit) & 1) != 0;
         c_animation_id animation_id = m_animation_ids[0];
         if (secondary_animation)
             animation_id = m_animation_ids[1];
@@ -422,9 +422,9 @@ bool c_facial_animation_channel::update()
             any = true;
     }
     if (any)
-        m_state_flags.m_storage |= 2;
+        m_state_flags.m_storage |= FLAG(k_facial_animation_state_emotion_weights_nonzero_bit);
     else
-        m_state_flags.m_storage &= 253;
+        m_state_flags.m_storage &= ~FLAG(k_facial_animation_state_emotion_weights_nonzero_bit);
     unsigned char flags = m_state_flags.m_storage;
     if ((flags & 4) != 0) {
         float blend = PIN(m_speaking_scale, 0.0f, 1.0f);

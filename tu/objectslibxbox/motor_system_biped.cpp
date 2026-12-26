@@ -79,6 +79,7 @@
 #include "tag_files/tag_groups.h"
 #include "game/game_time_access.h"
 #include "game/game_time_inline.h"
+#include "units/unit_animation_types.h"
 extern "C" {
 #include "animations/animation_definition_storage.h"
 }
@@ -1132,7 +1133,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         facing_constrained = true;
     else
         facing_constrained = false;
-    bool animation_disabled = motor_system_biped_initialize_flag_test(unit_animation_flags, 2);
+    bool animation_disabled = motor_system_biped_initialize_flag_test(unit_animation_flags, _unit_animation_ignore_translation_bit);
     arguments.position = &origin;
     c_character_physics_component *component = motor_system_biped_initialize_component_input(
         biped_index, physics_input, arguments, biped, &definition->physics, biped->object.havok_component_index, animation_manager,
@@ -1253,7 +1254,7 @@ bool motor_system_biped_physics_preupdate_moving(long biped_index, s_character_p
         physics_input->forward = biped->object.forward;
         unsigned long physics_flags = biped->object.physics_flags;
         biped->object.up = physics_output->up;
-        if (!motor_system_biped_input_test_flag(physics_flags, 4)) {
+        if (!motor_system_biped_input_test_flag(physics_flags, _object_is_early_mover_child_bit)) {
             switch (physics->get_mode()) {
             case c_character_physics_component::_mode_ground:
                 physics->get_mode_ground()->snap_facing(&biped->object.forward, &biped->object.up, physics_input);

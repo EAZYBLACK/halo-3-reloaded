@@ -59,7 +59,7 @@ The [CPU fixture](../../port/tools/tests/collision_quality.cpp) ran the extracte
 
 ## Which clock can change?
 
-[`game_time_initialize_for_new_map`](../../tu/blamlibxbox/game_time.cpp#L107) takes the options rate. HS slot 772, [`game_time_set_rate_scale_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L11557), passes three real arguments to [`game_time_set_rate_scale`](../../tu/blamlibxbox/hs_function.cpp#L11539). Both scales are clamped to 0.2–5.0. A positive duration starts at the initial scale. Otherwise the final scale takes effect immediately.
+[`game_time_initialize_for_new_map`](../../tu/blamlibxbox/game_time.cpp#L107) takes the options rate. HS slot 772, [`game_time_set_rate_scale_evaluate`](../../tu/blamlibxbox/hs_function.cpp#L11558), passes three real arguments to [`game_time_set_rate_scale`](../../tu/blamlibxbox/hs_function.cpp#L11540). Both scales are clamped to 0.2–5.0. A positive duration starts at the initial scale. Otherwise the final scale takes effect immediately.
 
 [`game_time_set_rate_scale_direct`](../../tu/blamlibxbox/game_time.cpp#L126) divides the options rate by the scale, rounds to the nearest whole tick rate and takes its reciprocal for the step. With a synthetic 30 Hz options rate, the fixture confirmed that scale 0.5 gives 60 ticks per second and 0.7 gives 43. It also found that an immediate request leaves an earlier ramp's duration and target intact. [`game_time_update`](../../tu/blamlibxbox/game_time.cpp#L348) checks that duration on subsequent in-progress updates. This last part is a source trace. The fixture runs the two setters and map-time initialization, without the full clock update.
 

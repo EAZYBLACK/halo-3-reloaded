@@ -666,7 +666,7 @@ static void biped_update_choose_seat_and_state_from_physics_animation_state(
         if (*state_desired == _string_id_global__idle && !*state_is_urgent)
         {
             c_animation_channel *channel = (c_animation_channel *)motor_animation_resource_get_channel(biped_index, _motor_resource_state);
-            if ((channel->m_state_flags.get_unsafe() & 2) == 0 && channel->m_impulse_name >= 15 && channel->m_impulse_name <= 16)
+            if ((channel->m_state_flags.get_unsafe() & FLAG(_animation_state_reached_last_frame_bit)) == 0 && channel->m_impulse_name >= 15 && channel->m_impulse_name <= 16)
                 *state_desired = channel->m_impulse_name;
         }
     }
@@ -770,7 +770,7 @@ extern "C" bool biped_ground_transition_to_airborne(int object_index)
     biped_definition *definition = (biped_definition *)tag_get('bipd', unit->object.definition_index);
     float multiplier = definition->physics.ground.airborne_reaction_time_scale;
     if (multiplier > 0.0f) scale = multiplier * scale;
-    return !(bool)(_rotl(unit->object.physics_flags, 23) & 1) && (unit->biped.physics.m_flags & 2) != 0
+    return !(bool)(_rotl(unit->object.physics_flags, 32 - _object_at_rest_bit) & 1) && (unit->biped.physics.m_flags & 2) != 0
         && state->airborne_ticks >= (int)((float)game_time_globals->tick_rate * scale + 0.5f)
         && unit->biped.physics.m_mode == c_character_physics_component::_mode_ground;
 }
@@ -1443,7 +1443,7 @@ bool biped_jump(long biped_index)
 
 static __forceinline void biped_ground_clear_landing_flag(unsigned short *flags)
 {
-    *flags &= ~2;
+    *flags &= ~FLAG(_biped_ejected_from_seat_bit);
 }
 
 static __forceinline long biped_ground_round_landing_ticks(float ticks)
@@ -1655,7 +1655,7 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
             if (!task || task->program_default())
             {
                 c_animation_channel *channel = (c_animation_channel *)motor_animation_resource_get_channel(object_index, _motor_resource_state);
-                if ((channel->m_state_flags.get_unsafe() & 2) && !current_settings.state.m_playback_flags.test(_animation_playback_loop_bit))
+                if ((channel->m_state_flags.get_unsafe() & FLAG(_animation_state_reached_last_frame_bit)) && !current_settings.state.m_playback_flags.test(_animation_playback_loop_bit))
                 {
                     settings.state.m_flags.set(k_animation_channel_settings_paused, false);
                     settings.state.m_playback_ratio = 0.0f;

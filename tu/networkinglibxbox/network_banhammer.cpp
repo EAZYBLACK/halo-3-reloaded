@@ -462,7 +462,7 @@ extern "C" void network_banhammer_update_live_ban(void)
             continue;
         if (network_banhammer_xuid_is_guest(network_banhammer2_get_player_xuid(controller)))
             continue;
-        if (!TEST_BIT(network_banhammer_get_controller_ban_flags(controller_index), 8))
+        if (!TEST_BIT(network_banhammer_get_controller_ban_flags(controller_index), _network_banhammer_banned_from_live_sessions_bit))
             continue;
 
         s_network_life_cycle_globals *life_cycle = network_life_cycle_globals_get();
@@ -576,7 +576,7 @@ extern "C" bool network_banhammer_check_manifest_for_file_hash(const unsigned ch
             }
         }
         if (!found)
-            network_banhammer_local_box_caught_cheating(FLAG(0));
+            network_banhammer_local_box_caught_cheating(FLAG(_network_banhammer_cheat_modified_content_bit));
         valid = found;
     }
     return valid;

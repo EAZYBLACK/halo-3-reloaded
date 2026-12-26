@@ -1,5 +1,6 @@
 #include "game/campaign_bots_hooks.h"
 #include "effects/effect_creation.h"
+#include "animations/animation_node_flags.h"
 // @address 0x12020d4 g_first_person_weapon_orientation_data
 // interfacelibxbox/first_person_weapons.obj: from the records 0x111620 0x1538e0 0x22e628 0x2dd4c0 0x2dd548 0x2dd5c0 0x317478 0x320aa8 0x4731d8 0x4731e8 0x4731f8 0x4733b8 0x473418 0x4735a0 0x473750 0x473768 0x473780 0x4738c0 0x4739b8 0x473b48 0x473ba0 0x473da8 0x474178 0x474c00 0x474c60 0x474d58 0x474f30 0x474ff0 0x475c10 0x475ce0 0x476988 0x476ca0 0x476d28 0x476f50 0x477600 0x477868 0x477980 0x477c88 0x477ce8 0x477d50 0x477e90 0x478078 0x478170 0x4782d0 0x478448 0x4784e8 0x478500 0x478520 0x4785c0 0x4785d8 0x57a920
 // @flags /TP /O2
@@ -697,7 +698,7 @@ extern "C" bool first_person_weapon_update_visibility(long user_index, long weap
     // match: 0x48cb88: reload the weapon flags at 0x475c9c after valid(). Keeping them in r31 grows the frame from 96 to 112 bytes.
     const volatile unsigned long &updated_flags = weapon->flags;
     unsigned long flags = updated_flags;
-    if (result != ((flags >> 1) & 1)) {
+    if (result != ((flags >> _weapon_visible_bit) & 1)) {
         if (result != 0)
             flags = flags | 2;
         else
@@ -921,12 +922,14 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                     first_person_weapon_reset_interpolation(user_index, weapon_slot);
                 if (interpolation_time > 0.0f)
                     ::first_person_weapon_start_interpolation(user_index, weapon_slot, interpolation_time);
-                unsigned long playback_flags = 29;
+                unsigned long playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_allow_random_start) | FLAG(_animation_playback_allow_random_speed) |
+                    FLAG(_animation_playback_allow_random_variation));
                 switch (new_state) {
                 case _string_id_global__fire_1:
                 case _string_id_global__fire_2:
-                    if (_rotl(definition->flags, 32 - 17) & 1)
-                        playback_flags = 31;
+                    if (_rotl(definition->flags, 32 - _weapon_loop_first_person_firing_animation) & 1)
+                        playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_loop_bit) | FLAG(_animation_playback_allow_random_start) |
+                                FLAG(_animation_playback_allow_random_speed) | FLAG(_animation_playback_allow_random_variation));
                     break;
                 case _string_id_global__idle:
                 case _string_id_global__overheated:
@@ -934,14 +937,15 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                 case _string_id_global__overheating:
                 case _string_id_global__reload_continue_empty:
                 case _string_id_global__reload_continue_full:
-                    playback_flags = 31;
+                    playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_loop_bit) | FLAG(_animation_playback_allow_random_start) |
+                            FLAG(_animation_playback_allow_random_speed) | FLAG(_animation_playback_allow_random_variation));
                     break;
                 }
                 if (weapon_class == _string_id_global__dual) {
                     if (weapon_slot == 0)
-                        playback_flags |= 0x1000;
+                        playback_flags |= FLAG(_animation_playback_right_arm_sounds_allowed);
                     else
-                        playback_flags |= 0x2000;
+                        playback_flags |= FLAG(_animation_playback_left_arm_sounds_allowed);
                 }
                 if (reset_sounds && weapon->current_sound_index != -1 && weapon->current_sound_state == _string_id_global__overheating)
                     reset_sounds = false;
@@ -951,9 +955,9 @@ bool first_person_weapon_set_state(long user_index, long weapon_slot, long new_s
                     weapon->ticks_until_automatic_firing_may_stop = 0;
                     if (manager != 0 && state_channel->valid() && state_channel->m_impulse_name == new_state &&
                         (new_state == _string_id_global__fire_1 || new_state == _string_id_global__fire_2)) {
-                        if (_rotl(definition->flags, 32 - 30) & 1)
+                        if (_rotl(definition->flags, 32 - _weapon_hold_first_person_firing_animation) & 1)
                             weapon->ticks_until_automatic_firing_may_stop = (short)weapon->animation_manager.channels[0].get_frames_remaining();
-                        else if (_rotl(definition->flags, 32 - 17) & 1)
+                        else if (_rotl(definition->flags, 32 - _weapon_loop_first_person_firing_animation) & 1)
                             weapon->ticks_until_automatic_firing_may_stop = 4;
                     }
                     if (reset_sounds)
@@ -1126,7 +1130,8 @@ void first_person_weapon_setup_animations(long user_index, long weapon_slot, boo
     if (transfer_animation_state) {
         float playback_ratio = animation_channel_get_playback_ratio((const c_animation_channel *)manager);
         long weapon_class = weapon->attachment[3];
-        unsigned long playback_flags = 29;
+        unsigned long playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_allow_random_start) | FLAG(_animation_playback_allow_random_speed) |
+            FLAG(_animation_playback_allow_random_variation));
         if (weapon_class == _string_id_global__dual)
             playback_flags = 0x101d + (weapon_slot != 0 ? 0x1000 : 0);
         if (manager->set_goal(_string_id_global__current, weapon_class, 1, _string_id_global__current, 146, playback_flags)) {
@@ -2119,10 +2124,10 @@ void first_person_weapon_attach_weapon_slot(long user_index, long weapon_slot, c
                                 short parent_node_index = ((const animation_graph_node *)graph->m_node_list.address)[root_node_index].parent_node_index;
                                 if (parent_node_index != NONE)
                                 {
-                                    if (((((const animation_graph_node *)graph->m_node_list.address)[parent_node_index].model_flags >> (3)) & 1))
-                                        weapon->opposite_hand_node_index = (short)first_person_weapons_graph_find_node_with_flags(graph, FLAG(4));
+                                    if (((((const animation_graph_node *)graph->m_node_list.address)[parent_node_index].model_flags >> (k_animation_node_model_left_hand_bit)) & 1))
+                                        weapon->opposite_hand_node_index = (short)first_person_weapons_graph_find_node_with_flags(graph, FLAG(k_animation_node_model_right_hand_bit));
                                     else
-                                        weapon->opposite_hand_node_index = (short)first_person_weapons_graph_find_node_with_flags(graph, FLAG(3));
+                                        weapon->opposite_hand_node_index = (short)first_person_weapons_graph_find_node_with_flags(graph, FLAG(k_animation_node_model_left_hand_bit));
                                     if (weapon->opposite_hand_node_index != NONE)
                                         weapon->weapon_root_node_index = (short)root_node_index;
                                 }
@@ -2354,7 +2359,7 @@ static __forceinline bool first_person_weapons_unit_slider_active(long unit_inde
     const unit_datum *unit = (const unit_datum *)header->datum;
     const c_animation_manager *manager = (const c_animation_manager *)((const char *)unit + unit->object.animation.offset);
     const unsigned long &object_type = header->object_type;
-    if (((type_bit << object_type) & 1) != 0)
+    if (((type_bit << object_type) & _object_mask_biped) != 0)
         active = first_person_weapons_slider_active(manager);
     return active;
 }
@@ -2561,7 +2566,7 @@ void first_person_weapon_update(long user_index)
             weapon->ticks_until_predict--;
         }
         if (!any_visible)
-            first_person->flags = first_person_weapons_flags_get(first_person) & ~FLAG(0);
+            first_person->flags = first_person_weapons_flags_get(first_person) & ~FLAG(_first_person_facing_valid_bit);
         if (((c_interpolator_control *)&first_person->elapsed)->enabled())
             ((c_interpolator_control *)&first_person->elapsed)->update();
         // match: 0x48bf68: zero-bit rotate preserves 32-bit GPR value

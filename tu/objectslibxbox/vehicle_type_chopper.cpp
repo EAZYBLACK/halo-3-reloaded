@@ -312,8 +312,8 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
             s_friction_point_definition *point_name = 
                 &((s_friction_point_definition *)instance->physics->friction_points.address)[point_index];
             unsigned long point_flags = point_name->flags;
-            bool turns_forward = ((point_flags >> 2) & 1) != 0;
-            bool turns_reverse = ((point_flags >> 3) & 1) != 0;
+            bool turns_forward = ((point_flags >> _friction_point_front_turning_bit) & 1) != 0;
+            bool turns_reverse = ((point_flags >> _friction_point_rear_turning_bit) & 1) != 0;
             real_quaternion rotation;
             instance->friction_points[point_index].ground_friction_velocity = ground_speed;
             if (braking)

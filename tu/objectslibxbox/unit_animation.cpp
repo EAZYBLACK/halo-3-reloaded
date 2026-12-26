@@ -613,7 +613,7 @@ unsigned char unit_animation_is_running_damage_overlay(unsigned int overlay_unit
     bool valid = channel->m_initialized != 0 && channel->m_graph_index != -1 &&
         (unsigned short)channel->m_animation_id.m_index < 0x8000;
     if (valid && channel->playing()) {
-        unsigned char flag = (((s_unit_animation *)((char *)unit + unit_animation_offset))->flags.get_unsafe() >> 9) & 1;
+        unsigned char flag = (((s_unit_animation *)((char *)unit + unit_animation_offset))->flags.get_unsafe() >> _unit_animation_playing_soft_ping) & 1;
         if (flag) damage_overlay_running = true;
     }
     return damage_overlay_running;
@@ -637,7 +637,7 @@ static __forceinline bool unit_animation_base_valid(const c_channel_base *channe
 }
 static __forceinline unsigned char unit_animation_interpolation_discouraged(unsigned short flags)
 {
-    unsigned char result = (flags >> _unit_animation_custom_bit) & 1;
+    unsigned char result = (flags >> _animation_manager_interpolation_discouraged) & 1;
     return result;
 }
 
@@ -645,7 +645,7 @@ static __forceinline unsigned char unit_animation_interpolation_discouraged(unsi
 bool unit_animation_set_weapon(long unit_index, long weapon_class_name, long weapon_type_name, bool primary_weapon)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 8195);
-    if ((bool)(_rotl(unit->object.damage_flags, 30) & 1))
+    if ((bool)(_rotl(unit->object.damage_flags, 32 - _object_dead_bit) & 1))
         return true;
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(unit, &unit->object.animation);
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(unit, &unit->unit.animation_storage);
@@ -661,7 +661,8 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class_name, long wea
         weapon_class_name = unit_animation->cached_primary_weapon_class;
         desired_type = 226;
     }
-    unsigned long playback_flags = 29;
+    unsigned long playback_flags = (FLAG(_animation_playback_autoplay_bit) | FLAG(_animation_playback_allow_random_start) | FLAG(_animation_playback_allow_random_speed) |
+        FLAG(_animation_playback_allow_random_variation));
     const c_animation_channel *base = &animation->m_state_channel;
     if (unit_animation_base_valid(base))
         playback_flags = base->m_playback_flags.get_unsafe();
@@ -754,7 +755,7 @@ void unit_animation_apply_eye_tracking(long unit_index, const c_static_flags<255
         {
             focus_point = &unit->unit.gaze_position;
         }
-        else if ((bool)(_rotl(unit->unit.unit_flags, 9) & 1))
+        else if ((bool)(_rotl(unit->unit.unit_flags, 32 - _unit_enable_eye_tracking) & 1))
         {
             long user = 0;
             do

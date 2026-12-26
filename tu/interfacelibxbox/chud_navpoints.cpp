@@ -75,7 +75,7 @@ void c_chud_navpoint_manager::submit_scripted_navpoints(long user_index)
                 navpoint.arrow_type = 2;
                 navpoint.icon_type = -1;
                 navpoint.color_type = 0;
-                navpoint.flags = 193;
+                navpoint.flags = (FLAG(_chud_navpoint_draw_offscreen_bit) | FLAG(_chud_navpoint_show_on_motion_sensor_bit) | FLAG(_chud_navpoint_can_display_distance_bit));
                 navpoint.alpha = 1.0f;
                 navpoint.navpoint_text[0] = 0;
 
@@ -177,7 +177,7 @@ void c_infection_engine::submit_nav_points(long user_index, long named_player_in
         if (selected_area)
         {
             s_chud_navpoint navpoint;
-            navpoint.flags = 1;
+            navpoint.flags = FLAG(_chud_navpoint_draw_offscreen_bit);
             navpoint.navpoint_identifier = 0;
             navpoint.arrow_type = 2;
             navpoint.icon_type = 4;

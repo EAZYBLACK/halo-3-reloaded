@@ -4,6 +4,26 @@
 #include "cseries/async_xoverlapped_types.h"
 #include "shell/shell.h"
 
+// bits of c_virtual_keyboard_task::m_character_flags
+enum e_virtual_keyboard_character_flags
+{
+    _virtual_keyboard_default_bit = 0,
+    _virtual_keyboard_latin_full_bit,
+    _virtual_keyboard_latin_email_bit,
+    _virtual_keyboard_latin_gamertag_bit,
+    _virtual_keyboard_latin_telephone_bit,
+    _virtual_keyboard_ip_address_bit,
+    _virtual_keyboard_latin_numeric_bit,
+    _virtual_keyboard_latin_alphabit_bit,
+    _virtual_keyboard_latin_password_bit,
+    _virtual_keyboard_latin_subscription_bit,
+    _virtual_keyboard_japanese_full_bit,
+    _virtual_keyboard_korean_full_bit,
+    _virtual_keyboard_taiwan_chinese_full_bit,
+    _virtual_keyboard_select_ok_bit,
+    _virtual_keyboard_highlight_initial_text_bit
+};
+
 // Shared virtual keyboard task holding result and prompt text with input limits.
 class c_virtual_keyboard_task : public c_overlapped_task
 {

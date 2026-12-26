@@ -339,7 +339,7 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_path *path = &actor->path;
-    if (path->ignorable_object_index == -1 || (_rotl((unsigned short)path->ignorable_object_flags, 30) & 1) == 0)
+    if (path->ignorable_object_index == -1 || (_rotl((unsigned short)path->ignorable_object_flags, 32 - _obstacle_smashable_bit) & 1) == 0)
         return -1;
     if (motor_animation_busy(actor->unit_index) || (actor->flags & 1) == 0)
         return -1;

@@ -163,8 +163,8 @@ void c_contrail_states::set_contrail_system(class c_contrail_system const * cont
     unsigned long old_flags = object_element_flags(m_contrail_system);
     m_contrail_system = contrail_system;
     used_states &= ~old_flags;
-    valid_states &= ~0x80;
-    valid_states &= ~0x7000;
+    valid_states &= ~FLAG(_system_age);
+    valid_states &= ~(FLAG(_system_lod) | FLAG(_effect_a_scale) | FLAG(_effect_b_scale));
     used_states |= object_element_flags(contrail_system);
     update_states(0xf0c0);
   }

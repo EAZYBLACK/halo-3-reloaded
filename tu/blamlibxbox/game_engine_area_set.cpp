@@ -32,7 +32,7 @@ bool c_area::is_selected() const
     if (m_object_index != NONE)
     {
         s_multiplayer_object_properties *multiplayer = object_try_and_get_multiplayer(m_object_index);
-        selected = multiplayer != 0 && (_rotl((unsigned short)multiplayer->flags.get(), 24) & 1) != 0;
+        selected = multiplayer != 0 && (_rotl((unsigned short)multiplayer->flags.get(), 32 - _active_goal_area_bit) & 1) != 0;
     }
     return selected;
 }

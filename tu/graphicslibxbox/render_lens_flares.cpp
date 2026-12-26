@@ -361,9 +361,9 @@ extern "C" long lens_flares_create_internal(long definition_index, e_lens_flare_
         flare->element_key1 = attachment_index;
         flare->element_key2 = user_index;
         if (first_person)
-            flare->flags |= 1;
+            flare->flags |= FLAG(_lens_flare_first_person_bit);
         else
-            flare->flags &= ~1;
+            flare->flags &= ~FLAG(_lens_flare_first_person_bit);
     }
     return index;
 }

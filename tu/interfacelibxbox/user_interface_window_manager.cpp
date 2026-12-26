@@ -709,7 +709,7 @@ extern "C" bool window_manager_non_dead_cam_ui_active_for_game_player_controller
 {
     bool found = false;
     c_controller_interface *controller = &g_controller_globals.controller[controller_index];
-    bool eligible = controller->is_signed_in_to_machine() || (_rotl(controller->m_state_flags, 30) & 1) != 0;
+    bool eligible = controller->is_signed_in_to_machine() || (_rotl(controller->m_state_flags, 32 - _temporary_bit) & 1) != 0;
     if (eligible && controller->m_user_index != -1) {
         long window_index = 0;
         do {

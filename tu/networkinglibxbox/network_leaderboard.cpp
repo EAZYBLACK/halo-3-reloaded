@@ -1115,7 +1115,7 @@ void network_leaderboard_build_property_from_statistic_and_results(e_leaderboard
  case _leaderboard_statistic_hopper_experience_base:
  case _leaderboard_statistic_global_experience_base:
   if (player_game_results->completed && player_game_results->won && !player_game_results->configuration.experience_growth_banned
-      && !(player_game_results->configuration.ban_flags & (1<<9))) property_out->value.nData=game_results->experience_base_increment;
+      && !(player_game_results->configuration.ban_flags & (1<<_network_banhammer_disallow_experience_adjustment_bit))) property_out->value.nData=game_results->experience_base_increment;
   if (player_game_results->completed && player_game_results->configuration.displayed_statistics.matchmade_ranked_games_completed == 0
       && player_game_results->configuration.displayed_statistics.matchmade_unranked_games_completed == 0 && player_game_results->configuration.global_statistics.experience_base == 0
       && player_game_results->configuration.global_statistics.experience_penalty == 0)

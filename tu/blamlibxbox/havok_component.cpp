@@ -2730,7 +2730,7 @@ static __forceinline bool havok_vehicle_physics_has_suspension(const s_havok_veh
 {
     bool result = false;
     if (physics->phantom_shapes_block.count != 0)
-        result = (static_cast<unsigned long>(static_cast<s_vehicle_phantom_shape_definition *>(physics->phantom_shapes_block.address)->flags) >> 1) & 1;
+        result = (static_cast<unsigned long>(static_cast<s_vehicle_phantom_shape_definition *>(physics->phantom_shapes_block.address)->flags) >> _vehicle_phantom_shape_has_suspension_bit) & 1;
     return result;
 }
 // @address 0x267840 ?build_vehicle_component@c_havok_component@@AAAXXZ
@@ -2780,7 +2780,7 @@ static __forceinline bool biped_is_very_heavy(long biped_index)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     return (unsigned char)(_rotl((unsigned short)((const c_motor_program_state *)(const void *)((const char *)biped
-        + biped->unit.motor_state.offset))->generic_flags, 30) & 1);
+        + biped->unit.motor_state.offset))->generic_flags, 32 - _motor_generic_very_heavy_bit) & 1);
 }
 // @address 0x2691b0 ?build_biped_component@c_havok_component@@AAAXXZ
 void c_havok_component::build_biped_component()
@@ -3055,7 +3055,7 @@ void havok_component_construct(long havok_component_index)
     if ((type_mask & 0x400) != 0) {
         crate_datum *crate = (crate_datum *)object_get_and_verify_type(component->get_object_index(), 0x400);
         component->m_maximum_rigid_body_size = (signed char)component->build_physics_model_component(false, false);
-        crate_set_flag(crate, 0, component->get_maximum_rigid_body_size() <= 1);
+        crate_set_flag(crate, _crate_non_collidable_bit, component->get_maximum_rigid_body_size() <= 1);
     } else if ((type_mask & 0x40) != 0) {
         component->build_scenery_component();
     } else if ((type_mask & 0x1) != 0) {
@@ -4031,12 +4031,12 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
     long phantom_count;
     calculate_havok_shape_bounding_sphere_radius(shape, &minimum_dimension, &largest_dimension, &convex_count, &phantom_count);
     unsigned long flags = object->physics_flags;
-    if (havok_component_body_test_flag(flags, 20) && motion_type == 7) {
+    if (havok_component_body_test_flag(flags, _object_physics_force_dynamic) && motion_type == 7) {
         can_use_mopps = false;
         motion_type = 4;
-        collision_layer = ((1 << header->object_type) & (1 << _object_type_scenery)) ? 24 : 3;
+        collision_layer = ((1 << header->object_type) & (1 << _object_type_scenery)) ? _havok_group_dynamic_scenery : _havok_group_crates;
     }
-    if (havok_component_body_test_flag(flags, 6) || (convex_count == 0 && motion_type != 6))
+    if (havok_component_body_test_flag(flags, _object_dynamic_simulation_disabled_bit) || (convex_count == 0 && motion_type != 6))
         motion_type = 7;
     long default_quality_type;
     float maximum_penetration_depth;
@@ -4044,7 +4044,7 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
         component->get_object_index(), &default_quality_type, &maximum_penetration_depth, motion_type, collision_layer, largest_dimension);
     float allowed_penetration = maximum_penetration_depth * maximum_penetration_depth_scale;
     long quality_type;
-    if (havok_component_body_test_flag(flags, 23) && motion_type != 7 && motion_type != 6)
+    if (havok_component_body_test_flag(flags, _object_build_with_inexpensive_physics_bit) && motion_type != 7 && motion_type != 6)
         quality_type = PHYS_COLLIDER_QUALITY_DEBRIS;
     else
         quality_type = default_quality_type;

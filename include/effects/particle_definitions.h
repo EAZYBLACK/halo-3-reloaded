@@ -8,14 +8,50 @@
 class c_particle_state_list;
 class c_particle;
 
+// bits of c_particle_definition::m_appearance_flags
+enum
+{
+    _particle_randomly_flip_u_bit = 0,
+    _particle_randomly_flip_v_bit,
+    _particle_random_starting_rotation_bit,
+    _particle_tint_from_lightmap_bit,
+    _particle_tint_from_diffuse_texture_bit,
+    _particle_source_bitmap_vertical_bit,
+    _particle_intensity_affects_alpha_bit,
+    _particle_fade_near_edge_bit,
+    _particle_motion_blur_bit,
+    _particle_double_sided_bit,
+    _particle_fogged_bit,
+    _particle_lightmap_lit_bit,
+    _particle_depth_fade_active_bit,
+    _particle_distortion_active_bit,
+    _particle_ldr_only_bit,
+    _particle_is_particle_model_bit,
+    _particle_opaque_bit
+};
+
+// bits of c_particle_definition::m_main_flags
+enum
+{
+    _particle_dies_at_rest_bit = 0,
+    _particle_dies_on_structure_collision_bit,
+    _particle_dies_on_media_collision_bit,
+    _particle_dies_on_air_collision_bit,
+    _particle_has_sweetener_bit,
+    _particle_gpu_bit,
+    _particle_has_birth_attachment_bit,
+    _particle_has_collision_attachment_bit,
+    _particle_has_death_attachment_bit
+};
+
 class c_particle_definition
 {
 public:
     void initialize_particle(const c_particle_state_list *particle_states, c_particle *particle, long lightprobe_index) const;
     __forceinline bool get_particle_is_particle_model() const { return (m_appearance_flags & 0x8000) != 0; }
-    __forceinline bool get_particle_dies_on_structure_collision() const { return (m_main_flags >> 1) & 1; }
-    __forceinline bool get_particle_dies_on_media_collision() const { return (m_main_flags >> 2) & 1; }
-    __forceinline bool get_particle_has_collision_attachment() const { return (m_main_flags >> 7) & 1; }
+    __forceinline bool get_particle_dies_on_structure_collision() const { return (m_main_flags >> _particle_dies_on_structure_collision_bit) & 1; }
+    __forceinline bool get_particle_dies_on_media_collision() const { return (m_main_flags >> _particle_dies_on_media_collision_bit) & 1; }
+    __forceinline bool get_particle_has_collision_attachment() const { return (m_main_flags >> _particle_has_collision_attachment_bit) & 1; }
 private:
     __forceinline bool get_particle_tint_from_lightmap() const { return (m_appearance_flags & 8) != 0; }
     __forceinline bool get_particle_tint_from_diffuse_texture() const { return (m_appearance_flags & 0x10) != 0; }

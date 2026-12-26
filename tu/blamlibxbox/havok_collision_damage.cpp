@@ -220,7 +220,7 @@ extern "C" bool havok_collision_damage_collision_damage_definition_get(long obje
       datum->definition_index);
   long collision = definition->collision_damage_definition.index;
   bool result = false;
-  if ((1 << havok_collision_damage_get_object_type(object_index)) & 0x1003)
+  if ((1 << havok_collision_damage_get_object_type(object_index)) & _object_mask_unit)
   {
     vehicle_definition *unit = (vehicle_definition *)tag_get(0, datum->definition_index);
     if (unit->boost_collision_damage.index != -1 && ::unit_compute_boost_fraction(object_index) != 0.0f)
@@ -439,7 +439,7 @@ static __forceinline bool havok_collision_damage_biped_is_sentinel_mode(const bi
 static __forceinline bool havok_collision_damage_biped_is_melee(long object_index)
 {
   bool result = false;
-  if (TEST_BIT(1 << havok_collision_damage_get_object_type(object_index), 0)) {
+  if (TEST_BIT(1 << havok_collision_damage_get_object_type(object_index), _object_type_biped)) {
     biped_datum *biped = (biped_datum *)havok_collision_damage_get_object_datum(object_index);
     if (biped->biped.physics.get_mode() == 6)
       result = true;
@@ -450,7 +450,7 @@ static __forceinline bool havok_collision_damage_biped_is_melee(long object_inde
 static __forceinline bool havok_collision_damage_object_can_take_damage(long object_index, bool absolute_damage)
 {
   bool result = true;
-  if (TEST_BIT(1 << havok_collision_damage_get_object_type(object_index), 0)) {
+  if (TEST_BIT(1 << havok_collision_damage_get_object_type(object_index), _object_type_biped)) {
     biped_datum *biped = (biped_datum *)havok_collision_damage_get_object_datum(object_index);
     if (biped->object.parent_object_index == NONE) {
       // game_mode 2 is multiplayer (chud_motion_sensor.cpp owns the only spelling; share it when that lease frees).
@@ -460,7 +460,7 @@ static __forceinline bool havok_collision_damage_object_can_take_damage(long obj
         result = false;
       else if (absolute_damage && havok_collision_damage_biped_is_sentinel_mode(biped))
         result = false;
-      else if (((1 << havok_collision_damage_get_object_type(object_index)) & 0x1803) != 0 &&
+      else if (((1 << havok_collision_damage_get_object_type(object_index)) & _object_mask_mover) != 0 &&
           mover_get_motor_program(object_index) == 11)
         result = false;
       else if (havok_collision_damage_biped_is_melee(object_index))
@@ -560,8 +560,8 @@ static __forceinline bool havok_collision_damage_object_is_type(const _object_de
 static __forceinline bool havok_collision_damage_objects_are_friends(long object_index_a, long object_index_b)
 {
   bool result = false;
-  if (((1 << havok_collision_damage_get_object_type(object_index_a)) & 0x1003) != 0 &&
-      ((1 << havok_collision_damage_get_object_type(object_index_b)) & 0x1003) != 0) {
+  if (((1 << havok_collision_damage_get_object_type(object_index_a)) & _object_mask_unit) != 0 &&
+      ((1 << havok_collision_damage_get_object_type(object_index_b)) & _object_mask_unit) != 0) {
     unit_datum *unit = (unit_datum *)havok_collision_damage_get_object_datum(object_index_a);
     unit_datum *other_unit = (unit_datum *)havok_collision_damage_get_object_datum(object_index_b);
     result = game_team_is_ally(unit->unit.team_index, other_unit->unit.team_index);
@@ -813,7 +813,7 @@ static __forceinline void havok_collision_damage_object_mark(long object_index)
 
 static __forceinline bool havok_collision_damage_test_definition_flag(unsigned short flags)
 {
-  bool result = (flags >> 5) & 1;
+  bool result = (flags >> _object_cannot_cause_collision_damage_bit) & 1;
   return result;
 }
 
@@ -828,7 +828,7 @@ static __forceinline long havok_collision_damage_round_ticks(float ticks)
 static __forceinline bool havok_collision_damage_object_is_crate(long object_index)
 {
   bool result;
-  if (object_index != NONE && ((1 << havok_collision_damage_get_object_type(object_index)) & 0x1000))
+  if (object_index != NONE && ((1 << havok_collision_damage_get_object_type(object_index)) & _object_mask_giant))
     result = true;
   else
     result = false;
@@ -838,9 +838,9 @@ static __forceinline bool havok_collision_damage_object_is_crate(long object_ind
 static __forceinline void havok_collision_damage_set_physics_flag(unsigned long *flags, bool set)
 {
   if (set)
-    *flags |= FLAG(23);
+    *flags |= FLAG(_object_build_with_inexpensive_physics_bit);
   else
-    *flags &= ~FLAG(23);
+    *flags &= ~FLAG(_object_build_with_inexpensive_physics_bit);
 }
 
 // @address 0x1184f0 havok_collision_damage_update_collision_damage
@@ -849,7 +849,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
   c_havok_component *havok_component_a = havok_collision_damage_get_havok_component(havok_component_index);
   object_datum *object = object_get(object_index_a);
   if (havok_component_is_active(havok_component_a) && !havok_collision_damage_is_disabled() &&
-      (!((1 << object->identifier_type) & 1) || object_accepted_local_physics_object_get(object_index_a) == NONE)) {
+      (!((1 << object->identifier_type) & _object_mask_biped) || object_accepted_local_physics_object_get(object_index_a) == NONE)) {
     bool environment_penetration = false;
     if (havok_collision_damage_has_contact_points(object_index_a)) {
       bool damage_keyframed = false;
@@ -1020,7 +1020,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
           (collision_object->collision_damage_scale == 0 || (float)collision_object->collision_damage_scale * k_havok_collision_damage_scale < 1.0f))
         object_delete(object_index_a);
     }
-    if (!disable_expensive_physics_rebuilding && !((1 << havok_collision_damage_get_object_type(object_index_a)) & 1)) {
+    if (!disable_expensive_physics_rebuilding && !((1 << havok_collision_damage_get_object_type(object_index_a)) & _object_mask_biped)) {
       object_datum *collision_object = (object_datum *)object;
       if (environment_penetration)
         collision_object->environment_interpenetration_ticks = PIN(collision_object->environment_interpenetration_ticks + 1, 0, 32766);

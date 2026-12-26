@@ -12,6 +12,16 @@ struct s_tag_resource_page_buffer
 
 // Page-table datum; byte offsets are shared by paging and external access.
 #pragma pack(push, 4)
+// bits of s_tag_resource_page_datum::m_flags
+enum e_tag_resource_page_datum_bit
+{
+    _tag_resource_page_allocated_bit = 0,
+    _tag_resource_page_failed_to_read_bit,
+    _tag_resource_page_failed_checksum_bit,
+    _tag_resource_page_should_prefetch_bit,
+    _tag_resource_page_dont_need_system_memory
+};
+
 struct s_tag_resource_page_datum
 {
     unsigned short identifier;

@@ -238,7 +238,7 @@ void item_maintain_z_up(long item_index)
 {
     item_datum *item = items_object_datum_get(item_index);
     unit_definition *definition = (unit_definition *)items_tag_definition_get(item->object.definition_index);
-    if (item->object.parent_object_index == -1 && !items_object_flag_test(item, 7) && (definition->flags & 1) && !(fabsf(item->object.up.k - 1.0f) < 0.0001f)) {
+    if (item->object.parent_object_index == -1 && !items_object_flag_test(item, _object_in_limbo_bit) && (definition->flags & 1) && !(fabsf(item->object.up.k - 1.0f) < 0.0001f)) {
         item->object.up = *global_up3d;
         real_vector3d left;
         cross_product3d(&item->object.up, &item->object.forward, &left);
@@ -312,7 +312,7 @@ static __forceinline bool items_gravity_item_flag_test(const item_datum *item, l
 extern "C" void item_fix_position(long item_index)
 {
     item_datum *item = items_gravity_item_get(item_index);
-    bool reposition = items_gravity_item_flag_test(item, 3);
+    bool reposition = items_gravity_item_flag_test(item, _item_needs_placement_position_fixup_bit);
     if (reposition && ((item_datum *)item)->object.parent_object_index == -1 && item->object.havok_component_index != -1)
     {
         c_havok_component *component = &((c_havok_component *)g_havok_component_data->data)[datum_index_to_absolute_index(item->object.havok_component_index)];
@@ -601,7 +601,7 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
         items_inventory_flags_set(&item->inventory_flags, _item_does_not_accelerate_bit, false);
         location_invalidate(&item->object.location);
         simulation_action_object_delete(item_index);
-        if (((1 << items_header_object_type_get(item_index)) & 4) && items_inventory_weapon_flag_test(item, 6))
+        if (((1 << items_header_object_type_get(item_index)) & _object_mask_weapon) && items_inventory_weapon_flag_test(item, _weapon_multiplayer_tracking_bit))
             game_engine_multiplayer_weapon_picked_up(item_index, owner_unit_index);
     }
     else
@@ -630,7 +630,7 @@ void item_in_unit_inventory(long item_index, long owner_unit_index)
             item->object.map_variant_index = -1;
     }
     simulation_action_object_create(item_index);
-    if (((1 << items_header_object_type_get(item_index)) & 4) && items_inventory_weapon_flag_test(item, 6))
+    if (((1 << items_header_object_type_get(item_index)) & _object_mask_weapon) && items_inventory_weapon_flag_test(item, _weapon_multiplayer_tracking_bit))
     {
         long engine_index = tls_game_engine_globals()->game_engine_index;
         if (tls_game_engine_globals()->game_engine_index >= 1 &&

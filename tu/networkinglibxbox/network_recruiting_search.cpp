@@ -2,6 +2,7 @@
 // @flags /TP /O2 /Oc
 // @address 0xa0608 ?network_recruiting_search_update@@YAXXZ
 // @address 0x8e64d8 network_time_globals
+#include "cseries/cseries.h"
 #include "cseries/crt_xdk.h"
 #include <ppcintrinsics.h>
 #include <math.h>
@@ -13,7 +14,7 @@
 void network_recruiting_search_update(void)
 {
     if (g_recruiting_search_globals.search_active) {
-        if (!(g_recruiting_search_globals.recruiting_seeker.flags.get() & 32)) {
+        if (!(g_recruiting_search_globals.recruiting_seeker.flags.get() & FLAG(_recruiting_seeker_search_failed_bit))) {
             g_recruiting_search_globals.recruiting_seeker.update_session_search();
         }
         for (int i = 0; i < g_recruiting_search_globals.maximum_session_count; i++) {

@@ -1173,7 +1173,7 @@ void c_particle_emitter_gpu::set_shader_variants<c_particle_emitter_gpu::s_rende
     const c_particle_definition *definition = system->get_particle_definition();
     table->set_struct(2, definition->m_gpu_sprite_data);
     table->set_struct(1, (unsigned char)definition->m_gpu_frames_count, definition->m_gpu_frames_data);
-    if ((_rotl(definition->m_appearance_flags, 17) & 1) != 0) {
+    if ((_rotl(definition->m_appearance_flags, 32 - _particle_is_particle_model_bit) & 1) != 0) {
         const c_particle_model_definition *model_definition = c_particle_model_definition::get(c_tag_index(definition->m_model_index));
         table->set_struct(0, (unsigned char)model_definition->m_variant_count, model_definition->m_variants);
     }

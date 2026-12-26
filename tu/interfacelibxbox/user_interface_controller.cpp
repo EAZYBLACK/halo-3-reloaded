@@ -102,8 +102,8 @@ typedef char ui_banhammer_activity_offset[(offsetof(s_network_banhammer_controll
 
 static __forceinline bool user_interface_controller_voice_communications(const c_controller_interface *controller, bool *friends_only)
 {
-  bool voice_enabled = (bool)(_rotl((unsigned long)controller->m_state_flags, 26) & 1);
-  bool chat_enabled = (bool)(_rotl((unsigned long)controller->m_state_flags, 27) & 1);
+  bool voice_enabled = (bool)(_rotl((unsigned long)controller->m_state_flags, 32 - _online_communications_allowed_friends_only_bit) & 1);
+  bool chat_enabled = (bool)(_rotl((unsigned long)controller->m_state_flags, 32 - _online_communications_allowed_everyone_bit) & 1);
   *friends_only = voice_enabled;
   return voice_enabled || chat_enabled;
 }
@@ -147,7 +147,7 @@ bool dpad_button_tabbed(e_controller_index tab_is_vertical, unsigned char button
 
 static __forceinline bool user_interface_controller_is_unsigned_in_user(const c_controller_interface *controller)
 {
-  return (_rotl(controller->m_state_flags, 30) & 1) != 0;
+  return (_rotl(controller->m_state_flags, 32 - _temporary_bit) & 1) != 0;
 }
 
 extern "C" long controller_index_from_user_index(long user_index)
@@ -247,8 +247,8 @@ void user_interface_set_last_campaign_level(e_campaign_id campaign_id, e_map_id 
 static __forceinline bool user_interface_controller_is_allowed_communications(const c_controller_interface *controller, bool *friends_only)
 {
   short flags = (short)((const c_controller_interface *)controller)->m_state_flags;
-  *friends_only = (bool)(_rotl(flags, 26) & 1);
-  bool allowed = (bool)(_rotl(flags, 26) & 1) || (bool)(_rotl(flags, 27) & 1);
+  *friends_only = (bool)(_rotl(flags, 32 - _online_communications_allowed_friends_only_bit) & 1);
+  bool allowed = (bool)(_rotl(flags, 32 - _online_communications_allowed_friends_only_bit) & 1) || (bool)(_rotl(flags, 32 - _online_communications_allowed_everyone_bit) & 1);
   return allowed;
 }
 

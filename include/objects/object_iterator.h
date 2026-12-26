@@ -3,6 +3,30 @@
 
 #include "cseries/cseries_types.h"
 
+// what kinds of map object a search stops at : c_object_iterator_base::m_iteration_match_flags
+enum e_object_iterator_match_flags
+{
+    _multiplayer_object_ordinary_bit = 0,
+    _multiplayer_object_player_spawn_location_bit,
+    _multiplayer_object_player_initial_spawn_location_bit,
+    _multiplayer_object_player_respawn_zone_bit,
+    _multiplayer_object_teleporter_receiver_bit,
+    _multiplayer_object_teleporter_sender_bit,
+    _multiplayer_object_teleporter_2way_bit,
+    _multiplayer_object_oddball_spawn_location_bit,
+    _multiplayer_object_ctf_flag_spawn_location_bit,
+    _multiplayer_object_target_spawn_location_bit,
+    _multiplayer_object_ctf_flag_return_area_bit,
+    _multiplayer_object_koth_hill_area_bit,
+    _multiplayer_object_infection_safe_area_bit,
+    _multiplayer_object_territory_area_bit,
+    _multiplayer_object_vip_influence_area_bit,
+    _multiplayer_object_vip_destination_zone_bit,
+    _multiplayer_object_juggernaut_destination_zone_bit,
+    _multiplayer_object_projectile_or_grenade_bit,
+    _multiplayer_object_active_goal_area_bit
+};
+
 // Methods are the March 2007 debug build's (`marchbody class c_object_iterator_base`, `class
 // c_object_iterator`): get_index (public, non-const), get_datum_internal, object_iterator_begin_internal,
 // object_iterator_next_internal and object_iterator_next_with_match_flags_internal (protected).

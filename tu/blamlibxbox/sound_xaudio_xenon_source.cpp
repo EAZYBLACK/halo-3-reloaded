@@ -1,5 +1,6 @@
 // blamlibxbox/sound_xaudio_xenon_source.obj: from the records 0x1378b8 0x137990 0x137b38 0x137d18 0x137fe8 0x1394c0 0x13d6d0 0x2fa1e0 0x2fa260 0x2fa310
 // @flags /TP /O2 /Oc
+#include "cseries/cseries.h"
 #include "memory/data_types.h"
 // @address 0x147aa8 ?fill@c_platform_source_datum@@QAAXXZ
 
@@ -51,7 +52,7 @@ __forceinline void c_platform_source_datum::packet_failed()
 __forceinline bool c_platform_source_datum::can_queue_packets()
 {
     bool result = false;
-    if (!flushing() && ((1 << state) & 0x3c) != 0)
+    if (!flushing() && ((1 << state) & (FLAG(_sound_source_waiting_for_first_packet) | FLAG(_sound_source_starving) | FLAG(_sound_source_playing) | FLAG(_sound_source_full))) != 0)
     {
         unsigned char status;
         long hr = XAudioVoice_GetVoiceState(voice, &status);

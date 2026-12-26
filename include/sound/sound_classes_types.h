@@ -10,6 +10,12 @@ struct sound_classes { long count; TAG_POINTER(sound_class_definition) classes; 
 
 #include "sound/game_sound_definitions.h"
 
+// bits of sound_class_datum::flags
+enum
+{
+    _sound_class_disable_ducker_bit = 0
+};
+
 struct sound_class_datum
 {
     real_decibel desired_gain_db[5];

@@ -15,6 +15,27 @@ class c_contrail_profile;
 class c_contrail_states
 {
 public:
+    // bits of c_contrail_states::valid_states
+    enum e_input
+    {
+        _profile_age = 0,
+        _profile_random,
+        _profile_correlation_1,
+        _profile_correlation_2,
+        _profile_correlation_3,
+        _profile_correlation_4,
+        _game_time,
+        _system_age,
+        _contrail_random,
+        _contrail_correlation_1,
+        _contrail_correlation_2,
+        _location_speed,
+        _system_lod,
+        _effect_a_scale,
+        _effect_b_scale,
+        _invalid
+    };
+
     static unsigned long x_force_used_states;
     c_contrail_states()
     {

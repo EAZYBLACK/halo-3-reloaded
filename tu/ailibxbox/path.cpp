@@ -1129,7 +1129,7 @@ short build_raw_path(long actor_index, path_state *state, path_result *path, sho
                     {
                         link_index = node->source.sector_link_index;
                         if (link_index >= 0 && link_index < data->sector_links.count)
-                            has_link = (_rotl((unsigned short)TAG_BLOCK_GET_ELEMENT(&data->sector_links, link_index, sector_link)->flags, 27) & 1);
+                            has_link = (_rotl((unsigned short)TAG_BLOCK_GET_ELEMENT(&data->sector_links, link_index, sector_link)->flags, 32 - _sector_link_threshold) & 1);
                     }
                     if (has_link)
                     {

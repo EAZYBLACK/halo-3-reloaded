@@ -51,7 +51,7 @@ bool biped_vehicle_ejection_finished(long unit_index, c_motor_task *task)
     unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     s_action_state *action = (s_action_state *)object_header_block_get(object, &object->unit.action);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
-    bool ejected = (action->flags >> 2) & 1;
+    bool ejected = (action->flags >> _unit_action_vehicle_ejection_kill_bit) & 1;
     state->set_program(unit_index, _motor_program_biped_airborne);
     motor_animation_exit_seat_immediate(unit_index, 0, 1, true, 0, 0);
     if (ejected && unit_index != -1) {
@@ -113,9 +113,9 @@ e_motor_result biped_vehicle_ejection_submit(long unit_index, const c_motor_requ
         result = _motor_immediate;
     } else if (motor_task_set_mode_and_state(unit_index, _motor_task_ejection, (e_action)request->m_action, 226, 185, 0.0f, 15, 2, 29, request->force())) {
         if (request->m_ejection.kill) {
-            action->flags |= 4;
+            action->flags |= FLAG(_unit_action_vehicle_ejection_kill_bit);
         } else {
-            action->flags &= ~4UL;
+            action->flags &= ~FLAG(_unit_action_vehicle_ejection_kill_bit);
         }
         result = _motor_persistent;
     }
@@ -176,7 +176,7 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *animation
             unit_seat *seat = &definition->seats[object->unit.parent_seat_index];
             bool linked = ((seat->flags >> _unit_seat_boarding_bit) & 1) != 0;
             if (linked && seat->boarding_seat != NONE)
-                control.animation_flags |= 4;
+                control.animation_flags |= FLAG(_animation_not_required);
         }
     }
     s_animation_state_change_settings settings;

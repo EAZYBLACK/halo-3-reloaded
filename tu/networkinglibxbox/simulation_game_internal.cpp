@@ -202,7 +202,7 @@ float simulation_calculate_entity_relevance(long entity_count, const long *entit
                 object_get_origin(object, &origin);
                 float distance_squared = distance_squared3d(&origin, &telemetry_data->players[player].position);
                 minimum_distance_squared = minimum_distance_squared > distance_squared ? distance_squared : minimum_distance_squared;
-                if ((1 << entity_object_type(object)) & 0x1003)
+                if ((1 << entity_object_type(object)) & _object_mask_unit)
                 {
                     long zoom_level = telemetry_data->players[player].desired_zoom_level;
                     if (zoom_level != -1)
@@ -558,7 +558,7 @@ static __forceinline const phys_shape *simulation_game_internal_character_physic
 }
 static __forceinline unsigned long simulation_game_internal_multiplayer_is_selected(unsigned long flags)
 {
-    return _rotl(flags, 21) & 1;
+    return _rotl(flags, 32 - _object_tracked_in_sandbox) & 1;
 }
 
 // @address 0x424938 ?simulation_evaluate_position_update@@YA?AW4e_simulation_game_position_update_result@@JW4e_simulation_game_position_update_context@@PBTreal_point3d@@PBTreal_vector3d@@222@Z
@@ -602,7 +602,7 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
             large_distance = 1000.0f;
             small_distance = 0.5f;
         }
-        else if ((1 << object_get_type(object_index)) & 0x1003)
+        else if ((1 << object_get_type(object_index)) & _object_mask_unit)
         {
             long last_update_time = simulation_game_internal_object_datum(object_index)->unit.last_in_phantom_volume_time;
             if (last_update_time != -1)
@@ -648,9 +648,9 @@ e_simulation_game_position_update_result simulation_evaluate_position_update(lon
     else
         result = _position_update_result_ignore;
     if (result == _position_update_result_velocity_adjustment &&
-        !((1 << object_get_type(object_index)) & 0x1003) &&
-        !((1 << object_get_type(object_index)) & 0x400) &&
-        !((1 << object_get_type(object_index)) & 0xc))
+        !((1 << object_get_type(object_index)) & _object_mask_unit) &&
+        !((1 << object_get_type(object_index)) & _object_mask_crate) &&
+        !((1 << object_get_type(object_index)) & _object_mask_item))
         result = _position_update_result_warp;
     if (!simulation_game_internal_is_predicted() && position && object_get_type(object_index) == 0 &&
         (result == _position_update_result_warp || result == _position_update_result_warp_preserve_facing))

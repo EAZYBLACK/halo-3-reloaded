@@ -231,7 +231,7 @@ struct s_render_object_info;
 extern "C" bool object_get_render_model_instance_bitfield_visible(long object_index, void **instance_bitfield)
 {
   object_datum *object = object_get(object_index);
-  if ((bool)(_rotl(object->flags, 21) & 1)) {
+  if ((bool)(_rotl(object->flags, 32 - _object_render_model_has_instances_bit) & 1)) {
     short *block_offset = &object->region_information_offset;
     *instance_bitfield = (char *)object + (block_offset[-1] + *block_offset) - 8;
     return true;
@@ -703,7 +703,7 @@ static __forceinline void widgets_render_unattached(long entry_point)
 {
     for (long widget_type = 0; widget_type < 4; ++widget_type) {
         widget_type_definition *definition = widget_definition_get((short)widget_type);
-        if ((widget_type_get_flags((short)widget_type) & 4) != 0 && definition->unattached_visibility_and_render)
+        if ((widget_type_get_flags((short)widget_type) & FLAG(_widget_can_be_unnattached_from_object_bit)) != 0 && definition->unattached_visibility_and_render)
             definition->unattached_visibility_and_render(entry_point);
     }
 }
@@ -1166,7 +1166,7 @@ void c_object_renderer::render_object_context(long object_context_index, e_entry
   }
 
   int stencil_index = context->lod_transparency.model_alpha;
-  bool entry_flag = (((unsigned int)mesh_part_mask >> 10) & 1) != 0;
+  bool entry_flag = (((unsigned int)mesh_part_mask >> _render_object_mesh_part_cancel_shadows_for_first_person_albedo) & 1) != 0;
   unsigned long first = context->first_context_mesh_part_index;
   int current_stencil = 0;
   rasterizer_set_shadow_stencil_ref(stencil_index, 0, 1, entry_flag);
@@ -1181,7 +1181,7 @@ void c_object_renderer::render_object_context(long object_context_index, e_entry
         g_rasterizer_alpha_blend_mode = 0;
         rasterizer_set_alpha_blend_mode(g_rasterizer_device, 0);
       }
-      int part_stencil = ((unsigned long)part->flags >> 4) & 1;
+      int part_stencil = ((unsigned long)part->flags >> _render_object_mesh_part_generates_heat_bit) & 1;
       if (part_stencil != current_stencil) {
         current_stencil = part_stencil;
         rasterizer_set_shadow_stencil_ref(stencil_index, part_stencil, 1, entry_flag);
@@ -1659,7 +1659,7 @@ void c_object_renderer::submit_object_mesh_parts(s_object_render_context *render
         bool is_sky = (render_mask_flags & 64) != 0;
         object_datum *object = object_get(visibility_object->object_index);
         if (object_generates_heat[object->object_type])
-            render_mask_flags |= 16;
+            render_mask_flags |= FLAG(_render_object_mesh_part_generates_heat_bit);
         void *lighting;
         if (submit_for_shield_impact)
             lighting = render_objects_get_lighting_definition(object->definition_index, is_first_person);
@@ -1679,8 +1679,8 @@ void c_object_renderer::submit_object_mesh_parts(s_object_render_context *render
                             is_transparent &= !is_decal;
                             long part_flags = is_transparent ? 4 : render_mask_flags;
                             if (is_decal) {
-                                part_flags &= ~1;
-                                part_flags |= 32;
+                                part_flags &= ~FLAG(_render_object_mesh_part_lit_bit);
+                                part_flags |= FLAG(_render_object_mesh_part_decal_bit);
                             }
                             long context_part = add_context_mesh_part(render_context, object_info, visibility_object->subpart_bitvector,
                                 mesh_index, part_index, mesh_slot, part->render_method_index, part_flags);

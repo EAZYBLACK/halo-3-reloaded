@@ -86,7 +86,7 @@ static __forceinline short character_physics_controlling_body(const c_havok_comp
     return (short)((index >= 0 && index < component->m_rigid_bodies.getSize()) ? index : -1);
 }
 static __forceinline long character_physics_finite_inertia(const c_havok_component *component, short index) {
-    return _rotl(~(unsigned long)component->m_rigid_bodies[index].m_flags, 31) & 1;
+    return _rotl(~(unsigned long)component->m_rigid_bodies[index].m_flags, 32 - c_havok_component::c_rigid_body::_has_infinite_inertia_tensor_bit) & 1;
 }
 
 
@@ -447,7 +447,7 @@ static __forceinline short character_physics_controlling_rigid_body_index(const 
 }
 static __forceinline long character_physics_rigid_body_finite_inertia(const c_havok_component *component, long rigid_body_index) {
     const c_havok_component::c_rigid_body *rigid_body = &component->m_rigid_bodies[rigid_body_index];
-    return _rotl(~(unsigned long)rigid_body->m_flags, 31) & 1;
+    return _rotl(~(unsigned long)rigid_body->m_flags, 32 - c_havok_component::c_rigid_body::_has_infinite_inertia_tensor_bit) & 1;
 }
 static __forceinline bool character_physics_physics_flag_test(const unsigned long *flags, long bit) { return (bool)((*flags >> bit) & 1); }
 static __forceinline long character_physics_accepted_local_physics_object_get(long object_index) {

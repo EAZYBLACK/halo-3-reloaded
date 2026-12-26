@@ -1201,22 +1201,22 @@ void async_create_file(const char *file_name, unsigned long access, e_file_open_
     }
     if (disposition == 4)
         create_directories = true;
-    if (access & 1)
-        desired_access |= 0x80000000;
-    if (access & 2)
-        desired_access |= 0x40000000;
-    if (!(access & 2) || (access & 8))
-        share_mode = 1;
-    if (attributes & 16)
-        share_mode |= 2;
-    if (attributes & 1)
-        flags_and_attributes |= 0x20000000;
-    if (attributes & 8)
-        flags_and_attributes |= 0x40000000;
-    if (attributes & 2)
-        flags_and_attributes |= 0x10000000;
-    else if (attributes & 4)
-        flags_and_attributes |= 0x8000000;
+    if (access & FLAG(_permission_read_bit))
+        desired_access |= GENERIC_READ;
+    if (access & FLAG(_permission_write_bit))
+        desired_access |= GENERIC_WRITE;
+    if (!(access & FLAG(_permission_write_bit)) || (access & FLAG(_permission_write_allow_read_bit)))
+        share_mode = FILE_SHARE_READ;
+    if (attributes & FLAG(_file_flag_allow_writes_bit))
+        share_mode |= FILE_SHARE_WRITE;
+    if (attributes & FLAG(_file_flag_no_buffering_bit))
+        flags_and_attributes |= FILE_FLAG_NO_BUFFERING;
+    if (attributes & FLAG(_file_flag_overlapped_bit))
+        flags_and_attributes |= FILE_FLAG_OVERLAPPED;
+    if (attributes & FLAG(_file_flag_random_access_bit))
+        flags_and_attributes |= FILE_FLAG_RANDOM_ACCESS;
+    else if (attributes & FLAG(_file_flag_sequential_scan_bit))
+        flags_and_attributes |= FILE_FLAG_SEQUENTIAL_SCAN;
     csstrnzcpy(task->file_name, file_name, 256);
     task->access_mode = desired_access;
     task->sharing_mode = share_mode;

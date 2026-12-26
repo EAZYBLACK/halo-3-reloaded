@@ -235,8 +235,8 @@ long hs_interpolator_start(long name_id, float final_value, float time_to_reach_
         state->time_current = now;
         state->phase = 0.0f;
         unsigned char flags = state->flags;
-        flags |= 1;
-        flags &= ~2;
+        flags |= FLAG(_scenario_interpolator_state_active_bit);
+        flags &= ~FLAG(_scenario_interpolator_state_smooth_bit);
         state->start_time = now;
         state->end_time = now + time_to_reach_final_value;
         state->flags = flags;

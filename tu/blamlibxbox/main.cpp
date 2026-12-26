@@ -169,6 +169,7 @@ struct D3DDevice;
 #include "main/main_loop_globals.h"
 #include "main/main_internal.h"
 #include "interface/gui_screens/sandbox_menu/gui_screen_sandbox_menu.h"
+#include "game/game_state_procs_types.h"
 extern "C" {
 
 
@@ -3373,8 +3374,8 @@ void main_loop_process_global_state_changes()
     if (main_globals.revert_map != 0)
     {
         unsigned long flags = 0;
-        SET_BIT(flags, 0, main_globals.reverted_by_scripting);
-        SET_BIT(flags, 1, main_globals.keep_playing_cinematic_outros_on_revert);
+        SET_BIT(flags, _game_state_revert_by_scripting_bit, main_globals.reverted_by_scripting);
+        SET_BIT(flags, _game_state_revert_keep_playing_cinematic_outros_bit, main_globals.keep_playing_cinematic_outros_on_revert);
         campaign_metagame_notify_reverting();
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_host_reload_begin();

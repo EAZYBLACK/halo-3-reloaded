@@ -40,6 +40,7 @@
 #include "game/game_engine_juggernaut_variant_types.h"
 
 #include "game/game_engine_juggernaut_variant.h"
+#include "cseries/cseries.h"
 
 static __forceinline void copy_offset(signed char *destination, const signed char *source)
 {
@@ -85,10 +86,10 @@ void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *variant)
     short value;
     unsigned char enabled;
     ((c_game_engine_base_variant *)settings)->set((const c_game_engine_base_variant *)variant);
-    settings->m_miscellaneous_options.m_flags.m_storage |= 1;
-    update_flag(&settings->m_variant_flags.m_storage, 1, variant->m_variant_flags.m_storage & 1);
-    update_flag(&settings->m_variant_flags.m_storage, 2, _rotl((unsigned short)variant->m_variant_flags.m_storage, 31) & 1);
-    update_flag(&settings->m_variant_flags.m_storage, 4, _rotl((unsigned short)variant->m_variant_flags.m_storage, 30) & 1);
+    settings->m_miscellaneous_options.m_flags.m_storage |= FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
+    update_flag(&settings->m_variant_flags.m_storage, FLAG(_vip_single_vip_bit), variant->m_variant_flags.m_storage & 1);
+    update_flag(&settings->m_variant_flags.m_storage, FLAG(_vip_destination_zones_enabled), _rotl((unsigned short)variant->m_variant_flags.m_storage, 32 - _vip_destination_zones_enabled) & 1);
+    update_flag(&settings->m_variant_flags.m_storage, FLAG(_vip_end_round_on_vip_death), _rotl((unsigned short)variant->m_variant_flags.m_storage, 32 - _vip_end_round_on_vip_death) & 1);
     value = (short)variant->get_score_to_win_round();
     if (value < 0 || value > 500) {
         value = 15;
@@ -149,9 +150,9 @@ void c_game_engine_vip_variant::set(const s_game_engine_vip_variant_definition *
     int zone_order;
     game_engine_base_variant_set(this, &definition->base, _game_engine_type_vip);
     m_miscellaneous_options.m_flags.m_storage = (m_miscellaneous_options.m_flags.m_storage | 1);
-    update_flag(&m_variant_flags.m_storage, 1, (unsigned char)((unsigned int)definition->flags >> _vip_single_vip_bit & 1));
-    update_flag(&m_variant_flags.m_storage, 2, (unsigned char)((unsigned int)definition->flags >> _vip_destination_zones_enabled & 1));
-    update_flag(&m_variant_flags.m_storage, 4, (unsigned char)((unsigned int)definition->flags >> _vip_end_round_on_vip_death & 1));
+    update_flag(&m_variant_flags.m_storage, FLAG(_vip_single_vip_bit), (unsigned char)((unsigned int)definition->flags >> _vip_single_vip_bit & 1));
+    update_flag(&m_variant_flags.m_storage, FLAG(_vip_destination_zones_enabled), (unsigned char)((unsigned int)definition->flags >> _vip_destination_zones_enabled & 1));
+    update_flag(&m_variant_flags.m_storage, FLAG(_vip_end_round_on_vip_death), (unsigned char)((unsigned int)definition->flags >> _vip_end_round_on_vip_death & 1));
     score_limit = (unsigned short)definition->score_to_win_round;
     signed_score_limit = ((short)score_limit);
     if (signed_score_limit < 0 || signed_score_limit > 500)
@@ -257,7 +258,7 @@ void c_game_engine_juggernaut_variant::validate()
 void c_game_engine_juggernaut_variant::set(const c_game_engine_juggernaut_variant *variant)
 {
     c_game_engine_base_variant::set(variant);
-    game_engine_juggernaut_traits_flag_clear(&m_miscellaneous_options.m_flags.m_storage, 1);
+    game_engine_juggernaut_traits_flag_clear(&m_miscellaneous_options.m_flags.m_storage, FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit));
     m_pad1b2 = 0;
     set_allied_against_juggernaut(variant->get_allied_against_juggernaut());
     set_respawn_on_lone_juggernaut(variant->get_respawn_on_lone_juggernaut());
@@ -284,8 +285,8 @@ void c_game_engine_juggernaut_variant::encode(c_bitstream *packet) const
 
     c_game_engine_base_variant::encode(packet);
     packet->write_bool("juggernaut-allied-against-juggernaut", object->m_flags.m_storage & 1);
-    packet->write_bool("juggernaut-respawn-on-lone-juggernaut", object->m_flags.m_storage >> 1 & 1);
-    packet->write_bool("juggernaut-destination-zones-enabled", object->m_flags.m_storage >> 2 & 1);
+    packet->write_bool("juggernaut-respawn-on-lone-juggernaut", object->m_flags.m_storage >> _juggernaut_respawn_on_lone_juggernaut_bit & 1);
+    packet->write_bool("juggernaut-destination-zones-enabled", object->m_flags.m_storage >> _juggernaut_destination_zones_enabled_bit & 1);
     long score_to_win_round = object->get_score_to_win_round();
     packet->write_integer("juggernaut-score-to-win-round", score_to_win_round, 9);
     packet->write_integer("juggernaut-initial-juggernaut", object->m_initial_juggernaut.m_storage, 2);
@@ -354,8 +355,8 @@ static __forceinline void game_engine_juggernaut_traits_initialize_player_traits
 
 static __forceinline void game_engine_juggernaut_traits_set_teams_enabled(unsigned char *flags, bool enable)
 {
-    if (enable) *flags |= 1;
-    else *flags &= ~1;
+    if (enable) *flags |= FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
+    else *flags &= ~FLAG(c_game_engine_miscellaneous_options::_teams_enabled_bit);
 }
 
 // match: 0x27ce28: copying the default setting's storage byte from a separate constant keeps the

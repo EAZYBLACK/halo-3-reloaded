@@ -346,7 +346,7 @@ void c_juggernaut_engine::submit_nav_points(long user_index, long named_player_i
     if (area && game_engine_in_round()) {
         long player_index = juggernaut_player_index_from_user_index(user_index);
         s_chud_navpoint navpoint;
-        navpoint.flags = 1;
+        navpoint.flags = FLAG(_chud_navpoint_draw_offscreen_bit);
         navpoint.navpoint_text[0] = 0;
         navpoint.arrow_type = 2;
         navpoint.icon_type = 4;
@@ -886,7 +886,7 @@ template<class t_area, long k_area_count>
 void c_area_set<t_area, k_area_count>::initialize(long type_mask, long match_flags, e_multiplayer_team_designator team_designator)
 {
     m_team_designator = _multiplayer_team_designator_neutral;
-    m_area_type_flags = 0x440;
+    m_area_type_flags = _object_mask_juggernaut_destination_zone;
     m_area_iteration_match_flags = match_flags;
     update_areas();
     if (juggernaut_game_is_authoritative())

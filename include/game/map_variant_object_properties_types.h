@@ -4,8 +4,19 @@
 #include <stddef.h>
 #include "cseries/cseries_wrapped.h"
 
-enum e_scenario_game_engine {
-    k_scenario_game_engine_type_count = 10
+enum e_scenario_game_engine
+{
+    _scenario_game_engine_type_ctf = 0,
+    _scenario_game_engine_type_slayer,
+    _scenario_game_engine_type_oddball,
+    _scenario_game_engine_type_king,
+    _scenario_game_engine_type_juggernaut,
+    _scenario_game_engine_type_territories,
+    _scenario_game_engine_type_assault,
+    _scenario_game_engine_type_vip,
+    _scenario_game_engine_type_infection,
+    _scenario_game_engine_type_target_training,
+    k_scenario_game_engine_type_count
 };
 
 enum e_variant_placement_flags {

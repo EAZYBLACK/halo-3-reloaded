@@ -26,7 +26,7 @@ public:
         m_minimum_required_bytes = minimum_requested_bytes;
         m_device_id = device_id;
         short controller_flags = (short)controller_get(controller_index)->m_state_flags;
-        m_always_show = (bool)(_rotl(controller_flags, 29) & 1) || (bool)(_rotl(controller_flags, 28) & 1);
+        m_always_show = (bool)(_rotl(controller_flags, 32 - _storage_device_selection_performed_bit) & 1) || (bool)(_rotl(controller_flags, 32 - _storage_device_always_show_device_selector_ui_bit) & 1);
     }
 };
 struct s_storage_device_data {

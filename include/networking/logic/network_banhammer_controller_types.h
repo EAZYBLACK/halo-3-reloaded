@@ -10,6 +10,11 @@
 #include "interface/files_user_banhammer_messages_types.h"
 #include "interface/files_user_recent_players_types.h"
 
+enum e_network_banhammer_cheat_flags
+{
+    _network_banhammer_cheat_modified_content_bit = 0
+};
+
 struct s_network_banhammer_controller_downloaders    // 0x2fa4
 {
     c_http_stored_buffer_downloader<2769> user_downloader;

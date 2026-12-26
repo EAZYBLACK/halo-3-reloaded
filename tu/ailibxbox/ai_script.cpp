@@ -111,6 +111,7 @@
 #include "structures/cluster_bit_vectors.h"
 #include "hs/hs_value_types.h"
 #include "units/unit_seat_flags.h"
+#include "ai/actor_types.h"
 // @flags /TP /O2 /Oc
 
 // @tu0-address 0x897e18 global_script_context
@@ -172,7 +173,7 @@ static __forceinline bool ai_script_unit_in_seat(long unit_index, long seat)
 static __forceinline long script_root_object(long index) {
     while (index != NONE) {
         unit_datum *object = script_object_get(index);
-        if (((bool)(_rotl(object->object.flags, 6) & 1)) == false) break;
+        if (((bool)(_rotl(object->object.flags, 32 - _object_created_with_parent_bit) & 1)) == false) break;
         index = object->object.parent_object_index;
     }
     return index;
@@ -411,10 +412,10 @@ long object_index_from_ai(long ai_index, e_hs_type type) {
         if (!need_a_vehicle || ((1 << object_type) & _object_mask_vehicle)) result = actor->unit_index;
         else {
             long root = script_root_object(actor->unit_index);
-            if (root != actor->unit_index && ((1 << object_get_type(root)) & 2)) result = root;
+            if (root != actor->unit_index && ((1 << object_get_type(root)) & _object_mask_vehicle)) result = root;
             else {
                 long parent = script_ultimate_parent(actor->unit_index);
-                if (parent != actor->unit_index && ((1 << object_get_type(parent)) & 2)) result = parent;
+                if (parent != actor->unit_index && ((1 << object_get_type(parent)) & _object_mask_vehicle)) result = parent;
             }
         }
     }
@@ -1040,7 +1041,7 @@ extern "C" void ai_scripting_flood_disperse(int ai_index, int ai_index_objective
     while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
         actor_datum *view = actor;
         short type = view->type;
-        if (((1 << type) & 0x700000) != 0) {
+        if (((1 << type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0) {
             actor_datum *pureform = datum_get<actor_datum>(actor_data, iterator.actor_index);
             if (pureform->morph.pending_form_priority <= 1) {
                 pureform->morph.pending_form = 2;

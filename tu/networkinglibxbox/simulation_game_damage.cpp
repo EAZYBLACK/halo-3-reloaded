@@ -807,10 +807,10 @@ bool c_simulation_damage_aftermath_event_definition::apply_game_event(long refer
             result_data.area_of_effect_distance = zero;
             if (TEST_BIT((long)result_data.flags, _object_damage_aftermath_shield_depleted_bit))
                 object_deplete_shield(object_index, true, damage_owner_unknown());
-            if (((1 << object_get_type(object_index)) & 0x1003) != 0 && (shield_damage > zero || body_damage > zero))
+            if (((1 << object_get_type(object_index)) & _object_mask_unit) != 0 && (shield_damage > zero || body_damage > zero))
                 ((unit_datum *)object_get_and_verify_type(object_index, NONE))->unit.last_damaged_tick = tls_game_time_globals()->time;
             object_apply_damage_aftermath(object_index, &result_data);
-            if (((1 << object_get_type(object_index)) & 1) != 0 && event_data->special_death_type != 0)
+            if (((1 << object_get_type(object_index)) & _object_mask_biped) != 0 && event_data->special_death_type != 0)
             {
                 ((unit_datum *)object_get_and_verify_type(object_index, NONE))->unit.special_death_type =
                     (unsigned char)event_data->special_death_type;

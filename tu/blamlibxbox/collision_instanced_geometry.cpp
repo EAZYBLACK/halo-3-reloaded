@@ -26,7 +26,7 @@ void c_instanced_geometry_ray_hit_collector::add_ray_hit(const phys_collision_pr
         if (instanced_geometry_test_vector_internal(m_structure_context, instance_index, m_flags, m_bsp_flags, m_point, m_vector,
                 m_collision)) {
             float fraction;
-            if ((m_flags >> 16) & 1) {
+            if ((m_flags >> _collision_test_allow_early_out_bit) & 1) {
                 fraction = 0.0f;
             } else {
                 fraction = m_early_out_hit_frac;

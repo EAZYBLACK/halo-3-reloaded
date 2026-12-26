@@ -130,13 +130,13 @@ void player_effect_update()
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (players_user_is_active(user_index)) {
             player_effect_datum *effect = player_effect_get(user_index);
-            effect->flags &= ~1;
+            effect->flags &= ~FLAG(_screen_flash_just_started_bit);
             if (effect->screen_flash_time_left > 0) --effect->screen_flash_time_left;
-            effect->flags &= ~2;
+            effect->flags &= ~FLAG(_motion_blur_just_started_bit);
             if (effect->motion_blur_time_left > 0) --effect->motion_blur_time_left;
-            effect->flags &= ~4;
+            effect->flags &= ~FLAG(_camera_impulse_just_started_bit);
             if (effect->camera_impulse_time_left > 0) --effect->camera_impulse_time_left;
-            effect->flags &= ~8;
+            effect->flags &= ~FLAG(_camera_shake_just_started_bit);
             if (effect->camera_shake_time_left > 0) --effect->camera_shake_time_left;
         } else {
             player_effect_datum *effect = player_effect_get(user_index);
@@ -468,7 +468,7 @@ void player_effect_update_screen_flash(
         datum->screen_flash.duration *= (float)TLS_GAME_TIME_GLOBALS->tick_rate;
         datum->screen_flash_time_left = (short)datum->screen_flash.duration;
         datum->screen_flash.max_intensity *= scale;
-        datum->flags |= 1;
+        datum->flags |= FLAG(_screen_flash_just_started_bit);
     }
 }
 
@@ -481,7 +481,7 @@ void player_effect_update_camera_shake(long user_index, player_effect_datum *dat
         datum->camera_shake = *camera_shake;
         datum->camera_shake_scale = shake_scale;
         datum->camera_shake_time_left = (short)player_effect_seconds_to_ticks_round(datum->camera_shake.duration);
-        datum->flags |= 8;
+        datum->flags |= FLAG(_camera_shake_just_started_bit);
     }
 }
 
@@ -945,7 +945,7 @@ void player_effect_update_camera_impulse(long user_index, player_effect_datum *d
             float sine = (float)sin(rotation);
             rotate_vector_about_axis(&datum->jitter, &datum->direction, sine, cosine);
             scale_vector3d(&datum->jitter, displacement, &datum->jitter);
-            datum->flags |= 4;
+            datum->flags |= FLAG(_camera_impulse_just_started_bit);
         }
     }
 }

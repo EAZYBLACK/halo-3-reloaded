@@ -297,12 +297,12 @@ bool c_destination_orders::to_firing_position(firing_position_ref fp_ref)
         m_destination_type = 3;
         position_flags = position_definition->flags;
         if (!(((position_flags & 32) == 0))) {
-            m_flags.m_storage |= 32;
+            m_flags.m_storage |= FLAG(_destination_perch_bit);
             result = true;
         }
         else if (!(((position_flags & 64) != 0))) {
-            actor_moving_firing_flag_set((unsigned short *)&m_flags.m_storage, 64);
-            actor_moving_firing_flag_set((unsigned short *)&m_flags.m_storage, 4);
+            actor_moving_firing_flag_set((unsigned short *)&m_flags.m_storage, FLAG(_destination_air_bit));
+            actor_moving_firing_flag_set((unsigned short *)&m_flags.m_storage, FLAG(_destination_keep_moving_bit));
         }
         result = true;
     }
@@ -1056,7 +1056,7 @@ bool c_destination_orders::equals(long actor_index, c_destination_orders *orders
         && fabsf(m_destination_facing.j - orders->m_destination_facing.j) < 0.0001f
         && fabsf(m_destination_facing.k - orders->m_destination_facing.k) < 0.0001f)
     {
-        bool has_action = (bool)(_rotl(m_flags.m_storage, 29) & 1);
+        bool has_action = (bool)(_rotl(m_flags.m_storage, 32 - _destination_action_valid_bit) & 1);
         if ((has_action) != 0)
         {
             if (m_destination_action.m_ai_action != orders->m_destination_action.m_ai_action || m_destination_action.m_posture_name != orders->m_destination_action.m_posture_name)
@@ -1599,7 +1599,7 @@ bool actor_special_movement_new(long actor_index, special_movement *special)
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->definition_index);
         if (properties != 0)
             special->ignore_size = properties->object_ignore_size;
-        special->jump_height_flags = 1;
+        special->jump_height_flags = FLAG(_jump_height_down_bit);
     }
     special->recent_obstacles = actor->recent_obstacles;
     return true;
@@ -2573,7 +2573,7 @@ float actor_moving_vehicle_desired_speed(long actor_index, long unit_index, cons
     bool path_executing = actor_moving_step_vector_path_executing(actor_index);
     if (path_executing)
     {
-        if ((_rotl(actor->destination_orders.m_flags.m_storage, 30) & 1) == 0)
+        if ((_rotl(actor->destination_orders.m_flags.m_storage, 32 - _destination_keep_moving_bit) & 1) == 0)
         {
             float distance_to_goal = distance2d(position, &path->endpoint.m_point.m_point.xy);
             if (!(distance_to_goal >= boost))
@@ -2949,9 +2949,9 @@ static __forceinline bool actor_moving_jump_get_destination_normal(
     const c_hint_ref *hint_ref, const hint_jump_data *jump, real_vector3d *normal)
 {
     bool result = false;
-    if (TEST_BIT(jump->flags, 1))
+    if (TEST_BIT(jump->flags, _jump_control_contains_normals_bit))
     {
-        if (TEST_BIT(jump->flags, 2))
+        if (TEST_BIT(jump->flags, _jump_control_seam_bit))
         {
             result = false;
         }
@@ -3079,11 +3079,11 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
         if (hint_ref && hint_ref->valid())
         {
             hint = (pathfinding_hint *)actor_moving_get_hint(hint_ref);
-            if (hint && TEST_BIT(hint->jump.flags, 4))
+            if (hint && TEST_BIT(hint->jump.flags, _jump_control_railing_bit))
                 speed_padding = actor_moving_jump_maneuver_padding;
         }
         success = false;
-        if (hint && TEST_BIT(hint->jump.flags, 5) && actor->root_vehicle_index == -1)
+        if (hint && TEST_BIT(hint->jump.flags, _jump_control_vault_bit) && actor->root_vehicle_index == -1)
         {
             c_ai_point3d start_point;
             c_ai_point3d end_point;
@@ -3106,8 +3106,8 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
                     point_from_line3d(&start_position, &aim_vector, 0.15f, &test_point);
                     point_from_line3d(&test_point, global_up3d, actor_moving_jump_maneuver_padding + actor_moving_jump_ground_offset, &test_point);
                     scale_vector3d(global_down3d, 2.0f * actor_moving_jump_ground_offset, &test_vector);
-                    test_flags.collision_flags = 0x809;
-                    test_flags.object_flags = 1;
+                    test_flags.collision_flags = (FLAG(_collision_test_structure_bit) | FLAG(_collision_test_instanced_geometry_bit) | FLAG(_collision_test_front_facing_surfaces_bit));
+                    test_flags.object_flags = FLAG(_collision_test_objects_bit);
                     if (collision_test_vector(test_flags, false, &test_point, &test_vector, -1, -1, -1, &collision))
                     {
                         test_point = collision.point;
@@ -3203,7 +3203,7 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
                 {
                     csmemset(&destination_request, 0, sizeof(destination_request));
                     real_vector3d normal = *global_up3d;
-                    if (TEST_BIT(hint->jump.flags, 1))
+                    if (TEST_BIT(hint->jump.flags, _jump_control_contains_normals_bit))
                     {
                         if (!actor_moving_jump_get_destination_normal(hint_ref, &hint->jump, &normal))
                             normal = *global_up3d;

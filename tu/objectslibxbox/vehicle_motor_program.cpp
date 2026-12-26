@@ -919,7 +919,7 @@ static __forceinline void vehicle_motor_program_rebuild_phantom(c_havok_componen
 {
     vehicle_datum *object = vehicle_motor_program_update_get(component->m_object_index);
     if (TEST_BIT(component->m_flags, c_havok_component::_has_phantom_shape_in_at_least_one_rigid_body_bit) || TEST_BIT(component->m_flags, c_havok_component::_using_rigid_body_no_phantom_power_version_bit)) {
-        unsigned long object_flags = object->object.physics_flags >> 17;
+        unsigned long object_flags = object->object.physics_flags >> _object_phantom_was_on_last_update_bit;
         if (!bit_test(object_flags, 0)) {
             if (TEST_BIT(component->m_flags, c_havok_component::_has_rigid_body_with_no_phantom_power_version_bit) && !TEST_BIT(component->m_flags, c_havok_component::_using_rigid_body_no_phantom_power_version_bit))
                 havok_object_rebuild(component->m_object_index, 0);
@@ -1059,7 +1059,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                         while (iterator.next()) {
                             long passenger_index = iterator.m_passenger_unit_index;
                             object_datum *passenger = object_get(passenger_index);
-                            if ((FLAG(passenger->object_type) & 1) && !bit_test(passenger->damage_flags, _object_cannot_take_damage_bit)) {
+                            if ((FLAG(passenger->object_type) & _object_mask_biped) && !bit_test(passenger->damage_flags, _object_cannot_take_damage_bit)) {
                                 s_damage_data damage;
                                 damage_data_new(&damage, globals->maximum_distance_damage.index);
                                 damage.damage_reporting_info = 4;

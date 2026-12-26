@@ -204,7 +204,7 @@ void actor_player_update_vehicle_interest(long actor_index)
     if (actor->unit_index != -1 && actor->attached_vehicle_index != -1 &&
         (!game_is_campaign() || actor->team_index == _campaign_team_player || !game_team_is_enemy((e_game_team)actor->team_index,
             _campaign_team_player)) &&
-        ((1 << vehicle_get_type(actor->attached_vehicle_index)) & 0x10b) != 0)
+        ((1 << vehicle_get_type(actor->attached_vehicle_index)) & (FLAG(_vehicle_type_human_tank) | FLAG(_vehicle_type_human_jeep) | FLAG(_vehicle_type_alien_scout) | FLAG(_vehicle_type_chopper))) != 0)
     {
         c_data_iterator<player_datum> iterator;
         data_iterator_begin(&iterator.m_iterator, player_data);
@@ -446,7 +446,7 @@ static __forceinline bool ai_player_team_is_hostile(e_game_team team_a, e_game_t
 }
 static __forceinline bool ai_player_vehicle_type_supported(long vehicle_index)
 {
-    return ((1 << vehicle_get_type(vehicle_index)) & 0x10b) != 0;
+    return ((1 << vehicle_get_type(vehicle_index)) & (FLAG(_vehicle_type_human_tank) | FLAG(_vehicle_type_human_jeep) | FLAG(_vehicle_type_alien_scout) | FLAG(_vehicle_type_chopper))) != 0;
 }
 
 // @rdata 0x8202496c ai_player_epsilon

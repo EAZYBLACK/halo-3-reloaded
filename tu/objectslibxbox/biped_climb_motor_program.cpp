@@ -265,7 +265,7 @@ bool biped_climb_update(long object_index, s_animation_control_data *)
         while (ancestor_index != -1)
         {
             object_datum *ancestor = &biped_climb_biped_get(ancestor_index)->object;
-            if ((_rotl(ancestor->flags, 6) & 1) == 0)
+            if ((_rotl(ancestor->flags, 32 - _object_created_with_parent_bit) & 1) == 0)
                 break;
             ancestor_index = ancestor->parent_object_index;
         }
@@ -299,7 +299,7 @@ bool biped_climb_update(long object_index, s_animation_control_data *)
                 biped_climb_get_state_animation_from_physics(
                     object_index, output.animation_state, output.animation_state_urgent, &control.state_desired, &control.state_is_urgent);
                 unit = (biped_datum *)((s_object_header *)tls_object_header_data()->data)[absolute_index].datum;
-                control.mode_desired = (_rotl(unit->unit.unit_flags, 10) & 1) ? _string_id_global__crouch : _string_id_global__climb;
+                control.mode_desired = (_rotl(unit->unit.unit_flags, 32 - _unit_crouching_bit) & 1) ? _string_id_global__crouch : _string_id_global__climb;
                 motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &control.crouching);
                 result = true;
             }

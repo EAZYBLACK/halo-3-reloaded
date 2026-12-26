@@ -284,7 +284,7 @@ bool c_gui_level_category_datasource::initialize(long name)
 // @address 0x9d3b8 qsort
 static __forceinline bool gui_selected_items_level_is_campaign_level(unsigned short flags)
 {
-    return ((flags >> 2) & 1) != 0;
+    return ((flags >> _level_visible_in_ui) & 1) != 0;
 }
 static __forceinline void gui_selected_items_level_wstring_copy(wchar_t *destination, const wchar_t *source, long count);
 static __forceinline void gui_selected_items_level_wstring_copy(wchar_t * destination, const wchar_t *source, long count)

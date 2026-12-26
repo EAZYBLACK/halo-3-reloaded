@@ -44,7 +44,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
   c_simulation_world *world = view->m_world;
   m_telemetry_data.provider = this;
   m_telemetry_data.number_of_players = 0;
-  if ((1u << view->m_view_type) & 20u)
+  if ((1u << view->m_view_type) & (FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client)))
   {
     m_telemetry_data.joining = !view->m_simulation_active;
     m_telemetry_data.player_acknowledged_mask = view->m_simulation_player_acknowledged_mask;

@@ -85,6 +85,13 @@ struct s_synchronization_globals;
 
 #include "text/font_character_types.h"
 
+enum e_font_cache_flags
+{
+    _font_cache_block_bit = 0,
+    _font_cache_load_bit,
+    _font_cache_predicted_bit
+};
+
 struct s_font_cache_out { long *ptr; };
 
 #include "text/font_cache_character_types.h"
@@ -649,7 +656,7 @@ extern "C" long font_package_get(long package_index, unsigned long flags, long r
     c_font_cache_scope_lock lock;
     *out_package = 0;
     s_font_package_cache_entry *selected = 0;
-    unsigned char block = flags & 1;
+    unsigned char block = flags & (1 << _font_cache_block_bit);
     long result;
     if (g_font_globals.package_file_header && package_index >= 0 && package_index < g_font_globals.package_file_header->package_table_count) {
         for (unsigned long i = 0; i < 8; i++) {
@@ -658,7 +665,7 @@ extern "C" long font_package_get(long package_index, unsigned long flags, long r
                 selected = channel;
                 break;
             }
-            bool replace_allowed = ((flags >> 1) & 1) != 0;
+            bool replace_allowed = ((flags >> _font_cache_load_bit) & 1) != 0;
             if (replace_allowed) {
                 bool available = true;
                 if (!block && channel->package_index != -1) {
@@ -865,13 +872,6 @@ extern "C" long font_cache_retrieve_character(
     }
     return result;
 }
-
-enum e_font_cache_flags
-{
-    _font_cache_block_bit = 0,
-    _font_cache_load_bit,
-    _font_cache_predicted_bit
-};
 
 // @address 0x2019b0 ?character_predict@c_font_cache_base@@UAA_NW4e_font_id@@Uutf32@@@Z
 bool c_font_cache_base::character_predict(enum e_font_id font_id, struct utf32 character)

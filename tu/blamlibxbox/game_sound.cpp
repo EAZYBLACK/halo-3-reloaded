@@ -739,11 +739,11 @@ extern "C" bool update_impulse_sound_output(
   }
  }
  if (attachment_data->extra_data_flags & 2) {
-  in_out_output_parameters->output_flags = 1;
+  in_out_output_parameters->output_flags = FLAG(_sound_playback_first_person_bit);
   in_out_output_parameters->distance_bits = 0;
   in_out_output_parameters->gain_bits = 0xc2800000;
   in_out_output_parameters->stereo_mix = attachment_data->stereo_mix;
-  if (attachment_data->extra_data_flags & 4) in_out_output_parameters->output_flags = 65;
+  if (attachment_data->extra_data_flags & 4) in_out_output_parameters->output_flags = (FLAG(_sound_playback_first_person_bit) | FLAG(_sound_playback_first_person_weapon_bit));
  }
  return attachment_data->extra_data_flags != 0;
 }
@@ -752,7 +752,7 @@ static __forceinline void game_sound_animation_manager_handle_lipsync_data_endin
 {
     c_facial_animation_channel *channel = manager->get_mixing_board_facial_animation_channel();
     if (channel && channel->m_sound_definition_index == sound_definition_index)
-        channel->m_state_flags.m_storage &= ~4;
+        channel->m_state_flags.m_storage &= ~FLAG(k_facial_animation_state_switching_on_bit);
 }
 // @address 0x210750 on_stop_object_impulse_sound
 extern "C" void on_stop_object_impulse_sound(long object_index, long sound_datum_index, e_sound_event_stop_reason stop_reason)
@@ -798,7 +798,7 @@ bool object_identifiers_are_equal(long lhs_identifier, const void *lhs_track_dat
 }
 
 
-static __forceinline void game_sound_lipsync_flag_set(unsigned char *flags) { *flags |= 4; }
+static __forceinline void game_sound_lipsync_flag_set(unsigned char *flags) { *flags |= FLAG(k_facial_animation_state_switching_on_bit); }
 static __forceinline void game_sound_animation_manager_set_lipsync_data(
     c_animation_manager *manager, long sound_index, long permutation_index, float time)
 {
@@ -1215,7 +1215,7 @@ long game_sound_impulse_new_internal(long definition_index, s_game_sound_impulse
         else
             source_type = 1;
         s_sound_impulse_definition impulse;
-        impulse.valid_flags = 5;
+        impulse.valid_flags = (FLAG(_sound_impulse_playback_flags_valid_bit) | FLAG(_sound_impulse_source_valid_bit));
         if (internal_impulse_parameters->tracker) impulse.valid_flags |= FLAG(_sound_impulse_tracking_valid_bit); else impulse.valid_flags &= ~FLAG(_sound_impulse_tracking_valid_bit);
         if (internal_impulse_parameters->object_index != -1) impulse.valid_flags |= FLAG(_sound_impulse_identifier_valid_bit); else impulse.valid_flags &= ~FLAG(_sound_impulse_identifier_valid_bit);
         if (internal_impulse_parameters->playback_designator != -1) impulse.valid_flags |= FLAG(_sound_impulse_playback_designator_valid_bit); else impulse.valid_flags &= ~FLAG(_sound_impulse_playback_designator_valid_bit);
@@ -1315,14 +1315,14 @@ extern "C" void scripted_sound_unattached_new_internal(long definition_index, co
             data_mine_insert_sp_audio_event("scripted sound start", definition_index, -1, 1.0f);
             if (spatialized) {
                 s_sound_attachment_data attachment;
-                attachment.extra_data_flags = 1;
+                attachment.extra_data_flags = FLAG(_sound_attachment_use_location_override_bit);
                 sound_index = object_impulse_sound_new_internal(-1, definition_index, _sound_spatialization_mode_relative, &attachment,
                     &g_scripted_sound_tracker, 1.0f, game_sound_find_platform_playback_by_label(0),
                     (const s_game_sound_deterministic_permutation *)&sound->deterministic_permutation);
             } else {
                 s_game_sound_impulse_internal_parameters parameters;
                 parameters.valid_overrides = spatialized;
-            parameters.source.flags = 1024;
+            parameters.source.flags = FLAG(_sound_source_override_sound_class_disabled_bit);
             parameters.source.volume_type_value = 0;
                 memcpy(&parameters.source.position, location, sizeof(game_sound_location_block));
                 parameters.source.spatialization = 17;
@@ -1469,7 +1469,7 @@ void scripted_sound_new_internal(long definition_index, long source_object_index
             if (source_object_index == -1 && !spatialized) {
                 s_game_sound_impulse_internal_parameters parameters;
                 parameters.valid_overrides = 0;
-                parameters.source.flags = 1024;
+                parameters.source.flags = FLAG(_sound_source_override_sound_class_disabled_bit);
                 parameters.source.volume_type_value = 0;
                 parameters.source.spatialization = 0;
                 parameters.source.scale = scale;
@@ -2578,8 +2578,8 @@ void update_potentially_audible_looping_sound(long looping_sound_index)
         source_index = game_sound_looping_sound_source_index(looping_sound_index, game_looping_sound_get_object_index(record));
     if (audible || ((e_game_looping_sound_state)record->state != _game_looping_sound_inactive && was_audible)) {
         unsigned long playback_flags = 0;
-        GAME_SOUND_SET_BIT(playback_flags, 0, !(definition->flags & 8));
-        GAME_SOUND_SET_BIT(playback_flags, 1, ((1 << (e_game_looping_sound_type)record->type) & 0xe) != 0 && !(definition->flags & 0x40));
+        GAME_SOUND_SET_BIT(playback_flags, _sound_playback_first_person_bit, !(definition->flags & 8));
+        GAME_SOUND_SET_BIT(playback_flags, _sound_playback_3d_bit, ((1 << (e_game_looping_sound_type)record->type) & (FLAG(_game_looping_sound_on_object) | FLAG(_game_looping_sound_impact) | FLAG(_game_looping_sound_effect))) != 0 && !(definition->flags & 0x40));
         s_sound_source source;
         source.flags = 0;
         game_looping_sound_get_source(looping_sound_index, (s_sound_source *)&source);
@@ -2598,10 +2598,10 @@ void update_potentially_audible_looping_sound(long looping_sound_index)
                 if (game_sound_looping_cinematic_in_progress() && type == _game_looping_sound_on_object &&
                     ((1 << game_sound_looping_source_object_get_type(
                           type == _game_looping_sound_on_object ? record->object.object_index : -1)) &
-                        2))
+                        _object_mask_vehicle))
                     forced = true;
                 e_looping_sound_refresh_state refresh_state;
-                if (forced || ((1 << (e_game_looping_sound_state)record->state) & 3)) {
+                if (forced || ((1 << (e_game_looping_sound_state)record->state) & (FLAG(_game_looping_sound_starting) | FLAG(_game_looping_sound_active)))) {
                     refresh_state = _looping_sound_refresh_loop;
                     record->state = _game_looping_sound_active;
                 } else {
@@ -3506,7 +3506,7 @@ void game_sound_restore(long game_state_proc_flags)
             bool discard = game_sound_5_source_test(sound->flags.m_storage, _game_looping_sound_cinematic_music_bit);
             if (discard || (definition->flags & 2)) {
                 datum_delete(game_looping_sound_data, index);
-            } else if ((1 << (signed char)sound->state) & 3) {
+            } else if ((1 << (signed char)sound->state) & (FLAG(_game_looping_sound_starting) | FLAG(_game_looping_sound_active))) {
                 scripted_looping_sound_reset_internal(sound->definition_index, index);
             }
         }

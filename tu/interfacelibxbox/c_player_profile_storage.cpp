@@ -446,9 +446,9 @@ void initialize_saved_game_block_from_profile_interface(const c_player_profile_i
     memset(block, 0, sizeof(*block));
     block->version = 15;
     block->controller_look_inverted = (bool)(profile->m_flags & 1);
-    block->controller_vibration_disabled = (bool)(_rotl(profile->m_flags, 31) & 1);
-    block->controller_auto_center_look = (bool)(_rotl(profile->m_flags, 30) & 1);
-    block->controller_crouch_lock_enabled = (bool)(_rotl(profile->m_flags, 29) & 1);
+    block->controller_vibration_disabled = (bool)(_rotl(profile->m_flags, 32 - c_player_profile_interface::_flight_stick_aircraft_controls_bit) & 1);
+    block->controller_auto_center_look = (bool)(_rotl(profile->m_flags, 32 - c_player_profile_interface::_auto_center_look_bit) & 1);
+    block->controller_crouch_lock_enabled = (bool)(_rotl(profile->m_flags, 32 - c_player_profile_interface::_crouch_lock_bit) & 1);
     block->button_preset = (unsigned char)profile->m_controls.button_preset;
     block->joystick_preset = (unsigned char)profile->m_controls.joystick_preset;
     block->look_sensitivity = (unsigned char)profile->m_controls.look_sensitivity;
@@ -494,7 +494,7 @@ void initialize_saved_game_block_from_profile_interface(const c_player_profile_i
     block->last_network_game_hopper_played = (unsigned short)profile->m_multiplayer.last_hopper_identifier;
     profile->get_last_variant_played(&block->last_variant_type, &block->last_variant_checksum);
     block->last_custom_multiplayer_map_played = profile->m_multiplayer.last_custom_multiplayer_map_played;
-    block->female_voice_enabled = (bool)(_rotl(profile->m_flags, 28) & 1);
+    block->female_voice_enabled = (bool)(_rotl(profile->m_flags, 32 - c_player_profile_interface::_voice_female_bit) & 1);
     block->primary_change_color = profile->m_appearance.primary_change_color;
     block->secondary_change_color = profile->m_appearance.secondary_change_color;
     block->tertiary_change_color = profile->m_appearance.tertiary_change_color;

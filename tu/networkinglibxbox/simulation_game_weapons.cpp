@@ -970,7 +970,7 @@ enum e_weapon_addition_method;
 namespace {
 static __forceinline weapon_definition *simulation_game_weapons_weapon_get_definition(long weapon_index)
 {
-    item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, FLAG(2));
+    item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, FLAG(_object_type_weapon));
     return (weapon_definition *)tag_get('weap', weapon->object.definition_index);
 }
 static __forceinline bool simulation_game_weapons_weapon_must_be_readied(long weapon_index)
@@ -1005,7 +1005,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
     if (unit_index != NONE && tls_game_globals()->options.game_mode == 1 &&
         tls_game_globals()->options.game_simulation == 5 &&
         (weapon_index == NONE || object_header_get(weapon_index)->object_type != 2) &&
-        (FLAG(object_header_get(unit_index)->object_type) & 0x1003)) {
+        (FLAG(object_header_get(unit_index)->object_type) & _object_mask_unit)) {
         const unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 0x1003);
         if (unit->unit.player_index == NONE || player_get(unit->unit.player_index)->unit_index != unit_index)
             return false;
@@ -1014,7 +1014,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
         const s_player_interaction &target = context.interaction;
         if ((target.type != 1 && target.type != 9) || target.object_index == NONE)
             return false;
-        const object_datum *child = (object_datum *)object_get_and_verify_type(target.object_index, FLAG(2));
+        const object_datum *child = (object_datum *)object_get_and_verify_type(target.object_index, FLAG(_object_type_weapon));
         if (child->parent_object_index == NONE)
             return false;
         const object_datum *rack = (object_datum *)object_get_and_verify_type(child->parent_object_index, ~0ul);
@@ -1026,10 +1026,10 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long referenc
 #endif
     if (unit_index != NONE && weapon_index != NONE)
     {
-        if ((FLAG(object_header_get(unit_index)->object_type) & 0x1003) && (FLAG(object_header_get(weapon_index)->object_type) & FLAG(2)))
+        if ((FLAG(object_header_get(unit_index)->object_type) & _object_mask_unit) && (FLAG(object_header_get(weapon_index)->object_type) & FLAG(_object_type_weapon)))
         {
             unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, 0x1003);
-            item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, FLAG(2));
+            item_datum *weapon = (item_datum *)object_get_and_verify_type(weapon_index, FLAG(_object_type_weapon));
             weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->object.definition_index);
             bool dead = (unit->object.damage_flags >> _object_dead_bit) & 1;
             if (!dead && weapon->ignore_object_index != unit_index && weapon->inventory_state == 0)
@@ -1346,7 +1346,7 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long referenc
                 creation_data.damage_reporting_info = 0;
                 creation_data.effect_vector_count = 5;
                 creation_data.effect_vectors = vectors;
-                creation_data.flags = 4;
+                creation_data.flags = FLAG(_effect_creation_create_deterministic_bit);
                 effect_new_from_creation_data(&creation_data);
             }
         }
@@ -1403,7 +1403,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
         long weapon_index = -1;
         if (object_type == 2)
             weapon_index = object_index;
-        else if ((1 << object_type) & 0x1003)
+        else if ((1 << object_type) & _object_mask_unit)
         {
             if (weapon_fire_data->unit_inventory_index >= 0 && weapon_fire_data->unit_inventory_index < 4)
             {

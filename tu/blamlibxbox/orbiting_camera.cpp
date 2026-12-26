@@ -101,7 +101,7 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
             observer_command->timer = 0.0f;
         }
         observer_command->horizontal_field_of_view = k_default_horizontal_field_of_view;
-        observer_command->flags = 1;
+        observer_command->flags = FLAG(_observer_command_valid_bit);
         long controller_index = controller_index_from_user_index(user_index);
         if (controller_index != -1 && camera_input_inhibited((e_controller_index)controller_index) == 0)
         {

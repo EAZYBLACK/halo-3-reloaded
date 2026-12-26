@@ -10,6 +10,12 @@
 class c_light_volume_definition
 {
 public:
+    // bits of c_light_volume_definition::m_appearance_flags
+    enum e_appearance_flags
+    {
+        _light_volume_fogged = 1
+    };
+
     long m_name;
     union
     {

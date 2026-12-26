@@ -13,6 +13,15 @@ struct s_list_item_widget_block
 
 struct s_list_widget_definition
 {
+    enum
+    {
+        _submenu_list_bit = 3,
+        _horizontal_list_bit,
+        _list_wraps_bit,
+        _list_selection_visible_without_focus_bit,
+        _non_interactive_bit
+    };
+
     s_core_widget_definition core;
     long datasource_name;
     s_tag_reference gui_skin_reference;

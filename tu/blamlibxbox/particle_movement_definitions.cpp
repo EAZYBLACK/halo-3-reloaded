@@ -341,7 +341,7 @@ void c_particle_controller::update_particles_wind(
 void accumulate_avoidance_force(const c_particle *particle, float avoidance_distance, real_vector3d *acceleration)
 {
     s_collision_test_flags flags;
-    flags.collision_flags = 0x800;
+    flags.collision_flags = FLAG(_collision_test_front_facing_surfaces_bit);
     flags.object_flags = 0;
     s_collision_test_flags test_flags = flags;
     real_vector3d direction = particle->m_velocity;
@@ -387,15 +387,15 @@ void c_particle_controller::update_particles_collider(
         if (particle->get_run_physics()) {
             if (!(particle->m_flags & 7)) {
                 s_collision_test_flags collision_test_flags;
-                collision_test_flags.collision_flags = 0x4800;
+                collision_test_flags.collision_flags = (FLAG(_collision_test_front_facing_surfaces_bit) | FLAG(_collision_test_ignore_invisible_surfaces_bit));
                 collision_test_flags.object_flags = 0;
                 s_collision_test_flags test_flags = collision_test_flags;
-                SET_BIT(test_flags.collision_flags, _collision_test_structure_bit, particle_movement_test_bit(flags, 1));
-                SET_BIT(test_flags.collision_flags, _collision_test_instanced_geometry_bit, particle_movement_test_bit(flags, 1));
-                SET_BIT(test_flags.collision_flags, _collision_test_media_bit, particle_movement_test_bit(flags, 2));
-                SET_BIT(test_flags.object_flags, _collision_test_objects_vehicles_bit, particle_movement_test_bit(flags, 4));
-                SET_BIT(test_flags.object_flags, _collision_test_objects_scenery_bit, particle_movement_test_bit(flags, 3));
-                SET_BIT(test_flags.object_flags, _collision_test_objects_first_type_bit, particle_movement_test_bit(flags, 5));
+                SET_BIT(test_flags.collision_flags, _collision_test_structure_bit, particle_movement_test_bit(flags, c_particle_movement_definition::_flag_collide_with_structure));
+                SET_BIT(test_flags.collision_flags, _collision_test_instanced_geometry_bit, particle_movement_test_bit(flags, c_particle_movement_definition::_flag_collide_with_structure));
+                SET_BIT(test_flags.collision_flags, _collision_test_media_bit, particle_movement_test_bit(flags, c_particle_movement_definition::_flag_collide_with_media));
+                SET_BIT(test_flags.object_flags, _collision_test_objects_vehicles_bit, particle_movement_test_bit(flags, c_particle_movement_definition::_flag_collide_with_vehicles));
+                SET_BIT(test_flags.object_flags, _collision_test_objects_scenery_bit, particle_movement_test_bit(flags, c_particle_movement_definition::_flag_collide_with_scenery));
+                SET_BIT(test_flags.object_flags, _collision_test_objects_first_type_bit, particle_movement_test_bit(flags, c_particle_movement_definition::_flag_collide_with_bipeds));
                 if (test_flags.object_flags & 0x86)
                     test_flags.object_flags |= FLAG(_collision_test_objects_bit);
                 if (particle_movement_test_bit(test_flags.collision_flags, _collision_test_structure_bit) ||

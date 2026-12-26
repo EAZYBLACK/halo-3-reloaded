@@ -24,6 +24,7 @@
 #include "ai/ai_reference_frame.h"
 #include "ai/pureform_types.h"
 #include "ai/ai_point3d.h"
+#include "ai/actor_types.h"
 
 
 extern "C" {
@@ -37,7 +38,7 @@ static __forceinline e_pureform actor_type_flood_tank_get_current_form(long acto
 {
     e_pureform form = (e_pureform)NONE;
     actor_datum *actor = actor_get(actor_index);
-    if ((FLAG(actor->type) & (FLAG(20) | FLAG(21) | FLAG(22))) != 0)
+    if ((FLAG(actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0)
         form = character_get_form(actor->character_index);
     return form;
 }

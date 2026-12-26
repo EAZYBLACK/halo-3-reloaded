@@ -288,9 +288,9 @@ The state before a lobby exists. Entering it disconnects any session that was be
 
 ### The lobby and its countdown
 
-**Understood** · [`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L287)
+**Understood** · [`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L288)
 
-The leader takes one second off the countdown at a time by asking the host to change it. At zero the host checks again that the game can start and changes the session mode to setup, or to matchmaking for a playlist. A new start error or a cancelled start stops the countdown. [`c_life_cycle_state_handler_pre_game::update_for_state_transition`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L393) then holds each machine in the lobby until its own map is ready, and leaves the session if that map failed to load.
+The leader takes one second off the countdown at a time by asking the host to change it. At zero the host checks again that the game can start and changes the session mode to setup, or to matchmaking for a playlist. A new start error or a cancelled start stops the countdown. [`c_life_cycle_state_handler_pre_game::update_for_state_transition`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L394) then holds each machine in the lobby until its own map is ready, and leaves the session if that map failed to load.
 
 ### Fixing the start of a custom game
 
@@ -300,9 +300,9 @@ The host records who is playing, may pass hosting once to a better machine, and 
 
 ### Running a custom game, campaign or film
 
-**Understood** · [`life_cycle_state_handler_in_game_begin_load_map`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L467)
+**Understood** · [`life_cycle_state_handler_in_game_begin_load_map`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L468)
 
-At the start this turns the session settings into the options the simulation is created with, and refuses the game if one is missing. While playing, the host watches for the end of the game, a request to quit, and machines that report they must leave. If the simulation stops, [`life_cycle_state_handler_in_game_update_simulation_aborted`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L265) shows the reason and allows a short time to recover before the game ends. A change of map within a session restarts this step without leaving the state.
+At the start this turns the session settings into the options the simulation is created with, and refuses the game if one is missing. While playing, the host watches for the end of the game, a request to quit, and machines that report they must leave. If the simulation stops, [`life_cycle_state_handler_in_game_update_simulation_aborted`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L266) shows the reason and allows a short time to recover before the game ends. A change of map within a session restarts this step without leaving the state.
 
 ### Saving results after a custom game
 
@@ -368,7 +368,7 @@ The group closes when it is full. With enough players to start, it closes after 
 
 ### Agreeing who is in the match
 
-**Understood** · [`c_life_cycle_state_handler_matchmaking_arbitration::update`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_arbitration.cpp#L652)
+**Understood** · [`c_life_cycle_state_handler_matchmaking_arbitration::update`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_arbitration.cpp#L653)
 
 Each machine registers with the service, the host last, and the registered list must match the group. The host fixes teams and checks that a machine can host; some playlists need one on two different teams. Each machine then compares recent opponents to limit repeated rewards. After that the host records who is playing, and each machine writes a first result that counts if the player leaves. Any failure or timeout breaks up the group and the search starts again. Bots have no machine to register, so PC checks leave them out.
 
@@ -446,7 +446,7 @@ Sends one message to the whole local network every two seconds and lists the rep
 
 ### Finding open lobbies online
 
-**Understood** · [`network_recruiting_search_update`](../../tu/networkinglibxbox/network_recruiting_search.cpp#L13)
+**Understood** · [`network_recruiting_search_update`](../../tu/networkinglibxbox/network_recruiting_search.cpp#L14)
 
 Runs the online version of the server list, which looks unfinished. It removes entries with no reply for ten seconds, but nothing in this source adds one.
 

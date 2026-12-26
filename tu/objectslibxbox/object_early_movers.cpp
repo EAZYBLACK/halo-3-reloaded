@@ -678,13 +678,13 @@ void object_early_mover_notify_local_objects(long early_mover_object_index)
         long object_index = object_indices[i];
         object_header_datum *header = object_header_get(object_index);
         if ((header->flags & 1) && !(header->flags & 16) && !(header->flags & 8)
-            && !notify_physics_flag(header->datum, 2)) {
+            && !notify_physics_flag(header->datum, _object_in_local_physics_bit)) {
             object_datum *object = object_get(object_index);
             real_point3d center = object->bounding_sphere_center;
             real_point3d local_center;
             if (!obb_valid || (matrix4x3_inverse_transform_point(&obb.transform, &center, &local_center),
                               point_in_rectangle3d(&local_center, &obb.aabb))) {
-                bool already_local = notify_physics_flag(object, 3) &&
+                bool already_local = notify_physics_flag(object, _object_accepted_local_physics_bit) &&
                                      early_mover_object_index == object->local_physics_space_object_index;
                 notify_flag_set(&object->physics_flags, _object_accepted_local_physics_bit, already_local);
                 notify_flag_or(&object->physics_flags, _object_in_local_physics_bit);

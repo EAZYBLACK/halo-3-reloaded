@@ -337,7 +337,7 @@ static __forceinline void vehicle_type_human_plane_create_effect(
     creation_data.definition_index = effect_index;
     creation_data.effect_vector_count = 7;
     creation_data.location_constraint_plane = 0;
-    creation_data.flags = 4;
+    creation_data.flags = FLAG(_effect_creation_create_deterministic_bit);
     creation_data.effect_vectors = effect_vectors;
     if (hint)
         creation_data.location = *hint;

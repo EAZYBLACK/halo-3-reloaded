@@ -4474,8 +4474,8 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
         bool b = false;
         if (value == 1) a = true;
         else if (value == 2) { a = true; b = true; }
-        v->fields.byte_flags(0xfc)->set(1, a);
-        v->fields.byte_flags(0xfc)->set(2, b);
+        v->fields.byte_flags(0xfc)->set(c_game_engine_miscellaneous_options::_round_reset_players_bit, a);
+        v->fields.byte_flags(0xfc)->set(c_game_engine_miscellaneous_options::_round_reset_map_bit, b);
       } else {
         v->fields.and_u8(0xfc, 0xf9);
       }
@@ -4880,35 +4880,35 @@ bool c_game_variant::set_game_engine_setting(enum e_game_variant_parameter param
   case _game_variant_social_friendly_fire:
     if (type == _integer_value) {
       c_game_engine_variant *v = this->writeable();
-      v->fields.word_flags(0x124)->set(0, value != 0);
+      v->fields.word_flags(0x124)->set(c_game_engine_social_options::_friendly_fire_enabled_bit, value != 0);
       result = true; break;
     }
     break;
   case _game_variant_social_betrayal_booting:
     if (type == _integer_value) {
       c_game_engine_variant *v = this->writeable();
-      v->fields.word_flags(0x124)->set(1, value != 0);
+      v->fields.word_flags(0x124)->set(c_game_engine_social_options::_betrayal_booting_enabled_bit, value != 0);
       result = true; break;
     }
     break;
   case _game_variant_social_enemy_voice:
     if (type == _integer_value) {
       c_game_engine_variant *v = this->writeable();
-      v->fields.word_flags(0x124)->set(2, value != 0);
+      v->fields.word_flags(0x124)->set(c_game_engine_social_options::_enemy_voice_enabled_bit, value != 0);
       result = true; break;
     }
     break;
   case _game_variant_social_open_channel_voice:
     if (type == _integer_value) {
       c_game_engine_variant *v = this->writeable();
-      v->fields.word_flags(0x124)->set(3, value != 0);
+      v->fields.word_flags(0x124)->set(c_game_engine_social_options::_open_channel_voice_enabled_bit, value != 0);
       result = true; break;
     }
     break;
   case _game_variant_social_dead_player_voice:
     if (type == _integer_value) {
       c_game_engine_variant *v = this->writeable();
-      v->fields.word_flags(0x124)->set(4, value != 0);
+      v->fields.word_flags(0x124)->set(c_game_engine_social_options::_dead_player_voice_enabled_bit, value != 0);
       result = true; break;
     }
     break;

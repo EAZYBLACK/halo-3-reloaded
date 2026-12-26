@@ -325,7 +325,7 @@ static __forceinline unsigned long gui_screen_pregame_lobby_campaign_millisecond
 
 static __forceinline bool gui_screen_pregame_lobby_campaign_content_ready(const c_content_catalogue *catalogue)
 {
-    return ((catalogue->m_flags.value >> 1) & 1) != 0;
+    return ((catalogue->m_flags.value >> c_content_catalogue::_enumeration_completed_bit) & 1) != 0;
 }
 // match: 0x4dcb88: without it the intrinsic memcpy lowers late, reordering the r3/r5 call setup and swapping r27/r28 colors across update
 #pragma function(memcpy)

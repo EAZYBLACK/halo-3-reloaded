@@ -49,6 +49,17 @@ typedef char sector_link_hint_offset[(offsetof(sector_link, hint_index) == 6) ? 
 typedef char sector_link_next_offset[(offsetof(sector_link, forward_link) == 8) ? 1 : -1];
 typedef char sector_link_sector_offset[(offsetof(sector_link, left_sector) == 0xc) ? 1 : -1];
 
+// bits of a jump hint's control flags
+enum
+{
+    _jump_control_magic_lift_bit = 0,
+    _jump_control_contains_normals_bit,
+    _jump_control_seam_bit,
+    _jump_control_vehicles_only_bit,
+    _jump_control_railing_bit,
+    _jump_control_vault_bit
+};
+
 // A hint giving a link or surface index followed by type-specific data.
 //
 // The tag stores the hint data as four longs (pathfinding_hints_block) and the port converts them as longs, so every

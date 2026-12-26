@@ -264,7 +264,7 @@ extern "C" void terminal_mark_as_read(long terminal_index)
         controller_index = next_controller(controller_index))
     {
         c_controller_interface *controller = controller_get(controller_index);
-        bool valid = controller->is_signed_in_to_machine() || device_terminals_controller_flag_test(controller, 2);
+        bool valid = controller->is_signed_in_to_machine() || device_terminals_controller_flag_test(controller, _temporary_bit);
         if (valid)
         {
             c_player_profile_interface *profile = controller->get_player_profile_interface();

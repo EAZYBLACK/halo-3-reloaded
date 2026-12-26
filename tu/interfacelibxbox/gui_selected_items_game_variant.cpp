@@ -540,7 +540,7 @@ extern "C" void gui_game_variant_subitem_selectable_item_datasource_update_conte
     c_content_catalogue *catalogue = &content_catalogues().user_catalogues[datasource->m_controller_index];
     if (!content_catalogue_has_storage_device(catalogue))
         return;
-    if (!(bool)((catalogue->m_flags.value >> 1) & 1))
+    if (!(bool)((catalogue->m_flags.value >> c_content_catalogue::_enumeration_completed_bit) & 1))
         return;
     long index = content_catalogue_first_content_item_index(catalogue);
     if (index != -1) {

@@ -796,7 +796,7 @@ e_animation_state c_gui_widget::get_ambient_state()
     }
 
     bool selected = within_focus_chain();
-    if (!selected && m_type != _gui_list && list != 0 && (bool)(_rotl(list->m_definition.flags, 26) & 1)) {
+    if (!selected && m_type != _gui_list && list != 0 && (bool)(_rotl(list->m_definition.flags, 32 - s_list_widget_definition::_list_selection_visible_without_focus_bit) & 1)) {
         c_gui_widget *list_item = m_type == _gui_list_item ? this : (c_gui_widget *)gui_widget_get_parent_list_item(this);
         if (list_item != 0) {
             long focused = list->m_focused_item_index;
@@ -1011,7 +1011,7 @@ extern "C" void gui_widget_render(long user_index, const s_gui_widget_render_dat
             bitmap_render_data.projected_bounds = model_render_data->projected_bounds;
             bitmap_render_data.local_controller_index = model_render_data->local_controller_index;
             bitmap_render_data.argb_tint = model_render_data->argb_tint;
-            bitmap_render_data.flags = 2;
+            bitmap_render_data.flags = FLAG(s_gui_widget_render_data::_render_texture_camera_bit);
             bitmap_render_data.texture_uv_offset.y = 0.0f;
             bitmap_render_data.texture_uv_offset.x = 0.0f;
             bitmap_render_data.frame_buffer_blend_function = 3;

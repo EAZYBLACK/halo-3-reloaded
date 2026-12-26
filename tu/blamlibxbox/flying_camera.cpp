@@ -291,7 +291,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         {
             m_flags.toggle(_zoomed);
             result->parameter_timers[4] = g_camera_globals.flying_camera_zoom_transition_time;
-            result->parameter_flags[4] = 1;
+            result->parameter_flags[4] = FLAG(_observer_time_valid_bit);
         }
 
         if (m_flags.test(_has_collision))
@@ -306,7 +306,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             if (distance < 0.0001f)
             {
                 s_collision_test_flags point_flags;
-                point_flags.collision_flags = 0x100001;
+                point_flags.collision_flags = (FLAG(_collision_test_structure_bit) | FLAG(_collision_test_ignore_non_camera_camera_collision_bit));
                 point_flags.object_flags = 0x7fff;
                 e_collision_result_type result_type;
                 collision_test_point(point_flags, &m_position, -1, -1, &result_type);
@@ -370,7 +370,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
     float field_of_view_scale = g_camera_globals.camera_field_of_view_scale;
     field_of_view *= field_of_view_scale;
     result->horizontal_field_of_view = minimum(maximum(field_of_view, g_flying_camera_min_field_of_view), g_flying_camera_max_field_of_view);
-    result->flags = 0x801;
+    result->flags = (FLAG(_observer_command_valid_bit) | FLAG(_observer_command_can_modify_fov_bit));
     observer_validate_camera_command(result);
 }
 
@@ -437,7 +437,7 @@ c_flying_camera::c_flying_camera(long user_index)
 void c_flying_camera::set_target(long object_index)
 {
     m_target_object_index = object_index;
-    if (object_index != -1 && ((1 << object_get_type(object_index)) & 0x1003) != 0)
+    if (object_index != -1 && ((1 << object_get_type(object_index)) & _object_mask_unit) != 0)
     {
         real_vector3d forward;
         following_camera_deterministic(object_index, &m_position, &forward);

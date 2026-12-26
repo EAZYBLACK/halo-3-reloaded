@@ -186,8 +186,8 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
 {
     this->c_gui_widget::update_render_state(current_milliseconds);
     unsigned int flags = get_core_definition()->flags;
-    bool bitmap_from_data = (flags >> 6) & 1;
-    bool sequence_from_data = (flags >> 7) & 1;
+    bool bitmap_from_data = (flags >> s_bitmap_widget_definition::_attach_sprite_frame_to_exported_integer_bit) & 1;
+    bool sequence_from_data = (flags >> s_bitmap_widget_definition::_attach_sprite_sequence_to_exported_integer_bit) & 1;
     if (m_override_sprite_sequence != -1)
         m_animated_state.bitmap_sprite_sequence = (short)m_override_sprite_sequence;
     if (m_override_sprite_frame != -1)

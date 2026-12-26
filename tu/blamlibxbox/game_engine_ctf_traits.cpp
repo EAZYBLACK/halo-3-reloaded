@@ -138,7 +138,7 @@ void c_game_engine_oddball_variant::encode(c_bitstream *packet) const
 {
     c_game_engine_base_variant::encode(packet);
     packet->write_bool("oddball-auto-ball-pickup", (this->m_flags.m_storage & 1));
-    packet->write_bool("oddball-ball-effect-enabled", ((unsigned char)(((unsigned int)this->m_flags.m_storage >> 1) & 1)));
+    packet->write_bool("oddball-ball-effect-enabled", ((unsigned char)(((unsigned int)this->m_flags.m_storage >> _ball_effect_enabled_bit) & 1)));
     packet->write_integer("oddball-score-to-win", (this->m_score_to_win & 0x7ff), 11);
     packet->write_integer("oddball-carrying-points", (this->m_carrying_points & 31), 5);
     packet->write_integer("oddball-kill-points", (this->m_kill_points & 31), 5);

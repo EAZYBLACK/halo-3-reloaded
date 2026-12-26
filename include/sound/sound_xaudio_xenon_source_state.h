@@ -13,6 +13,12 @@ enum e_voice_speaker_channel {
     _voice_speaker_channel_back_right
 };
 
+// bits of s_xaudio_source_state::status
+enum e_sound_xaudio2_source_state_bit
+{
+    _sound_xaudio2_source_state_using_3d_bit = 0
+};
+
 struct s_xaudio_source_state {
     // bits of s_xaudio_source_state::xaudio2_flags
     enum e_platform_source_bit

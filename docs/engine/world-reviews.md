@@ -8,9 +8,9 @@ One entry per file for 88 files about the map, walls, sight, the player, cameras
 
 ### Which maps and missions exist
 
-**Understood** · [`levels_add_level_from_configuration_file`](../../tu/blamlibxbox/levels.cpp#L724)
+**Understood** · [`levels_add_level_from_configuration_file`](../../tu/blamlibxbox/levels.cpp#L731)
 
-Reads the small information files next to the maps and builds the lists of campaigns, missions and multiplayer maps: name in the player's language, description, picture, number of players and the starting points of a mission. A downloaded map whose number is already in the multiplayer list is not added twice. The lists also say which mission comes next ([`levels_get_campaign_next_map_id`](../../tu/blamlibxbox/levels.cpp#L499)).
+Reads the small information files next to the maps and builds the lists of campaigns, missions and multiplayer maps: name in the player's language, description, picture, number of players and the starting points of a mission. A downloaded map whose number is already in the multiplayer list is not added twice. The lists also say which mission comes next ([`levels_get_campaign_next_map_id`](../../tu/blamlibxbox/levels.cpp#L506)).
 
 ### Which sky a room can see
 
@@ -412,13 +412,13 @@ Turns sticks and buttons into one action record per player: move, look, fire, gr
 
 ### Help with aiming
 
-**Understood** · [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L300)
+**Understood** · [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L301)
 
-Looks for up to 64 targets near the line of aim and picks the one with the best score that is not behind a wall. The score falls from one at half of the weapon's help angle to zero at its edge, and in the same way with distance. A target has three scores: two for bending shots, called autoaim, and one for slowing the view, called magnetism. A player who is more than 90 percent invisible is never a target, and neither is a dead one. When a shot is fired, its direction is bent towards the target and ahead of its movement by at most the time set for that projectile ([`player_aim_projectile`](../../tu/blamlibxbox/aim_assist.cpp#L1109)).
+Looks for up to 64 targets near the line of aim and picks the one with the best score that is not behind a wall. The score falls from one at half of the weapon's help angle to zero at its edge, and in the same way with distance. A target has three scores: two for bending shots, called autoaim, and one for slowing the view, called magnetism. A player who is more than 90 percent invisible is never a target, and neither is a dead one. When a shot is fired, its direction is bent towards the target and ahead of its movement by at most the time set for that projectile ([`player_aim_projectile`](../../tu/blamlibxbox/aim_assist.cpp#L1110)).
 
 ### Hints for new players
 
-**Understood** · [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1217)
+**Understood** · [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1218)
 
 Decides when to show a hint such as "press this to reload". A hint needs the right situation for a set time, and ends when the player has done it. Each success is counted in the profile, and a hint that was done often enough does not return. No hints are shown in the campaign on Heroic or Legendary.
 

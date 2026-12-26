@@ -834,7 +834,7 @@ void c_network_message_handler::handle_channel_message(
         if (incoming_channel->get_state() != _network_channel_state_connected)
             return;
         c_simulation_view *view = simulation_get_remote_view_by_channel(incoming_channel);
-        if (!view || ((1u << view->m_view_type) & 20) == 0)
+        if (!view || ((1u << view->m_view_type) & (FLAG(_simulation_view_type_synchronous_to_remote_client) | FLAG(_simulation_view_type_distributed_to_remote_client))) == 0)
             return;
         const s_network_message_player_acknowledge *message = (const s_network_message_player_acknowledge *)&g_network_message_decode_buffer;
         view->handle_player_acknowledge(message->player_valid_mask, message->player_in_game_mask, message->player_identifiers);

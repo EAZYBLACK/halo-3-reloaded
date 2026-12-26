@@ -149,7 +149,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
                 if (aiming)
                 {
                     long object_index = prop_get_target_object_index(prop_ref->prop_index);
-                    if ((_rotl(actor->target_flags, 31) & 1) == 0)
+                    if ((_rotl(actor->target_flags, 32 - _ai_target_region_chosen_this_tick_bit) & 1) == 0)
                     {
                         actor_target_choose_target_marker(actor_index, object_index);
                         actor->target_flags |= FLAG(_ai_target_region_chosen_this_tick_bit);

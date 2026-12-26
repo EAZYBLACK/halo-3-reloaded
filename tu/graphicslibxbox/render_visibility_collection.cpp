@@ -63,7 +63,7 @@ typedef char visibility_offset_check_160[(offsetof(render_model_definition, rend
 
 static __forceinline bool visibility_object_flag_test(unsigned long flags)
 {
-    return ((flags >> 15) & 1) != 0;
+    return ((flags >> _object_clip_plane_bit) & 1) != 0;
 }
 
 

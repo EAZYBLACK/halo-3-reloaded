@@ -25,6 +25,13 @@ enum
     _observer_command_collision_free_pill_bit
 };
 
+// bits of s_observer_command::parameter_flags
+enum
+{
+    _observer_time_valid_bit = 0,
+    _observer_time_force_bit
+};
+
 struct s_observer_command
 {
     unsigned long flags;

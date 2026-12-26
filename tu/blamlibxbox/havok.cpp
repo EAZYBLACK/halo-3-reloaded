@@ -289,7 +289,7 @@ static __forceinline bool havok_initial_object_inactive(long component_index)
     c_havok_component *component = &(
         (c_havok_component *)((s_data_array *)g_havok_component_data)->data)[(unsigned short)component_index];
     object_datum *object = object_get(component->m_object_index);
-    return (_rotl(object->physics_flags, 23) & 1) != 0;
+    return (_rotl(object->physics_flags, 32 - _object_at_rest_bit) & 1) != 0;
 }
 }
 
@@ -343,12 +343,12 @@ extern "C" bool object_should_have_havok_component(long object_index, long defin
     _object_definition *definition = TAG_GET('obje', _object_definition, definition_index);
     long mask = 1 << definition->type;
     bool result = false;
-    if (mask & (1 << 6)) {
+    if (mask & (1 << _object_type_scenery)) {
         result = !((((scenery_definition *)definition)->flags & 1) && object_index != -1 &&
-                   !(_rotl((object_get(object_index))->physics_flags, 12) & 1));
+                   !(_rotl((object_get(object_index))->physics_flags, 32 - _object_physics_force_dynamic) & 1));
     } else if (mask & 0x1cdf) {
         result = true;
-    } else if (mask & (1 << 5)) {
+    } else if (mask & (1 << _object_type_projectile)) {
         result = (((projectile_definition *)definition)->targeting_flags >> _projectile_affected_by_phantom_volumes_bit) & 1;
     }
     return result;
@@ -1229,7 +1229,7 @@ extern "C" long havok_cull_objects_filter_rigid_body(long havok_reclaim_memory_l
         } else if (havok_object_ultimate_parent(object_index) != object_to_ignore_index &&
             !simulation_query_object_is_predicted(object_index)) {
             s_object_header *header = object_header_get(object_index);
-            bool recycling = _rotl(header->datum->recycling_flags, 31) & 1;
+            bool recycling = _rotl(header->datum->recycling_flags, 32 - _object_recycling_candidate) & 1;
             unsigned char multiplayer_object = game_globals->options.game_mode == 2 &&
                 object_header_get(object_index)->datum->multiplayer_data_offset != -1;
             if (clean_active_halo_object || (header->flags & 1) != 0) {
@@ -1365,9 +1365,9 @@ void havok_object_rebuild(long object_index, long flags)
         havok_component_construct_postprocess(object_index, was_set);
     }
     s_object_header *header = object_header_get(object_index);
-    unsigned long object_flags = header->datum->physics_flags;
-    if ((_rotl(object_flags, 18) & 1) != 0) {
-        if (((header->flags & 1) != 0) && ((_rotl(object_flags, 25) & 1) != 0)) {
+    unsigned long physics_flags = header->datum->physics_flags;
+    if ((_rotl(physics_flags, 32 - _object_has_proxy_bit) & 1) != 0) {
+        if (((header->flags & 1) != 0) && ((_rotl(physics_flags, 32 - _object_connected_to_physics_bit) & 1) != 0)) {
             havok_proxy_release_internal(object_index, false);
             havok_proxy_aquire_internal(object_index, false);
         } else {
@@ -1385,7 +1385,7 @@ extern "C" void havok_component_construct_postprocess(long object_index, bool co
     if (connect_to_physics)
         component->connect_to_havok_world();
     unsigned long flags = component->m_flags;
-    bool connected = ((_rotl(flags, 23) & 1) != 0) || ((_rotl(flags, 18) & 1) != 0);
+    bool connected = ((_rotl(flags, 32 - c_havok_component::_has_phantom_shape_in_at_least_one_rigid_body_bit) & 1) != 0) || ((_rotl(flags, 32 - c_havok_component::_using_rigid_body_no_phantom_power_version_bit) & 1) != 0);
     if (connected)
         object->physics_flags |= FLAG(_object_has_havok_shape_phantoms_bit);
     else
@@ -1614,13 +1614,13 @@ extern "C" void havok_object_set_position(long object_index, bool rotation_only,
     if (infinite_inertia && rotation_only)
         return;
     unsigned long flags = component->m_flags;
-    unsigned char keyframed = ((flags >> 5) & 1) != 0;
-    unsigned char sentinal = ((flags >> 4) & 1) != 0;
-    unsigned char skip = keyframed || sentinal;
+    unsigned char sentinel = ((flags >> c_havok_component::_is_sentinel_bit) & 1) != 0;
+    unsigned char keyframed = ((flags >> c_havok_component::_is_keyframed_bit) & 1) != 0;
+    unsigned char skip = sentinel || keyframed;
     if (skip) {
         if (!is_editor_update)
             return;
-        if (keyframed)
+        if (sentinel)
             return;
     }
     havok_component_align_rigid_bodies_to_object_tranform(component, component_index, is_editor_update, ignore_infinite_inertia_tensors);

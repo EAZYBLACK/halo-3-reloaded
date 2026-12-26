@@ -171,7 +171,7 @@ bool c_gui_list_widget::handle_grid_tab(c_gui_list_item_widget *current_item, e_
         case 2: column--; break;
         case 4: column++; break;
         }
-        bool wrap = (_rotl(this->m_definition.flags, 32 - 5) & 1) != 0;
+        bool wrap = (_rotl(this->m_definition.flags, 32 - s_list_widget_definition::_list_wraps_bit) & 1) != 0;
         if (wrap) {
             int maximum_row = count / columns + 1;
             int row_length = (count >= columns) ? columns : count;
@@ -663,7 +663,7 @@ static __forceinline c_gui_widget *list_tab_focused_widget(c_gui_screen_widget *
 }
 static __forceinline bool list_tab_scrolls_horizontally(c_gui_list_widget *list)
 {
-    return (bool)(_rotl(list->m_definition.flags, 28) & 1);
+    return (bool)(_rotl(list->m_definition.flags, 32 - s_list_widget_definition::_horizontal_list_bit) & 1);
 }
 
 bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)

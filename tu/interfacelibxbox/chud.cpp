@@ -426,12 +426,12 @@ void c_chud_update_user_data::study_autoaim(long unit_index)
                     immune_to_headshot = (bool)((seat->flags >> _unit_seat_blocks_headshots_bit) & 1) | immune_to_headshot;
                 }
             }
-            else if ((type_bit & (1 << 11)) != 0)
+            else if ((type_bit & (1 << _object_type_creature)) != 0)
             {
                 if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)((creature_datum *)target)->creature.team_index))
                     autoaim_flags |= FLAG(_autoaim_friendly_bit);
             }
-            else if ((type_bit & (1 << 3)) != 0)
+            else if ((type_bit & (1 << _object_type_equipment)) != 0)
             {
                 if (game_team_is_friendly((e_game_team)unit->unit.team_index, (e_game_team)((equipment_datum *)target)->creator_damage_owner.damage_owner_team_index))
                     autoaim_flags |= FLAG(_autoaim_friendly_bit);
@@ -4218,7 +4218,7 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
                     {
                         unit_datum *child = OBJECT_GET(child_index, unit_datum, _object_mask_unit);
                         if ((bool)((child->object.object_flags >> _object_created_with_parent_bit) & 1)
-                            && (FLAG(child->object.object_type) & 0x1003) != 0
+                            && (FLAG(child->object.object_type) & _object_mask_unit) != 0
                             && (bool)((((unit_definition *)tag_get('obje', child->object.definition_index))->flags >> _unit_turret_receives_parent_gunner_bit) & 1))
                         {
                             weapon_index = unit_inventory_get_weapon_or_none(child_index,
@@ -4480,9 +4480,9 @@ c_chud_update_user_data::c_chud_update_user_data(long user_index, long previous_
             active_flags[11] |= FLAG(_chud_unit_misc_state_overshield_2);
         SET_BIT(active_flags[11], _chud_unit_misc_state_shield_available, has_maximum_shield);
         if (has_maximum_shield && shield_vitality == 0.0f)
-            flash_flags |= 2;
+            flash_flags |= FLAG(_chud_flash_weapon_ammo_loaded_empty_bit);
         else if (has_maximum_shield && shield_vitality <= 0.25f)
-            flash_flags |= 1;
+            flash_flags |= FLAG(_chud_flash_weapon_ammo_loaded_low_bit);
         long grenade_type = 0;
         do
         {

@@ -549,7 +549,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *particle_st
     char *effect_definition = effect_index != -1 ? (char *)tag_get(0, effect_index) : 0;
     unsigned long effect_flags = *(unsigned long *)effect_definition;
     c_particle_collision_event collision_event;
-    if ((bool)((effect_flags >> 6) & 1))
+    if ((bool)((effect_flags >> _effect_object_deleted_bit) & 1))
     {
         collision_event.initialize(&particle->m_position, &particle->m_velocity, &global_identity4x3->up, c_global_material_type::_base_type_default);
         particle_play_attachments(particle, 0, emitter->m_particle_list_head, &collision_event, particle_states);
@@ -743,7 +743,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                     particle->m_physical_rotation -= particle_emitter_frame_floor(particle->m_physical_rotation);
                 }
             }
-            else if (particle_emitter_frame_test_flag(pflags, 6) && particle_emitter_frame_test_long_flag(movement_def->m_main_flags, 0))
+            else if (particle_emitter_frame_test_flag(pflags, 6) && particle_emitter_frame_test_long_flag(movement_def->m_main_flags, _particle_dies_at_rest_bit))
             {
                 particle->m_flags = pflags | 8;
             }
@@ -766,7 +766,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                 prev_particle = particle;
             } else {
                 const c_particle_definition *def2 = particle_emitter_frame_get_particle_definition(system);
-                if (particle_emitter_frame_test_long_flag(def2->m_main_flags, 8)) {
+                if (particle_emitter_frame_test_long_flag(def2->m_main_flags, _particle_has_death_attachment_bit)) {
                     particle->m_age = 1.0f;
                     particle_state_list_set_particle(particle_states, (const c_particle *)particle);
                     particle_play_attachments(particle, 2, -1, 0, particle_states);

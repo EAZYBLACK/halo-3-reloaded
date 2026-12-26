@@ -287,12 +287,12 @@ extern "C" long managed_session_create_host(long session_class, s_managed_sessio
         session->desired_online_session_state.private_slot_count = 0;
         session->desired_online_session_state.public_slot_count = 0;
         session_flag_set(session->flags, _online_managed_session_master_bit, creation_flags.test(_managed_session_creation_master_session_bit));
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 0, true);
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 5, true);
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 2, true);
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 3, creation_flags.test(_session_creation_uses_matchmaking_bit));
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 1, creation_flags.test(_session_creation_uses_presence_bit));
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 4, creation_flags.test(_session_creation_uses_arbitration_bit));
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_create_as_host_bit, true);
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_multiplayer_bit, true);
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_uses_stats_bit, true);
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_uses_matchmaking_bit, creation_flags.test(_session_creation_uses_matchmaking_bit));
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_uses_presence_bit, creation_flags.test(_session_creation_uses_presence_bit));
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_uses_arbitration_bit, creation_flags.test(_session_creation_uses_arbitration_bit));
         s_online_managed_session *create = session;
         create->context_count = 2;
         memcpy(create->creation_contexts, creation_contexts, sizeof(s_online_context) * 2);
@@ -319,12 +319,12 @@ long managed_session_create_client(e_network_session_class session_class,
         session->desired_online_session_state.session_description.id = *session_id;
         session->desired_online_session_state.session_description.key = *key;
         session_flag_set(session->flags, _online_managed_session_master_bit, creation_flags.test(_managed_session_creation_master_session_bit));
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 5, true);
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 2, true);
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_multiplayer_bit, true);
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_uses_stats_bit, true);
         // These bits keep the same positions when c_network_session copies them to the managed flags.
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 3, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_matchmaking_bit));
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 1, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_presence_bit));
-        operation_flag_set(session->desired_online_session_state.flags.m_storage, 4, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_arbitration_bit));
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_uses_matchmaking_bit, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_matchmaking_bit));
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_uses_presence_bit, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_presence_bit));
+        operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_uses_arbitration_bit, creation_flags.test((e_managed_session_creation_flags)_session_creation_uses_arbitration_bit));
         s_online_managed_session *create = session;
         create->context_count = 2;
         memcpy(create->creation_contexts, creation_contexts, sizeof(s_online_context) * 2);
@@ -353,7 +353,7 @@ extern "C" void managed_session_reset_session(long managed_session_index, bool d
 {
     s_online_managed_session *session = online_session_get(managed_session_index);
     operation_flag_set(session->secondary_flags, _online_managed_session_delete_bit, true);
-    operation_flag_set(session->desired_online_session_state.flags.m_storage, 0, true);
+    operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_create_as_host_bit, true);
     session->we_are_the_new_host = true;
     operation_flag_set(session->secondary_flags, _online_managed_session_create_host_migration_bit, false);
     operation_flag_set(session->secondary_flags, _online_managed_session_create_bit, true);
@@ -377,9 +377,9 @@ void managed_session_modify_slot_counts(long managed_session_index, long private
         session->desired_online_session_state.private_slot_count = private_slot_count;
         session->desired_online_session_state.public_slot_count = public_slot_count;
         if (friends_only)
-            session->desired_online_session_state.flags.m_storage |= 1 << 9;
+            session->desired_online_session_state.flags.m_storage |= 1 << _online_session_join_via_presence_friends_only_bit;
         else
-            session->desired_online_session_state.flags.m_storage &= ~(1 << 9);
+            session->desired_online_session_state.flags.m_storage &= ~(1 << _online_session_join_via_presence_friends_only_bit);
         operation_flag_set(session->secondary_flags, _online_managed_session_modify_session_bit, true);
         session_flag_set(session->flags, _online_managed_session_pending_retry_bit, false);
         session->time_of_last_failure = 0;
@@ -451,9 +451,9 @@ bool managed_session_synchronize_to_player_list(long managed_session_index, c_ne
                 continue;
         }
         players[count].xuid = xuid;
-        player_flag_set(players[count].flags.m_storage, 0, true);
-        player_flag_set(players[count].flags.m_storage, 2, player->player_data.client.is_online_enabled);
-        player_flag_set(players[count].flags.m_storage, 1, !player->player_occupies_a_public_slot);
+        player_flag_set(players[count].flags.m_storage, _online_session_player_valid_bit, true);
+        player_flag_set(players[count].flags.m_storage, _online_session_player_is_online_enabled_bit, player->player_data.client.is_online_enabled);
+        player_flag_set(players[count].flags.m_storage, _online_session_player_occupies_private_slot_bit, !player->player_occupies_a_public_slot);
         count++;
     }
     if (::managed_session_build_removal_xuid_list(managed_session_index))
@@ -696,10 +696,10 @@ void managed_session_connect_client_to_new_host(long managed_session_index, cons
         managed_session_completely_reset_session_on_error(managed_session_index);
         return;
     }
-    if ((bool)(_rotl(session->flags, 26) & 1))
+    if ((bool)(_rotl(session->flags, 32 - _online_managed_session_host_migration_in_process_bit) & 1))
         managed_session_cancel_new_host(managed_session_index);
     session->we_are_the_new_host = false;
-    session->we_were_the_host = (bool)((session->desired_online_session_state.flags.m_storage >> 0) & 1);
+    session->we_were_the_host = (bool)((session->desired_online_session_state.flags.m_storage >> _online_session_create_as_host_bit) & 1);
     session->host_migration_description = *session_description;
     if (memcmp(session_description, &session->actual_online_session_state.session_description, sizeof(*session_description)) != 0) {
         operation_flag_set(session->secondary_flags, _online_managed_session_create_host_migration_bit, true);
@@ -1125,11 +1125,11 @@ extern "C" void add_to_player_list(s_online_session_player *players, long player
             {
                 s_online_session_player *p = &players[empty_index];
                 p->xuid = xuids[i];
-                p->flags.m_storage |= 1;
+                p->flags.m_storage |= FLAG(_online_session_player_valid_bit);
                 if (privates[i])
-                    p->flags.m_storage |= 2;
+                    p->flags.m_storage |= FLAG(_online_session_player_occupies_private_slot_bit);
                 if (online_enabled[i])
-                    p->flags.m_storage |= 4;
+                    p->flags.m_storage |= FLAG(_online_session_player_is_online_enabled_bit);
             }
         }
     }
@@ -1148,7 +1148,7 @@ extern "C" void remove_from_player_list(s_online_session_player *players, long p
             {
                 if ((player->flags.m_storage & 1) && memcmp(&player->xuid, &xuids[i], sizeof(player->xuid)) == 0)
                 {
-                    player->flags.m_storage &= ~1;
+                    player->flags.m_storage &= ~FLAG(_online_session_player_valid_bit);
                     memset(player, 0, sizeof(*player));
                     break;
                 }
@@ -1329,9 +1329,9 @@ void managed_session_successful_host_migration_creation_complete(long managed_se
     s_online_managed_session *session = online_session_get(managed_session_index);
 
     session_flag_set(session->flags, _online_managed_session_host_migration_session_created_bit, true);
-    operation_flag_set(session->desired_online_session_state.flags.m_storage, 0, session->we_are_the_new_host);
-    operation_flag_set(session->transitory_online_session_state.flags.m_storage, 0, session->we_are_the_new_host);
-    operation_flag_set(session->actual_online_session_state.flags.m_storage, 0, session->we_are_the_new_host);
+    operation_flag_set(session->desired_online_session_state.flags.m_storage, _online_session_create_as_host_bit, session->we_are_the_new_host);
+    operation_flag_set(session->transitory_online_session_state.flags.m_storage, _online_session_create_as_host_bit, session->we_are_the_new_host);
+    operation_flag_set(session->actual_online_session_state.flags.m_storage, _online_session_create_as_host_bit, session->we_are_the_new_host);
     if (session->session_class == 1)
         transport_qos_listener_initiate(&session->actual_online_session_state.session_description.id);
 }

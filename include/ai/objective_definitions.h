@@ -30,6 +30,22 @@ enum e_behavior_inhibit_flags
     _inhibit_pureform_stalker_bit
 };
 
+// bits of s_task::flags
+enum e_task_flags
+{
+    _task_latch_on_bit = 0,
+    _task_latch_off_bit,
+    _task_gate_bit,
+    _task_single_use_bit,
+    _task_suppress_combat_bit,
+    _task_active_camo_bit,
+    _task_blind_bit,
+    _task_deaf_bit,
+    _task_braindead_bit,
+    _task_magic_player_sight_bit,
+    _task_disable_bit
+};
+
 // Scenario objective/tag task layouts shared by objectives.cpp and actors.cpp.
 struct s_task
 {

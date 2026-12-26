@@ -426,7 +426,7 @@ void simulation_action_pickup_ammo(long unit_index, long item_definition_index, 
             event_data.pickup_type = 0;
             memset(&event_data.definition_index, 0,
                 sizeof(event_data) - offsetof(s_simulation_unit_pickup_event_data, definition_index));
-            if (((1 << item_definition->type) & 4) != 0)
+            if (((1 << item_definition->type) & _object_mask_weapon) != 0)
                 event_data.definition_index = item_definition_index;
             else
                 event_data.definition_index = weapon_definition_index;
@@ -550,7 +550,7 @@ bool simulation_query_predictive_control(long object_index, long control_type, l
     if (simulation_game_action_is_distributed_inline())
     {
         unit_datum *object = (unit_datum *)object_get_and_verify_type(object_index, ~0ul);
-        if ((1 << object->object.identifier.get_type()) & 0x1003)
+        if ((1 << object->object.identifier.get_type()) & _object_mask_unit)
         {
             unit_datum *unit = object;
             player_index = unit->unit.player_index;
@@ -573,7 +573,7 @@ bool simulation_query_predictive_control(long object_index, long control_type, l
                 break;
             }
         }
-        else if (((1 << object->object.identifier.get_type()) & 12) && control_type == 1 && object->unit.actor_index != -1)
+        else if (((1 << object->object.identifier.get_type()) & _object_mask_item) && control_type == 1 && object->unit.actor_index != -1)
         {
             unit_datum *controller = (unit_datum *)object_get_and_verify_type(object->unit.actor_index, 0x1003);
             player_index = controller->unit.player_index;
@@ -923,7 +923,7 @@ void simulation_action_object_create_build_entity_types(long object_index, long 
     bool parent_cinematic = simulation_game_action_is_cinematic(simulation_game_action_ultimate_parent(object_index));
     if (!(header->flags & 16) && object->gamestate_index == -1 && !cinematic && !parent_cinematic)
     {
-        bool dynamic = (bool)(_rotl(object->recycling_flags, 31) & 1);
+        bool dynamic = (bool)(_rotl(object->recycling_flags, 32 - _object_recycling_candidate) & 1);
         e_simulation_entity_type type = (e_simulation_entity_type)((long)::simulation_entity_type_from_object_creation(
             object->definition_index, parent_object_index, dynamic));
         if (type != -1 && *out_entity_count < maximum_entity_count)
@@ -935,7 +935,7 @@ void simulation_action_object_create_build_entity_types(long object_index, long 
             while (child_index != -1)
             {
                 object_datum *child = (object_datum *)object_get_and_verify_type(child_index, ~0ul);
-                if ((bool)(_rotl(child->flags, 6) & 1))
+                if ((bool)(_rotl(child->flags, 32 - _object_created_with_parent_bit) & 1))
                     simulation_action_object_create_build_entity_types(
                         child_index, object_index, maximum_entity_count, out_entity_count, out_entity_types, out_entity_object_indices);
                 child_index = child->next_object_index;
@@ -1172,18 +1172,18 @@ void simulation_action_damage_aftermath(long object_index, const s_damage_afterm
         long object_type = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type;
         long owner_player_index = -1;
         bool send_event = false;
-        if (((1 << 0) | (1 << 1) | (1 << 12)) & (1 << object_type))
+        if (((1 << _object_type_biped) | (1 << _object_type_vehicle) | (1 << _object_type_giant)) & (1 << object_type))
         {
             owner_player_index = object->unit.player_index;
         }
-        if ((((1 << 0) | (1 << 1) | (1 << 12)) & (1 << object_type)) || ((1 << 10) & (1 << object_type)))
+        if ((((1 << _object_type_biped) | (1 << _object_type_vehicle) | (1 << _object_type_giant)) & (1 << object_type)) || ((1 << _object_type_crate) & (1 << object_type)))
         {
             if (definition->acceleration_scale * damage_definition->damage.instantaneous_acceleration > 0.0001f)
             {
                 send_event = true;
             }
-            else if ((((1 << 0) | (1 << 1) | (1 << 12)) & (1 << object_type)) &&
-                (!(bool)(_rotl(object->object.damage_flags, 30) & 1) || ((result_data->flags & (1 << _object_damage_aftermath_body_depleted_bit)) != 0)) &&
+            else if ((((1 << _object_type_biped) | (1 << _object_type_vehicle) | (1 << _object_type_giant)) & (1 << object_type)) &&
+                (!(bool)(_rotl(object->object.damage_flags, 32 - _object_dead_bit) & 1) || ((result_data->flags & (1 << _object_damage_aftermath_body_depleted_bit)) != 0)) &&
                 (result_data->body_damage > 0.0f || result_data->shield_damage > 0.0f))
             {
                 send_event = true;

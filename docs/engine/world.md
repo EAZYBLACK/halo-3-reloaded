@@ -19,12 +19,12 @@ A **piece** is a part of a map that can be loaded separately; the line test goes
 | Order | What | Start at |
 | --- | --- | --- |
 | 1 | Input of all players, and what came over the network. The film records it here | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2235) |
-| 2 | Players act on it | [`players_update_before_game`](../../tu/blamlibxbox/players.cpp#L4981) |
-| 3 | [Enemies and allies](ai.md) decide | [`ai_update`](../../tu/ailibxbox/ai.cpp#L2402) |
+| 2 | Players act on it | [`players_update_before_game`](../../tu/blamlibxbox/players.cpp#L4982) |
+| 3 | [Enemies and allies](ai.md) decide | [`ai_update`](../../tu/ailibxbox/ai.cpp#L2405) |
 | 4 | Recorded movements, then [match rules](game-rules.md) | [`recorded_animations_update`](../../tu/blamlibxbox/recorded_animations.cpp#L211) |
 | 5 | [Mission scripts](campaign.md) | [`hs_runtime_update`](../../tu/blamlibxbox/hs_runtime.cpp#L790) |
 | 6 | Which rooms are active | [`game_update_pvs`](../../tu/blamlibxbox/game.cpp#L1667) |
-| 7 | Objects update, then physics moves everything, then objects take their new places | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6459), [`havok_update`](../../tu/blamlibxbox/havok.cpp#L2103) |
+| 7 | Objects update, then physics moves everything, then objects take their new places | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6438), [`havok_update`](../../tu/blamlibxbox/havok.cpp#L2103) |
 | 8 | Broken glass, effects, lights | [`effects_update`](../../tu/blamlibxbox/effects.cpp#L4777) |
 | 9 | Campaign scoring, checkpoint, cutscene | [`game_save_update`](../../tu/blamlibxbox/game_save.cpp#L197) |
 
@@ -72,7 +72,7 @@ Closed doors close their opening. How much is drawn therefore depends on where t
 1. [`input_xinput_update_gamepad`](../../tu/blamlibxbox/input_xinput.cpp#L59) cleans the raw values: dead zones and how long each button is down.
 2. [`input_abstraction_update`](../../tu/blamlibxbox/input_abstraction.cpp#L377) gives buttons a meaning. Keyboard and mouse join here.
 3. [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2059) makes the record: move, look, fire, grenade, weapon, zoom.
-4. [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L300) looks for a target. It slows the view near one (magnetism), and when a shot is fired it bends its direction (autoaim).
+4. [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L301) looks for a target. It slows the view near one (magnetism), and when a shot is fired it bends its direction (autoaim).
 
 | Aim help | What the code does |
 | --- | --- |
@@ -107,11 +107,11 @@ When the camera jumps, look first for a change of kind without blend time, or a 
 | Why do two things not touch each other? | [`havok_initialize_collision_filter`](../../tu/blamlibxbox/havok_collision_filter.cpp#L532) |
 | Why does something vanish at the edge of the screen? | [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L161) |
 | Why is a room missing behind a door? | [`portal_activation_door_portal_search_for_doors`](../../tu/blamlibxbox/visibility_portal_activation.cpp#L153) |
-| Why did the aim stick, or not? | [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L300) |
+| Why did the aim stick, or not? | [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L301) |
 | Why did a tap on a button get lost? | [`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1995) |
 | Why is the view shaking or tinted? | [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L294) |
 | Why does the controller not vibrate? | [`rumble_calculate`](../../tu/blamlibxbox/player_rumble.cpp#L159) |
-| Why does this hint show, or not? | [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1217) |
+| Why does this hint show, or not? | [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1218) |
 | Is this object from the map or from Forge? | [`map_variant_can_place_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L448) |
 
 ## Names that mislead

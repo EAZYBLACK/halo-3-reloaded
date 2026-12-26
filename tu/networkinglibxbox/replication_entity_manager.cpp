@@ -40,7 +40,7 @@ __forceinline long c_replication_entity_manager::preallocate_entity() {
         }
     }
     if (entity_index != -1) {
-        m_entity_data[entity_index].flags = 1;
+        m_entity_data[entity_index].flags = FLAG(_replication_entity_allocated_flag);
         m_entity_creation_start_position = (entity_index + 1) % 1024;
     }
     return entity_index;

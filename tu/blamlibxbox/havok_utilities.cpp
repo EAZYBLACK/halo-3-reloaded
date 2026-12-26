@@ -142,7 +142,7 @@ static __forceinline void object_get_region_information(long object_index, long 
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
     *region_count = object->region_information.size;
     char *storage = (char *)object + object->region_information.offset;
-    if ((bool)(_rotl(object->flags, 21) & 1)) *region_count -= 16;
+    if ((bool)(_rotl(object->flags, 32 - _object_render_model_has_instances_bit) & 1)) *region_count -= 16;
     *region_count /= 10;
     *permutations = (signed char *)(storage + *region_count * 8);
 }
@@ -351,7 +351,7 @@ bool havok_ray_cast_in_aabb_phantom(long havok_component_index, s_havok_ray_test
     bool result = false;
     if (havok_component_index != -1) {
         c_havok_component *component = havok_component_get(havok_component_index);
-        phys_box_volume *phantom = (bool)(_rotl(component->m_flags, 29) & 1) ? component->m_aabb_phantom : 0;
+        phys_box_volume *phantom = (bool)(_rotl(component->m_flags, 32 - c_havok_component::_connected_to_world_bit) & 1) ? component->m_aabb_phantom : 0;
         if (phantom) result = havok_ray_cast_in_aabb_phantom(phantom, ray_test, -1, -1);
     }
     return result;
@@ -670,7 +670,7 @@ bool calculate_closest_point_and_normal_on_havok_component(long havok_component_
     phys_collision_input input = *g_havok_world->get_collision_input();
     bool found = false;
     c_havok_component *component = havok_component_get(havok_component_index);
-    if ((bool)(_rotl(component->m_flags, 29) & 1)) {
+    if ((bool)(_rotl(component->m_flags, 32 - c_havok_component::_connected_to_world_bit) & 1)) {
         phys_sphere_shape sphere(0.05f);
         phys_transform transform;
         hu_transform_set_identity(&transform);
@@ -1434,7 +1434,7 @@ static __forceinline phys_hit_point havok_utilities_copy_cd_point(const phys_hit
 // match: 0x26c2a0: retain one component lookup before selecting its connected phantom.
 static __forceinline phys_simple_shape_volume *havok_utilities_get_simple_shape_phantom(c_havok_component *component)
 {
-    return (bool)(_rotl(component->m_flags, 29) & 1) ? component->m_simple_shape_phantom : 0;
+    return (bool)(_rotl(component->m_flags, 32 - c_havok_component::_connected_to_world_bit) & 1) ? component->m_simple_shape_phantom : 0;
 }
 // @address 0x26c2a0 havok_calculate_features_in_simple_shape_phantom
 extern "C" void havok_calculate_features_in_simple_shape_phantom(long havok_component_index, float radius,

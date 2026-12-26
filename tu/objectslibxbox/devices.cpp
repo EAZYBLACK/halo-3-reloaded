@@ -171,7 +171,7 @@ void devices_initialize_for_new_map(void)
         scenario_device_group *element = TAG_BLOCK_GET_ELEMENT(&scenario->device_groups, i, scenario_device_group);
         unsigned short flags = 0;
         if (element->flags & 1)
-            flags = 1;
+            flags = FLAG(_device_group_can_change_only_once_bit);
         devices_datum_new_with_value(element->initial_value, flags);
     }
 }
@@ -840,7 +840,7 @@ static __forceinline bool devices_terminal_allow_interaction(long terminal_index
 {
     _terminal_datum *terminal = (_terminal_datum *)devices_touched_object_get(terminal_index);
     bool result = false;
-    if ((unsigned short)terminal->state == 0 && !devices_terminal_flag_bits(terminal).test(0))
+    if ((unsigned short)terminal->state == 0 && !devices_terminal_flag_bits(terminal).test(_terminal_start_bit))
         result = true;
     return result;
 }
@@ -850,7 +850,7 @@ static __forceinline void devices_terminal_touched(long terminal_index, long uni
     if (devices_terminal_allow_interaction(terminal_index))
     {
         _terminal_datum *terminal = (_terminal_datum *)devices_touched_object_get(terminal_index);
-        devices_terminal_flag_bits(terminal).set(0, true);
+        devices_terminal_flag_bits(terminal).set(_terminal_start_bit, true);
         terminal->reader_unit_index = unit_index;
     }
 }
@@ -1154,7 +1154,7 @@ bool machine_update(long machine_index)
     }
 
     bool door_tested = false;
-    if (!(device->machine_flags.get_unsafe() & 1) && definition->type == 0)
+    if (!(device->machine_flags.get_unsafe() & FLAG(_machine_does_not_operate_automatically_bit)) && definition->type == 0)
     {
         result = true;
         if (((game_time_globals->time + machine_index) & 3) == 0 && !devices_update_game_is_predicted())
@@ -1179,7 +1179,7 @@ bool machine_update(long machine_index)
 
     if (definition->type == 0)
     {
-        if (device->position == 1.0f && !(device->machine_flags.get_unsafe() & 2) && !devices_update_game_is_predicted() && !door_tested)
+        if (device->position == 1.0f && !(device->machine_flags.get_unsafe() & FLAG(_machine_does_not_close_automatically_bit)) && !devices_update_game_is_predicted() && !door_tested)
         {
             device->door_open_ticks++;
             if (((game_time_globals->time + machine_index) & 3) == 0 &&
@@ -1225,7 +1225,7 @@ bool machine_update(long machine_index)
     else
     {
         havok_object_halt_keyframed_rigid_bodies(machine_index);
-        device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~0x40);
+        device->machine_flags.set_unsafe(device->machine_flags.get_unsafe() & ~FLAG(_machine_in_motion_bit));
     }
     return result;
 }
@@ -1279,14 +1279,14 @@ bool device_compute_function_value(long device_index, long function, long functi
         {
             _machine_datum *machine = (_machine_datum *)object_header_get(device_index)->datum;
             device_group_datum *group = datum_get<device_group_datum>(g_device_groups_data, devices_function_group_index(machine).value);
-            if ((machine->machine_flags.get_unsafe() & 1)
-                || (machine->machine_flags.get_unsafe() & 4)
-                || (machine->machine_flags.get_unsafe() & 8)
-                || (machine->machine_flags.get_unsafe() & 128))
+            if ((machine->machine_flags.get_unsafe() & FLAG(_machine_does_not_operate_automatically_bit))
+                || (machine->machine_flags.get_unsafe() & FLAG(_machine_one_sided_bit))
+                || (machine->machine_flags.get_unsafe() & FLAG(_machine_one_sided_for_player_bit))
+                || (machine->machine_flags.get_unsafe() & FLAG(_machine_ignores_player_bit)))
                 value = 1.0f;
             if ((group->flags & 1) != 0 && (group->flags & 2) != 0)
                 value = 1.0f;
-            if (machine->position == 1.0f || (machine->machine_flags.get_unsafe() & 16))
+            if (machine->position == 1.0f || (machine->machine_flags.get_unsafe() & FLAG(_machine_never_appears_locked_bit)))
                 value = 0.0f;
         }
         break;

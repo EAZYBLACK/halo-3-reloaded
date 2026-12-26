@@ -321,11 +321,11 @@ long c_contrail_system::create(unsigned char priority, long definition_index, lo
         system->m_camera_mode = camera_mode;
         system->m_first_person_user_mask = -1;
         system->m_lod = 0;
-        system->set_flag(1, true);
-        system->set_flag(2, true);
-        system->set_flag(4, false);
-        system->set_flag(8, false);
-        system->set_flag(16, false);
+        system->set_flag(FLAG(_contrail_system_should_live_bit), true);
+        system->set_flag(FLAG(_contrail_system_should_pulse_bit), true);
+        system->set_flag(FLAG(_contrail_system_should_frame_advance_bit), false);
+        system->set_flag(FLAG(_contrail_system_should_render_bit), false);
+        system->set_flag(FLAG(_contrail_system_ever_frame_advanced_bit), false);
         g_contrail_system_last_allocation_succeeded[priority] = true;
         result = index;
     } else {
@@ -471,7 +471,7 @@ extern "C" void contrail_location_pulse(c_contrail_location *location, float del
 {
     if (location != contrail_states->m_contrail_location) {
         contrail_states->m_contrail_location = location;
-        contrail_states->valid_states &= ~0x800u;
+        contrail_states->valid_states &= ~FLAG(c_contrail_states::_location_speed);
         contrail_states->update_states(0x800);
     }
     long index = location->m_first_contrail_index;
@@ -617,12 +617,12 @@ void c_contrail::render() const
     states.set_contrail_system((const c_contrail_system *)(system_data + (unsigned short)location->m_parent_system_index * sizeof(c_contrail_system)));
     if (c_contrail_location::get(m_parent_location_index) != states.m_contrail_location) {
         states.m_contrail_location = c_contrail_location::get(m_parent_location_index);
-        states.valid_states &= ~0x800u;
+        states.valid_states &= ~FLAG(c_contrail_states::_location_speed);
         states.update_states(0x800);
     }
     if (this != states.contrail) {
         states.contrail = this;
-        states.valid_states &= ~0x600u;
+        states.valid_states &= ~(FLAG(c_contrail_states::_contrail_correlation_1) | FLAG(c_contrail_states::_contrail_correlation_2));
         states.update_states(0x600);
     }
     c_contrail_gpu::get(m_contrail_gpu_index)->render(&states);
@@ -964,7 +964,7 @@ void c_contrail::pulse(float delta_time, bool force_profile, c_contrail_states *
     unsigned long type = c_contrail_system::get(contrails_profile_location_get(m_parent_location_index)->m_parent_system_index)->m_priority;
     if (this != contrail_states->contrail) {
         contrail_states->contrail = this;
-        contrail_states->valid_states &= ~0x600u;
+        contrail_states->valid_states &= ~(FLAG(c_contrail_states::_contrail_correlation_1) | FLAG(c_contrail_states::_contrail_correlation_2));
         contrail_states->update_states(0x600);
     }
     emission_rate = definition->m_emission_rate.evaluate(contrail_states);

@@ -1141,8 +1141,8 @@ void c_director::update(float dt)
                 m_change_camera_pause = 0.0f;
                 command.parameter_timers[0] = 0.0f;
                 command.parameter_timers[3] = 0.0f;
-                command.parameter_flags[0] = 3;
-                command.parameter_flags[3] = 3;
+                command.parameter_flags[0] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
+                command.parameter_flags[3] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
             } else {
                 if (!(command.timer > m_change_camera_pause - dt))
                     command.timer = m_change_camera_pause - dt;
