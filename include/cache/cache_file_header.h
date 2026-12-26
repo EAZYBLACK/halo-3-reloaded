@@ -45,7 +45,7 @@ struct s_cache_file_tags_header
     long instance_count;
     TAG_POINTER(const cache_file_tag_instance) instances;
     long global_tag_count;
-    TAG_POINTER(global_tag_index) global_tags;
+    TAG_POINTER(s_cache_file_global_tag_index) global_tags;
     long interop_fixup_count;
     TAG_POINTER(s_cache_file_tag_interop_type_fixup) interop_fixups;
     unsigned long tags_checksum;

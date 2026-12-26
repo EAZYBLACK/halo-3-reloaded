@@ -212,7 +212,7 @@ creature_datum *swarm_creature_iterator_next(swarm_creature_iterator *__restrict
   long object_index = iterator->next_creature_index;
   if (object_index != -1) {
     iterator->creature_index = object_index;
-    creature = (creature_datum *)((s_object_header *)object_header_data->data)[(unsigned short)object_index].datum;
+    creature = (creature_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)object_index].datum;
     swarm_creature_state *link;
     if (creature->creature.ai_state_type == _ai_creature_state_swarm)
       link = (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset);
@@ -480,7 +480,7 @@ extern "C" void creature_state_refresh(long creature_index, swarm_creature_state
 namespace {
 static __forceinline creature_datum *swarm_object_get(long object_index)
 {
-    return (creature_datum *)((s_object_header *)object_header_data->data)[(unsigned short)object_index].datum;
+    return (creature_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)object_index].datum;
 }
 static __forceinline actor_datum *swarm_actor_get(long actor_index)
 {
@@ -662,7 +662,7 @@ extern "C" bool ai_allow_attachment(long biped_index, bool *__restrict allow_inf
     bool result = true;
     if (allow_infection_ref) {
         *allow_infection_ref = false;
-        s_object_header *header = object_header_get(biped_index);
+        object_header_datum *header = object_header_get(biped_index);
         if ((1 << header->type) & _object_mask_biped) {
             unit_datum *unit = (unit_datum *)header->datum;
             if (unit->object.body_vitality < 0.4f && unit->unit.player_index == -1) {
@@ -940,7 +940,7 @@ void swarm_spawner_new_swarm(short spawner_index)
     }
     if (spawner->object_index != -1)
     {
-        unit_datum *object = (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(spawner->object_index)].datum;
+        unit_datum *object = (unit_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(spawner->object_index)].datum;
         if (((1 << object->object.object_identifier.m_type) & _object_mask_scenery) != 0)
         {
             scenario *scenario = global_scenario;
@@ -1146,7 +1146,7 @@ void swarm_creature_handle_action_finished(long creature_index, long, long)
     long parent_index = creature->object.parent_object_index;
     if (parent_index == -1)
         return;
-    s_object_header *parent_header = object_header_get(parent_index);
+    object_header_datum *parent_header = object_header_get(parent_index);
     if (parent_header->type != _object_type_biped)
         return;
     object_datum *unit = (object_datum *)parent_header->datum;

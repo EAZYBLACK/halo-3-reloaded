@@ -180,7 +180,6 @@ class c_game_variant;
 // the local peer at 0x61c80)
 // a long-sized session parameter (0x34 bytes): the two at session+0x798c and +0x79c0
 
-typedef c_game_variant s_network_session_interface_game_variant;
 struct s_owner;
 
 struct s_game_context;
@@ -898,7 +897,7 @@ bool network_squad_session_set_map_variant(const c_map_variant *map_variant)
 // 0x3b15a0
 
 static __forceinline bool network_session_interface_game_variant_request_change(
-    c_network_session_parameter_game_variant *parameter, const s_network_session_interface_game_variant *game_variant)
+    c_network_session_parameter_game_variant *parameter, const c_game_variant *game_variant)
 {
     bool result = false;
     if (parameter->set_allowed())
@@ -918,7 +917,7 @@ static __forceinline bool network_session_interface_game_variant_request_change(
 }
 
 // @address 0x3c79b0 network_squad_session_set_game_variant
-extern "C" bool network_squad_session_set_game_variant(const s_network_session_interface_game_variant *game_variant)
+extern "C" bool network_squad_session_set_game_variant(const c_game_variant *game_variant)
 {
     bool result = false;
     if (network_squad_session_can_set_game_settings()) {

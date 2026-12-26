@@ -541,7 +541,7 @@ extern "C" bool content_catalogue_open_dlc(const char *path, bool synchronous)
         if (!signed_in)
             continue;
         bool skip = false;
-        short user_index = ((const s_controller *)controller)->m_user_index;
+        short user_index = ((const c_controller_interface *)controller)->m_user_index;
         if (user_index >= _controller0 && user_index < k_number_of_controllers) {
             unsigned short state = (online_presence_user_slot(user_index).xuid >> 48);
             skip = (state & 15) == 9 && (state & 0xc0) != 0;
@@ -601,7 +601,7 @@ extern "C" void content_catalogue_close_all_dlc(bool allow_exceptions)
         if (!signed_in)
             continue;
         bool skip = false;
-        short user_index = ((const s_controller *)controller)->m_user_index;
+        short user_index = ((const c_controller_interface *)controller)->m_user_index;
         if (user_index >= _controller0 && user_index < k_number_of_controllers) {
             unsigned short state = (online_presence_user_slot(user_index).xuid >> 48);
             skip = (state & 15) == 9 && (state & 0xc0) != 0;

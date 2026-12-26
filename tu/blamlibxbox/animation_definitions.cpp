@@ -53,14 +53,6 @@ struct render_model_definition;
 #include "animations/animation_search_path_iterator.h"
 #include "animations/animation_event_data.h"
 struct s_animation_blend_screen { long name; animation_aiming_screen_bounds bounds; };
-struct s_foot_tracking_member {
-    long foot_marker_name;
-    real_bounds foot_range;
-    long ankle_marker_name;
-    real_bounds ankle_range;
-    short default_setting;
-    short pad26;
-};
 struct s_mode_foot_tracking { short member; short defaults; };
 
 struct s_animation_transition_destination {
@@ -241,9 +233,9 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
     }
   }
   if (!play->test(_animation_playback_ignore_sound_events)) {
-    long total = (const s_animation_asset_event *)a->sound_events.address ? a->sound_events.count : 0;
+    long total = (const s_sound_event *)a->sound_events.address ? a->sound_events.count : 0;
     for (long i = 0; i < total; ++i) {
-      const s_animation_asset_event *event = (const s_animation_asset_event *)a->sound_events.address + i;
+      const s_sound_event *event = (const s_sound_event *)a->sound_events.address + i;
       float frame = (float)event->frame_index;
       if (frame >= lower && frame < upper) {
         const animation_graph_sound_reference *ref = animation_definitions_sound_reference(g, event->sound_index);
@@ -284,12 +276,12 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
     }
   }
   if (!play->test(_animation_playback_ignore_effect_events)) {
-    long total = (const s_animation_asset_event *)a->effect_events.address ? a->effect_events.count : 0;
+    long total = (const s_effect_event *)a->effect_events.address ? a->effect_events.count : 0;
     for (long i = 0; i < total; ++i) {
-      const s_animation_asset_event *event = (const s_animation_asset_event *)a->effect_events.address + i;
+      const s_effect_event *event = (const s_effect_event *)a->effect_events.address + i;
       float frame = (float)event->frame_index;
       if (frame >= lower && frame < upper) {
-        const animation_graph_sound_reference *ref = animation_definitions_effect_reference(g, event->sound_index);
+        const animation_graph_sound_reference *ref = animation_definitions_effect_reference(g, event->effect_index);
         if (ref && ref->sound.index != -1) {
           if ((!(ref->flags & FLAG(_key_event_left_arm_only)) || play->test(_animation_playback_left_arm_sounds_allowed)) &&
               (!(ref->flags & FLAG(_key_event_right_arm_only)) || play->test(_animation_playback_right_arm_sounds_allowed))) {

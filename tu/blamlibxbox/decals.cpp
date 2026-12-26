@@ -605,7 +605,7 @@ void c_decal_system::initialize()
         (s_decal_counts *)((void *(*)(s_decals_restricted_allocation *, const char *, const char *, unsigned int,
             long))decals_reserve_counts_memory)(
             (s_decals_restricted_allocation *)&g_decal_counts_allocator, "decal counts", 0, 2 * sizeof(s_decal_counts), 0);
-    g_decal_message_queue = static_cast<t_message_queue<c_decal_message_union, 256> *>(
+    g_decal_message_queue = static_cast<t_message_queue<s_decal_message, 256> *>(
         g_decal_message_queue_allocator.reserve_memory("decal messaging queue", 0, 2084, 4));
     g_decal_message_queue->clear();
     c_decal::initialize_for_game();
@@ -786,7 +786,7 @@ void c_decal_system::prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zo
 // @address 0x23f820 ?adopt_old_render_message_queue@c_decal_system@@SAXPAX@Z
 void c_decal_system::adopt_old_render_message_queue(void *old_address)
 {
-    g_decal_message_queue->try_to_prepend_message_queue(static_cast<t_message_queue<c_decal_message_union, 256> *>(old_address));
+    g_decal_message_queue->try_to_prepend_message_queue(static_cast<t_message_queue<s_decal_message, 256> *>(old_address));
 }
 
 // @address 0xaceb0 ?matrix3x3_rotation_from_quaternion@@YAPAUreal_matrix3x3@@PAU1@PBUreal_quaternion@@@Z
@@ -1030,7 +1030,7 @@ template<class t_message, long k_count> void t_message_queue<t_message, k_count>
     in_use.set_array(0);
 }
 #if !defined(_XBOX) || defined(__clang__)
-template void t_message_queue<c_decal_message_union, 256>::clear();
+template void t_message_queue<s_decal_message, 256>::clear();
 #endif
 
 void __tls_set_g_contrail_location_allocator(void *new_address)
@@ -1100,7 +1100,7 @@ extern "C" void decal_destroy(long datum_index)
 }
 
 // @address 0x2437a8 ?try_to_append_message_queue@?$t_message_queue@Vc_decal_message_union@@$0BAA@@@QAAJPAV1@@Z
-template<> long t_message_queue<c_decal_message_union, 256>::try_to_append_message_queue(t_message_queue *source_queue)
+template<> long t_message_queue<s_decal_message, 256>::try_to_append_message_queue(t_message_queue *source_queue)
 {
     long message_count = source_queue->message_count.peek();
     long failed_count = 0;
@@ -1291,7 +1291,7 @@ template<> void c_decal::c_mesh_allocator<c_rasterizer_index_buffer, unsigned sh
 }
 
 // @address 0x2436b8 ?add_message@?$t_message_queue@Vc_decal_message_union@@$0BAA@@@QAAXPBVc_decal_message_union@@@Z
-template<> void t_message_queue<c_decal_message_union, 256>::add_message(const c_decal_message_union *message_union)
+template<> void t_message_queue<s_decal_message, 256>::add_message(const s_decal_message *message_union)
 {
     __lwsync();
     long index = InterlockedIncrement((long *)&message_count) - 1;
@@ -1425,7 +1425,7 @@ void c_decal_system::change_pvs(const s_game_cluster_bit_vectors *old_cluster_ac
         scenario *scenario = global_scenario_get();
         if (scenario) {
             long active_mask = global_structure_bsp_active_mask_get();
-            c_decal_message_union message;
+            s_decal_message message;
             long structure_bsp_index;
             for (structure_bsp_index = 0; structure_bsp_index < scenario->structure_bsp_references.count; structure_bsp_index++) {
                 if (active_mask & (1 << structure_bsp_index)) {
@@ -2673,6 +2673,6 @@ __declspec(thread) s_data_array *g_decal_array;
 __declspec(thread) s_data_array *g_decal_system_data;
 
 // @address 0x1202074 g_decal_message_queue
-__declspec(thread) t_message_queue<c_decal_message_union, 256> *g_decal_message_queue;
+__declspec(thread) t_message_queue<s_decal_message, 256> *g_decal_message_queue;
 
 // @address 0x8e6718 g_rasterizer_use_floating_point_z_buffer

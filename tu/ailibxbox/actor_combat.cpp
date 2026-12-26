@@ -323,7 +323,7 @@ static __forceinline prop_ref_datum *actor_combat_prop_ref_get(long prop_ref_ind
  return &((prop_ref_datum *)prop_ref_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(prop_ref_index)];
 }
 
-static __forceinline long object_get_ultimate_parent_in_headers(s_object_header *object_headers, long object_index)
+static __forceinline long object_get_ultimate_parent_in_headers(object_header_datum *object_headers, long object_index)
 {
  long result = -1;
  while (object_index != -1)
@@ -337,7 +337,7 @@ static __forceinline long object_get_ultimate_parent_in_headers(s_object_header 
 
 void actor_handle_projectile_impact(long projectile_index, long hit_object_index)
 {
- s_object_header *object_headers = (s_object_header *)((s_object_header *)object_header_data->data);
+ object_header_datum *object_headers = (object_header_datum *)((object_header_datum *)object_header_data->data);
  projectile_datum *projectile = (projectile_datum *)object_headers[DATUM_INDEX_TO_ABSOLUTE_INDEX(projectile_index)].datum;
  object_datum *owner = (object_datum *)object_try_and_get_and_verify_type(projectile->projectile.ignore_object_index, -1);
  if (owner && owner->type == _object_type_biped)
@@ -440,7 +440,7 @@ bool actor_combat_check_collateral_damage(long actor_index, float enemy_radius, 
    object_index = player->unit_index;
    if (object_index != -1) {
     player_actor_team = actor->team_index;
-    object = datum_get<s_object_header>(object_header_data, object_index)->datum;
+    object = datum_get<object_header_datum>(object_header_data, object_index)->datum;
     object_team = ((unit_datum *)object)->unit.team_index;
     vector_from_points3d(target_point, &object->bounding_sphere_center, &vector);
     object_distance_squared = magnitude_squared3d(&vector);
@@ -761,7 +761,7 @@ extern "C" bool actor_aim_equipment(long actor_index, long equipment_index, real
 {
     bool result = false;
     if (equipment_index != -1) {
-        s_object_header *header = datum_get<s_object_header>(object_header_data, equipment_index);
+        object_header_datum *header = datum_get<object_header_datum>(object_header_data, equipment_index);
         if (((1 << header->type) & _object_mask_equipment) != 0) {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
             bool valid = false;
@@ -820,7 +820,7 @@ extern "C" bool actor_aim_equipment(long actor_index, long equipment_index, real
 
 static __forceinline object_datum *actor_combat_weapon_object_get(long object_index)
 {
-    object_datum *object = datum_get<s_object_header>(object_header_data, object_index)->datum;
+    object_datum *object = datum_get<object_header_datum>(object_header_data, object_index)->datum;
     return object;
 }
 
@@ -989,7 +989,7 @@ void actor_start_burst(long actor_index, long weapon_object_index, character_wea
 
 static __forceinline object_header_datum *actor_combat_weapon_header(long index)
 {
-    return datum_get<s_object_header>(object_header_data, index);
+    return datum_get<object_header_datum>(object_header_data, index);
 }
 // @address 0x536438 ?actor_get_weapon_vector@@YAXJPATreal_vector3d@@@Z
 void actor_get_weapon_vector(long actor_index, real_vector3d *weapon_vector)
@@ -1213,7 +1213,7 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
  object_datum *target;
  long object_type;
  {
-  s_object_header *header = datum_get<s_object_header>(object_header_data, target_object);
+  object_header_datum *header = datum_get<object_header_datum>(object_header_data, target_object);
   target = header->datum;
   object_type = header->type;
  }
@@ -1246,7 +1246,7 @@ bool actor_target_get_target_point(long actor_index, long prop_ref_index, real_p
     if ((type_mask & _object_mask_mover) != 0)
     {
      bool blocked = false;
-     object_datum *mover_object = datum_get<s_object_header>(object_header_data, target_object)->datum;
+     object_datum *mover_object = datum_get<object_header_datum>(object_header_data, target_object)->datum;
      long mover_type = *(long *)((char *)mover_object + ((unit_datum *)mover_object)->unit.motor_state_offset);
      if (mover_type == _motor_program_biped_climb || mover_type == _motor_program_biped_leap)
       blocked = true;
@@ -1444,9 +1444,9 @@ bool actor_weapon_aim(long actor_index, long weapon_index, short barrel_index, c
 
 
 
-static __forceinline s_object_header *actor_combat_update_header_get(long object_index)
+static __forceinline object_header_datum *actor_combat_update_header_get(long object_index)
 {
- return &((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)];
+ return &((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)];
 }
 
 static __forceinline unit_datum *actor_combat_update_object_get(long object_index)
@@ -1938,14 +1938,14 @@ fire_decided:
   const long &target_ref_offset = DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->current_fire_target_prop_index) * (long)sizeof(prop_ref_datum);
   const prop_ref_datum *target_ref = (const prop_ref_datum *)(target_refs + target_ref_offset);
   long target_index = actor_combat_prop_get(target_ref->prop_index)->object_index;
-  s_object_header *target_header = actor_combat_update_header_get(target_index);
+  object_header_datum *target_header = actor_combat_update_header_get(target_index);
   if ((1 << target_header->type) & _object_mask_unit)
   {
    unit_datum *target = (unit_datum *)target_header->datum;
    long vehicle_index = target->object.parent_object_index;
    if (vehicle_index != -1 && (unsigned short)target->unit.parent_seat_index != 0xffff)
    {
-    s_object_header *vehicle_header = actor_combat_update_header_get(vehicle_index);
+    object_header_datum *vehicle_header = actor_combat_update_header_get(vehicle_index);
     if ((1 << vehicle_header->type) & _object_mask_vehicle)
     {
      long target_root = actor_combat_update_ultimate_parent(target_index);

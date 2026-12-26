@@ -148,13 +148,13 @@ struct s_model;
 
 
 // match: 0x2595d8: retain the typed getter boundary to preserve the accepted frame and register allocation.
-static __forceinline s_object_header *impacts_header_datum_get(s_data_array *array, long index)
+static __forceinline object_header_datum *impacts_header_datum_get(s_data_array *array, long index)
 {
-    return datum_get<s_object_header>(array, index);
+    return datum_get<object_header_datum>(array, index);
 }
 static __forceinline object_datum *impacts_creation_object_get(long index, unsigned long mask)
 {
-    s_object_header *header = impacts_header_datum_get(object_header_data, index);
+    object_header_datum *header = impacts_header_datum_get(object_header_data, index);
     return (object_datum *)header->datum;
 }
 
@@ -696,7 +696,7 @@ void c_impact::update_looping_sound(s_sound_location *sound_source, float *scale
 // @address 0x259288 ?get_constraint_rigid_bodies@c_havok_component@@QAAXJPAJ0@Z
 
 // @address 0x1239c8 ?calculate_rigid_body_indexes@c_impact@@AAAXJPAJ0@Z
-static __forceinline c_havok_component *impacts_object_get_havok_component(s_object_header *headers, char *havok_data, long object_index)
+static __forceinline c_havok_component *impacts_object_get_havok_component(object_header_datum *headers, char *havok_data, long object_index)
 {
     object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
     return (c_havok_component *)(havok_data + (object->havok_component_index & 0xffff) * sizeof(c_havok_component));
@@ -706,7 +706,7 @@ void c_impact::calculate_rigid_body_indexes(long impact_datum_index, long *__res
     rigid_body_index_b)
 {
     char *havok_data = g_havok_component_data->data;
-    s_object_header *headers = (s_object_header *)object_header_data->data;
+    object_header_datum *headers = (object_header_datum *)object_header_data->data;
     c_havok_component *havok_component = impacts_object_get_havok_component(headers, havok_data, get_object_index_a());
     switch (get_type())
     {
@@ -1241,7 +1241,7 @@ extern "C" void impact_get_material_effects(long object_index, long vehicle_fric
     scenario_location_from_point(&location, &adjusted_point);
     if (object_index != -1 && vehicle_friction_point_index == -1)
     {
-        object_datum *object = (object_datum *)datum_get<s_object_header>(object_header_data, object_index)->datum;
+        object_datum *object = (object_datum *)datum_get<object_header_datum>(object_header_data, object_index)->datum;
         _object_definition *definition = (_object_definition *)tag_get('obje', object->definition_index);
         material_effects_index = definition->material_effects.index;
     }
@@ -1342,7 +1342,7 @@ static const float k_impact_loop_state_transition_delay = 0.3f; // @rdata 0x8202
 // @address 0x124470 ?update_effects@c_impact@@QAAXJJJ@Z
 void c_impact::update_effects(long impact_datum_index, long rigid_body_index_a, long rigid_body_index_b)
 {
-    s_object_header *headers = (s_object_header *)object_header_data->data;
+    object_header_datum *headers = (object_header_datum *)object_header_data->data;
     object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(get_object_index_a())].datum;
     long impulse_effect_a = -1;
     long impulse_effect_b = -1;

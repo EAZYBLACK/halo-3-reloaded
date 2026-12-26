@@ -132,7 +132,7 @@ void game_engine_spawn_influencers_update(void)
             long absolute_index = try_object_index & 0xffff;
             if (absolute_index < object_data->count)
             {
-                s_object_header *header = (s_object_header *)((char *)object_data->data + object_data->size * absolute_index);
+                object_header_datum *header = (object_header_datum *)((char *)object_data->data + object_data->size * absolute_index);
                 long identifier = header->identifier;
                 if (identifier != 0 && identifier == (try_object_index >> 16) && ((1 << header->type) & ~0UL) != 0)
                     verified_object = header->datum;
@@ -624,7 +624,7 @@ static __forceinline long game_engine_spawn_influencer_weapon_owner(long weapon_
     {
         while (owner != -1)
         {
-            s_object_header *header = object_header_get(owner);
+            object_header_datum *header = object_header_get(owner);
             if (header->type == _object_type_biped)
                 break;
             owner = ((unit_datum *)header->datum)->object.parent_object_index;
@@ -1424,7 +1424,7 @@ bool game_engine_build_weapon_spawn_influencer(long object_index, s_dynamic_spaw
         {
             while (unit_index != -1)
             {
-                s_object_header *header = object_header_get(unit_index);
+                object_header_datum *header = object_header_get(unit_index);
                 if (header->type == _object_type_biped)
                     break;
                 unit_index = ((unit_datum *)header->datum)->object.parent_object_index;
@@ -1444,7 +1444,7 @@ bool game_engine_build_weapon_spawn_influencer(long object_index, s_dynamic_spaw
             long current_weapon_index = game_engine_spawn_influencer_unit_get_weapon(unit, unit->unit.current_weapon_index);
             if (current_weapon_index == object_index)
             {
-                real_vector3d forward = ((unit_datum *)((s_object_header *)tls_object_header_data()->data)
+                real_vector3d forward = ((unit_datum *)((object_header_datum *)tls_object_header_data()->data)
                     [DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum)->unit.aiming_vector;
                 real_point3d position;
                 if (!weapon_get_trigger_position(current_weapon_index, _weapon_barrel_primary, &position))

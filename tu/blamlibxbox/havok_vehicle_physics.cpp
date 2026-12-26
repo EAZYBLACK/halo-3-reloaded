@@ -173,7 +173,7 @@ static __forceinline bool havok_vehicle_physics_is_distributed(long simulation_t
         result = true;
     return result;
 }
-static __forceinline bool havok_vehicle_physics_is_locally_controlled(unsigned long object_index, const s_object_header *headers)
+static __forceinline bool havok_vehicle_physics_is_locally_controlled(unsigned long object_index, const object_header_datum *headers)
 {
     const unit_datum *unit = (const unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
     bool result = false;
@@ -196,7 +196,7 @@ static __forceinline bool havok_vehicle_physics_is_locally_controlled(unsigned l
     return result;
 }
 static __forceinline unsigned char havok_vehicle_physics_should_use_default(
-    bool use_default, const unit_datum *unit, const s_object_header *headers)
+    bool use_default, const unit_datum *unit, const object_header_datum *headers)
 {
     long has_actor;
     if (unit->unit.motion_control_unit_index == -1 ||
@@ -228,7 +228,7 @@ static __forceinline void havok_vehicle_physics_object_get_region_information(
 extern "C" float vehicle_update_frequency_seconds_get(unsigned long vehicle_index)
 {
     long simulation_type = game_globals->options.game_simulation;
-    const s_object_header *headers = (const s_object_header *)object_header_data->data;
+    const object_header_datum *headers = (const object_header_datum *)object_header_data->data;
     const unit_datum *unit = (const unit_datum *)headers[datum_index_to_absolute_index(vehicle_index)].datum;
     const vehicle_definition *definition =
         (const vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition;

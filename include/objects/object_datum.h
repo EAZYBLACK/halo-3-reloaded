@@ -206,10 +206,8 @@ typedef char object_keyframed_contact_offset[(offsetof(object_datum, keyframed_o
 typedef char object_collision_damage_armor_scale_offset[(offsetof(object_datum, collision_damage_armor_scale) == 0xb7) ? 1 : -1];
 typedef char object_environment_contact_offset[(offsetof(object_datum, environment_interpenetration_ticks) == 0xb8) ? 1 : -1];
 typedef char object_cinematic_object_offset[(offsetof(object_datum, air_probe_index) == 0x158) ? 1 : -1];
-typedef object_datum _object_datum;
-typedef object_datum s_object_datum;
 
-// bits of s_object_header::flags
+// bits of object_header_datum::flags
 enum e_object_header_flags
 {
     _object_header_active_bit = 0,
@@ -223,7 +221,7 @@ enum e_object_header_flags
 };
 
 // Object header entries in object_header_data.
-struct s_object_header {
+struct object_header_datum {
     short identifier;
     unsigned char flags;
     unsigned char type;
@@ -238,8 +236,7 @@ struct s_object_header {
     long datum_handle;
     TAG_POINTER(object_datum) datum;
 };
-typedef s_object_header object_header_datum;
-typedef s_object_header s_object_header_datum;
+
 
 typedef char object_dynamic_light_layout_1[(offsetof(object_datum, dynamic_light_bounding_sphere_center) == 0x40) ? 1 : -1];
 typedef char object_dynamic_light_layout_2[(offsetof(object_datum, dynamic_light_bounding_sphere_radius) == 0x4c) ? 1 : -1];
@@ -249,7 +246,7 @@ typedef char obj_datum_offset_melee_damage_unique_identifier[(offsetof(object_da
 typedef char obj_datum_offset_damage_flags_words[(offsetof(object_datum, damage_flags_words) == 0x114) ? 1 : -1];
 typedef char obj_datum_offset_shield_damage_decay_timer[(offsetof(object_datum, shield_damage_decay_timer) == 0x118) ? 1 : -1];
 typedef char obj_datum_offset_body_damage_decay_timer[(offsetof(object_datum, body_damage_decay_timer) == 0x119) ? 1 : -1];
-typedef char obj_datum_size_header[(sizeof(void *) != 4 || ((sizeof(s_object_header) == 16) )) ? 1 : -1];
+typedef char obj_datum_size_header[(sizeof(void *) != 4 || ((sizeof(object_header_datum) == 16) )) ? 1 : -1];
 typedef char obj_datum_offset_next_object_index[(offsetof(object_datum, next_object_index) == 0x08) ? 1 : -1];
 typedef char obj_datum_offset_first_child_object_index[(offsetof(object_datum, first_child_object_index) == 0x0c) ? 1 : -1];
 typedef char obj_datum_offset_parent_node_index[(offsetof(object_datum, parent_node_index) == 0x14) ? 1 : -1];
@@ -261,8 +258,8 @@ typedef char obj_datum_offset_type[(offsetof(object_datum, type) == 0x9a) ? 1 : 
 typedef char obj_datum_offset_physics_flags[(offsetof(object_datum, m_physics_flags) == 0xac) ? 1 : -1];
 typedef char obj_datum_offset_types_created[(offsetof(object_datum, types_created) == 0x12c) ? 1 : -1];
 typedef char obj_datum_offset_inertia_tensor_scale[(offsetof(object_datum, inertia_tensor_scale) == 0xb6) ? 1 : -1];
-typedef char obj_header_offset_type[(offsetof(s_object_header, type) == 0x03) ? 1 : -1];
-typedef char obj_header_offset_datum[(sizeof(void *) != 4 || ((offsetof(s_object_header, datum) == 0x0c) )) ? 1 : -1];
+typedef char obj_header_offset_type[(offsetof(object_header_datum, type) == 0x03) ? 1 : -1];
+typedef char obj_header_offset_datum[(sizeof(void *) != 4 || ((offsetof(object_header_datum, datum) == 0x0c) )) ? 1 : -1];
 
 typedef char object_datum_offset_recent_shield_damage[(offsetof(object_datum, recent_shield_damage) == 0x108) ? 1 : -1];
 typedef char object_datum_offset_recent_body_damage[(offsetof(object_datum, recent_body_damage) == 0x10c) ? 1 : -1];

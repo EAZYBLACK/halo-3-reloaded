@@ -192,7 +192,7 @@ void unit_scripting_impervious(long object_list_index, bool impervious)
     if (object_index != -1) {
         reference = iterator;
         do {
-            s_object_header *header = (s_object_header *)inl_datum_try_and_get(tls_object_header_data(), object_index);
+            object_header_datum *header = (object_header_datum *)inl_datum_try_and_get(tls_object_header_data(), object_index);
             if (header && ((1U << header->type) & _object_mask_unit) != 0) {
                 unit_datum *object = (unit_datum *)header->datum;
                 if (object) {
@@ -238,7 +238,7 @@ bool unit_scripting_start_user_animation_list(long object_list_index, long anima
     if (object_index != -1) {
         reference = iterator;
         do {
-            s_object_header *header = (s_object_header *)inl_datum_try_and_get(tls_object_header_data(), object_index);
+            object_header_datum *header = (object_header_datum *)inl_datum_try_and_get(tls_object_header_data(), object_index);
             void *object = 0;
             if (header && ((1U << header->type) & _object_mask_unit) != 0)
                 object = header->datum;

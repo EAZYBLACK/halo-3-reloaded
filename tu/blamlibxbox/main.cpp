@@ -304,7 +304,7 @@ struct s_main_crash_report_writer
 #include "cseries/minidump_interfaces.h"
 #include "cseries/pointer_utilities.h"
 
-struct s_main_block_section
+struct s_cache_file_section_file_bounds
 {
     long offset;
     long size;
@@ -328,7 +328,7 @@ struct s_main_block_writer
     long byte_swap;
     void (*progress)(float percent);
     s_minidump_entry headers[8];
-    s_main_block_section sections[64];
+    s_cache_file_section_file_bounds sections[64];
     unsigned long entry_count;
     long context_rva;
     unsigned long section_count;
@@ -2621,7 +2621,7 @@ extern "C" void main_loading_progress_update(void *context, void *user_data, lon
 struct game_options;
 
 
-class c_decal_message_union;
+class s_decal_message;
 struct s_object_render_thread_message;
 extern "C" {
 
@@ -3666,7 +3666,7 @@ extern "C" long main_write_crash_minidump(unsigned long flags, const char *path,
     {
         for (long i = 0; i < 4; i++)
         {
-            s_main_block_section section = {0};
+            s_cache_file_section_file_bounds section = {0};
             t_main_region_callback callback = storage.callbacks[i];
             if (!callback(&section))
                 continue;

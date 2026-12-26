@@ -198,9 +198,9 @@ static __forceinline bool ai_dialogue_aggregate_enabled()
 
 static __forceinline unit_datum *dialogue_object_get_and_verify_type(long index, unsigned long mask)
 {
-    return (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), index)->datum;
+    return (unit_datum *)datum_get<object_header_datum>(tls_object_header_data(), index)->datum;
 }
-static __forceinline long dialogue_object_get_type(long index) { return datum_get<s_object_header>(tls_object_header_data(), index)->type; }
+static __forceinline long dialogue_object_get_type(long index) { return datum_get<object_header_datum>(tls_object_header_data(), index)->type; }
 static __forceinline long dialogue_unit_inventory_get_weapon(long index, short slot)
 {
     long result = -1;
@@ -656,7 +656,7 @@ bool dialogue_speak(ai_dialogue_definitions *dialogue_globals, long vocalization
     }
     if (result) {
         team_state[option->vocalization_index] = game_time +
-            (long)(((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[option->vocalization_index].repeat_delay
+            (long)(((vocalization *)dialogue_globals->vocalizations.address)[option->vocalization_index].repeat_delay
             * (float)tls_game_time_globals()->tick_rate +
                 0.5f);
     }
@@ -696,7 +696,7 @@ extern "C" {
 // @address 0x23a38 k_behavior_posture_info
 }
 // match: 0x53b0f8: actor_get_posture receives the full actor index without a 16-bit mask.
-extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_dialogue_vocalization *vocalization)
+extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, vocalization *vocalization)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     character_general_properties *properties = character_definition_general_properties_get(actor->character_definition_index);
@@ -756,7 +756,7 @@ long dialogue_find_speaker(ai_dialogue_definitions *dialogue_globals, c_dialogue
     const float zero = 0.0f;
 #endif
     long speaker = NONE;
-    s_dialogue_vocalization *vocalization = 0;
+    vocalization *vocalization = 0;
     float best_weight = zero;
     float best_vocalization = zero;
     float best_player = zero;
@@ -813,7 +813,7 @@ long dialogue_find_speaker_vehicle(ai_dialogue_definitions *dialogue_globals, c_
     bool friendly, long *sound_definition_index, short *chosen_vocalization_index, float *vocalization_factor, float *player_factor)
 {
     long speaker = NONE;
-    s_dialogue_vocalization *vocalization = 0;
+    vocalization *vocalization = 0;
     float best_weight = 0.0f;
     float best_vocalization = 0.0f;
     float best_player = 0.0f;
@@ -860,7 +860,7 @@ long dialogue_find_speaker_joint(ai_dialogue_definitions *dialogue_globals, c_di
     long *sound_definition_index, short *chosen_vocalization_index, float *vocalization_factor, float *player_factor)
 {
     long speaker = NONE;
-    s_dialogue_vocalization *vocalization = 0;
+    vocalization *vocalization = 0;
     float best_weight = 0.0f;
     float best_vocalization = 0.0f;
     float best_player = 0.0f;
@@ -1062,8 +1062,8 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
     unit_seat_source scan_seats[64];
     if (object_index != NONE)
     {
-        s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
-        unit_datum *object = (unit_datum *)datum_get<s_object_header>(headers, object_index)->datum;
+        object_header_datum *headers = (object_header_datum *)tls_object_header_data()->data;
+        unit_datum *object = (unit_datum *)datum_get<object_header_datum>(headers, object_index)->datum;
         unit_datum *unit = 0;
         actor_datum *actor = 0;
         if (((1 << object->object.type) & _object_mask_unit) != 0)
@@ -1123,7 +1123,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
         case _pattern_cause_type_unit_in_turret:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
+            if (datum_get<object_header_datum>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
             result = vehicle_get_type(ai_get_root_vehicle(unit->object.parent_object_index)) - 5 == 0;
             break;
@@ -1135,26 +1135,26 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
         case _pattern_cause_type_driver:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
+            if (datum_get<object_header_datum>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
-            result = object_index - ((unit_datum *)datum_get<s_object_header>(headers,
+            result = object_index - ((unit_datum *)datum_get<object_header_datum>(headers,
                 unit->object.parent_object_index)->datum)->unit.motion_control_unit_index == 0;
             break;
         case _pattern_cause_type_gunner:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
+            if (datum_get<object_header_datum>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
-            result = object_index - ((unit_datum *)datum_get<s_object_header>(headers,
+            result = object_index - ((unit_datum *)datum_get<object_header_datum>(headers,
                 unit->object.parent_object_index)->datum)->unit.weapon_control_unit_index == 0;
             break;
         case _pattern_cause_type_passenger:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
+            if (datum_get<object_header_datum>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
             {
-                unit_datum *parent = (unit_datum *)datum_get<s_object_header>(headers, unit->object.parent_object_index)->datum;
+                unit_datum *parent = (unit_datum *)datum_get<object_header_datum>(headers, unit->object.parent_object_index)->datum;
                 result = parent->unit.motion_control_unit_index != object_index && parent->unit.weapon_control_unit_index != object_index;
             }
             break;
@@ -1216,10 +1216,10 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
         case _pattern_cause_type_last_man_in_vehicle:
             if (unit == 0 || unit->unit.parent_seat_index == (short)0xffff)
                 break;
-            if (datum_get<s_object_header>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
+            if (datum_get<object_header_datum>(headers, unit->object.parent_object_index)->type != _object_type_vehicle)
                 break;
             {
-                unit_datum *parent = (unit_datum *)datum_get<s_object_header>(headers, unit->object.parent_object_index)->datum;
+                unit_datum *parent = (unit_datum *)datum_get<object_header_datum>(headers, unit->object.parent_object_index)->datum;
                 if (parent->unit.weapon_control_unit_index != object_index && parent->unit.motion_control_unit_index != object_index)
                     break;
             }
@@ -1295,7 +1295,7 @@ bool pattern_match_object_type(short pattern, long object_index, float *pattern_
                 if (unit->unit.parent_seat_index == (short)0xffff)
                     break;
                 do {
-                    unit_datum *link = (unit_datum *)datum_get<s_object_header>(headers, parent)->datum;
+                    unit_datum *link = (unit_datum *)datum_get<object_header_datum>(headers, parent)->datum;
                     if ((_rotl(link->object.flags, 32 - _object_created_with_parent_bit) & 1) == 0)
                         break;
                     parent = link->object.parent_object_index;
@@ -1342,7 +1342,7 @@ static __forceinline short vocalization_get_ultimate_parent(ai_dialogue_definiti
     {
         if (vocalization_index >= 0 && vocalization_index < dialogue_globals->vocalizations.s_tag_block::count)
         {
-            s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
+            struct vocalization *vocalization = &((struct vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
             ultimate_index = vocalization_index;
             vocalization_index = vocalization->parent_index;
         }
@@ -1355,7 +1355,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
     c_dialogue_option *options, short max_num_options, short *num_options)
 {
     long speaker = NONE;
-    s_dialogue_vocalization *vocalization = 0;
+    vocalization *vocalization = 0;
     short out_vocalization = NONE;
     long parameter = NONE;
     float total_weight = 0.0f;
@@ -1370,7 +1370,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
     }
     else
     {
-        vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[pattern->vocalization_index];
+        vocalization = &((struct vocalization *)dialogue_globals->vocalizations.address)[pattern->vocalization_index];
         total_weight = vocalization->weight;
 
         if (pattern->hostility == _dialogue_hostility_none)
@@ -1518,7 +1518,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
 
         if (speaker != NONE && total_weight > 0.0f)
         {
-            unit_datum *object = (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), speaker)->datum;
+            unit_datum *object = (unit_datum *)datum_get<object_header_datum>(tls_object_header_data(), speaker)->datum;
             long listener = NONE;
             switch (pattern->listener_type)
             {
@@ -1550,7 +1550,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
         long ultimate_index = vocalization_get_ultimate_parent(dialogue_globals, pattern->vocalization_index);
         if (ultimate_index != NONE)
         {
-            s_dialogue_vocalization *ultimate = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[ultimate_index];
+            struct vocalization *ultimate = &((struct vocalization *)dialogue_globals->vocalizations.address)[ultimate_index];
             if (ultimate->proxy_dialogue_index >= 0 && ultimate->proxy_dialogue_index < k_dialogue_type_count)
             {
                 c_dialogue_event internal_event;
@@ -1671,7 +1671,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *speech)
     ai_dialogue_definitions *definitions;
     if (speech->vocalization_index != NONE && (definitions = ai_dialogue_globals_get()) != 0)
     {
-        s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[speech->vocalization_index];
+        struct vocalization *vocalization = &((struct vocalization *)definitions->vocalizations.address)[speech->vocalization_index];
         if (actor && vocalization->speaker_freeze_time > 0.0f)
             ai_dialogue_actor_move_freeze(unit->unit.actor_index, ai_dialogue_seconds_to_ticks_round(vocalization->speaker_freeze_time));
         if (vocalization->listener_freeze_time > 0.0f && target && ((1 << target->object.type) & _object_mask_unit) && target->unit.actor_index != NONE)
@@ -1963,7 +1963,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
     }
     else
     {
-        s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
+        struct vocalization *vocalization = &((struct vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
         long game_time = game_time_get();
         long *team_state = (long *)team_dialogue_state_get((short)unit->unit.team_index);
         if (unit->unit.actor_index != NONE)
@@ -2316,7 +2316,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
                     factor *= ai_dialogue_vocalization_fallback_scale;
                     vocalization_index = vocalization->parent_index;
                     if (vocalization_index != NONE)
-                        vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
+                        vocalization = &((struct vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
                 }
                 if (valid)
                 {
@@ -2354,7 +2354,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
     bool result = false;
     while (vocalization_index != NONE)
     {
-        s_dialogue_vocalization *chain = &((s_dialogue_vocalization *)definitions->vocalizations.address)[vocalization_index];
+        vocalization *chain = &((vocalization *)definitions->vocalizations.address)[vocalization_index];
         if (chain->responses_count > 0)
         {
             c_dialogue_event event(-1, speaker_unit_index, listener_object_index, original_record_index, -1, 0);
@@ -2362,7 +2362,7 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
             {
                 if (option_count >= 100)
                     break;
-                s_dialogue_reply_option *reply = &chain->responses[i];
+                response *reply = &chain->responses[i];
                 s_reply_vocalization_pattern pattern;
                 unsigned short entry_vocalization = reply->vocalization_index;
                 if (entry_vocalization != 0xFFFF)
@@ -2450,10 +2450,10 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
 
 static __forceinline long ai_dialogue_player_get_vehicle(long unit_index)
 {
-    s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
+    object_header_datum *headers = (object_header_datum *)tls_object_header_data()->data;
     long result;
     const long &index = unit_index & 0xffff;
-    long parent = ((unit_datum *)(*datum_get<s_object_header>(headers, index)).datum )->object.parent_object_index;
+    long parent = ((unit_datum *)(*datum_get<object_header_datum>(headers, index)).datum )->object.parent_object_index;
     if (parent == NONE)
     {
         result = NONE;
@@ -2462,7 +2462,7 @@ static __forceinline long ai_dialogue_player_get_vehicle(long unit_index)
     {
         do
         {
-            unit_datum *object = (unit_datum *)datum_get<s_object_header>(headers, parent)->datum;
+            unit_datum *object = (unit_datum *)datum_get<object_header_datum>(headers, parent)->datum;
             if ((_rotl(object->object.flags, 32 - _object_created_with_parent_bit) & 1) == 0)
                 break;
             parent = object->object.parent_object_index;
@@ -2475,7 +2475,7 @@ static __forceinline long ai_dialogue_player_get_vehicle(long unit_index)
 
 static __forceinline void ai_dialogue_player_get_aiming_vector(long unit_index, real_vector3d *vector)
 {
-    *vector = ((unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit_index].datum )->unit.aiming_vector;
+    *vector = ((unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)unit_index].datum )->unit.aiming_vector;
 }
 
 static __forceinline long ai_dialogue_player_vehicle_index(const actor_datum *actor)
@@ -2569,9 +2569,9 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
     short clump_count = 1;
     unit_datum *unit = dialogue_object_get_and_verify_type(unit_index, _object_mask_unit);
     ai_dialogue_definitions *definitions = dialogue_globals_get_inline();
-    s_dialogue_vocalization *vocalization = 0;
+    vocalization *vocalization = 0;
     if (vocalization_index != NONE && definitions)
-        vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[vocalization_index];
+        vocalization = &((struct vocalization *)definitions->vocalizations.address)[vocalization_index];
     if (record_index != NONE)
     {
         s_vocalization_record *record = datum_get<s_vocalization_record>((s_data_array *)vocalization_record_data, record_index);

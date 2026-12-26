@@ -781,7 +781,7 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long referenc
         long unit_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
         if (unit_index != -1)
         {
-            s_object_header *header = object_header_get(unit_index);
+            object_header_datum *header = object_header_get(unit_index);
             if ((1 << header->type) & _object_mask_unit)
             {
                 unit_datum *object = (unit_datum *)header->datum;
@@ -868,7 +868,7 @@ bool c_simulation_weapon_drop_event_definition::apply_game_event(long reference_
         long object_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
         if (object_index != -1)
         {
-            s_object_header *header = object_header_get(object_index);
+            object_header_datum *header = object_header_get(object_index);
             if ((1 << header->type) & _object_mask_unit)
             {
                 unit_datum *object = (unit_datum *)header->datum;
@@ -905,7 +905,7 @@ bool c_simulation_weapon_put_away_event_definition::apply_game_event(long refere
         long object_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
         if (object_index != -1)
         {
-            s_object_header *header = object_header_get(object_index);
+            object_header_datum *header = object_header_get(object_index);
             if ((1 << header->type) & _object_mask_unit)
             {
                 unit_datum *object = (unit_datum *)header->datum;
@@ -1173,7 +1173,7 @@ bool c_simulation_weapon_empty_click_event_definition::apply_game_event(long ref
         long unit_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
         if (unit_index != -1)
         {
-            s_object_header *header = object_header_get(unit_index);
+            object_header_datum *header = object_header_get(unit_index);
             if ((1 << header->type) & _object_mask_unit)
             {
                 s_simulation_weapon_empty_click_event_data const *data = (s_simulation_weapon_empty_click_event_data const *)payload;
@@ -1397,7 +1397,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
         object_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
     if (object_index != -1)
     {
-        s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
+        object_header_datum *headers = (object_header_datum *)tls_object_header_data()->data;
         long object_type = object_header_get(object_index)->type;
         long gunner_unit_index = -1;
         long weapon_index = -1;

@@ -218,7 +218,7 @@ static __forceinline player_datum *assault_player_get(long player_index)
 }
 static __forceinline weapon_datum *assault_weapon_get(long object_index)
 {
-    return (weapon_datum *)datum_get<s_object_header>(tls_object_header_data(), object_index)->datum;
+    return (weapon_datum *)datum_get<object_header_datum>(tls_object_header_data(), object_index)->datum;
 }
 static __forceinline short assault_weapon_get_multiplayer_type(long object_index)
 {
@@ -466,7 +466,7 @@ bool c_assault_engine::apply_simulation_update(unsigned long update_mask, long s
 float assault_bomb_get_arming_theta(long weapon_index)
 {
   float divisor = (float)assault_variant->m_bomb_arming_time;
-  long player_index = ((weapon_datum *)datum_get<s_object_header>(tls_object_header_data(), weapon_index)->datum)->multiplayer_weapon_identifier;
+  long player_index = ((weapon_datum *)datum_get<object_header_datum>(tls_object_header_data(), weapon_index)->datum)->multiplayer_weapon_identifier;
   float result = k_zero;
   if (!(divisor > k_one))
     divisor = k_one;

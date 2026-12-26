@@ -515,7 +515,7 @@ bool game_engine_player_has_shield(long player_index)
 /* natural 0x1ceb10: no March name or pairing is available. */
 
 // @address 0x1de940 game_engine_set_map_info_name
-void game_engine_set_map_info_name(s_game_engine_map_info *info, const word *source)
+void game_engine_set_map_info_name(c_map_variant *info, const word *source)
 {
     word *name = (word *)info->m_metadata.display_name;
     const word *character = source;
@@ -584,12 +584,12 @@ long game_engine_get_team_score_for_display(long player_index, bool combined)
         c_game_statborg *scores = &game_engine_globals->stats;
         if (scores) {
             if (combined) {
-                short value = scores->teams[player_index].total_score_is_final_score ? scores->teams[player_index].total
-                    : scores->teams[player_index].total + scores->teams[player_index].pending;
+                short value = scores->teams[player_index].total_score_is_final_score ? scores->teams[player_index].stats[_statborg_entry_total_score]
+                    : scores->teams[player_index].stats[_statborg_entry_total_score] + scores->teams[player_index].stats[_statborg_entry_round_score];
                 result = value;
             }
             else
-                result = scores->teams[player_index].pending;
+                result = scores->teams[player_index].stats[_statborg_entry_round_score];
         }
     }
     return result;
@@ -601,15 +601,15 @@ long game_engine_get_player_score_for_display(long player_index, bool total_scor
 {
     long result = 0;
     if (current_game_engine_entry()) {
-        s_statborg_player *players = game_engine_globals->stats.players;
+        s_game_statborg_player_stats *players = game_engine_globals->stats.players;
         if (players) {
             if (total_score) {
-                short value = players[datum_index_to_absolute_index(player_index)].total_score_is_final_score ? players[datum_index_to_absolute_index(player_index)].total
-                    : players[datum_index_to_absolute_index(player_index)].total + players[datum_index_to_absolute_index(player_index)].pending;
+                short value = players[datum_index_to_absolute_index(player_index)].total_score_is_final_score ? players[datum_index_to_absolute_index(player_index)].stats[_statborg_entry_total_score]
+                    : players[datum_index_to_absolute_index(player_index)].stats[_statborg_entry_total_score] + players[datum_index_to_absolute_index(player_index)].stats[_statborg_entry_round_score];
                 result = value;
             }
             else
-                result = players[datum_index_to_absolute_index(player_index)].pending;
+                result = players[datum_index_to_absolute_index(player_index)].stats[_statborg_entry_round_score];
         }
     }
     return result;
@@ -2203,7 +2203,7 @@ void game_engine_initialize_for_new_map(void)
     game_options *options = &game_globals->options;
     if (options->map_variant.map_id != -1 &&
         map_variant_is_valid((const s_map_variant_validation *)&options->map_variant)) {
-        s_game_engine_map_info *info = &game_engine_globals->runtime_map_variant;
+        c_map_variant *info = &game_engine_globals->runtime_map_variant;
         game_engine_set_map_info_name(info, (const word *)options->map_variant.m_metadata.display_name);
         memset(info->m_metadata.description, 0, sizeof(info->m_metadata.description));
         csstrnzcpy(info->m_metadata.description, options->map_variant.m_metadata.description, sizeof(info->m_metadata.description));
@@ -3012,7 +3012,7 @@ void game_engine_game_starting(void)
             game_options *options = &game_globals->options;
             if (options->map_variant.map_id != -1 &&
                 map_variant_is_valid((const s_map_variant_validation *)&options->map_variant))
-                map_variant_copy_quotas_from(&game_engine_globals->runtime_map_variant, (const s_game_engine_map_variant_quotas *)&options->map_variant);
+                map_variant_copy_quotas_from(&game_engine_globals->runtime_map_variant, (const c_map_variant *)&options->map_variant);
         }
         get_current_entry()->game_starting();
         unlock_resources_and_resume_render_thread(lock);
@@ -3236,7 +3236,7 @@ static __forceinline byte game_engine_pin_quota(byte value, byte minimum, byte m
     return MIN(MAX(value, minimum), maximum);
 }
 // @address 0x1deb68 map_variant_copy_quotas_from
-extern "C" void map_variant_copy_quotas_from(s_game_engine_map_info *info, const s_game_engine_map_variant_quotas *map_variant)
+extern "C" void map_variant_copy_quotas_from(c_map_variant *info, const c_map_variant *map_variant)
 {
     if (map_variant->m_number_of_placeable_object_quotas > 0)
     {

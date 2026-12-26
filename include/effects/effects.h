@@ -59,7 +59,6 @@ struct real_plane3d;
 class c_particle_system_definition;
 class c_light_volume_system;
 class c_contrail_system;
-typedef c_contrail_system s_effect_update_location;
 struct s_location;
 
 extern "C" void effect_queue_message(const s_effect_message *message);
@@ -69,7 +68,7 @@ void effect_ping_from_child_projectile(long effect_index, const real_vector3d *v
 void effect_update_weather_occlusion(const c_particle_system_definition *particle_system_definition);
 extern "C" int material_effect_create_effects(const long *effect_indices, const real_point3d *origin, const real_vector3d *forward,
     const real_vector3d *normal, const s_location *location, const real_plane3d *location_constraint_plane);
-extern "C" void effect_update_contrail_system(s_effect_update_location *contrail_system, float delta_time);
+extern "C" void effect_update_contrail_system(c_contrail_system *contrail_system, float delta_time);
 extern "C" void light_volume_system_query_effect(c_light_volume_system *system, float delta_time);
 extern "C" void effects_render_pass(long user_index, long pass);
 
@@ -95,7 +94,7 @@ extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp
     c_scenario_resource_registry *pending_zone_registry);
 extern "C" void effect_generate_lens_flares(long effect_index, long user_index);
 void event_create_particle_systems(long effect_index, long event_datum_index);
-extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_effect_update_location *contrail_system, float delta_time);
+extern "C" void effect_update_contrail_locations(const effect_datum *effect, c_contrail_system *contrail_system, float delta_time);
 extern "C" void handle_effect_reverse_messages();
 void event_generate_parts(long effect_index, long event_datum_index, bool state_change_generation);
 void event_generate_part(long effect_index, long event_datum_index, unsigned char *conical_distribution_index, const effect_part_definition *part_definition,

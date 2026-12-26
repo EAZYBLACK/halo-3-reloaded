@@ -36,7 +36,6 @@ static s_network_search_globals g_network_search_globals;
 // browser units read the squads this unit finds.
 s_network_search_globals g_network_search_globals;
 #endif
-typedef s_available_session session;
 
 
 
@@ -100,7 +99,7 @@ static __forceinline bool network_search_physical_link_available()
   return result;
 }
 
-static __forceinline bool network_search_broadcast_search_begin(long controller,long maximum,session *storage)
+static __forceinline bool network_search_broadcast_search_begin(long controller,long maximum,s_available_session *storage)
 {
 #if defined(__clang__)
   s_network_broadcast_search_globals &g = g_broadcast_search_globals;
@@ -117,13 +116,13 @@ static __forceinline bool network_search_broadcast_search_begin(long controller,
       g.search_nonce = transport_secure_nonce_generate();
       g.maximum_session_count = maximum;
       g.session_storage = storage;
-      memset(g.session_storage, 0, sizeof(session) * g.maximum_session_count);
+      memset(g.session_storage, 0, sizeof(s_available_session) * g.maximum_session_count);
     }
   }
   return g.search_active;
 }
 
-static __forceinline bool network_search_recruiting_search_begin(long controller,long flags,long maximum,session *storage)
+static __forceinline bool network_search_recruiting_search_begin(long controller,long flags,long maximum,s_available_session *storage)
 {
   s_network_recruiting_search_globals &g = g_recruiting_search_globals;
   if (!g.search_active)
@@ -139,7 +138,7 @@ static __forceinline bool network_search_recruiting_search_begin(long controller
       g.sessions_updated = false;
       g.maximum_session_count = maximum;
       g.session_storage = storage;
-      memset(g.session_storage, 0, sizeof(session) * g.maximum_session_count);
+      memset(g.session_storage, 0, sizeof(s_available_session) * g.maximum_session_count);
     }
   }
   return g.search_active;
@@ -165,7 +164,7 @@ extern "C" bool network_search_begin(long controller_index)
   s_network_search_globals &g = network_search_globals.squads;
 #endif
   if (!g.available_sessions)
-    g.available_sessions = (session *)((c_allocation_base *)g.available_sessions_allocator)->allocate(sizeof(session) * g.maximum_sessions, "session_array");
+    g.available_sessions = (s_available_session *)((c_allocation_base *)g.available_sessions_allocator)->allocate(sizeof(s_available_session) * g.maximum_sessions, "session_array");
   if (g.available_sessions)
   {
     g.available_sessions_count = g.maximum_sessions;

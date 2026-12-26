@@ -292,7 +292,7 @@ void c_simulation_item_entity_definition::apply_object_update(long item_index, u
         object_apply_update(item_index, update_mask & 0x3fff, static_cast<const s_simulation_object_state_data *>(state_data));
     if ((update_mask & FLAG(_simulation_item_update_at_rest_bit)) != 0)
         object_set_at_rest(item_index, state->at_rest);
-    s_object_header *header = object_header_get(item_index);
+    object_header_datum *header = object_header_get(item_index);
     if (((1 << header->type) & _object_mask_equipment) != 0) {
         object = (object_datum *)header->datum;
         if ((update_mask & FLAG(_simulation_item_equipment_deployed_bit)) != 0 && state->equipment_deployed) {

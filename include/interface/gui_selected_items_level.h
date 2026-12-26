@@ -43,18 +43,17 @@ public:
     unsigned short m_insertion_point;
 };
 
-struct s_gui_level_list_entry
-{
-    wchar_t m_name[48];
-    c_gui_level_selected_item m_item;
-    __forceinline s_gui_level_list_entry() {}
-};
 typedef char gui_level_selected_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_level_selected_item) == 0x1a0))) ? 1 : -1];
-typedef char gui_level_list_entry_size[(sizeof(void *) != 4 || ((sizeof(s_gui_level_list_entry) == 0x200))) ? 1 : -1];
 
 class c_gui_level_subitem_selectable_item_datasource : public c_gui_ordered_data
 {
 public:
+    struct s_level
+    {
+        wchar_t name[48];
+        c_gui_level_selected_item item;
+        __forceinline s_level() {}
+    };
     c_gui_level_subitem_selectable_item_datasource();
     // Initializes the level entries for the given controller, name, and campaign.
     virtual bool initialize(long controller_index, long name, long campaign_id);
@@ -67,9 +66,10 @@ protected:
 public:
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
 public:
-    s_gui_level_list_entry m_levels[64];    // 512 bytes each
+    s_level m_levels[64];    // 512 bytes each
     long m_level_count;
 };
+typedef char gui_level_list_entry_size[(sizeof(void *) != 4 || ((sizeof(c_gui_level_subitem_selectable_item_datasource::s_level) == 0x200))) ? 1 : -1];
 
 class c_gui_level_category_datasource : public c_gui_ordered_data
 {

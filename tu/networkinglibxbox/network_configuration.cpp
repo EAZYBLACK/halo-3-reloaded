@@ -71,7 +71,7 @@ s_network_configuration g_network_configuration;
 // 0x3a6238
 void network_configuration_initialize_simulation_event_constants(void)
 {
-    s_simulation_event_relevance_entry *events = g_network_configuration.simulation_events;
+    s_simulation_event_configuration *events = g_network_configuration.simulation_events;
     events[_simulation_event_type_game_engine_request_boot_player].constant_priority = 0.9f;
     events[_simulation_event_type_game_engine_request_boot_player].cancel_timer_milliseconds = 10000;
     events[_simulation_event_type_weapon_pickup].constant_priority = 0.75f;

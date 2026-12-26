@@ -943,7 +943,7 @@ static __forceinline real_vector3d *ai_actions_project_vector_onto_plane3d(const
 // match: 0x569898: shared mover helpers change register allocation (35 words)
 static __forceinline unit_datum *ai_direction_object_get(long object_index)
 {
-    return (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)].datum;
+    return (unit_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)].datum;
 }
 
 static __forceinline long ai_actions_mover_get_motor_program_state(long unit_index)
@@ -973,7 +973,7 @@ bool actor_evade(long actor_index)
     if (actor->root_vehicle_index == NONE && !actor_move_animation_busy(actor_index) &&
         actor->target_prop_index != NONE && !actor->in_midair && actor->unit_index != NONE)
     {
-        unit_datum *unit = (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->unit_index)].datum;
+        unit_datum *unit = (unit_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->unit_index)].datum;
         prop_ref_datum *prop_ref = &((prop_ref_datum *)prop_ref_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->target_prop_index)];
         prop_state *state = prop_state_get(prop_ref);
 

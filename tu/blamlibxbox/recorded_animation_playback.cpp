@@ -21,7 +21,6 @@
 
 #include "units/unit_control.h"
 
-struct s_unit_control { short s[6]; };
 
 struct vector_char_difference_data { signed char delta_yaw; signed char delta_pitch; };
 
@@ -89,12 +88,12 @@ void uncompress_vector_from_controller(real_vector3d *vector, const direction_pl
     vector3d_from_euler_angles2d(vector, &angles);
 }
 
-void recorded_animation_initialize_event_stream(s_unit_control *animation_state,
+void recorded_animation_initialize_event_stream(animation_playback_controller *animation_state,
     unit_control_data *unit_control, const char **playback_stream, unsigned char unit_control_version)
 {
   recorded_animation_initialize_unit_control(unit_control, playback_stream, unit_control_version);
-  *animation_state = *(s_unit_control *)*playback_stream;
-  *playback_stream += sizeof(s_unit_control);
+  *animation_state = *(animation_playback_controller *)*playback_stream;
+  *playback_stream += sizeof(animation_playback_controller);
 }
 
 extern "C" {
@@ -149,28 +148,28 @@ void apply_vector_char_difference(
   vector_char_difference_data *delta = *playback_stream;
   short mask = (short)((header->type & 0x3f) - 7);
   if (mask & 1) {
-    update_controller_char(delta, &animation_state->pair[0]);
-    uncompress_vector_from_controller(&control->facing_vector, &animation_state->pair[0]);
+    update_controller_char(delta, &animation_state->facing_control);
+    uncompress_vector_from_controller(&control->facing_vector, &animation_state->facing_control);
   }
   if (mask & 2) {
     if (mask & 1) {
-      animation_state->pair[1] = animation_state->pair[0];
+      animation_state->aiming_control = animation_state->facing_control;
       control->aiming_vector = control->facing_vector;
     } else {
-      update_controller_char(delta, &animation_state->pair[1]);
-      uncompress_vector_from_controller(&control->aiming_vector, &animation_state->pair[1]);
+      update_controller_char(delta, &animation_state->aiming_control);
+      uncompress_vector_from_controller(&control->aiming_vector, &animation_state->aiming_control);
     }
   }
   if (mask & 4) {
     if (mask & 1) {
-      animation_state->pair[2] = animation_state->pair[0];
+      animation_state->looking_control = animation_state->facing_control;
       control->looking_vector = control->facing_vector;
     } else if (mask & 2) {
-      animation_state->pair[2] = animation_state->pair[1];
+      animation_state->looking_control = animation_state->aiming_control;
       control->looking_vector = control->aiming_vector;
     } else {
-      update_controller_char(delta, &animation_state->pair[2]);
-      uncompress_vector_from_controller(&control->looking_vector, &animation_state->pair[2]);
+      update_controller_char(delta, &animation_state->looking_control);
+      uncompress_vector_from_controller(&control->looking_vector, &animation_state->looking_control);
     }
   }
   (*playback_stream)++;
@@ -193,28 +192,28 @@ void apply_vector_short_difference(animation_playback_controller *animation_stat
   vector_short_difference_data *delta = *playback_stream;
   short mask = (short)((header->type & 0x3f) - 15);
   if (mask & 1) {
-    recorded_animation_playback_update_controller_short(delta, &animation_state->pair[0]);
-    uncompress_vector_from_controller(&control->facing_vector, &animation_state->pair[0]);
+    recorded_animation_playback_update_controller_short(delta, &animation_state->facing_control);
+    uncompress_vector_from_controller(&control->facing_vector, &animation_state->facing_control);
   }
   if (mask & 2) {
     if (mask & 1) {
-      animation_state->pair[1] = animation_state->pair[0];
+      animation_state->aiming_control = animation_state->facing_control;
       control->aiming_vector = control->facing_vector;
     } else {
-      recorded_animation_playback_update_controller_short(delta, &animation_state->pair[1]);
-      uncompress_vector_from_controller(&control->aiming_vector, &animation_state->pair[1]);
+      recorded_animation_playback_update_controller_short(delta, &animation_state->aiming_control);
+      uncompress_vector_from_controller(&control->aiming_vector, &animation_state->aiming_control);
     }
   }
   if (mask & 4) {
     if (mask & 1) {
-      animation_state->pair[2] = animation_state->pair[0];
+      animation_state->looking_control = animation_state->facing_control;
       control->looking_vector = control->facing_vector;
     } else if (mask & 2) {
-      animation_state->pair[2] = animation_state->pair[1];
+      animation_state->looking_control = animation_state->aiming_control;
       control->looking_vector = control->aiming_vector;
     } else {
-      recorded_animation_playback_update_controller_short(delta, &animation_state->pair[2]);
-      uncompress_vector_from_controller(&control->looking_vector, &animation_state->pair[2]);
+      recorded_animation_playback_update_controller_short(delta, &animation_state->looking_control);
+      uncompress_vector_from_controller(&control->looking_vector, &animation_state->looking_control);
     }
   }
   (*playback_stream)++;

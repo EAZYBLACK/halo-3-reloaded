@@ -33,12 +33,6 @@ typedef char implicit_geometry_implicit_objects_offset[(offsetof(s_rasterizer_im
 typedef char implicit_geometry_circle_strip_offset[(offsetof(s_rasterizer_implicit_geometry_globals, circle_strip) == 0x1704) ? 1 : -1];
 typedef char implicit_geometry_globals_size[(sizeof(s_rasterizer_implicit_geometry_globals) == 0x2104) ? 1 : -1];
 
-struct rasterizer_implicit_geometry_binding
-{
-    unsigned short destination_index;
-    unsigned char source_index;
-    unsigned char bitmap_flags;
-};
 struct rasterizer_implicit_geometry_entry
 {
     unsigned short textures;

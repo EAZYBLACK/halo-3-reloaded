@@ -569,7 +569,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
         c_ai_point3d point;
         c_sector_ref sector;
         bool destination_found = false;
-        s_object_header *header = object_header_get(script->approach_object_index);
+        object_header_datum *header = object_header_get(script->approach_object_index);
         if (((1 << header->type) & _object_mask_unit) != 0)
         {
             unit_datum *seat_object = (unit_datum *)header->datum;
@@ -595,7 +595,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
             object_get_pathfinding_location(script->approach_object_index, &sector, &point);
             if (actor->flying)
             {
-                s_object_header *header2 = object_header_get(script->approach_object_index);
+                object_header_datum *header2 = object_header_get(script->approach_object_index);
                 if (((1 << header2->type) & _object_mask_unit) != 0)
                     unit_get_head_position(script->approach_object_index, &origin);
                 else

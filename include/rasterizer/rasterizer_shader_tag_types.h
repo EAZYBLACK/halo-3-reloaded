@@ -3,14 +3,8 @@
 
 #include <stddef.h>
 #include "tag_files/tag_types.h"
+#include "render_methods/render_method_shader_definition_types.h"
 
-struct s_rasterizer_global_shader_entry_point
-{
-    s_tag_block category_dependency;
-    long default_compiled_shader_index;
-};
-typedef char global_shader_entry_point_size[(sizeof(s_rasterizer_global_shader_entry_point) == 0x10) ? 1 : -1];
-typedef char global_shader_entry_point_index_offset[(offsetof(s_rasterizer_global_shader_entry_point, default_compiled_shader_index) == 0xc) ? 1 : -1];
 
 struct s_global_render_method_pixel_shader
 {

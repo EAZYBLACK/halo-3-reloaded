@@ -207,10 +207,10 @@ static __forceinline bool actor_type_flood_stalker_path_check_executing(long ind
         result = true;
     return result;
 }
-static __forceinline pathfinding_sector *pathfinding_sector_get(c_sector_ref ref)
+static __forceinline sector *pathfinding_sector_get(c_sector_ref ref)
 {
     pathfinding_data *data = pathfinding_data_get(ref.m_bsp_index);
-    return &((pathfinding_sector *)data->sectors.address)[(short)ref.sector_index];
+    return &((sector *)data->sectors.address)[(short)ref.sector_index];
 }
 static __forceinline long actor_type_flood_stalker_path_object_type(long index)
 {
@@ -242,7 +242,7 @@ bool pathfind_to_tank(long actor_index, bool * ready)
         *ready = true;
     else if (actor_type_flood_stalker_path_check_executing(actor_index) && a->sector_ref.valid())
     {
-        pathfinding_sector *s = pathfinding_sector_get(a->sector_ref);
+        sector *s = pathfinding_sector_get(a->sector_ref);
         if (s && (s->flags & FLAG(_sector_floor)))
         {
             actor_path *p = &a->path;
@@ -252,7 +252,7 @@ bool pathfind_to_tank(long actor_index, bool * ready)
             {
                 if (p->steps[i].sector_ref.valid())
                 {
-                    pathfinding_sector *sector_data = pathfinding_sector_get(p->steps[i].sector_ref);
+                    sector *sector_data = pathfinding_sector_get(p->steps[i].sector_ref);
                     all &= sector_data && (sector_data->flags & FLAG(_sector_floor));
                     if (!all)
                         break;

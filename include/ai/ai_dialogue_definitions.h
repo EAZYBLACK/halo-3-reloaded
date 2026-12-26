@@ -66,14 +66,14 @@ struct vocalization_pattern {
 };
 typedef char vocalization_pattern_size[(sizeof(vocalization_pattern) == 0x34) ? 1 : -1];
 struct vocalization_pattern_range { short start, count; };
-// bits of s_dialogue_reply_option::flags
+// bits of response::flags
 enum
 {
     _response_nonexclusive_bit = 0,
     _response_trigger_bit
 };
 
-// values of s_dialogue_reply_option::response_type
+// values of response::response_type
 enum
 {
     _response_type_friend = 0,
@@ -86,14 +86,14 @@ enum
     k_response_type_count
 };
 
-struct s_dialogue_reply_option {
+struct response {
     long vocalization_name;
     short flags;
     unsigned short vocalization_index;
     short response_type;
     unsigned short dialogue_index;
 };
-// values of s_dialogue_vocalization::perception_type
+// values of vocalization::perception_type
 enum
 {
     _dialogue_perception_type_none = 0,
@@ -102,7 +102,7 @@ enum
     k_dialogue_perception_type_count
 };
 
-struct s_dialogue_vocalization {
+struct vocalization {
     long vocalization_name;
     short parent_index;
     short priority;
@@ -129,18 +129,18 @@ struct s_dialogue_vocalization {
     float skip_fraction;
     long sample_line;
     long responses_count;
-    TAG_POINTER(s_dialogue_reply_option) responses;
+    TAG_POINTER(response) responses;
     long responses_definition;
 };
-typedef char dialogue_vocalization_size[(sizeof(s_dialogue_vocalization) == 0x5c) ? 1 : -1];
-typedef char dialogue_vocalization_repeat_delay_offset[(offsetof(s_dialogue_vocalization, repeat_delay) == 0x2c) ? 1 : -1];
-typedef char dialogue_vocalization_replies_offset[(offsetof(s_dialogue_vocalization, responses_count) == 0x50) ? 1 : -1];
+typedef char dialogue_vocalization_size[(sizeof(vocalization) == 0x5c) ? 1 : -1];
+typedef char dialogue_vocalization_repeat_delay_offset[(offsetof(vocalization, repeat_delay) == 0x2c) ? 1 : -1];
+typedef char dialogue_vocalization_replies_offset[(offsetof(vocalization, responses_count) == 0x50) ? 1 : -1];
 struct ai_dialogue_definitions {
     float strike_delay_min;
     float strike_delay_max;
     float remind_delay;
     float cover_curse_chance;
-    c_typed_tag_block<s_dialogue_vocalization> vocalizations;
+    c_typed_tag_block<vocalization> vocalizations;
     c_typed_tag_block<vocalization_pattern> patterns;
     unsigned long : 32;
     unsigned long : 32;

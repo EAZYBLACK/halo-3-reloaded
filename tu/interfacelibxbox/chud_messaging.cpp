@@ -26,7 +26,7 @@
 #include "game/campaign_metagame.h"
 #include "items/weapons.h"
 #include "game/player_types.h"
-#include "interface/chud/chud_medal_message_types.h"
+#include "interface/chud/chud_messaging_manager.h"
 #include "interface/chud/chud_messaging_handle_types.h"
 #include "interface/chud/utf32_types.h"
 #include "game/player_interaction.h"
@@ -149,7 +149,7 @@ static __forceinline float chud_messaging_seconds_to_ticks_real(float seconds)
 // 0x134f08
 void c_chud_messaging_manager::update_medals(long)
 {
-    s_chud_medal_message *medals = m_medals;
+    c_chud_messaging_manager::s_medal *medals = m_medals;
     long next = -1;
     long i;
     for (i = 0; i < 4; ++i)
@@ -172,7 +172,7 @@ void c_chud_messaging_manager::update_medals(long)
     float step = 1.0f / ((float)game_time_globals->tick_rate * 0.25f);
     for (i = 0; i < 4; ++i)
     {
-        s_chud_medal_message *medal = &medals[i];
+        c_chud_messaging_manager::s_medal *medal = &medals[i];
         if (medal->valid && medal->updated)
         {
             if (medal->current_slot_index < medal->desired_slot_index)
@@ -383,7 +383,7 @@ extern "C" long chud_messaging_manager_get_new_medal_index(c_chud_messaging_mana
     long oldest_index = -1;
     for (long medal_index = 0; medal_index < k_medal_count; medal_index++)
     {
-        s_chud_medal_message *medal = &manager->m_medals[medal_index];
+        c_chud_messaging_manager::s_medal *medal = &manager->m_medals[medal_index];
         if (!medal->valid)
         {
             index = medal_index;
@@ -444,7 +444,7 @@ void c_chud_messaging_manager::post_medal(long skin_index, long medal_value)
     if (chud_messaging_medal_sequence_contains(row, medal_value))
     {
         long medal_index = chud_messaging_manager_get_new_medal_index(this);
-        s_chud_medal_message *medal = &m_medals[medal_index];
+        c_chud_messaging_manager::s_medal *medal = &m_medals[medal_index];
         medal->valid = true;
         medal->medal_index = medal_value;
         medal->updated = false;
@@ -564,7 +564,7 @@ extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_i
         s_chud_messaging_handle handle = { chud_globals };
         if (chud_messaging_clamp_index(handle, medal_index, &result))
         {
-            s_chud_medal_message *medal = &manager->m_medals[chud_messaging_manager_get_new_medal_index(manager)];
+            c_chud_messaging_manager::s_medal *medal = &manager->m_medals[chud_messaging_manager_get_new_medal_index(manager)];
             medal->valid = true;
             medal->updated = false;
             medal->medal_index = medal_index;
@@ -582,7 +582,7 @@ unsigned char chud_debug_messages;
 }
 static __forceinline unit_datum *chud_post_object(const long &object_index)
 {
-    return (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)].datum;
+    return (unit_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)].datum;
 }
 template<typename t_definition>
 static __forceinline t_definition *chud_post_definition(long object_index)

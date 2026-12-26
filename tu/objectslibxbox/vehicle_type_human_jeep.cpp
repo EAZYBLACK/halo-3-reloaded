@@ -185,17 +185,17 @@ void c_vehicle_type_human_jeep::process_animation_channels(long vehicle_index, a
  }
  if(ground_speed_animation_id.valid() && manager->setup_animation_channel_by_index(channel,ground_speed_animation_id,0)) {
   float value=jeep->wheel_circumference>0.0f ? wheel/jeep->wheel_circumference : 0.0f;
-  vehicle_impulse_channel_node_preprocess_callback(vehicle_index, render_model, (vehicles_animation_channel *)channel,
+  vehicle_impulse_channel_node_preprocess_callback(vehicle_index, render_model, (c_animation_channel *)channel,
       value, 0.0f, 1.0f, context);
  }
  if(ground_rear_animation_id.valid() && manager->setup_animation_channel_by_index(channel,ground_rear_animation_id,0)) {
   float value=jeep->wheel_circumference>0.0f ? rear_wheel/jeep->wheel_circumference : 0.0f;
-  vehicle_impulse_channel_node_preprocess_callback(vehicle_index, render_model, (vehicles_animation_channel *)channel,
+  vehicle_impulse_channel_node_preprocess_callback(vehicle_index, render_model, (c_animation_channel *)channel,
       value, 0.0f, 1.0f, context);
  }
  if (turn_animation_id.valid() && manager->setup_animation_channel_by_index(channel, turn_animation_id, 0))
      vehicle_impulse_channel_node_preprocess_callback(vehicle_index, render_model,
-         (vehicles_animation_channel *)channel, turn, 0.0f, 1.0f, context);
+         (c_animation_channel *)channel, turn, 0.0f, 1.0f, context);
 }
 // @address 0x386da8 ?compute_function_value@c_vehicle_type_human_jeep@@QAA_NJJPAMPA_N@Z
 bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long function_name, float *magnitude,

@@ -148,8 +148,8 @@ extern "C" void queued_vocalization_push_back(s_vocalization_record *queued, s_v
     {
         bool push_back = false;
         bool close_start = abs(record->start_time - queued->start_time) < 3;
-        s_dialogue_vocalization *vocalization = (s_dialogue_vocalization *)tag_block_get_element_with_size(
-            &dialogue_definitions->vocalizations, record->vocalization_index, sizeof(s_dialogue_vocalization));
+        struct vocalization *vocalization = (struct vocalization *)tag_block_get_element_with_size(
+            &dialogue_definitions->vocalizations, record->vocalization_index, sizeof(struct vocalization));
 
         if (queued->started && queued->speaker_unit_index == record->speaker_unit_index && record->priority < _dialogue_priority_react)
         {
@@ -238,7 +238,7 @@ extern "C" bool dialogue_still_desirable(ai_dialogue_definitions *dialogue_globa
     bool result = false;
     long now = dialogue_queue_time_get();
     s_vocalization_record *record = vocalization_record_get(record_index);
-    s_dialogue_vocalization *def = &dialogue_globals->vocalizations[record->vocalization_index];
+    vocalization *def = &dialogue_globals->vocalizations[record->vocalization_index];
     if (still_notify)
         *still_notify = false;
     if (!dialogue_queue_enabled())
@@ -323,8 +323,8 @@ void ai_dialogue_queue_update(void)
                 if (record->start_time >= now)
                     break;
                 if (!record->started) {
-                    s_dialogue_vocalization *definition =
-                        (s_dialogue_vocalization *)defs->vocalizations.address + record->vocalization_index;
+                    vocalization *definition =
+                        (vocalization *)defs->vocalizations.address + record->vocalization_index;
                     bool retry = false;
                     if (dialogue_still_desirable((ai_dialogue_definitions *)defs, index, &retry)) {
                         if (::unit_test_speech(record->speaker_unit_index, record->priority, -1, (long *)(0), (long *)(0))) {
@@ -531,8 +531,8 @@ long ai_queue_dialogue(c_dialogue_event *event, long unit_index, short vocalizat
     long index = datum_new(queue);
     if (index != -1) {
         s_vocalization_record *record = vocalization_record_get(index);
-        s_dialogue_vocalization *definition =
-            (s_dialogue_vocalization *)(((ai_dialogue_definitions *)::ai_dialogue_globals_get()))->vocalizations.address +
+        vocalization *definition =
+            (vocalization *)(((ai_dialogue_definitions *)::ai_dialogue_globals_get()))->vocalizations.address +
             vocalization_index;
         bool exhausted = false;
         unit_datum *unit = dialogue_unit_get(unit_index);

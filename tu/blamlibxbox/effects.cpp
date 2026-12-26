@@ -142,7 +142,7 @@ const float k_random_word_normalization = 0.000015259022f;
 // @address 0x1202014 g_light_volume_data
 // @address 0x1202018 g_beam_data
 __declspec(thread) s_rasterizer_game_states *g_rasterizer_game_states;
-__declspec(thread) fpw_first_person *g_first_person_weapon_data;
+__declspec(thread) first_person_weapon *g_first_person_weapon_data;
 __declspec(thread) s_data_array *g_screen_effect_data;
 __declspec(thread) s_data_array *g_beam_location_data;
 #include "effects/effect_counts.h"
@@ -215,7 +215,7 @@ s_effect_globals_definition *effect_globals;
 #include "gpu_particle/gpu_empty_constant_list_types.h"
 #include "gpu_particle/vertex_shader.h"
 #include "gpu_particle/light_volume_update_shader_types.h"
-#include "interface/first_person_weapon_data_types.h"
+#include "interface/first_person_weapon_runtime_types.h"
 #include "objects/object_definitions.h"
 #include "effects/effect_damage_batch_types.h"
 #include "effects/particle_movement_internals.h"
@@ -1314,7 +1314,7 @@ effect_location_datum *effect_location_get_next_instance(const effect_datum *eff
     return location;
 }
 
-static __forceinline bool effects_game_clusters_test_reference(const s_game_cluster_bit_vectors *clusters, const s_effect_cluster_reference *cluster_reference)
+static __forceinline bool effects_game_clusters_test_reference(const s_game_cluster_bit_vectors *clusters, const s_cluster_reference *cluster_reference)
 {
     long bsp_index = cluster_reference->bsp_index;
     long cluster_index = cluster_reference->cluster_index;
@@ -1756,7 +1756,7 @@ bool effect_update_object(long effect_index)
 }
 static __forceinline void effects_first_person_weapon_get_worldspace_node_matrix(long user_index, long object_index, short node_index, real_matrix4x3 *matrix)
 {
-    s_first_person_weapon_user_data *first_person = &((s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
+    first_person_weapon *first_person = &g_first_person_weapon_data[user_index];
     long weapon_slot = first_person_weapon_get_weapon_slot(user_index, object_index);
     matrix4x3_multiply(&first_person->estimated_root_matrix, &first_person->weapon[weapon_slot].node_matrices[node_index], matrix);
 }
@@ -1985,7 +1985,7 @@ const real_matrix4x3 *effect_get_transformed_location(const effect_datum *effect
 static __forceinline const real_matrix4x3 *effects_first_person_weapon_get_camera_relative_node_matrix(long user_index, long object_index, short node_index)
 {
     long weapon_slot = first_person_weapon_get_weapon_slot(user_index, object_index);
-    s_first_person_weapon_user_data *first_person = &((s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
+    first_person_weapon *first_person = &g_first_person_weapon_data[user_index];
     first_person_weapon_data *weapon = &first_person->weapon[weapon_slot];
     return &weapon->node_matrices[node_index];
 }
@@ -2647,7 +2647,7 @@ extern "C" void effect_get_location_from_object(effect_datum *effect)
         root_object_index = object_index;
         object_index = object_get(object_index)->parent_object_index;
     }
-    const object_datum *object = ((s_object_header *)object_header_data->data)[(unsigned short)root_object_index].datum;
+    const object_datum *object = ((object_header_datum *)object_header_data->data)[(unsigned short)root_object_index].datum;
     if (_rotl(object->flags, 32 - _object_connected_to_map_bit) & 1) {
         effect->velocity = object->translational_velocity;
         effect->location = object->location;
@@ -2856,7 +2856,7 @@ static __forceinline unsigned char effect_cinematic_update_active()
     return active;
 }
 // @address 0x247ec0 effect_update_contrail_system
-extern "C" void effect_update_contrail_system(s_effect_update_location *contrail_system, float delta_time)
+extern "C" void effect_update_contrail_system(c_contrail_system *contrail_system, float delta_time)
 {
     s_data_array *array = ::effect_data;
     long datum_index = contrail_system->m_effect_index;
@@ -3162,9 +3162,9 @@ extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp
                     long next_location_index = location_datum->m_first_location_index;
                     location_datum->m_first_location_index = -1;
                     if (next_location_index != -1) {
-                        c_light_volume_location *contrail =
+                        c_light_volume_location *volume_location =
                             datum_get<c_light_volume_location>(g_light_volume_location_data, next_location_index);
-                        long leaf_index = contrail->m_first_light_volume_index;
+                        long leaf_index = volume_location->m_first_light_volume_index;
                         if (leaf_index != -1) {
                             c_light_volume *leaf = datum_get<c_light_volume>(g_light_volume_data, leaf_index);
                             long gpu_index = leaf->m_light_volume_gpu_index;
@@ -3175,7 +3175,7 @@ extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp
                                 light_volume_destroy(volume_index);
                             datum_delete((s_data_array *)g_light_volume_data, leaf_index);
                         }
-                        long child_index = contrail->m_next_sibling_index;
+                        long child_index = volume_location->m_next_sibling_index;
                         if (child_index != -1)
                             light_volume_location_destroy(child_index);
                         datum_delete((s_data_array *)g_light_volume_location_data, next_location_index);
@@ -4837,7 +4837,7 @@ void effects_update()
 
 // @address 0x3ee60 k_effect_creation_random_name
 // @address 0x247c48 effect_update_contrail_locations
-extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_effect_update_location *contrail_system, float delta_time)
+extern "C" void effect_update_contrail_locations(const effect_datum *effect, c_contrail_system *contrail_system, float delta_time)
 {
     c_contrail_states states;
     const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
@@ -4935,9 +4935,9 @@ static __forceinline long effects_first_person_weapon_next_user(long weapon_inde
 {
     long result = -1;
     for (long user_index = previous_user_index + 1; user_index < 4; ++user_index) {
-        const s_first_person_weapon_user_data *user = &((const s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
+        const first_person_weapon *user = &g_first_person_weapon_data[user_index];
         for (long slot = 0; slot < 2; ++slot) {
-            if (weapon_index == user->weapon[slot].attachment[2]) {
+            if (weapon_index == user->weapon[slot].attachment.weapon_index) {
                 result = user_index;
                 break;
             }
@@ -4974,7 +4974,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
         if (creation_data->object_index != -1) {
             // match: 0x106ca0: manual header index keeps the lwz+rlwinm+lwzx flow; object_get CSEs the index load away.
             object =
-                ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(creation_data->object_index)].datum;
+                ((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(creation_data->object_index)].datum;
             if (object)
                 object_definition = TAG_GET('obje', const _object_definition, object->definition_index);
         }
@@ -4985,7 +4985,7 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
             object &&
             ((1 << object->object_identifier.get_type()) & _object_mask_unit)) {
             const unit_datum *unit =
-                (const unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(creation_data->object_index)].datum;
+                (const unit_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(creation_data->object_index)].datum;
             long weapon_index = unit_inventory_try_get_weapon(creation_data->object_index, unit->unit.current_weapon_index);
             if (weapon_index != -1)
                 weapon_aged_out = effects_weapon_age_external(weapon_index);
@@ -5714,7 +5714,7 @@ void event_generate_part(long effect_index, long event_datum_index, unsigned cha
                 long object_index = object_new(&placement);
                 if (object_index != -1)
                 {
-                    const s_object_header *header = object_header_get(object_index);
+                    const object_header_datum *header = object_header_get(object_index);
                     if (!((1 << header->type) & (1 << _object_type_crate)) || ((const crate_datum *)header->datum)->self_destruction_timer == -1)
                         object_set_garbage(object_index, true, 0);
                     simulation_action_object_create(object_index);

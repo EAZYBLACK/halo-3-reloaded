@@ -18,8 +18,8 @@ A **surface** is a picture that the game draws into, not yet the one on the scre
 | --- | --- | --- |
 | 1 | The game finishes a step and publishes a copy | [`publish_waiting_gamestate`](../../tu/blamlibxbox/main.cpp#L505) |
 | 2 | The drawing thread claims that copy | [`rasterizer_main_try_render_frame`](../../tu/graphicslibxbox/rasterizer_main.cpp#L343) |
-| 3 | One view is drawn for each player on this screen | [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1812) |
-| 4 | The views are placed in their part of the screen | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L196) |
+| 3 | One view is drawn for each player on this screen | [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1811) |
+| 4 | The views are placed in their part of the screen | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L189) |
 | 5 | The finished picture is shown | [`end_frame`](../../tu/graphicslibxbox/rasterizer_xenon_main.cpp#L331) |
 
 ## The order inside one view
@@ -36,7 +36,7 @@ The whole list is in [`c_player_view::render`](../../tu/graphicslibxbox/render_o
 8. Add glow, exposure and colour changes.
 9. Draw the HUD, text and menus.
 
-A player's own weapon has its own camera ([`override_projection`](../../tu/graphicslibxbox/render_player_view.cpp#L1139)). Its size can therefore be set apart from the rest of the view, and in a wide split-screen window it gets a smaller field of view.
+A player's own weapon has its own camera ([`override_projection`](../../tu/graphicslibxbox/render_player_view.cpp#L1138)). Its size can therefore be set apart from the rest of the view, and in a wide split-screen window it gets a smaller field of view.
 
 ## Light and shadow
 
@@ -75,7 +75,7 @@ A player's own weapon has its own camera ([`override_projection`](../../tu/graph
 | Why does glass or smoke look wrong behind something? | [`transparent_layer_and_z_sort_proc`](../../tu/graphicslibxbox/render_transparents.cpp#L33) |
 | How does camouflage bend the background? | [`render_active_camo_object_context`](../../tu/graphicslibxbox/render_objects.cpp#L1421) |
 | How does a material move or change colour? | [`evaluate_function`](../../tu/graphicslibxbox/render_method_submit.cpp#L1102) |
-| How wide is each window in split screen? | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L196) |
+| How wide is each window in split screen? | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L189) |
 | What changes when the resolution changes? | [`rasterizer_xenon_main_check_live_resolution`](../../tu/graphicslibxbox/rasterizer_xenon_main.cpp#L524) |
 | How are letters kept? | [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L474) |
 

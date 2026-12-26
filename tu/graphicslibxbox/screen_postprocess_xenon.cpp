@@ -30,7 +30,6 @@
 #include "rasterizer/rasterizer_render_target_types.h"
 #include "render/camera_fx_values.h"
 #include "render/views/player_view_types.h"
-#include "render/screen_postprocess_settings.h"
 #include "rasterizer/rasterizer_render_globals_types.h"
 #include "render/depth_of_field_types.h"
 #include "cseries/cseries.h"

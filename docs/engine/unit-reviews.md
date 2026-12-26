@@ -35,7 +35,7 @@ Only `--history` needs the historical Git object. The [fixture runner](../../por
 
 **Verified** · [`weapon_definition_get_first_person_interface_by_character`](../../tu/objectslibxbox/weapon_definitions.cpp#L9)
 
-The first-person weapon caller ([`weapon_definition_get_first_person_interface_by_character`](../../tu/interfacelibxbox/first_person_weapons.cpp#L749)) passes the player's character type. Types 1, 3 and 4 prefer interface 1, while 0, 2 and unknown values use interface 0. The check covers types 0–5, an empty block returning null and fallback to the first interface when the second is absent. A valid interface alone cannot guarantee the animation or model exists.
+The first-person weapon caller ([`weapon_definition_get_first_person_interface_by_character`](../../tu/interfacelibxbox/first_person_weapons.cpp#L744)) passes the player's character type. Types 1, 3 and 4 prefer interface 1, while 0, 2 and unknown values use interface 0. The check covers types 0–5, an empty block returning null and fallback to the first interface when the second is absent. A valid interface alone cannot guarantee the animation or model exists.
 
 ### Physics model construction
 
@@ -147,7 +147,7 @@ HS argument evaluation ([`simulation_campaign_state_record_call`](../../tu/blaml
 
 **Verified** · [`simulation_netstats_input_poll`](../../tu/networkinglibxbox/simulation_netstats.cpp#L591)
 
-The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2915)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L858)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1393)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
+The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2915)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L855)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1393)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
 
 ## PC table and empty units
 

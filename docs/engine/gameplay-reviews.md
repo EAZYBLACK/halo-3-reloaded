@@ -248,7 +248,7 @@ The actor update clears controls, then removes finished or cancelled command scr
 
 ### Why a placement count can exceed the number spawned
 
-**Understood** · [`fire_team_create`](../../tu/ailibxbox/squads.cpp#L2294)
+**Understood** · [`fire_team_create`](../../tu/ailibxbox/squads.cpp#L2281)
 
 Squad creation spends its budget on counted locations. The fire team increments the count before emitter submission or actor creation. An emitter can take over and a direct creation can fail, so the count cannot establish how many actors appeared. [Trace](encounters.md).
 

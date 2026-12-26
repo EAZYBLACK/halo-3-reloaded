@@ -181,7 +181,7 @@ c_simulation_projectile_supercombine_request_event_definition g_simulation_proje
 }
 static __forceinline object_datum *simulation_game_projectiles_object_datum(long object_index)
 {
-    return (object_datum *)(*datum_get<s_object_header>(object_header_data, object_index)).datum;
+    return (object_datum *)(*datum_get<object_header_datum>(object_header_data, object_index)).datum;
 }
 static __forceinline real_matrix4x3 *simulation_game_projectiles_object_node_matrices(long object_index, long *count)
 {
@@ -329,7 +329,7 @@ long c_simulation_projectile_entity_definition::state_data_size()
 
 static __forceinline projectile_datum *simulation_game_projectiles_build_datum(long object_index)
 {
-    return (projectile_datum *)(*datum_get<s_object_header>(object_header_data, object_index)).datum;
+    return (projectile_datum *)(*datum_get<object_header_datum>(object_header_data, object_index)).datum;
 }
 static __forceinline bool simulation_game_projectiles_targeting_valid(const s_projectile_targeting_data *target)
 {

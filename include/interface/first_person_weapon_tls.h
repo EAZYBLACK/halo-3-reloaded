@@ -3,9 +3,9 @@
 
 #include "interface/first_person_weapon_runtime_types.h"
 
-extern "C" { extern __declspec(thread) fpw_first_person *g_first_person_weapon_data; }
+extern "C" { extern __declspec(thread) first_person_weapon *g_first_person_weapon_data; }
 
-static __forceinline fpw_first_person *tls_first_person_weapon_data()
+static __forceinline first_person_weapon *tls_first_person_weapon_data()
 {
     return g_first_person_weapon_data;
 }

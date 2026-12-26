@@ -124,9 +124,9 @@ A turret can be told to choose its own target among the players. After it change
 
 ### Legs that find the ground
 
-**Understood** · [`giant_update_foot_tracking`](../../tu/objectslibxbox/giants.cpp#L417)
+**Understood** · [`giant_update_foot_tracking`](../../tu/objectslibxbox/giants.cpp#L409)
 
-The Scarab is moved by its walking animation. For each foot this looks ahead in the animation to where it will come down and searches for ground there. The body rises and sinks with the average of its feet, and the legs are bent so that they reach ([`giant_ik_foot_chain`](../../tu/objectslibxbox/giants.cpp#L795)). Before it goes down on its knees, the ground below is measured as a grid and many tilts are tried, and the body settles in the one that fits best ([`giant_setup_buckling_parameters`](../../tu/objectslibxbox/giants.cpp#L982)).
+The Scarab is moved by its walking animation. For each foot this looks ahead in the animation to where it will come down and searches for ground there. The body rises and sinks with the average of its feet, and the legs are bent so that they reach ([`giant_ik_foot_chain`](../../tu/objectslibxbox/giants.cpp#L787)). Before it goes down on its knees, the ground below is measured as a grid and many tilts are tried, and the body settles in the one that fits best ([`giant_setup_buckling_parameters`](../../tu/objectslibxbox/giants.cpp#L974)).
 
 ### Walking, going down and getting up
 

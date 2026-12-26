@@ -155,7 +155,7 @@ void havok_proxy_release_internal(long object_index, bool release_datum)
 bool is_player_controlled_object(long object_index)
 {
     bool result = false;
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     if (((1 << header->type) & _object_mask_unit) != 0) {
         unit_datum *unit = (unit_datum *)header->datum;
         if (unit->unit.player_index != -1) {
@@ -469,7 +469,7 @@ void havok_proxies_update()
     s_data_array *const &proxy_data = g_havok_proxy_data;
     s_data_array *const &object_headers = object_header_data;
     do {
-        s_object_header *header = datum_get<s_object_header>(object_headers, objects.get_index());
+        object_header_datum *header = datum_get<object_header_datum>(object_headers, objects.get_index());
         long free_proxies = 16 - ((s_data_array *)proxy_data)->actual_count;
         object_datum *object = objects.get_datum();
         bool active = (header->flags & FLAG(_object_header_active_bit)) != 0;

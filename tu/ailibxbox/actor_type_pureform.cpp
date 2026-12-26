@@ -239,7 +239,7 @@ extern "C" int actor_pureform_get_firing_point_selection_form(int actor_index)
 // @address 0x3b08c k_real_math_origin3d
 inline long pureform_motor_program(long unit_index)
 {
-    unit_datum *object = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit_index].datum;
+    unit_datum *object = (unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)unit_index].datum;
     return ((c_motor_program_state *)((char *)object + object->unit.motor_state_offset))->m_program_type;
 }
 // @address 0x525528 ?actor_allowed_to_morph@@YA_NJ_NW4e_pureform@@@Z
@@ -282,7 +282,7 @@ bool actor_is_morphing(long actor_index, e_pureform *current_form, e_pureform *t
         *propagate = false;
     long unit_index = actor->unit_index;
     if (unit_index != -1 && (action_executing(unit_index, _action_morph) || action_executing(unit_index, _action_hostile_morph))) {
-        unit_datum *object = (unit_datum *)datum_get<s_object_header>(object_header_data, unit_index)->datum;
+        unit_datum *object = (unit_datum *)datum_get<object_header_datum>(object_header_data, unit_index)->datum;
         s_action_state *motor = (s_action_state *)((char *)object + object->unit.action_offset);
         long tag = motor->morph_character_definition_index;
         if (tag != -1 && target_form)
@@ -722,14 +722,14 @@ bool actor_handle_morph(long actor_index, long old_unit_index, long character_de
             actor_index = actor_create(new_object, character_definition_index, -1, false);
         }
         long old_program = pureform_motor_program(old_unit_index);
-        s_object_header *new_header = &((s_object_header *)object_header_data->data)[(unsigned short)new_object];
+        object_header_datum *new_header = &((object_header_datum *)object_header_data->data)[(unsigned short)new_object];
         biped_datum *new_datum = (biped_datum *)new_header->datum;
         c_motor_program_state *new_mover = (c_motor_program_state *)((char *)new_datum + new_datum->unit.motor_state_offset);
         if (new_mover->m_program_type != (e_motor_program)old_program)
             new_mover->set_program(new_object, (e_motor_program)old_program);
-        if (((s_object_header *)object_header_data->data)[(unsigned short)old_unit_index].type == _object_type_biped) {
-            biped_datum *old_verified = (biped_datum *)((s_object_header *)object_header_data->data)[(unsigned short)old_unit_index].datum;
-            biped_datum *new_verified = (biped_datum *)((s_object_header *)object_header_data->data)[(unsigned short)new_object].datum;
+        if (((object_header_datum *)object_header_data->data)[(unsigned short)old_unit_index].type == _object_type_biped) {
+            biped_datum *old_verified = (biped_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)old_unit_index].datum;
+            biped_datum *new_verified = (biped_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)new_object].datum;
             if (old_verified->biped.physics.m_mode == c_character_physics_component::_mode_ground && new_verified->biped.physics.m_mode == c_character_physics_component::_mode_ground)
                 new_verified->biped.physics.get_mode_ground()->set_ground_plane(old_verified->biped.physics.get_mode_ground()->get_ground_plane());
         }

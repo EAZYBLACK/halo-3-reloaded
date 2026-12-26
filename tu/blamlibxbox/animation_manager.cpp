@@ -145,11 +145,6 @@ struct s_matched_animation_state {
     long state_b;
 };
 
-struct s_channel_limits {
- float negative_yaw_delta; float positive_yaw_delta; short negative_yaw_frame_count; short positive_yaw_frame_count;
- float negative_pitch_delta; float positive_pitch_delta; short negative_pitch_frame_count; short positive_pitch_frame_count;
-};
-
 // values of object_overlay_iterator::mode
 enum
 {
@@ -690,7 +685,7 @@ bool c_aiming_channel::setup_channel(const c_aiming_channel_settings *settings)
  this->m_pitch_max = zero;
  if (this->setup_channel_base(settings))
  {
-  const s_channel_limits *limits = mixing_board_get_blend_screen_bounds(this);
+  const animation_aiming_screen_bounds *limits = mixing_board_get_blend_screen_bounds(this);
   if (limits)
   {
    this->m_yaw_min = -((float)limits->negative_yaw_frame_count * limits->negative_yaw_delta);

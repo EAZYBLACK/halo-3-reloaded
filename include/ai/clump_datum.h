@@ -64,7 +64,6 @@ struct clump_datum {
     long behavior_check_timer[1];                             // One-entry reference list.
     invitation_data invitations[10];
 };
-typedef clump_datum s_clump_datum;
 
 typedef char clump_datum_size[(sizeof(clump_datum) == 0x108) ? 1 : -1];
 typedef char clump_datum_invitations_offset[(offsetof(clump_datum, invitations) == 0x68) ? 1 : -1];

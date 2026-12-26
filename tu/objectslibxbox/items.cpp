@@ -75,7 +75,7 @@ void game_engine_multiplayer_weapon_drop_internal(long weapon_index, long unit_i
 {
     s_multiplayer_weapon_tracker *weapon_tracker;
     weapon_tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
-    ((weapon_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(weapon_index)].datum)->flags &= ~FLAG(_weapon_multiplayer_inventory_flag);
+    ((weapon_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(weapon_index)].datum)->flags &= ~FLAG(_weapon_multiplayer_inventory_flag);
     weapon_tracker->owner_unit_index = -1;
     weapon_tracker->owner_player_index = -1;
     c_game_engine *engine = (tls_game_engine_globals()->game_engine_index >= _game_engine_type_ctf && tls_game_engine_globals()->game_engine_index <= _game_engine_type_infection
@@ -108,7 +108,7 @@ float k_damping_slope = k_item_default_contact_normal_threshold;
 }
 static __forceinline item_datum *items_object_datum_get(long object_index)
 {
-    return (item_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+    return (item_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
 }
 static __forceinline void *items_tag_definition_get(long tag_index)
 {
@@ -158,7 +158,7 @@ void item_adjust_gravity(long item_index, real_vector3d *gravity_acceleration)
 
 static __forceinline item_datum *items_scale_datum_get(long object_index)
 {
-    return (item_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+    return (item_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
 }
 
 static __forceinline long items_scale_parent_get(const item_datum *item)
@@ -567,7 +567,7 @@ bool item_update(long item_index)
 
 static __forceinline unsigned char items_header_object_type_get(long object_index)
 {
-    return ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
+    return ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
 }
 
 static __forceinline bool items_inventory_weapon_flag_test(const item_datum *item, long bit)

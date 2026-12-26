@@ -607,7 +607,7 @@ static __forceinline bool character_physics_mode_ground_vehicle_is_stopped(void 
 static __forceinline unsigned long character_physics_mode_ground_actor_controls_support(long index, const c_havok_component *component)
 {
     if (index != -1 && ((1 << character_physics_mode_ground_object_type(index)) & _object_mask_biped) != 0) {
-        s_object_header *own_header = character_physics_mode_ground_get_object_header(component->m_object_index);
+        object_header_datum *own_header = character_physics_mode_ground_get_object_header(component->m_object_index);
         if (((1 << own_header->type) & _object_mask_biped) != 0 && ((unit_datum *)own_header->datum)->unit.actor_index != -1)
             return true;
     }

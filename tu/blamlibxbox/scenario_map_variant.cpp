@@ -211,7 +211,7 @@ static __forceinline bool scenario_map_variant_object_has_multiplayer_properties
 
 static __forceinline unsigned char scenario_map_variant_object_header_flags(long object_index)
 {
-  return datum_get<s_object_header>(tls_object_header_data(), object_index)->flags;
+  return datum_get<object_header_datum>(tls_object_header_data(), object_index)->flags;
 }
 
 static __forceinline bool scenario_map_variant_collect_object_type(long object_type)
@@ -548,7 +548,7 @@ void c_map_variant::apply_multiplayer_properties(long map_variant_index, long ne
 // 0x1d44e0
 void c_map_variant::apply_multiplayer_properties(struct s_variant_multiplayer_object_properties_definition const * multiplayer_properties, long new_object_index) const
 {
-  s_object_datum *object = object_get(new_object_index);
+  object_datum *object = object_get(new_object_index);
   if ((unsigned short)object->multiplayer_data_offset != 0xffff) {
     s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer);
     data->shape = (e_multiplayer_object_boundary_shape)multiplayer_properties->shape;
@@ -591,7 +591,7 @@ void c_map_variant::apply_multiplayer_properties(struct s_variant_multiplayer_ob
 void c_map_variant::setup_object_properties(s_variant_object_datum *variant_object)
 {
   if (scenario_map_variant_object_has_multiplayer_properties(variant_object->object_index)) {
-    s_object_datum *object = object_get(variant_object->object_index);
+    object_datum *object = object_get(variant_object->object_index);
     s_multiplayer_object_properties *data = (s_multiplayer_object_properties *)object_header_block_get(object, &object->multiplayer);
     variant_object->multiplayer_game_object_properties.initialize_to_default();
     variant_object->multiplayer_game_object_properties.game_engine_flags.set_unsafe(data->game_engine_placement_flags.get_unsafe());
@@ -868,7 +868,7 @@ void c_map_variant::recalculate_quota(long definition_index, long affect_runtime
 bool c_map_variant::register_scenario_object(long object_index, bool edited)
 {
   bool result = true;
-  s_object_datum *object = object_get(object_index);
+  object_datum *object = object_get(object_index);
   long object_type = object->type;
   if (scenario_map_variant_collect_object_type(object_type)) {
     long variant_object_index = m_object_type_start_index[object_type] + object->scenario_datum_index;
@@ -953,7 +953,7 @@ bool c_map_variant::register_scenario_object(long object_index, bool edited)
 // 0x1d1650
 void c_map_variant::register_object(long object_index, long map_variant_index)
 {
-  s_object_datum *object = object_get(object_index);
+  object_datum *object = object_get(object_index);
   bool valid = true;
   if (object->parent_object_index != -1) {
     long parent = object_index;
@@ -1053,7 +1053,7 @@ void map_variant_handle_local_physics_attachment(c_map_variant *map_variant, lon
       if (object_index != -1) {
         long parent_object_index = placement->spawn_attached_to.find_object_index();
         if (parent_object_index != -1) {
-          s_object_datum *object = object_get(object_index);
+          object_datum *object = object_get(object_index);
           real_point3d parent_origin;
           object_get_origin(parent_object_index, &parent_origin);
           real_matrix4x3 matrix;
@@ -1183,9 +1183,9 @@ bool c_map_variant::get_variant_object_datum(long map_variant_index, s_variant_o
 extern "C" void process_early_mover_attachment_for_scenario_attachments(long object_index, long desired_parent_index)
 {
   scenario *scenario_data = global_scenario;
-  s_object_datum *object = object_get(object_index);
+  object_datum *object = object_get(object_index);
   if ((unsigned short)object->map_variant_index != 0xffff && (unsigned short)object->scenario_datum_index != 0xffff && scenario_data) {
-    s_object_datum *parent = object_get(desired_parent_index);
+    object_datum *parent = object_get(desired_parent_index);
     if (desired_parent_index != object_index && (unsigned short)parent->scenario_datum_index != 0xffff) {
       s_variant_object_datum placement;
       const s_scenario_object_datum *object_placement = scenario_object_try_and_get(scenario_data, (e_object_type)object->type, object->scenario_datum_index);
@@ -1493,7 +1493,7 @@ void map_variant_register_object(long object_index, long desired_map_variant_ind
 {
   game_globals_storage *game = tls_game_globals();
   if (game->options.game_mode == _game_mode_multiplayer) {
-    s_object_datum *object = datum_get<s_object_header>(tls_object_header_data(), object_index)->datum;
+    object_datum *object = datum_get<object_header_datum>(tls_object_header_data(), object_index)->datum;
     // match: 0x1de2a8: a zero-code web for the widened offset orders the TLS base before the variant pointer (r29, r28)
     const unsigned long &multiplayer_data_offset = (unsigned short)object->multiplayer_data_offset;
     if (multiplayer_data_offset != 0xffff) {
@@ -1539,7 +1539,7 @@ void map_variant_register_object(long object_index, long desired_map_variant_ind
 // @address 0x1dfcc8 map_variant_handle_deleted_object
 void map_variant_handle_deleted_object(c_map_variant *map_variant, long object_index)
 {
-  s_object_datum *object = object_get(object_index);
+  object_datum *object = object_get(object_index);
   short placement_index = object->map_variant_index;
   if (placement_index != -1) {
     if (map_variant->m_variant_objects[placement_index].helper_object_index == object_index) {
@@ -1571,7 +1571,7 @@ void c_map_variant::remove_object(long variant_object_index, e_object_removal_or
       if (remove_permanently)
         game_engine_unregister_map_variant_object(object_get(object_index)->map_variant_index);
       if (object_index != -1) {
-        s_object_datum *object = object_get(object_index);
+        object_datum *object = object_get(object_index);
         object->map_variant_index = -1;
         if (!game_simulation::game_is_predicted())
           ::simulation_action_object_update((unsigned int)object_index, FLAG(_simulation_object_update_map_variant_index_bit));
@@ -1870,7 +1870,7 @@ bool map_variant_apply_simulation_update(c_map_variant *map_variant, long chunk_
         if (parent_entity_index != -1) {
           long parent_object_index = simulation_gamestate_entity_get_object_index(parent_entity_index);
           if (parent_object_index != -1) {
-            s_object_datum *parent_object = object_get(parent_object_index);
+            object_datum *parent_object = object_get(parent_object_index);
             unsigned int parent_flags = map_variant->m_variant_objects[variant_object_index].flags.get_unsafe() | 0x100;
             map_variant->m_variant_objects[variant_object_index].spawn_attached_to = parent_object->object_identifier;
             map_variant->m_variant_objects[variant_object_index].flags.set_unsafe(parent_flags);
@@ -2069,7 +2069,7 @@ void map_variant_create_helper_object(long map_variant_index)
         bool quota_valid = true;
         if (variant_object.definition_index != -1 && !(tls_game_engine_globals()->runtime_map_variant.quotas[variant_object.definition_index].price_per_item >= 0.0f))
             quota_valid = false;
-        if (quota_valid && datum_get<s_object_header>(tls_object_header_data(), variant_object.object_index)->datum->object_identifier.m_type != _object_type_scenery)
+        if (quota_valid && datum_get<object_header_datum>(tls_object_header_data(), variant_object.object_index)->datum->object_identifier.m_type != _object_type_scenery)
         {
             if (variant_object.helper_object_index != -1)
                 object_delete(variant_object.helper_object_index);
@@ -2080,7 +2080,7 @@ void map_variant_create_helper_object(long map_variant_index)
             {
                 object_set_scale(variant_object.helper_object_index, 0.3f, 0.0f, true);
                 tls_game_engine_globals()->runtime_map_variant.set_variant_object_datum(map_variant_index, &variant_object, false);
-                datum_get<s_object_header>(tls_object_header_data(), variant_object.helper_object_index)->datum->map_variant_index = (short)map_variant_index;
+                datum_get<object_header_datum>(tls_object_header_data(), variant_object.helper_object_index)->datum->map_variant_index = (short)map_variant_index;
                 if (tls_game_engine_globals()->runtime_map_variant.m_showing_helpers == 0)
                     object_set_hidden(variant_object.helper_object_index, true);
             }
@@ -2091,12 +2091,12 @@ void map_variant_create_helper_object(long map_variant_index)
 // @address 0x1dedb0 map_variant_recover_from_promotion_to_simulation_authority
 extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map_variant *map_variant)
 {
-  c_object_iterator<s_object_datum> iterator;
+  c_object_iterator<object_datum> iterator;
   iterator.begin(_object_mask_all, 0);
 
   if (iterator.next()) {
     do {
-      s_object_datum *object = iterator.get_datum();
+      object_datum *object = iterator.get_datum();
       if (scenario_map_variant_collect_object_type(object->type)) {
         long variant_index = object->map_variant_index;
         if (variant_index == -1) {
@@ -2244,7 +2244,7 @@ extern "C" void map_variant_recover_from_promotion_to_simulation_authority(c_map
         if (object_index == -1)
           continue;
         const s_variant_object_datum *original = scenario_map_variant_game_options_variant_object_get(index);
-        s_object_datum *object = object_get(object_index);
+        object_datum *object = object_get(object_index);
         if (object->type == _object_type_scenery && original != 0 && original->flags.test(_map_variant_object_edited)) {
           if (object->parent_object_index != -1) {
             object_detach(object_index);

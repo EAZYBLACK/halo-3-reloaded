@@ -11,7 +11,6 @@ void chud_messaging_special_load(bool begin);
 void chud_post_action_response(long user_index);
 
 class c_chud_messaging_manager;
-typedef c_chud_messaging_manager s_chud_text_block;
 template<long k_maximum_count> class c_static_wchar_string;
 
 void chud_get_string(long user_index, long string, c_static_wchar_string<256> *buffer);

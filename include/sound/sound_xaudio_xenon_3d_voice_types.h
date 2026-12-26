@@ -35,10 +35,11 @@ struct s_sound_transmission_transform
     float maximum_distance;
 };
 
+// how much of a rear speaker's sound stays on its own side, and how much bleeds to the other one
 struct s_xaudio_speaker_cross_mix
 {
-    float front_surround_mix;
-    float rear_surround_mix;
+    float same_side_gain;
+    float opposite_side_gain;
 };
 
 typedef char platform_sound_voice_update_size[(sizeof(s_platform_sound_voice_update_definition) == 0x4c) ? 1 : -1];

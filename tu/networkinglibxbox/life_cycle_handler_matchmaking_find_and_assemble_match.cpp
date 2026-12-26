@@ -101,7 +101,7 @@ static __forceinline s_find_assemble_quality *find_assemble_quality(c_life_cycle
 {
     return (s_find_assemble_quality *)m_manager->get_matchmaking_quality();
 }
-static __forceinline void find_assemble_seeker_search_end(s_find_assemble_matchmaking_seeker *seeker)
+static __forceinline void find_assemble_seeker_search_end(c_matchmaking_seeker *seeker)
 {
     if (seeker->m_flags.test(_matchmaking_seeker_online_search_in_progress_bit))
         seeker->m_flags.set(_matchmaking_seeker_online_search_in_progress_bit, false);

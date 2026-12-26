@@ -171,7 +171,7 @@ bool c_gui_level_subitem_selectable_item_datasource::get_integer_value(long elem
     *value = -1;
     if (element_handle >= 0 && element_handle < m_level_count) {
         if (value_name == _string_id_gui__image_index) {
-            *value = m_levels[element_handle].m_item.m_map_id;
+            *value = m_levels[element_handle].item.m_map_id;
             found = true;
         }
     }
@@ -186,11 +186,11 @@ bool c_gui_level_subitem_selectable_item_datasource::get_text_value(long element
         switch (value_name)
         {
         case _string_id_global__title:
-            buffer->set(m_levels[element_handle].m_name);
+            buffer->set(m_levels[element_handle].name);
             found = true;
             break;
         case _string_id_global__description:
-            buffer->set(m_levels[element_handle].m_item.get_description());
+            buffer->set(m_levels[element_handle].item.get_description());
             found = true;
             break;
         }
@@ -212,7 +212,7 @@ const c_gui_selected_item *c_gui_level_subitem_selectable_item_datasource::get_g
 {
     const c_gui_selected_item *result = 0;
     if (element_handle >= 0 && element_handle < m_level_count)
-        result = (const c_gui_selected_item *)&m_levels[element_handle].m_item;
+        result = (const c_gui_selected_item *)&m_levels[element_handle].item;
     return result;
 }
 
@@ -245,11 +245,11 @@ int __cdecl level_selected_item_sort_proc(const void *element_a, const void *ele
 // @address 0x50a7f8 level_selected_sub_item_sort_proc
 extern "C" int __cdecl level_selected_sub_item_sort_proc(const void *element_a, const void *element_b)
 {
-    const s_gui_level_list_entry *a = (const s_gui_level_list_entry *)element_a;
-    const s_gui_level_list_entry *b = (const s_gui_level_list_entry *)element_b;
+    const c_gui_level_subitem_selectable_item_datasource::s_level *a = (const c_gui_level_subitem_selectable_item_datasource::s_level *)element_a;
+    const c_gui_level_subitem_selectable_item_datasource::s_level *b = (const c_gui_level_subitem_selectable_item_datasource::s_level *)element_b;
     int result;
-    const c_gui_level_selected_item *item_a = &a->m_item;
-    const c_gui_level_selected_item *item_b = &b->m_item;
+    const c_gui_level_selected_item *item_a = &a->item;
+    const c_gui_level_selected_item *item_b = &b->item;
     if (item_a->get_special_item_type() < item_b->get_special_item_type()) result = -1;
     else if (item_a->get_special_item_type() > item_b->get_special_item_type()) result = 1;
     else if (item_a->get_sort_key() < item_b->get_sort_key()) result = -1;
@@ -328,12 +328,12 @@ bool c_gui_level_subitem_selectable_item_datasource::initialize(long controller_
                 if (level_index >= 0 && level_index < 32)
                     unlocked = (player->m_campaign.map_flags[level_index >> 5] & (1UL << (level_index & 31))) != 0;
                 if (unlocked || index == 0) {
-                    s_gui_level_list_entry &entry = m_levels[m_level_count];
-                    gui_selected_items_level_wstring_copy(entry.m_name, level.name, 32);
+                    s_level &entry = m_levels[m_level_count];
+                    gui_selected_items_level_wstring_copy(entry.name, level.name, 32);
                     char item_storage[sizeof(c_gui_level_selected_item)];
                     c_gui_level_selected_item *item = (c_gui_level_selected_item *)item_storage;
-                    s_gui_level_list_entry &selected_entry = m_levels[m_level_count];
-                    selected_entry.m_item = *new (item) c_gui_level_selected_item(
+                    s_level &selected_entry = m_levels[m_level_count];
+                    selected_entry.item = *new (item) c_gui_level_selected_item(
                     level.name, level.description, campaign_id, (e_map_id)level.map_id, 0, 2);
                     unlocked_found = true;
                     ++m_level_count;
@@ -343,14 +343,14 @@ bool c_gui_level_subitem_selectable_item_datasource::initialize(long controller_
                     title.string[0] = 0;
                     if (gui_selected_items_level_global_string_get(_string_id_gui__level_locked, &title)) {
                         if (gui_selected_items_level_global_string_get(_string_id_gui__level_locked_description, &description)) {
-                            s_gui_level_list_entry &entry = m_levels[m_level_count];
-                            ustrnzcpy(entry.m_name, title.string, 48);
+                            s_level &entry = m_levels[m_level_count];
+                            ustrnzcpy(entry.name, title.string, 48);
                             char item_storage[sizeof(c_gui_level_selected_item)];
                             c_gui_level_selected_item *item = (c_gui_level_selected_item *)item_storage;
-                            s_gui_level_list_entry &selected_entry = m_levels[m_level_count];
+                            s_level &selected_entry = m_levels[m_level_count];
                             c_gui_level_selected_item *created = new (item)
                                 c_gui_level_selected_item(title.string, description.string, campaign_id, (e_map_id)level.map_id, 1, 2);
-                            selected_entry.m_item = *created;
+                            selected_entry.item = *created;
                             ++m_level_count;
                         }
                     }

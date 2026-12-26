@@ -21,7 +21,6 @@ struct ai_mission_critical_actor {
     short teleport_ticks;
     float teleport_range;
 };
-typedef ai_mission_critical_actor s_mission_critical;
 
 
 // AI update state stored in thread-local storage.

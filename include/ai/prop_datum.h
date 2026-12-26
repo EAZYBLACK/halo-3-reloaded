@@ -64,7 +64,6 @@ struct prop_datum {
     zone_area_ref pursuit_area;
     prop_state state;
 };
-typedef prop_datum s_prop_datum;
 
 typedef char prop_datum_size[(sizeof(prop_datum) == 0xc4) ? 1 : -1];
 typedef char prop_datum_off_type[(offsetof(prop_datum, type) == 2) ? 1 : -1];

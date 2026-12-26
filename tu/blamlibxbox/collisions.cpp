@@ -423,7 +423,7 @@ unsigned short collision_compute_cull_flags(s_collision_test_flags test_flags)
 }
 
 
-static __forceinline bool object_excluded_by_visibility(const s_object_header *header, const object_datum *object)
+static __forceinline bool object_excluded_by_visibility(const object_header_datum *header, const object_datum *object)
 {
     return (header->flags & FLAG(_object_header_being_deleted_bit)) || (object->flags & FLAG(_object_hidden_bit));
 }
@@ -444,7 +444,7 @@ static __forceinline bool collisions_object_is_boarding(long index)
     return result;
 }
 
-extern "C" bool test_object(long object_index, const s_object_header *object_header, const object_datum *object,
+extern "C" bool test_object(long object_index, const object_header_datum *object_header, const object_datum *object,
     s_collision_test_flags flags, long first_ignore_object_index, long second_ignore_object_index, long third_ignore_object_index)
 {
     bool result = false;
@@ -551,7 +551,7 @@ inline void build_collision_result_from_bsp_result(collision_result *collision, 
 
 unsigned short collision_compute_object_cull_flags(long object_index)
 {
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     object_datum *detail = (object_datum *)header->datum;
     int kind = detail->type;
     unsigned short flags = 0;
@@ -621,7 +621,7 @@ extern "C" bool object_test_point_internal(long object_index, bool early_rejecti
     long index = object_index;
     bool result = false;
     bool already_pretested = early_rejection_success;
-    s_object_header *header;
+    object_header_datum *header;
     object_datum *object;
     collision_model_instance instance;
     s_zxy_vector3d vector;
@@ -1103,7 +1103,7 @@ void object_get_features_in_sphere(long object_index, s_collision_test_flags fla
     float height, float width, long first_ignore_object_index, long second_ignore_object_index, collision_feature_list *features)
 {
     do {
-        const s_object_header *header = object_header_get(object_index);
+        const object_header_datum *header = object_header_get(object_index);
         const object_datum *object = (const object_datum *)header->datum;
         if (test_object(object_index, header, object, flags, first_ignore_object_index, second_ignore_object_index, -1)) {
             real_vector3d vec;
@@ -2147,7 +2147,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ma
 }
 
 #if !defined(_XBOX) || defined(__clang__)
-static bool projectile_player_contact(const s_collision_test_flags &flags, const s_object_header *header,
+static bool projectile_player_contact(const s_collision_test_flags &flags, const object_header_datum *header,
     const object_datum *object, const collision_model_instance *instance, unsigned long model_flags,
     const real_point3d *point, const real_vector3d *vector, collision_model_test_vector_result *hit)
 {
@@ -2170,7 +2170,7 @@ static bool projectile_player_contact(const s_collision_test_flags &flags, const
 
 // Preserve the exact short circuit and nearest-hit comparison. Record even a model miss
 // or a contact that loses to nearer cover, before the final sweep result replaces it.
-static bool projectile_model_query(const s_collision_test_flags &flags, const s_object_header *header,
+static bool projectile_model_query(const s_collision_test_flags &flags, const object_header_datum *header,
     const object_datum *object, collision_model_instance *instance, unsigned long model_flags,
     const real_point3d *point, const real_vector3d *vector, collision_model_test_vector_result *hit,
     long ignore_index, float limit)
@@ -2204,7 +2204,7 @@ bool object_test_vector_internal(long object_index, bool early_rejection_success
     collision_model_test_vector_result model_result;
     do
     {
-        const s_object_header *header = object_header_get(object_index);
+        const object_header_datum *header = object_header_get(object_index);
         const object_datum *object = (const object_datum *)header->datum;
         if (test_object(object_index, header, object, flags,
                 first_ignore_object_index, second_ignore_object_index, third_ignore_object_index)

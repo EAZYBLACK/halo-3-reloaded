@@ -201,7 +201,7 @@ static __forceinline bool aim_assist_weapon_is_looking_for_tracking_target(long 
 
 static __forceinline bool object_has_hidden_flags(long index)
 {
-    s_object_header *object_header=object_header_get(index);
+    object_header_datum *object_header=object_header_get(index);
     return (object_header->flags&FLAG(_object_header_being_deleted_bit))!=0 || ((unsigned long)object_header->datum->flags&FLAG(_object_hidden_bit))!=0;
 }
 static __forceinline bool aim_assist_object_in_cone(long index,const real_point3d *point,const real_vector3d *direction,float range,float sine,float cosine)
@@ -744,13 +744,13 @@ long aim_assist_compute_targets_from_object(const aim_assist_parameters *query, 
     return target_count;
 }
 
-static __forceinline bool object_has_hidden_flags(const s_object_header *object_header, const unit_datum *object)
+static __forceinline bool object_has_hidden_flags(const object_header_datum *object_header, const unit_datum *object)
 {
     return (object_header->flags & FLAG(_object_header_being_deleted_bit)) != 0 || (object->object.flags & FLAG(_object_hidden_bit)) != 0;
 }
 static __forceinline bool aim_assist_object_can_be_considered(long object_index)
 {
-    s_object_header *object_header = object_header_get(object_index);
+    object_header_datum *object_header = object_header_get(object_index);
     unit_datum *object = (unit_datum *)object_header->datum;
     long type_mask = 1 << object_header->type;
     bool result = true;
@@ -906,7 +906,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
     memset(query, 0, sizeof(*query));
     if (unit_index == -1)
         break;
-    s_object_header *object_headers = ((s_object_header *)object_header_data->data);
+    object_header_datum *object_headers = ((object_header_datum *)object_header_data->data);
     unit = (unit_datum *)object_headers[DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
     primary_weapon_index = unit_inventory_weapon_from_datum(unit, unit->unit.current_weapon_indices[_unit_weapon_set_primary]);
     if (primary_weapon_index == -1)
@@ -1076,14 +1076,14 @@ static __forceinline long inl_game_time_get()
     const game_time_globals_definition *game_time = TLS_GAME_TIME_GLOBALS;
     return game_time->time;
 }
-static __forceinline s_object_header *inl_object_header_get(long object_index)
+static __forceinline object_header_datum *inl_object_header_get(long object_index)
 {
-    s_object_header *object_headers = ((s_object_header *)object_header_data->data);
+    object_header_datum *object_headers = ((object_header_datum *)object_header_data->data);
     return &object_headers[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)];
 }
 static __forceinline void *inl_object_get(long object_index)
 {
-    s_object_header *object_header = inl_object_header_get(object_index);
+    object_header_datum *object_header = inl_object_header_get(object_index);
     return object_header->datum;
 }
 static __forceinline void *inl_object_get_and_verify(long object_index, unsigned long type_mask)

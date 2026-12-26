@@ -32,7 +32,7 @@ struct s_font_package_cache
 
 struct font_cache_swap_definition
 {
-    element_type_t type;
+    byte_swap_definition type;
     unsigned long signature;
     long initialized;
 };

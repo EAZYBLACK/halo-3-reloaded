@@ -61,7 +61,7 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
         long sector_index = link->sectors[!forward];
         if ((sector_index == NONE || sector_index == 0xffff))
             return false;
-        pathfinding_sector *sector = pathfinding_get_sector(data, (short)sector_index);
+        sector *sector = pathfinding_get_sector(data, (short)sector_index);
         if (!(sector->flags & FLAG(_sector_walkable)) && (!allow_flagged || !(sector->flags & FLAG(_sector_user))))
             return false;
         if ((sector->flags & FLAG(_sector_breakable)) && sector_broken(structure_bsp_index, data, sector))
@@ -159,7 +159,7 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
                         long other_sector = link->sectors[0] == current_sector ? link->sectors[1] : link->sectors[0];
                         if (!(other_sector == NONE || other_sector == 0xffff))
                         {
-                            pathfinding_sector *sector = pathfinding_get_sector(data, (short)other_sector);
+                            struct sector *sector = pathfinding_get_sector(data, (short)other_sector);
                             if (((sector->flags & FLAG(_sector_walkable)) || (allow_flagged && (sector->flags & FLAG(_sector_user)))) &&
                                 (!(sector->flags & FLAG(_sector_breakable)) || !sector_broken(structure_bsp_index, data, sector)))
                                 blocked_sector = other_sector;
@@ -202,7 +202,7 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
             }
             else
             {
-                pathfinding_sector *sector = pathfinding_get_sector(data, (short)current_sector);
+                struct sector *sector = pathfinding_get_sector(data, (short)current_sector);
                 can_continue = ((sector->flags & FLAG(_sector_walkable)) || (allow_flagged && (sector->flags & FLAG(_sector_user)))) &&
                                (!(sector->flags & FLAG(_sector_breakable)) || !sector_broken(structure_bsp_index, data, sector)) &&
                                current_sector != blocked_sector;
@@ -383,7 +383,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
 
         while (raw_step_index < raw_step_count)
         {
-            pathfinding_sector *current_sector = 0;
+            sector *current_sector = 0;
             long collision_link_index = 0xffff;
             short collision_step_index = NONE;
             short collision_structure_bsp_index = NONE;
@@ -442,7 +442,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                     }
                     else
                     {
-                        pathfinding_sector *step_sector = pathfinding_get_sector(raw_steps[step_index].sector_ref);
+                        sector *step_sector = pathfinding_get_sector(raw_steps[step_index].sector_ref);
                         step_passable = (step_sector->flags & sector_flags) != 0;
                     }
                     if (!step_passable)

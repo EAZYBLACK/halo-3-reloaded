@@ -127,7 +127,7 @@ extern "C" unsigned char can_switch_to_first_person(int target_object_index)
     bool tr3;
     tr3 = 0;
     if (target_object_index != -1) {
-        s_object_header *header = datum_get<s_object_header>(object_header_data, target_object_index);
+        object_header_datum *header = datum_get<object_header_datum>(object_header_data, target_object_index);
         if ((1 << header->type & _object_mask_unit) != 0) {
             unit_datum *unit = (unit_datum *)header->datum;
             int tr11 = -1;
@@ -140,7 +140,7 @@ extern "C" unsigned char can_switch_to_first_person(int target_object_index)
             tr31 = 1;
             if (tr11 != -1) {
                 tr31 =
-                    _rotl(~TAG_GET('weap', const weapon_definition, datum_get<s_object_header>(object_header_data, tr11)->datum->definition_index)->flags,
+                    _rotl(~TAG_GET('weap', const weapon_definition, datum_get<object_header_datum>(object_header_data, tr11)->datum->definition_index)->flags,
                         32 - _weapon_support_bit) &
                     1;
             }
@@ -177,7 +177,7 @@ static __forceinline bool observer3_unit_desires_third_person(long unit_index)
 {
     bool result = false;
     if (unit_index != -1) {
-        s_object_header *header = datum_get<s_object_header>(object_header_data, unit_index);
+        object_header_datum *header = datum_get<object_header_datum>(object_header_data, unit_index);
         if ((1 << header->type) & _object_mask_unit)
             result = (bool)(_rotl(~header->datum->damage_flags, 32 - _object_dead_bit) & 1);
     }
@@ -215,9 +215,9 @@ extern "C" void observer_director_update_game_changing_cameras(c_observer_direct
 }
 
 
-static __forceinline s_object_header *observer_director_object_header(long object_index)
+static __forceinline object_header_datum *observer_director_object_header(long object_index)
 {
-    return datum_get<s_object_header>(object_header_data, object_index);
+    return datum_get<object_header_datum>(object_header_data, object_index);
 }
 
 // @address 0x2a47a8 game_director_get_dead_desired_camera_mode
@@ -233,7 +233,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
         bool active = false;
         if (target_object_index != -1)
         {
-            s_object_header *header = observer_director_object_header(target_object_index);
+            object_header_datum *header = observer_director_object_header(target_object_index);
             long type_mask = 1 << header->type;
             if (type_mask & _object_mask_unit)
                 last_active_time = ((unit_datum *)header->datum)->unit.time_of_death;
@@ -272,7 +272,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
                 long target = user->get_camera()->get_target();
                 if (target != -1)
                 {
-                    s_object_header *header = observer_director_object_header(target);
+                    object_header_datum *header = observer_director_object_header(target);
                     if ((1 << header->type) & _object_mask_unit)
                         active = ((unit_datum *)header->datum)->unit.time_of_death == -1;
                 }
@@ -358,7 +358,7 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
             unit_index = iterator.get_datum()->dead_unit_index;
         if (unit_index != -1)
         {
-            s_object_header *header = observer_director_object_header(unit_index);
+            object_header_datum *header = observer_director_object_header(unit_index);
             bool valid = true;
             if (((1 << header->type) & _object_mask_biped) != 0)
                 valid = ((~(((biped_datum *)header->datum)->biped.flags >> _biped_falling_to_his_death_bit)) & 1) != 0;
@@ -402,7 +402,7 @@ extern "C" void get_good_near_object_camera_position(int best_unit_index, real_p
             next_object_index = observer_director_object_header(next_object_index)->datum->parent_object_index;
         } while (next_object_index != -1);
     }
-    s_object_header *header = observer_director_object_header(root_object_index);
+    object_header_datum *header = observer_director_object_header(root_object_index);
     object_datum *object = header->datum;
     float scale = object->bounding_sphere_radius;
     const real_matrix4x3 *root_node = (const real_matrix4x3 *)((char *)object + object->node_matrices_offset);
@@ -524,7 +524,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
                 offset.k = g_observer_globals->observers[m_user_index].result.forward.k * 100.0f;
                 if (collision_test_vector(flags, false, &g_observer_globals->observers[m_user_index].result.position, &offset, -1, -1, -1, &collision)) {
                     if (collision.object_index != -1) {
-                        s_object_header *header = observer_director_object_header(collision.object_index);
+                        object_header_datum *header = observer_director_object_header(collision.object_index);
                         if (header->type == _object_type_biped) {
                             long player_index = ((unit_datum *)header->datum)->unit.player_index;
                             if (player_index != -1) {

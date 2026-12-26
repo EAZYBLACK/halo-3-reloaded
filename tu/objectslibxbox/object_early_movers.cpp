@@ -56,13 +56,6 @@ struct bsp3d;
 typedef char early_mover_layout_1[(sizeof(s_object_early_movers_globals::s_meta) == 0x130) ? 1 : -1];
 typedef char early_mover_layout_2[(offsetof(s_object_early_movers_globals::s_meta, last_frame_transform) == 0x6c) ? 1 : -1];
 typedef char early_mover_layout_3[(offsetof(s_object_early_movers_globals::s_meta, bsp_reference_count) == 0x10c) ? 1 : -1];
-typedef s_physics_model_rigid_body s_early_mover_physics_body;
-typedef s_physics_model_definition s_early_mover_physics_model;
-typedef biped_datum s_early_mover_biped;
-typedef collision_model_bsp early_mover_bsp_block;
-typedef collision_model_permutation early_mover_permutation;
-typedef collision_model_region early_mover_region;
-typedef collision_model_definition early_mover_collision_definition;
 typedef t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_early_movers_globals_allocator> early_movers_allocation_manager;
 struct s_object_early_mover_obb { real_rectangle3d aabb; real_matrix4x3 transform; };
@@ -529,11 +522,11 @@ extern "C" bool object_early_mover_get_node_and_rigid_body_index(long early_move
         if (d->model.index != -1) {
             s_model_definition *m = (s_model_definition *)tag_get(0, d->model.index);
             if (m->physics_model_index != -1) {
-                s_early_mover_physics_model *p = (s_early_mover_physics_model *)tag_get(0, m->physics_model_index);
+                s_physics_model_definition *p = (s_physics_model_definition *)tag_get(0, m->physics_model_index);
                 for (long i = 0; i < c->get_rigid_body_count() && !result; i++) {
                     for (long j = 0; j < c->get_physics_model_rigid_body_index_count(i) && !result; j++) {
                         long physics_index = c->get_physics_model_rigid_body_index(i, j);
-                        s_early_mover_physics_body *body = (s_early_mover_physics_body *)tag_block_get_element_with_size(&p->rigid_bodies,
+                        s_physics_model_rigid_body *body = (s_physics_model_rigid_body *)tag_block_get_element_with_size(&p->rigid_bodies,
                             physics_index, sizeof(s_physics_model_rigid_body));
                         if (body->flags & FLAG(_rigid_body_flags_best_early_mover_choice_bit)) { *early_mover_rigid_body_index = i; *early_mover_node_index = body->node_index; result = true; break; }
                     }
@@ -542,7 +535,7 @@ extern "C" bool object_early_mover_get_node_and_rigid_body_index(long early_move
                     long body_index = c->get_object_postion_controlling_rigid_body_index();
                     if (body_index != -1 && c->get_physics_model_rigid_body_index_count(body_index) > 0) {
                         long physics_index = c->get_physics_model_rigid_body_index(body_index, 0);
-                        s_early_mover_physics_body *body = (s_early_mover_physics_body *)tag_block_get_element_with_size(&p->rigid_bodies,
+                        s_physics_model_rigid_body *body = (s_physics_model_rigid_body *)tag_block_get_element_with_size(&p->rigid_bodies,
                             physics_index, sizeof(s_physics_model_rigid_body));
                         *early_mover_rigid_body_index = body_index; *early_mover_node_index = body->node_index; result = true;
                     }
@@ -710,7 +703,7 @@ static __forceinline long object_early_mover_local_physics_object_get(long objec
 }
 static __forceinline void object_early_mover_biped_notify_deleted(long object_index)
 {
-    s_early_mover_biped *biped = (s_early_mover_biped *)object_get(object_index);
+    biped_datum *biped = (biped_datum *)object_get(object_index);
     if (biped->biped.physics.m_mode == c_character_physics_component::_mode_dead) {
         c_motor_request request;
         request.setup_force_airborne(_action_none);
@@ -838,18 +831,18 @@ bool object_move_in_early_mover_local_space(long moving_object_index, real_vecto
                                 add_vectors3d(local_space_velocity, &mover->frame_linear_velocity, local_space_velocity);
                                 s_object_early_movers_globals::s_meta *raw = (s_object_early_movers_globals::s_meta *)mover;
                                 if (raw->bsp_reference_count
-                                    && ((1 << ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(moving_object_index)].type) & _object_mask_projectile)) {
+                                    && ((1 << ((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(moving_object_index)].type) & _object_mask_projectile)) {
                                     projectile_datum *collision_object = (projectile_datum *)object_get(moving_object_index);
                                     collision_model_instance instance;
                                     if (::collision_model_instance_new(&instance, owner_index)) {
                                         for (long i=0; i<g_object_early_movers_globals->meta[mover_index].bsp_reference_count; ++i) {
                                             unsigned long key=raw->bsp_references[i];
-                                            early_mover_collision_definition *collision=(early_mover_collision_definition *)instance.collision_model;
-                                            early_mover_region *regions=(early_mover_region *)collision->regions.address;
-                                            early_mover_permutation *permutations=(early_mover_permutation *)regions[(key>>24)&255].permutations.address;
-                                            early_mover_bsp_block *bsps=(early_mover_bsp_block *)permutations[(key>>16)&255].bsps.address;
+                                            collision_model_definition *collision=(collision_model_definition *)instance.collision_model;
+                                            collision_model_region *regions=(collision_model_region *)collision->regions.address;
+                                            collision_model_permutation *permutations=(collision_model_permutation *)regions[(key>>24)&255].permutations.address;
+                                            collision_model_bsp *bsps=(collision_model_bsp *)permutations[(key>>16)&255].bsps.address;
                                             real_point3d local;
-                                            early_mover_bsp_block *bsp=&bsps[(key>>8)&255];
+                                            collision_model_bsp *bsp=&bsps[(key>>8)&255];
                                             if (bsp3d_test_point((const bsp3d *)&bsp->bsp, 0,
                                                     matrix4x3_inverse_transform_point(
                                                         &((real_matrix4x3 *)instance.matrices)[key & 255], &moved.position, &local)) ==

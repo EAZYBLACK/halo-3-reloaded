@@ -69,7 +69,7 @@ void c_dead_camera::set_target(long target)
 	float pitch;
 	if (target != -1)
 	{
-		const s_object_header *header = object_header_get(target);
+		const object_header_datum *header = object_header_get(target);
 		euler_angles2d_from_vector3d(&this->m_orientation, &header->datum->forward);
 		pitch = k_dead_camera_target_pitch;
 	}
@@ -113,7 +113,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 {
 	if (this->m_target_object_index != -1)
 	{
-		const s_object_header *header = object_header_get(this->m_target_object_index);
+		const object_header_datum *header = object_header_get(this->m_target_object_index);
 		if (header->type == _object_type_biped)
 		{
 			if (!this->m_unit_fell_to_death

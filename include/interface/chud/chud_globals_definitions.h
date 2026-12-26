@@ -10,7 +10,7 @@ struct s_chud_skin_info
     long type;
     long chud_skin_colors[28];
     long curvature_infos_count;
-    TAG_POINTER(chud_table_entry) curvature_infos;
+    TAG_POINTER(s_chud_curvature_info) curvature_infos;
     long curvature_infos_definition;
     s_tag_block warning_sounds;
     s_tag_reference banned_vehicle_entrance_sound;

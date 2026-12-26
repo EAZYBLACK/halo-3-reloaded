@@ -40,7 +40,7 @@ short behavior_flood_eject_parasite_get_desire(long actor_index, const s_behavio
     {
         // match: 0x5839d0: volatile forces the second lwz of unit_index@0x14 for the header lookup; plain read reuses the compared register.
         volatile actor_datum &volatile_actor = *actor;
-        s_object_header *header = object_header_get(volatile_actor.unit_index);
+        object_header_datum *header = object_header_get(volatile_actor.unit_index);
         object_datum *datum = header->datum;
         if (header->type == _object_type_biped)
         {

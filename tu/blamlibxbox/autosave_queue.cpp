@@ -178,9 +178,8 @@ typedef char autosave_queue_file_size_offset[
 typedef char autosave_queue_busy_offset[(sizeof(void *) != 4 || ((offsetof(c_screenshots_handler, m_screenshots_handler_task) == 0x8cac))) ? 1 : -1];
 typedef char autosave_queue_buffer_offset[(sizeof(void *) != 4 || ((offsetof(c_screenshots_handler, m_screenshot_load_buffer) == 0x8cc8))) ? 1 : -1];
 typedef char autosave_queue_buffer_size_offset[(sizeof(void *) != 4 || ((offsetof(c_screenshots_handler, m_screenshot_load_buffer_length) == 0x8ccc))) ? 1 : -1];
-typedef c_gui_saved_film_subitem_datasource s_autosave_queue_owner;
-typedef char saved_game_queue_owner_m_category_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue_owner, m_category) == 0x19b9c))) ? 1 : -1];
-typedef char saved_game_queue_owner_queue_offset[(sizeof(void *) != 4 || ((offsetof(s_autosave_queue_owner, m_autosave_enumerator) == 0x19ba8))) ? 1 : -1];
+typedef char saved_game_queue_owner_m_category_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_saved_film_subitem_datasource, m_category) == 0x19b9c))) ? 1 : -1];
+typedef char saved_game_queue_owner_queue_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_saved_film_subitem_datasource, m_autosave_enumerator) == 0x19ba8))) ? 1 : -1];
 
 // @address 0x1f65e0 levels_remove_dlc
 extern "C" void levels_remove_dlc(void)
@@ -534,7 +533,7 @@ long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * qu
     long result = 0;
     if (!queue->m_screenshots_handler_task) {
         if (queue->m_screenshot_async_task == -1) {
-            s_controller *controller = &controller_globals().controller[queue->m_controller_index];
+            c_controller_interface *controller = &controller_globals().controller[queue->m_controller_index];
             if (((c_controller_interface *)controller)->in_use()) {
                 c_content_catalogue *catalogue =
                     (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controller];
@@ -590,7 +589,7 @@ extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handle
 {
     bool result = false;
     if (!queue->m_screenshots_handler_task) {
-        s_controller *controller = &controller_globals().controller[queue->m_controller_index];
+        c_controller_interface *controller = &controller_globals().controller[queue->m_controller_index];
         if (((c_controller_interface *)controller)->in_use()) {
             c_content_catalogue *catalogue =
                 (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controller];
@@ -621,7 +620,7 @@ extern "C" bool screenshots_handler_begin_screenshot_change_title_description(c_
         long controller_index = queue->m_controller_index;
         queue->m_screenshot_name_renamed = false;
         queue->m_screenshot_description_renamed = false;
-        s_controller *controller = &controller_globals().controller[controller_index];
+        c_controller_interface *controller = &controller_globals().controller[controller_index];
         if (((c_controller_interface *)controller)->in_use()) {
             c_content_catalogue *catalogue = (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controller];
             if (content_catalogue_has_storage_device(catalogue)) {

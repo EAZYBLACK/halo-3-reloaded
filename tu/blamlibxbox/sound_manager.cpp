@@ -3203,9 +3203,9 @@ void sound_render(void)
 
             if (enable_sound_transmission)
             {
-                audibility_table audibility;
+                c_game_audibility audibility;
                 actor_perception_initialize_audibility_table(&audibility, global_scenario_index, global_zone_set_index);
-                if (audibility.audibility != 0)
+                if (audibility.m_new_audibility != 0)
                 {
                     long user_index = inl_players_first_active_user();
                     while (user_index != -1)
@@ -3689,7 +3689,7 @@ void refresh_listener(bool update_global_listener)
                     {
                         unit_definition *parent_definition = (unit_definition *)global_tag_instances[
                             DATUM_INDEX_TO_ABSOLUTE_INDEX(
-                                ((s_object_header *)object_header_data->data)[
+                                ((object_header_datum *)object_header_data->data)[
                                     DATUM_INDEX_TO_ABSOLUTE_INDEX(unit->object.parent_object_index)].datum->definition_index)]
                             .definition;
                         unit_seat *seat = &((unit_seat *)parent_definition->seats.begin())[unit->unit.parent_seat_index];

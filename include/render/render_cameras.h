@@ -19,11 +19,11 @@ union real_point2d;
 
 extern "C" void rectangle2d_scale_around_origin(rectangle2d *in_out, const real_point2d *scale);
 
-struct render_camera_projection;
+struct render_view_parameters;
 
 bool render_camera_build_viewport_frustum_bounds(const render_camera * camera, real_rectangle2d *frustum_bounds);
 extern "C" void render_camera_build_view_parameters(const render_camera *camera, const real_rectangle2d *frustum_bounds,
-    render_camera_projection * projection, float desired_aspect_ratio);
+    render_view_parameters * projection, float desired_aspect_ratio);
 
 extern "C" const float k_render_camera_width_scale;
 extern "C" const float k_render_camera_height_scale;

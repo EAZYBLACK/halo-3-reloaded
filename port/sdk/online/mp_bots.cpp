@@ -2796,7 +2796,7 @@ static unsigned long bot_map_terrain_hash(unsigned long *out_count = 0)
         limit = 2048;
     unsigned long sum = 0, count = 0;
     for (long i = 0; i < limit; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
         if (hdr->type != _object_type_scenery && hdr->type != _object_type_crate &&
@@ -3863,7 +3863,7 @@ static void nav_seed_probe(void)
         long limit = objs->count;
         if (limit > 2048) limit = 2048;
         for (long i = 0; i < limit && g_nav.count < 220; i++) {
-            const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+            const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
             if (!hdr || hdr->identifier == 0 || !hdr->datum)
                 continue;
             if (hdr->type == _object_type_weapon || hdr->type == _object_type_equipment) {
@@ -6800,7 +6800,7 @@ static bool find_weapon_worth_taking(int self_abs, int side, const real_point3d 
     long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_weapon)
             continue;
         const weapon_datum *w = (const weapon_datum *)hdr->datum;
@@ -6878,7 +6878,7 @@ static bool find_nearby_weapon_pickup(const real_point3d &my_pos, float max_dist
     long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_weapon)
             continue;
         const weapon_datum *w = (const weapon_datum *)hdr->datum;
@@ -7156,7 +7156,7 @@ static void sim_log_strangers(long now_tick)
     if (limit > 2048) limit = 2048;
     int lines = 0;
     for (long i = 0; i < limit && lines < 48; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
         if (hdr->type != _object_type_biped && hdr->type != _object_type_vehicle &&
@@ -7196,7 +7196,7 @@ static void update_hazards(long now_tick)
     long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit && g_hazard_count_live < BOT_MAX_HAZARDS; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_projectile)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
@@ -8188,7 +8188,7 @@ static long bot_team_score(int team)
     if (!stats || team < 0 || team >= 8)
         return 0;
     const s_game_statborg_team_stats &t = stats->teams[team];
-    return t.total_score_is_final_score ? (long)t.total : (long)t.total + (long)t.pending;
+    return t.total_score_is_final_score ? (long)t.stats[_statborg_entry_total_score] : (long)t.stats[_statborg_entry_total_score] + (long)t.stats[_statborg_entry_round_score];
 }
 
 // Sanity check the cached floor against actual feet once players have spawned.

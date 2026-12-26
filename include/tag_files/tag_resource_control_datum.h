@@ -11,7 +11,6 @@ class c_tag_resource_fixup
 public:
     unsigned long value;
 };
-typedef c_tag_resource_cache_file_datum_handler c_resource_buffer_handler;
 
 class c_tag_resource_cache_controller;
 
@@ -65,7 +64,7 @@ struct s_tag_resource_control_datum
 class c_tag_resource_control_datum {
 public:
     __forceinline c_tag_resource_control_datum(bool optional_caching_enabled, long resource_handle, c_tag_resource_cache_control_datum_info *datum_info,
-        s_tag_resource_control_datum *resource_datum, c_resource_buffer_handler *resource_datum_handler)
+        s_tag_resource_control_datum *resource_datum, c_tag_resource_cache_file_datum_handler *resource_datum_handler)
         : m_internal_resource_handle(resource_handle), m_external_resource_handle(c_tag_resource_cache_internal_handle(resource_handle).m_external_resource_handle),
           m_is_optional(c_tag_resource_cache_internal_handle(resource_handle).m_is_optional), m_optional_caching_enabled(optional_caching_enabled), m_datum_info(datum_info), m_resource_datum(resource_datum), m_resource_datum_handler(resource_datum_handler) {}
     int m_internal_resource_handle;
@@ -95,7 +94,7 @@ public:
     {
         m_resource_datum->set_flag(bit, state);
     }
-    c_resource_buffer_handler *m_resource_datum_handler;
+    c_tag_resource_cache_file_datum_handler *m_resource_datum_handler;
 };
 
 #endif

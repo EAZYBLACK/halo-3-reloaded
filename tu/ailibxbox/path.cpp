@@ -314,7 +314,7 @@ bool path_state_traverse(path_state *state)
                 c_sector_ref reference = link->adjacent_sector_ref;
                 pathfinding_data *data = pathfinding_data_get(reference.m_bsp_index);
                 if (sector_broken(reference.m_bsp_index, data,
-                        &((struct pathfinding_sector *)data->sectors.address)[(short)reference.sector_index]))
+                        &((struct sector *)data->sectors.address)[(short)reference.sector_index]))
                     continue;
             }
             float length_squared = magnitude_squared3d(&link->link_vector);
@@ -605,10 +605,10 @@ void closest_point_to_attractor(const real_point3d *start, const real_point3d *e
 
 
 
-static __forceinline pathfinding_sector *path_start_sector(c_sector_ref reference)
+static __forceinline sector *path_start_sector(c_sector_ref reference)
 {
     pathfinding_data *data = pathfinding_data_get(reference.m_bsp_index);
-    return &((struct pathfinding_sector *)data->sectors.address)[(short)reference.sector_index];
+    return &((struct sector *)data->sectors.address)[(short)reference.sector_index];
 }
 
 static __forceinline void path_begin_heap_insert(path_state *state, short node_index, short cost)
@@ -779,7 +779,7 @@ bool path_state_begin(path_state *state)
                 distance = path_begin_get_zero();
                 cost = 0;
             }
-            pathfinding_sector *start_sector = path_start_sector(state->input.start_sector_ref);
+            sector *start_sector = path_start_sector(state->input.start_sector_ref);
             short node_index = state->node_count++;
             path_node *node = &state->node_list[node_index];
             node->parent_node_index = -1;
@@ -814,9 +814,9 @@ bool path_state_begin(path_state *state)
 }
 
 
-static __forceinline pathfinding_sector *path_sector_get(const pathfinding_data *data, short index)
+static __forceinline sector *path_sector_get(const pathfinding_data *data, short index)
 {
-    return &((struct pathfinding_sector *)data->sectors.address)[index];
+    return &((struct sector *)data->sectors.address)[index];
 }
 
 static __forceinline bool path_sector_walkable(short flags)
@@ -844,11 +844,11 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
 {
     short structure_bsp_index = node->sector_ref.m_bsp_index;
     pathfinding_data *data = pathfinding_data_get(structure_bsp_index);
-    pathfinding_sector *sectors = (struct pathfinding_sector *)data->sectors.address;
+    sector *sectors = (struct sector *)data->sectors.address;
     c_sector_ref sector_ref = node->sector_ref;
     short reference_frame = node->entry_point.m_reference_frame;
     short link_count = 0;
-    pathfinding_sector *current_sector = path_start_sector(sector_ref);
+    sector *current_sector = path_start_sector(sector_ref);
     bool walkable = path_sector_walkable(current_sector->flags);
 
     short hint_index = current_sector->hint_data;
@@ -968,7 +968,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                             if (valid)
                             {
                                 path_link *plink = &path_links[link_count];
-                                pathfinding_sector *destination_sector = path_start_sector(destination_sector_ref);
+                                sector *destination_sector = path_start_sector(destination_sector_ref);
                                 plink->source_type = hint->type;
                                 plink->index = hint_index;
                                 plink->structure_bsp_index = structure_bsp_index;
@@ -1045,7 +1045,7 @@ short build_path_links_for_sector(const path_node *node, path_link *path_links, 
                     && ((unsigned short)link->hint_index == 0xffff || ai_link_hint_traversable(data, link_index)))
                 {
                     path_link *plink = &path_links[link_count];
-                    pathfinding_sector *adjacent_sector = &sectors[adjacent_sector_index];
+                    sector *adjacent_sector = &sectors[adjacent_sector_index];
                     plink->source_type = NONE;
                     plink->index = link_index;
                     plink->structure_bsp_index = sector_ref.m_bsp_index;
@@ -1151,7 +1151,7 @@ short build_raw_path(long actor_index, path_state *state, path_result *path, sho
                 {
                     sector = node->sector_ref;
                     pathfinding_data *data = pathfinding_data_get(sector.m_bsp_index);
-                    if ((TAG_BLOCK_GET_ELEMENT(&data->sectors, (short)sector.sector_index, pathfinding_sector)->flags & FLAG(_sector_floor)) == 0)
+                    if ((TAG_BLOCK_GET_ELEMENT(&data->sectors, (short)sector.sector_index, struct sector)->flags & FLAG(_sector_floor)) == 0)
                         raw_steps[node->depth].flags |= FLAG(_path_step_climbing_bit);
                 }
                 if (prev_type == -1)

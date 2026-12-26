@@ -48,10 +48,10 @@ struct unit_datum {
 #endif
     } unit;
 } units[10];
-struct s_object_header { long type; unit_datum *datum; } objects[10];
+struct object_header_datum { long type; unit_datum *datum; } objects[10];
 struct s_data_array { char *data; long size,count; };
 s_data_array players_table{(char *)roster,sizeof(player_datum),8}, *player_data=&players_table;
-s_data_array object_table{(char *)objects,sizeof(s_object_header),10};
+s_data_array object_table{(char *)objects,sizeof(object_header_datum),10};
 auto tls_player_data() { return player_data; }
 auto tls_object_header_data() { return &object_table; }
 template<class T> T *datum_get(s_data_array *a,long i) {
@@ -88,8 +88,7 @@ struct c_game_statborg {
     union {
         short m_player_stats[16][26];
         s_game_statborg_player_stats_values player_stats[16];
-        s_statborg_player players[16];
-        s_game_statborg_player_stats stats[16];
+        s_game_statborg_player_stats players[16];
     };
     void record_kill(long,long,e_game_team,unsigned char,float,bool);
     void record_player_kill(long,long,long,unsigned char);

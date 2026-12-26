@@ -98,7 +98,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long user_ind
                         s_render_object_info *info = &visibility_object->info;
                         bool model_uses_lighting = false;
                         // match: 0x180320: shared datum access changes register allocation at the visible-item allocation.
-                        object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[(unsigned short)instance->object_index].datum;
+                        object_datum *object = (object_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)instance->object_index].datum;
                         long model_index = ((const s_object_material_definition *)tag_get(0, object->definition_index))->model.index;
                         if (model_index != -1)
                             model_uses_lighting = (((unsigned long)((const s_model_definition *)tag_get(0, 
@@ -198,7 +198,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long user_ind
 // @address 0x315b88 ?visibility_render_objects_get_region_zsort_offsets@@YAXJJPAUs_render_object_info@@@Z
 void visibility_render_objects_get_region_zsort_offsets(long object_index, long model_definition_index, s_render_object_info *info)
 {
-    const object_datum *object = datum_get<s_object_header>(object_header_data, object_index)->datum;
+    const object_datum *object = datum_get<object_header_datum>(object_header_data, object_index)->datum;
     const s_object_material_definition *definition = (const s_object_material_definition *)tag_get(0, object->definition_index);
     const s_model_definition *model = (const s_model_definition *)tag_get(0, definition->model.index);
     if (object->variant_index != -1) {
@@ -358,7 +358,7 @@ extern "C" bool render_object_get_object_render_info(long object_index, float lo
         visible = true;
     if (visible)
     {
-        const object_datum *object = (const object_datum *)datum_get<s_object_header>(object_header_data, object_index)->datum;
+        const object_datum *object = (const object_datum *)datum_get<object_header_datum>(object_header_data, object_index)->datum;
         const s_object_material_definition *definition = (const s_object_material_definition *)tag_get(0, object->definition_index);
         if (definition->model.index != -1)
         {

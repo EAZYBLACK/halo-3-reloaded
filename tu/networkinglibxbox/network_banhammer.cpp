@@ -729,7 +729,7 @@ void network_banhammer_update_controllers()
         s_network_configuration *configuration = &g_network_configuration;
         const char *identifier_format = "%016I64X";
         const wchar_t *empty_description = L"";
-        s_controller *controllers = g_controller_globals.controller;
+        c_controller_interface *controllers = g_controller_globals.controller;
         network_session_interface_globals &slots = session_interface_globals;
         const s_network_time_globals &time_globals = NETWORK_BANHAMMER_TIME_GLOBALS;
         c_online_file_manager *file_manager = &g_online_file_manager;
@@ -739,7 +739,7 @@ void network_banhammer_update_controllers()
         const s_input_globals &input = input_globals;
 
 
-        s_controller *controller = &controllers[controller_index];
+        c_controller_interface *controller = &controllers[controller_index];
         c_controller_interface *controller_interface = (c_controller_interface *)controller;
         s_network_banhammer_controller_data *controller_data = &g_network_banhammer_globals.controller_data[controller_index];
         s_controller_flags *controller_flags = (s_controller_flags *)&controller_data->flags;

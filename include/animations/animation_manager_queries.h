@@ -5,12 +5,12 @@ class c_aiming_channel;
 class c_facial_animation_channel;
 class c_animation_id;
 class c_animation_manager;
-struct s_channel_limits;
+struct animation_aiming_screen_bounds;
 struct animation_aiming_screen_bounds;
 struct flags256;
 struct real_orientation;
 
-extern "C" const s_channel_limits *mixing_board_get_blend_screen_bounds(const c_aiming_channel *channel);
+extern "C" const animation_aiming_screen_bounds *mixing_board_get_blend_screen_bounds(const c_aiming_channel *channel);
 #ifdef HALO3_64BIT
 extern "C" void facial_animation_channel_get_nodes_moved_by_animation(c_facial_animation_channel *channel, void *node_flags);
 #else

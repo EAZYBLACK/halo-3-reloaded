@@ -60,7 +60,6 @@ struct unit_seat {
 
     long invisible_seat_runtime_region_index;                        // (NONE when the seat has no region)
 };
-typedef unit_seat s_unit_seat;
 
 struct unit_predicted_weapon_state {
     short rounds_loaded;

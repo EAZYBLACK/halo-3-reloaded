@@ -126,7 +126,6 @@ class c_object_renderer;
 #include <string.h>
 
 #include "math/matrix_math_types.h"
-typedef real_vector3d vector3;
 
 
 #include "rasterizer/rasterizer_render_globals_types.h"
@@ -1385,14 +1384,14 @@ extern "C" bool frame_texture_get_source(long frame_texture_index, s_frame_textu
                 if (look_at_target) {
                     if (target_point)
                         vector_from_points3d(&out_camera->position, target_point, &out_camera->forward);
-                    vector3 forward = out_camera->forward;
+                    real_vector3d forward = out_camera->forward;
                     normalize3d(&forward);
                     if (!target_point || !valid_real_normal3d(&forward)) {
                         forward.i = 1.0f;
                         forward.j = 0.0f;
                         forward.k = 0.0f;
                     }
-                    vector3 left;
+                    real_vector3d left;
                     real_vector3d_build_axes_from_vectors(&forward, global_up3d, &out_camera->forward, &left, &out_camera->up);
                 }
 
@@ -1856,7 +1855,7 @@ extern "C" void lightmap_shadows_view_render_first_person(c_lightmap_shadows_vie
 
     real one = 1.0f;
     real fade = one;
-    real shadow_fade = ((unit_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum)->unit.active_camouflage;
+    real shadow_fade = ((unit_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum)->unit.active_camouflage;
     if (shadow_fade >= 0.0f && shadow_fade <= one)
         fade = one - shadow_fade;
 

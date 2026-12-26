@@ -92,7 +92,7 @@ void project_world_matrix_to_up_vector(const real_vector3d *up_vector, const rea
 // @address 0x3a3530 ?biped_leap_activate@@YA_NJ@Z
 bool biped_leap_activate(long biped_index)
 {
-    biped_datum *biped = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *biped = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     c_biped_leap_state *state = (c_biped_leap_state *)((char *)biped + biped->unit.motor_state.offset);
     if (biped->biped.physics.m_mode != c_character_physics_component::_mode_ground)
         biped->biped.physics.set_mode(c_character_physics_component::_mode_ground);
@@ -125,7 +125,7 @@ float compute_biped_leap_completion_ratio(const c_biped_leap_state *leap_state, 
 
 void leaping_preprocess_node_orientations(long biped_index, const c_static_flags<255> *node_mask, long node_orientation_count, real_orientation *node_orientations)
 {
-    biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *unit = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     if (unit->object.havok_component_index == -1) return;
     if (unit->biped.physics.m_mode != c_character_physics_component::_mode_ground) return;
     c_biped_leap_state *leap_state = (c_biped_leap_state *)((char *)unit + unit->unit.motor_state.offset);
@@ -161,7 +161,7 @@ static const float biped_leap_animation_two = 2.0f;
 // @address 0x3a3a18 ?leap_animation_update@@YAXJPAUs_animation_control_data@@@Z
 void leap_animation_update(long biped_index, s_animation_control_data *animation_control)
 {
-    biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *unit = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     c_biped_leap_state *state = (c_biped_leap_state *)((char *)unit + unit->unit.motor_state.offset);
     if (state->valid_destination)
     {
@@ -233,7 +233,7 @@ static __forceinline float biped_leap_pow(float x, float y)
 
 extern "C" bool leap_orientation_update(long biped_index)
 {
-    biped_datum *biped = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *biped = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     const cache_file_tag_instance *tag_instances = global_tag_instances;
     biped_definition *definition = ((biped_definition *)tag_instances[datum_index_to_absolute_index(biped->object.definition_index)].definition);
     c_biped_leap_state *leap = (c_biped_leap_state *)((char *)biped + biped->unit.motor_state.offset);
@@ -289,7 +289,7 @@ extern "C" bool leap_orientation_update(long biped_index)
 
 void leaping_biped_ground_plane_fix_transform_to_physics(long biped_index, real_matrix4x3 *world_matrix)
 {
-    biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *unit = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     if (unit->object.havok_component_index == -1) return;
     if (unit->biped.physics.m_mode != c_character_physics_component::_mode_ground) return;
     float offset = ((biped_definition *)global_tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.collision_radius;
@@ -301,7 +301,7 @@ void leaping_biped_ground_plane_fix_transform_to_physics(long biped_index, real_
 
 void leaping_biped_ground_plane_fix_transform_from_physics(long biped_index, real_matrix4x3 *world_matrix)
 {
-    biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *unit = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     if (unit->object.havok_component_index == -1) return;
     if (unit->biped.physics.m_mode != c_character_physics_component::_mode_ground) return;
     const cache_file_tag_instance *tag_instances = global_tag_instances;
@@ -382,7 +382,7 @@ static __forceinline real_vector3d *biped_leap_cross_product3d(const real_vector
 e_motor_result biped_leap_submit(long biped_index, const c_motor_request *motor_request)
 {
     e_motor_result result = _motor_failed;
-    biped_datum *biped = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *biped = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     c_motor_program_state *motor_program_state = (c_motor_program_state *)((char *)biped + biped->unit.motor_state.offset);
     if (biped->object.havok_component_index != -1 && biped->biped.physics.m_mode == c_character_physics_component::_mode_ground
         && motor_program_state->set_program(biped_index, _motor_program_biped_leap))
@@ -469,7 +469,7 @@ typedef char leap_exit_flags_offset[(offsetof(c_animation_manager, m_animation_n
 
 void handle_leap_motor_program_exit(long biped_index, const real_vector3d *new_up_vector, float interpolation_time)
 {
-    biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *unit = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     c_biped_leap_state *state = (c_biped_leap_state *)((char *)unit + unit->unit.motor_state.offset);
     real_matrix4x3 world;
     ::object_get_world_matrix(biped_index, (::real_matrix4x3 *)&world);
@@ -499,7 +499,7 @@ void handle_leap_motor_program_exit(long biped_index, const real_vector3d *new_u
     unit->unit.aiming_vector = unit->object.forward;
     unit->unit.desired_aiming_vector = unit->object.forward;
     unit->unit.desired_facing_vector = unit->object.forward;
-    biped_datum *current = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *current = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     c_animation_manager *animation = (c_animation_manager *)((char *)current + current->object.animation.offset);
     animation->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
     animation->m_animation_node_interpolator.m_flags = 0;
@@ -517,7 +517,7 @@ float g_biped_leap_alignment_threshold = 0.70710678f;
 e_motor_program biped_leap_move(long biped_index, class c_motor_request *)
 {
     e_motor_program result = _motor_program_none;
-    biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *unit = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     c_biped_leap_state *state = (c_biped_leap_state *)((char *)unit + unit->unit.motor_state.offset);
     if (!state->valid_destination)
     {
@@ -609,7 +609,7 @@ bool leap_build_trajectory(long biped_index, const real_point3d *destination, co
     real_vector3d *aim_vector_ref, float *velocity_ref, short *ticks_ref, float *total_distance)
 {
     bool result = false;
-    biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
+    biped_datum *unit = (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(biped_index)].datum;
     const cache_file_tag_instance *tag_instances = global_tag_instances;
     biped_definition *definition = ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition);
     float offset = definition->physics.collision_radius;
@@ -650,7 +650,7 @@ bool leap_build_trajectory(long biped_index, const real_point3d *destination, co
 float g_leap_interpolation_limit = 0.06666667f;
 static __forceinline object_datum *biped_leap_object_get(long object_index)
 {
-    return (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+    return (object_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
 }
 static __forceinline long biped_leap_object_get_root_object(long object_index)
 {
@@ -708,7 +708,7 @@ static __forceinline float biped_leap_orientation_dot2d(const real_vector3d *a, 
 }
 static __forceinline biped_datum *biped_leap_orientation_get(long index)
 {
-    return (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(index)].datum;
+    return (biped_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(index)].datum;
 }
 static __forceinline bool biped_leap_orientation_has_nodes(long index)
 {

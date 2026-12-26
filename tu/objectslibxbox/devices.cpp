@@ -1210,7 +1210,7 @@ bool machine_update(long machine_index)
     bool requires_motion = node_matrices_changed;
     while (!requires_motion && parent_object_index != -1)
     {
-        s_object_header *parent_header = object_header_get(parent_object_index);
+        object_header_datum *parent_header = object_header_get(parent_object_index);
         object_datum *parent = parent_header->datum;
         if (TEST_BIT(parent_header->flags, _object_header_requires_motion_bit))
             requires_motion = true;

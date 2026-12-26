@@ -111,10 +111,10 @@ void actor_prop_state_refresh(long actor_index, long prop_ref_index, actor_posit
 void actor_perception_update(long actor_index);
 void actor_compute_prop_salience(long actor_index, long prop_ref_index, e_prop_stimulus stimulus);
 
-struct audibility_table;
+struct c_game_audibility;
 union real_vector3d;
 
-extern "C" void actor_perception_initialize_audibility_table(audibility_table *table, long scenario_index, long zone_set_index);
+extern "C" void actor_perception_initialize_audibility_table(c_game_audibility *table, long scenario_index, long zone_set_index);
 extern "C" short actor_perception_aiming_vector_test_blockage(const real_point3d *source_position, const real_vector3d *source_vector,
 	const real_point3d *friend_position, long object_index, real_vector3d *friend_direction_to_aiming_vector, float *distance_to_friend_ref);
 bool squad_ancestor_of_squad_group(unsigned int squad_index, int squad_group_index);

@@ -32,7 +32,7 @@ const s_game_cluster_bit_vectors *c_scenerio_sky_objects_helper::calculate_sky_o
     s_game_cluster_bit_vectors *cluster_bitvector)
 {
     const scenario *scenario_definition = global_scenario_get();
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     object_datum *object = (object_datum *)header->datum;
     memset(cluster_bitvector, 0, sizeof(*cluster_bitvector));
     for (long structure_bsp_index = global_structure_bsp_first_active_index_get(); structure_bsp_index != NONE;

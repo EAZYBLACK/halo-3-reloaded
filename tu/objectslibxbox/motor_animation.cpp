@@ -131,7 +131,6 @@ typedef c_flags<e_goal_settings_comparison_bits, unsigned long, 4> c_goal_settin
 
 
 
-typedef s_unit_animation_storage s_motor_animation_unit_animation;
 
 
 enum e_action_interruption_context {
@@ -169,9 +168,9 @@ static __forceinline c_animation_manager *object_get_block(char *object)
     return (c_animation_manager *)(object + ((object_datum *)object)->animation.offset);
 }
 
-static __forceinline s_motor_animation_unit_animation *motor_animation_unit_animation_get(unit_datum *object)
+static __forceinline s_unit_animation_storage *motor_animation_unit_animation_get(unit_datum *object)
 {
-    return (s_motor_animation_unit_animation *)((char *)object + object->unit.animation_storage.offset);
+    return (s_unit_animation_storage *)((char *)object + object->unit.animation_storage.offset);
 }
 static __forceinline c_animation_manager *motor_animation_manager_get(unit_datum *object)
 {
@@ -227,7 +226,7 @@ bool motor_animation_action_loops(long mover_index, e_motor_resource resource)
 /* 0xd76b8 */
 c_animation_channel *motor_animation_resource_get_channel(long mover_index, e_motor_resource resource)
 {
-    s_object_header *header = object_header_get(mover_index);
+    object_header_datum *header = object_header_get(mover_index);
     void *result = 0;
     char *object = (char *)header->datum;
     object_type_definition *definition = object_type_definitions[header->type];
@@ -690,7 +689,7 @@ extern "C" void motor_interrupability(unsigned int mover_index, bool *__restrict
 {
       *weapon_interruptible = false;
     *animation_interruptible = false;
-    s_object_header *header = object_header_get(mover_index);
+    object_header_datum *header = object_header_get(mover_index);
     if (((1 << header->type) & _object_mask_unit) == 0)
         return;
     unit_datum *unit = (unit_datum *)header->datum;
@@ -786,7 +785,7 @@ void motor_task_interrupt(long mover_index, short resource_mask, short restrict_
 // @address 0x36ba10 ?motor_animation_update_impulses_on_mode_change@@YAXJ@Z
 void motor_animation_update_impulses_on_mode_change(long mover_index)
 {
-    s_object_header *header = object_header_get(mover_index);
+    object_header_datum *header = object_header_get(mover_index);
     unit_datum *object = (unit_datum *)header->datum;
     c_animation_manager *target = (c_animation_manager *)object_get_block((char *)object);
     c_animation_channel *second_block = motor_animation_resource_get_channel(mover_index, _motor_resource_primary_impulse);
@@ -1313,7 +1312,6 @@ c_motor_task *motor_task_set_mode_and_state(long mover_index, e_motor_task task_
 }
 
 
-typedef s_unit_animation_storage s_motor_animation_start_weapons;
 static __forceinline bool motor_animation_start_allows_interpolation_in(const c_channel_base *channel)
 {
     bool result = true;
@@ -1361,7 +1359,7 @@ c_motor_task *motor_task_start_animation(long mover_index, e_motor_task task_typ
     e_motor_resource resource = (e_motor_resource)((unit_weapon_config == k_unit_animation_secondary_weapon_only) + 2);
     c_animation_channel *channel = motor_animation_resource_get_channel(mover_index, resource);
     if ((1 << object_header_get(mover_index)->type & _object_mask_unit) != 0) {
-        s_motor_animation_start_weapons *weapons = (s_motor_animation_start_weapons *)((char *)object + object->unit.animation_storage.offset);
+        s_unit_animation_storage *weapons = (s_unit_animation_storage *)((char *)object + object->unit.animation_storage.offset);
         if (unit_weapon_config == k_unit_animation_dual_weapon_only || unit_weapon_config == k_unit_animation_secondary_weapon_only) {
             weapon_class = _string_id_global__dual;
             weapon_type = weapons->weapon_type;
@@ -1428,7 +1426,7 @@ bool motor_task_recursive_start_animation(long mover_index, e_motor_task task_ty
         result = true;
         long child_index = object->first_child_object_index;
         while (child_index != NONE) {
-            s_object_header *child_header = object_header_get(child_index);
+            object_header_datum *child_header = object_header_get(child_index);
             object_datum *child = (object_datum *)child_header->datum;
             if ((bool)(_rotl(child->flags, 32 - _object_created_with_parent_bit) & 1) && ((result << child_header->type) & _object_mask_mover) != 0)
                 motor_task_recursive_start_animation(child_index, task_type, action_type, state_name, force);
@@ -1849,10 +1847,9 @@ extern "C" bool motor_animation_exit_seat_internal(long unit_index, long exit_ty
 typedef void (c_animation_channel_settings::*motor_animation_channel_settings_clear_member)();
 motor_animation_channel_settings_clear_member motor_animation_channel_settings_clear_odr_use() { return &c_animation_channel_settings::clear; }
 
-typedef s_unit_animation_storage s_motor_unit_animation_view;
-static __forceinline s_motor_unit_animation_view *motor_animation_unit_view_get(unit_datum *unit)
+static __forceinline s_unit_animation_storage *motor_animation_unit_view_get(unit_datum *unit)
 {
-    return (s_motor_unit_animation_view *)((char *)unit + unit->unit.animation_storage.offset);
+    return (s_unit_animation_storage *)((char *)unit + unit->unit.animation_storage.offset);
 }
 inline bool s_animation_state_change_settings::changes_should_interpolate(const s_animation_state_change_settings &other) const
 {
@@ -1928,7 +1925,7 @@ bool motor_animation_build_state_change_settings_from_control_data(long mover_in
                 state_change_settings->transition.m_flags.set(k_animation_channel_settings_paused, true);
         } else {
             long flags = control->animation_flags;
-            if ((FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(mover_index)].type) & _object_mask_unit) != 0
+            if ((FLAG(((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(mover_index)].type) & _object_mask_unit) != 0
                 && object->unit.player_index != NONE
                 && !enable_player_transitions)
                 flags |= FLAG(_disable_transitions);

@@ -108,7 +108,6 @@ public:
 
 // The catalog identifies s_controller as the old name of this same record,
 // rather than a second object. Retain it as an alias, with one storage definition.
-typedef c_controller_interface s_controller;
 
 struct s_controller_globals
 {

@@ -37,7 +37,7 @@ typedef char scenery_layout_35[(offsetof(_scenery_datum, animation_relative_obje
 
 void scenery_preprocess_root_node_matrix(long object_index, real_matrix4x3 *node_matrix)
 {
-  s_object_header *headers = (s_object_header *)object_header_data->data;
+  object_header_datum *headers = (object_header_datum *)object_header_data->data;
   _scenery_datum *scenery = (_scenery_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
   unsigned int linked_object_index = scenery->animation_relative_object_index;
   if (linked_object_index != 0xffffffff && object_try_and_get_and_verify_type(linked_object_index, _object_mask_all) != 0)
@@ -140,7 +140,7 @@ short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index)
   short result = 0;
   if (scenery_index != -1)
   {
-      s_object_header *header = object_header_get(scenery_index);
+      object_header_datum *header = object_header_get(scenery_index);
     if (header->type == _object_type_scenery)
     {
       _scenery_datum *scenery = (_scenery_datum *)header->datum;

@@ -194,7 +194,7 @@ extern "C" short object_list_count_not_dead(long object_list_index)
         {
             do
             {
-                s_object_header *header = object_header_get(object_index);
+                object_header_datum *header = object_header_get(object_index);
                 if ((_rotl(header->datum->damage_flags, 32 - _object_dead_bit) & 1) == 0)
                     count = (short)(count + 1);
                 object_index = object_list_count_next_object(tls_list_object_reference_data(), &reference_index);
@@ -273,11 +273,11 @@ void ai_scripting_ignore(long object_list_index, unsigned char ignore)
         reference = iterator;
         do {
             s_data_array *object_array = tls_object_header_data();
-            s_object_header *header = 0;
+            object_header_datum *header = 0;
             if (current != -1) {
                 long absolute_index = current & 0xffff;
                 if (absolute_index < object_array->count) {
-                    s_object_header *candidate = (s_object_header *)(object_array->data + object_array->size * absolute_index);
+                    object_header_datum *candidate = (object_header_datum *)(object_array->data + object_array->size * absolute_index);
                     long identifier = candidate->identifier;
                     if (identifier != 0 && identifier == (current >> 16))
                         header = candidate;

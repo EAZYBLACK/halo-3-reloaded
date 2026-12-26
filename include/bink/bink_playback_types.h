@@ -167,7 +167,6 @@ struct s_bink_prediction_message
         return *this;
     }
 };
-typedef D3DTexture s_bink_texture;
 struct BINKPLANE {
     long Allocate;
     void *Buffer;
@@ -183,7 +182,7 @@ struct s_bink_frame_buffers
 };
 struct s_bink_prepare_texture_set
 {
-    s_bink_texture y, cr, cb, alpha;
+    D3DTexture y, cr, cb, alpha;
     unsigned long fence;
     bool fence_pending;
 };

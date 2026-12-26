@@ -205,7 +205,7 @@ static __forceinline s_damage_effect_definition *player_effect_tag_definition(lo
 
 static __forceinline long player_effect_unit_player(long index)
 {
-    return ((unit_datum *)((s_object_header *)player_effect_object_table()->data)[datum_index_to_absolute_index(index)].datum)->unit.player_index;
+    return ((unit_datum *)((object_header_datum *)player_effect_object_table()->data)[datum_index_to_absolute_index(index)].datum)->unit.player_index;
 }
 
 
@@ -294,7 +294,7 @@ static __forceinline s_damage_response_definition *player_effect_tag_response_de
 
 static __forceinline unit_datum *player_effect_object_get_and_verify_type(long index)
 {
-    return (unit_datum *)((s_object_header *)player_effect_object_table()->data)[datum_index_to_absolute_index(index)].datum;
+    return (unit_datum *)((object_header_datum *)player_effect_object_table()->data)[datum_index_to_absolute_index(index)].datum;
 }
 
 static __forceinline void player_effect_start_chud_directional_damage(long user, const real_vector3d *direction, float duration, short type,

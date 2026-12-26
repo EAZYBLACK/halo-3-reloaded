@@ -474,11 +474,11 @@ extern "C" void ai_player_state_update()
         player_datum *player = datum_get<player_datum>(player_data, state->player_index);
         if (player->unit_index == -1)
             continue;
-        unit_datum *unit = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)player->unit_index].datum;
+        unit_datum *unit = (unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)player->unit_index].datum;
         if (state->ticks_since_shooting < 0xffff)
             ++state->ticks_since_shooting;
         bool seen_enemy = false;
-        real_vector3d forward = ((unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)player->unit_index].datum)->unit.aiming_vector;
+        real_vector3d forward = ((unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)player->unit_index].datum)->unit.aiming_vector;
         real_point3d camera;
         unit_get_camera_position(player->unit_index, &camera);
         clump_actor_cursor clumps;
@@ -529,7 +529,7 @@ extern "C" void ai_player_state_update()
             ++state->ticks_since_player_threatening;
         if ((short)state->recent_vehicle_ticks > 0 && state->recent_vehicle_index != -1)
         {
-            unit_datum *target = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)state->recent_vehicle_index].datum;
+            unit_datum *target = (unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)state->recent_vehicle_index].datum;
             const real_point3d *center = &unit->object.bounding_sphere_center;
             const real_point3d *target_center = &target->object.bounding_sphere_center;
             float i = target_center->x - center->x;
@@ -551,7 +551,7 @@ extern "C" void ai_player_state_update()
             state->recent_vehicle_ticks = 0;
         if (unit->unit.parent_seat_index != -1 && object_header_get(unit->object.parent_object_index)->type == _object_type_vehicle)
         {
-            vehicle_datum *vehicle = (vehicle_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit->object.parent_object_index].datum;
+            vehicle_datum *vehicle = (vehicle_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)unit->object.parent_object_index].datum;
             real_vector3d vehicle_forward, up;
             object_get_orientation(unit->object.parent_object_index, &vehicle_forward, &up);
             if (vehicle->unit.motion_control_unit_index == player->unit_index &&
@@ -590,7 +590,7 @@ extern "C" void ai_player_state_update()
             for (short index = 0; index < count; ++index)
             {
                 long vehicle_index = indices[index];
-                bool blocked = ((((unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)vehicle_index].datum)
+                bool blocked = ((((unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)vehicle_index].datum)
                     ->object.damage_flags >> _object_dead_bit) & 1) != 0;
                 if (!blocked && ai_player_vehicle_type_supported(vehicle_index) &&
                     !ai_vehicle_occupied_by_enemy(vehicle_index, (e_game_team)player->configuration.host.team_index))
@@ -609,7 +609,7 @@ extern "C" void ai_player_state_update()
             float weight = ai_player_slow_weight;
             if (!(unit->unit.primary_trigger < 1.0f))
                 weight = ai_player_fast_weight;
-            unit_datum *player_unit = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)player->unit_index].datum;
+            unit_datum *player_unit = (unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)player->unit_index].datum;
             real_vector3d current_forward = player_unit->unit.aiming_vector;
             scale_vector3d(&current_forward, weight, &current_forward);
             float previous_weight = 1.0f - weight;

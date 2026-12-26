@@ -617,7 +617,7 @@ static void sv_begin(long now_tick)
         if (limit > 2048)
             limit = 2048;
         for (long i = 0; i < limit; i++) {
-            const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+            const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
             if (!hdr || hdr->identifier == 0 || !hdr->datum)
                 continue;
             const object_datum *obj = (const object_datum *)hdr->datum;
@@ -654,7 +654,7 @@ static void sv_add_player_seeds(void)
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_biped)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;

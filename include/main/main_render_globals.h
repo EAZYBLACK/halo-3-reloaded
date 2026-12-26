@@ -56,7 +56,7 @@ struct s_main_time_globals;
 struct s_main_render_loading_globals;
 struct s_level_globals;
 struct s_director_globals;
-struct fpw_first_person;
+struct first_person_weapon;
 #include "game/game_globals_storage.h"
 struct s_game_tick_time_samples;
 struct main_render_postprocess_settings;

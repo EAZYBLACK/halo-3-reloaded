@@ -84,8 +84,6 @@
 // @address 0x18d7c8 ?matrix4x3_inverse_transform_point@@YAPATreal_point3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
 
 enum e_biped_relaxation_pose { _biped_relaxation_pose_grounded_head = 0 };
-typedef object_header_block_reference biped_dead_animation_block_reference;
-typedef c_animation_id biped_dead_animation_id;
 
 struct c_biped_dead_state {
     // bits of c_biped_dead_state::flags, c_biped_dead_state::m_flags
@@ -743,7 +741,7 @@ void biped_relaxation_pose_set(long biped_index, e_biped_relaxation_pose pose)
     if (biped->object.havok_component_index != NONE) {
         c_havok_component *component = havok_component_get(biped->object.havok_component_index);
         if (component->is_physics_model_havok_component()) {
-            biped_dead_animation_id id =
+            c_animation_id id =
                 TAG_GET('jmad', const c_model_animation_graph, animation->m_graph_tag_index)
                     ->find_animation(_string_id_global__relaxation_poses);
             if (id.m_index >= 0) {
@@ -1276,7 +1274,7 @@ static __forceinline bool biped_dead_animation_resurrection_requested(long objec
         requested = biped_dead_animation_resurrection_pending(biped);
     return requested;
 }
-static __forceinline void *biped_dead_animation_block_get(long object_index, const biped_dead_animation_block_reference *reference)
+static __forceinline void *biped_dead_animation_block_get(long object_index, const object_header_block_reference *reference)
 {
     return object_header_block_get(object_get(object_index), reference);
 }

@@ -646,7 +646,7 @@ void cs_teleport(long actor_index, long cs_index, long point1, long point2)
                 do
                 {
                     root_index = parent_index;
-                    parent_index = datum_get<s_object_header>(tls_object_header_data(), parent_index)->datum->parent_object_index;
+                    parent_index = datum_get<object_header_datum>(tls_object_header_data(), parent_index)->datum->parent_object_index;
                 } while (parent_index != -1);
             }
             object_set_position_direct(root_index, &from, &forward, &up, 0, false);

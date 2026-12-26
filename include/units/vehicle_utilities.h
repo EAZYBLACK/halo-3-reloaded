@@ -53,9 +53,8 @@ extern "C" unsigned char vehicle_update_boost(long vehicle_index, unsigned char 
 extern "C" bool vehicle_is_type(long object_index, long element_value);
 
 class c_vehicle_type_human_plane;
-typedef c_vehicle_type_human_plane vehicle_utilities_engine_input;
 
-extern "C" void vehicle_update_engine_scales(vehicle_utilities_engine_input *input, long object_index);
+extern "C" void vehicle_update_engine_scales(c_vehicle_type_human_plane *input, long object_index);
 
 enum e_vehicle_type;
 e_vehicle_type vehicle_get_type(long vehicle_index);

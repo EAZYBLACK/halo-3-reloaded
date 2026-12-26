@@ -47,8 +47,8 @@ void team_board() {
 }
 void tie_breaks() {
     board_start(false,3);
-    tracker.players[0].pending=tracker.players[1].pending=4;
-    tracker.players[2].pending=3;
+    tracker.players[0].stats[_statborg_entry_round_score]=tracker.players[1].stats[_statborg_entry_round_score]=4;
+    tracker.players[2].stats[_statborg_entry_round_score]=3;
     tracker.m_player_stats[1][_statborg_entry_kills]=2;
     auto d=rows_for();
     assert(d.m_player_count==3 && d.m_players[0].game_player_index==handle(1));
@@ -79,8 +79,8 @@ void tie_breaks() {
 }
 void board_edges() {
     board_start(false,3);
-    tracker.players[1].pending=10; roster[1].flags=2;
-    tracker.players[2].pending=9; roster[2].unit_index=NONE; roster[2].remaining_lives=0;
+    tracker.players[1].stats[_statborg_entry_round_score]=10; roster[1].flags=2;
+    tracker.players[2].stats[_statborg_entry_round_score]=9; roster[2].unit_index=NONE; roster[2].remaining_lives=0;
     limited=true;
     auto d=rows_for();
     assert(d.m_players[0].game_player_index==handle(0) && d.m_players[2].game_player_index==handle(1));
@@ -105,8 +105,8 @@ void board_edges() {
     d=rows_for();
     assert(d.m_player_count==3 && d.m_players[0].player_row_type==1 && d.m_players[1].player_row_type==1 && d.m_players[2].game_player_index==handle(1));
     board_start(false,2);
-    tracker.players[0].pending=5; tracker.players[1].pending=2;
-    tracker.players[0].total=1; tracker.players[1].total=9;
+    tracker.players[0].stats[_statborg_entry_round_score]=5; tracker.players[1].stats[_statborg_entry_round_score]=2;
+    tracker.players[0].stats[_statborg_entry_total_score]=1; tracker.players[1].stats[_statborg_entry_total_score]=9;
     game.game_finished=1;
     d=rows_for();
     assert(d.m_players[0].game_player_index==handle(1) && d.m_players[0].place==1);
@@ -136,8 +136,8 @@ void final_results() {
     game_engine_update_score_and_standing();
     assert(standings.team[blue].writes==1 && standings.team[red].writes==1 && !logbook.player[0][2]);
     board_start(false,3);
-    tracker.players[0].pending=tracker.players[1].pending=4;
-    tracker.players[2].pending=3;
+    tracker.players[0].stats[_statborg_entry_round_score]=tracker.players[1].stats[_statborg_entry_round_score]=4;
+    tracker.players[2].stats[_statborg_entry_round_score]=3;
     game.game_finished=1; tracker.stats_reset_for_round_switch(); tracker.m_finalized=true;
     game_engine_update_score_and_standing();
     assert(standings.player[0].place==0 && standings.player[1].place==0 && standings.player[2].place==2);

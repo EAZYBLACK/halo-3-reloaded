@@ -8,7 +8,7 @@
 
 static __forceinline long mover_get_motor_program(long mover_index)
 {
-    unit_datum *unit = (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(mover_index)].datum;
+    unit_datum *unit = (unit_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(mover_index)].datum;
     return *(long *)((char *)unit + unit->unit.motor_state_offset);
 }
 

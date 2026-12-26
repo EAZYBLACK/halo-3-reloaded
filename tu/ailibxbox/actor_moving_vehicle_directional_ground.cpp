@@ -356,7 +356,7 @@ bool test_turn(long actor_index, turn_info *turn, unit_datum *unit, character_ve
             short best_index = NONE;
             float best_penetration = 0.0f;
             for (short obstacle_index = 0; obstacle_index < obstacles->disc_count; obstacle_index++) {
-                const obstacle_disc *disc = &obstacles->discs[obstacle_index];
+                const disc *disc = &obstacles->discs[obstacle_index];
                 object_datum *object = object_get(disc->object_index);
                 if (object->object_identifier.get_type() == _object_type_biped) {
                     unit_datum *obstacle_unit = (unit_datum *)object;

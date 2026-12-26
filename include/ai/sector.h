@@ -15,7 +15,7 @@ struct pathfinding_data;
 
 pathfinding_data *pathfinding_data_get(short structure_bsp_index);
 unsigned short runtime_cw_link(const pathfinding_data *pf_data, long link_index, long sector_index);
-bool sector_broken(short structure_bsp_index, pathfinding_data *pf_data, pathfinding_sector *sector);
+bool sector_broken(short structure_bsp_index, pathfinding_data *pf_data, sector *sector);
 
 // Data defined in tu/ailibxbox/sector.cpp that other units use.
 
@@ -35,12 +35,12 @@ struct sector_link;
 
 sector_link *runtime_link_iterator_next(runtime_link_iterator *iterator);
 
-static __forceinline pathfinding_sector *pathfinding_get_sector(const pathfinding_data *pf_data, short sector_index)
+static __forceinline sector *pathfinding_get_sector(const pathfinding_data *pf_data, short sector_index)
 {
-    return &((pathfinding_sector *)pf_data->sectors.address)[sector_index];
+    return &((sector *)pf_data->sectors.address)[sector_index];
 }
 
-static __forceinline void get_sector_normal(const pathfinding_sector *sector, real_vector3d *normal, bool treat_steps_as_floor)
+static __forceinline void get_sector_normal(const sector *sector, real_vector3d *normal, bool treat_steps_as_floor)
 {
     if (treat_steps_as_floor && (sector->flags & FLAG(_sector_step)))
         *normal = *global_up3d;
@@ -48,7 +48,7 @@ static __forceinline void get_sector_normal(const pathfinding_sector *sector, re
         get_sector_flags_normal(sector->flags, normal);
 }
 
-static __forceinline pathfinding_sector *pathfinding_get_sector(c_sector_ref sector_ref)
+static __forceinline sector *pathfinding_get_sector(c_sector_ref sector_ref)
 {
     return pathfinding_get_sector(pathfinding_data_get(sector_ref.m_bsp_index), sector_ref.sector_index);
 }

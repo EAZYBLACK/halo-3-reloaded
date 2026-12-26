@@ -22,10 +22,9 @@ struct recorded_animation_throttle_payload
     real_vector2d throttle;
 };
 struct direction_playback_controller { short yaw, pitch; };
-struct animation_playback_controller { direction_playback_controller pair[3]; };
+struct animation_playback_controller { direction_playback_controller facing_control, aiming_control, looking_control; };
 struct vector_char_difference_data;
 struct vector_short_difference_data;
-struct s_unit_control;
 struct unit_control_data;
 
 extern "C" {
@@ -34,7 +33,7 @@ typedef void (*recorded_animation_apply_function)(animation_playback_controller 
 extern recorded_animation_apply_function k_recorded_animation_apply_functions[];
 }
 
-extern "C" void recorded_animation_initialize_event_stream(s_unit_control *animation_state,
+extern "C" void recorded_animation_initialize_event_stream(animation_playback_controller *animation_state,
     unit_control_data *unit_control, const char **playback_stream, unsigned char unit_control_version);
 extern "C" bool recorded_animation_apply_event_stream(animation_playback_controller *animation_state,
     unit_control_data *control, long *ticks, const char **playback_stream);

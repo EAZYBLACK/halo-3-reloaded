@@ -2,9 +2,9 @@
 #define INCLUDE_INTERFACE_GUI_PLAYER_SELECT_DEPENDENCIES_H
 
 #include "shell/shell_types.h"
-struct s_medal;
+struct s_medal_index_and_count;
 
-extern "C" bool medal_compare(s_medal a, s_medal b, void *context);
+extern "C" bool medal_compare(s_medal_index_and_count a, s_medal_index_and_count b, void *context);
 extern "C" bool play_line_compare(long actor_index1, long actor_index2, const void *ignored);
 extern "C" void gui_player_select_screen_widget_show_service_record_or_file_share(void *widget, e_controller_index controller_index, unsigned char show_service_record);
 

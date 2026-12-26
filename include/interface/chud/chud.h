@@ -18,12 +18,11 @@ void chud_draw_screen(long user_index);
 
 union real_point3d;
 struct s_chud_curvature_info;
-typedef s_chud_curvature_info chud_table_entry;
 union real_euler_angles2d;
 union real_vector3d;
 
 extern "C" long chud_get_active_skin_index(long user_index);
-extern "C" chud_table_entry *chud_compute_curvature_info(long user_index, long current_resolution);
+extern "C" s_chud_curvature_info *chud_compute_curvature_info(long user_index, long current_resolution);
 extern "C" float chud_get_scoreboard_fade(long user_index);
 extern "C" long chud_get_current_resolution(long user_index);
 extern "C" void chud_apply_distortion(int width, int height);

@@ -251,7 +251,7 @@ public:
         m_slot_count = m_enumerator->get_quota_slot_count();
         for (long i = 0; i < m_slot_count; ++i) {
             m_slots[i].state = 2;
-            m_slots[i].file = m_enumerator->get_file_share_slot(i)->description;
+            m_slots[i].ready_description = m_enumerator->get_file_share_slot(i)->description;
         }
     }
 
@@ -260,7 +260,7 @@ public:
         if (index < 0 || index >= m_slot_count) return false;
         if (browser->state <= 0 || (unsigned)index >= browser->page.count) {
             out->set(column == _string_id_gui__filename || column == _string_id_global__name ?
-                     m_slots[index].file.metadata.display_name : L"");
+                     m_slots[index].ready_description.metadata.display_name : L"");
             return true;
         }
         // The details panel uses the second metadata line for every file type.

@@ -225,7 +225,7 @@ bool equipment_new(long equipment_index, object_placement_data *, bool *)
     equipment_definition *definition = (equipment_definition *)tag_get(0, datum->item.object.definition_index);
     datum->game_time_at_creation = game_time_get();
     datum->last_use_time = definition->charges != 0 ? -1 : datum->game_time_at_creation;
-    s_equipment_datum *equipment = (s_equipment_datum *)datum;
+    equipment_datum *equipment = (equipment_datum *)datum;
     const s_damage_owner &owner = *damage_owner_unknown();
     equipment->creator_damage_owner = owner;
     equipment->looping_effect_index = -1;
@@ -236,7 +236,7 @@ bool equipment_new(long equipment_index, object_placement_data *, bool *)
     else
         state = _string_id_global__emitting;
     datum = (equipment_datum *)object_get_and_verify_type(equipment_index, NONE);
-    equipment = (s_equipment_datum *)datum;
+    equipment = (equipment_datum *)datum;
     if ((unsigned short)equipment->item.object.animation.offset != 0xffff) {
         c_animation_manager *manager = (c_animation_manager *)((char *)datum + (short)equipment->item.object.animation.offset);
         manager->set_goal(_string_id_global__current, _string_id_global__current, _string_id_global__current, state, FLAG(_allow_default_state) | FLAG(_ignore_weapon), k_animation_playback_looping_flags);
@@ -444,7 +444,7 @@ void equipment_update(long equipment_index, long owner_unit_index)
                         }
                         if (elapsed >= 0 && elapsed <= duration_ticks && owner_unit_index != -1)
                         {
-                            s_unit_datum *unit = (s_unit_datum *)object_get_and_verify_type(owner_unit_index, NONE);
+                            unit_datum *unit = (unit_datum *)object_get_and_verify_type(owner_unit_index, NONE);
                             if (duration_ticks > 0)
                             {
                                 const float &recharge = 1.0f / (float)duration_ticks;
@@ -487,19 +487,19 @@ static __forceinline void object_deplete_body(long object_index, const s_damage_
     object_deplete_body_internal(object_index, 0, depleter, &response, true, damage_reporting_info);
 }
 
-static __forceinline s_equipment_datum *equipment_get(long equipment_index)
+static __forceinline equipment_datum *equipment_get(long equipment_index)
 {
-    return (s_equipment_datum *)object_get_and_verify_type(equipment_index, NONE);
+    return (equipment_datum *)object_get_and_verify_type(equipment_index, NONE);
 }
 
-static __forceinline c_animation_manager *object_get_animation_manager(s_equipment_datum *object)
+static __forceinline c_animation_manager *object_get_animation_manager(equipment_datum *object)
 {
     return (c_animation_manager *)((char *)object + (short)object->item.object.animation.offset);
 }
 
 static __forceinline bool equipment_begin_animation_state(long equipment_index, long state_name, long goal_flags, unsigned long playback_flags)
 {
-    s_equipment_datum *equipment = equipment_get(equipment_index);
+    equipment_datum *equipment = equipment_get(equipment_index);
     bool result = false;
     if ((unsigned short)equipment->item.object.animation.offset != 0xffff)
         result = ((c_animation_manager *)((char *)equipment + (short)equipment->item.object.animation.offset))
@@ -530,7 +530,7 @@ static __forceinline const s_equipment_type_motion_tracker_noise *equipment_get_
 // @address 0xfaf60 ?equipment_update@@YA_NJ@Z
 bool equipment_update(long equipment_index)
 {
-    s_equipment_datum *equipment = equipment_get(equipment_index);
+    equipment_datum *equipment = equipment_get(equipment_index);
     equipment_definition *definition = (equipment_definition *)tag_get(0, equipment->item.object.definition_index);
     float active_fraction = 0.0f;
     bool animation_updated = false;
@@ -684,7 +684,7 @@ bool equipment_update(long equipment_index)
                     long object_index = (*component->m_bodies_in_phantom)[body_index].object_index;
                     if (object_index != -1 && object_index != equipment_index)
                     {
-                        s_object_header *header = object_header_get(object_index);
+                        object_header_datum *header = object_header_get(object_index);
                         if (header->type == _object_type_biped)
                         {
                             object_datum *biped = (object_datum *)header->datum;

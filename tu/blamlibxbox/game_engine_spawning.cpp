@@ -204,7 +204,7 @@ long game_engine_find_best_player_respawn_object_index(long player_index, bool)
       game_engine_spawn_influencers_build_collection_for_player(player_index, &collection);
       for (long i = 0; i < total; i++) {
         long object_index = indices[i];
-        s_object_header *header = object_header_get(object_index);
+        object_header_datum *header = object_header_get(object_index);
         s_multiplayer_object_properties *multiplayer =
             (s_multiplayer_object_properties *)((char *)header->datum + header->datum->multiplayer.offset);
         const bool &unbounded = multiplayer->type == _player_spawn_location && (_rotl(multiplayer->flags.get_unsafe(), 32 - _valid_initial_player_spawn_bit) & 1) != 0;

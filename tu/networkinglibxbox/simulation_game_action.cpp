@@ -921,7 +921,7 @@ void simulation_action_object_create_build_entity_types(long object_index, long 
     long *out_entity_count, e_simulation_entity_type *out_entity_types, long *out_entity_object_indices)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0ul);
-    s_object_header *header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
+    object_header_datum *header = &((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
     bool cinematic = simulation_game_action_is_cinematic(object_index);
     bool parent_cinematic = simulation_game_action_is_cinematic(simulation_game_action_ultimate_parent(object_index));
     if (!(header->flags & FLAG(_object_header_being_deleted_bit)) && object->gamestate_index == -1 && !cinematic && !parent_cinematic)
@@ -1066,7 +1066,7 @@ void simulation_action_projectile_attached(
 {
     if (simulation_game_action_is_distributed_inline() && simulation_game_action_is_server_inline() && !game_is_playback())
     {
-        s_object_header *headers = ((s_object_header *)object_header_data->data);
+        object_header_datum *headers = ((object_header_datum *)object_header_data->data);
         object_datum *projectile = (object_datum *)headers[(unsigned short)projectile_index].datum;
         if (projectile->gamestate_index != -1)
         {
@@ -1167,12 +1167,12 @@ void simulation_action_damage_aftermath(long object_index, const s_damage_afterm
         {
             if (!game_is_playback())
             {
-        unit_datum *object = (unit_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+        unit_datum *object = (unit_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
         _object_definition *definition =
             (_object_definition *)global_tag_instances[datum_index_to_absolute_index(object->object.definition_index)].definition;
         s_damage_effect_definition *damage_definition = (s_damage_effect_definition *)global_tag_instances[
             datum_index_to_absolute_index(result_data->damage_definition_index)].definition;
-        long object_type = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
+        long object_type = ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
         long owner_player_index = -1;
         bool send_event = false;
         if (((1 << _object_type_biped) | (1 << _object_type_vehicle) | (1 << _object_type_giant)) & (1 << object_type))
@@ -1439,7 +1439,7 @@ extern "C" unsigned char simulation_object_get_interpolation_data(long object_in
     if ((unsigned int)(game_simulation::game_simulation_get() - 4) <= 1) active = true;
     if (active)
     {
-        s_object_header *header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
+        object_header_datum *header = &((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
         if (header->type == _object_type_biped)
         {
             biped_datum *object = (biped_datum *)header->datum;
@@ -1492,7 +1492,7 @@ extern "C" void simulation_object_set_interpolation_data(long object_index,
     const s_simulation_object_interpolation_data *interpolation_data)
 {
     if (simulation_game_action_is_distributed_inline() &&
-        ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type == _object_type_biped)
+        ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type == _object_type_biped)
     {
         biped_datum *object = (biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped);
         if (object->object.gamestate_index != -1 && object->biped.simulation_interpolation_storage.size > 0)
@@ -1875,7 +1875,7 @@ extern "C" void simulation_request_unit_throw_release(
 {
     if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon) && simulation_game_action_grenade_type_valid(throw_type, throw_type_index))
     {
-        s_object_header *headers = ((s_object_header *)object_header_data->data);
+        object_header_datum *headers = ((object_header_datum *)object_header_data->data);
         // match: 0x3c2770: pointer __restrict qualifier prevents alias reload
         s_aim_assist_targeting_result *__restrict aim =
             &((unit_datum *)headers[datum_index_to_absolute_index(unit_index)].datum)->unit.aim_assist_data;
@@ -1920,7 +1920,7 @@ extern "C" void simulation_request_unit_melee_damage(long unit_index,
     if (simulation_query_local_predictive_control(unit_index, _simulation_query_control_weapon))
     {
         s_data_array *headers = object_header_data;
-        unit_datum *unit = (unit_datum *)((s_object_header *)headers->data)[datum_index_to_absolute_index(unit_index)].datum;
+        unit_datum *unit = (unit_datum *)((object_header_datum *)headers->data)[datum_index_to_absolute_index(unit_index)].datum;
         long references[2];
         references[0] = unit_index;
         references[1] = -1;
@@ -1955,7 +1955,7 @@ extern "C" void simulation_request_unit_melee_damage(long unit_index,
                 long object_index = damage_target->object_index;
                 s_data_array *object_headers = headers;
                 object_datum *object =
-                    (object_datum *)((s_object_header *)object_headers->data)[datum_index_to_absolute_index(object_index)].datum;
+                    (object_datum *)((object_header_datum *)object_headers->data)[datum_index_to_absolute_index(object_index)].datum;
                 if (object->gamestate_index != -1)
                     references[1] = object_index;
             }
@@ -2086,7 +2086,7 @@ static __forceinline bool simulation_game_action_fire_is_predicted(const game_gl
 static __forceinline e_simulation_node_space_encoding_type simulation_game_action_fire_node_space(const s_data_array *headers,
     long object_index)
 {
-    switch (((s_object_header *)headers->data)[datum_index_to_absolute_index(object_index)].type)
+    switch (((object_header_datum *)headers->data)[datum_index_to_absolute_index(object_index)].type)
     {
     case _object_type_biped:
         return _simulation_node_space_encoding_biped;
@@ -2102,7 +2102,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
     if (simulation_game_action_in_range((signed char)game->options.game_simulation) && !game_is_playback())
     {
         s_data_array *headers = object_header_data;
-        s_object_header *objects = ((s_object_header *)headers->data);
+        object_header_datum *objects = ((object_header_datum *)headers->data);
         weapon_datum *weapon = (weapon_datum *)objects[datum_index_to_absolute_index(weapon_index)].datum;
         long definition_index = weapon->definition_index;
         weapon_definition *definition =
@@ -2160,10 +2160,10 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                 if (aim_owner_index != NONE)
                 {
                     unit_datum *owner =
-                        (unit_datum *)((s_object_header *)headers->data)[datum_index_to_absolute_index(aim_owner_index)].datum;
+                        (unit_datum *)((object_header_datum *)headers->data)[datum_index_to_absolute_index(aim_owner_index)].datum;
                     simulation_game_build_predicted_aim_assist((const s_aim_assist_targeting_result *)&owner->unit.aim_assist_data,
                         &event_data.predicted_aim_assist);
-                    owner = (unit_datum *)((s_object_header *)headers->data)[datum_index_to_absolute_index(aim_owner_index)].datum;
+                    owner = (unit_datum *)((object_header_datum *)headers->data)[datum_index_to_absolute_index(aim_owner_index)].datum;
                     event_data.aiming_vector = owner->unit.aiming_vector;
                 }
                 event_data.predicted_projectile_fire_data_count = 0;
@@ -2252,7 +2252,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
 
 static __forceinline long simulation_get_node_space_encoding_type(long object_index)
 {
-    switch (((s_object_header *)object_header_data->data)[(unsigned short)object_index].type)
+    switch (((object_header_datum *)object_header_data->data)[(unsigned short)object_index].type)
     {
     case _object_type_biped:
         return _simulation_node_space_encoding_biped;
@@ -2267,7 +2267,7 @@ extern "C" void simulation_action_projectile_impact(bool detonation_timer_starte
     signed char mode = (signed char)tls_game_globals()->options.game_simulation;
     if (simulation_game_action_in_range(mode) && simulation_game_action_not_idle(mode) && !game_is_playback())
     {
-        s_object_header *headers = ((s_object_header *)object_header_data->data);
+        object_header_datum *headers = ((object_header_datum *)object_header_data->data);
         object_datum *projectile = (object_datum *)headers[(unsigned short)projectile_index].datum;
         if (projectile->gamestate_index != -1)
         {

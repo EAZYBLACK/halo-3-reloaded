@@ -423,7 +423,7 @@ static __forceinline void units_player_handle_weapon_put_away(long player_index,
 /* ---- helpers ---- */
 static __forceinline unit_datum *unit_get(long unit_index)
 {
-    return (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
+    return (unit_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
 }
 static __forceinline c_animation_manager *object_get_motor(long object_index)
 {
@@ -450,7 +450,7 @@ static __forceinline void *unit_damage_datum_try_and_get(const s_data_array *dat
 static __forceinline unit_datum *unit_damage_try_get(long object_index, unsigned long type_mask)
 {
     unit_datum *result = 0;
-    s_object_header *header = (s_object_header *)unit_damage_datum_try_and_get((s_data_array *)object_header_data, object_index);
+    object_header_datum *header = (object_header_datum *)unit_damage_datum_try_and_get((s_data_array *)object_header_data, object_index);
     if (header && (type_mask & (1 << header->type)) != 0)
         result = (unit_datum *)header->datum;
     return result;
@@ -782,7 +782,7 @@ bool c_multi_unit_passenger_iterator::next()
     if (iterator->m_primary_unit_index == iterator->m_current_unit_index) {
         if (iterator->m_next_child_index != NONE) {
             // match: 0xb1b58: restrict prevents alias reloads across iterator writes
-            s_object_header *__restrict headers = (s_object_header *)object_header_data->data;
+            object_header_datum *__restrict headers = (object_header_datum *)object_header_data->data;
             while (iterator->m_next_child_index != NONE) {
                 long object_index = iterator->m_next_child_index;
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
@@ -802,7 +802,7 @@ bool c_multi_unit_passenger_iterator::next()
         }
         if (!result) {
             // match: 0xb1b58: restrict prevents alias reloads across iterator writes
-            s_object_header *__restrict headers = (s_object_header *)object_header_data->data;
+            object_header_datum *__restrict headers = (object_header_datum *)object_header_data->data;
             long object_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_primary_unit_index)].datum)->object.first_child_object_index;
             while (object_index != NONE) {
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
@@ -821,7 +821,7 @@ bool c_multi_unit_passenger_iterator::next()
         while (iterator->m_current_unit_index != NONE) {
             if (iterator->m_next_child_index != NONE) {
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
-                s_object_header *__restrict headers = (s_object_header *)object_header_data->data;
+                object_header_datum *__restrict headers = (object_header_datum *)object_header_data->data;
                 while (iterator->m_next_child_index != NONE) {
                     long object_index = iterator->m_next_child_index;
                     // match: 0xb1b58: restrict prevents alias reloads across iterator writes
@@ -843,7 +843,7 @@ bool c_multi_unit_passenger_iterator::next()
                 break;
             {
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
-                s_object_header *__restrict headers = (s_object_header *)object_header_data->data;
+                object_header_datum *__restrict headers = (object_header_datum *)object_header_data->data;
                 long object_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_current_unit_index)].datum)->object.next_object_index;
                 while (object_index != NONE) {
                     // match: 0xb1b58: restrict prevents alias reloads across iterator writes
@@ -1108,7 +1108,7 @@ unsigned char unit_vehicle_is_flying(long object_index)
     bool result = false;
     if (object_index != NONE)
     {
-        s_object_header *header = object_header_get(object_index);
+        object_header_datum *header = object_header_get(object_index);
         if (((1 << header->type) & _object_mask_vehicle) != 0)
         {
             vehicle_definition *definition =
@@ -1139,7 +1139,7 @@ typedef char units_equipment_invincibility_offset[(offsetof(equipment_definition
 c_global_material_type unit_override_damage_info_material_type(long object_index, c_global_material_type material_type)
 {
  if (object_index != -1) {
-  s_object_header *header = object_header_get(object_index);
+  object_header_datum *header = object_header_get(object_index);
   if (((1 << header->type) & _object_mask_unit) != 0) {
    long equipment_index = ((unit_datum *)header->datum)->unit.equipment_object_index;
    if (equipment_index != -1) {
@@ -1321,10 +1321,10 @@ extern "C" void unit_respond_to_emp(long unit_index, bool applied_new_damage)
 
 // 0x321898 natural source
 static __forceinline float game_tick_length();
-static __forceinline s_object_header *units_control_datum_get(s_data_array *array, long index)
+static __forceinline object_header_datum *units_control_datum_get(s_data_array *array, long index)
 {
     long absolute_index = (unsigned short)index;
-    s_object_header *data = (s_object_header *)array->data;
+    object_header_datum *data = (object_header_datum *)array->data;
     return data + absolute_index;
 }
 static __forceinline unit_definition *units_control_definition_get(long definition_index)
@@ -1359,9 +1359,9 @@ static __forceinline bool units_control_vehicle_auto_control(long vehicle_index)
 }
 static __forceinline bool units_control_driven_by_ai(long unit_index)
 {
-    unit_datum *unit = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit_index].datum;
+    unit_datum *unit = (unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)unit_index].datum;
     if (unit->unit.motion_control_unit_index != NONE)
-        unit = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit->unit.motion_control_unit_index].datum;
+        unit = (unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)unit->unit.motion_control_unit_index].datum;
     return unit->unit.actor_index != NONE;
 }
 
@@ -1487,7 +1487,7 @@ bool unit_update_control(long unit_index)
             }
             if (driver_updated || gunner_updated) {
                 for (long child_index = unit->object.first_child_object_index; child_index != NONE;) {
-                    s_object_header *header = object_header_get(child_index);
+                    object_header_datum *header = object_header_get(child_index);
                     unit_datum *child = (unit_datum *)header->datum;
                     if (((1 << child->object.type) & _object_mask_unit) &&
                         ((driver_updated && child->unit.motion_control_unit_index == unit_index) ||
@@ -2201,7 +2201,7 @@ extern "C" void unit_seat_acceleration_clear(long unit_index, const real_point3d
 
 void unit_get_all_seats_internal(long object_index, unit_seat_source *seat_array, short *count, short max_number_of_seats, unsigned char allow_dead_vehicles)
 {
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     unit_datum *object = (unit_datum *)header->datum;
     if (*count >= max_number_of_seats)
         return;
@@ -2767,7 +2767,7 @@ bool unit_get_acceleration_origin_and_data(long unit_index, real_matrix4x3 *matr
         if (unit->unit.parent_seat_index != NONE)
         {
             // match: 0x343820: unit_get() here moves the parent-index load below the seat-index test
-            unit_datum *parent = (unit_datum *)((s_object_header *)object_header_data->data)
+            unit_datum *parent = (unit_datum *)((object_header_datum *)object_header_data->data)
                 [DATUM_INDEX_TO_ABSOLUTE_INDEX(unit->object.parent_object_index)].datum;
             unit_definition *parent_definition = (unit_definition *)tag_get(0, parent->object.definition_index);
             unit_seat *seat = units_seat_element_get(parent_definition, unit->unit.parent_seat_index);
@@ -3515,7 +3515,7 @@ static __forceinline bool units_equipment_should_replace(long definition_index, 
 
 bool unit_can_pickup_equipment(long unit_index, long equipment_index)
 {
-    s_object_header *headers = (s_object_header *)object_header_data->data;
+    object_header_datum *headers = (object_header_datum *)object_header_data->data;
     item_datum *equipment = (item_datum *)object_get(equipment_index);
     long definition_index = equipment->object.definition_index;
     long equipment_type = equipment_definition_get_type(definition_index, 0);
@@ -3857,7 +3857,7 @@ static __forceinline float units_physics_offset_component(float origin, const fl
 extern "C" int unit_calculate_is_in_illegal_position(int unit_index)
 {
     long parent_index = inl_object_get_ultimate_parent(unit_index);
-    s_object_header *header = object_header_get(parent_index);
+    object_header_datum *header = object_header_get(parent_index);
     object_datum *object = header->datum;
     int result = 0;
     if (cluster_reference_valid(&header->cluster_reference)
@@ -3944,7 +3944,7 @@ void unit_handle_deleted_object(long unit_index, long deleted_object_index)
                 unit->unit.current_weapon_set.weapon_indices[1] = NONE;
             short inventory_index = (short)slot;
             // match: 0x120bc8: volatile header reload makes the slot-clearing stwx take the slot offset first
-            unit_datum *inventory_unit = (unit_datum *)((s_object_header *)*(char *volatile *)&object_header_data->data)
+            unit_datum *inventory_unit = (unit_datum *)((object_header_datum *)*(char *volatile *)&object_header_data->data)
                 [DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
             inventory_unit->unit.weapon_object_indices[inventory_index] = NONE;
             ::simulation_action_object_update(unit_index,
@@ -4184,7 +4184,7 @@ extern "C" void unit_correct_backpack_weapon_state(long unit_index)
 long unit_get_best_seat_entrance_animation(long unit_index, long parent_unit_index, short seat_index, real_point3d *seat_marker_pos, real_point3d *animation_start_pos)
 {
     float best_distance = 3.4028234e+38f;
-    s_object_header *headers = (s_object_header *)object_header_data->data;
+    object_header_datum *headers = (object_header_datum *)object_header_data->data;
     long seat_offset = (long)seat_index * 228L;
     unit_definition *definition = (unit_definition *)tag_get(0,
         ((unit_datum *)headers[datum_index_to_absolute_index(parent_unit_index)].datum)->object.definition_index);
@@ -4230,7 +4230,7 @@ extern "C" void unit_determine_melee_contest(long attacker_unit_index, long dama
     bool *out_clang_contest)
 {
     int unit_data_index;
-    s_object_header *header_entry;
+    object_header_datum *header_entry;
     unit_datum *datum;
     s_action_state *seat_base;
     unsigned char synchronized_valid;
@@ -4534,7 +4534,7 @@ extern "C" void unit_force_detach_from_parent_object(long unit_index)
             if (unit->object.parent_object_index != -1)
                 object_detach(unit_index);
 
-            s_object_header *header = object_header_get(unit_index);
+            object_header_datum *header = object_header_get(unit_index);
             if (((1 << header->type) & _object_mask_biped) != 0)
             {
                 unit_datum *biped = (unit_datum *)header->datum;
@@ -5037,7 +5037,7 @@ void unit_cause_player_melee_damage(
 extern "C" void unit_resolve_melee_attack(long unit_index, long damage_definition_index, long clang_damage_definition_index,
     const s_damage_owner *damage_owner, const s_unit_player_melee_damage_target *input_damage_target, bool melee_contest, bool clang_contest)
 {
-    s_object_header *headers = (s_object_header *)object_header_data->data;
+    object_header_datum *headers = (object_header_datum *)object_header_data->data;
     unit_datum *unit = (unit_datum *)headers[datum_index_to_absolute_index(unit_index)].datum;
     if (melee_contest && !game_simulation::game_is_predicted())
     {
@@ -6694,11 +6694,11 @@ void unit_died(long unit_index, long death_acceleration_node_index, const real_v
     if (((1 << unit->object.type) & _object_mask_biped))
         biped_died(unit_index, death_acceleration_node_index, death_acceleration, created_dead, false);
     unit_animation_raise_weapon(unit_index, 0.0f);
-    fpw_first_person *fp_entries = tls_first_person_weapon_data();
+    first_person_weapon *fp_entries = tls_first_person_weapon_data();
     long user_index = units_weapon_update_find_user(unit_index);
     if (user_index >= 0) {
         if (user_index < 4) {
-            fpw_first_person *entry = &fp_entries[user_index];
+            first_person_weapon *entry = &fp_entries[user_index];
             if ((unsigned char)first_person_custom_animation_running_on_unit(unit_index))
                 first_person_end_custom_animation_on_unit(unit_index);
             entry->flags &= ~(FLAG(_first_person_lowering_weapon_bit) | FLAG(_first_person_raising_weapon_bit) | FLAG(_first_person_waiting_for_custom_animation_bit) | FLAG(_first_person_waiting_for_scripting_bit) | FLAG(_first_person_waiting_for_claw_bit));
@@ -6937,7 +6937,7 @@ bool unit_fix_position(long unit_index, long line_of_site_object_index, real_poi
     float minimum_xy_radius, float max_radius_fudge_factor, bool fix_below_new_position)
 {
     bool result = false;
-    s_object_header *header = object_header_get(unit_index);
+    object_header_datum *header = object_header_get(unit_index);
     unit_datum *unit = (unit_datum *)header->datum;
     if (g_havok_globals.rigid_bodies_active)
     {
@@ -6988,7 +6988,7 @@ bool unit_fix_position(long unit_index, long line_of_site_object_index, real_poi
                         } while (root != NONE);
                         if (line_of_site_object_index == leaf)
                         {
-                            s_object_header *parent_header = object_header_get(line_of_site_object_index);
+                            object_header_datum *parent_header = object_header_get(line_of_site_object_index);
                             unit_datum *parent_unit = (unit_datum *)parent_header->datum;
                             if (flag_test(parent_unit->object.physics_flags, (long)_object_connected_to_physics_bit) && ((1 << parent_header->type) & _object_mask_unit) != 0)
                                 override_point = object_get_center_of_mass(line_of_site_object_index, &raycast_center);

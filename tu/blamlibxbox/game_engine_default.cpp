@@ -247,7 +247,7 @@ void c_game_engine::player_activated(long player_index) const
 namespace {
 static __forceinline unit_datum *default_object_get(long object_index)
 {
-    return (unit_datum *)(*datum_get<s_object_header>(tls_object_header_data(), object_index)).datum;
+    return (unit_datum *)(*datum_get<object_header_datum>(tls_object_header_data(), object_index)).datum;
 }
 static __forceinline real_point3d *default_point_from_line3d(const real_point3d *point, const real_vector3d *vector, float t,
     real_point3d *result)
@@ -619,7 +619,7 @@ extern "C" void player_killed_player_check_for_achievements(long killer, long ob
             s_data_array *object_headers = tls_object_header_data();
             do {
                 root_index = parent_index;
-                parent_index = ((object_datum *)datum_get<s_object_header>(object_headers, parent_index)->datum)->parent_object_index;
+                parent_index = ((object_datum *)datum_get<object_header_datum>(object_headers, parent_index)->datum)->parent_object_index;
             } while (parent_index != -1);
             object_root = root_index;
         } else {
@@ -817,7 +817,7 @@ void c_game_engine::player_update(long player_index) const
         player_datum *player = ((player_datum *)((s_data_array *)tls_player_data())->data) + (unsigned short)player_index;
         if (player->unit_index != -1) {
             unit_datum *object =
-                (unit_datum *)(*datum_get<s_object_header>(tls_object_header_data(), player->unit_index)).datum;
+                (unit_datum *)(*datum_get<object_header_datum>(tls_object_header_data(), player->unit_index)).datum;
             if (game_engine_default_player_update_recharging(player)) {
                 long threshold = game_engine_default_player_update_ticks(5.0f);
                 if (player->grenade_recharge_timer++ >= threshold) {

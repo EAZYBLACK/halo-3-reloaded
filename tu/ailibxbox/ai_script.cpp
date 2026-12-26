@@ -1215,7 +1215,7 @@ long ai_scripting_count_internal(long ai_index, short count_type, long *original
         long actor_index = ai_index_get_actor(ai_index);
         if (actor_index != NONE) {
             actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-            object_datum *unit = (object_datum *)datum_get<s_object_header>(object_header_data, actor->unit_index)->datum;
+            object_datum *unit = (object_datum *)datum_get<object_header_datum>(object_header_data, actor->unit_index)->datum;
             if (count_type != _ai_count_in_vehicle || actor->root_vehicle_index != NONE)
                 count = 1;
             alive_count = 1;
@@ -1789,7 +1789,7 @@ static __forceinline unit_datum *ai_script_object_try_get_unit_or_vehicle(long o
 {
     s_data_array *headers = (s_data_array *)object_header_data;
     if (object_index != NONE && (unsigned short)object_index < headers->count) {
-        s_object_header *header = (s_object_header *)(headers->data + headers->size * (unsigned short)object_index);
+        object_header_datum *header = (object_header_datum *)(headers->data + headers->size * (unsigned short)object_index);
         if (header->identifier != 0 && header->identifier == (object_index >> 16) && ((1u << header->type) & _object_mask_unit) != 0)
             return (unit_datum *)header->datum;
     }
@@ -1833,7 +1833,7 @@ extern "C" void ai_scripting_set_targeting_group2(long ai_index, short group, un
 
 static __forceinline creature_datum *teleport_object_get_datum(long object_index)
 {
-    return (creature_datum *)datum_get<s_object_header>(object_header_data, object_index)->datum;
+    return (creature_datum *)datum_get<object_header_datum>(object_header_data, object_index)->datum;
 }
 static __forceinline long teleport_object_get_ultimate_parent(long object_index)
 {
@@ -2305,7 +2305,7 @@ void ai_scripting_braindead_by_unit(long object_list_index, bool braindead)
                                 braindead);
                 long child_index = unit->object.first_child_object_index;
                 while (child_index != NONE) {
-                    s_object_header *header = datum_get<s_object_header>(object_header_data, child_index);
+                    object_header_datum *header = datum_get<object_header_datum>(object_header_data, child_index);
                     unit_datum *child = (unit_datum *)header->datum;
                     if (((1 << child->object.type) & _object_mask_unit) != 0 && child->unit.actor_index != NONE)
                         ai_script_set_actor_braindead(

@@ -421,7 +421,7 @@ void object_damage_handle_resurrection(long object_index)
 // @address 0x352720 ?damage_handle_vehicle_exit@@YAXJJ@Z
 void damage_handle_vehicle_exit(long unit_index, long parent_unit_index)
 {
-    s_object_header *headers = ((s_object_header *)object_header_data->data);
+    object_header_datum *headers = ((object_header_datum *)object_header_data->data);
     s_damage_object_datum *object = (s_damage_object_datum *)headers[datum_index_to_absolute_index(unit_index)].datum;
     if (!((unsigned char)((object->damage_flags >> _object_dead_bit) & 1))) {
         bool empty = true;
@@ -1382,7 +1382,7 @@ extern "C" void damage_record_player_kill_for_achievement(int object_index, int 
 
 static __forceinline bool object_has_hidden_flag(long object_index)
 {
-    const s_object_header *header = object_header_get(object_index);
+    const object_header_datum *header = object_header_get(object_index);
     bool hidden = (header->flags & FLAG(_object_header_being_deleted_bit)) || (unsigned char)(header->datum->m_object_flags.m_storage & FLAG(_object_hidden_bit));
     return hidden;
 }
@@ -1702,7 +1702,7 @@ bool area_effect_damage_consider_object(long object_index, const s_damage_data *
         if (effect->flags & FLAG(_damage_can_cause_headshots_bit)) {
             result = damage_player_index_from_unit(object_index) != -1;
         } else {
-            const s_object_header *header = object_header_get(object_index);
+            const object_header_datum *header = object_header_get(object_index);
             if ((!(effect->damage.flags & FLAG(_damage_does_not_hurt_owner_bit)) || object_index != damage_data->damage_owner.damage_owner_object_index) &&
                 (!((1 << header->type) & _object_mask_scenery) || !(((const _scenery_datum *)header->datum)->flags & FLAG(_scenery_sky_visibility_bit))) &&
                 (!((1 << object->type) & _object_mask_unit) ||
@@ -2028,7 +2028,7 @@ extern "C" void area_of_effect_cause_damage_to_object(s_damage_data *damage_data
             c_havok_contact_point_iterator iterator(object_index, false);
             overlapping |= iterator.valid();
         }
-        const s_object_header *header = object_header_get(object_index);
+        const object_header_datum *header = object_header_get(object_index);
         if (((1 << header->type) & _object_mask_vehicle) != 0)
             overlapping |= ((const vehicle_datum *)header->datum)->vehicle.on_ground_ticks != 0;
         float height;
@@ -2565,7 +2565,7 @@ static __forceinline void *try_get_object_of_type(long object_index, unsigned lo
     if (object_index != -1) {
         long absolute_index = object_index & 0xffff;
         if (absolute_index < data->count) {
-            s_object_header *header = (s_object_header *)(data->data + data->size * absolute_index);
+            object_header_datum *header = (object_header_datum *)(data->data + data->size * absolute_index);
             long identifier = header->identifier;
             if (identifier != 0 && identifier == (object_index >> 16) && ((1 << header->type) & type_mask) != 0)
                 result = header->datum;
@@ -2638,7 +2638,7 @@ long area_of_effect_cause_damage(s_damage_data *damage_data, long collision_obje
         object_get_bounding_sphere(object_index, &center, &bounding_radius);
         objects[i].object_index = object_index;
         objects[i].distance_squared = damage_area_distance_squared3d(&center, &damage_data->origin);
-        const s_object_header *header = object_header_get(object_index);
+        const object_header_datum *header = object_header_get(object_index);
         const s_damage_object_datum *object = (const s_damage_object_datum *)header->datum;
         bool low_priority = (unsigned char)((object->damage_flags >> _object_dead_bit) & 1)
             | (unsigned char)(((unsigned long)(1 << header->type) >> _object_type_weapon) & 1)
@@ -2661,7 +2661,7 @@ long area_of_effect_cause_damage(s_damage_data *damage_data, long collision_obje
             continue;
         if (low_priority && low_priority_damaged >= low_priority_maximum)
             continue;
-        const s_object_header *header = object_header_get(object_index);
+        const object_header_datum *header = object_header_get(object_index);
         s_damage_data object_damage = *damage_data;
         area_of_effect_cause_damage_to_object(&object_damage, object_index, collision_object_index, false, best);
         if (low_priority)
@@ -3114,7 +3114,7 @@ extern "C" void damage_section_response_fire(const s_model_damage_info *model_da
     if (TEST_BIT(instantaneous_response->response_flags, _damage_response_triggers_special_death_bit)) response_data->being_damaged_flags |= FLAG(_object_being_damaged_special_death_bit);
     if (TEST_BIT(instantaneous_response->response_flags, _damage_response_destroys_weapon_primary_trigger_bit) || TEST_BIT(instantaneous_response->response_flags, _damage_response_destroys_weapon_secondary_trigger_bit)) {
         long barrel = !TEST_BIT(instantaneous_response->response_flags, _damage_response_destroys_weapon_primary_trigger_bit);
-        const unsigned long object_type = (unsigned char)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
+        const unsigned long object_type = (unsigned char)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
         if (FLAG(object_type) & _object_mask_unit) {
             long weapon_index = damage_response_get_weapon(object_index);
             if (weapon_index != NONE)
@@ -3125,18 +3125,18 @@ extern "C" void damage_section_response_fire(const s_model_damage_info *model_da
     }
     if (TEST_BIT(instantaneous_response->response_flags, _damage_response_damages_weapon_primary_trigger_bit) || TEST_BIT(instantaneous_response->response_flags, _damage_response_damages_weapon_secondary_trigger_bit)) {
         long barrel = !TEST_BIT(instantaneous_response->response_flags, _damage_response_damages_weapon_primary_trigger_bit);
-        if (FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type) & _object_mask_unit) {
+        if (FLAG(((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type) & _object_mask_unit) {
             long weapon_index = damage_response_get_weapon(object_index);
             if (weapon_index != NONE)
                 weapon_damage_barrel(weapon_index, barrel);
-        } else if (TEST_BIT(FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type), _object_type_weapon)) {
+        } else if (TEST_BIT(FLAG(((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type), _object_type_weapon)) {
             weapon_damage_barrel(object_index, barrel);
         }
     }
     if (TEST_BIT(instantaneous_response->response_flags, _damage_response_causes_detonation_bit) || (TEST_BIT(instantaneous_response->response_flags, _damage_response_causes_campaign_detonation_bit) && game_globals->options.game_mode == _game_mode_campaign)) {
-        if (FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type) & _object_mask_item)
+        if (FLAG(((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type) & _object_mask_item)
             item_detonate(object_index);
-        else if (TEST_BIT(FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type), _object_type_projectile))
+        else if (TEST_BIT(FLAG(((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type), _object_type_projectile))
             projectile_detonate(object_index, NONE, false, 0.0f);
     }
     if (TEST_BIT(instantaneous_response->response_flags, _damage_response_forces_object_to_die_bit)) {
@@ -3229,10 +3229,10 @@ extern "C" void damage_section_response_fire(const s_model_damage_info *model_da
     if (instantaneous_response->destroyed_child_object_marker_name != NONE && instantaneous_response->destroyed_child_object_marker_name != 0)
         destroy_child_objects_from_marker_name(object_index, instantaneous_response->destroyed_child_object_marker_name);
     if (TEST_BIT(instantaneous_response->response_flags, _damage_response_causes_giants_to_buckle)
-        && TEST_BIT(FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type), _object_type_giant))
+        && TEST_BIT(FLAG(((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type), _object_type_giant))
         giant_set_buckle_desire(object_index, true);
     if (TEST_BIT(instantaneous_response->response_flags, _damage_response_causes_giants_to_die)
-        && TEST_BIT(FLAG(((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type), _object_type_giant)) {
+        && TEST_BIT(FLAG(((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type), _object_type_giant)) {
         giant_datum *giant = (giant_datum *)OBJECT_GET(object_index, s_damage_object_datum, FLAG(_object_type_giant));
         damage_response_set_flag(&giant->flags, k_giant_waiting_to_buckle, true);
         damage_response_set_flag(&giant->flags, k_giant_buckle_crouch_bit, false);
@@ -3763,7 +3763,7 @@ bool area_effect_damage_test_obstruction(long object_index, const real_point3d *
                 long child_index = OBJECT_GET(object_index, s_damage_object_datum, ~0u)->first_child_object_index;
                 while (child_index != -1)
                 {
-                    const s_object_header *header = object_header_get(child_index);
+                    const object_header_datum *header = object_header_get(child_index);
                     const s_damage_object_datum *child = (const s_damage_object_datum *)header->datum;
                     if (TEST_BIT(FLAG(header->type), _object_type_equipment) &&
                         TEST_BIT(((const equipment_definition *)tag_get('eqip', child->definition_index))->flags, _equipment_protects_parent_object_from_aoe_damage_bit))
@@ -3999,7 +3999,7 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
                     unit_unsuspecting(damaged_object_index, &damage_data->epicenter, &damage_data->direction) &&
                     !(unsigned char)((object->damage_flags >> _object_cannot_take_damage_bit) & 1))
                 {
-                    const s_object_header *header = object_header_get(damaged_object_index);
+                    const object_header_datum *header = object_header_get(damaged_object_index);
                     if (!(((1 << header->type) & _object_mask_unit) != 0 &&
                           game_team_is_friendly((e_game_team)damage_data->damage_owner.damage_owner_team_index,
                               (e_game_team)((const unit_datum *)header->datum)->unit.team_index)))

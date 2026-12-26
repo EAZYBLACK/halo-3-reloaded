@@ -55,7 +55,7 @@ void first_person_camera_deterministic(long unit_index, real_point3d *position, 
     *forward = unit->unit.aiming_vector;
     if (unit->object.parent_object_index != -1)
     {
-        s_object_header *parent_header = object_header_get(unit->object.parent_object_index);
+        object_header_datum *parent_header = object_header_get(unit->object.parent_object_index);
         if (((1 << parent_header->type) & _object_mask_unit) != 0)
         {
             unit_datum *parent = (unit_datum *)parent_header->datum;
@@ -112,7 +112,7 @@ void first_person_camera_for_unit_and_vector(long unit_index, const real_vector3
         long parent_index = unit->object.parent_object_index;
         if (parent_index != -1)
         {
-            s_object_header *parent_header = object_header_get(parent_index);
+            object_header_datum *parent_header = object_header_get(parent_index);
             if (((1 << parent_header->type) & _object_mask_unit) != 0)
             {
                 unit_datum *parent = (unit_datum *)parent_header->datum;
@@ -209,7 +209,7 @@ static __forceinline long first_person_camera_root_object(long object_index)
 }
 static __forceinline unit_datum *first_person_camera_unit_get_absolute(long object_index)
 {
-    s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
+    object_header_datum *headers = (object_header_datum *)tls_object_header_data()->data;
     return (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
 }
 // @address 0x13af08 ?update@c_first_person_camera@@UAAXJMPAUs_observer_command@@@Z

@@ -16,7 +16,8 @@ enum e_statborg_entry
     _statborg_entry_territories_ousts = 10,
     _statborg_entry_infection_round_time_as_human = 8,
     _statborg_entry_infection_round_infections = 9,
-    _statborg_entry_infection_round_zombie_kills = 10
+    _statborg_entry_infection_round_zombie_kills = 10,
+    k_statborg_entry_total_stat_count = 11
 };
 
 #endif // GAME_STATBORG_ENTRY_TYPES_H

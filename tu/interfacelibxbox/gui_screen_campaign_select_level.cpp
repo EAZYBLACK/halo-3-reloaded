@@ -49,11 +49,9 @@
 #include <stdlib.h>
 #include "text/unicode.h"
 
-typedef c_gui_data gui_screen_campaign_select_level_element;
 
 
 
-typedef c_gui_level_selected_item gui_screen_campaign_select_level_selected_item;
 typedef char campaign_selection_campaign_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_campaign_id) == 0x190))) ? 1 : -1];
 typedef char campaign_selection_map_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_map_id) == 0x194))) ? 1 : -1];
 typedef char campaign_selection_locked_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_level_selected_item, m_level_is_locked) == 0x198))) ? 1 : -1];
@@ -150,7 +148,7 @@ short c_gui_insertion_point_data::set_campaign_level_id(long campaign_id, long m
                 controller_index != k_no_controller;
                 controller_index = next_controller(controller_index))
             {
-                s_controller *controller = controller_get(controller_index);
+                c_controller_interface *controller = controller_get(controller_index);
                 bool signed_in = ((const c_controller_interface *)controller)->is_signed_in_to_machine() || TEST_BIT16(controller->m_state_flags, _temporary_bit);
                 if (signed_in)
                 {
@@ -221,16 +219,16 @@ bool c_gui_insertion_point_data::get_text_value(long element_handle, long value_
 
 
 
-static __forceinline gui_screen_campaign_select_level_selected_item *gui_screen_campaign_select_level_get(
-    gui_screen_campaign_select_level_element *data, long index)
+static __forceinline c_gui_level_selected_item *gui_screen_campaign_select_level_get(
+    c_gui_data *data, long index)
 {
-    return (gui_screen_campaign_select_level_selected_item *)data->get_gui_selected_item(index);
+    return (c_gui_level_selected_item *)data->get_gui_selected_item(index);
 }
 
 void c_gui_screen_campaign_select_level::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
-    gui_screen_campaign_select_level_element *data = 0;
+    c_gui_data *data = 0;
     for (long element_index = 0; element_index < m_datasource_count; element_index = element_index + 1)
     {
         if (m_datasource[element_index]->m_name == _string_id_global__level)
@@ -246,7 +244,7 @@ void c_gui_screen_campaign_select_level::post_initialize()
     }
     for (long item_index = data->get_first_element_handle(); item_index != -1; item_index = data->get_next_element_handle(item_index))
     {
-        gui_screen_campaign_select_level_selected_item *item = gui_screen_campaign_select_level_get(data, item_index);
+        c_gui_level_selected_item *item = gui_screen_campaign_select_level_get(data, item_index);
         if (item != 0 && item->m_selection_type == _gui_selection_type_level && item->m_campaign_id == m_campaign_id && item->m_map_id == m_map_id)
         {
             (this)->transfer_focus_to_list(list, item_index, false, false);
@@ -269,7 +267,7 @@ void c_gui_screen_campaign_select_level::initialize_datasource()
             e_controller_index controller = this->get_any_responding_controller();
             if (datasource->initialize(controller, _string_id_global__level, m_campaign_id))
             {
-                m_datasource[m_datasource_count] = (gui_screen_campaign_select_level_element *)datasource;
+                m_datasource[m_datasource_count] = (c_gui_data *)datasource;
                 m_datasource_count = m_datasource_count + 1;
             }
             else
@@ -285,7 +283,7 @@ void c_gui_screen_campaign_select_level::initialize_datasource()
     {
         if (level_datasource->initialize(_string_id_gui__insertion_point))
         {
-            m_datasource[m_datasource_count] = (gui_screen_campaign_select_level_element *)level_datasource;
+            m_datasource[m_datasource_count] = (c_gui_data *)level_datasource;
             m_datasource_count = m_datasource_count + 1;
         }
         else
@@ -471,7 +469,7 @@ void c_gui_screen_campaign_select_level::update(unsigned long current_millisecon
     const long insertion_value_name = _string_id_gui__insertion_point_description;
     const long level_value_name = _string_id_global__description;
     c_gui_screen_widget::update(current_milliseconds);
-    gui_screen_campaign_select_level_element *data = 0;
+    c_gui_data *data = 0;
     for (long element_index = 0; element_index < m_datasource_count; element_index = element_index + 1)
     {
         if (m_datasource[element_index]->m_name == _string_id_global__level)
@@ -509,8 +507,8 @@ void c_gui_screen_campaign_select_level::update(unsigned long current_millisecon
     }
     if (data != 0 && map != 0)
     {
-        gui_screen_campaign_select_level_selected_item *item =
-            (gui_screen_campaign_select_level_selected_item *)data->get_gui_selected_item(levels->get_focused_element_handle());
+        c_gui_level_selected_item *item =
+            (c_gui_level_selected_item *)data->get_gui_selected_item(levels->get_focused_element_handle());
         if (item != 0)
         {
             map->set_visible(!item->m_locked);

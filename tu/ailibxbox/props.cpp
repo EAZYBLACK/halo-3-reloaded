@@ -306,7 +306,7 @@ extern "C" void *prop_state_get_by_index(int owner_index)
 long prop_get_target_object_index(long prop_ref_index)
 {
   long object_index = datum_get<prop_datum>(tls_ai_prop_data(), prop_ref_index)->object_index;
-  s_object_header *header = object_header_get(object_index);
+  object_header_datum *header = object_header_get(object_index);
   unit_datum *unit = (unit_datum *)header->datum;
   if (unit->object.type == _object_type_biped && (1 << header->type & _object_mask_unit) != 0 &&
       unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != -1) {
@@ -1203,9 +1203,9 @@ extern "C" void actor_prop_update_new_position(long actor_index, long prop_ref_i
 
 // @address 0xc1398 ?prop_get_audibility@@YAFJJPAUactor_position_data@@PATreal_point3d@@PAUs_location@@F@Z
 namespace {
-static __forceinline s_object_header *props_audibility_object_header_get(long object_index)
+static __forceinline object_header_datum *props_audibility_object_header_get(long object_index)
 {
-    return datum_get<s_object_header>(tls_object_header_data(), object_index);
+    return datum_get<object_header_datum>(tls_object_header_data(), object_index);
 }
 static __forceinline unit_datum *props_audibility_object_get(long object_index)
 {

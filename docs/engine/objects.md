@@ -32,7 +32,7 @@ The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cp
 
 1. **Placed.** [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1355) creates what the map lists. In multiplayer the [settings of the object](objects-reviews.md#multiplayer-settings-on-one-object) decide whether it belongs to this game type.
 2. **Moved.** Each step the game asks every object that is awake what it wants, runs the physics, moves the objects and then fires the weapons ([`objects_update`](../../tu/objectslibxbox/objects.cpp#L6443), [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6414)). A shot therefore leaves from where the weapon is after the movement.
-3. **Carried along.** Things that others stand on go first ([`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808)).
+3. **Carried along.** Things that others stand on go first ([`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L801)).
 4. **Set aside.** When another part of the map becomes active, objects that no longer fit are put away and come back later ([`object_placement_prepare_for_new_zone_set`](../../tu/objectslibxbox/object_placement.cpp#L857)).
 5. **Cleaned up.** Bodies, dropped weapons and debris go when the game needs room.
 
@@ -80,7 +80,7 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L268).
 | --- | --- |
 | Why did this object not appear? | [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1355) |
 | Why did my dropped weapon vanish? | [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L875) |
-| Why does something slide on a lift? | [`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808) |
+| Why does something slide on a lift? | [`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L801) |
 | Why does this door not open? | [`machine_door_test_object`](../../tu/objectslibxbox/device_machines.cpp#L392) |
 | Why can I not use this switch? | [`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L916) |
 | Why did the mine not go off? | [`equipment_update`](../../tu/objectslibxbox/equipment.cpp#L391) |

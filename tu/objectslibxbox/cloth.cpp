@@ -217,7 +217,7 @@ void cloth_check_for_delete(long cloth_datum_index)
     long object_index = datum_get<cloth_datum>(g_cloth_data, cloth_datum_index)->object_index;
     if (object_index != -1)
     {
-        s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
+        object_header_datum *header = datum_get<object_header_datum>(object_header_data, object_index);
         object_datum *object = header->datum;
         if (header->type == _object_type_biped && cloth_object_flag_test(object->damage_flags, _object_dead_bit))
         {

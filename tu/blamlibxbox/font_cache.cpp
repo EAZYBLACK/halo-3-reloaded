@@ -783,10 +783,10 @@ static __forceinline s_font_cache_swap_storage *font_cache_get_swap_storage()
 #endif
 }
 
-static __forceinline void font_cache_swap(element_type_t *type, void *data)
+static __forceinline void font_cache_swap(byte_swap_definition *type, void *data)
 {
     if (data)
-        _byte_swap_data(type, (char *)data, type->definition, 0, 0);
+        _byte_swap_data(type, (char *)data, type->codes, 0, 0);
 }
 
 static __forceinline unsigned char font_cache_validate_page(s_font_package *page);
@@ -955,8 +955,8 @@ static __forceinline unsigned char font_cache_validate_page(s_font_package *page
     bool valid = true;
     if (page)
     {
-        element_type_t *const &type = &font_cache_get_swap_storage()->page.type;
-        _byte_swap_data(type, (char *)page, font_cache_get_swap_storage()->page.type.definition, 0, 0);
+        byte_swap_definition *const &type = &font_cache_get_swap_storage()->page.type;
+        _byte_swap_data(type, (char *)page, font_cache_get_swap_storage()->page.type.codes, 0, 0);
     }
     bool header_valid = true;
     header_valid &= page->table_count > 0;
@@ -971,8 +971,8 @@ static __forceinline unsigned char font_cache_validate_page(s_font_package *page
             s_font_package_character *entry = (s_font_package_character *)((char *)page + page->table_offset) + index;
             if (entry)
             {
-                element_type_t *const &type = &font_cache_get_swap_storage()->entry.type;
-                _byte_swap_data(type, (char *)entry, font_cache_get_swap_storage()->entry.type.definition, 0, 0);
+                byte_swap_definition *const &type = &font_cache_get_swap_storage()->entry.type;
+                _byte_swap_data(type, (char *)entry, font_cache_get_swap_storage()->entry.type.codes, 0, 0);
             }
             long font_index = entry->font_index;
             bool entry_valid = true;

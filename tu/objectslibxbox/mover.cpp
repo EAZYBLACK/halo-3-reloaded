@@ -45,7 +45,7 @@ bool mover_post_update(long mover_index)
 
 bool mover_is_in_entering_state(long mover_index)
 {
-    s_object_header *header = object_header_get(mover_index);
+    object_header_datum *header = object_header_get(mover_index);
     mover_datum *object = (mover_datum *)header->datum;
     bool found;
     if ((1 << header->type) & _object_mask_unit) {

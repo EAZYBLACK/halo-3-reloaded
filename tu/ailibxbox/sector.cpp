@@ -117,7 +117,7 @@ sector_link *runtime_link_iterator_next(runtime_link_iterator *__restrict iterat
     return link;
 }
 
-bool sector_broken(short structure_bsp_index, pathfinding_data *pf_data, pathfinding_sector *sector)
+bool sector_broken(short structure_bsp_index, pathfinding_data *pf_data, sector *sector)
 {
     bool result = false;
     short node_index = sector->hint_data;

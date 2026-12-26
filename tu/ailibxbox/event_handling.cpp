@@ -206,7 +206,7 @@ s_game_cluster_bit_vectors *calculate_pas(s_cluster_reference source_cluster_ref
 {
  ai_globals_type *ai_globals = ::ai_globals;
  if (source_cluster_ref.value() != ai_globals->cached_cluster_ref.value()) {
-  audibility_table table;
+  c_game_audibility table;
   actor_perception_initialize_audibility_table(&table, global_scenario_index, global_zone_set_index);
   unsigned long active_mask = g_active_structure_bsp_mask;
   const ::scenario *scenario = global_scenario;

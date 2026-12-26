@@ -780,7 +780,7 @@ template<> inline c_rasterizer_constant_table_definition *s_gpu_global_vertex_sh
     s_global_render_method_vertex_shader *vertex_shader = (s_global_render_method_vertex_shader *)tag_get('glvs',
         render_method->shared_vertex_shader.index);
     s_tag_block *vertex_entries = &((s_tag_block *)vertex_shader->vertex_types.address)[vertex_type];
-    s_rasterizer_global_shader_entry_point *vertex_entry = (s_rasterizer_global_shader_entry_point *)vertex_entries->address;
+    s_global_shader_entry_point_dependency *vertex_entry = (s_global_shader_entry_point_dependency *)vertex_entries->address;
     c_rasterizer_compiled_vertex_shader *compiled_shader = &((c_rasterizer_compiled_vertex_shader *)vertex_shader->compiled_shaders.address)[vertex_entry->default_compiled_shader_index];
     return get_shader_constant_table(compiled_shader).table;
 }

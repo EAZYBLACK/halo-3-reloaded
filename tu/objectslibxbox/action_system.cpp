@@ -189,7 +189,7 @@ bool action_submit(long mover_index, const action_request *request)
         if (result)
             simulation_campaign_state_send_action(mover_index, request);
 #endif
-        s_object_header *entry = object_header_get(mover_index);
+        object_header_datum *entry = object_header_get(mover_index);
         if (((1 << entry->type) & _object_mask_unit) != 0) {
             int owner = ((unit_datum *)entry->datum)->unit.player_index;
             if (owner != -1) {
@@ -287,7 +287,7 @@ extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_ind
 extern "C" bool ai_scripting_biped_morph(long object_index)
 {
     if (object_index != -1) {
-        s_object_header *header = object_header_get(object_index);
+        object_header_datum *header = object_header_get(object_index);
         if (((1 << header->type) & _object_mask_biped) != 0) {
             biped_definition *definition = TAG_GET('bipd', biped_definition, header->datum->definition_index);
             if (definition->reanimation_character.index != -1) {

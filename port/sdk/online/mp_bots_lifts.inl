@@ -189,7 +189,7 @@ static int bot_discover_teleporters(void)
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit && count < 64; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
         const object_datum *obj = (const object_datum *)hdr->datum;
@@ -283,7 +283,7 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
         if (hdr->type == _object_type_biped || hdr->type == _object_type_vehicle ||
@@ -297,8 +297,8 @@ static void bot_discover_phantoms(int *out_lifts, int *out_cannons)
             long root = object_get_ultimate_parent(((long)hdr->identifier << 16) | i);
             long ridx = root & 0xFFFF;
             if (ridx >= 0 && ridx < limit) {
-                const s_object_header *rhdr =
-                    (const s_object_header *)((const unsigned char *)objs->data + ridx * objs->size);
+                const object_header_datum *rhdr =
+                    (const object_header_datum *)((const unsigned char *)objs->data + ridx * objs->size);
                 if (!rhdr || rhdr->type == _object_type_biped || rhdr->type == _object_type_vehicle)
                     continue;
             }

@@ -3782,9 +3782,7 @@ static __forceinline unsigned char chud_draw_directional_anchor(long user_index,
     }
     return result;
 }
-typedef s_chud_medal_message s_chud_medal;
 
-typedef s_state_message s_chud_state_text;
 
 static __forceinline void chud_draw_expand_pixel32(unsigned long pixel, real_vector4d *color)
 {
@@ -3852,7 +3850,7 @@ void c_chud_messaging_manager::draw(long user_index)
     state_geometry.texture_reference = NONE;
     for (long state_index = 0; state_index < 4; state_index++)
     {
-        s_chud_state_text *state = &m_state_messages[state_index];
+        s_state_message *state = &m_state_messages[state_index];
         if (state->valid && state->precached &&
             chud_build_text_geometry(&state_geometry, state->text, _full_screen_hud_message_font, true, state->character_scale, 0))
         {
@@ -3883,7 +3881,7 @@ void c_chud_messaging_manager::draw(long user_index)
     medal_geometry.texture_reference = NONE;
     for (long medal_index = 0; medal_index < 4; medal_index++)
     {
-        s_chud_medal *medal = &m_medals[medal_index];
+        c_chud_messaging_manager::s_medal *medal = &m_medals[medal_index];
         if (medal->valid && medal->updated)
         {
             long sequence_index;

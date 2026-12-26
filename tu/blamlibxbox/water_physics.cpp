@@ -674,7 +674,7 @@ static __forceinline c_flags_no_init<long, unsigned long, 19> water_physics_upda
 bool water_physics_update(long object_index)
 {
     const s_game_globals *globals = global_game_globals;
-    const s_object_header *header = object_header_get(object_index);
+    const object_header_datum *header = object_header_get(object_index);
     object_datum *object = (object_datum *)header->datum;
     const _object_definition *definition =
         (const _object_definition *)tag_get('obje', object->definition_index);

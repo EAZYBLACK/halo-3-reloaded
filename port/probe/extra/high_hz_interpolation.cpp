@@ -45,7 +45,7 @@
 //   blended; the directional damage indicators' points, which the chud update places one unit from the published
 //   camera, moved with the drawn camera;
 // - antennas (antenna_datum: base on an object's marker, spring tip, in world space), blended;
-// - the first-person camera estimate (fpw_first_person::camera_matrix), through which effects attached to a
+// - the first-person camera estimate (first_person_weapon::estimated_root_matrix), through which effects attached to a
 //   first-person weapon resolve its nodes: estimated again from the drawn camera.
 // Effects, particles, contrails, beams, light volumes and lens flares need nothing: the render thread resolves them
 // from the blended object nodes as it advances and draws them.
@@ -145,7 +145,7 @@ const long k_light_capacity = 400;             // the light data array's size (l
 const long k_node_capacity = 32768;            // node matrices kept per tick (more than the 0x180000-byte pool holds)
 const long k_fp_user_count = 4;
 const long k_fp_slot_count = 2;
-const long k_fp_node_capacity = 64;            // fpw_weapon::node_matrices
+const long k_fp_node_capacity = 64;            // first_person_weapon_data::node_matrices
 const float k_teleport_distance = 10.0f;       // world units an object moves in one tick (300 / s): a jump, not motion
 const float k_camera_cut_distance = 4.0f;      // world units the camera moves in one tick: a cut
 const float k_camera_cut_cosine = 0.8660254f;  // a tick-driven camera turning more than 30 degrees in one tick: a cut
@@ -194,7 +194,7 @@ struct s_light_record {
 
 struct s_fp_record {
     long unit_index;
-    long objects[3];                           // fpw_weapon::object_indices[2] weapon, [4] weapon model, [6] hands
+    long objects[3];                           // first_person_weapon_data::attachment: the weapon, its model and the hands
     long node_count;                           // 0: none
     real_matrix4x3 camera_adjustment;
     real_matrix4x3 nodes[k_fp_node_capacity];
@@ -584,10 +584,10 @@ void record_objects(s_tick_record *record)
         record->objects[i].identifier = 0;
     if (object_header_data == 0 || !object_header_data->valid || object_header_data->data == 0)
         return;
-    c_data_iterator<s_object_header> iterator;
+    c_data_iterator<object_header_datum> iterator;
     iterator.begin(object_header_data);
     while (iterator.next()) {
-        const s_object_header *header = iterator.get_datum();
+        const object_header_datum *header = iterator.get_datum();
         const object_datum *object = (const object_datum *)header->datum;
         const long absolute_index = iterator.get_absolute_index();
         if (object == 0 || absolute_index < 0 || absolute_index >= k_object_capacity)
@@ -619,21 +619,21 @@ void record_objects(s_tick_record *record)
 
 void record_first_person(s_tick_record *record)
 {
-    const fpw_first_person *first_person = g_first_person_weapon_data;
+    const first_person_weapon *first_person = g_first_person_weapon_data;
     for (long user = 0; user < k_fp_user_count; user++) {
         for (long slot = 0; slot < k_fp_slot_count; slot++) {
             s_fp_record *entry = &record->first_person[user][slot];
             entry->node_count = 0;
             if (first_person == 0)
                 continue;
-            const fpw_weapon *weapon = &first_person[user].weapons[slot];
+            const first_person_weapon_data *weapon = &first_person[user].weapon[slot];
             const long count = weapon->node_matrices_count;
             if ((weapon->flags & 2) == 0 || count <= 0 || count > k_fp_node_capacity)
                 continue;
             entry->unit_index = first_person[user].unit_index;
-            entry->objects[0] = weapon->attachment[2];
-            entry->objects[1] = weapon->attachment[4];
-            entry->objects[2] = weapon->attachment[6];
+            entry->objects[0] = weapon->attachment.weapon_index;
+            entry->objects[1] = weapon->attachment.weapon_render_model_index;
+            entry->objects[2] = weapon->attachment.hands_render_model_index;
             entry->node_count = count;
             entry->camera_adjustment = weapon->camera_control_offset_matrix;
             memcpy(entry->nodes, weapon->node_matrices, count * sizeof(real_matrix4x3));
@@ -725,10 +725,10 @@ bool build_object_blend_cache(const s_tick_record *previous, const s_tick_record
     long cached_root_count = 0;
     const float max_d2 = k_teleport_distance * k_teleport_distance;
 
-    c_data_iterator<s_object_header> iterator;
+    c_data_iterator<object_header_datum> iterator;
     iterator.begin(object_header_data);
     while (iterator.next()) {
-        const s_object_header *header = iterator.get_datum();
+        const object_header_datum *header = iterator.get_datum();
         const object_datum *object = (const object_datum *)header->datum;
         const long absolute_index = iterator.get_absolute_index();
         if (object == 0 || absolute_index < 0 || absolute_index >= k_object_capacity)
@@ -833,7 +833,7 @@ bool cached_roots_unchanged()
     const long stride = array->size;
     for (long i = 0; i < g->cached_root_count; i++) {
         const s_cached_root_check *rc = &g->cached_roots[i];
-        const s_object_header *header = (const s_object_header *)(base + rc->absolute_index * stride);
+        const object_header_datum *header = (const object_header_datum *)(base + rc->absolute_index * stride);
         if (header->identifier != rc->identifier)
             return false;
         const object_datum *object = (const object_datum *)header->datum;
@@ -858,7 +858,7 @@ void blend_objects_cached(const s_tick_record *previous, const s_tick_record *cu
 
     for (long i = 0; i < g->cached_object_count; i++) {
         const s_cached_object_blend *co = &g->cached_objects[i];
-        const s_object_header *header = (const s_object_header *)(base + co->absolute_index * stride);
+        const object_header_datum *header = (const object_header_datum *)(base + co->absolute_index * stride);
         if (header->identifier != co->identifier)
             continue;
         object_datum *object = (object_datum *)header->datum;
@@ -943,10 +943,10 @@ void blend_objects(const s_tick_record *previous, const s_tick_record *current, 
     // parent's blended position, trip !same_bits(&now->root, &root), and falsely enter pass-driven blending.
     if (object_header_data == 0 || !object_header_data->valid || object_header_data->data == 0)
         return;
-    c_data_iterator<s_object_header> iterator;
+    c_data_iterator<object_header_datum> iterator;
     iterator.begin(object_header_data);
     while (iterator.next()) {
-        const s_object_header *header = iterator.get_datum();
+        const object_header_datum *header = iterator.get_datum();
         object_datum *object = (object_datum *)header->datum;
         const long absolute_index = iterator.get_absolute_index();
         if (object == 0 || absolute_index < 0 || absolute_index >= k_object_capacity)
@@ -1004,7 +1004,7 @@ void blend_objects(const s_tick_record *previous, const s_tick_record *current, 
     // Pass 2: blend positions and bounding/light sphere centres now that all object_root_transform reads are complete.
     iterator.begin(object_header_data);
     while (iterator.next()) {
-        const s_object_header *header = iterator.get_datum();
+        const object_header_datum *header = iterator.get_datum();
         object_datum *object = (object_datum *)header->datum;
         const long absolute_index = iterator.get_absolute_index();
         if (object == 0 || absolute_index < 0 || absolute_index >= k_object_capacity)
@@ -1029,16 +1029,16 @@ void blend_objects(const s_tick_record *previous, const s_tick_record *current, 
 
 void blend_first_person(const s_tick_record *previous, float t, s_blend_counts *counts)
 {
-    fpw_first_person *first_person = g_first_person_weapon_data;
+    first_person_weapon *first_person = g_first_person_weapon_data;
     if (first_person == 0)
         return;
     for (long user = 0; user < k_fp_user_count; user++) {
         for (long slot = 0; slot < k_fp_slot_count; slot++) {
             const s_fp_record *entry = &previous->first_person[user][slot];
-            fpw_weapon *weapon = &first_person[user].weapons[slot];
+            first_person_weapon_data *weapon = &first_person[user].weapon[slot];
             if (entry->node_count == 0 || (weapon->flags & 2) == 0 || weapon->node_matrices_count != entry->node_count ||
-                first_person[user].unit_index != entry->unit_index || weapon->attachment[2] != entry->objects[0] ||
-                weapon->attachment[4] != entry->objects[1] || weapon->attachment[6] != entry->objects[2])
+                first_person[user].unit_index != entry->unit_index || weapon->attachment.weapon_index != entry->objects[0] ||
+                weapon->attachment.weapon_render_model_index != entry->objects[1] || weapon->attachment.hands_render_model_index != entry->objects[2])
                 continue; // another weapon, model or unit: shown as it is
             bool moved = matrix_blend(&entry->camera_adjustment, &weapon->camera_control_offset_matrix, t);
             for (long node = 0; node < entry->node_count; node++)
@@ -1617,7 +1617,7 @@ void blend_antennas(const s_tick_record *previous, float t)
 
 // ---- first-person effects ----
 
-// Effects attached to a first-person weapon resolve its nodes through fpw_first_person::camera_matrix
+// Effects attached to a first-person weapon resolve its nodes through first_person_weapon::estimated_root_matrix
 // (effect_get_node_matrix), which the main thread estimates from the published camera every frame
 // (first_person_weapons_update_camera_estimate). The render thread advances effects (effects_frame_advance) before
 // a view rebuilds it (first_person_weapon_build_models): estimated again from the drawn camera and the

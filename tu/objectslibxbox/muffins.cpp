@@ -48,7 +48,6 @@
 #include "effects/effect_deterministic_types.h"
 // @address 0x252c08 ?__tls_set_g_havok_proxy_data_allocator@@YAXPAX@Z
 
-typedef object_render_state muffins_render_state;
 
 // match: 0x382048: reads the slot directly; the inlined tls_muffin_data() accessor moves the register choice
 // @address 0x1202000 g_muffin_data
@@ -216,7 +215,7 @@ void muffins_render_opaque(long muffin_index, long entry_point)
     long state_index = object_get_cached_render_state(muffin->object_index);
     if (state_index != -1 && definition->render_model.index != -1)
     {
-        muffins_render_state *state = &((muffins_render_state *)tls_object_render_state_data()->data)[(unsigned short)state_index];
+        object_render_state *state = &((object_render_state *)tls_object_render_state_data()->data)[(unsigned short)state_index];
         render_model_definition *model = TAG_GET('mode', render_model_definition, definition->render_model.index);
         render_mesh_submit_compression((const s_compression_info *)model->render_geometry.compression_infos.address);
         unsigned long active_mask = g_active_structure_bsp_mask;
@@ -256,11 +255,11 @@ void muffins_render_opaque(long muffin_index, long entry_point)
                         D3DDevice_SetVertexShaderConstantFN(c_rasterizer::get_device(), start, (const float *)&constants, 3, mask);
                     }
                 }
-                muffins_render_mesh *mesh = &((muffins_render_mesh *)model->render_geometry.meshes.address)[piece->mesh_index];
+                s_mesh *mesh = &((s_mesh *)model->render_geometry.meshes.address)[piece->mesh_index];
                 for (long part_index = 0; part_index < mesh->parts.count; ++part_index)
                 {
-                    muffins_render_part *part = &((muffins_render_part *)mesh->parts.address)[part_index];
-                    muffins_render_material *materials = (muffins_render_material *)model->materials.address;
+                    s_part *part = &((s_part *)mesh->parts.address)[part_index];
+                    geometry_material *materials = (geometry_material *)model->materials.address;
                     bool opaque;
                     if (part->type != _geometry_part_type_lightmap_only && part->render_method_index != -1 && materials[part->render_method_index].render_method.index != -1)
                         opaque = true;

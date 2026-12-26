@@ -26,7 +26,7 @@ Flags, hills, spawn points and other multiplayer objects have extra settings: wh
 
 ### Standing on something that moves
 
-**Understood** · [`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808)
+**Understood** · [`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L801)
 
 Lifts, large vehicles and other things people stand on must move first. Otherwise everything on them would lag one step behind. This finds the objects within the box of such a mover, moves the mover, and then takes them along. Something that has rested on it for five steps is attached to it. The list has room for 1,024 objects.
 
@@ -120,7 +120,7 @@ A place in the map can let leaves fall, up to 64 at a time per place. A leaf sta
 
 ### Soft lumps on a surface
 
-**Understood** · [`muffin_create`](../../tu/objectslibxbox/muffins.cpp#L428)
+**Understood** · [`muffin_create`](../../tu/objectslibxbox/muffins.cpp#L427)
 
 A muffin is a small soft lump that sits on a marked point of a model. Chance decides for each point whether one appears, which one and how large. It appears after a random delay, hangs on a spring so that it sways with the body, and goes again after a while unless it is marked to stay. When a body turns into another one, its muffins move over; those without a matching point burst.
 

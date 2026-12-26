@@ -1462,7 +1462,7 @@ extern "C" int PORT_MS_ABI port_cache_swap_tags(
         if (fixup_count > 0)    mark_range(claimed, fixups_off, (uint32_t)fixup_count * 8u);
         /* s_cache_file_tag_group: 4 x u32 (group_tags[3], string_id name) */
         if (group_count > 0)    swap32_n(groups_ptr, (uint32_t)group_count * 4u);
-        /* global_tag_index: 2 x u32 (group, index) */
+        /* s_cache_file_global_tag_index: 2 x u32 (group, index) */
         if (global_count > 0)   swap32_n(ctx.tag_base + globals_off, (uint32_t)global_count * 2u);
         /* s_cache_file_tag_interop_type_fixup: 2 x u32 (interop, type_index) */
         if (fixup_count > 0)    swap32_n(ctx.tag_base + fixups_off, (uint32_t)fixup_count * 2u);

@@ -104,7 +104,16 @@ public:
 };
 
 struct s_frame_event { short event_type; short frame_index; };
-struct s_animation_asset_event { short sound_index, frame_index; long marker_name; };
+struct s_sound_event { short sound_index, frame_index; long marker_name; };
+struct s_effect_event { short effect_index, frame_index; long marker_name; };
+struct s_foot_tracking_member {
+    long foot_marker_name;
+    real_bounds foot_range;
+    long ankle_marker_name;
+    real_bounds ankle_range;
+    short default_setting;
+    short pad26;
+};
 struct s_dialogue_event { short dialogue_event_index, frame_index; };
 
 struct s_object_space_node_data;

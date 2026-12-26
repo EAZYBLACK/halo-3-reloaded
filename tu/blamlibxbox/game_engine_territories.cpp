@@ -110,7 +110,7 @@ static __forceinline bool base_allow_weapon_pickup(long player_index, long objec
 }
 static __forceinline unsigned short weapon_get_multiplayer_type(long weapon_index)
 {
-    weapon_datum *weapon = (weapon_datum *)(*datum_get<s_object_header>(object_header_data, weapon_index)).datum;
+    weapon_datum *weapon = (weapon_datum *)(*datum_get<object_header_datum>(object_header_data, weapon_index)).datum;
     weapon_definition *definition = ((weapon_definition *)global_tag_instances[datum_index_to_absolute_index(weapon->definition_index)].definition);
     return definition->multiplayer_weapon_type;
 }
@@ -199,7 +199,7 @@ e_game_team c_territories_engine::get_defending_team_index() const
 bool c_territories_engine::allow_weapon_pickup(long player_index, long item_index) const
 {
     bool result = base_allow_weapon_pickup(player_index, item_index);
-    if (result && ((1 << (*datum_get<s_object_header>(object_header_data,
+    if (result && ((1 << (*datum_get<object_header_datum>(object_header_data,
         item_index)).type) & _object_mask_weapon) != 0 && weapon_get_multiplayer_type(item_index) == _weapon_multiplayer_type_ctf_flag)
         result = false;
     return result;
@@ -207,7 +207,7 @@ bool c_territories_engine::allow_weapon_pickup(long player_index, long item_inde
 // @address 0x306908 ?multiplayer_weapon_register@c_territories_engine@@UBAXJ@Z
 void c_territories_engine::multiplayer_weapon_register(long weapon_index) const
 {
-    weapon_datum *weapon = (weapon_datum *)datum_get<s_object_header>(object_header_data, weapon_index)->datum;
+    weapon_datum *weapon = (weapon_datum *)datum_get<object_header_datum>(object_header_data, weapon_index)->datum;
     update_territory_flag_color(weapon->multiplayer_weapon_identifier);
 }
 // @address 0x306930 ?parse_multiplayer_string_token@c_territories_engine@@UBAJJPB_WJPBUs_game_engine_event_data@@PA_WJ@Z
@@ -510,7 +510,7 @@ static __forceinline void *territories_area_datum_try_and_get(s_data_array *data
     long absolute_index = handle & 0xffff;
     if (absolute_index >= data->count)
         return 0;
-    s_object_header *header = (s_object_header *)(data->data + data->size * absolute_index);
+    object_header_datum *header = (object_header_datum *)(data->data + data->size * absolute_index);
     long identifier = header->identifier;
     if (identifier == 0 || identifier != (handle >> 16))
         return 0;
@@ -518,7 +518,7 @@ static __forceinline void *territories_area_datum_try_and_get(s_data_array *data
 }
 static __forceinline object_datum *territories_area_object_try_and_get_and_verify_type(long object_index, unsigned long type_mask)
 {
-    s_object_header *header = (s_object_header *)territories_area_datum_try_and_get((s_data_array *)object_header_data, object_index);
+    object_header_datum *header = (object_header_datum *)territories_area_datum_try_and_get((s_data_array *)object_header_data, object_index);
     if (!header || !((1 << header->type) & type_mask))
         return 0;
     return (object_datum *)header->datum;
@@ -530,9 +530,9 @@ static __forceinline s_multiplayer_object_properties *territories_area_object_ge
         return (s_multiplayer_object_properties *)((char *)object + object->multiplayer_data_offset);
     return 0;
 }
-static __forceinline s_object_header *territories_area_object_get_header(long object_index)
+static __forceinline object_header_datum *territories_area_object_get_header(long object_index)
 {
-    return &(*datum_get<s_object_header>(object_header_data, object_index));
+    return &(*datum_get<object_header_datum>(object_header_data, object_index));
 }
 static __forceinline long territories_area_get_object_index(const s_territory_data &area) { return area.m_object_index; }
 static __forceinline void territories_area_set_object_index(s_territory_data &area, long index) { area.m_object_index = index; }

@@ -2,7 +2,6 @@
 #define INTERFACE_CHUD_CHUD_MESSAGING_MANAGER_H
 
 #include <stddef.h>
-#include "interface/chud/chud_medal_message_types.h"
 #include "interface/chud/chud_message_types.h"
 #include "game/game_time_types.h"
 #include "interface/chud/chud_message_context_types.h"
@@ -35,7 +34,20 @@ struct c_chud_messaging_manager
         k_chud_state_placement_count
     };
 
-    s_chud_medal_message m_medals[k_medal_count];
+    struct s_medal
+    {
+        bool valid;
+        long medal_index;
+        long post_time;
+        long update_time;
+        unsigned char updated;
+        float desired_slot_index;
+        float current_slot_index;
+        float horizontal_offset;
+        float alpha;
+    };
+
+    s_medal m_medals[k_medal_count];
     s_normal_message m_normal_messages[k_normal_message_count];
     s_state_message m_state_messages[4];
 

@@ -27,7 +27,6 @@ struct s_object_marker_globals;
 
 struct s_rasterizer_game_states;
 #include "game/game_time_types.h"
-#include "render/screen_postprocess_settings.h"
 #include "interface/chud/chud_navpoint_manager.h"
 class c_render_surface_group;
 struct s_scripted_exposure;

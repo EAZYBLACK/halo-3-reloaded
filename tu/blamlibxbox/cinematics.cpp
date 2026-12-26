@@ -1536,7 +1536,7 @@ static __forceinline long cinematic_render_seconds_to_ticks(float seconds)
 
 static __forceinline long cinematic_render_layout_value(long user_index)
 {
-    chud_table_entry *entry = chud_compute_curvature_info(user_index, chud_get_current_resolution(user_index));
+    s_chud_curvature_info *entry = chud_compute_curvature_info(user_index, chud_get_current_resolution(user_index));
     return entry->delta_message_count;
 }
 

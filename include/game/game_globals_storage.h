@@ -44,7 +44,6 @@ struct game_globals_storage {
     };
 };
 
-typedef game_globals_storage s_game_globals_storage;
 
 typedef char game_globals_storage_size[(sizeof(game_globals_storage) == 0xfe40) ? 1 : -1];
 typedef char game_globals_storage_off_options[(offsetof(game_globals_storage, options) == 0x10) ? 1 : -1];

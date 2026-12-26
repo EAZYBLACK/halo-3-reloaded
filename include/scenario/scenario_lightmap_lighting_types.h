@@ -7,22 +7,22 @@
 
 // Serialized lightmap records read by select_instance_entry_point.
 // Shorts after the last index pad each record to 4-byte alignment.
-struct s_lighting_cluster { s_tag_block unused_vertex_buffer; long vertex_buffer_index; };
-struct s_structure_lighting_cluster {
-    short lightmap_index;
-    short bucket_index;
-    short lightprobe_index;
-    short padding_lightprobe_index; };
-struct s_object_lighting_cluster {
-    s_tag_block position;
-    short scenario_cubemap_index;
-    short cubemap_bitmap_index; };
+struct s_scenario_lightmap_pervertex_data { s_tag_block lightprobe_data; long lightprobe_runtime_vertex_buffer_index; };
+struct s_scenario_lightmap_instance_data {
+    short lightprobe_texture_array_index;
+    short pervertex_block_index;
+    short probe_index;
+    short pad; };
+struct s_per_instance_lightmap_texcoords {
+    s_tag_block texture_coordinates;
+    short vertex_buffer_index;
+    short pad; };
 
-typedef char lighting_cluster_size[(sizeof(s_lighting_cluster) == 16) ? 1 : -1];
-typedef char structure_lighting_cluster_size[(sizeof(s_structure_lighting_cluster) == 8) ? 1 : -1];
-typedef char object_lighting_cluster_size[(sizeof(s_object_lighting_cluster) == 16) ? 1 : -1];
-typedef char lighting_cluster_samples_offset[(offsetof(s_lighting_cluster, vertex_buffer_index) == 12) ? 1 : -1];
-typedef char object_lighting_cluster_samples_offset[(offsetof(s_object_lighting_cluster, scenario_cubemap_index) == 12) ? 1 : -1];
+typedef char lighting_cluster_size[(sizeof(s_scenario_lightmap_pervertex_data) == 16) ? 1 : -1];
+typedef char structure_lighting_cluster_size[(sizeof(s_scenario_lightmap_instance_data) == 8) ? 1 : -1];
+typedef char object_lighting_cluster_size[(sizeof(s_per_instance_lightmap_texcoords) == 16) ? 1 : -1];
+typedef char lighting_cluster_samples_offset[(offsetof(s_scenario_lightmap_pervertex_data, lightprobe_runtime_vertex_buffer_index) == 12) ? 1 : -1];
+typedef char object_lighting_cluster_samples_offset[(offsetof(s_per_instance_lightmap_texcoords, vertex_buffer_index) == 12) ? 1 : -1];
 // Serialized Halo 3 original-platform records. Layout corroborated by TagTool's
 // format, where each airprobe stores
 // key/fill colors at +0x14/+0x1c and coefficients at +0x24 in each airprobe.

@@ -691,7 +691,7 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ou
             float animation_time;
             if (object_index != -1 && object_try_and_get_and_verify_type(object_index, _object_mask_unit) &&
                 action_executing(object_index, _action_custom_animation)) {
-                object_datum *object = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+                object_datum *object = ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
                 const c_animation_manager *animation_manager = (const c_animation_manager *)((char *)object + object->animation.offset);
                 animation_time = animation_manager->get_authored_state_time();
             } else {
@@ -854,7 +854,7 @@ extern "C" void cinematic_scripting_start_animation(long cinematic_index, long s
             &scene->objects, scene_object_index, sizeof(s_scene_object));
         if (entry && object_index != -1) {
             const object_datum *object =
-                ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+                ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
             long type_mask = 1 << object->type;
             if (((type_mask & _object_mask_scenery) != 0 || (type_mask & _object_mask_effect_scenery) != 0) && ((long)entry->flags & FLAG(_scene_object_flags_effect_object)) == 0) {
                 long relative_object_index = cinematic_object_get(scene->anchor);
@@ -913,7 +913,7 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
     }
     if (object_index != -1) {
         if (((long)entry->flags & FLAG(_scene_object_flags_no_lightmap_shadow)) != 0) {
-            object_datum *object = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+            object_datum *object = ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
             object->flags |= FLAG(_object_shadowless_bit);
             object_update_visibility_culling(object_index);
         }
@@ -937,11 +937,11 @@ extern "C" void cinematic_scripting_destroy_object(long cinematic_index, long sc
             &scene->objects, scene_object_index, sizeof(s_scene_object));
         if (entry && object_index != -1) {
             long entry_flags = (long)entry->flags;
-            object_datum *object = ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+            object_datum *object = ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
             if ((entry_flags & FLAG(_scene_object_flags_not_created_dynamically)) == 0 && (entry_flags & FLAG(_scene_object_flags_comes_from_game)) == 0) {
                 ::object_set_hidden(object_index, true);
                 object_set_always_active(object_index, false);
-                ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum->flags &= ~FLAG(_object_cinematic_visibility_bit);
+                ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum->flags &= ~FLAG(_object_cinematic_visibility_bit);
             }
             long type_bits = 1 << object->type;
             if ((type_bits & _object_mask_unit) != 0 && (type_bits & _object_mask_scenery) == 0 && (type_bits & _object_mask_effect_scenery) == 0) {
@@ -1193,7 +1193,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
         long object_index = scripted_camera_get_first_person_camera_object();
         if (object_index != -1)
             first_person_camera_for_unit_and_vector(object_index,
-                &((unit_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum)->unit.aiming_vector, command);
+                &((unit_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum)->unit.aiming_vector, command);
         break;
     }
     case _camera_script_mode_cinematic: {

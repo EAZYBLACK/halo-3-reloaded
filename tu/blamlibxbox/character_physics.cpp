@@ -424,13 +424,13 @@ static __forceinline bool character_physics_uses_player_control(const s_characte
     return ((definition->flags >> s_character_physics_definition::_use_player_physics_bit) & 1) != 0;
 }
 // match: 0xf1498: retain the accessor locals and inline boundaries used by the rotation operand ties.
-static __forceinline s_object_header *character_physics_object_header_get(long object_index) {
+static __forceinline object_header_datum *character_physics_object_header_get(long object_index) {
     long absolute_index = object_index & 0xffff;
-    s_object_header *header = &((s_object_header *)object_header_data->data)[absolute_index];
+    object_header_datum *header = &((object_header_datum *)object_header_data->data)[absolute_index];
     return header;
 }
 static __forceinline object_datum *character_physics_object_get_and_verify_type(long object_index) {
-    s_object_header *header = character_physics_object_header_get(object_index);
+    object_header_datum *header = character_physics_object_header_get(object_index);
     object_datum *object = (object_datum *)header->datum;
     return object;
 }

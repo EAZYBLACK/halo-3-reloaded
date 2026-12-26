@@ -109,12 +109,12 @@ void heap_down(obstacle_path *path, short heap_index)
     }
 }
 
-static __forceinline const obstacle_disc *path_obstacle_avoidance_get_disc(const obstacles *o, short i) { return &o->discs[i]; }
+static __forceinline const disc *path_obstacle_avoidance_get_disc(const obstacles *o, short i) { return &o->discs[i]; }
 static __forceinline short path_obstacle_avoidance_test_circle(const obstacles *o, short ignore, const real_point2d *center, float radius) {
     for (short i = 0; i < o->disc_count; i++)
         if (i != ignore)
         {
-            const obstacle_disc *d = path_obstacle_avoidance_get_disc(o, i);
+            const disc *d = path_obstacle_avoidance_get_disc(o, i);
             if (point_in_circle(center, &d->center, radius + d->radius))
                 return i;
         }
@@ -138,7 +138,7 @@ extern "C" bool path_new(obstacle_path *path, const obstacles *o, bool ignore_br
     path->step_count = 0; path->heap_count = 0; path->blocking_obstacle_index = -1;
     path_add_step(path, start, start_sector_ref, -1, false, false, -1, 0.0f, -1);
     for (short i = 0; i < o->disc_count; i++) {
-        const obstacle_disc *d = path_obstacle_avoidance_get_disc(o, i);
+        const disc *d = path_obstacle_avoidance_get_disc(o, i);
         float penetration = (d->radius + radius) - distance2d(&goal->xy, &d->center);
         if (penetration > 0.0f) {
             if (final_step && penetration > 2.0f * path->radius) { success = false; break; }
@@ -156,7 +156,7 @@ bool actor_test_ignorable_obstacles(long actor_index, struct obstacles const *ob
     pathfinding_test_pill2d_result hit;
     pathfinding_test_pill2d(true, obs, -1, projection_axis, projection_sign, start_point, sector_ref, g_sector_none, direction, pathfinding_radius, height, true, false, false, 0, &hit);
     if (hit.disc_index >= 0 && hit.disc_index < obs->disc_count) {
-        const obstacle_disc *obstacle = path_obstacle_avoidance_get_disc(obs, hit.disc_index);
+        const disc *obstacle = path_obstacle_avoidance_get_disc(obs, hit.disc_index);
         *ignorable_obstacle_ref = obstacle->object_index;
         if (obstacle->flags & FLAG(_disc_smashable_bit)) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_smashable_bit);
         else if (obstacle->flags & FLAG(_disc_deceleration_bit)) *ignorable_obstacle_flags_ref |= FLAG(_obstacle_decelerate_bit);
@@ -170,7 +170,7 @@ bool actor_test_ignorable_obstacles(long actor_index, struct obstacles const *ob
     return result;
 }
 
-static __forceinline obstacle_node *path_obstacle_avoidance_get_step(obstacle_path *path, short i)
+static __forceinline step *path_obstacle_avoidance_get_step(obstacle_path *path, short i)
 {
     return &path->steps[i];
 }
@@ -206,7 +206,7 @@ short path_add_step(obstacle_path *path, const real_point3d *point, c_sector_ref
     vector_from_points2d(&point->xy, &path->goal.xy, &direction);
     float distance = normalize2d(&direction);
     for (short i = previous_step_index; i != -1; ) {
-        obstacle_node *step = path_obstacle_avoidance_get_step(path, i);
+        step *step = path_obstacle_avoidance_get_step(path, i);
         if (obstacle_index != -1) {
             if (step->obstacle_index == obstacle_index) {
                 if (step->obstacle_direction_index != obstacle_direction_index || (goal && step->distance < distance)) {
@@ -222,11 +222,11 @@ short path_add_step(obstacle_path *path, const real_point3d *point, c_sector_ref
     }
     if (success && goal) {
         for (short i = previous_step_index; i != -1; ) {
-            obstacle_node *step = path_obstacle_avoidance_get_step(path, i);
+            step *step = path_obstacle_avoidance_get_step(path, i);
             if (step->obstacle_index != obstacle_index) {
                 short other = step->obstructed_goal_step_indices[!obstacle_direction_index];
                 if (other != -1) {
-                    obstacle_node *other_step = path_obstacle_avoidance_get_step(path, other);
+                    struct step *other_step = path_obstacle_avoidance_get_step(path, other);
                     if (dot_product2d(&other_step->direction, &direction) > 0.0f &&
                         cross_product2d(&other_step->direction, &path_obstacle_avoidance_get_step(path, previous_step_index)->direction) *
                         cross_product2d(&other_step->direction, &direction) < 0.0f)
@@ -244,7 +244,7 @@ short path_add_step(obstacle_path *path, const real_point3d *point, c_sector_ref
     }
     if (success) {
     result = path->step_count;
-    obstacle_node *step = path_obstacle_avoidance_get_step(path, path->step_count);
+    step *step = path_obstacle_avoidance_get_step(path, path->step_count);
     path->step_count = result + 1;
     step->point = *point;
     step->sector_ref = sector_ref;
@@ -288,13 +288,13 @@ bool path_find(const path_state *path_state, obstacle_path *path, bool ignore_br
         if (step_index != -1) {
             if (final_step) {
                 bool v = false;
-                obstacle_node *step = path_obstacle_avoidance_get_step(path, step_index);
+                step *step = path_obstacle_avoidance_get_step(path, step_index);
                 if (path_state->destination.m_target_radius > 0.0f && step->distance < path_state->destination.m_target_radius)
                     v = true;
                 if (!v && step->disc_index == -1)
                     v = true;
                 if (!v) {
-                    const obstacle_disc *d = path_obstacle_avoidance_get_disc(o, step->disc_index);
+                    const disc *d = path_obstacle_avoidance_get_disc(o, step->disc_index);
                     float goal_distance = distance2d(&d->center, &goal->xy);
                     float penetration = d->radius - goal_distance;
                     if (step->distance < d->radius && penetration < d->radius * 0.5f)
@@ -768,7 +768,7 @@ static __forceinline real_vector3d *inverse_project_vector3d(const real_vector3d
 short path_add_turning_point_step(obstacle_path *path, short step_index, const real_point3d *goal_point, short structure_bsp_index,
     unsigned short link_index, bool clockwise, bool flag)
 {
-    obstacle_node *step = path_obstacle_avoidance_get_step(path, step_index);
+    step *step = path_obstacle_avoidance_get_step(path, step_index);
     short result = 0;
     real_vector3d direction;
     real_point3d turning_point;
@@ -808,7 +808,7 @@ short path_add_turning_point_step(obstacle_path *path, short step_index, const r
 short path_add_steps(obstacle_path *path, short step_index, short seed_disc_index)
 {
     short steps_added = 0;
-    obstacle_node *step = path_obstacle_avoidance_get_step(path, step_index);
+    step *step = path_obstacle_avoidance_get_step(path, step_index);
     c_static_flags<256> visited;
     short stack_top = 0;
     short seed_obstacle = seed_disc_index == -1 ? -1 : path_obstacle_avoidance_obstacle_from_disc(path->obstacles, seed_disc_index);
@@ -836,7 +836,7 @@ short path_add_steps(obstacle_path *path, short step_index, short seed_disc_inde
             &tangents[1], &tangent_distance);
         if (tangent_distance < path->radius)
             tangent_distance = path->radius;
-        const obstacle_disc *current_disc = path_obstacle_avoidance_get_disc(path->obstacles, disc_index);
+        const disc *current_disc = path_obstacle_avoidance_get_disc(path->obstacles, disc_index);
         float length = current_disc->radius + path->radius + tangent_distance;
 
         for (short side = 0; side < 2; side++)
@@ -924,14 +924,14 @@ static __forceinline void path_iterate_step_failed(obstacle_path *path, short st
 {
     do
     {
-        obstacle_node *step = path_obstacle_avoidance_get_step(path, step_index);
+        step *step = path_obstacle_avoidance_get_step(path, step_index);
         step_index = -1;
         step->failed = true;
         if (step->blocking_obstacle_index == -1 && obstacle != -1)
             step->blocking_obstacle_index = obstacle;
         if (step->previous_step_index != -1)
         {
-            obstacle_node *parent = path_obstacle_avoidance_get_step(path, step->previous_step_index);
+            struct step *parent = path_obstacle_avoidance_get_step(path, step->previous_step_index);
             short completed = ++parent->children_failed_count;
             if (completed >= parent->child_count)
                 step_index = step->previous_step_index;
@@ -948,7 +948,7 @@ bool path_iterate(obstacle_path *path, bool final_step)
     if (step_index != -1)
     {
         pathfinding_test_pill2d_result result;
-        obstacle_node *step = path_obstacle_avoidance_get_step(path, step_index);
+        step *step = path_obstacle_avoidance_get_step(path, step_index);
         bool root_step = step->previous_step_index == -1;
         short steps_added = 0;
         real_vector3d direction;
@@ -976,7 +976,7 @@ bool path_iterate(obstacle_path *path, bool final_step)
             }
             else
             {
-                const obstacle_disc *obstacle = path_obstacle_avoidance_get_disc(path->obstacles, result.disc_index);
+                const disc *obstacle = path_obstacle_avoidance_get_disc(path->obstacles, result.disc_index);
                 bool partial_success = false;
                 if (result.obstacle_index == path->goal_obstacle_index && final_step)
                 {

@@ -1154,7 +1154,7 @@ static __forceinline bool actions_board_is_authoritative()
 // @address 0x38eb88 ?unit_action_vehicle_entry_update@@YA_NJW4e_action@@@Z
 bool unit_action_vehicle_entry_update(long unit_index, e_action action_type)
 {
-    s_object_header *header = object_header_get(unit_index);
+    object_header_datum *header = object_header_get(unit_index);
     unit_datum *unit = (unit_datum *)header->datum;
     if (((1 << header->type) & _object_mask_biped) != 0)
     {
@@ -1170,7 +1170,7 @@ bool unit_action_vehicle_entry_update(long unit_index, e_action action_type)
 // @address 0x38f7e8 ?unit_action_vehicle_exit_update@@YA_NJW4e_action@@@Z
 bool unit_action_vehicle_exit_update(long unit_index, e_action action_type)
 {
-    s_object_header *header = object_header_get(unit_index);
+    object_header_datum *header = object_header_get(unit_index);
     unit_datum *unit = (unit_datum *)header->datum;
     if (((1 << header->type) & _object_mask_biped) != 0)
     {
@@ -1963,7 +1963,7 @@ bool unit_action_melee_player_update(long unit_index, e_action action_type)
                 long timeout = actions_melee_object_timeout(self);
                 if (target_index != -1)
                 {
-                    s_object_header *header = object_header_get(target_index);
+                    object_header_datum *header = object_header_get(target_index);
                     if (!header->type)
                     {
                         biped_datum *target = (biped_datum *)header->datum;
@@ -2153,7 +2153,7 @@ bool leap_anticipation_update(long mover_index, e_action action_type)
 // @address 0x3937d0 ?leap_anticipation_finished@@YAXJW4e_action@@@Z
 void leap_anticipation_finished(long unit_index, e_action action_type)
 {
-    s_object_header *header = object_header_get(unit_index);
+    object_header_datum *header = object_header_get(unit_index);
     if (((1 << header->type) & _object_mask_biped) == 0)
         return;
     biped_datum *datum = (biped_datum *)header->datum;
@@ -2285,7 +2285,7 @@ void action_flurry_event(long unit_index, e_action action_type, long event_flags
 // 0x37a048
 void melee_ai_finished(long mover_index, e_action action_type)
 {
-    s_object_header *header = object_header_get(mover_index);
+    object_header_datum *header = object_header_get(mover_index);
     if (((1 << header->type) & _object_mask_unit) == 0)
         return;
     unit_datum *unit = (unit_datum *)header->datum;

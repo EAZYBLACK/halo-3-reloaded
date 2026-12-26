@@ -79,7 +79,6 @@ struct squad_datum {
     bool temporary_task;
     short highest_rank;
 };
-typedef squad_datum s_squad_datum;
 
 typedef char squad_types_size_style[(sizeof(s_style_flags) == 0x1c) ? 1 : -1];
 typedef char squad_types_size_squad[(sizeof(squad_datum) == 0xb0) ? 1 : -1];

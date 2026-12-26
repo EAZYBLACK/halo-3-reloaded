@@ -856,7 +856,7 @@ bool sound_attachment_is_sky(long object_index)
     } while (current != -1);
   }
   unsigned short index = (unsigned short)root;
-  s_object_header *header = object_header_get(index);
+  object_header_datum *header = object_header_get(index);
   if ((1 << header->type) & _object_mask_scenery) {
     if (((const _scenery_datum *)header->datum)->flags & FLAG(_scenery_sky_visibility_bit))
       result = true;
@@ -3129,9 +3129,9 @@ static __forceinline long game_sound_tracking_first_user()
     } while (user < 4);
     return result;
 }
-static __forceinline long game_sound_tracking_audible_cluster(const audibility_table *table, s_cluster_reference reference)
+static __forceinline long game_sound_tracking_audible_cluster(const c_game_audibility *table, s_cluster_reference reference)
 {
-    return table->cluster_reference_to_room_index[reference.bsp_index].values[reference.cluster_index];
+    return table->m_cluster_reference_to_room_index[reference.bsp_index].values[reference.cluster_index];
 }
 static __forceinline short game_sound_tracking_door_portal_reference(long zone_set_index, long bsp_index, short portal_index)
 {
@@ -3158,7 +3158,7 @@ bool track_object_impulse_sound(long object_index, long definition_index, const 
         if (location.cluster_reference.bsp_index != -1)
         {
             unsigned short node_index = attachment_data->node_index;
-            s_object_header *header = object_header_get(tracked_object_index);
+            object_header_datum *header = object_header_get(tracked_object_index);
             long object_type = header->type;
             node_index = game_sound_tracking_node_valid(attachment_data->node_index) ? attachment_data->node_index : 0;
             object_datum *datum = header->datum;
@@ -3183,10 +3183,10 @@ bool track_object_impulse_sound(long object_index, long definition_index, const 
                     const s_sound_listener *listener = &((const s_sound_manager_globals *)g_sound_manager_globals)->listeners[user_index];
                     if (listener && listener->valid && listener->location.cluster_reference.bsp_index != -1)
                     {
-                        audibility_table table;
+                        c_game_audibility table;
                         long zone_set_index = global_zone_set_index;
                         actor_perception_initialize_audibility_table(&table, global_scenario_index, zone_set_index);
-                        const s_game_audibility *audibility = (const s_game_audibility *)table.audibility;
+                        const s_game_audibility *audibility = table.m_new_audibility;
                         if (audibility)
                         {
                             s_cluster_reference reference = listener->location.cluster_reference;

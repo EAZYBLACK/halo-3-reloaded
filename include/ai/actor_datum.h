@@ -1079,7 +1079,6 @@ typedef char actor_datum_off_burst_damage_modifier[(offsetof(actor_datum, burst_
 typedef char actor_datum_off_zig_zag_ticks[(offsetof(actor_datum, zig_zag_ticks) == 0x904) ? 1 : -1];
 typedef char actor_datum_off_last_hop_time[(offsetof(actor_datum, last_hop_time) == 0xa00) ? 1 : -1];
 typedef char actor_datum_abort_burst_offset[(offsetof(actor_datum, abort_burst) == 0x666) ? 1 : -1];
-typedef actor_datum s_actor_datum;
 
 typedef char actor_datum_off_override_movement_direction_vector[(offsetof(actor_datum, override_movement_direction_vector) == 0x628) ? 1 : -1];
 

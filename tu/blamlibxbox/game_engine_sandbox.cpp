@@ -246,7 +246,7 @@ static __forceinline unsigned char game_engine_sandbox_placement_is_active(unsig
   return (flags >> _map_variant_object_edited) & 1;
 }
 
-static __forceinline long game_engine_sandbox_object_root(long object_index, s_object_header *headers)
+static __forceinline long game_engine_sandbox_object_root(long object_index, object_header_datum *headers)
 {
   long root_index = -1;
   while (object_index != -1) {
@@ -267,7 +267,7 @@ bool player_in_edit_mode(unsigned long player_index)
   if (result) {
     long unit_index = ((player_datum *)((s_data_array *)player_data)->data)[absolute_index].unit_index;
     if (unit_index == -1 ||
-        ((object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum)->definition_index !=
+        ((object_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum)->definition_index !=
         game_engine_get_game_object_definition_index(_game_engine_editor_biped_object))
       return false;
   }
@@ -324,7 +324,7 @@ c_game_engine_sandbox_variant *sandbox_variant;
 bool c_map_variant::update_scenario_object_properties(long object_index) const
 {
   bool result = false;
-  s_object_header *headers = ((s_object_header *)object_header_data->data);
+  object_header_datum *headers = ((object_header_datum *)object_header_data->data);
   object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
   long type = object->type;
   bool eligible = type == _object_type_scenery || type == _object_type_crate || type == _object_type_vehicle || type == _object_type_weapon || type == _object_type_equipment;
@@ -377,7 +377,7 @@ static __forceinline bool game_engine_sandbox_object_has_parent(long object_inde
 {
   bool result = false;
   if (sandbox_game_is_playback()) {
-    long root = game_engine_sandbox_object_root(object_index, ((s_object_header *)object_header_data->data));
+    long root = game_engine_sandbox_object_root(object_index, ((object_header_datum *)object_header_data->data));
     if (root != object_index)
       result = true;
   }
@@ -1691,7 +1691,7 @@ void c_sandbox_engine::player_lock_object_for_edit(long player_index, long objec
   if (!sandbox_game_is_playback()) {
     s_variant_object_datum variant_object;
     ((s_game_engine_globals *)engine_globals)->runtime_map_variant.get_variant_object_datum(variant_object_index, &variant_object);
-    long root_index = game_engine_sandbox_object_root(object_index, ((s_object_header *)object_header_data->data));
+    long root_index = game_engine_sandbox_object_root(object_index, ((object_header_datum *)object_header_data->data));
     object_datum *root_object = object_get(object_index);
     if (game_engine_sandbox_object_get_early_mover(root_object) != -1 || object_is_valid_early_mover(root_index, false)) {
       if (root_index != object_index) {
@@ -2442,7 +2442,7 @@ void c_sandbox_engine::player_update(long player_index) const
   if (simulated == 0 && player_in_edit_mode(player_index)) {
     long object_index = game_engine_sandbox_get_player_chief_biped_unit_index(player_index);
     if (object_index != -1) {
-      s_object_header *headers = ((s_object_header *)object_header_data->data);
+      object_header_datum *headers = ((object_header_datum *)object_header_data->data);
       long child_index = object_index;
       long root_index;
       do {
@@ -2655,7 +2655,7 @@ static __forceinline s_sandbox_globals *game_engine_sandbox_probe_globals_get()
 }
 static __forceinline void game_engine_sandbox_probe_unit_get_aiming_vector(long unit_index, real_vector3d *aiming)
 {
-  *aiming = ((unit_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum)->unit.aiming_vector;
+  *aiming = ((unit_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum)->unit.aiming_vector;
 }
 // @address 0x281268 ?shoot_probe_for_player@c_sandbox_engine@@SA_NJPAJ@Z
 bool c_sandbox_engine::shoot_probe_for_player(long player_index, long *hit_object_index)

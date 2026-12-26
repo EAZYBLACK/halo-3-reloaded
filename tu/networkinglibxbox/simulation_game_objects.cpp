@@ -201,7 +201,7 @@ long simulation_object_get_authoritative_entity_internal(long object_index, bool
     {
         c_simulation_world *world = simulation_get_world();
         c_simulation_entity_database *database = &world->m_distributed_world->m_entity_database;
-        s_object_datum *object = object_get(object_index);
+        object_datum *object = object_get(object_index);
         long gamestate_index = object->gamestate_index;
         long entity_index = -1;
         if (gamestate_index != -1)
@@ -225,7 +225,7 @@ long simulation_object_get_predictive_entity_internal(long object_index, bool ve
     {
         c_simulation_world *world = simulation_get_world();
         c_simulation_entity_database *database = &world->m_distributed_world->m_entity_database;
-        s_object_datum *object = object_get(object_index);
+        object_datum *object = object_get(object_index);
         long gamestate_index = object->gamestate_index;
         long entity_index = -1;
         if (gamestate_index != -1)
@@ -279,7 +279,7 @@ bool c_simulation_object_entity_definition::create_game_entity(long gamestate_in
 {
     int created_object_index;
     int object_index;
-    s_object_header *header;
+    object_header_datum *header;
     object_datum *object_data;
     unsigned long creation_data_local;
     unsigned char is_simulation_mode;
@@ -364,7 +364,7 @@ bool c_simulation_object_entity_definition::gameworld_attachment_valid(long game
     long object_index = simulation_gamestate_entity_get_object_index(gamestate_index);
     if (object_index != -1)
     {
-        s_object_datum *object = (s_object_datum *)object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
+        object_datum *object = (object_datum *)object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
         if (object != 0 && object->gamestate_index == gamestate_index)
             result = true;
     }
@@ -463,7 +463,7 @@ static __forceinline real_vector3d *simulation_game_objects_transform_vector(con
 unsigned long c_simulation_object_entity_definition::object_handle_update(
     long object_index, unsigned long update_mask, s_simulation_object_state_data *object_state_data)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     unsigned long changed = 0;
     real_point3d position;
     if (update_mask & FLAG(_simulation_object_update_dead_bit))
@@ -625,7 +625,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
         bool attached = (bool)((object->flags >> _object_created_with_parent_bit) & 1);
         if (parent_object_index != -1)
         {
-            s_object_datum *parent = object_get(parent_object_index);
+            object_datum *parent = object_get(parent_object_index);
             if (parent->gamestate_index == -1)
             {
                 if (parent->parent_object_index != -1 && object_header_get(parent->parent_object_index)->type == _object_type_biped)
@@ -697,7 +697,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
 static __forceinline void get_model_region_information(long object_index, long *region_count,
     char **region_permutations, char **visible_permutations, object_region_information **region_information)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     *region_count = object->region_information_size;
     char *base = (char *)object + object->region_information_offset;
     bool region_damaged = flags_test(object->flags, _object_render_model_has_instances_bit);
@@ -713,20 +713,20 @@ static __forceinline void get_model_region_information(long object_index, long *
 }
 static __forceinline void simulation_game_objects_object_set_body_vitality(long object_index, float body_vitality, short stun_ticks)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     object->body_vitality = body_vitality;
     object->body_stun_ticks = stun_ticks;
 }
 static __forceinline void simulation_game_objects_object_set_shield_stun_ticks(long object_index, long stun_ticks)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     stun_ticks = PIN(stun_ticks, 0, 32766);
     object->shield_stun_ticks = (short)stun_ticks;
 }
 static __forceinline void simulation_game_objects_object_set_shield_vitality(
     long object_index, float shield_vitality, short stun_ticks, bool depleted, bool recharging)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     object->shield_vitality = shield_vitality;
     simulation_game_objects_object_set_shield_stun_ticks(object_index, stun_ticks);
     if (recharging)
@@ -751,7 +751,7 @@ static __forceinline bool simulation_game_objects_multiplayer_flags_valid(
 }
 static __forceinline real_matrix4x3 *simulation_game_objects_object_get_node_matrices_with_count(long object_index, long *node_count)
 {
-    s_object_datum *object = object_get(object_index);
+    object_datum *object = object_get(object_index);
     *node_count = object->node_matrices_size / sizeof(real_matrix4x3);
     return (real_matrix4x3 *)((char *)object + object->node_matrices_offset);
 }
@@ -801,7 +801,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
     if (TEST_BIT(update_mask, _simulation_object_update_shield_vitality_bit))
     {
         float shield_vitality = object_state_data->shield_vitality;
-        s_object_datum *object = object_get(object_index);
+        object_datum *object = object_get(object_index);
         if (shield_vitality < object->shield_vitality && object_state_data->shield_charging && flags_test(object->damage_flags, _object_shield_charging_bit))
             shield_vitality = object->shield_vitality;
         simulation_game_objects_object_set_shield_vitality(
@@ -818,7 +818,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
 
     if (TEST_BIT(update_mask, _simulation_object_update_constraints_bit))
     {
-        s_object_datum *object = object_get(object_index);
+        object_datum *object = object_get(object_index);
         const _object_definition *definition =
             (const _object_definition *)tag_get('obje', object->definition_index);
         long constraint_count = 0;
@@ -848,7 +848,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
         long parent_gamestate_index = object_state_data->parent_gamestate_index;
         long parent_object_index = -1;
         bool parent_valid = true;
-        s_object_datum *object = object_get(object_index);
+        object_datum *object = object_get(object_index);
         if (parent_gamestate_index != -1)
         {
             parent_object_index = simulation_gamestate_entity_get_object_index(parent_gamestate_index);
@@ -919,7 +919,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
         void *object_data = object_try_and_get_and_verify_type(object_index, (unsigned long)-1);
         if (object_data)
         {
-            short multiplayer_offset = ((s_object_datum *)object_data)->multiplayer_data_offset;
+            short multiplayer_offset = ((object_datum *)object_data)->multiplayer_data_offset;
             if (multiplayer_offset != -1)
             {
                 s_multiplayer_object_properties *multiplayer = (s_multiplayer_object_properties *)((char *)object_data + multiplayer_offset);
@@ -943,7 +943,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
     {
         if (object_get_and_verify_type(object_index, (unsigned long)-1) != 0)
         {
-            s_object_datum *object = (s_object_datum *)object_get_and_verify_type(object_index, (unsigned long)-1);
+            object_datum *object = (object_datum *)object_get_and_verify_type(object_index, (unsigned long)-1);
             short map_variant_index = object_state_data->map_variant_index;
             c_map_variant *map_variant = &tls_game_engine_globals()->runtime_map_variant;
             if (map_variant_index != -1)
@@ -1357,10 +1357,10 @@ void c_simulation_object_entity_definition::object_attach_to_initial_parent(
     long object_index, const s_simulation_object_creation_data *object_creation_data, const s_simulation_object_state_data *object_state_data)
 {
     long parent_object_index = simulation_gamestate_entity_get_object_index(object_state_data->parent_gamestate_index);
-    s_object_datum *child = (s_object_datum *)object_get(object_index);
+    object_datum *child = (object_datum *)object_get(object_index);
     if (parent_object_index != -1)
     {
-        s_object_datum *parent = (s_object_datum *)object_get(parent_object_index);
+        object_datum *parent = (object_datum *)object_get(parent_object_index);
         _object_definition *definition =
             TAG_GET('obje', _object_definition, parent->definition_index);
         s_model_definition *model = TAG_GET('hlmt', s_model_definition, definition->model.index);

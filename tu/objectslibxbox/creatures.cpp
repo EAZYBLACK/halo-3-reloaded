@@ -347,7 +347,7 @@ bool creature_try_to_impact(long creature_index)
     for (long object = 0; object < object_count; ++object)
     {
       long object_index = object_indices[object];
-      s_object_header *header = object_header_get(object_index);
+      object_header_datum *header = object_header_get(object_index);
       if ((1 << header->type) & _object_mask_unit)
       {
         unit_datum *unit = (unit_datum *)header->datum;

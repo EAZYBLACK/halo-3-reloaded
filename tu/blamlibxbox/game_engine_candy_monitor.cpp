@@ -70,7 +70,7 @@ static __forceinline long remap_weapon_definition(long definition_index, const s
     {
         for (long index = 0; index < weapon_set->remaps.count; ++index)
         {
-            const s_weapon_set_remap *remap = &((const s_weapon_set_remap *)weapon_set->remaps.address)[index];
+            const s_multiplayer_object_remap_entry *remap = &((const s_multiplayer_object_remap_entry *)weapon_set->remaps.address)[index];
             long original_definition = ::multiplayer_universal_data_get_weapon_selection_definition_index(remap->placed_object_name);
             if (original_definition == definition_index)
             {
@@ -89,7 +89,7 @@ static __forceinline long remap_vehicle_definition(long definition_index, const 
     {
         for (long index = 0; index < vehicle_set->vehicle_remap_table.count; ++index)
         {
-            const s_multiplayer_vehicle_set_remap *remap = &((const s_multiplayer_vehicle_set_remap *)vehicle_set->vehicle_remap_table.address)[index];
+            const s_multiplayer_object_remap_entry *remap = &((const s_multiplayer_object_remap_entry *)vehicle_set->vehicle_remap_table.address)[index];
             long original_definition = multiplayer_universal_data_get_vehicle_selection_definition_index(remap->placed_object_name);
             if (original_definition == definition_index)
             {
@@ -179,7 +179,7 @@ void game_engine_register_object(long object_index)
         return;
     if (candy_monitor_current_engine())
     {
-        s_object_header *header = object_header_get(object_index);
+        object_header_datum *header = object_header_get(object_index);
         if ((1 << header->type) & _object_mask_multiplayer_candy_monitored)
         {
             object_datum *datum = header->datum;
@@ -362,7 +362,7 @@ bool c_candy_spawner::spawn_object(bool)
                 {
                     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
                     object_set_at_rest(object_index, false);
-                    s_object_header *header = object_header_get(object_index);
+                    object_header_datum *header = object_header_get(object_index);
                     if (((1 << header->type) & _object_mask_weapon) != 0)
                         item_multiplayer_at_rest_state_initialize(object_index);
                     s_multiplayer_object_properties *multiplayer =
@@ -805,7 +805,7 @@ bool game_engine_object_has_been_disturbed(long object_index)
     {
         if (game_engine_sandbox_is_object_being_tracked(object_index) == 0)
         {
-            s_object_header *header = object_header_get(object_index);
+            object_header_datum *header = object_header_get(object_index);
             object_datum *datum = (object_datum *)header->datum;
             if ((bool)(_rotl(datum->damage_flags, 32 - _object_dead_bit) & 1))
                 disturbed = true;
@@ -1002,7 +1002,7 @@ bool game_engine_vehicle_has_passengers(long vehicle_index)
 extern "C" bool game_engine_object_is_useless_weapon(long object_index)
 {
     bool result = false;
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     if (((1 << header->type) & _object_mask_weapon) != 0 && (unsigned char)weapon_can_be_fired(object_index) == 0 &&
         (unsigned char)game_engine_object_is_item_in_inventory(object_index) == 0)
         result = true;
@@ -1014,7 +1014,7 @@ static __forceinline bool game_engine_candy_monitor_object_in_use(long object_in
     bool in_use = false;
     if (object_index != -1)
     {
-        s_object_header *header = object_header_get(object_index);
+        object_header_datum *header = object_header_get(object_index);
         object_datum *object = (object_datum *)header->datum;
         if (object->parent_object_index != -1)
         {
@@ -1149,7 +1149,7 @@ extern "C" void game_engine_sandbox_process_early_mover_attachment(long object_i
 // @address 0x285770 ?monitor_object@c_multiplayer_candy_monitor_manager@@QAAXFJ@Z
 void c_multiplayer_candy_monitor_manager::monitor_object(short map_variant_index, long object_index)
 {
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     if ((1 << header->type) & _object_mask_multiplayer_candy_monitored) {
         object_datum *object = header->datum;
         const s_multiplayer_object_properties *properties = (const s_multiplayer_object_properties *)((char *)object + (short)object->multiplayer_data_offset);

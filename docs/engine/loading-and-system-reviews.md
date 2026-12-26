@@ -238,7 +238,7 @@ Calculates how far the game should move on. On the console, time is counted in r
 
 ### Pictures larger than the screen
 
-**Understood** · [`composite_single_tile`](../../tu/blamlibxbox/main_screenshot.cpp#L203)
+**Understood** · [`composite_single_tile`](../../tu/blamlibxbox/main_screenshot.cpp#L202)
 
 A big picture is made from tiles. The same moment is drawn again for each tile with the camera aimed at another part of the picture. Blur in the distance is made stronger to match the larger size.
 

@@ -63,7 +63,7 @@ void bonuses() {
     start(); slayer.m_splatter_points=3; finish(1,100,false,2<<2); assert(points(1)==4);
     for (int streak:{0,4,5,6,10}) {
         start(); slayer.m_killing_spree_points=3;
-        tracker.stats[1].kills_in_a_row=streak-1;
+        tracker.players[1].kills_in_a_row=streak-1;
         finish(1); assert(points(1)==(streak==5 || streak==10 ? 4 : 1));
     }
     start(); slayer.m_leader_killed_points=2; slayer.m_elimination_points=3;
@@ -114,17 +114,17 @@ void team_rules() {
         assert(total(blue)==sign*4);
     }
     start();
-    tracker.players[1].pending=29999;
-    tracker.teams[blue].pending=29999;
+    tracker.players[1].stats[_statborg_entry_round_score]=29999;
+    tracker.teams[blue].stats[_statborg_entry_round_score]=29999;
     game_engine_adjust_player_score(handle(1),5);
     assert(points(1)==30000 && total(blue)==30000);
     assert(logbook.last_new==30004 && logbook.teams[blue][6]==30000);
     start();
-    tracker.players[1].pending=-29999; tracker.teams[blue].pending=-29999;
+    tracker.players[1].stats[_statborg_entry_round_score]=-29999; tracker.teams[blue].stats[_statborg_entry_round_score]=-29999;
     game_engine_adjust_player_score(handle(1),-5);
     assert(points(1)==-30000 && total(blue)==-30000 && logbook.last_new==-30004);
     start();
-    tracker.players[1].pending=30000;
+    tracker.players[1].stats[_statborg_entry_round_score]=30000;
     game_engine_adjust_player_score(handle(1),1);
     assert(points(1)==30000 && total(blue)==1); // sum uses requested delta
 }
@@ -135,7 +135,7 @@ void rounds() {
     assert(!points(1) && !total(blue));
     assert(game_engine_get_player_score_for_display(handle(1),true)==1 && game_engine_get_team_score_for_display(blue,true)==1);
     assert(logbook.player[1][7]==1 && logbook.teams[blue][7]==1);
-    assert(tracker.get_player_stat(1,_statborg_entry_kills)==1 && !tracker.stats[1].kills_in_a_row);
+    assert(tracker.get_player_stat(1,_statborg_entry_kills)==1 && !tracker.players[1].kills_in_a_row);
     game_engine_adjust_player_score(handle(1),3);
     assert(points(1)==3 && game_engine_get_player_score_for_display(handle(1),true)==4);
     game.game_finished=1;
@@ -165,7 +165,7 @@ void updates() {
     assert(snapshot.player_data[0].values[3]==1 && snapshot.player_data[1].values[0]==1 &&
            snapshot.player_data[1].values[2]==1 && snapshot.player_data[2].values[6]==1);
     assert(snapshot.team_data[red].values[3]==1 && snapshot.team_data[blue].values[0]==1);
-    tracker.stats[1].kills_in_a_row=17;
+    tracker.players[1].kills_in_a_row=17;
     assert(!build(snapshot,requested)); // eleven entries, not a full player row
     game.game_finished=1; tracker.stats_reset_for_round_switch(); tracker.m_finalized=true;
     unsigned long delta=build(snapshot,0x1ffffff);
@@ -177,7 +177,7 @@ void updates() {
     assert(!points(1) && !tracker.m_stats_valid_mask && g_game_engine_score_cache[0].last_ranking_calculation_tick==tick);
     assert(stats_entity.update_game_entity(42,1<<1,sizeof(snapshot),&snapshot));
     assert(points(1)==1 && !total(blue) && tracker.m_stats_valid_mask==2 && !tracker.m_finalized);
-    assert(!tracker.stats[1].kills_in_a_row && !logbook.changes);
+    assert(!tracker.players[1].kills_in_a_row && !logbook.changes);
     assert(g_game_engine_score_cache[0].last_ranking_calculation_tick==NONE && g_game_engine_score_cache[1].last_ranking_calculation_tick==NONE);
     assert(stats_entity.update_game_entity(42,requested|delta,sizeof(snapshot),&snapshot));
     assert(total(blue)==1 && tracker.m_finalized && tracker.m_stats_valid_mask==(requested|delta));

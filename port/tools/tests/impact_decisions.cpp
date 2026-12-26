@@ -69,8 +69,8 @@ using s_damage_object_datum = object_datum;
 using unit_datum = object_datum;
 using biped_datum = object_datum;
 using vehicle_datum = object_datum;
-struct s_object_header { e_object_type type; object_datum *datum; } headers[3];
-struct header_table { s_object_header *data; } table{headers}, *object_header_data = &table;
+struct object_header_datum { e_object_type type; object_datum *datum; } headers[3];
+struct header_table { object_header_datum *data; } table{headers}, *object_header_data = &table;
 auto object_header_get(long i) { return &headers[i]; }
 long datum_index_to_absolute_index(long i) { return i; }
 auto unit_get(long i) { return &objects[i]; }

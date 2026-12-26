@@ -27,7 +27,6 @@
 #include "render/depth_of_field_types.h"
 #include "render/depth_of_field_globals.h"
 #include "render/ui_view.h"
-#include "render/screen_postprocess_settings.h"
 #include "render/screen_postprocess_xenon.h"
 #include "interface/user_interface_window_manager.h"
 #include "rasterizer/rasterizer_hue_saturation.h"

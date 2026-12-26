@@ -655,13 +655,13 @@ extern "C" unsigned char object_placement_find_initial_location(
 // @address 0x3468a8 object_activation_regions_add_region
 extern "C" void object_activation_regions_add_region(int object_index, unsigned char havok_garbage_collection)
 {
-    s_object_header *object_header;
+    object_header_datum *object_header;
     unsigned char location_bsp;
     int region_timestamp;
     int new_region_index;
     s_object_activation_region *new_region_entry;
     s_object_activation_region local;
-    object_header = datum_get<s_object_header>(object_header_data, object_index);
+    object_header = datum_get<object_header_datum>(object_header_data, object_index);
     if (((1 << object_header->type) & _object_mask_physically_simulated) == 0) return;
     if (((object_datum *)object_header->datum)->parent_object_index != -1) return;
     local.havok_group = havok_object_activation_region_calculate(object_index, &local.bounds);
@@ -795,7 +795,7 @@ extern "C" void item_multiplayer_at_rest_state_initialize(long item_index)
 {
     if (game_globals->options.game_mode == _game_mode_multiplayer)
     {
-        s_object_header *header = datum_get<s_object_header>(object_header_data, item_index);
+        object_header_datum *header = datum_get<object_header_datum>(object_header_data, item_index);
         object_datum *object = (object_datum *)header->datum;
         bool result = false;
         if (object->scenario_datum_index != -1)

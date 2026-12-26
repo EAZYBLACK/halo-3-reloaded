@@ -4,7 +4,7 @@
 #include "memory/data_types.h"
 
 // A pathfinding sector entry: flags plus head indices into the hint and link lists.
-struct pathfinding_sector
+struct sector
 {
     short flags;
     short hint_data;

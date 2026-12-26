@@ -1025,7 +1025,7 @@ void multiplayer_object_calculate_boundary_geometry(unsigned int object_index, v
 {
     s_multiplayer_object_boundary_geometry_data *geometry = (s_multiplayer_object_boundary_geometry_data *)out_geometry_data;
     memset(geometry, 0, sizeof(s_multiplayer_object_boundary_geometry_data));
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     object_datum *object = (object_datum *)header->datum;
     short offset = object->multiplayer_data_offset;
     if (offset != -1)

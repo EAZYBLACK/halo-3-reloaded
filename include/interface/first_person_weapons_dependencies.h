@@ -7,7 +7,7 @@
 #include "render/object_render_message_queue_tls.h"
 #include "units/biped_globals.h"
 
-struct fpw_first_person;
+struct first_person_weapon;
 struct s_director_globals;
 #include "game/game_time_types.h"
 struct s_player_control_globals;

@@ -95,20 +95,20 @@ void c_game_statborg::stats_reset_for_round_switch() {
   players[player_index].vehicle_kills_in_a_row=0;
   players[player_index].last_damage_reporting_type=0;
   players[player_index].last_team=-1;
-  if(players[player_index].pending != 0 && !players[player_index].total_score_is_final_score) {
-   players[player_index].total += players[player_index].pending;
-   game_results_statistic_set(player_index,_game_team_none,_game_results_statistic_in_game_total_score,players[player_index].total);
+  if(players[player_index].stats[_statborg_entry_round_score] != 0 && !players[player_index].total_score_is_final_score) {
+   players[player_index].stats[_statborg_entry_total_score] += players[player_index].stats[_statborg_entry_round_score];
+   game_results_statistic_set(player_index,_game_team_none,_game_results_statistic_in_game_total_score,players[player_index].stats[_statborg_entry_total_score]);
    if((tls_game_globals()->game_finished != 0)) players[player_index].total_score_is_final_score=1;
-   else players[player_index].pending=0;
+   else players[player_index].stats[_statborg_entry_round_score]=0;
    simulation_action_game_statborg_update(1 << player_index);
   }
  }
  for(unsigned long team_index=0;team_index<k_multiplayer_team_count;team_index++) {
-  if(teams[team_index].pending != 0 && !teams[team_index].total_score_is_final_score) {
-   teams[team_index].total += teams[team_index].pending;
-   game_results_statistic_set(-1,(e_game_team)team_index,_game_results_statistic_in_game_total_score,teams[team_index].total);
+  if(teams[team_index].stats[_statborg_entry_round_score] != 0 && !teams[team_index].total_score_is_final_score) {
+   teams[team_index].stats[_statborg_entry_total_score] += teams[team_index].stats[_statborg_entry_round_score];
+   game_results_statistic_set(-1,(e_game_team)team_index,_game_results_statistic_in_game_total_score,teams[team_index].stats[_statborg_entry_total_score]);
    if((tls_game_globals()->game_finished != 0)) teams[team_index].total_score_is_final_score=1;
-   else teams[team_index].pending=0;
+   else teams[team_index].stats[_statborg_entry_round_score]=0;
    simulation_action_game_statborg_update(1 << (team_index+16));
   }
  }
@@ -243,57 +243,57 @@ void c_game_statborg::record_player_kill(long killing_player_index, long dead_pl
  game_results_damage_statistic_increment(absolute,_game_results_damage_statistic_kills,damage_type,1);
  if((damage_reporting_info&3)==_damage_reporting_modifier_headshot) game_results_damage_statistic_increment(absolute,_game_results_damage_statistic_headshots,damage_type,1);
  short current_spree=(short)game_statborg_results_statistic_get_current(absolute,-1,13);
- stats[absolute].kills_in_a_row++;
- if(current_spree<stats[absolute].kills_in_a_row)
-  game_results_statistic_set(absolute,_game_team_none,_game_results_statistic_most_kills_in_a_row,stats[absolute].kills_in_a_row);
+ players[absolute].kills_in_a_row++;
+ if(current_spree<players[absolute].kills_in_a_row)
+  game_results_statistic_set(absolute,_game_team_none,_game_results_statistic_most_kills_in_a_row,players[absolute].kills_in_a_row);
  if(game_engine_has_teams() && killer->configuration.host.team_index>=0 && killer->configuration.host.team_index<k_multiplayer_team_count) {
   short current_team_spree=(short)game_statborg_results_statistic_get_current(-1,killer->configuration.host.team_index,13);
-  if(current_team_spree<stats[absolute].kills_in_a_row)
+  if(current_team_spree<players[absolute].kills_in_a_row)
    game_results_statistic_set(-1,(e_game_team)killer->configuration.host.team_index,
-      _game_results_statistic_most_kills_in_a_row,stats[absolute].kills_in_a_row);
+      _game_results_statistic_most_kills_in_a_row,players[absolute].kills_in_a_row);
  }
- if(stats[absolute].last_kill_time>=multiple_kill_cutoff) {
-  stats[absolute].multiple_kills++;
+ if(players[absolute].last_kill_time>=multiple_kill_cutoff) {
+  players[absolute].multiple_kills++;
   if(game_engine_has_teams() && victim->configuration.host.team_index>=0 && victim->configuration.host.team_index<k_multiplayer_team_count) {
-   if(victim->configuration.host.team_index==stats[absolute].last_team)
-    stats[absolute].team_kills_in_a_row++;
+   if(victim->configuration.host.team_index==players[absolute].last_team)
+    players[absolute].team_kills_in_a_row++;
    else {
-    stats[absolute].team_kills_in_a_row=1;
-    stats[absolute].last_team=(short)victim->configuration.host.team_index;
+    players[absolute].team_kills_in_a_row=1;
+    players[absolute].last_team=(short)victim->configuration.host.team_index;
    }
   } else {
-   stats[absolute].team_kills_in_a_row=0;
-   stats[absolute].last_team=-1;
+   players[absolute].team_kills_in_a_row=0;
+   players[absolute].last_team=-1;
   }
  } else {
-  stats[absolute].multiple_kills=1;
+  players[absolute].multiple_kills=1;
   if(game_engine_has_teams() && victim->configuration.host.team_index>=0 && victim->configuration.host.team_index<k_multiplayer_team_count) {
-   stats[absolute].team_kills_in_a_row=1;
-   stats[absolute].last_team=(short)victim->configuration.host.team_index;
+   players[absolute].team_kills_in_a_row=1;
+   players[absolute].last_team=(short)victim->configuration.host.team_index;
   } else {
-   stats[absolute].team_kills_in_a_row=0;
-   stats[absolute].last_team=-1;
+   players[absolute].team_kills_in_a_row=0;
+   players[absolute].last_team=-1;
   }
  }
- if(damage_type!=stats[absolute].last_damage_reporting_type) {
-  stats[absolute].last_damage_reporting_type=damage_type;
-  stats[absolute].weapon_streak[0]=0;
-  stats[absolute].weapon_streak[1]=0;
-  stats[absolute].weapon_streak[2]=0;
-  stats[absolute].weapon_streak[3]=0;
+ if(damage_type!=players[absolute].last_damage_reporting_type) {
+  players[absolute].last_damage_reporting_type=damage_type;
+  players[absolute].sniper_kills_in_a_row=0;
+  players[absolute].shotgun_kills_in_a_row=0;
+  players[absolute].sword_kills_in_a_row=0;
+  players[absolute].vehicle_kills_in_a_row=0;
  }
  switch(damage_type) {
  case _damage_reporting_type_sniper_rifle:
  case _damage_reporting_type_beam_rifle:
-  if(damage_modifier==_damage_reporting_modifier_none || damage_modifier==_damage_reporting_modifier_headshot) stats[absolute].weapon_streak[0]++;
+  if(damage_modifier==_damage_reporting_modifier_none || damage_modifier==_damage_reporting_modifier_headshot) players[absolute].sniper_kills_in_a_row++;
   break;
- case _damage_reporting_type_shotgun: stats[absolute].weapon_streak[1]++; break;
- case _damage_reporting_type_energy_blade: stats[absolute].weapon_streak[2]++; break;
+ case _damage_reporting_type_shotgun: players[absolute].shotgun_kills_in_a_row++; break;
+ case _damage_reporting_type_energy_blade: players[absolute].sword_kills_in_a_row++; break;
  default:
-  if(damage_type==_damage_reporting_type_collision_damage || damage_modifier==_damage_reporting_modifier_collision_damage) stats[absolute].weapon_streak[3]++;
+  if(damage_type==_damage_reporting_type_collision_damage || damage_modifier==_damage_reporting_modifier_collision_damage) players[absolute].vehicle_kills_in_a_row++;
   break;
  }
- stats[absolute].last_kill_time=game_time_get();
+ players[absolute].last_kill_time=game_time_get();
  for(long i=0;i<2;i++) g_game_engine_score_cache[i].last_ranking_calculation_tick=-1;
  tls_game_engine_globals()->flags|=FLAG(_game_engine_scoring_update_leaders_dirty_bit);
  check_player_for_tankdropper_achievement(killing_player_index); // TU2
@@ -315,7 +315,7 @@ void c_game_statborg::record_player_death(long dead_player_index, long killing_p
  damage_type = (unsigned int)killer_damage_reporting_info >> 2 & 63;
  adjust_player_stat(dead_player_index, _statborg_entry_deaths, 1, _game_results_statistic_deaths, true);
  game_results_damage_statistic_increment(absolute_player_index, _game_results_damage_statistic_deaths, damage_type, 1);
- s_statborg_player *player_stats;
+ s_game_statborg_player_stats *player_stats;
  if (suicide != 0) {
   adjust_player_stat(dead_player_index, _statborg_entry_suicides, 1, _game_results_statistic_suicides, true);
   game_results_damage_statistic_increment(absolute_player_index, _game_results_damage_statistic_suicides, damage_type, 1);
@@ -415,7 +415,7 @@ static __forceinline long statborg_object_get_ultimate_parent(long object_index)
  long parent_index;
  do {
   parent_index=object_index;
-  object_index=((unit_datum *)datum_get<s_object_header>(tls_object_header_data(), object_index)->datum)->object.parent_object_index;
+  object_index=((unit_datum *)datum_get<object_header_datum>(tls_object_header_data(), object_index)->datum)->object.parent_object_index;
  } while(object_index!=-1);
  return parent_index;
 }
@@ -434,7 +434,7 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
   dead_team=(e_game_team)datum_get<player_datum>(tls_player_data(), dead_player_index)->configuration.host.team_index;
  long kill_window=game_time_get()-game_seconds_to_ticks_round(4.0f);
  long assist_window=game_time_get()-game_seconds_to_ticks_round(6.0f);
- unit_datum *unit=(unit_datum *)datum_get<s_object_header>(tls_object_header_data(), unit_index)->datum;
+ unit_datum *unit=(unit_datum *)datum_get<object_header_datum>(tls_object_header_data(), unit_index)->datum;
  short killer_recent_index=-1;
  bool consider_enemies=true;
  if(killer_player_index!=-1 && game_team_is_enemy(dead_team,killer_team))
@@ -510,10 +510,10 @@ void c_game_statborg::record_kill(long unit_index,long killer_player_index,e_gam
   player_datum *responsible=datum_get<player_datum>(tls_player_data(), responsible_player_index);
   if(game_team_is_enemy(dead_team,(e_game_team)responsible->configuration.host.team_index) && responsible->unit_index!=-1) {
    long ultimate_parent=statborg_object_get_ultimate_parent(responsible->unit_index);
-   if(((1<<datum_get<s_object_header>(tls_object_header_data(), ultimate_parent)->type)&_object_mask_unit)!=0) {
-    unit_datum *parent_unit=(unit_datum *)datum_get<s_object_header>(tls_object_header_data(), ultimate_parent)->datum;
+   if(((1<<datum_get<object_header_datum>(tls_object_header_data(), ultimate_parent)->type)&_object_mask_unit)!=0) {
+    unit_datum *parent_unit=(unit_datum *)datum_get<object_header_datum>(tls_object_header_data(), ultimate_parent)->datum;
     if(parent_unit->unit.motion_control_unit_index!=-1 && parent_unit->unit.motion_control_unit_index!=responsible->unit_index) {
-     unit_datum *aiming_unit=(unit_datum *)datum_get<s_object_header>(tls_object_header_data(), parent_unit->unit.motion_control_unit_index)->datum;
+     unit_datum *aiming_unit=(unit_datum *)datum_get<object_header_datum>(tls_object_header_data(), parent_unit->unit.motion_control_unit_index)->datum;
      if(aiming_unit->unit.player_index!=-1) {
       player_datum *aiming_player=datum_get<player_datum>(tls_player_data(), aiming_unit->unit.player_index);
       if(game_team_is_enemy(dead_team,(e_game_team)aiming_player->configuration.host.team_index) && (unsigned long)assist_player_count<5)

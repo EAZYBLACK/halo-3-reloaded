@@ -44,7 +44,6 @@ struct object_marker {
     real_matrix4x3 matrix;
     float radius;
 };
-typedef object_marker s_object_marker;
 
 
 // bits of object_placement_data::flags
@@ -96,7 +95,6 @@ struct object_placement_data {
     long child_marker;
     s_scenario_multiplayer_object_properties multiplayer_placement_data;
 };
-typedef object_placement_data s_object_placement_data;
 
 typedef char obj_place_size_marker[(sizeof(object_marker) == 0x70) ? 1 : -1];
 typedef char obj_place_size_placement[(sizeof(object_placement_data) == 0x184) ? 1 : -1];

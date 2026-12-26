@@ -353,7 +353,7 @@ unsigned long c_simulation_generic_entity_definition::handle_object_update(long 
         real_matrix4x3 transforms[8] = {0};
         if (rigid_body_mask)
         {
-            object_datum *object = ((s_object_header *)tls_object_header_data()->data)[(unsigned short)generic_index].datum;
+            object_datum *object = ((object_header_datum *)tls_object_header_data()->data)[(unsigned short)generic_index].datum;
             c_havok_component *component = c_havok_component_get(object->havok_component_index);
             for (unsigned long i = 0; i < 8; i++)
             {

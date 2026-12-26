@@ -262,7 +262,7 @@ Everything around the files a player can keep: game types, maps, films, screensh
 
 ### Recent games kept without being asked
 
-**Understood** · [`async_do_enumerate`](../../tu/blamlibxbox/autosave_queue.cpp#L777)
+**Understood** · [`async_do_enumerate`](../../tu/blamlibxbox/autosave_queue.cpp#L776)
 
 The last played game types, maps and films are kept in one folder: up to 25 of each kind, and each kind also has its own size limit. When a new one needs room, the files are listed, the ones that cannot be read are deleted, and the oldest goes. The work is done on the background thread, one file at a time, and can be stopped between two files. Part of the code that reads the list of maps also lives in this file.
 

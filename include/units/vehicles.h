@@ -23,7 +23,6 @@ bool vehicle_moving_near_any_player(long *dangerous_object_index);
 class c_vehicle_type_human_plane;
 struct render_model_definition;
 class c_animation_channel;
-typedef c_animation_channel vehicles_animation_channel;
 
 void vehicle_process_animation_channels(long object_index,
     void (*callback)(long, const render_model_definition *, c_animation_channel *, float, float, float, void *), void *data);

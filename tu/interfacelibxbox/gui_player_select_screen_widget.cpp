@@ -166,7 +166,7 @@ private:
 
 typedef char player_select_actions_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_player_select_actions_datasource) == 0x258))) ? 1 : -1];
 
-struct s_medal { short first; short second; };
+struct s_medal_index_and_count { short first; short second; };
 
 class c_player_select_focus_item : public c_gui_widget
 {
@@ -483,10 +483,10 @@ extern "C" bool gui_screen_campaign_settings_warn_about_loss_of_saved_game_progr
 
 
 // @address 0x4e5458 medal_compare
-bool medal_compare(s_medal a, s_medal b, void *context)
+bool medal_compare(s_medal_index_and_count a, s_medal_index_and_count b, void *context)
 {
-    const s_medal *x = &a;
-    const s_medal *y = &b;
+    const s_medal_index_and_count *x = &a;
+    const s_medal_index_and_count *y = &b;
     if (x->second > y->second)
         return false;
     if (x->second < y->second)

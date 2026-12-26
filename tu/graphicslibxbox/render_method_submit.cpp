@@ -198,7 +198,7 @@ static const s_render_method_binding_plan &render_method_submit_get_binding_plan
     const auto generation = render_method_submit_plan_generation();
     const auto *entry_points = (const unsigned short *)shader_template->entry_points.address;
     const auto *entries = (const rasterizer_implicit_geometry_entry *)shader_template->entries.address;
-    const auto *bindings = (const rasterizer_implicit_geometry_binding *)shader_template->bindings.address;
+    const auto *bindings = (const s_render_method_routing_info *)shader_template->bindings.address;
     const auto matches = [&](const s_render_method_binding_plan &plan)
     {
         return plan.shader_template == shader_template && plan.template_index == template_index && plan.entry_point == entry_point &&
@@ -708,8 +708,8 @@ const c_rasterizer_compiled_vertex_shader *c_render_method::get_compiled_vertex_
     const s_global_render_method_vertex_shader *shared = (const s_global_render_method_vertex_shader *)tag_get(0,
         definition->shared_vertex_shader.index);
     const s_tag_block *vertex_entry = (const s_tag_block *)tag_block_get_element_with_size(&shared->vertex_types, vertex_type, sizeof(s_tag_block));
-    const s_rasterizer_global_shader_entry_point *global_entry = (const s_rasterizer_global_shader_entry_point
-        *)tag_block_get_element_with_size(vertex_entry, entry_point, sizeof(s_rasterizer_global_shader_entry_point));
+    const s_global_shader_entry_point_dependency *global_entry = (const s_global_shader_entry_point_dependency
+        *)tag_block_get_element_with_size(vertex_entry, entry_point, sizeof(s_global_shader_entry_point_dependency));
     if (global_entry->default_compiled_shader_index != -1)
         return (const c_rasterizer_compiled_vertex_shader *)tag_block_get_element_with_size(&shared->compiled_shaders, global_entry->default_compiled_shader_index,
             sizeof(c_rasterizer_compiled_vertex_shader));
@@ -728,8 +728,8 @@ const c_rasterizer_compiled_pixel_shader *c_render_method::get_compiled_pixel_sh
     long shader_index = -1;
     const s_global_render_method_pixel_shader *shared = (const s_global_render_method_pixel_shader *)tag_get(0,
         definition->shared_pixel_shader.index);
-    const s_rasterizer_global_shader_entry_point *global_entry_point = (const s_rasterizer_global_shader_entry_point
-        *)tag_block_get_element_with_size(&shared->entry_points, entry_point, sizeof(s_rasterizer_global_shader_entry_point));
+    const s_global_shader_entry_point_dependency *global_entry_point = (const s_global_shader_entry_point_dependency
+        *)tag_block_get_element_with_size(&shared->entry_points, entry_point, sizeof(s_global_shader_entry_point_dependency));
     if (global_entry_point->category_dependency.count != 0)
     {
         const s_global_shader_category_dependency *dependency = (const s_global_shader_category_dependency

@@ -193,7 +193,7 @@ static __forceinline prop_datum *clump_prop_get(long prop_index)
 }
 static __forceinline long ai_creature_get_actor(long creature_index)
 {
-    creature_datum *creature = (creature_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(creature_index)].datum;
+    creature_datum *creature = (creature_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(creature_index)].datum;
     long actor_index = -1;
     if (creature->creature.ai_state_type == _ai_creature_state_swarm)
     {
@@ -571,7 +571,7 @@ namespace {
 
 static __forceinline long clump_prop_creature_actor(long object_index)
 {
-    creature_datum *object = (creature_datum *)datum_get<s_object_header>(object_header_data, object_index)->datum;
+    creature_datum *object = (creature_datum *)datum_get<object_header_datum>(object_header_data, object_index)->datum;
     long actor_index = -1;
     if (object->object.type == _object_type_creature && object->creature.ai_state_type == _ai_creature_state_swarm)
     {
@@ -779,14 +779,14 @@ void clump_props_update(long clump_index) {
  if(c->importance_threshold_freeze_ticks>0) c->importance_threshold_freeze_ticks--;
 }
 
-static __forceinline s_object_header *clump_state_datum_try_and_get(s_data_array *data,long index) {
- s_object_header *result=0;
+static __forceinline object_header_datum *clump_state_datum_try_and_get(s_data_array *data,long index) {
+ object_header_datum *result=0;
  if (index != -1)
  {
      long absolute_index = index & 0xffff;
      if (absolute_index < data->count)
      {
-         s_object_header *h = (s_object_header *)(data->data + data->size * absolute_index);
+         object_header_datum *h = (object_header_datum *)(data->data + data->size * absolute_index);
          long identifier = h->identifier;
          if (identifier != 0 && identifier == (index >> 16))
              result = h;
@@ -796,7 +796,7 @@ static __forceinline s_object_header *clump_state_datum_try_and_get(s_data_array
 }
 static __forceinline unit_datum *clump_state_object_try_and_get_and_verify_type(long index,unsigned long mask) {
  unit_datum *result=0;
- s_object_header *h=clump_state_datum_try_and_get((s_data_array *)object_header_data,index);
+ object_header_datum *h=clump_state_datum_try_and_get((s_data_array *)object_header_data,index);
  if(h && ((1<<h->type)&mask)) result=(unit_datum *)h->datum;
  return result;
 }
@@ -914,7 +914,7 @@ static __forceinline void clump_init_set_ai_flag(unsigned char *flags,long bit,b
 
 
 static __forceinline creature_datum *clump_deleted_object_get(long index) {
-    return (creature_datum *)datum_get<s_object_header>(object_header_data, index)->datum;
+    return (creature_datum *)datum_get<object_header_datum>(object_header_data, index)->datum;
 }
 static __forceinline swarm_creature_state *clump_deleted_swarm_block_get(creature_datum *object) {
     return object->creature.ai_state_type == _ai_creature_state_swarm ? (swarm_creature_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
@@ -1189,7 +1189,7 @@ void clump_new_prop_init(long clump_index,long prop_index,short type,float impor
  const prop_type *type_definition=&global_prop_types[prop->type];
  if(type_definition->acknowledgement_policy==_prop_acknowledge_always) prop->status=_prop_status_acknowledged; else prop->status=_prop_status_unacknowledged;
  prop->forced_retention_time=-1; prop->first_prop_ref_index=-1;
- object_datum *object=(object_datum *)datum_get<s_object_header>(object_header_data, prop->object_index)->datum;
+ object_datum *object=(object_datum *)datum_get<object_header_datum>(object_header_data, prop->object_index)->datum;
  clump_init_set_ai_flag(&object->ai_flags,_object_ai_perceived_bit,true);
  if((1<<object->type)&_object_mask_unit) {
   prop->actor_index=((unit_datum *)object)->unit.actor_index;
@@ -1253,7 +1253,7 @@ static __forceinline creature_datum *clump_perception_swarm_iterator_next(swarm_
     creature_datum *creature = 0;
     if (iterator->next_creature_index != -1)
     {
-        creature = (creature_datum *)datum_get<s_object_header>(object_header_data, iterator->next_creature_index)->datum;
+        creature = (creature_datum *)datum_get<object_header_datum>(object_header_data, iterator->next_creature_index)->datum;
         iterator->creature_index = iterator->next_creature_index;
         swarm_creature_state *link;
         if (creature->creature.ai_state_type == _ai_creature_state_swarm && (link = (swarm_creature_state *)((char *)creature +
@@ -1922,7 +1922,7 @@ void cull_dead_clumps()
                         passengers.begin(vehicle);
                         while (passengers.next()) {
                             object_datum *unit =
-                                (object_datum *)datum_get<s_object_header>(object_header_data, passengers.m_passenger_unit_index)
+                                (object_datum *)datum_get<object_header_datum>(object_header_data, passengers.m_passenger_unit_index)
                                     ->datum;
                             if (unit->type == _object_type_biped) { remove = false; break; }
                         }
@@ -2225,7 +2225,7 @@ static __forceinline creature_datum *clump_absorb_creature_next(swarm_creature_i
     creature_datum *result = 0;
     if (iterator->next_creature_index != -1) {
         s_data_array *const &data=object_header_data;
-        result=(creature_datum *)datum_get<s_object_header>(data, iterator->next_creature_index)->datum;
+        result=(creature_datum *)datum_get<object_header_datum>(data, iterator->next_creature_index)->datum;
         iterator->creature_index = iterator->next_creature_index;
         swarm_creature_state *block = clump_absorb_block(result);
         iterator->next_creature_index = block ? block->next_swarm_creature_index : -1;

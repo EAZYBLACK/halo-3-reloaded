@@ -34,7 +34,6 @@ enum e_effect_flags
     _effect_one_shot_bit,
     _effect_underwater_bit
 };
-typedef s_cluster_reference s_effect_cluster_reference;
 
 
 struct effect_datum {
@@ -50,7 +49,7 @@ struct effect_datum {
     unsigned char conical_distribution_index;
     union { long scale_a_function_reference; struct { unsigned char particle_scale_a_state; char state_a_padding[3]; }; };
     union { long scale_b_function_reference; struct { unsigned char particle_scale_b_state; char state_b_padding[3]; }; };
-    union { s_location location; struct { s_effect_cluster_reference cluster_reference; short leaf_index; }; };
+    union { s_location location; struct { s_cluster_reference cluster_reference; short leaf_index; }; };
     union { real_point3d position; real_vector3d velocity; };
     long object_index;
     s_damage_owner damage_owner;

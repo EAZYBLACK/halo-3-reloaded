@@ -10,7 +10,7 @@ struct render_model_definition;
 class c_animation_channel;
 
 class c_vehicle_type_vtol {
-    friend void vehicle_update_engine_scales(vehicle_utilities_engine_input *input, long object_index);
+    friend void vehicle_update_engine_scales(c_vehicle_type_human_plane *input, long object_index);
 private:
     // match: 0x38b8a0: restrict is mangled into the emitted symbol (CAXJPIAT); without it the definition emits CAXJPAT and misses its address tag
     static void compute_throttle(long vehicle_index, real_vector3d *__restrict throttle);

@@ -87,7 +87,7 @@ short behavior_blind_panic_next(long actor_index, c_behavior_state *data, c_beha
         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
         if (actor->unit_index != -1)
         {
-            s_object_header *headers = ((s_object_header *)object_header_data->data);
+            object_header_datum *headers = ((object_header_datum *)object_header_data->data);
     unit_datum *unit = (unit_datum *)headers[datum_index_to_absolute_index(actor->unit_index)].datum;
             bool has_equipment = false;
             long child_index = unit->object.first_child_object_index;
@@ -207,7 +207,7 @@ bool behavior_try_to_throw_grenade(long actor_index)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool result = false;
     // match: 0x589fb8: the object header table is read once and kept across the calls below.
-    s_object_header *headers = ((s_object_header *)object_header_data->data);
+    object_header_datum *headers = ((object_header_datum *)object_header_data->data);
     unit_datum *unit = (unit_datum *)headers[datum_index_to_absolute_index(actor->unit_index)].datum;
     if (!motor_animation_busy(actor->unit_index) && unit->object.current_body_damage == 0.0f) {
         bool should_throw = false;
@@ -255,7 +255,7 @@ static __forceinline c_character_physics_component::e_mode behavior_misc_actor_g
     c_character_physics_component::e_mode mode = c_character_physics_component::_mode_none;
     if (unit_index != -1)
     {
-        const s_object_header *header = object_header_get(unit_index);
+        const object_header_datum *header = object_header_get(unit_index);
         if (header->type == _object_type_biped)
             mode = ((biped_datum *)header->datum)->biped.physics.get_mode();
     }

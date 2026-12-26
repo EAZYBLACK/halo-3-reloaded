@@ -102,9 +102,9 @@ static __forceinline void sound_xaudio_xenon_3d_voice_cross_mix(float *right, fl
     float old_energy = (*left) * (*left) + (*right) * (*right);
     // match: 0x3102a8: retain the existing nonnegative-energy assumption for the inline sqrt path.
     __assume(old_energy >= 0.0f);
-    float new_right = (*right) * cross_mix->front_surround_mix;
-    new_right += (*left) * cross_mix->rear_surround_mix;
-    float new_left = (*left) * cross_mix->front_surround_mix + new_right * cross_mix->rear_surround_mix;
+    float new_right = (*right) * cross_mix->same_side_gain;
+    new_right += (*left) * cross_mix->opposite_side_gain;
+    float new_left = (*left) * cross_mix->same_side_gain + new_right * cross_mix->opposite_side_gain;
     float new_energy = new_left * new_left + new_right * new_right;
     if (new_energy > 0.001f)
     {
@@ -120,10 +120,10 @@ static __forceinline void sound_xaudio_xenon_3d_voice_cross_mix_b(float *right, 
     float old_energy = (*left) * (*left) + (*right) * (*right);
     // match: 0x3102a8: retain the existing nonnegative-energy assumption for the second inline sqrt path.
     __assume(old_energy >= 0.0f);
-    float cr = cross_mix->rear_surround_mix;
-    float new_right = (*right) * cross_mix->front_surround_mix;
+    float cr = cross_mix->opposite_side_gain;
+    float new_right = (*right) * cross_mix->same_side_gain;
     new_right += (*left) * cr;
-    float new_left = (*left) * cross_mix->front_surround_mix + new_right * cr;
+    float new_left = (*left) * cross_mix->same_side_gain + new_right * cr;
     float new_energy = new_left * new_left + new_right * new_right;
     if (new_energy > 0.001f)
     {

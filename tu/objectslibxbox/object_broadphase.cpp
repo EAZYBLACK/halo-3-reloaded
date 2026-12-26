@@ -233,7 +233,7 @@ bool collision_test_rectangle3d(const real_rectangle3d *rectangle, const real_po
 
 static __forceinline object_datum *object_broadphase_aabb_datum(long object_index)
 {
-    s_object_header *object_header = object_header_get(object_index);
+    object_header_datum *object_header = object_header_get(object_index);
     return (object_datum *)object_header->datum;
 }
 

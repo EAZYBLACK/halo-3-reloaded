@@ -1038,7 +1038,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *animat
                 if (havok_vehicle_physics_instance_new(&instance, vehicle_index, type_component->is_e_braking(vehicle_index), true)) {
                     if (!bit_test(vehicle->vehicle.flags, _vehicle_hovering_bit))
                         type_component->update_physics(vehicle_index, &instance);
-                    vehicle_update_engine_scales((vehicle_utilities_engine_input *)&(*((c_vehicle_type_component
+                    vehicle_update_engine_scales((c_vehicle_type_human_plane *)&(*((c_vehicle_type_component
                         *)vehicle_motor_program_update_get(vehicle_index)->vehicle.type_state)), vehicle_index);
                     update_suspension(vehicle_index, true);
                     compute_airborne_ticks(vehicle_index, &instance);

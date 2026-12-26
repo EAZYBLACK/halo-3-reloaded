@@ -228,7 +228,7 @@ long find_worst_object_in_group(long filter_flags,s_recycling_group *recycling_g
   long index=recycling_group->first_member;
   while(index!=-1) {
    object_datum *object=object_get(index);
-   s_object_header *header=object_header_get(index);
+   object_header_datum *header=object_header_get(index);
    long score=object->recycling_time;
    if(score<worst_score) {
     if(!(object->recycling_flags & FLAG(_object_recycling_filtered))) {

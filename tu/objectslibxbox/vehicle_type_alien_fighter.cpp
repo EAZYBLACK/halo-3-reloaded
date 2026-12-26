@@ -49,8 +49,8 @@ typedef char alien_fighter_speed_offset[(offsetof(s_vehicle_alien_fighter_defini
 typedef char alien_fighter_slide_offset[(offsetof(s_vehicle_alien_fighter_definition, slide) == 0x24) ? 1 : -1];
 typedef char alien_fighter_definition_size[(sizeof(s_vehicle_alien_fighter_definition) == 0x64) ? 1 : -1];
 typedef char alien_fighter_trick_event_delay_offset[(offsetof(s_network_configuration, simulation_events)
-  + 21 * sizeof(s_simulation_event_relevance_entry)
-  + offsetof(s_simulation_event_relevance_entry, cancel_timer_milliseconds) == 0x61c)
+  + 21 * sizeof(s_simulation_event_configuration)
+  + offsetof(s_simulation_event_configuration, cancel_timer_milliseconds) == 0x61c)
   ? 1 : -1];
 #include "math/real_math_constant_storage.h"
 
@@ -92,7 +92,7 @@ void c_vehicle_type_alien_fighter::process_animation_channels(long vehicle_index
   }
   if (m_turn_animation_id.valid()) {
     if (manager->setup_animation_channel_by_index(channel, m_turn_animation_id, 0))
-      vehicle_impulse_channel_node_preprocess_callback(vehicle_index, render_model, (vehicles_animation_channel *)channel, m_turn,
+      vehicle_impulse_channel_node_preprocess_callback(vehicle_index, render_model, (c_animation_channel *)channel, m_turn,
           0.0f, 1.0f, user);
   }
 }

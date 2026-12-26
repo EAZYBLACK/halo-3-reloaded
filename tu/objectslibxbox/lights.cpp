@@ -348,10 +348,10 @@ void lights_update(void)
         if (light->flags & FLAG(_light_connected_to_map_bit)) {
             bool reconnect = false;
             if (light->attached_object_index != -1) {
-                const s_object_header *object = object_header_get(light->attached_object_index);
+                const object_header_datum *object = object_header_get(light->attached_object_index);
                 reconnect = (bool)((object->flags >> _object_header_requires_motion_bit) & 1);
             } else if (light->unattached_object_index != -1) {
-                const s_object_header *object = object_header_get(light->unattached_object_index);
+                const object_header_datum *object = object_header_get(light->unattached_object_index);
                 reconnect = (bool)((object->flags >> _object_header_requires_motion_bit) & 1);
             }
             if (reconnect) {

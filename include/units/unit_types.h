@@ -317,7 +317,6 @@ struct unit_datum {
     object_datum object;
     _unit_datum unit;
 };
-typedef unit_datum s_unit_datum;
 
 typedef char unit_types_last_vehicle_offset[(offsetof(unit_datum, unit.last_vehicle_index) == 0x2a0) ? 1 : -1];
 typedef char unit_types_last_vehicle_exit_offset[(offsetof(unit_datum, unit.game_time_at_last_vehicle_exit) == 0x2a4) ? 1 : -1];

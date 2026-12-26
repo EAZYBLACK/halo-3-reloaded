@@ -613,7 +613,7 @@ static void veh_scan(long now_tick)
     if (limit > 2048)
         limit = 2048;
     for (long i = 0; i < limit && g_vehicles_live.count < BOT_MAX_VEHICLES; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_vehicle)
             continue;
         const unit_datum *u = (const unit_datum *)hdr->datum;
@@ -783,7 +783,7 @@ static void veh_scan(long now_tick)
     // Check for live explosive projectiles stuck/parented to any scanned vehicle (Plasma/Spike grenade bailout).
     if (g_vehicles_live.count > 0) {
         for (long i = 0; i < limit; i++) {
-            const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+            const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
             if (!hdr || hdr->identifier == 0 || !hdr->datum || hdr->type != _object_type_projectile)
                 continue;
             const object_datum *po = (const object_datum *)hdr->datum;

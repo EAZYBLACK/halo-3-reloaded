@@ -43,7 +43,7 @@ public:
 };
 
 struct s_cache_file_tag_group;
-struct global_tag_index;
+struct s_cache_file_global_tag_index;
 
 // The runtime manager's tag index. The initialize_for_new_map API uses this type.
 struct tag_header {
@@ -52,7 +52,7 @@ struct tag_header {
     long instance_count;
     TAG_POINTER(const cache_file_tag_instance) instances;
     long count;
-    TAG_POINTER(global_tag_index) tags;
+    TAG_POINTER(s_cache_file_global_tag_index) tags;
 };
 
 struct s_cache_file_resource_gestalt;

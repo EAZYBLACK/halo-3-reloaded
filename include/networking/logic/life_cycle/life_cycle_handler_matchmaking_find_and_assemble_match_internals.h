@@ -15,7 +15,6 @@ struct s_matchmaking_search_party_properties;
 struct s_matchmaking_gather_party_properties;
 class c_matchmaking_quality;
 
-typedef c_matchmaking_seeker s_find_assemble_matchmaking_seeker;
 
 // bits of c_life_cycle_state_handler_matchmaking_find_and_assemble_match::flags
 enum e_matchmaking_find_and_assemble_match_flags
@@ -49,7 +48,7 @@ private:
     void update_leaving();
     c_flags_no_init<long, unsigned char, 7> flags;
     char alignment_storage[0x30 - 0x29];
-    s_find_assemble_matchmaking_seeker m_matchmaking_seeker;
+    c_matchmaking_seeker m_matchmaking_seeker;
     char seeker_trailing_storage[0x3488 - sizeof(c_matchmaking_seeker)];
     s_suitable_matchmaking_session m_current_session_join_attempt;
     unsigned long m_gather_start_time;

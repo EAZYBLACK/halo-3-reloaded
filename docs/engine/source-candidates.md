@@ -47,8 +47,8 @@ The tables below record manual leads for all 35 rows outside the single-candidat
 | `0x3372c8` | Object message queue template [`try_to_append_message_queue`](../../tu/objectslibxbox/objects.cpp#L3045). Check the instantiated message and capacity. |
 | `0x358c50` | Collision result assignment [`collision_result`](../../tu/objectslibxbox/projectiles.cpp#L204). |
 | `0x3b3ba0` | Verification task [`c_string_verify_task`](../../tu/networkinglibxbox/online_guide_xenon.cpp#L270) takes a file and line. |
-| `0x3cbcb0` | Session map [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1534) specialization. |
-| `0x3cbd48` | Session simulation protocol [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1549) specialization. |
+| `0x3cbcb0` | Session map [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1533) specialization. |
+| `0x3cbd48` | Session simulation protocol [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1548) specialization. |
 | `0x47c348` | Global light-volume render vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L828). |
 | `0x47c420` | Light-volume update vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L920). |
 | `0x4a4708` | In-class [`get_text_buffer_size`](../../tu/interfacelibxbox/c_gui_widget.cpp#L123) returns the template capacity. Verify the instantiated size separately. |

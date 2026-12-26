@@ -215,7 +215,7 @@ void c_simulation_event_handler::send_event(e_simulation_event_type event_type, 
     }
 }
 
-static __forceinline const s_simulation_event_relevance_entry *simulation_event_relevance_entry(long type)
+static __forceinline const s_simulation_event_configuration *simulation_event_relevance_entry(long type)
 {
     return &g_network_configuration.simulation_events[type];
 }
@@ -224,7 +224,7 @@ static __forceinline const s_simulation_event_relevance_entry *simulation_event_
 float simulation_calculate_event_priority(c_simulation_event_definition *event_definition, const c_replication_outgoing_event *event,
     const s_simulation_view_telemetry_data *telemetry_data)
 {
-    const s_simulation_event_relevance_entry *entry = simulation_event_relevance_entry(event->get_type());
+    const s_simulation_event_configuration *entry = simulation_event_relevance_entry(event->get_type());
     float relevance = entry->constant_priority;
     if (!(relevance > 0.0f)) {
         float range = entry->maximum_priority - entry->minimum_priority;

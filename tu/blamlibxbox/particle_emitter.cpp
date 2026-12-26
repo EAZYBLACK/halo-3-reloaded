@@ -146,14 +146,14 @@ static __forceinline bool flag_mask_test(unsigned long flags, long bit)
 
 static __forceinline const s_unit_camera *particle_emitter_unit_camera(long index)
 {
-    s_unit_datum *unit = (s_unit_datum *)object_get(index);
+    unit_datum *unit = (unit_datum *)object_get(index);
     const s_unit_camera *result = 0;
     if (unit->object.parent_object_index != -1)
     {
-        s_object_header *parent_header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(unit->object.parent_object_index)];
+        object_header_datum *parent_header = &((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(unit->object.parent_object_index)];
         if ((1 << parent_header->type) & _object_mask_unit)
         {
-            s_unit_datum *parent = (s_unit_datum *)parent_header->datum;
+            unit_datum *parent = (unit_datum *)parent_header->datum;
             unit_definition *definition = (unit_definition *)tag_get(0, parent->object.definition_index);
             unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
             if (flag_mask_test(seat->flags, _unit_seat_is_driver_bit) || flag_mask_test(seat->flags, _unit_seat_is_invisible_bit) || flag_mask_test(seat->flags, _unit_seat_has_third_person_camera_bit))
@@ -168,7 +168,7 @@ static __forceinline const s_unit_camera *particle_emitter_unit_camera(long inde
 static __forceinline bool particle_emitter_tight_camera_track(long index)
 {
     bool result = false;
-    s_unit_datum *unit = (s_unit_datum *)object_try_and_get_and_verify_type(index, _object_mask_unit);
+    unit_datum *unit = (unit_datum *)object_try_and_get_and_verify_type(index, _object_mask_unit);
     if (unit)
         result = (unit->unit.unit_flags_words[BIG_ENDIAN_VIEW_INDEX(0, 2)] & 1) != 0;
     return result;
@@ -211,7 +211,7 @@ static __forceinline float normalize2d_unless_degenerate(real_vector2d *v, float
 void following_camera_deterministic(long unit_index, real_point3d *point, real_vector3d *forward)
 {
     real_point3d *position = point;
-    s_unit_datum *unit = (s_unit_datum *)object_get(unit_index);
+    unit_datum *unit = (unit_datum *)object_get(unit_index);
     const s_unit_camera *camera = particle_emitter_unit_camera(unit_index);
     ::unit_get_camera_position(unit_index, position);
     *forward = unit->unit.aiming_vector;

@@ -662,7 +662,7 @@ void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state)
     game_globals = tls_game_globals();
     // match: 0x4adf20: in-place read holds objhdr in r8, globals in r11; object_get swaps to r10/r8, sinks lwz/cmpwi
     definition = (terminal_definition *)global_tag_instances[
-        DATUM_INDEX_TO_ABSOLUTE_INDEX(((s_object_header *)object_header_data->data)[
+        DATUM_INDEX_TO_ABSOLUTE_INDEX(((object_header_datum *)object_header_data->data)[
             DATUM_INDEX_TO_ABSOLUTE_INDEX(terminal->m_terminal_index)].datum->definition_index)].definition;
     if (game_globals->options.game_mode == _game_mode_campaign)
         campaign_difficulty = game_globals->options.campaign_difficulty;

@@ -62,7 +62,7 @@ struct s_chud_widget_collection;
 #include "networking/online/voice_observer_types.h"
 #include "networking/online/voice_lifecycle.h"
 #include "rasterizer/rasterizer_vertex_types.h"
-#include "interface/chud/chud_medal_message_types.h"
+#include "interface/chud/chud_messaging_manager.h"
 #include "memory/tls_data_arrays.h"
 #include "simulation/simulation.h"
 #include "bitmaps/bitmap_group.h"
@@ -558,7 +558,7 @@ long c_chud_equipment_effect_manager::sensor_get_noisemaker_zone(const real_poin
 }
 
 // @address 0x144dd8 chud_compute_curvature_info
-extern "C" chud_table_entry *chud_compute_curvature_info(long user_index, long current_resolution)
+extern "C" s_chud_curvature_info *chud_compute_curvature_info(long user_index, long current_resolution)
 {
     s_chud_skin_info *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
     long index = 0;
@@ -3003,7 +3003,7 @@ static __forceinline void chud_metagame_post_debug_medal(long medal_value)
         s_chud_messaging_handle handle = { chud_globals };
         if (chud_messaging_clamp_index(handle, medal_value, &result))
         {
-            s_chud_medal_message *medal = &manager->m_medals[chud_messaging_manager_get_new_medal_index(manager)];
+            c_chud_messaging_manager::s_medal *medal = &manager->m_medals[chud_messaging_manager_get_new_medal_index(manager)];
             medal->valid = true;
             medal->medal_index = medal_value;
             medal->updated = false;

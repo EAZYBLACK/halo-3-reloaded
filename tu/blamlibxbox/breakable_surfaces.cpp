@@ -1469,7 +1469,7 @@ static __forceinline long breakable_surfaces_structure_design_index(long bsp_ind
 extern "C" bool scenario_soft_ceilings_object_is_on_kill_surface(long object_index)
 {
     bool result = false;
-    const object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+    const object_datum *object = (object_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
     if ((unsigned char)((object->physics_flags >> _object_connected_to_physics_bit) & 1) != 0 && object->parent_object_index == -1) {
         float radius = object->bounding_sphere_radius;
         real_point3d center = object->bounding_sphere_center;

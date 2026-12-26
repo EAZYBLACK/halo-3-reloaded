@@ -13,7 +13,7 @@
 #include <math.h>
 #include <string.h>
 #include "interface/first_person_weapons.h"
-#include "interface/first_person_weapon_data_types.h"
+#include "interface/first_person_weapon_runtime_types.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_main.h"
 #include "render/render_cameras.h"
@@ -68,21 +68,14 @@ struct render_camera;
 #include "interface/chud/chud_draw_types.h"
 #include "render/views/player_view_types.h"
 
-struct render_camera_projection
+struct render_view_parameters
 {
-    real_rectangle2d bounds;
-    float width;
-    float height;
-    float half_width;
-    float half_height;
-    float center_x;
-    float center_y;
-    float scale_x;
-    float scale_y;
-    union {
-        struct { float left, right, bottom, top; };
-        real_rectangle2d frustum;
-    };
+    real_rectangle2d frustum_bounds;
+    real_vector2d viewport_size;
+    real_vector2d projection_scale;
+    real_vector2d projection_offset;
+    real_vector2d projection_coefficients;
+    real_rectangle2d projection_bounds;
 };
 
 
@@ -288,21 +281,21 @@ static __forceinline bool render_cameras_cinematic_active()
 static const float render_cameras_projection_epsilon = 0.0001f;
 // match: 0x159068: aggregate helper retains the tangent operand rank.
 static __forceinline render_cameras_projection_factors render_cameras_compute_projection_factors(
-    const render_camera_projection *projection, float half_field_of_view)
+    const render_view_parameters *projection, float half_field_of_view)
 {
     render_cameras_projection_factors factors;
     factors.tangent = (float)tan(half_field_of_view);
-    factors.aspect = projection->width / projection->height;
+    factors.aspect = projection->viewport_size.i / projection->viewport_size.j;
     return factors;
 }
 // match: 0x159068: aggregate helper retains the vertical-scale operand rank.
 static __forceinline render_cameras_vertical_factors render_cameras_compute_vertical_factors(
-    const render_camera_projection *projection, short display_height)
+    const render_view_parameters *projection, short display_height)
 {
     render_cameras_vertical_factors factors;
-    factors.lower = projection->bounds.y0;
-    factors.upper = projection->bounds.y1;
-    factors.scale = projection->height / (float)display_height;
+    factors.lower = projection->frustum_bounds.y0;
+    factors.upper = projection->frustum_bounds.y1;
+    factors.scale = projection->viewport_size.j / (float)display_height;
     return factors;
 }
 
@@ -318,7 +311,7 @@ extern "C" void render_camera_build_projection(const render_camera *camera, cons
 {
     float near_clip = camera->z_near;
     float far_clip = camera->z_far;
-    render_camera_projection parameters;
+    render_view_parameters parameters;
     render_camera_build_view_parameters(camera, frustum_bounds, &parameters, desired_aspect_ratio);
     real_vector3d backward;
     real_vector3d left;
@@ -343,9 +336,9 @@ extern "C" void render_camera_build_projection(const render_camera *camera, cons
         width_scale = k_render_camera_width_scale / width;
     if (height > render_cameras_projection_epsilon)
         height_scale = k_render_camera_height_scale / height;
-    projection->world_to_screen_size.i = ((parameters.width * parameters.scale_x) * width_scale) * 0.5f;
-    projection->world_to_screen_size.j = ((parameters.height * parameters.scale_y) * height_scale) * 0.5f;
-    projection->projection_bounds = parameters.frustum;
+    projection->world_to_screen_size.i = ((parameters.viewport_size.i * parameters.projection_coefficients.i) * width_scale) * 0.5f;
+    projection->world_to_screen_size.j = ((parameters.viewport_size.j * parameters.projection_coefficients.j) * height_scale) * 0.5f;
+    projection->projection_bounds = parameters.projection_bounds;
     real_plane3d plane;
     if (far_clip == 0.0f)
         matrix4x3_transform_plane(&projection->world_to_view, &camera->mirror_plane, &plane);
@@ -369,12 +362,12 @@ extern "C" void render_camera_build_projection(const render_camera *camera, cons
         plane.d = -plane.d;
     }
     memset(projection->projection_matrix, 0, sizeof(projection->projection_matrix));
-    projection->projection_matrix[0][0] = parameters.scale_x;
+    projection->projection_matrix[0][0] = parameters.projection_coefficients.i;
     projection->projection_matrix[0][2] = -plane.n.i;
-    projection->projection_matrix[1][1] = parameters.scale_y;
+    projection->projection_matrix[1][1] = parameters.projection_coefficients.j;
     projection->projection_matrix[1][2] = -plane.n.j;
-    projection->projection_matrix[2][0] = -parameters.center_x;
-    projection->projection_matrix[2][1] = -parameters.center_y;
+    projection->projection_matrix[2][0] = -parameters.projection_offset.i;
+    projection->projection_matrix[2][1] = -parameters.projection_offset.j;
     projection->projection_matrix[2][2] = -plane.n.k;
     projection->projection_matrix[2][3] = -1.0f;
     projection->projection_matrix[3][2] = plane.d;
@@ -382,27 +375,27 @@ extern "C" void render_camera_build_projection(const render_camera *camera, cons
 // @address 0x159068 render_camera_build_view_parameters
 extern "C" void render_camera_build_view_parameters(
     // match: 0x159068: __restrict on projection keeps camera bounds loads above projection stores (frame 0xC0->0xB0 + reorder without it)
-    const render_camera *camera, const real_rectangle2d *frustum_bounds, render_camera_projection *__restrict projection, float desired_aspect_ratio)
+    const render_camera *camera, const real_rectangle2d *frustum_bounds, render_view_parameters *__restrict projection, float desired_aspect_ratio)
 {
     real_point2d scale;
     scale.x = (float)camera->display_pixel_bounds.x1 / (float)camera->render_pixel_bounds.x1;
     scale.y = (float)camera->display_pixel_bounds.y1 / (float)camera->render_pixel_bounds.y1;
-    projection->width = (float)(camera->window_pixel_bounds.x1 - camera->window_pixel_bounds.x0) * scale.x;
-    projection->height = (float)(camera->window_pixel_bounds.y1 - camera->window_pixel_bounds.y0) * scale.y;
+    projection->viewport_size.i = (float)(camera->window_pixel_bounds.x1 - camera->window_pixel_bounds.x0) * scale.x;
+    projection->viewport_size.j = (float)(camera->window_pixel_bounds.y1 - camera->window_pixel_bounds.y0) * scale.y;
     if (!frustum_bounds)
     {
-        projection->bounds.y1 = 1.0f;
-        projection->bounds.x1 = 1.0f;
-        projection->bounds.y0 = -1.0f;
-        projection->bounds.x0 = -1.0f;
+        projection->frustum_bounds.y1 = 1.0f;
+        projection->frustum_bounds.x1 = 1.0f;
+        projection->frustum_bounds.y0 = -1.0f;
+        projection->frustum_bounds.x0 = -1.0f;
     }
     else
-        projection->bounds = *frustum_bounds;
+        projection->frustum_bounds = *frustum_bounds;
     float half_field_of_view = render_cameras_half_field_of_view(camera);
-    projection->half_width = (projection->bounds.x1 - projection->bounds.x0) * 0.5f;
-    projection->half_height = (projection->bounds.y1 - projection->bounds.y0) * 0.5f;
-    projection->center_x = (projection->bounds.x0 + projection->bounds.x1) / projection->half_width * -0.5f;
-    projection->center_y = (projection->bounds.y0 + projection->bounds.y1) / projection->half_height * -0.5f;
+    projection->projection_scale.i = (projection->frustum_bounds.x1 - projection->frustum_bounds.x0) * 0.5f;
+    projection->projection_scale.j = (projection->frustum_bounds.y1 - projection->frustum_bounds.y0) * 0.5f;
+    projection->projection_offset.i = (projection->frustum_bounds.x0 + projection->frustum_bounds.x1) / projection->projection_scale.i * -0.5f;
+    projection->projection_offset.j = (projection->frustum_bounds.y0 + projection->frustum_bounds.y1) / projection->projection_scale.j * -0.5f;
     const render_cameras_projection_factors &initial =
         render_cameras_compute_projection_factors(projection, half_field_of_view);
     float tangent = initial.tangent;
@@ -435,27 +428,27 @@ extern "C" void render_camera_build_view_parameters(
             c_rasterizer::get_display_pixel_bounds(&display);
             const render_cameras_vertical_factors &vertical =
                 render_cameras_compute_vertical_factors(projection, display.y1);
-            projection->bounds.y0 = vertical.lower * vertical.scale;
-            projection->bounds.y1 = vertical.scale * vertical.upper;
+            projection->frustum_bounds.y0 = vertical.lower * vertical.scale;
+            projection->frustum_bounds.y1 = vertical.scale * vertical.upper;
         }
     }
-    projection->scale_y = 1.0f / (projection->half_height * tangent);
-    projection->scale_x = 1.0f / (projection->half_width * aspect * tangent);
-    float inverse_y = 1.0f / projection->scale_y;
-    float inverse_x = 1.0f / projection->scale_x;
-    projection->left = -((projection->center_x + 1.0f) * inverse_x);
-    projection->right = -((projection->center_x - 1.0f) * inverse_x);
-    projection->bottom = -((projection->center_y + 1.0f) * inverse_y);
-    projection->top = -((projection->center_y - 1.0f) * inverse_y);
+    projection->projection_coefficients.j = 1.0f / (projection->projection_scale.j * tangent);
+    projection->projection_coefficients.i = 1.0f / (projection->projection_scale.i * aspect * tangent);
+    float inverse_y = 1.0f / projection->projection_coefficients.j;
+    float inverse_x = 1.0f / projection->projection_coefficients.i;
+    projection->projection_bounds.x0 = -((projection->projection_offset.i + 1.0f) * inverse_x);
+    projection->projection_bounds.x1 = -((projection->projection_offset.i - 1.0f) * inverse_x);
+    projection->projection_bounds.y0 = -((projection->projection_offset.j + 1.0f) * inverse_y);
+    projection->projection_bounds.y1 = -((projection->projection_offset.j - 1.0f) * inverse_y);
 }
 
 
-static __forceinline s_first_person_weapon_user_data *render_cameras_first_person_get(long user_index)
+static __forceinline first_person_weapon *render_cameras_first_person_get(long user_index)
 {
-    return &((s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
+    return &g_first_person_weapon_data[user_index];
 }
 
-static __forceinline first_person_weapon_data *render_cameras_first_person_weapon_get(s_first_person_weapon_user_data *first_person, long slot)
+static __forceinline first_person_weapon_data *render_cameras_first_person_weapon_get(first_person_weapon *first_person, long slot)
 {
     return &first_person->weapon[slot];
 }
@@ -497,7 +490,7 @@ static __forceinline void render_cameras_first_person_copy_model(long object_ind
 extern "C" long first_person_weapon_build_models(long user_index, long first_person_object_index, long maximum_model_count, render_first_person_model *models)
 {
     maximum_model_count = 4;
-    s_first_person_weapon_user_data *first_person = render_cameras_first_person_get(user_index);
+    first_person_weapon *first_person = render_cameras_first_person_get(user_index);
     bool active = false;
     bool visible = false;
     long model_count = 0;
@@ -527,19 +520,19 @@ extern "C" long first_person_weapon_build_models(long user_index, long first_per
             if ((weapon->flags & FLAG(_weapon_visible_bit)) && (weapon->flags & FLAG(_weapon_attached_bit)))
             {
                 render_first_person_model *weapon_model = 0;
-                if (!unit_model && model_count < maximum_model_count && (weapon->flags & FLAG(_arm_node_table_valid_bit)) && weapon->attachment[6] != -1)
+                if (!unit_model && model_count < maximum_model_count && (weapon->flags & FLAG(_arm_node_table_valid_bit)) && weapon->attachment.hands_render_model_index != -1)
                 {
                     unit_model = &models[model_count];
                     ++model_count;
                 }
-                if (unit_model && weapon->attachment[6] != -1)
-                    first_person_weapon_build_model(first_person_object_index, weapon->attachment[6], 1, &camera,
+                if (unit_model && weapon->attachment.hands_render_model_index != -1)
+                    first_person_weapon_build_model(first_person_object_index, weapon->attachment.hands_render_model_index, 1, &camera,
                         weapon->node_matrices_count, weapon->node_matrices, weapon->hands_matrix_remapping_table, unit_model);
-                if (model_count < maximum_model_count && (weapon->flags & FLAG(_weapon_node_table_valid_bit)) && weapon->attachment[4] != -1)
+                if (model_count < maximum_model_count && (weapon->flags & FLAG(_weapon_node_table_valid_bit)) && weapon->attachment.weapon_render_model_index != -1)
                 {
                     weapon_model = &models[model_count];
                     ++model_count;
-                    first_person_weapon_build_model(weapon->attachment[2], weapon->attachment[4], 1, &camera,
+                    first_person_weapon_build_model(weapon->attachment.weapon_index, weapon->attachment.weapon_render_model_index, 1, &camera,
                         -1, weapon->node_matrices, weapon->weapon_node_remapping_table, weapon_model);
                 }
                 if (slot == 0 && unit_model && weapon_model)
@@ -547,10 +540,10 @@ extern "C" long first_person_weapon_build_models(long user_index, long first_per
             }
         }
     }
-    if (model_count < maximum_model_count && first_person->attachment[7] != -1 &&
+    if (model_count < maximum_model_count && first_person->attachment.body_render_model_index != -1 &&
         first_person->unit_index == first_person_object_index && first_person->unit_index != -1)
     {
-        long render_model_index = first_person->attachment[7];
+        long render_model_index = first_person->attachment.body_render_model_index;
         render_model_definition *render_model = TAG_GET('mode', render_model_definition, render_model_index);
         object_datum *object = object_get(first_person_object_index);
         _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);

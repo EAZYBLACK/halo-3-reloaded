@@ -390,11 +390,11 @@ class phys_entity;
 template <typename T> static __forceinline T *tag_block_get_element(const s_tag_block *block, long index) { return (T *)block->address + index; }
   /* object header data (TLS) */
 /* Look up an object header and keep it only when its type is in the mask. */
-static __forceinline s_object_header *object_header_try_and_get(const s_data_array *array, long index)
+static __forceinline object_header_datum *object_header_try_and_get(const s_data_array *array, long index)
 {
     long absolute_index = datum_index_to_absolute_index(index);
     if (absolute_index < array->count) {
-        s_object_header *header = (s_object_header *)((char *)array->data + array->size * absolute_index);
+        object_header_datum *header = (object_header_datum *)((char *)array->data + array->size * absolute_index);
         if (header->identifier != 0 && header->identifier == (index >> 16))
             return header;
     }
@@ -402,7 +402,7 @@ static __forceinline s_object_header *object_header_try_and_get(const s_data_arr
 }
 static __forceinline void *object_try_and_get_and_verify_type(long object_index, unsigned long valid_type_flags)
 {
-    s_object_header *header = object_header_try_and_get(object_header_data, object_index);
+    object_header_datum *header = object_header_try_and_get(object_header_data, object_index);
     if (header && ((1 << header->type) & valid_type_flags) != 0)
         return header->datum;
     return 0;
@@ -743,7 +743,7 @@ void c_havok_contact_point::update_contact_point_properties(phys_contact_point_p
     long object_index = havok_component_get(havok_component_index)->get_object_index();
     bool override_friction = false;
     float friction;
-    s_object_header *header = &((s_object_header *)object_header_data->data)[(unsigned short)object_index];
+    object_header_datum *header = &((object_header_datum *)object_header_data->data)[(unsigned short)object_index];
     if (((1 << header->type) & _object_mask_vehicle) != 0) {
         vehicle_datum *vehicle = (vehicle_datum *)header->datum;
         vehicle_definition *definition = (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
@@ -1020,7 +1020,7 @@ bool entity_belongs_in_phantom(long havok_component_index, long body_havok_compo
         s_physics_model_phantom_type *phantom_type = tag_block_get_element<s_physics_model_phantom_type>(
             &physics_model->phantom_types, phantom->phantom_type_block_index);
         c_havok_component *body_component = havok_component_get(body_havok_component_index);
-        s_object_header *header = object_header_get(body_component->get_object_index());
+        object_header_datum *header = object_header_get(body_component->get_object_index());
         long size = body_component->get_maximum_rigid_body_size();
         if ((size == _rigid_body_size_default || (size >= phantom_type->minimum_physics_size && size <= phantom_type->maximum_physics_size)) &&
             !(phantom_type->flags & (1 << (header->type + 5))))
@@ -1127,7 +1127,7 @@ extern "C" bool entity_should_update_in_phantom(long component_index, long entit
     s_physics_model_phantom_type *p = (s_physics_model_phantom_type *)havok_component_tag_block_element(&physics->phantom_types,
         s->phantom_type_block_index, sizeof(s_physics_model_phantom_type));
     c_havok_component *entity = havok_component_get(entity_index);
-    s_object_header *h = object_header_get(entity->m_object_index);
+    object_header_datum *h = object_header_get(entity->m_object_index);
     object_datum *o = h->datum;
     bool attached;
     if (((1 << h->type) & _object_mask_unit) != 0
@@ -2823,7 +2823,7 @@ void c_havok_component::build_character_component(const s_character_physics_defi
         m_object_postion_controlling_rigid_body_index = -1;
         return;
     }
-    const s_object_header *object_header = &((s_object_header *)object_header_data->data)[(unsigned short)get_object_index()];
+    const object_header_datum *object_header = &((object_header_datum *)object_header_data->data)[(unsigned short)get_object_index()];
     long motion_type = (object_header->flags & FLAG(_object_header_active_bit)) ? phys_motion::BODY_MOTION_STABLE_BOX_INERTIA : phys_motion::MOTION_FIXED;
     char name = -1;
     real_matrix4x3 matrix = k_real_math_identity_matrix_storage;
@@ -2979,8 +2979,8 @@ bool c_havok_component::build_physics_model_rigid_body_for_node(const s_physics_
 e_rigid_body_size c_havok_component::build_physics_model_component(bool force_fixed_rigid_bodies, bool animated_nodes_are_keyframed)
 {
     long rigid_body_size_max = _rigid_body_size_default;
-    s_object_header *object_header = object_header_get(get_object_index());
-    s_object_header *parent_header = object_header_get(object_get_ultimate_parent(get_object_index()));
+    object_header_datum *object_header = object_header_get(get_object_index());
+    object_header_datum *parent_header = object_header_get(object_get_ultimate_parent(get_object_index()));
     if ((parent_header->flags & FLAG(_object_header_active_bit)) == 0 && ((1 << object_header->type) & _object_mask_machine) == 0)
         force_fixed_rigid_bodies = true;
     s_physics_model_instance instance;
@@ -3048,7 +3048,7 @@ static __forceinline void crate_set_flag(crate_datum *crate, long bit, bool valu
 void havok_component_construct(long havok_component_index)
 {
     c_havok_component *component = havok_component_get(havok_component_index);
-    s_object_header *header = object_header_get(component->get_object_index());
+    object_header_datum *header = object_header_get(component->get_object_index());
     object_datum *object = header->datum;
     unsigned char header_flag = (unsigned char)(header->flags & FLAG(_object_header_active_bit));
     long type_mask = 1 << object->type;
@@ -3932,7 +3932,7 @@ extern "C" void calculate_quality_type_and_maximum_penetration_depth(
     // match: 0x269bf8: pointer __restrict qualifier prevents alias reload
     long object_index, long *quality_type, float *__restrict maximum_penetration_depth, long motion_type, long collision_layer, float minimum_dimension_of_largest_shape)
 {
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     const object_datum *object = (const object_datum *)header->datum;
     long object_type = header->type;
     if (motion_type == phys_motion::MOTION_FIXED || motion_type == phys_motion::MOTION_KEYFRAMED) {
@@ -4020,7 +4020,7 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
     phys_rigid_body_desc info;
     phys_quat rotation;
     rotation.set(transform->m_rotation);
-    s_object_header *header = object_header_get(component->get_object_index());
+    object_header_datum *header = object_header_get(component->get_object_index());
     const object_datum *object = (const object_datum *)header->datum;
     if (collision_layer == _havok_group_dead_bipeds)
         system_group = 0x802;
@@ -4684,7 +4684,7 @@ e_havok_group c_havok_component::calculate_physics_model_rigid_body_havok_compon
     const s_physics_model_instance *instance, e_rigid_body_size rigid_body_size, phys_motion::motion_kind motion_type, long rigid_body_index)
 {
     long object_index = get_object_index();
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     object_datum *object = (object_datum *)header->datum;
     if (motion_type == phys_motion::MOTION_FIXED)
     {
@@ -4944,7 +4944,7 @@ bool c_havok_component::update_phantom(long object_index_a, bool phantom_on, con
 bool reciprocal_pass, float &phantom_speed_scale, bool &phantom_powered, bool &should_latch, bool &is_active)
 {
 
-    s_object_header *headers = ((s_object_header *)object_header_data->data);
+    object_header_datum *headers = ((object_header_datum *)object_header_data->data);
     object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(object_index_a)].datum;
     long component_index = object->havok_component_index;
     c_havok_component *component = havok_component_get(component_index);

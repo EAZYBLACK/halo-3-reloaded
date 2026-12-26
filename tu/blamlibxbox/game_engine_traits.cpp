@@ -182,7 +182,7 @@ static long weapon_set_name(short absolute_index, long fallback)
     if (absolute_index == -2) {
         name = _string_id_game_engine__random;
     } else {
-        s_universal *universal = (s_universal *)scenario_multiplayer_globals_try_and_get_universal_data();
+        s_multiplayer_universal_globals_definition *universal = (s_multiplayer_universal_globals_definition *)scenario_multiplayer_globals_try_and_get_universal_data();
         if (universal != 0 && absolute_index >= 0 && absolute_index < universal->weapon_set_count) {
             s_weapon_set *entry = &universal->weapon_sets[absolute_index];
             if (entry != 0)

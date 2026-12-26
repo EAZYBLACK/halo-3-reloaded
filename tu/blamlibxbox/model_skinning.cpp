@@ -203,7 +203,7 @@ extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
 {
     const real_matrix4x3 *result = input_node_matrices;
     if (model_skinning_can_interpolate(object_index)) {
-        s_object_header *header = object_header_get(object_index);
+        object_header_datum *header = object_header_get(object_index);
         object_datum *object = header->datum;
         if (!(bool)((object->flags >> _object_render_time_node_matrices_complete_bit) & 1)) {
             const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);

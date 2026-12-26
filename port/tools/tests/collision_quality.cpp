@@ -10,7 +10,7 @@
 #endif
 using phys_bool = bool;
 struct object_datum { int damage_flags, definition_index; } object;
-struct s_object_header { object_datum *datum; long type; } header{&object, 0};
+struct object_header_datum { object_datum *datum; long type; } header{&object, 0};
 struct game_options { int game_mode, game_tick_rate; };
 struct game_globals_storage { game_options options; } game{{1, 30}}, *game_globals = &game;
 struct game_time_globals_definition {
@@ -19,7 +19,7 @@ struct game_time_globals_definition {
     bool initialized;
 } time_data{}, *game_time_globals = &time_data;
 struct vehicle_definition { int flags; } vehicle;
-s_object_header *object_header_get(long) { return &header; }
+object_header_datum *object_header_get(long) { return &header; }
 vehicle_definition *tag_get(int, long) { return &vehicle; }
 float phys_dispatcher_fabs(float value) { return std::fabs(value); }
 

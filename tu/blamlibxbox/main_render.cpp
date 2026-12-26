@@ -1091,7 +1091,7 @@ void main_render_process_messages()
         }
         g_effect_intermediate_location_count = 0;
         ((t_message_queue<s_effect_message, 512> *)g_effect_message_queue)->process_messages(handle_effect_render_message, 0);
-        mr_message_queue<c_decal_message_union, 256> *decal_queue = (mr_message_queue<c_decal_message_union, 256> *)g_decal_message_queue;
+        mr_message_queue<s_decal_message, 256> *decal_queue = (mr_message_queue<s_decal_message, 256> *)g_decal_message_queue;
         long decal_message_count = decal_queue->m_count.peek();
         for (long decal_message_index = 0; decal_message_index < decal_message_count; decal_message_index++) {
             if (decal_queue->m_valid.test_bit(decal_message_index)) {
@@ -1181,14 +1181,14 @@ extern "C" void main_render_draw_loading_screen()
 namespace {
 __forceinline void main_render_first_person_get_render_info(long user_index, s_first_person_render_info *info)
 {
-    const fpw_first_person *weapons = &g_first_person_weapon_data[user_index];
+    const first_person_weapon *weapons = &g_first_person_weapon_data[user_index];
     for (long weapon_index = 0; weapon_index < 2; weapon_index++) {
-        const fpw_weapon *weapon = &weapons->weapons[weapon_index];
+        const first_person_weapon_data *weapon = &weapons->weapon[weapon_index];
         info->weapon_render_models[weapon_index] = -1;
-        if ((weapon->flags & FLAG(_weapon_visible_bit)) && weapon->attachment[2] != -1)
-            info->weapon_render_models[weapon_index] = weapon->attachment[4];
+        if ((weapon->flags & FLAG(_weapon_visible_bit)) && weapon->attachment.weapon_index != -1)
+            info->weapon_render_models[weapon_index] = weapon->attachment.weapon_render_model_index;
     }
-    info->player_character_type = weapons->object_indices[1];
+    info->player_character_type = weapons->attachment.player_character_type;
 }
 __forceinline void main_render_camera_cluster_reference(const c_player_render_camera_iterator *iterator, s_cluster_reference *cluster_reference)
 {
@@ -1545,7 +1545,7 @@ extern "C" void tag_resource_cache_controller_demand_resource(c_tag_resource_cac
         return;
     s_tag_resource_control_datum *data = main_render_resource_get(resources, handle);
     c_tag_resource_control_datum datum(controller->m_optional_caching_enabled, handle, &controller->m_control_datum_info, data,
-        (c_resource_buffer_handler *)controller->m_resource_datum_handler);
+        (c_tag_resource_cache_file_datum_handler *)controller->m_resource_datum_handler);
     if ((data->m_flags & FLAG(_tag_resource_control_should_have_page_data_bit)) == 0)
         return;
     if (main_render_control_active(data)

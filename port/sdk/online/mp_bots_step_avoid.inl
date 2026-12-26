@@ -191,7 +191,7 @@ void s_bot_now::avoid()
                         long olimit = objs_av->count;
                         if (olimit > 1024) olimit = 1024;
                         for (long oi = 0; oi < olimit; oi++) {
-                            const s_object_header *oh = (const s_object_header *)((const unsigned char *)objs_av->data + oi * objs_av->size);
+                            const object_header_datum *oh = (const object_header_datum *)((const unsigned char *)objs_av->data + oi * objs_av->size);
                             if (!oh || oh->identifier == 0 || !oh->datum)
                                 continue;
                             if (oh->type != _object_type_vehicle && oh->type != _object_type_crate)

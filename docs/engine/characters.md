@@ -29,7 +29,7 @@ An **action** is one thing a body does, such as reloading. A **marked moment** i
 | 3 | A player's melee, reloading |
 | 2 | Flinching, recoil, overheating |
 
-The table is [`g_action_usage_definitions`](../../tu/objectslibxbox/action_system.cpp#L45) and the decision is [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L398). Some results:
+The table is [`g_action_usage_definitions`](../../tu/objectslibxbox/action_system.cpp#L45) and the decision is [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L397). Some results:
 
 - A grenade can cut off a melee or a reload. A melee cannot cut off a grenade throw until the throw passes a marked moment.
 - A melee can cut off a reload. Both have the same importance, and both may replace an equal.
@@ -66,9 +66,9 @@ The attacker sits in a special seat that usually belongs to another seat, often 
 | Climbing | Walks on walls and ceilings | [`biped_climb_move`](../../tu/objectslibxbox/biped_climb_motor_program.cpp#L228) |
 | Flying | Turns and moves in the air | [`biped_flying_update`](../../tu/objectslibxbox/biped_flying_motor_program.cpp#L215) |
 | Sitting | Plays the pose of the seat | [`biped_vehicle_update`](../../tu/objectslibxbox/biped_vehicle_motor_program.cpp#L161) |
-| Scripted | Any animation, also in cutscenes | [`unit_custom_animation_play_animation_submit`](../../tu/objectslibxbox/unit_custom_animation_motor_program.cpp#L80) |
+| Scripted | Any animation, also in cutscenes | [`unit_custom_animation_play_animation_submit`](../../tu/objectslibxbox/unit_custom_animation_motor_program.cpp#L78) |
 | Shifting | Slides to a point with physics off | [`unit_phase_update`](../../tu/objectslibxbox/unit_phase_motor_program.cpp#L78) |
-| Dead | See below | [`biped_dead_update`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1522) |
+| Dead | See below | [`biped_dead_update`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1520) |
 
 Small creatures have their own two, for crawling and flying.
 
@@ -88,13 +88,13 @@ An explosion throws a body like any other push ([`biped_accelerate`](../../tu/ob
 
 | Question | Start at |
 | --- | --- |
-| Why did my button press do nothing? | [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L398) |
+| Why did my button press do nothing? | [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L397) |
 | Why did the melee not come out? | [`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1891) |
 | Why did I lose the grenade when I was hit? | [`throw_grenade_interrupt`](../../tu/objectslibxbox/weapon_actions.cpp#L1022) |
 | Why can I not get out of the vehicle? | [`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2867) |
 | Why did the reload start again? | [`unit_action_weapon_reload_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L447) |
 | Why did the enemy stagger, or not? | [`unit_action_ping_submit`](../../tu/objectslibxbox/actions.cpp#L2703) |
-| Why is this body stiff? | [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L988) |
+| Why is this body stiff? | [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L986) |
 | Why does the hand not hold the weapon? | [`unit_animation_allows_weapon_ik`](../../tu/objectslibxbox/unit_animation.cpp#L233) |
 | Why did the character say nothing? | [`unit_test_speech`](../../tu/objectslibxbox/unit_dialogue.cpp#L59) |
 

@@ -71,7 +71,7 @@ Closed doors close their opening. How much is drawn therefore depends on where t
 
 1. [`input_xinput_update_gamepad`](../../tu/blamlibxbox/input_xinput.cpp#L59) cleans the raw values: dead zones and how long each button is down.
 2. [`input_abstraction_update`](../../tu/blamlibxbox/input_abstraction.cpp#L377) gives buttons a meaning. Keyboard and mouse join here.
-3. [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2063) makes the record: move, look, fire, grenade, weapon, zoom.
+3. [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2059) makes the record: move, look, fire, grenade, weapon, zoom.
 4. [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L303) looks for a target. It slows the view near one (magnetism), and when a shot is fired it bends its direction (autoaim).
 
 | Aim help | What the code does |
@@ -108,7 +108,7 @@ When the camera jumps, look first for a change of kind without blend time, or a 
 | Why does something vanish at the edge of the screen? | [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L161) |
 | Why is a room missing behind a door? | [`portal_activation_door_portal_search_for_doors`](../../tu/blamlibxbox/visibility_portal_activation.cpp#L153) |
 | Why did the aim stick, or not? | [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L303) |
-| Why did a tap on a button get lost? | [`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1999) |
+| Why did a tap on a button get lost? | [`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1995) |
 | Why is the view shaking or tinted? | [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L308) |
 | Why does the controller not vibrate? | [`rumble_calculate`](../../tu/blamlibxbox/player_rumble.cpp#L159) |
 | Why does this hint show, or not? | [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1223) |

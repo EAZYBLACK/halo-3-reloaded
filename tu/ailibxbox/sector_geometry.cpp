@@ -83,7 +83,7 @@ static __forceinline s_cluster_reference sector_geometry_cluster_reference_from_
     return reference;
 }
 
-static __forceinline const obstacle_disc *sector_geometry_obstacles_get_disc(const obstacles *list, short index)
+static __forceinline const disc *sector_geometry_obstacles_get_disc(const obstacles *list, short index)
 {
     return &list->discs[index];
 }
@@ -134,7 +134,7 @@ bool obstacles_test_pill(const obstacles *list, short ignore_disc_index, const r
         if (disc_index != ignore_disc_index)
         {
             // match: 0xd97f8: pointer __restrict qualifier prevents alias reload
-            const obstacle_disc *__restrict disc = sector_geometry_obstacles_get_disc(list, disc_index);
+            const disc *__restrict disc = sector_geometry_obstacles_get_disc(list, disc_index);
             if ((!ignore_optional || (disc->flags & FLAG(_disc_optional_bit)) == 0) &&
                 sector_geometry_disc_test_ray(&disc->center, disc->radius + radius, point, vector, &distance, &distance_squared))
             {
@@ -163,11 +163,11 @@ bool pathfinding_test_vector(const real_point3d *point, c_sector_ref sector_ref,
     unsigned long flags = 0;
     if (sector_ref.valid())
     {
-        pathfinding_sector *start_sector = pathfinding_get_sector(sector_ref);
+        sector *start_sector = pathfinding_get_sector(sector_ref);
         flags = start_sector->flags & k_sector_direction_mask;
         if (sector_ref2.valid())
         {
-            pathfinding_sector *end_sector = pathfinding_get_sector(sector_ref2);
+            sector *end_sector = pathfinding_get_sector(sector_ref2);
             flags |= end_sector->flags & k_sector_direction_mask;
             if (end_sector->flags & FLAG(_sector_step))
                 flags |= FLAG(_sector_floor);
@@ -255,7 +255,7 @@ static __forceinline s_structure_bsp_resources *sector_geometry_surface_resource
 }
 static __forceinline real_matrix4x3 *sector_geometry_surface_node_matrices(long object_index, long *count)
 {
-    object_datum *object = datum_get<s_object_header>(tls_object_header_data(), object_index)[0].datum;
+    object_datum *object = datum_get<object_header_datum>(tls_object_header_data(), object_index)[0].datum;
     *count = object->node_matrices_size / sizeof(real_matrix4x3);
     return (real_matrix4x3 *)((char *)object + object->node_matrices_offset);
 }
@@ -266,7 +266,7 @@ c_sector_ref collision_surface_get_sector(short structure_bsp_index, long surfac
     long type;
     if (object_index != -1) {
         type = _collision_result_object;
-        if (structure_bsp_index == -1) structure_bsp_index = datum_get<s_object_header>(tls_object_header_data(), object_index)[0].cluster_reference.bsp_index;
+        if (structure_bsp_index == -1) structure_bsp_index = datum_get<object_header_datum>(tls_object_header_data(), object_index)[0].cluster_reference.bsp_index;
     } else { if (instanced_geometry_index != -1) type = _collision_result_instanced_geometry; else type = _collision_result_structure; }
     if (structure_bsp_index != -1) {
         pathfinding_data *data = pathfinding_data_get(structure_bsp_index);
@@ -430,11 +430,11 @@ bool pathfinding_test_ray2d(const real_point3d *start, c_sector_ref start_sector
     float previous_t = -0.1f;
     if (start_sector != end_sector && start_sector.valid())
     {
-        pathfinding_sector *sector = &((pathfinding_sector *)pathfinding_data_get(start_sector.m_bsp_index)
+        struct sector *sector = &((struct sector *)pathfinding_data_get(start_sector.m_bsp_index)
                 ->sectors.address)[(short)start_sector.sector_index];
         real_vector3d normal;
         if (end_sector.valid())
-            get_sector_normal(&((pathfinding_sector *)pathfinding_data_get(end_sector.m_bsp_index)
+            get_sector_normal(&((struct sector *)pathfinding_data_get(end_sector.m_bsp_index)
                                       ->sectors.address)[(short)end_sector.sector_index],
                 &normal, true);
         else
@@ -474,7 +474,7 @@ bool pathfinding_test_ray2d(const real_point3d *start, c_sector_ref start_sector
                 pathfinding_data *current_data = data;
                 previous_sector = current_sector;
                 current_sector = next_sector;
-                sector = &((pathfinding_sector *)current_data->sectors.address)[current_sector.sector_index];
+                sector = &((struct sector *)current_data->sectors.address)[current_sector.sector_index];
                 if (!(sector->flags & FLAG(_sector_floor)) && !result->step_collision)
                 {
                     result->step_collision = true;
@@ -666,7 +666,7 @@ extern "C" inline void pathfinding_test_ray2d_helper(pathfinding_data *pf_data, 
         result->collision = true;
     else
     {
-        pathfinding_sector *sector = &((pathfinding_sector *)pf_data->sectors.address)[(short)next_sector_ref->sector_index];
+        struct sector *sector = &((struct sector *)pf_data->sectors.address)[(short)next_sector_ref->sector_index];
         short sector_flags = sector->flags;
         result->collision = (!(sector_flags & FLAG(_sector_walkable)) && !(sector_flags & FLAG(_sector_user)))
             || ((sector_flags & FLAG(_sector_breakable)) && sector_broken(next_sector_ref->m_bsp_index, pf_data, sector))
@@ -717,7 +717,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_d
         {
             c_sector_ref none;
             none.clear();
-            pathfinding_sector *start_sector = pathfinding_get_sector(sector_ref);
+            sector *start_sector = pathfinding_get_sector(sector_ref);
             real_vector3d normal;
             get_sector_normal(start_sector, &normal, true);
             unsigned long flags = start_sector->flags & k_sector_direction_mask;
@@ -725,7 +725,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_d
             point_from_line3d(point, vector, max_distance, &end);
             if (end_sector_ref.valid())
             {
-                pathfinding_sector *end_sector = pathfinding_get_sector(end_sector_ref);
+                sector *end_sector = pathfinding_get_sector(end_sector_ref);
                 flags |= end_sector->flags & k_sector_direction_mask;
                 if (end_sector->flags & FLAG(_sector_step))
                     flags |= FLAG(_sector_floor);

@@ -168,7 +168,7 @@ struct s_projectile_object_datum : object_datum {
     float guided_angular_velocity, last_thrust_speed,rotation_sine,rotation_cosine;
 };
 using unit_datum=s_projectile_object_datum;
-struct s_object_header { s_projectile_object_datum *datum; long type; };
+struct object_header_datum { s_projectile_object_datum *datum; long type; };
 struct object_placement_data { long creator_object_index,creator_player_index; real_point3d position; };
 struct s_water_physics_test_sphere_result { c_global_material_type material_type; };
 struct s_collision_test_flags { unsigned long object_flags,collision_flags; };
@@ -221,7 +221,7 @@ struct Request {
 };
 struct Scene {
     s_projectile_object_datum objects[12];
-    s_object_header headers[12];
+    object_header_datum headers[12];
     projectile_definition definition;
     s_projectile_material_response_definition responses[8];
     s_global_material_definition materials[8];
@@ -240,7 +240,7 @@ struct Scene {
 auto &p=scene.objects[round_id];
 auto &def=scene.definition;
 auto &response=scene.responses[0];
-struct { s_object_header *data; } headers{scene.headers}, *object_header_data=&headers;
+struct { object_header_datum *data; } headers{scene.headers}, *object_header_data=&headers;
 struct game_globals_storage { struct { long game_simulation,game_mode,campaign_difficulty; } options; } game, *game_globals=&game;
 struct { long time,rate; } clock_data, *game_time_globals=&clock_data;
 struct { bool ai_initialized_for_map; } ai{}, *ai_globals=&ai;

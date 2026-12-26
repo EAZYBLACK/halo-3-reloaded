@@ -1424,7 +1424,7 @@ extern "C" void actor_throttle_vehicle_speed(long actor_index)
     if (driving && actor_path_find_jump(actor_index, &distance_squared, &direction))
     {
         real_vector3d facing = actor->facing_vector;
-        object_datum *vehicle = (object_datum *)(datum_get<s_object_header>(object_header_data, actor->root_vehicle_index)->datum);
+        object_datum *vehicle = (object_datum *)(datum_get<object_header_datum>(object_header_data, actor->root_vehicle_index)->datum);
         character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, vehicle->definition_index);
         facing.k = 0.0f;
         normalize3d(&facing);
@@ -2015,7 +2015,7 @@ void actor_move_update(long actor_index)
         long weapon_index = actor_get_weapon(actor_index);
         if (weapon_index != -1)
         {
-            object_datum *weapon = (object_datum *)(datum_get<s_object_header>(object_header_data, weapon_index)->datum);
+            object_datum *weapon = (object_datum *)(datum_get<object_header_datum>(object_header_data, weapon_index)->datum);
             character_weapon_properties *properties = character_weapon_properties_get(
                 datum_get<actor_datum>(actor_data, actor_index)->character_definition_index, weapon->definition_index);
             if (properties != 0 && (properties->flags & FLAG(_character_weapon_burst_inhibits_movement_bit)) != 0 && actor->fire_state == _actor_fire_state_bursting)
@@ -2064,7 +2064,7 @@ void actor_move_update(long actor_index)
                     actor_index, unit_index, &actor->moving_towards_vector, &actor->desired_facing_vector, &actor->output_throttle, iteration);
             else
             {
-                unit_datum *unit = (unit_datum *)(datum_get<s_object_header>(object_header_data, unit_index)->datum);
+                unit_datum *unit = (unit_datum *)(datum_get<object_header_datum>(object_header_data, unit_index)->datum);
                 signed char object_type = unit->object.type;
                 if (object_type == _object_type_biped)
                 {
@@ -3254,8 +3254,8 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
     }
     if (success)
     {
-        s_object_header *header = datum_get<s_object_header>(object_header_data, actor->unit_index);
-        if (TEST_BIT(1 << ((s_object_header *)header)->type, _object_type_biped))
+        object_header_datum *header = datum_get<object_header_datum>(object_header_data, actor->unit_index);
+        if (TEST_BIT(1 << ((object_header_datum *)header)->type, _object_type_biped))
         {
             biped_datum *unit = (biped_datum *)header->datum;
             unit->biped.airborne_intentional_ticks = (unsigned char)((long)(actor_moving_jump_game_seconds_to_ticks_real(2.0f) + actor_moving_jump_half) > 0xffff
@@ -3267,13 +3267,13 @@ bool actor_moving_jump(long actor_index, c_hint_ref *hint_ref, bool valid_jump_f
 }
 
 
-static __forceinline s_object_header *actor_moving_destination_vehicle_object_header_get(long object_index)
+static __forceinline object_header_datum *actor_moving_destination_vehicle_object_header_get(long object_index)
 {
-    return &((s_object_header *)object_header_data->data)[(unsigned short)object_index];
+    return &((object_header_datum *)object_header_data->data)[(unsigned short)object_index];
 }
 static __forceinline object_datum *actor_moving_destination_vehicle_object_get(long object_index)
 {
-    s_object_header *header = actor_moving_destination_vehicle_object_header_get(object_index);
+    object_header_datum *header = actor_moving_destination_vehicle_object_header_get(object_index);
     return (object_datum *)header->datum;
 }
 

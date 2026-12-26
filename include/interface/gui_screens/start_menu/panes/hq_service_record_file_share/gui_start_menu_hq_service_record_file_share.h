@@ -76,19 +76,19 @@ protected:
 
 typedef char gui_start_menu_hq_service_record_file_share_size[(sizeof(void *) != 4 || sizeof(c_gui_start_menu_hq_service_record_file_share) == 31504) ? 1 : -1];
 
-struct s_gui_file_share_slot
-{
-    long state;
-    union
-    {
-        s_online_file_description file;
-        s_queued_work_item_status transfer;
-    };
-};
-
 class c_gui_file_share_slots_datasource : public c_gui_ordered_data
 {
 public:
+    struct s_slot
+    {
+        long state;
+        union
+        {
+            s_online_file_description ready_description;
+            s_queued_work_item_status active_status;
+        };
+    };
+
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual void update();
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
@@ -101,7 +101,7 @@ protected:
     virtual long get_current_item_count_internal();
     c_online_files_enumerator *m_enumerator;
     long m_controller_index;
-    s_gui_file_share_slot m_slots[25];
+    s_slot m_slots[25];
     long m_slot_count;
     bool m_is_owner;
 public:

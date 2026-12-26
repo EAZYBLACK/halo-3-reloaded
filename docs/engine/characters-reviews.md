@@ -14,9 +14,9 @@ Everything a character does with its body is an action: reloading, throwing, jum
 
 ### May this action interrupt that one?
 
-**Understood** · [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L398)
+**Understood** · [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L397)
 
-A body has four places for running actions: the whole body, a light layer on top, the first weapon and the second weapon. A new action must be allowed to stop everything that uses the same place. The more important one wins. Between equals, the new one wins only if its rules say so, and not when the old one is protected and has passed its decisive moment. Some actions may be replaced by anything once they pass a marked moment. The file also starts the animations, trying one for the arms first and then one for the whole body. It puts characters into seats and takes them out again ([`motor_animation_exit_seat_immediate_internal`](../../tu/objectslibxbox/motor_animation.cpp#L1687)).
+A body has four places for running actions: the whole body, a light layer on top, the first weapon and the second weapon. A new action must be allowed to stop everything that uses the same place. The more important one wins. Between equals, the new one wins only if its rules say so, and not when the old one is protected and has passed its decisive moment. Some actions may be replaced by anything once they pass a marked moment. The file also starts the animations, trying one for the arms first and then one for the whole body. It puts characters into seats and takes them out again ([`motor_animation_exit_seat_immediate_internal`](../../tu/objectslibxbox/motor_animation.cpp#L1685)).
 
 ### Melee, boarding, staggering and other actions
 
@@ -82,7 +82,7 @@ In a seat the body does not walk; it plays the pose of the seat. When a boarding
 
 ### Animations started by a script
 
-**Understood** · [`unit_custom_animation_play_animation_submit`](../../tu/objectslibxbox/unit_custom_animation_motor_program.cpp#L80)
+**Understood** · [`unit_custom_animation_play_animation_submit`](../../tu/objectslibxbox/unit_custom_animation_motor_program.cpp#L78)
 
 Missions and cutscenes can take over a body and play any animation, also in step with another object. During that time the character is always kept active. At the end the body is placed on the floor where the animation left it. It can also end dead and limp. A deadly hit stops the animation.
 
@@ -96,9 +96,9 @@ Some enemies can shift to another place. The physics is switched off, the body s
 
 ### What happens to a dead body
 
-**Understood** · [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L988)
+**Understood** · [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L986)
 
-A dead body is in one of three states: playing a death animation, limp, or frozen. It freezes once it is at rest and is woken when something disturbs it. A headshot or a melee kill makes it limp straight away. A headshot also adds a random spin around the middle of the body, strongest when the victim was running towards the shot. Only four limp bodies from ordinary deaths may move at the same time; headshot and melee kills may use a fifth place. When the places are full, the body stays in its animation. This is a fixed number in the code ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1805)), not a setting. The file also brings bodies back that left the map and lets the Flood or an ally revive them ([`biped_dead_resurrect_submit`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1659)).
+A dead body is in one of three states: playing a death animation, limp, or frozen. It freezes once it is at rest and is woken when something disturbs it. A headshot or a melee kill makes it limp straight away. A headshot also adds a random spin around the middle of the body, strongest when the victim was running towards the shot. Only four limp bodies from ordinary deaths may move at the same time; headshot and melee kills may use a fifth place. When the places are full, the body stays in its animation. This is a fixed number in the code ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1805)), not a setting. The file also brings bodies back that left the map and lets the Flood or an ally revive them ([`biped_dead_resurrect_submit`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1657)).
 
 ## Small creatures
 

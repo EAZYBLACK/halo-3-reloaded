@@ -180,7 +180,7 @@ bool flock_remove_creature(long flock_index, long creature_index)
   bool removed = false;
   while (*reference != -1) {
     long current_index = *reference;
-    creature_datum *object = (creature_datum *)((s_object_header *)tls_object_header_data()->data)[(unsigned short)current_index].datum;
+    creature_datum *object = (creature_datum *)((object_header_datum *)tls_object_header_data()->data)[(unsigned short)current_index].datum;
     boid_state *link;
     if (object->creature.ai_state_type == _ai_creature_state_flock)
       link = (boid_state *)((char *)object + object->creature.ai_state_storage.offset);

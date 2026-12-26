@@ -238,9 +238,9 @@ The other side of the state file: each function checks the sender, checks that t
 
 ### What this machine tells the lobby
 
-**Understood** · [`network_session_interface_update`](../../tu/networkinglibxbox/network_session_interface.cpp#L2611)
+**Understood** · [`network_session_interface_update`](../../tu/networkinglibxbox/network_session_interface.cpp#L2610)
 
-The layer between the menus and the sessions. It sends this machine's name, connection quality, map loading progress and content to the host at a limited rate, and turns menu choices into setting requests. [`network_session_update_team_indices`](../../tu/networkinglibxbox/network_session_interface.cpp#L2157) gives everyone their own team in free-for-all, and otherwise follows each player's choice and fills the smallest team in use. It also starts loading the chosen map while the lobby is still open. One count there reads an entry before the start of its list when a player has no wish; this can miscount the teams in use.
+The layer between the menus and the sessions. It sends this machine's name, connection quality, map loading progress and content to the host at a limited rate, and turns menu choices into setting requests. [`network_session_update_team_indices`](../../tu/networkinglibxbox/network_session_interface.cpp#L2156) gives everyone their own team in free-for-all, and otherwise follows each player's choice and fills the smallest team in use. It also starts loading the chosen map while the lobby is still open. One count there reads an entry before the start of its list when a player has no wish; this can miscount the teams in use.
 
 ### Keeping the service's copy up to date
 
@@ -434,7 +434,7 @@ Starts the registration call for one session and keeps its status: none, running
 
 ### The server list
 
-**Understood** · [`network_search_begin`](../../tu/networkinglibxbox/network_search.cpp#L159)
+**Understood** · [`network_search_begin`](../../tu/networkinglibxbox/network_search.cpp#L158)
 
 One set of places for a list of games. A local network search fills it, and the menu reads finished entries from here. An online search for open lobbies can also be started, but in this source it never adds an entry. The memory exists only while a list is open.
 
@@ -550,9 +550,9 @@ Lists the position, aim and zoom of up to four players on one machine; importanc
 
 ### The game link to one machine
 
-**Understood** · [`c_simulation_view::handle_remote_establishment`](../../tu/networkinglibxbox/simulation_view.cpp#L414)
+**Understood** · [`c_simulation_view::handle_remote_establishment`](../../tu/networkinglibxbox/simulation_view.cpp#L413)
 
-The host has one link to each other machine; every other machine has a single link, to the host. Both sides move through the same steps with matching numbers before the game is shared, and the map must be identical. A machine that joins a synchronous game receives the whole compressed game state in pieces of 2,560 bytes with a checksum; in the other mode it receives the objects one by one. Every way a link can end has its own reason in [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L735). PC additions reopen links after a co-op reload and log why a campaign link was lost.
+The host has one link to each other machine; every other machine has a single link, to the host. Both sides move through the same steps with matching numbers before the game is shared, and the map must be identical. A machine that joins a synchronous game receives the whole compressed game state in pieces of 2,560 bytes with a checksum; in the other mode it receives the objects one by one. Every way a link can end has its own reason in [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L734). PC additions reopen links after a co-op reload and log why a campaign link was lost.
 
 ### Joining the lobby to the game
 

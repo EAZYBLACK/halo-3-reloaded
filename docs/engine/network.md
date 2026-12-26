@@ -56,7 +56,7 @@ This is why a distant fight looks rougher than a close one on the same connectio
 | If two machines disagree | The game is reported as out of sync and stops | The host's version replaces the other |
 | Joining a running game | The whole game state is copied | Objects are created one by one |
 
-[`c_simulation_watcher::setup_view`](../../tu/networkinglibxbox/simulation_watcher.cpp#L732) opens the link of the right kind for each machine, and [`c_simulation_view::handle_remote_establishment`](../../tu/networkinglibxbox/simulation_view.cpp#L414) takes it through its steps. The map must be identical in both.
+[`c_simulation_watcher::setup_view`](../../tu/networkinglibxbox/simulation_watcher.cpp#L732) opens the link of the right kind for each machine, and [`c_simulation_view::handle_remote_establishment`](../../tu/networkinglibxbox/simulation_view.cpp#L413) takes it through its steps. The map must be identical in both.
 
 The synchronous kind compares a random number after each step. That finds a disagreement but does not say what caused it.
 
@@ -142,7 +142,7 @@ On PC, the port supplies the layer below these files: `port/sdk/online`, `port/s
 | --- | --- |
 | Why can this player not join? | [`c_network_session::can_accept_join_request`](../../tu/networkinglibxbox/network_session.cpp#L1858), then the reason in [`network_join_queue_update`](../../tu/networkinglibxbox/network_join.cpp#L868) |
 | Why was a connection closed? | The reason in [`c_network_message_connect_closed::encode`](../../tu/networkinglibxbox/network_messages_connect.cpp#L59) |
-| Why was a player dropped from the game but not the lobby? | [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L735) |
+| Why was a player dropped from the game but not the lobby? | [`c_simulation_view::kill_view`](../../tu/networkinglibxbox/simulation_view.cpp#L734) |
 | Why did this machine become host? | [`network_session_host_compute_peer_score`](../../tu/networkinglibxbox/network_session_host.cpp#L80) |
 | Why is that player jumping about? | [Position corrections](position-corrections.md), then [`simulation_calculate_entity_update_priority`](../../tu/networkinglibxbox/simulation_priority.cpp#L98) |
 | Why did a hit not count? | [Shots and the host](shot-registration.md) |
@@ -157,7 +157,7 @@ On PC, the port supplies the layer below these files: `port/sdk/online`, `port/s
 
 These look like mistakes, but the console game does exactly the same, so they belong to Halo 3 and not to this port. They were compared by reading the code, not in play.
 
-- [`network_session_update_team_indices`](../../tu/networkinglibxbox/network_session_interface.cpp#L2157) reads the entry before its list when a player has no team wish.
+- [`network_session_update_team_indices`](../../tu/networkinglibxbox/network_session_interface.cpp#L2156) reads the entry before its list when a player has no team wish.
 - [`network_join_flush_join_queue`](../../tu/networkinglibxbox/network_join.cpp#L1036) tells only the first party in the line that it was cleared, once for each party.
 - [`c_network_session_membership::remove_peer`](../../tu/networkinglibxbox/network_session_membership.cpp#L184) gives leadership to the machine that joined last, where the one waiting longest might be expected.
 - [`voice_xenon_remote_stop`](../../tu/networkinglibxbox/voice_xenon.cpp#L938) calls the function that starts a remote speaker.

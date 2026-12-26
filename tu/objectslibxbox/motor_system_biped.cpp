@@ -1181,7 +1181,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         target_radius = 0.0f;
         bool movement = false;
         if (target_index != -1) {
-            s_object_header *target_header = object_header_get(target_index);
+            object_header_datum *target_header = object_header_get(target_index);
             if (((1 << target_header->type) & _object_mask_biped) != 0 && !motor_system_biped_input_test_flag(target_header->datum->damage_flags, _object_dead_bit)) {
                 s_biped_melee_target_parameters parameters;
                 biped_calculate_melee_target_parameters(biped_index, target_index, &biped->unit.aiming_vector, &parameters);
@@ -1313,7 +1313,7 @@ bool biped_can_melee_target_unit(long biped_index, long target_unit_index)
         (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
     bool result = true;
     if (biped->unit.player_index != -1) {
-        s_object_header *target_header = object_header_get(target_unit_index);
+        object_header_datum *target_header = object_header_get(target_unit_index);
         if (((1 << target_header->type) & _object_mask_biped) != 0) {
             const biped_definition *definition =
                 TAG_GET('bipd', const biped_definition, target_header->datum->definition_index);

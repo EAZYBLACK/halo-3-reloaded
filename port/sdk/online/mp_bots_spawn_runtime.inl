@@ -33,7 +33,7 @@ static bool spawn_next_marker(s_spawn_audit &audit, real_point3d &out)
     const auto *objects = tls_object_header_data();
     if (!objects || !objects->data) return false;
     for (int i = 0; i < 32 && audit.cursor < objects->count; ++i) {
-        const auto *hdr = (const s_object_header *)((const unsigned char *)objects->data +
+        const auto *hdr = (const object_header_datum *)((const unsigned char *)objects->data +
             audit.cursor++ * objects->size);
         if (!hdr->identifier || !hdr->datum) continue;
         const auto *obj = (const object_datum *)hdr->datum;

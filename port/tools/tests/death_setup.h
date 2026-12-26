@@ -43,7 +43,7 @@ void reset(int rate=30) {
         auto &p=roster[i]; p={}; p.identifier=1; p.remaining_lives=NONE; p.unit_index=i; p.last_betrayer_player_index=NONE;
         p.configuration.host.team_index=u.unit.team_index=(i==0 || i==4 ? red : blue);
         mapping.player_input_user_mapping[i]=NONE;
-        tracker.stats[i].last_kill_time=NONE;
+        tracker.players[i].last_kill_time=NONE;
     }
 }
 void hit(int slot,float amount,int age=0,int source=-2,int report=11<<2) {

@@ -64,7 +64,7 @@ Only `assembly_name` carries an explicit opcode-to-name association. The optiona
 
 ## Follow the separate AI record
 
-[`g_ai_debug_throttled_global`](../../tu/ailibxbox/ai.cpp#L2837) takes the address of [`fast_and_dumb_ai`](../../include/ai/actor_globals.h#L34). Its constructor's [`hs_global_external`](../../include/ai/ai_debug_throttled_global.h#L17) initializer stores the pointer as a boolean global. Two direct consumers explain what that field controls.
+[`g_ai_debug_throttled_global`](../../tu/ailibxbox/ai.cpp#L2837) takes the address of [`fast_and_dumb_ai`](../../include/ai/actor_globals.h#L33). Its constructor's [`hs_global_external`](../../include/ai/ai_debug_throttled_global.h#L17) initializer stores the pointer as a boolean global. Two direct consumers explain what that field controls.
 
 - [`actors_update`](../../tu/ailibxbox/actors.cpp#L3364) normally budgets ten actor perception time slices. [`fast_and_dumb_ai`](../../tu/ailibxbox/actors.cpp#L3379) cuts the budget to five. The iterator starts after the previous actor and can wrap around.
 - During danger evaluation or a valid guard check, the firing-position code lowers [`maximum_line_of_sight_count`](../../tu/ailibxbox/actor_firing_position.cpp#L2535) from 40 to 10 when [`fast_and_dumb_ai`](../../tu/ailibxbox/actor_firing_position.cpp#L2536) is set.

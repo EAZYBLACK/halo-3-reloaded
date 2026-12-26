@@ -1139,7 +1139,7 @@ extern "C" int havok_object_activation_region_calculate(long object_index, real_
     int result = _havok_group_crates;
     bool bounds_valid = false;
     bool filtered = false;
-    s_object_header *header = &((s_object_header *)tls_object_header_data()->data)[header_index];
+    object_header_datum *header = &((object_header_datum *)tls_object_header_data()->data)[header_index];
     long component_index = header->datum->havok_component_index;
     if (component_index != -1) {
         c_havok_component *component = havok_component_get(component_index);
@@ -1153,7 +1153,7 @@ extern "C" int havok_object_activation_region_calculate(long object_index, real_
     if (!filtered)
         result = havok_object_havok_group_estimate(object_index, rigid_body_size);
     if (!bounds_valid) {
-        s_object_header *bounds_header = &((s_object_header *)tls_object_header_data()->data)[header_index];
+        object_header_datum *bounds_header = &((object_header_datum *)tls_object_header_data()->data)[header_index];
         object_datum *object = bounds_header->datum;
         float radius = object->bounding_sphere_radius;
         real_point3d center = object->bounding_sphere_center;
@@ -1288,7 +1288,7 @@ float calculate_havok_shape_bounding_sphere_radius(
 // @address 0x26baf8 ?havok_object_keyframed_rigid_bodies_to_node_transforms@@YAXJ_N@Z
 void havok_object_keyframed_rigid_bodies_to_node_transforms(long object_index, bool keyframe_immediate)
 {
-    object_datum *object = ((s_object_header *)tls_object_header_data()->data)[(unsigned short)object_index].datum;
+    object_datum *object = ((object_header_datum *)tls_object_header_data()->data)[(unsigned short)object_index].datum;
     phys_transform reset_transform;
     phys_transform hard_transform;
     s_physics_model_instance instance;
@@ -1348,7 +1348,7 @@ static __forceinline int havok_utilities_rigid_group(bool large, long state)
 extern "C" int havok_object_havok_group_estimate(long object_index, long rigid_body_size)
 {
     int group = _havok_group_crates;
-    s_object_header *header = (s_object_header *)&((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)];
+    object_header_datum *header = (object_header_datum *)&((object_header_datum *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)];
     object_datum *object = header->datum;
     long type_mask = 1 << header->type;
     if (type_mask & (_object_mask_terminal | _object_mask_crate)) {
@@ -1621,7 +1621,7 @@ extern "C" void calculate_havok_shape_properties(const phys_shape *shape, const 
             long component_index = havok_entity_get_havok_component_index(entity);
             if (component_index != -1) {
                 const c_havok_component *component = havok_component_get(component_index);
-                const s_object_header *header = &((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(component->m_object_index)];
+                const object_header_datum *header = &((object_header_datum *)tls_object_header_data()->data)[datum_index_to_absolute_index(component->m_object_index)];
                 long object_type = header->type;
                 if (object_type == _object_type_biped) {
                     const object_datum *datum = (const object_datum *)header->datum;

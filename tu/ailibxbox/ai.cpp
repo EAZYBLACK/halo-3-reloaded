@@ -330,7 +330,7 @@ namespace {
 namespace {
 static __forceinline biped_datum *ai_unit_get_and_verify_type(long object_index, unsigned long type_mask)
 {
-    return (biped_datum *)datum_get<s_object_header>(object_header_data, object_index)->datum;
+    return (biped_datum *)datum_get<object_header_datum>(object_header_data, object_index)->datum;
 }
 static __forceinline real_vector3d *ai_set_vector3d(real_vector3d *vector, float i, float j, float k)
 {
@@ -702,7 +702,7 @@ bool ai_enemies_can_see_player(long *object_index) {
 
 static __forceinline biped_datum *u_ai_object_get_and_verify_type(long index)
 {
-    return (biped_datum *)datum_get<s_object_header>(object_header_data, index)->datum;
+    return (biped_datum *)datum_get<object_header_datum>(object_header_data, index)->datum;
 }
 static __forceinline void u_ai_clump_iterator_new(clump_actor_cursor *it)
 {
@@ -895,7 +895,7 @@ namespace {
 // @address 0x513ac0 ai_handle_equipment_release
 extern "C" void ai_handle_equipment_release(long object_index, long creator_object_index)
 {
-    s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
+    object_header_datum *header = datum_get<object_header_datum>(object_header_data, object_index);
     if ((1 << header->type) & _object_mask_vehicle) {
         biped_datum *unit = (biped_datum *)header->datum;
         vehicle_definition *definition =
@@ -1027,7 +1027,7 @@ void ai_handle_stun(long unit_index, float stun, const real_vector3d *damage_vel
 // @address 0xc7e58 ?ai_get_center_of_mass@@YAXJPATreal_point3d@@@Z
 void ai_get_center_of_mass(long object_index, real_point3d *center_of_mass)
 {
-    object_datum *object = datum_get<s_object_header>(object_header_data, object_index)->datum;
+    object_datum *object = datum_get<object_header_datum>(object_header_data, object_index)->datum;
     long bits = 1 << object->type;
     if ((bits & _object_mask_unit) != 0) {
         unit_get_body_position(object_index, center_of_mass);
@@ -1240,7 +1240,7 @@ short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, 
                 continue;
             if (member->root_vehicle_index != -1)
                 continue;
-            s_object_header *header = datum_get<s_object_header>(object_header_data, unit_index);
+            object_header_datum *header = datum_get<object_header_datum>(object_header_data, unit_index);
             if (header->type != _object_type_biped)
                 continue;
             ai_generate_line_of_fire_pill(unit_index, -1, &pills[count]);
@@ -1267,7 +1267,7 @@ short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, 
             if (state->vehicle_index != -1)
                 continue;
             long target_object = prop_ref->object_index;
-            s_object_header *target_header = datum_get<s_object_header>(object_header_data, target_object);
+            object_header_datum *target_header = datum_get<object_header_datum>(object_header_data, target_object);
             biped_datum *target = (biped_datum *)target_header->datum;
             if (((1 << target->object.type) & _object_mask_biped) == 0)
                 continue;
@@ -1299,7 +1299,7 @@ short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, 
                 continue;
             if (player->unit_index == -1)
                 continue;
-            s_object_header *unit_header = datum_get<s_object_header>(object_header_data, player->unit_index);
+            object_header_datum *unit_header = datum_get<object_header_datum>(object_header_data, player->unit_index);
             if (unit_header->type != _object_type_biped)
                 continue;
             biped_datum *unit = (biped_datum *)unit_header->datum;
@@ -1700,7 +1700,7 @@ bool ai_adjust_damage(long owner_object_index, long damaged_object_index, s_dama
             adjusted = true;
         } else if (actor && (damage_data->flags & FLAG(_damage_from_weapon_bit))) {
             do {
-                s_object_header *header = datum_get<s_object_header>(object_header_data, damaged_object_index);
+                object_header_datum *header = datum_get<object_header_datum>(object_header_data, damaged_object_index);
                 if (((1 << header->type) & _object_mask_unit) != 0) {
                     biped_datum *damaged_unit = (biped_datum *)header->datum;
                     if (game_globals->options.game_mode == _game_mode_campaign && damaged_unit->unit.player_index != -1 &&
@@ -1980,7 +1980,7 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
 }
 static __forceinline unit_datum *ai_effect_unit_get(long index)
 {
-    return (unit_datum *)datum_get<s_object_header>(object_header_data, index)->datum;
+    return (unit_datum *)datum_get<object_header_datum>(object_header_data, index)->datum;
 }
 
 // @address 0x514078 ?ai_handle_unit_effect@@YAXJW4e_sound_type@@W4e_ai_sound_volume@@@Z
@@ -2014,7 +2014,7 @@ void ai_handle_unit_effect(long owner_unit_index, e_sound_type effect_type, e_ai
 
 static __forceinline object_datum *ai_projectile_get(long projectile_index)
 {
-    return datum_get<s_object_header>(object_header_data, projectile_index)->datum;
+    return datum_get<object_header_datum>(object_header_data, projectile_index)->datum;
 }
 
 static __forceinline projectile_definition *ai_projectile_definition_get(long projectile_index)
@@ -2720,7 +2720,7 @@ static __forceinline long ai_globals_object_get_ultimate_parent(long object_inde
 }
 static __forceinline biped_datum *ai_globals_unit_get(unsigned long unit_index)
 {
-    return (biped_datum *)datum_get<s_object_header>(object_header_data, unit_index)->datum;
+    return (biped_datum *)datum_get<object_header_datum>(object_header_data, unit_index)->datum;
 }
 static __forceinline void ai_globals_unit_get_head_position(long unit_index, real_point3d *position)
 {
@@ -2742,7 +2742,7 @@ void ai_globals_update()
         bool forced = false;
         long character_definition_index = ai_globals->mission_critical_units[index].character_definition_index;
         biped_datum *unit = ai_unit_get_and_verify_type(unit_index, _object_mask_biped);
-        s_object_header *header = datum_get<s_object_header>(object_header_data, ai_globals_object_get_ultimate_parent(unit_index));
+        object_header_datum *header = datum_get<object_header_datum>(object_header_data, ai_globals_object_get_ultimate_parent(unit_index));
         if (!TEST_BIT(header->flags, _object_header_active_bit)) {
             bool deactivated = true;
             if (unit->unit.actor_index != -1 && u_ai_actor_get(unit->unit.actor_index)->last_active_time == -1)
@@ -2785,7 +2785,7 @@ void ai_globals_update()
                     player_datum *player = iterator.get_datum();
                     if (player->unit_index != -1) {
                         biped_datum *player_unit =
-                            (biped_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(player->unit_index)].datum;
+                            (biped_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(player->unit_index)].datum;
                         real_point3d head_position;
                         ai_globals_unit_get_head_position(player->unit_index, &head_position);
                         real_vector3d direction;

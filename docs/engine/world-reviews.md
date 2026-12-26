@@ -74,7 +74,7 @@ Missions can hold recordings of what a character or vehicle did with its control
 
 ### Reading a recording
 
-**Understood** · [`recorded_animation_apply_event_stream`](../../tu/blamlibxbox/recorded_animation_playback.cpp#L101)
+**Understood** · [`recorded_animation_apply_event_stream`](../../tu/blamlibxbox/recorded_animation_playback.cpp#L100)
 
 A recording is a list of changes: turn a little, press this, wait so many ticks. The waiting time takes zero, one or two bytes, so quiet parts cost nearly nothing. Turning is stored as small steps from the last direction.
 
@@ -406,9 +406,9 @@ Turns a flying character towards its aim and leans it into the curve. Going into
 
 ### From controller to action
 
-**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2063)
+**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2059)
 
-Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1999)).
+Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1995)).
 
 ### Help with aiming
 

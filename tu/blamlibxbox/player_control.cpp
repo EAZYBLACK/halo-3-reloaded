@@ -120,9 +120,6 @@ const float k_radians_per_degree = 0.017453292f;
 // @address 0x228000 ?__tls_set_g_campaing_metagame_allocator@@YAXPAX@Z
 // @address 0x243930 ?__tls_set_g_effect_counts_allocator@@YAXPAX@Z
 
-typedef real_vector2d vector2;
-typedef real_point3d point3;
-typedef s_unit_weapon_set s_weapons;
 struct s_player_control_user_offset { long value; };
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -895,7 +892,7 @@ static __forceinline long player_control_unit_get_primary_weapon(const long &uni
 
 static __forceinline bool player_control_object_is_biped(long object_index)
 {
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     long type_mask = 1;
     return ((1 << header->type) & type_mask) != 0;
 }
@@ -978,7 +975,6 @@ static __forceinline s_player_control_input_state *player_control_get_input_user
 #if !defined(_XBOX) || defined(__clang__)
 // GAME-CHANGES "Keyboard and mouse": an action read as both devices press it (input_abstraction_keyboard.h); the
 // console reads the controller's button alone (#else)
-typedef c_input_action player_control_action;
 
 // Where the player is, as the keyboard's bindings ask (kbm_bindings.h: PORT_KBM_CONTEXT_*): dual wielding, in a
 // vehicle's seat with or without a weapon in hand (what a tap of the action button does there: reload, or leave the
@@ -1000,15 +996,15 @@ unsigned player_control_keyboard_context(long unit_index)
 // controller's triggers the Southpaw preset swaps (`swap_triggers`, dual wielding): the controller's other trigger, but
 // the keyboard's own binding (Fire, Fire Left), which no button preset changes. Dual wielding with Dual Wield Buttons
 // By Hand (port_input_dual_wield_by_hand), the keyboard's are swapped instead: Fire (left click) the left hand's.
-static player_control_action player_control_trigger(c_input_actions &actions, bool swap_triggers, long trigger)
+static c_input_action player_control_trigger(c_input_actions &actions, bool swap_triggers, long trigger)
 {
     const long other = trigger == _button_fire_primary ? _button_fire_secondary : _button_fire_primary;
     return actions.get_button(swap_triggers ? other : trigger, actions.keyboard_triggers_swapped() ? other : trigger);
 }
 #else
-typedef c_abstract_button &player_control_action;
+typedef c_abstract_button &c_input_action;
 
-static player_control_action player_control_trigger(s_game_input_state *actions, bool swap_triggers, long trigger)
+static c_input_action player_control_trigger(s_game_input_state *actions, bool swap_triggers, long trigger)
 {
     const long other = trigger == _button_fire_primary ? _button_fire_secondary : _button_fire_primary;
     return actions->get_button(swap_triggers ? other : trigger);
@@ -1212,7 +1208,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             float abs_yaw = fabsf(input_state->look.i);
             if (abs_pitch > 0.1f && abs_yaw > 0.1f)
             {
-                vector2 corner;
+                real_vector2d corner;
                 corner.i = 0.0f;
                 corner.j = 0.0f;
                 if (abs_pitch > abs_yaw)
@@ -1340,7 +1336,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         long unit_index = state->unit_index;
         if (unit_index != -1)
         {
-            s_object_header *header = object_header_get(unit_index);
+            object_header_datum *header = object_header_get(unit_index);
             if ((1 << header->type) & _object_mask_biped)
             {
                 unit_datum *unit = (unit_datum *)header->datum;
@@ -1501,7 +1497,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
 
     if (!game_is_playback())
     {
-        player_control_action skip = actions->get_button(_button_cinematic_skip);
+        c_input_action skip = actions->get_button(_button_cinematic_skip);
         if (skip.access_valid())
         {
             bool skip_allowed = false;
@@ -1522,7 +1518,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         }
         if (players_globals->reading_terminal)
         {
-            player_control_action button = actions->get_button(_button_cancel);
+            c_input_action button = actions->get_button(_button_cancel);
             if (button.down_frames())
             {
                 button.latch();

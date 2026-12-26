@@ -288,7 +288,7 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
         if (*weapon_index != -1)
         {
             s_data_array *header_array = object_header_data;
-            s_object_header *weapon_header = &((s_object_header *)header_array->data)[datum_index_to_absolute_index(*weapon_index)];
+            object_header_datum *weapon_header = &((object_header_datum *)header_array->data)[datum_index_to_absolute_index(*weapon_index)];
             weapon_datum *weapon = (weapon_datum *)weapon_header->datum;
             weapon_definition *definition =
                 (weapon_definition *)tag_get(0x77656170, weapon->definition_index);
@@ -329,7 +329,7 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
 extern "C" void get_ultimate_parent_weapon_control_weapon_indicies(unsigned int controlled_unit_index,int *control_weapon_indices)
 
 {
-  s_object_header *object_headers;
+  object_header_datum *object_headers;
   unit_datum *candidate_datum;
   unsigned int control_chain_index;
   int resolved_weapon_index;
@@ -340,7 +340,7 @@ extern "C" void get_ultimate_parent_weapon_control_weapon_indicies(unsigned int 
   if (controlled_unit_index == 0xffffffff) {
     return;
   }
-  object_headers = (s_object_header *)object_header_data->data;
+  object_headers = (object_header_datum *)object_header_data->data;
   do {
     ultimate_parent_index = current_object_index;
     current_object_index = object_headers[datum_index_to_absolute_index(ultimate_parent_index)].datum->parent_object_index;
@@ -583,7 +583,7 @@ static __forceinline player_datum *u_networkinglibxbox_simulation_game_interface
 static __forceinline unit_datum *u_networkinglibxbox_simulation_game_interface_object_get_and_verify_type(long i, unsigned long mask)
 {
     (void)mask;
-    return (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)i].datum;
+    return (unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)i].datum;
 }
 bool simulation_game_build_player_prediction(long player_index, struct s_player_prediction * player_prediction)
 {

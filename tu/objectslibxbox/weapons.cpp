@@ -634,7 +634,7 @@ bool weapon_is_support_weapon_or_must_be_readied(long weapon_index)
 
 #define WEAPONS_UPDATE_TRIGGER_SET_STATE_H(weapon_index, trigger_index, state_val, timer_val) \
     do { \
-        s_object_header *header = object_header_get(weapon_index); \
+        object_header_datum *header = object_header_get(weapon_index); \
         weapon_datum *weapon = (weapon_datum *)header->datum; \
         weapon_datum *weapon2 = (weapon_datum *)header->datum; \
         weapon->triggers[trigger_index].state_timer = (timer_val); \
@@ -1885,7 +1885,7 @@ void weapon_delay_predicted_state(long weapon_index)
 
 bool weapon_is_zoomable(long weapon_index)
 {
-  s_object_header *header = object_header_get(weapon_index);
+  object_header_datum *header = object_header_get(weapon_index);
   weapon_datum *object = (weapon_datum *)header->datum;
   long handle = object->definition_index;
   weapon_definition *definition = weapon_definition_get(handle);
@@ -2047,7 +2047,7 @@ void weapon_age(long weapon_index, float delta_age)
 
 long weapon_get_effect_object_index(long weapon_index)
 {
-    s_object_header *header = object_header_get(weapon_index);
+    object_header_datum *header = object_header_get(weapon_index);
     weapon_datum *object = (weapon_datum *)header->datum;
     _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);
     long result = weapon_index;
@@ -2088,7 +2088,7 @@ void weapon_barrel_clear_empty_click_bit(long weapon_index, short barrel_index)
 // @address 0x3619d8 ?weapon_get_projectile_owner_unit_index@@YAJJ@Z
 long weapon_get_projectile_owner_unit_index(long weapon_index)
 {
-    s_object_header *object_headers = (s_object_header *)object_header_data->data;
+    object_header_datum *object_headers = (object_header_datum *)object_header_data->data;
     weapon_datum *weapon = (weapon_datum *)object_headers[datum_index_to_absolute_index(weapon_index)].datum;
     int result = -1;
     // match: 0x10e2f0: volatile owner read (with the weapon_state read) keeps weapon_update's add at 0x820feec4 as r27,r10,r29 (r27,r29,r10 without it).
@@ -2721,7 +2721,7 @@ void emulated_first_person_animation_callback(const s_animation_event_data *even
 {
     if (user_param == -1)
         return;
-    s_object_header *headers = (s_object_header *)object_header_data->data;
+    object_header_datum *headers = (object_header_datum *)object_header_data->data;
     weapon_datum *weapon = (weapon_datum *)headers[datum_index_to_absolute_index(user_param)].datum;
     if (!weapon->item.inventory_state)
         return;
@@ -3414,7 +3414,7 @@ void weapon_trigger_release_charge(long weapon_index, short trigger_index)
         if (trigger_definition->behavior == _weapon_trigger_behavior_sword_charge)
         {
             float minimum_distance = 0.9f;
-            s_object_header *entries = (s_object_header *)object_header_data->data;
+            object_header_datum *entries = (object_header_datum *)object_header_data->data;
             weapon_datum *weapon_data = (weapon_datum *)entries[datum_index_to_absolute_index(weapon_index)].datum;
             if (weapon_data->item.inventory_state)
             {
@@ -3857,7 +3857,7 @@ static __forceinline bool weapons_reload_is_distributed(long simulation_type)
     }
     return result;
 }
-static __forceinline bool weapons_reload_is_local(s_object_header *entries, weapon_datum *object)
+static __forceinline bool weapons_reload_is_local(object_header_datum *entries, weapon_datum *object)
 {
     bool result = false;
     if (weapons_reload_is_distributed(tls_game_globals()->options.game_simulation)) {
@@ -3887,7 +3887,7 @@ static __forceinline long weapons_reload_get_weapon(unit_datum *unit, short inve
 // @address 0x35fab0 weapon_owner_submit_reload_action
 extern "C" bool weapon_owner_submit_reload_action(long weapon_index, short magazine_index, bool continuation)
 {
-    s_object_header *entries = (s_object_header *)object_header_data->data;
+    object_header_datum *entries = (object_header_datum *)object_header_data->data;
     weapon_datum *weapon = (weapon_datum *)entries[datum_index_to_absolute_index(weapon_index)].datum;
     long unit_index = -1;
     if (weapon->item.inventory_state)
@@ -4765,7 +4765,7 @@ extern "C" long weapon_respond_to_drop(long weapon_index)
 {
     long result_index = weapon_index;
     unsigned long absolute_index = (unsigned short)weapon_index;
-    object_datum *weapon = (object_datum *)((s_object_header *)object_header_data->data)[absolute_index].datum;
+    object_datum *weapon = (object_datum *)((object_header_datum *)object_header_data->data)[absolute_index].datum;
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     if (!game_simulation_predicted() && definition->tossed_weapon_index != NONE)
     {
@@ -5086,7 +5086,7 @@ void weapon_barrel_create_projectiles(
         if (!bit_test(barrel_definition->flags, _weapon_barrel_projectiles_cannot_be_aimed_bit) && owner_unit_index != NONE)
         {
             // match: 0x364a78: without the const-ref header temp the owner lookup add swaps to r6,r25 and the error-axis FP block recolors (28 words)
-            s_object_header *const &object_headers = (s_object_header *)object_header_data->data;
+            object_header_datum *const &object_headers = (object_header_datum *)object_header_data->data;
             unit_datum *owner = (unit_datum *)object_headers[datum_index_to_absolute_index(owner_unit_index)].datum;
             long control_unit_index = owner_unit_index;
             unit_definition *owner_definition = (unit_definition *)tag_get('unit', owner->object.definition_index);
@@ -5184,7 +5184,7 @@ void weapon_barrel_create_projectiles(
                         aimed = actor_aim_projectile(actor_index, &position, &forward, &projectile_velocity, &error, &targeting.object_index);
                     if (bit_test(barrel_definition->flags, _weapon_barrel_fires_locked_projectiles_bit) && targeting.object_index != NONE)
                     {
-                        s_object_header *target_header = object_header_get(targeting.object_index);
+                        object_header_datum *target_header = object_header_get(targeting.object_index);
                         e_object_type type = (e_object_type)target_header->type;
                         bool remove_tracking = false;
                         if (type == _object_type_biped)
@@ -5380,7 +5380,7 @@ void weapon_barrel_create_projectiles(
                     }
                     if (projectile_index != NONE)
                     {
-                            s_object_header *projectile_header = object_header_get(projectile_index);
+                            object_header_datum *projectile_header = object_header_get(projectile_index);
                             weapons_create_projectile *projectile;
                             float damage_scale = barrel_definition->dual_weapon_damage_scale * dual_error + (1.0f - dual_error);
                             if (((object_datum *)weapon)->parent_object_index != NONE)
@@ -5390,7 +5390,7 @@ void weapon_barrel_create_projectiles(
                               const cache_file_tag_instance *parent_tag_instances = global_tag_instances;
 #if defined(_XBOX) && !defined(__clang__)
                               // match: 0x364a78: without the rotate the following lis/lwz pair takes r10 instead of r6
-                              projectile = (weapons_create_projectile *)((s_object_header *)_rotl((unsigned long)projectile_header, 0))->datum;
+                              projectile = (weapons_create_projectile *)((object_header_datum *)_rotl((unsigned long)projectile_header, 0))->datum;
 #else
                               projectile = (weapons_create_projectile *)projectile_header->datum;
 #endif
@@ -5398,7 +5398,7 @@ void weapon_barrel_create_projectiles(
                               if ((long)_rotl((unsigned long)((object_datum *)weapon)->parent_object_index, 0) != NONE)
                               while (parent_index != NONE)
                               {
-                                s_object_header *parent_header = object_header_get(parent_index);
+                                object_header_datum *parent_header = object_header_get(parent_index);
                                 const unsigned long &type = parent_header->type;
                                 long type_mask = 1 << type;
                                 if (!(type_mask & _object_mask_unit))

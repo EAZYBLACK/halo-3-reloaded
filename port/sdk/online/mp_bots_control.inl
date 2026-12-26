@@ -189,7 +189,7 @@ static void bot_control_discover_pads(long now_tick)
             long limit = objs->count;
             if (limit > 2048) limit = 2048;
             for (long i = 0; i < limit; i++) {
-                const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+                const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
                 if (!hdr || hdr->identifier == 0 || !hdr->datum)
                     continue;
                 if (hdr->type != _object_type_weapon && hdr->type != _object_type_equipment)
@@ -228,7 +228,7 @@ static bool bot_pad_item_present(const s_bot_power_pad &pad)
     long limit = objs->count;
     if (limit > 2048) limit = 2048;
     for (long i = 0; i < limit; i++) {
-        const s_object_header *hdr = (const s_object_header *)((const unsigned char *)objs->data + i * objs->size);
+        const object_header_datum *hdr = (const object_header_datum *)((const unsigned char *)objs->data + i * objs->size);
         if (!hdr || hdr->identifier == 0 || !hdr->datum)
             continue;
         if (pad.kind == _bot_pad_weapon && hdr->type != _object_type_weapon)

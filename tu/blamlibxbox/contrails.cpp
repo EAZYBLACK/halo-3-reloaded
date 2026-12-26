@@ -368,7 +368,7 @@ long c_contrail_system::add_contrail_location(const real_matrix4x3 *matrix, unsi
 void c_contrail_system::query_effect(float delta_time)
 {
     if (!(delta_time <= 0.0f))
-        effect_update_contrail_system((s_effect_update_location *)this, delta_time);
+        effect_update_contrail_system((c_contrail_system *)this, delta_time);
     unsigned long status = effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age);
     if (status >= _event_dormant) {
         if (status != _event_dormant)

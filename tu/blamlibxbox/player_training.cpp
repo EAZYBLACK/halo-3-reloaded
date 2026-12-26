@@ -1125,7 +1125,7 @@ void player_training_update_players_from_profiles(void)
             player = users->input_user_player_mapping[user];
         unsigned long controller_index = users->player_input_controller_mapping[(unsigned short)player];
         if (controller_index <= _controller3) {
-            s_controller *controller = &controller_globals().controller[controller_index];
+            c_controller_interface *controller = &controller_globals().controller[controller_index];
             c_player_profile_interface *profile = controller->get_player_profile_interface();
             unsigned __int64 identifier;
             unsigned __int64 empty_identifier;
@@ -1168,7 +1168,7 @@ void player_training_save_changes_to_profiles(e_training_data_save save_type)
         long controller_index = player_mapping_globals->player_input_controller_mapping[(unsigned short)player];
         if (controller_index < 0 || controller_index >= k_number_of_controllers)
             continue;
-        s_controller *controller = &controller_globals().controller[controller_index];
+        c_controller_interface *controller = &controller_globals().controller[controller_index];
         c_player_profile_interface *profile = controller->get_player_profile_interface();
         bool dirty = false;
         unsigned __int64 identifier;

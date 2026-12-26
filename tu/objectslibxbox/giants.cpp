@@ -66,14 +66,6 @@ enum e_foot_tracking_state;
 
 #include "game/game_time_types.h"
 
-struct s_giant_foot_tracking_member
-{
-    long foot_marker_name;
-    real_bounds foot_range;
-    long ankle_marker_name;
-    real_bounds ankle_range;
-    short default_setting;
-};
 
 #include "animations/animation_graph_node_types.h"
 
@@ -363,7 +355,7 @@ void giant_setup_foot_tracking_data(long giant_index)
     {
         s_giant_foot_data *foot = &giant->foot_data[foot_index];
 
-        foot->foot_marker_name = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_giant_foot_tracking_member)->foot_marker_name;
+        foot->foot_marker_name = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_foot_tracking_member)->foot_marker_name;
         foot->state = k_foot_tracking_unlocked;
         foot->target_scale = 0.0f;
     }
@@ -739,7 +731,7 @@ void giant_adjust_node_matrices(long giant_index, long node_matrices_count, real
             object_marker ankle_marker;
             if (foot->state.get() != k_foot_tracking_unlocked && foot->foot_flags.test(k_giant_foot_target_ready_bit))
             {
-                const s_giant_foot_tracking_member *member = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_giant_foot_tracking_member);
+                const s_foot_tracking_member *member = TAG_BLOCK_GET_ELEMENT(&graph->m_foot_markers, foot_index, const s_foot_tracking_member);
                 if (member->foot_marker_name != -1)
                 {
                     if (internal_object_get_markers_by_string_id(giant_index, member->foot_marker_name, &foot_marker, 1, false))

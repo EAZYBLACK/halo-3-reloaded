@@ -194,7 +194,7 @@ void campaign_metagame_award_points(long object_index, short point_count)
     if (object_index == -1)
         return;
 
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     if (((1 << header->type) & _object_mask_unit) == 0)
         return;
 
@@ -277,7 +277,7 @@ void campaign_metagame_award_secondary_skull(long object_index, short secondary_
     if (game_is_playback() || object_index == -1)
         return;
 
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     if (((1 << header->type) & _object_mask_unit) == 0)
         return;
 
@@ -308,7 +308,7 @@ void campaign_metagame_award_primary_skull(long object_index, short primary_skul
     if (game_is_playback() || object_index == -1)
         return;
 
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     if (((1 << header->type) & _object_mask_unit) == 0)
         return;
 
@@ -461,7 +461,7 @@ extern "C" void campaign_metagame_notify_reverting(void)
     while (current_datum) {
         player_unit_index = current_datum->unit_index;
         if (player_unit_index != -1) {
-            s_object_header *header = object_header_get(player_unit_index);
+            object_header_datum *header = object_header_get(player_unit_index);
             unit_datum *unit = (unit_datum *)header->datum;
             if ((unsigned char)((unit->object.damage_flags >> _object_dead_bit) & 1) == 0) {
                 scored_player_index = metagame_iterator.m_iterator.index;
@@ -1150,7 +1150,7 @@ extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_inde
 extern "C" s_campaign_metagame_bucket *campaign_metagame_object_bucket_get(long object_index)
 {
     s_campaign_metagame_bucket *result = 0;
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     long type_0 = header->type;
     long type = result ? type_0 : type_0;
     long type_mask = 1 << type;
@@ -1193,7 +1193,7 @@ extern "C" s_campaign_metagame_bucket *campaign_metagame_object_bucket_get(long 
 // 0x2180e8: score a campaign kill for the responsible player and record it in the kill log
 static __forceinline long campaign_metagame_object_type_mask(long object_index)
 {
-    return 1 << ((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].type;
+    return 1 << ((object_header_datum *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].type;
 }
 static __forceinline float campaign_metagame_medal_multiplier(const s_campaign_metagame_globals *config, long medal)
 {
@@ -1251,7 +1251,7 @@ extern "C" void campaign_metagame_process_kill(
     player_datum *player = player_index != -1 ? (player_datum *)datum_try_and_get(tls_player_data(), player_index) : 0;
     if (player && player->unit_index != -1 && (campaign_metagame_object_type_mask(object_index) & _object_mask_mover))
     {
-        long victim_type = ((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].type;
+        long victim_type = ((object_header_datum *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].type;
         unit_datum *killer = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit);
         long victim_team = -1;
         if ((1 << victim_type) & _object_mask_unit)

@@ -52,15 +52,15 @@
 // @address 0xe0668 ?obstacles_recompute@@YAXPAUobstacles@@M@Z
 // @address 0xe07a8 ?obstacles_disc_tangents@@YAXPBUobstacles@@FPBTreal_point2d@@MPATreal_vector2d@@2PAM@Z
 
-struct path_obstacle_cluster {
-    short count;
+struct c_damage_effect_obstacles {
+    short m_obstacle_count;
     short padding;
     struct entry {
         short weight;
         short padding;
         real_point3d position;
         float radius;
-    } entries[32];
+    } m_obstacles[32];
 };
 
 struct effect_location_iterator {
@@ -90,12 +90,12 @@ void obstacles_disc_neighborhood(const obstacles *list, float radius, short seed
         while (stack_top > 0)
         {
             --stack_top;
-            const obstacle_disc *current = &list->discs[stack[stack_top]];
+            const disc *current = &list->discs[stack[stack_top]];
             for (short i = seed_disc_index + 1; i < list->disc_count; i++)
             {
                 if (!disc_flags->test(i))
                 {
-                    const obstacle_disc *candidate = &list->discs[i];
+                    const disc *candidate = &list->discs[i];
                     if (point_in_circle(&current->center, &candidate->center,
                                               (current->radius + radius) + (candidate->radius + radius)))
                     {
@@ -195,7 +195,7 @@ bool obstacles_add_disc(obstacles *list, long object_index, short flags, const r
     short count = list->disc_count;
     if (count == 256)
         return false;
-    obstacle_disc *entry = &list->discs[count];
+    disc *entry = &list->discs[count];
     list->disc_count = count + 1;
     if (flags & FLAG(_disc_optional_bit))
         list->disc_optional_count++;
@@ -283,7 +283,7 @@ void obstacles_disc_tangents(const obstacles *obs, short disc_index, const real_
     real_vector2d *left_direction, float *__restrict tangent_distance)
 {
     const float k_tangent_epsilon = 0.00390625f;
-    const obstacle_disc *disc = &obs->discs[disc_index];
+    const disc *disc = &obs->discs[disc_index];
     real_vector2d direction;
     vector_from_points2d(point, &disc->center, &direction);
     float length = obstacle_disc_tangent_normalize2d(&direction);
@@ -324,7 +324,7 @@ static __forceinline const float &path_obstacles_cluster_zero()
 {
     return k_path_obstacles_cluster_zero;
 }
-static __forceinline float path_obstacles_cluster_score(const path_obstacle_cluster::entry *entry, const real_point3d *point)
+static __forceinline float path_obstacles_cluster_score(const c_damage_effect_obstacles::entry *entry, const real_point3d *point)
 {
     float distance = path_obstacles_cluster_distance(point, &entry->position);
     float score = path_obstacles_cluster_zero();
@@ -336,25 +336,25 @@ static __forceinline float path_obstacles_cluster_score(const path_obstacle_clus
     return score;
 }
 // @address 0x51f818 obstacles_cluster_add_point
-extern "C" void obstacles_cluster_add_point(path_obstacle_cluster *clusters, const real_point3d *point, float radius)
+extern "C" void obstacles_cluster_add_point(c_damage_effect_obstacles *clusters, const real_point3d *point, float radius)
 {
     short best = -1;
     float best_score = path_obstacles_cluster_zero();
-    for (short i = 0; i < clusters->count; ++i) {
-        float score = path_obstacles_cluster_score(&clusters->entries[i], point);
+    for (short i = 0; i < clusters->m_obstacle_count; ++i) {
+        float score = path_obstacles_cluster_score(&clusters->m_obstacles[i], point);
         if (score > best_score) {
             best = i;
             best_score = score;
         }
     }
     if (best != -1)
-        clusters->entries[best].weight++;
-    else if ((unsigned short)clusters->count < 32) {
-        short index = clusters->count++;
-        clusters->entries[index].weight = 1;
-        clusters->entries[index].position = *point;
+        clusters->m_obstacles[best].weight++;
+    else if ((unsigned short)clusters->m_obstacle_count < 32) {
+        short index = clusters->m_obstacle_count++;
+        clusters->m_obstacles[index].weight = 1;
+        clusters->m_obstacles[index].position = *point;
         float limit = radius * k_path_obstacles_cluster_two;
-        clusters->entries[index].radius = limit > k_path_obstacles_cluster_limit ? k_path_obstacles_cluster_limit : limit;
+        clusters->m_obstacles[index].radius = limit > k_path_obstacles_cluster_limit ? k_path_obstacles_cluster_limit : limit;
     }
 }
 
@@ -398,7 +398,7 @@ static __forceinline real_point3d *path_obstacles_effect_position(
 return position;
 }
 // @address 0xe0050 effects_gather_damage_obstacles
-extern "C" void effects_gather_damage_obstacles(path_obstacle_cluster *damage_effect_obstacles)
+extern "C" void effects_gather_damage_obstacles(c_damage_effect_obstacles *damage_effect_obstacles)
 {
     for (long effect_index = data_next_index(effect_data, -1); effect_index != -1;
          effect_index = path_obstacles_effect_next_index(effect_data, effect_index)) {
@@ -410,11 +410,11 @@ extern "C" void effects_gather_damage_obstacles(path_obstacle_cluster *damage_ef
         if (!effect->flags.test(_effect_stopped_bit) && definition->runtime_danger_radius != 0.0f) {
             if (effect->object_index != -1) {
                 // match: 0xe0050: manual header-table read; accessor calls here shift numbering and flip a downstream fmuls in this function
-                object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect->object_index)].datum;
+                object_datum *object = (object_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(effect->object_index)].datum;
                 if ((1 << object->type) & _object_mask_unit)
                     continue;
                 if (object->parent_object_index != -1) {
-                    object_datum *parent = (object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object->parent_object_index)].datum;
+                    object_datum *parent = (object_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object->parent_object_index)].datum;
                     if ((1 << parent->type) & _object_mask_unit)
                         continue;
                 }
@@ -449,7 +449,7 @@ extern "C" void obstacles_get_discs_in_sphere(long actor_index, long flags, shor
         ::obstacle_profile_set_actor(
             actor_index, actor_position, facing_direction, projection_axis, projection_sign, &profile);
     if (ignore_source_object_index != -1) {
-        s_object_header *element = object_header_get(ignore_source_object_index);
+        object_header_datum *element = object_header_get(ignore_source_object_index);
         const object_datum *object_data = (const object_datum *)element->datum;
         location = object_data->location;
     } else {
@@ -536,7 +536,7 @@ static __forceinline bool path_obstacles_process_step(const path_step *step)
 {
     return (unsigned short)step->type == 0xffff && step->sector_ref.valid();
 }
-static __forceinline obstacle_node *path_obstacles_get_step(obstacle_path *path, short index)
+static __forceinline step *path_obstacles_get_step(obstacle_path *path, short index)
 {
     return &path->steps[index];
 }
@@ -564,9 +564,9 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
     short previous_output_count = 0;
     long obstacle_flags = 0;
     bool final_point_flag = *steps_finish_path;
-    path_obstacle_cluster clusters;
-    clusters.count = 0;
-    memset(clusters.entries, 0, sizeof(clusters.entries));
+    c_damage_effect_obstacles clusters;
+    clusters.m_obstacle_count = 0;
+    memset(clusters.m_obstacles, 0, sizeof(clusters.m_obstacles));
     c_ai_point3d previous_point;
     c_sector_ref previous_sector;
     obstacles ignorable_obstacles;
@@ -636,8 +636,8 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
         {
             c_sector_ref sector = point->sector_ref;
             // match: 0xdef68: pathfinding_get_sector takes a short, sign-extending the sector index.
-            const pathfinding_sector *sector_data = &(
-                (pathfinding_sector *)pathfinding_data_get(sector.m_bsp_index)->sectors.address)[(short)sector.sector_index];
+            const struct sector *sector_data = &(
+                (struct sector *)pathfinding_data_get(sector.m_bsp_index)->sectors.address)[(short)sector.sector_index];
             real_vector3d normal;
             if (sector_data->flags & FLAG(_sector_step))
                 normal = *global_up3d;
@@ -682,12 +682,12 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             ai_point_get_position(&start_point, &start_position);
             real_point3d goal_position;
             ai_point_get_position(&point->point, &goal_position);
-            short cluster_count = clusters.count;
+            short cluster_count = clusters.m_obstacle_count;
             path_obstacles_new(obstacle_list);
             path_obstacles_new(&ignorable_obstacles);
             for (short cluster_index = 0; cluster_index < cluster_count; cluster_index++)
             {
-                path_obstacle_cluster::entry *cluster = &clusters.entries[cluster_index];
+                c_damage_effect_obstacles::entry *cluster = &clusters.m_obstacles[cluster_index];
                 if (point_in_sphere_inline(&start_position, &cluster->position, cluster->radius + obstacle_radius))
                     obstacles_add_disc(obstacle_list, -1, 0, &cluster->position, cluster->radius);
             }
@@ -696,7 +696,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 actor ? &actor_facing : 0, state->input.ignore_source_object_index, state->input.ignore_target_object_index);
             for (short disc_index = 0; disc_index < obstacle_list->disc_count; disc_index++)
             {
-                obstacle_disc *entry = &obstacle_list->discs[disc_index];
+                disc *entry = &obstacle_list->discs[disc_index];
                 real_point3d center;
                 center.x = entry->center.x;
                 center.y = entry->center.y;
@@ -707,7 +707,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             }
             for (short disc_index = 0; disc_index < ignorable_obstacles.disc_count; disc_index++)
             {
-                obstacle_disc *entry = &ignorable_obstacles.discs[disc_index];
+                disc *entry = &ignorable_obstacles.discs[disc_index];
                 real_point3d center;
                 center.x = entry->center.x;
                 center.y = entry->center.y;
@@ -740,7 +740,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             {
                 for (short disc_index = 0; disc_index < obstacle_list->disc_count; disc_index++)
                 {
-                    obstacle_disc *entry = &obstacle_list->discs[disc_index];
+                    disc *entry = &obstacle_list->discs[disc_index];
                     if (entry->obstacle_index == path->blocking_obstacle_index && (entry->flags & FLAG(_disc_destroyable_bit)))
                         entry->flags |= FLAG(_disc_optional_bit);
                     else
@@ -769,7 +769,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 }
                 else
                 {
-                    obstacle_node *last = path_obstacles_get_step(path, path->goal_step_index);
+                    step *last = path_obstacles_get_step(path, path->goal_step_index);
                     real_point3d last_point;
                     last_point.x = last->point.x;
                     last_point.y = last->point.y;
@@ -782,7 +782,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 while (node_index != 0)
                 {
                     path_step *step = &steps[step_count++];
-                    obstacle_node *node = path_obstacles_get_step(path, node_index);
+                    struct step *node = path_obstacles_get_step(path, node_index);
                     step->sector_ref = node->sector_ref;
                     step->type = -1;
                     step->hint_ref.clear();
@@ -836,7 +836,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             {
                 for (short disc_index = 0; disc_index < obstacle_list->disc_count; disc_index++)
                 {
-                    const obstacle_disc *entry = &obstacle_list->discs[disc_index];
+                    const disc *entry = &obstacle_list->discs[disc_index];
                     float overlap = entry->radius + radius - distance2d(&goal.xy, &entry->center);
                     if (overlap > radius)
                     {
@@ -867,7 +867,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             {
                 for (short disc_index = 0; disc_index < obstacle_list->disc_count; disc_index++)
                 {
-                    const obstacle_disc *entry = &obstacle_list->discs[disc_index];
+                    const disc *entry = &obstacle_list->discs[disc_index];
                     if (entry->obstacle_index == partial_index)
                     {
                         real_point3d center;

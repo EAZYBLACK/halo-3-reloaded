@@ -100,7 +100,7 @@ enum e_dialogue_spatial_relation
     _pattern_spatial_in_combat_range = 11
 };
 
-// Vocalization actions for s_dialogue_vocalization::action. Each value selects the
+// Vocalization actions for vocalization::action. Each value selects the
 // animation g_involuntary_vocalization_names[action] plays, directed at the target
 // through setup_animation (1, 3, 4, 5, 6, 7, 9) or submitted as an impulse (2, 8, 10, 11).
 enum e_dialogue_action

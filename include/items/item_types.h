@@ -36,7 +36,6 @@ struct item_datum {
     long inventory_unit_index;
     long last_inventory_unit_index;              // (item_in_unit_inventory keeps the last carrier on removal)
 };
-typedef item_datum s_item_datum;
 
 struct equipment_datum {
     item_datum item;
@@ -47,7 +46,6 @@ struct equipment_datum {
     s_damage_owner creator_damage_owner;
     long looping_effect_index;
 };
-typedef equipment_datum s_equipment_datum;
 
 typedef char equipment_proximity_triggered_counter_offset[(offsetof(equipment_datum, proximity_triggered_counter) == 0x17d) ? 1 : -1];
 typedef char equipment_creator_damage_owner_offset[(offsetof(equipment_datum, creator_damage_owner) == 0x180) ? 1 : -1];

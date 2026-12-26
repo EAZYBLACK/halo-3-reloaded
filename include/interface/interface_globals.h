@@ -3,10 +3,10 @@
 
 #include "interface/view_config_types.h"
 
-struct fpw_first_person;
+struct first_person_weapon;
 
 extern "C" {
-extern __declspec(thread) fpw_first_person *g_first_person_weapon_data;
+extern __declspec(thread) first_person_weapon *g_first_person_weapon_data;
 extern __declspec(thread) void *g_first_person_weapon_orientation_data;
 }
 

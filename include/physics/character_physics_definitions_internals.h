@@ -24,7 +24,7 @@ struct pill_definition
     c_capsule_shape pill;
 };
 
-static __forceinline void *character_physics_definitions_get_element(const tag_block *block, long index, long size)
+static __forceinline void *character_physics_definitions_get_element(const s_tag_block *block, long index, long size)
 {
     return (char *)block->address + index * size;
 }

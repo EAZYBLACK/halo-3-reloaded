@@ -8,9 +8,9 @@ One entry per file for 66 files. [How animation, effects and sound work](animati
 
 ### What a character's body is doing
 
-**Understood** · [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L573)
+**Understood** · [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L568)
 
-Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the moment to start it is chosen from four kinds of marks in the running animation, preferring the nearest one still to come ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L520)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
+Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the moment to start it is chosen from four kinds of marks in the running animation, preferring the nearest one still to come ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L515)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
 
 ### One running animation
 
@@ -44,7 +44,7 @@ Mixes nine moods, mouth shapes for speech and a small movement, probably a blink
 
 ### Animations as data, and their marked moments
 
-**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L217)
+**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L209)
 
 A set of animations can build on another set and only replace some. An animation has marked moments: footsteps, sounds, effects, spoken lines, or the instant in which a grenade leaves the hand. As time moves from one frame to another, everything marked in between is reported once. Where there are several versions of one movement, one is drawn at random by weight.
 
@@ -184,7 +184,7 @@ One effect can give off particles at several places at once, such as all wheels 
 
 ### When a particle hits something
 
-**Understood** · [`particle_play_attachments`](../../tu/blamlibxbox/particle.cpp#L368)
+**Understood** · [`particle_play_attachments`](../../tu/blamlibxbox/particle.cpp#L360)
 
 A particle can start a new effect or a sound when it hits a surface or when its life ends. The effect is either fixed or, for a hit, chosen by the kind of surface. That is how a burning piece leaves its own mark.
 

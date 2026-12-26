@@ -90,7 +90,7 @@ In some records the same place was described as a true or false value and as a n
 
 | File | What it holds |
 | --- | --- |
-| effect_datum.h<br>[`first_person_weapon_user_mask`](../../include/effects/effect_datum.h#L63) | Which of the four players see an effect as their own. As a true/false value it only worked for the first: players 2 to 4 in split screen had no muzzle flash. |
+| effect_datum.h<br>[`first_person_weapon_user_mask`](../../include/effects/effect_datum.h#L62) | Which of the four players see an effect as their own. As a true/false value it only worked for the first: players 2 to 4 in split screen had no muzzle flash. |
 | weapon_datum_types.h<br>[`predicted_delay_timer`](../../include/ai/weapon_datum_types.h#L176) | A number of steps. |
 | actor_type_grunt_types.h<br>[`status`](../../include/ai/actor_type_grunt_types.h#L105) | The stage of an action that several characters do together, from 0 to 3. |
 | path_types.h<br>[`ignore_broken_surfaces`](../../include/ai/path_types.h#L26) | The kind of route a character looks for. |

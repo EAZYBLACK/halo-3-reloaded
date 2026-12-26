@@ -179,7 +179,7 @@ static __forceinline long game_engine_next_active_team(long input_team_index)
 
 static __forceinline s_ctf_object_datum *ctf_object_get(long object_index)
 {
-    return (s_ctf_object_datum *)((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].datum;
+    return (s_ctf_object_datum *)((object_header_datum *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].datum;
 }
 static __forceinline player_datum *ctf_player_get(long player_index)
 {
@@ -1420,7 +1420,7 @@ bool c_ctf_engine::verify_state() const
 
 static __forceinline s_ctf_object_datum *ctf_object_try_and_get_and_verify_type(long object_index, unsigned long type_mask)
 {
-    s_object_header *header = (s_object_header *)datum_try_and_get_inline(tls_object_header_data(), object_index);
+    object_header_datum *header = (object_header_datum *)datum_try_and_get_inline(tls_object_header_data(), object_index);
     if (!header || !((1 << header->type) & type_mask))
         return 0;
     return (s_ctf_object_datum *)header->datum;
@@ -1432,9 +1432,9 @@ static __forceinline s_ctf_object_owner_data *game_engine_ctf_object_get_owner_d
         return (s_ctf_object_owner_data *)((char *)object + object->multiplayer_data_offset);
     return 0;
 }
-static __forceinline s_object_header *game_engine_ctf_object_get_header(long object_index)
+static __forceinline object_header_datum *game_engine_ctf_object_get_header(long object_index)
 {
-    return &((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)];
+    return &((object_header_datum *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)];
 }
 
 // @address 0x2fc958 player_in_enemy_area
@@ -1591,7 +1591,7 @@ static __forceinline bool ctf_game_is_finished() { return tls_game_globals()->ga
 
 static __forceinline s_ctf_object_datum *ctf_unit_get(long unit_index)
 {
-    return (s_ctf_object_datum *)((s_object_header *)tls_object_header_data()->data)[(word)unit_index].datum;
+    return (s_ctf_object_datum *)((object_header_datum *)tls_object_header_data()->data)[(word)unit_index].datum;
 }
 static __forceinline s_ctf_unit_index ctf_player_unit_get(const player_datum *player)
 {

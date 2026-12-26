@@ -129,15 +129,15 @@ static __forceinline void juggernaut_update_active_player_index()
 }
 }
 
-static __forceinline s_object_header *juggernaut_object_get_header(long handle)
+static __forceinline object_header_datum *juggernaut_object_get_header(long handle)
 {
-    return datum_get_typed<s_object_header>(tls_object_header_data(), handle);
+    return datum_get_typed<object_header_datum>(tls_object_header_data(), handle);
 }
 
 
 static __forceinline object_datum *juggernaut_object_try_and_get_and_verify_type(long handle, unsigned long type_mask)
 {
-    s_object_header *header = (s_object_header *)datum_try_and_get_inline(tls_object_header_data(), handle);
+    object_header_datum *header = (object_header_datum *)datum_try_and_get_inline(tls_object_header_data(), handle);
     if (!header || !((1 << header->type) & type_mask))
         return 0;
     return header->datum;

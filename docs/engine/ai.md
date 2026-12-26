@@ -19,7 +19,7 @@ An **actor** is the brain. It drives a body, or a whole swarm of them. A **prop*
 | Step | Main function |
 | --- | --- |
 | Take a share of the slow work | [`actor_get_timeslices`](../../tu/ailibxbox/actors.cpp#L909) |
-| Sense, remember, pick a target | [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2400), [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1652) |
+| Sense, remember, pick a target | [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2399), [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1651) |
 | Update danger | [`actor_emotion_update`](../../tu/ailibxbox/character_definitions.cpp#L402) |
 | Run the script, check invitations | [`cs_actor_update`](../../tu/ailibxbox/cl_engine.cpp#L759), [`actor_invitations_update`](../../tu/ailibxbox/joint_behavior.cpp#L72) |
 | Choose a behavior | [`action_selection`](../../tu/ailibxbox/behavior.cpp#L10703) |
@@ -34,7 +34,7 @@ Slow work is rationed. Ten actors per tick get a full sight check, or five when 
 Knowledge sits in three layers. The group's record says where something was last known to be. The actor's own record says whether it can see or hear it. A tracking record, held for about four enemies per actor, says how long it has been lost.
 
 - **Group.** [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1498) joins actors within about 5 units (15 for giants). [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1300) keeps the best 20 things within 50 units, or further if a member can see further. When one member notices an enemy, the others can start from the shared record.
-- **Sight.** [`prop_status_refresh`](../../tu/ailibxbox/actor_perception.cpp#L1873) tests distance, angle, camouflage and cover. A partial view fills a meter in [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1188), and the actor reacts when it is full. The meter is why an enemy can look straight at a player for a moment before reacting.
+- **Sight.** [`prop_status_refresh`](../../tu/ailibxbox/actor_perception.cpp#L1872) tests distance, angle, camouflage and cover. A partial view fills a meter in [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1188), and the actor reacts when it is full. The meter is why an enemy can look straight at a player for a moment before reacting.
 - **Sound.** [`handle_sound`](../../tu/ailibxbox/event_handling.cpp#L267) offers a noise to groups within 30 units, or 40 for the louder kinds. It follows the map's connected spaces through [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L205). Being bumped goes through [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L344).
 - **Memory.** A lost enemy counts as "just lost" for a third of a second and is then remembered for about 30 seconds.
 - **Attention.** [`calculate_awareness`](../../tu/ailibxbox/actor_perception.cpp#L1274) measures how closely an enemy is watching this actor. It rises at once and fades slowly. Surprise attacks and flanking need it low. Taking cover from something frightening needs it high.
@@ -59,13 +59,13 @@ Knowledge sits in three layers. The group's record says where something was last
 | 12 | Within 2 | 9 |
 | 13 | Has just hurt it | 9 |
 
-[`actor_combat_status_update`](../../tu/ailibxbox/actor_perception.cpp#L1723) sets the combat level to the highest of three things: its highest threat score, the state of its group and any danger zone it stands in. The level rises at once. After a fight it waits at 2 for 15 seconds before it returns to 1, unless the task or style keeps it higher. The level is the main gate on behaviors: a search needs 2 or more, the normal gunfight 3 or more, and a surprise attack 7 or more.
+[`actor_combat_status_update`](../../tu/ailibxbox/actor_perception.cpp#L1722) sets the combat level to the highest of three things: its highest threat score, the state of its group and any danger zone it stands in. The level rises at once. After a fight it waits at 2 for 15 seconds before it returns to 1, unless the task or style keeps it higher. The level is the main gate on behaviors: a search needs 2 or more, the normal gunfight 3 or more, and a surprise attack 7 or more.
 
 Danger is separate. Only scores of 9 and above create it, by amounts set in the game's shared AI data. [`actor_emotion_update`](../../tu/ailibxbox/character_definitions.cpp#L402) closes half the gap every quarter of a second when it rises and every second when it falls. Cover, crouching and retreat compare it with limits in the character's data.
 
 ## Who it attacks
 
-The target is not simply the biggest threat. [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L404) adds up points for each enemy it may attack, and [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1652) takes the highest.
+The target is not simply the biggest threat. [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L404) adds up points for each enemy it may attack, and [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1651) takes the highest.
 
 | Points up to | For |
 | ---: | --- |
@@ -96,7 +96,7 @@ Inside the fighting list, flanking, grenades, surprise and melee all come before
 
 A running choice is interrupted only by an entry above it. That is why an enemy commits to what it is doing, and why a dive can break into a retreat, a vehicle action or a fight, but not into a script or going berserk.
 
-Three filters can remove entries before they are tested: conditions in the entry itself (on foot, berserk, combat level), the style from the character, squad or script, and flags on the mission task. [`style_flags_inhibit_behaviors`](../../tu/ailibxbox/squads.cpp#L204) lets a task switch off cover, retreat, vehicles, grenades, berserking or equipment as whole families.
+Three filters can remove entries before they are tested: conditions in the entry itself (on foot, berserk, combat level), the style from the character, squad or script, and flags on the mission task. [`style_flags_inhibit_behaviors`](../../tu/ailibxbox/squads.cpp#L191) lets a task switch off cover, retreat, vehicles, grenades, berserking or equipment as whole families.
 
 ## Where it stands
 
@@ -195,7 +195,7 @@ Elites, Brutes, Hunters and Marines have almost no code of their own. They diffe
 | Why did it not notice the player? | [`actor_visibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L224), [`get_awareness_delta`](../../tu/ailibxbox/actor_perception.cpp#L1188) |
 | Why did it pick that target? | [`actor_compute_prop_salience`](../../tu/ailibxbox/actor_perception.cpp#L404) |
 | Why is it doing that? | The slot number in [the catalogue](ai-behaviors.md), then its trigger |
-| Why will it not fight, search or retreat? | [`generate_style_vector`](../../tu/ailibxbox/behavior.cpp#L7756), [`squad_update_style`](../../tu/ailibxbox/squads.cpp#L1075), the task flags |
+| Why will it not fight, search or retreat? | [`generate_style_vector`](../../tu/ailibxbox/behavior.cpp#L7756), [`squad_update_style`](../../tu/ailibxbox/squads.cpp#L1062), the task flags |
 | Why did it stand there? | [`firing_position_pre_evaluate`](../../tu/ailibxbox/actor_firing_position.cpp#L1062) |
 | Why is it stuck? | [`actor_path_refresh`](../../tu/ailibxbox/actor_moving.cpp#L2744), `isolation_count`, [`path_state_find`](../../tu/ailibxbox/path.cpp#L88) |
 | Why does it not shoot? | [`actor_start_burst`](../../tu/ailibxbox/actor_combat.cpp#L879), [`actor_combat_check_collateral_damage`](../../tu/ailibxbox/actor_combat.cpp#L385) |

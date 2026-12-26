@@ -832,10 +832,10 @@ long c_director::player_get_next_player_with_a_unit(long avoid_player_index, lon
             bool accept = false;
             if (candidate_unit != -1) {
 #ifdef HALO3_64BIT
-                s_object_header_datum *header = &((s_object_header_datum *)object_header_data->data)[candidate_unit & 0xffff];
+                object_header_datum *header = &((object_header_datum *)object_header_data->data)[candidate_unit & 0xffff];
 #else
                 char *headers = *(char **)((char *)*(void **)&object_header_data + 68);
-                s_object_header_datum *header = (s_object_header_datum *)(headers + ((candidate_unit << 4) & 0xffff0));
+                object_header_datum *header = (object_header_datum *)(headers + ((candidate_unit << 4) & 0xffff0));
 #endif
                 unsigned short object_flags = ((const biped_datum *)header->datum)->biped.flags;
                 if (header->type != _object_type_biped || (bool)((object_flags >> _biped_falling_to_his_death_bit) & 1) == 0) {

@@ -1136,7 +1136,7 @@ bool player_interaction_exists(long player_index, unsigned long object_type_mask
 {
   long object_index = interaction->object_index;
   return object_try_and_get_unsafe_and_verify_type(object_index, (unsigned long)-1)
-      ? (((unsigned long)1 << ((s_object_header *)object_header_data->data)[(unsigned short)object_index].type) & object_type_mask) != 0
+      ? (((unsigned long)1 << ((object_header_datum *)object_header_data->data)[(unsigned short)object_index].type) & object_type_mask) != 0
       : false;
 }
 
@@ -2876,9 +2876,9 @@ static __forceinline void players_control_vectors(
     out_throttle->j = throttle_copy.j;
     out_throttle->k = 0.0f;
 }
-static __forceinline s_object_header &players_control_header_element(s_object_header *headers, unsigned long byte_offset)
+static __forceinline object_header_datum &players_control_header_element(object_header_datum *headers, unsigned long byte_offset)
 {
-    return *(s_object_header *)((unsigned char *)headers + byte_offset);
+    return *(object_header_datum *)((unsigned char *)headers + byte_offset);
 }
 // @address 0x1ec0e0 ?player_submit_control@@YAXJJPAUplayer_action@@@Z
 void player_submit_control(long player_index, long unit_index, player_action *action)
@@ -2906,7 +2906,7 @@ void player_submit_control(long player_index, long unit_index, player_action *ac
     memcpy(&control.aim_assist_data, &action->aim_assist_data, sizeof(control.aim_assist_data));
     unsigned long unit_offset = ((unsigned long)unit_index << 4) & 0xffff0UL;
     control.control_flags |= FLAG(_unit_control_lock_facing_to_aiming_bit);
-    unit_datum *unit = (unit_datum *)players_control_header_element((s_object_header *)object_header_data->data, unit_offset).datum;
+    unit_datum *unit = (unit_datum *)players_control_header_element((object_header_datum *)object_header_data->data, unit_offset).datum;
     SET_BIT(unit->unit.unit_flags, _unit_velocity_exceeds_motion_sensor_threshold_bit, action->player_velocity_exceeds_motion_sensor_threshold);
     unit_control(unit_index, &control);
 }
@@ -3020,11 +3020,11 @@ void player_update_invisibility(long player_index)
 
 static __forceinline unit_datum *players_pickup_outer_unit(unsigned long index)
 {
-    return (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)index].datum;
+    return (unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)index].datum;
 }
 static __forceinline unit_datum *players_pickup_get_unit(const long &index)
 {
-    return (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)index].datum;
+    return (unit_datum *)((object_header_datum *)object_header_data->data)[(unsigned short)index].datum;
 }
 static __forceinline unsigned long players_pickup_weapon_flags(long index)
 {
@@ -3224,7 +3224,7 @@ static __forceinline equipment_definition *players_powerup_definition_get(const 
 extern "C" void player_use_multiplayer_powerup(long player_index, long equipment_index)
 {
     player_datum *player = player_get(player_index);
-    s_object_header *header = object_header_get(equipment_index);
+    object_header_datum *header = object_header_get(equipment_index);
     object_datum *object = (object_datum *)header->datum;
     long *type = (long *)players_powerup_definition_get(object)->equipment_types[_equipment_type_multiplayer_powerup].address;
     if (TEST_BIT(header->flags, _object_header_being_deleted_bit))
@@ -3421,7 +3421,7 @@ extern "C" void equipment_throw_move_to_hand(long unit_index, bool network_death
             long found_object_index = -1;
             for (long i = 0; i < object_count; i++) {
                 equipment_datum *candidate =
-                    (equipment_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_indices[i])].datum;
+                    (equipment_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_indices[i])].datum;
                 if (candidate->item.object.definition_index == action->throw_type_index && candidate->item.last_inventory_unit_index == unit_index) {
                     found_object_index = object_indices[i];
                     break;
@@ -3891,7 +3891,7 @@ bool player_try_to_drop_weapon(long player_index, bool primary_weapon)
 // match: 0x1eded0: direct header lookup preserves the reference-parameter load.
 static __forceinline unit_datum *players_put_away_unit_get(const long &unit_index)
 {
-    return (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
+    return (unit_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
 }
 static __forceinline long players_put_away_inventory_weapon(long unit_index, short inventory_index)
 {
@@ -4178,7 +4178,7 @@ void players_detach_from_map()
 // @address 0x3976a8 throw_equipment_interrupt
 void throw_equipment_interrupt(long unit_index, e_action)
 {
-    s_object_header *header = object_header_get(unit_index);
+    object_header_datum *header = object_header_get(unit_index);
     unit_datum *datum = (unit_datum *)header->datum;
     short offset = datum->unit.action_offset;
     unsigned char *target = (unsigned char *)datum + offset;
@@ -4190,7 +4190,7 @@ void throw_equipment_interrupt(long unit_index, e_action)
 bool throw_equipment_update(long unit_index, e_action)
 {
     bool result = true;
-    s_object_header *header = object_header_get(unit_index);
+    object_header_datum *header = object_header_get(unit_index);
     unit_datum *datum = (unit_datum *)header->datum;
     s_action_state *teleport = (s_action_state *)((char *)datum + datum->unit.action_offset);
     char state = teleport->throw_state;
@@ -5361,7 +5361,7 @@ void players_update_after_game(const struct simulation_update *)
         players_global_data *switch_globals = players_global_data_get();
         unsigned long bsp_mask = 0;
         long unit_index = player_get(switch_globals->zone_set_switch_player_index)->unit_index;
-        real_point3d center = ((object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum)->bounding_sphere_center;
+        real_point3d center = ((object_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(unit_index)].datum)->bounding_sphere_center;
         for (long bsp_index = players_first_active_bsp(); bsp_index != NONE; bsp_index = players_next_active_bsp(bsp_index)) {
             if (bsp3d_test_point(global_bsp3d_get(bsp_index), 0, &center) != NONE)
                 bsp_mask |= 1 << bsp_index;
@@ -6657,7 +6657,7 @@ static __forceinline float players_equipment_distance_squared(const real_point3d
 
 static __forceinline item_datum *players_equipment_object_get(s_data_array *const &data, long index)
 {
-    return (item_datum *)((s_object_header *)data->data)[(unsigned short)index].datum;
+    return (item_datum *)((object_header_datum *)data->data)[(unsigned short)index].datum;
 }
 
 static __forceinline bool players_consider_equipment_interaction(const long &player_index, const long &equipment_index, s_player_action_context *context)
@@ -6708,7 +6708,7 @@ static __forceinline players_global_data *players_pickup_game_state_get(void)
 // match: 0x1ec6d0: direct header lookup preserves separate unit-index reloads.
 static __forceinline unit_datum *players_approve_unit_get(const long &unit_index)
 {
-    return (unit_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
+    return (unit_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
 }
 static __forceinline long players_approve_unit_inventory_get_weapon(long unit_index, short inventory_index)
 {

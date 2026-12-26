@@ -79,10 +79,10 @@ void boundaries() {
         for (int d:{-1,0,1}) {
             reset(rate); hit(1,50,6*rate+d); finish(NONE); expect(d<0 ? 1 : NONE);
             reset(rate); hit(1,50,6*rate+d); finish(2,100); expect(2,1<<1);
-            reset(rate); tracker.stats[1].last_kill_time=tick-4*rate-d;
-            tracker.stats[1].multiple_kills=2;
+            reset(rate); tracker.players[1].last_kill_time=tick-4*rate-d;
+            tracker.players[1].multiple_kills=2;
             finish(1); expect(1);
-            assert(tracker.stats[1].multiple_kills==(d<=0 ? 3 : 1));
+            assert(tracker.players[1].multiple_kills==(d<=0 ? 3 : 1));
         }
         reset(rate); tick=5*rate; hit(1,50,1); finish(NONE); expect(NONE);
         reset(rate); tick=6*rate; hit(1,50,1); finish(NONE); expect(1);

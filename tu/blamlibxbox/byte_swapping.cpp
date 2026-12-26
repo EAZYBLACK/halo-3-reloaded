@@ -15,7 +15,7 @@
 #endif
 
 
-extern "C" void _byte_swap_data(element_type_t *type, char *data, void *definition, int *out_size, int *out_count)
+extern "C" void _byte_swap_data(byte_swap_definition *type, char *data, void *definition, int *out_size, int *out_count)
 {
     if (!BYTE_SWAP_HOST_IS_BIG_ENDIAN && data != 0)
         return; // nothing to convert; only a measuring call (data 0) walks the definition
@@ -75,9 +75,9 @@ extern "C" void _byte_swap_data(element_type_t *type, char *data, void *definiti
                     break;
                 case _extern_bs_definition:
                     {
-                        element_type_t *field_type = *(element_type_t **)(element + 1);
+                        byte_swap_definition *field_type = *(byte_swap_definition **)(element + 1);
                         int local_size;
-                        _byte_swap_data(field_type, data != 0 ? data + size : 0, field_type->definition, &local_size, 0);
+                        _byte_swap_data(field_type, data != 0 ? data + size : 0, field_type->codes, &local_size, 0);
                         index += 2;
                         size += local_size;
                     }
@@ -100,7 +100,7 @@ extern "C" void _byte_swap_data(element_type_t *type, char *data, void *definiti
         *out_count = index;
 }
 
-extern "C" void byte_swap_data(element_type_t *type, char *data, int count)
+extern "C" void byte_swap_data(byte_swap_definition *type, char *data, int count)
 {
     if (BYTE_SWAP_HOST_IS_BIG_ENDIAN && data != 0)
     {
@@ -109,7 +109,7 @@ extern "C" void byte_swap_data(element_type_t *type, char *data, int count)
         {
             do
             {
-                _byte_swap_data(type, type->size * index + data, type->definition, 0, 0);
+                _byte_swap_data(type, type->size * index + data, type->codes, 0, 0);
                 index++;
             } while (index < count);
         }

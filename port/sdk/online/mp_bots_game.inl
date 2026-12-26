@@ -257,7 +257,7 @@ static void game_world_tick(long now_tick)
         sides_present[s] = true;
         if (game_engine_has_teams() && o.team >= 0 && o.team < 8 && stats) {
             const s_game_statborg_team_stats &t = stats->teams[o.team];
-            g_world_live.side_score[s] = t.total_score_is_final_score ? (long)t.total : (long)t.total + (long)t.pending;
+            g_world_live.side_score[s] = t.total_score_is_final_score ? (long)t.stats[_statborg_entry_total_score] : (long)t.stats[_statborg_entry_total_score] + (long)t.stats[_statborg_entry_round_score];
         } else if (!game_engine_has_teams()) {
             g_world_live.side_score[s] = game_engine_get_player_score_for_display(o.handle, true);
         }

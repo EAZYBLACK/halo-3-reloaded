@@ -6,7 +6,6 @@
 #include "networking/logic/logic_matchmaking_desirability.h"
 #include <stddef.h>
 
-typedef s_network_session_join_request_peer s_networking_join_queue_peer;
 
 // Queue entries retain the complete request following the sender's address.
 #pragma pack(push, 8)

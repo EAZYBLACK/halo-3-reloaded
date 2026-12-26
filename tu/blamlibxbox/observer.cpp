@@ -878,7 +878,7 @@ void observer_clear(s_observer *observer)
 
 static __forceinline const real_matrix4x3 *observer_camera_effect_get_weapon_matrix(long user_index)
 {
-    fpw_weapon *state = &tls_first_person_weapon_data()[user_index].weapons[0];
+    first_person_weapon_data *state = &tls_first_person_weapon_data()[user_index].weapon[0];
     if (state->camera_control_node != -1 && (state->flags & FLAG(_first_person_camera_matrix_ready_bit)) != 0)
         return &state->camera_control_offset_matrix;
     return 0;
@@ -896,21 +896,21 @@ static void observer_interpolate_weapon_camera(long user_index, bool has_weapon_
         return;
     }
 
-    const fpw_first_person &first_person = tls_first_person_weapon_data()[user_index];
-    const fpw_weapon &weapon = first_person.weapons[0];
+    const first_person_weapon &first_person = tls_first_person_weapon_data()[user_index];
+    const first_person_weapon_data &weapon = first_person.weapon[0];
     const float leftover = PIN(game_time_globals->leftover_ticks, 0.0f, 1.0f);
     const long tick = game_time_globals->time;
     if (!has_weapon_matrix) {
         camera.animation.valid = false;
     } else {
-        if (camera.unit_index != first_person.unit_index || camera.weapon_index != weapon.attachment[2] ||
-            camera.weapon_model_index != weapon.attachment[4] || camera.hands_model_index != weapon.attachment[6] ||
+        if (camera.unit_index != first_person.unit_index || camera.weapon_index != weapon.attachment.weapon_index ||
+            camera.weapon_model_index != weapon.attachment.weapon_render_model_index || camera.hands_model_index != weapon.attachment.hands_render_model_index ||
             camera.hands_node_index != weapon.camera_control_node)
             camera.animation.valid = false;
         camera.unit_index = first_person.unit_index;
-        camera.weapon_index = weapon.attachment[2];
-        camera.weapon_model_index = weapon.attachment[4];
-        camera.hands_model_index = weapon.attachment[6];
+        camera.weapon_index = weapon.attachment.weapon_index;
+        camera.weapon_model_index = weapon.attachment.weapon_render_model_index;
+        camera.hands_model_index = weapon.attachment.hands_render_model_index;
         camera.hands_node_index = weapon.camera_control_node;
         camera.animation.sample(tick, leftover, effect);
     }

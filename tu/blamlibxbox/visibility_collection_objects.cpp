@@ -488,7 +488,7 @@ void c_visibility_collection::collect_objects_and_lights_from_regions()
                 if (!TEST_BIT(payload->object_visibility_cull_flags, _object_payload_visibility_invisible_bit))
                 {
                     visibility_collection_objects_prefetch_memory(
-                        tls_object_header_data()->data, sizeof(s_object_header) * datum_index_to_absolute_index(object_index));
+                        tls_object_header_data()->data, sizeof(object_header_datum) * datum_index_to_absolute_index(object_index));
                     object_try_and_add_to_collection(object_index, cluster_index, payload);
                 }
             }

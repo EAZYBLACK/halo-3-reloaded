@@ -242,9 +242,9 @@ Keeps up to 20 markers for each player: teammates, objectives, script markers an
 
 ### The weapon in your hands
 
-**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2386)
+**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2381)
 
-The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1639)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L768)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
+The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1634)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L763)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
 
 ## Players and profiles
 
@@ -386,7 +386,7 @@ Used in three ways: for a new campaign from the main menu, which always begins a
 
 ### Choosing a level and rally point
 
-**Understood** · [`c_gui_insertion_point_data::set_campaign_level_id`](../../tu/interfacelibxbox/gui_screen_campaign_select_level.cpp#L133)
+**Understood** · [`c_gui_insertion_point_data::set_campaign_level_id`](../../tu/interfacelibxbox/gui_screen_campaign_select_level.cpp#L131)
 
 A level can be chosen when the player's profile has it unlocked; the first level always can. A rally point is named if any signed-in player has unlocked it, but it can be chosen only if the player at the controls has. The first one is always open. The screen also shows the difficulty icons already earned, alone and in co-op. If there is a saved game that the change would make useless, the player is asked before it is deleted.
 
@@ -686,7 +686,7 @@ Spartan or Elite, then helmet, two shoulders and body. The pieces come from the 
 
 ### A player's File Share
 
-**Understood** · [`c_gui_start_menu_hq_service_record_file_share::update`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share.cpp#L1159)
+**Understood** · [`c_gui_start_menu_hq_service_record_file_share::update`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record_file_share.cpp#L1158)
 
 Lists the places in a File Share, asked from the server when the page opens and again when a transfer or the owner's subscription changes. A place holds a file, a transfer in progress or nothing. Files being uploaded already count towards the space used. An empty place starts an upload only for the owner, and only with space left. The same page shows Bungie's own shares, which use reserved player numbers. If nobody is signed in or no cache drive is ready, it says which is missing.
 

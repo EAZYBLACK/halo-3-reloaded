@@ -173,7 +173,7 @@ void portal_activation_door_portal_search_for_doors(void)
                     s_structure_portal_device_machine_association *door_reference = &door_references[door_index];
                     iterator.begin(_object_mask_machine, 0);
                     if ((unsigned char)iterator.next() != 0) {
-                        s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
+                        object_header_datum *headers = (object_header_datum *)tls_object_header_data()->data;
                         do {
                             int object_index = iterator.get_index();
                             visibility_portal_machine_datum *machine =

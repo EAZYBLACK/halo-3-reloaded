@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "ai/ai_information_data.h"
 #include "math/real_math_types.h"
+#include "sound/game_audibility.h"
 
 // A noise in the world that characters can hear. Repeats close to each other are averaged into one.
 struct ai_spatial_effect
@@ -29,9 +30,4 @@ typedef char ai_sound_data_size[(sizeof(ai_sound_data) == 0x1c) ? 1 : -1];
 typedef char ai_sound_data_spatial_offset[(offsetof(ai_sound_data, spatial.position) == 8) ? 1 : -1];
 typedef char ai_sound_data_last_tick_offset[(offsetof(ai_sound_data, spatial.last_tick) == 20) ? 1 : -1];
 
-// actor_perception_initialize_audibility_table writes count then values for each BSP.
-struct actor_audibility_bsp { long count; short *values; };
-struct audibility_table { void *audibility; actor_audibility_bsp cluster_reference_to_room_index[16]; };
-typedef char actor_audibility_bsp_size[(sizeof(void *) != 4 || sizeof(actor_audibility_bsp) == 8) ? 1 : -1];
-typedef char audibility_table_size[(sizeof(void *) != 4 || sizeof(audibility_table) == 0x84) ? 1 : -1];
 #endif

@@ -41,7 +41,6 @@ struct s_fire_team_definition {
         };
     };
 };
-typedef s_fire_team_definition s_new_location;
 // bits of squad_definition::flags
 enum
 {

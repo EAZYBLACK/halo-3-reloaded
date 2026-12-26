@@ -329,11 +329,11 @@ long actor_get_weapon(long actor_index)
   actor_datum *player = datum_get<actor_datum>(actor_data, actor_index);
   long weapon_index = -1;
   if (player->gunner && player->gunning_unit_index != -1) {
-    biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(player->gunning_unit_index)].datum;
+    biped_datum *unit = (biped_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(player->gunning_unit_index)].datum;
     weapon_index = unit_get_current_weapon(player->gunning_unit_index);
   }
   if (weapon_index == -1 && player->unit_index != -1) {
-    biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(player->unit_index)].datum;
+    biped_datum *unit = (biped_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(player->unit_index)].datum;
     weapon_index = unit_get_current_weapon(player->unit_index);
   }
   return weapon_index;
@@ -4237,7 +4237,7 @@ long actor_place(long character_definition_index, short squad_index, short fire_
             if (actor->unit_index != -1) {
                 long weapon = actors_place_inventory_weapon(
                     actor->unit_index,
-                    ((biped_datum *)((s_object_header *)object_header_data->data)
+                    ((biped_datum *)((object_header_datum *)object_header_data->data)
                         [DATUM_INDEX_TO_ABSOLUTE_INDEX(actor->unit_index)].datum)->unit.current_weapon_index);
                 if (weapon != -1) {
                     weapon_definition *definition =

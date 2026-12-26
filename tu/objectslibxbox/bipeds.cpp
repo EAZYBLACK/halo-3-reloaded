@@ -614,7 +614,7 @@ extern "C" void biped_dash(long biped_index, long target_biped_index, long ticks
     c_character_physics_component *physics = &biped->biped.physics;
     if (physics->get_mode() != c_character_physics_component::_mode_melee && target_biped_index != NONE && target_biped_index != biped_index)
     {
-        s_object_header *target_header = object_header_get(target_biped_index);
+        object_header_datum *target_header = object_header_get(target_biped_index);
         if (((1 << target_header->type) & _object_mask_biped) != 0)
         {
             biped_datum *target = (biped_datum *)target_header->datum;
@@ -1063,15 +1063,15 @@ static const real_matrix4x3 bipeds_negative_identity4x3 = { 1.0f, { { {-1.0f, 0.
     }, {0.0f, 0.0f, 0.0f} };
 
 /* Reuse the object-header base across seat-impulse lookups. */
-static __forceinline void *bipeds_object_get_and_verify_type_known(s_object_header *headers, long object_index)
+static __forceinline void *bipeds_object_get_and_verify_type_known(object_header_datum *headers, long object_index)
 {
     return headers[datum_index_to_absolute_index(object_index)].datum;
 }
-static __forceinline unsigned char bipeds_object_get_type_known(s_object_header *headers, long object_index)
+static __forceinline unsigned char bipeds_object_get_type_known(object_header_datum *headers, long object_index)
 {
     return headers[datum_index_to_absolute_index(object_index)].type;
 }
-static __forceinline long bipeds_object_get_ultimate_parent_known(s_object_header *headers, long object_index)
+static __forceinline long bipeds_object_get_ultimate_parent_known(object_header_datum *headers, long object_index)
 {
     long ultimate_parent_index = NONE;
     while (object_index != NONE)
@@ -1085,7 +1085,7 @@ static __forceinline long bipeds_object_get_ultimate_parent_known(s_object_heade
 // 0x347328
 void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type biped_seat_impulse_type)
 {
-    s_object_header *headers = ((s_object_header *)object_header_data->data);
+    object_header_datum *headers = ((object_header_datum *)object_header_data->data);
     object_datum *biped = (object_datum *)bipeds_object_get_and_verify_type_known(headers, biped_index);
     if (biped->parent_object_index != NONE && ((1 << bipeds_object_get_type_known(headers, biped->parent_object_index)) & _object_mask_vehicle) != 0)
     {
@@ -2159,7 +2159,7 @@ void biped_bumped_object(long biped_index, long object_index, const real_vector3
     }
     if (object_index != NONE && object_try_and_get_and_verify_type(object_index, _object_mask_all))
     {
-        s_object_header *header = object_header_get(object_index);
+        object_header_datum *header = object_header_get(object_index);
         if (((1 << header->type) & _object_mask_biped) && ((biped_datum *)header->datum)->biped.physics.get_mode() ==
             c_character_physics_component::_mode_melee)
             biped->biped.flags |= FLAG(_biped_magic_deceleration_bit);

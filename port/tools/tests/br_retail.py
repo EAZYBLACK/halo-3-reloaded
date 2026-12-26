@@ -20,6 +20,7 @@ CORRECTED = {
     "_weapon_definition_cannot_fire_at_maximum_age": "_weapon_cannot_fire_at_maximum_age_bit",
     "_weapon_definition_cannot_fire_while_boosting": "_weapon_cannot_fire_while_boosting_bit",
     "_weapon_definition_detonates_when_dropped": "_weapon_detonates_when_dropped_bit",
+    "s_object_header": "object_header_datum",
     "s_weapon_barrel_definition": "weapon_barrel_definition",
     "s_weapon_magazine_definition": "weapon_magazine_definition",
     "s_weapon_trigger_definition": "weapon_trigger_definition",

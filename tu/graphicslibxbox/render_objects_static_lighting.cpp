@@ -184,7 +184,7 @@ bool render_object_is_first_person(long user_index, long object_index)
     long index = object_index;
     if (index != -1 && user_index != -1) {
         if (g_director_globals->director_info[user_index].perspective == _director_perspective_first_person) {
-            s_object_header *headers = (s_object_header *)object_header_data->data;
+            object_header_datum *headers = (object_header_datum *)object_header_data->data;
             long resolved_object_index = index;
             if (headers[datum_index_to_absolute_index(index)].type == _object_type_weapon)
                 resolved_object_index = headers[datum_index_to_absolute_index(index)].datum->parent_object_index;
@@ -344,7 +344,7 @@ long object_get_cached_render_state(long object_index)
 
                 state->last_level_of_detail_rendered = -1;
 
-                object_datum *datum = ((s_object_header
+                object_datum *datum = ((object_header_datum
                     *)object_header_data->data)[(datum_index_to_absolute_index(object_index))].datum;
                 int region_size = datum->region_information.size;
                 char *region_base = (char *)datum + datum->region_information.offset;
@@ -895,7 +895,7 @@ extern "C" void convert_probe_to_lighting_sample(const half_rgb_lightprobe_with_
 extern "C" long render_objects_sample_effect_lightprobe(long p0, long object_index, const real_point3d *p2,
     s_effect_lightprobe_result *result)
 {
-    real_point3d point = ((s_object_header
+    real_point3d point = ((object_header_datum
         *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum->bounding_sphere_center;
     long ok = effect_sample_lightprobes(&point, result);
     return (_geometry_sample_result_sampled != ok) << 1;
@@ -1159,7 +1159,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float l
         result->cinematic_sh_light_index = -1;
     if (result)
         apply_chocolate_mountain_lighting(
-            ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type,
+            ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type,
             result->lightprobe_sample.light_probe_r,
             result->lightprobe_sample.light_probe_g,
             result->lightprobe_sample.light_probe_b,
@@ -1215,7 +1215,7 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
     desired_transparency[0] = 0;
     desired_transparency[2] = 0;
     desired_transparency[1] = 0;
-    s_object_header *header = &((s_object_header
+    object_header_datum *header = &((object_header_datum
         *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
     object_datum *object = header->datum;
     long object_type = header->type;
@@ -1351,7 +1351,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
             distance_vector.k * distance_vector.k) * camera->field_of_view_scale;
         if (dead_biped)
         {
-            s_object_header *headers = (s_object_header *)object_header_data->data;
+            object_header_datum *headers = (object_header_datum *)object_header_data->data;
             object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
             long tick = game_time_globals->time - object->last_motion_time;
             distance = distance * render_objects_static_lighting_fade_scale((float)tick *
@@ -1399,7 +1399,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
         }
         if (!found)
         {
-            s_object_header *headers = (s_object_header *)object_header_data->data;
+            object_header_datum *headers = (object_header_datum *)object_header_data->data;
             unit_datum *object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
             long tick = game_time_globals->time - object->unit.time_of_death;
             float spawn_fade = 1.0f - ((float)tick * game_time_globals->tick_length -
@@ -1410,7 +1410,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
     }
     if (object_type == _object_type_biped)
     {
-        s_object_header *headers = (s_object_header *)object_header_data->data;
+        object_header_datum *headers = (object_header_datum *)object_header_data->data;
         unit_datum *object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
         float factor = object->unit.active_camouflage;
         if (factor >= 0.0f && factor <= 1.0f)
@@ -1689,15 +1689,15 @@ long c_visibility_collection::add_root_object(long object_index, const real_poin
     return hierarchy_index;
 }
 
-static __forceinline s_object_header *render_objects_static_lighting_sample_header_in_array(s_object_header *headers,
+static __forceinline object_header_datum *render_objects_static_lighting_sample_header_in_array(object_header_datum *headers,
     long object_index)
 {
     return &headers[datum_index_to_absolute_index(object_index)];
 }
 
-static __forceinline s_object_header *render_objects_static_lighting_sample_header(long object_index)
+static __forceinline object_header_datum *render_objects_static_lighting_sample_header(long object_index)
 {
-    return render_objects_static_lighting_sample_header_in_array((s_object_header *)object_header_data->data,
+    return render_objects_static_lighting_sample_header_in_array((object_header_datum *)object_header_data->data,
         object_index);
 }
 
@@ -1727,7 +1727,7 @@ static __forceinline void render_objects_static_lighting_sample_compressed(
 extern "C" bool lights_prepare_for_object_static_new(long object_index, bool does_not_have_valid_sample, s_geometry_sample *lighting_sample, long has_valid_lighting_before)
 {
     object_datum *object = object_get(object_index);
-    s_object_header *header = render_objects_static_lighting_sample_header(object_index);
+    object_header_datum *header = render_objects_static_lighting_sample_header(object_index);
     const _object_definition *definition =
         (const _object_definition
             *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
@@ -1765,7 +1765,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
     }
     if (!sampled && lighting->stock_probe_index != -1 && scenario_definition->new_lightmaps.index != -1)
     {
-        s_object_header *sample_header = render_objects_static_lighting_sample_header(object_index);
+        object_header_datum *sample_header = render_objects_static_lighting_sample_header(object_index);
         const half_rgb_lightprobe_with_dominant_light *probe;
         short object_type = sample_header->type;
         if (object_type == _object_type_scenery)
@@ -1900,7 +1900,7 @@ extern "C" void object_refresh_lighting(long render_state_index, long object_ind
     object_datum *object = object_get(object_index);
     float radius = object->bounding_sphere_radius;
     bool is_sky = false;
-    if (((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type)
+    if (((1 << ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type)
         & _object_mask_scenery)
         && (((_scenery_datum *)object)->flags & FLAG(_scenery_sky_visibility_bit)))
         is_sky = true;

@@ -98,7 +98,7 @@ Because the conditions are data, most questions such as "why is this icon not sh
 | Medals | Four at once, five seconds each |
 | First-person weapon | Follows the real weapon. The length of its melee and reload animation sets the timing of the real action |
 
-In the last row, something on screen also decides something in the game. [`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L768) is where that happens.
+In the last row, something on screen also decides something in the game. [`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L763) is where that happens.
 
 ## Where to look
 

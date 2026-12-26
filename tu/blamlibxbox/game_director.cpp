@@ -338,7 +338,7 @@ extern "C" unsigned char director_player_switch_update(c_director *director)
             if (unit_index != -1)
             {
                 c_camera *camera = director->get_camera();
-                s_object_header *object_data = ((s_object_header *)tls_object_header_data()->data);
+                object_header_datum *object_data = ((object_header_datum *)tls_object_header_data()->data);
                 long root;
                 long parent = unit_index;
                 do
@@ -414,12 +414,12 @@ void c_game_director::update(float dt)
                 camera->m_base_camera_flags.set(c_camera::_move_instantly, true);
             }
             if (unit_index != -1 &&
-                ((1 << ((s_object_header *)tls_object_header_data()->data)[
+                ((1 << ((object_header_datum *)tls_object_header_data()->data)[
                     datum_index_to_absolute_index(unit_index)].type) & _object_mask_unit) != 0)
             {
                 e_camera_mode mode;
                 if (
-                    ((unit_datum *)((s_object_header *)tls_object_header_data()->data)[
+                    ((unit_datum *)((object_header_datum *)tls_object_header_data()->data)[
                         datum_index_to_absolute_index(unit_index)].datum)->unit.time_of_death != -1)
                     mode = (e_camera_mode)game_director_get_dead_desired_camera_mode(unit_index, user_index);
                 else

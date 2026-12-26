@@ -124,7 +124,7 @@ static __forceinline bool notifications_area_set_contains(c_area_set<c_teleporte
 // @address 0x286bd0 game_engine_unit_exited_vehicle
 extern "C" void game_engine_unit_exited_vehicle(long unit_index, long vehicle_index)
 {
-    unit_datum *unit = (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), unit_index)->datum;
+    unit_datum *unit = (unit_datum *)datum_get<object_header_datum>(tls_object_header_data(), unit_index)->datum;
     if (tls_game_globals()->options.game_mode == _game_mode_multiplayer && !notifications_game_is_predicted()) {
         long player_index = unit->unit.player_index;
         if (player_index != -1 && action_executing(unit_index, _action_vehicle_ejection)) {
@@ -140,7 +140,7 @@ extern "C" void game_engine_unit_exited_vehicle(long unit_index, long vehicle_in
 void game_engine_player_nearby_item(long player_index, long item_index)
 {
     if (game_engine_get()) {
-        item_datum *item = (item_datum *)datum_get<s_object_header>(tls_object_header_data(), item_index)->datum;
+        item_datum *item = (item_datum *)datum_get<object_header_datum>(tls_object_header_data(), item_index)->datum;
         if ((1 << item->object.type) & _object_mask_weapon) {
             weapon_definition *definition = (weapon_definition *)global_tag_instances[datum_index_to_absolute_index(item->object.definition_index)].definition;
             if (definition->multiplayer_weapon_type != _weapon_multiplayer_type_none) {
@@ -403,7 +403,7 @@ void game_engine_player_changed_teams(long player_index, e_game_team old_team_in
         if (!notifications_game_is_predicted())
         {
             unsigned short index = (unsigned short)player_index;
-            statborg->player_stats[index].values[0] = 0;
+            statborg->player_stats[index].values[_statborg_entry_round_score] = 0;
             simulation_action_game_statborg_update(1 << index);
         }
         current_game_engine()->player_changed_teams(player_index);
@@ -487,7 +487,7 @@ extern "C" void game_engine_user_has_new_unit_index(long user_index, long unit_i
 // @address 0x21a988 ?game_engine_multiplayer_weapon_get_internal@@YAPAUs_multiplayer_weapon_tracker@@J@Z
 static __forceinline weapon_datum *inventory_object_get(long object_index)
 {
-    return (weapon_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+    return (weapon_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
 }
 
 // @address 0x1215b0 ?game_engine_handle_deleted_object@@YAXJ@Z
@@ -605,7 +605,7 @@ void item_update_player_inventory(long item_index)
         weapon->item.inventory_flags |= FLAG(_item_belongs_to_player_bit);
     else
         weapon->item.inventory_flags &= ~FLAG(_item_belongs_to_player_bit);
-    if ((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(item_index)].type) & _object_mask_weapon) {
+    if ((1 << ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(item_index)].type) & _object_mask_weapon) {
         if ((unsigned char)((weapon->weapon_flags.get_unsafe() >> _weapon_multiplayer_tracking_bit) & 1) && game_engine_get()) {
             s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(item_index);
             if (tracker->owner_unit_index != -1)
@@ -663,10 +663,10 @@ void game_engine_player_left(long player_index)
 void game_engine_unit_entered_vehicle(long unit_index, long vehicle_index)
 {
     game_globals_storage *globals = tls_game_globals();
-    unit_datum *unit = (unit_datum *)datum_get<s_object_header>(tls_object_header_data(), unit_index)->datum;
+    unit_datum *unit = (unit_datum *)datum_get<object_header_datum>(tls_object_header_data(), unit_index)->datum;
     if (globals->options.game_mode == _game_mode_multiplayer && !notifications_game_is_predicted()) {
         if (unit->unit.player_index != -1 && unit->unit.parent_seat_index != -1) {
-            item_datum *vehicle = (item_datum *)datum_get<s_object_header>(tls_object_header_data(), vehicle_index)->datum;
+            item_datum *vehicle = (item_datum *)datum_get<object_header_datum>(tls_object_header_data(), vehicle_index)->datum;
             unit_definition *definition = (unit_definition *)global_tag_instances[datum_index_to_absolute_index(vehicle->object.definition_index)].definition;
             if ((bool)(_rotl(definition->seats[unit->unit.parent_seat_index].flags, 32 - _unit_seat_boarding_bit) & 1)) {
                 s_game_engine_event_data event;
@@ -753,7 +753,7 @@ static __forceinline player_datum *notifications_kill_player_get(long index)
 }
 static __forceinline unit_datum *notifications_kill_object_get(long index)
 {
-    return (unit_datum *)((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(index)].datum;
+    return (unit_datum *)((object_header_datum *)tls_object_header_data()->data)[datum_index_to_absolute_index(index)].datum;
 }
 static __forceinline void notifications_kill_event_effect(long player_index, s_game_engine_event_data *event)
 {
@@ -766,7 +766,7 @@ static __forceinline long notifications_kill_inventory_weapon(const unit_datum *
 {
     return weapon_slot == -1 ? -1 : unit->unit.weapon_object_indices[weapon_slot];
 }
-static __forceinline bool notifications_kill_unit_is_action(s_object_header *header)
+static __forceinline bool notifications_kill_unit_is_action(object_header_datum *header)
 {
     unit_datum *unit = (unit_datum *)header->datum;
     return unit &&
@@ -952,17 +952,17 @@ extern "C" void game_engine_player_killed(long killing_player_index,
     {
         long absolute_killer = datum_index_to_absolute_index(killing_player_index);
         c_game_statborg *statborg = game_engine_get_statborg();
-        const s_game_statborg_player_stats_values *killer_stats = &statborg->player_stats[absolute_killer];
-        const s_game_statborg_player_stats_values *victim_stats = &statborg->player_stats[datum_index_to_absolute_index(dead_player_index)];
-        long multiple = killer_stats->values[12];
-        long streak = killer_stats->values[11];
-        long team_streak = (short)*(long *)&killer_stats->values[16];
-        long sniper = killer_stats->values[18];
-        long shotgun = killer_stats->values[19];
-        long sword = killer_stats->values[20];
-        long vehicle = killer_stats->values[21];
-        bool ended_streak = victim_stats->values[11] >= 5 || victim_stats->values[18] >= 5 ||
-            victim_stats->values[19] >= 5 || victim_stats->values[20] >= 5 || victim_stats->values[21] >= 5;
+        const s_game_statborg_player_stats *killer_stats = &statborg->players[absolute_killer];
+        const s_game_statborg_player_stats *victim_stats = &statborg->players[datum_index_to_absolute_index(dead_player_index)];
+        long multiple = killer_stats->multiple_kills;
+        long streak = killer_stats->kills_in_a_row;
+        long team_streak = (short)killer_stats->team_kills_in_a_row;
+        long sniper = killer_stats->sniper_kills_in_a_row;
+        long shotgun = killer_stats->shotgun_kills_in_a_row;
+        long sword = killer_stats->sword_kills_in_a_row;
+        long vehicle = killer_stats->vehicle_kills_in_a_row;
+        bool ended_streak = victim_stats->kills_in_a_row >= 5 || victim_stats->sniper_kills_in_a_row >= 5 ||
+            victim_stats->shotgun_kills_in_a_row >= 5 || victim_stats->sword_kills_in_a_row >= 5 || victim_stats->vehicle_kills_in_a_row >= 5;
         killer_streak = streak;
         if (multiple == 10) ::game_engine_award_medal(_game_results_medal_multiple_kill_10, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
         else if (multiple == 9) ::game_engine_award_medal(_game_results_medal_multiple_kill_9, absolute_killer, killing_player_index, dead_player_index, (int *)((int *)&kill_flags));
@@ -1011,15 +1011,15 @@ extern "C" void game_engine_player_killed(long killing_player_index,
         }
         if (victim_player->unit_index != -1)
         {
-            s_object_header *headers = ((s_object_header *)tls_object_header_data()->data);
-            s_object_header *unit_header = &headers[datum_index_to_absolute_index(victim_player->unit_index)];
+            object_header_datum *headers = ((object_header_datum *)tls_object_header_data()->data);
+            object_header_datum *unit_header = &headers[datum_index_to_absolute_index(victim_player->unit_index)];
             if (unit_header->type == _object_type_biped)
             {
                 unit_datum *unit = (unit_datum *)unit_header->datum;
                 long weapon_index = notifications_kill_inventory_weapon(unit, unit->unit.current_weapon_index);
                 if (weapon_index != -1)
                 {
-                    s_object_header *weapon_header = &headers[datum_index_to_absolute_index(weapon_index)];
+                    object_header_datum *weapon_header = &headers[datum_index_to_absolute_index(weapon_index)];
                     if (weapon_header->type == _object_type_weapon)
                     {
                         weapon_definition *definition =
@@ -1062,7 +1062,7 @@ extern "C" void game_engine_player_killed(long killing_player_index,
                     if (driver_seat != -1)
                     {
                         long driver_index = unit_seat_get_occupant(root, driver_seat);
-                        s_object_header *headers = ((s_object_header *)tls_object_header_data()->data);
+                        object_header_datum *headers = ((object_header_datum *)tls_object_header_data()->data);
                         if (driver_index != -1 && ((1 << headers[datum_index_to_absolute_index(driver_index)].type) & _object_mask_unit))
                         {
                             unit_datum *driver = (unit_datum *)headers[datum_index_to_absolute_index(driver_index)].datum;

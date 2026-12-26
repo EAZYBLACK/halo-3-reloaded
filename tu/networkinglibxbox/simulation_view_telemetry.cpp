@@ -85,7 +85,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
           if (object_index != -1)
           {
             unit_datum *object =
-                (unit_datum *)((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].datum;
+                (unit_datum *)((object_header_datum *)tls_object_header_data()->data)[datum_index_to_absolute_index(object_index)].datum;
             long entity_index = -1;
             if (object->object.gamestate_index != -1)
               entity_index = ((s_simulation_gamestate_entity *)

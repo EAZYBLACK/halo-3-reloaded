@@ -1490,7 +1490,7 @@ void game_insertion_point_unlock(short insertion_point_index)
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
 static __forceinline object_datum *game_scripted_object_get(long index)
 {
-    return (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(index)].datum;
+    return (object_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(index)].datum;
 }
 static __forceinline long game_scripted_ultimate_parent(long index)
 {
@@ -2013,7 +2013,7 @@ static __forceinline bool game_won_in_progress(void)
 
 static __forceinline bool game_won_controller_signed_in(c_controller_interface *controller)
 {
-    return controller->is_signed_in_to_machine() || (_rotl(((s_controller *)controller)->m_state_flags, 32 - _temporary_bit) & 1) != 0;
+    return controller->is_signed_in_to_machine() || (_rotl(((c_controller_interface *)controller)->m_state_flags, 32 - _temporary_bit) & 1) != 0;
 }
 
 static __forceinline void game_won_unlock_map(c_player_profile_interface *profile, short map_index)

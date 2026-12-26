@@ -234,7 +234,7 @@ e_motor_result unit_enter_submit(long unit_index, const c_motor_request *request
     if (task || immediate)
     {
         result = immediate ? _motor_immediate : _motor_persistent;
-        s_object_header *header = object_header_get(unit_index);
+        object_header_datum *header = object_header_get(unit_index);
         if (header->type == _object_type_biped)
         {
             biped_datum *biped = (biped_datum *)header->datum;
@@ -850,7 +850,7 @@ static __forceinline void motor_tasks_common_reset_interpolation(long object_ind
 // @address 0x3ab428 ?unit_die_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 e_motor_result unit_die_submit(long unit_index, const c_motor_request *request)
 {
-    s_object_header *header = object_header_get(unit_index);
+    object_header_datum *header = object_header_get(unit_index);
     unit_datum *object = (unit_datum *)header->datum;
     long object_type = header->type;
     c_motor_program_state *state = (c_motor_program_state *)((char *)object + object->unit.motor_state.offset);
@@ -906,7 +906,7 @@ e_motor_result melee_task_submit(long mover_index, const c_motor_request *reques
             motor_tasks_common_reset_interpolation(mover_index);
         if (motor_tasks_common_task_conflicts(task, _motor_resource_mask_state))
         {
-            s_object_header *header = object_header_get(mover_index);
+            object_header_datum *header = object_header_get(mover_index);
             unit_datum *object = (unit_datum *)header->datum;
             if (object->object.parent_object_index == -1 && ((1L << header->type) & _object_mask_unit))
             {

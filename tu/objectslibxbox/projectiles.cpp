@@ -233,7 +233,7 @@ collision_result &collision_result::operator=(const collision_result &other)
 // match: 0x356d08: object_header.h declarations change collision dot-product operand ranks.
 static __forceinline s_projectile_object_datum *projectile_object_get_datum(long index)
 {
-    return (s_projectile_object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(index)].datum;
+    return (s_projectile_object_datum *)((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(index)].datum;
 }
 // @address 0x35a1f0 ?projectile_count_attached_to_object_for_supercombine_recursive@@YAJJJPAJ@Z
 long projectile_count_attached_to_object_for_supercombine_recursive(long object_index, long projectile_definition_index, long *first_attached_projectile_index_out)
@@ -1984,7 +1984,7 @@ static __forceinline long projectiles_collision_ultimate_parent(long object_inde
 }
 static __forceinline long projectiles_collision_type(long object_index)
 {
-    return ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
+    return ((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].type;
 }
 static inline bool projectiles_collision_distributed()
 {

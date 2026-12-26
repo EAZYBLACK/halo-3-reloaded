@@ -115,7 +115,7 @@ struct s_cache_file_tag_group {
     long name;
 };
 
-struct global_tag_index {
+struct s_cache_file_global_tag_index {
     unsigned long group_tag;
     long tag_index;
 };

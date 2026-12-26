@@ -125,7 +125,7 @@ void c_debug_director::update(float dt)
                 if (collision_test_vector(test_flags, false,
                     &g_observer_globals->observers[m_user_index].result.position, &direction, -1, -1, -1, &collision)
                     && collision.object_index != -1
-                    && ((s_object_header *)tls_object_header_data()->data)
+                    && ((object_header_datum *)tls_object_header_data()->data)
                         [datum_index_to_absolute_index(collision.object_index)].type == _object_type_biped)
                 {
                     set_camera_mode(_camera_mode_orbiting, 0.5f);

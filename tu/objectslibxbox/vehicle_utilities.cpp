@@ -190,7 +190,7 @@ void vehicle_try_to_join_local_physics(long vehicle_index, const s_havok_vehicle
 
 
 // @address 0x1030a8
-extern "C" void vehicle_update_engine_scales(vehicle_utilities_engine_input *input, long object_index)
+extern "C" void vehicle_update_engine_scales(c_vehicle_type_human_plane *input, long object_index)
 {
     float first_scale;
     float second_scale;
@@ -424,7 +424,7 @@ extern "C" bool vehicle_is_type(long object_index, long element_value)
     bool result = false;
     if (object_index != -1)
     {
-        s_object_header *header = object_header_get(object_index);
+        object_header_datum *header = object_header_get(object_index);
         if ((1 << header->type) & _object_mask_vehicle)
         {
             vehicle_datum *object = (vehicle_datum *)header->datum;

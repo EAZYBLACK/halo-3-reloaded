@@ -668,11 +668,11 @@ bool actor_perception_danger_zone_interesting(long actor_index, long object_inde
 
 
 // 0xfb3f8
-extern "C" void actor_perception_initialize_audibility_table(audibility_table *table, long scenario_index, long zone_set_index)
+extern "C" void actor_perception_initialize_audibility_table(c_game_audibility *table, long scenario_index, long zone_set_index)
 {
     scenario_index = global_scenario_index;
-    table->audibility = 0;
-    actor_audibility_bsp *bsp = table->cluster_reference_to_room_index;
+    table->m_new_audibility = 0;
+    s_audibility_cluster_rooms *bsp = table->m_cluster_reference_to_room_index;
     for (long bsp_left = 15; bsp_left >= 0; bsp_left--, bsp++) {
         bsp->values = 0;
         bsp->count = 0;
@@ -681,14 +681,14 @@ extern "C" void actor_perception_initialize_audibility_table(audibility_table *t
         scenario *scenario = (struct scenario *)tag_get('scnr', scenario_index);
         long audibility_index = ((s_scenario_zone_set *)scenario->zone_sets.address)[zone_set_index].new_audibility_index;
         if (audibility_index != -1) {
-            table->audibility = &((s_game_audibility *)scenario->zone_set_audibility.address)[audibility_index];
+            table->m_new_audibility = &((s_game_audibility *)scenario->zone_set_audibility.address)[audibility_index];
             for (long bsp_index = 0; bsp_index < scenario->structure_bsp_references.count; bsp_index++) {
-                actor_audibility_bsp &bsp = table->cluster_reference_to_room_index[bsp_index];
-                s_game_audibility *audibility = (s_game_audibility *)table->audibility;
+                s_audibility_cluster_rooms &bsp = table->m_cluster_reference_to_room_index[bsp_index];
+                const s_game_audibility *audibility = table->m_new_audibility;
                 s_game_audibility_bsp_mapping &entry =
                     ((s_game_audibility_bsp_mapping *)audibility->bsp_cluster_to_room_index_bounds.address)[bsp_index];
                 long count = entry.room_index_count;
-                short *values = &((short *)((s_game_audibility *)table->audibility)->cluster_reference_to_room_index_storage.address)[entry.first_room_index];
+                short *values = &((short *)table->m_new_audibility->cluster_reference_to_room_index_storage.address)[entry.first_room_index];
                 bsp.values = values;
                 bsp.count = count;
             }
@@ -741,7 +741,7 @@ short actor_audibility_at_point(long actor_index, actor_position_data *sense_pos
         if (line_of_sight != _ai_line_of_sight_clear && line_of_sight != _ai_line_of_sight_occluded)
             hearing_distance *= 0.7f;
         if (!(distance_squared >= hearing_distance * hearing_distance)) {
-            audibility_table table;
+            c_game_audibility table;
             actor_perception_initialize_audibility_table(&table, global_scenario_index, global_zone_set_index);
             if (!structure_get_cluster_ai_deafening(
                     (s_structure_cluster_mapping *)&table, actor_position->body_location.cluster_reference, location->cluster_reference)) {
@@ -1289,7 +1289,6 @@ void calculate_awareness(prop_ref_datum *prop_ref, prop_view *view) {
 }
 
 
-typedef real_vector2d real_vector2d_t;
 
 static __forceinline biped_datum *actor_perception_blockage_object_get(long index)
 {

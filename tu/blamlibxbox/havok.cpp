@@ -452,7 +452,7 @@ void havok_object_delete_recursive(long ultimate_parent_object_index, long objec
 // @address 0x1cbb88 ?havok_component_aquire@@YAXJ_N0@Z
 void havok_component_aquire(long object_index, bool recursive, bool force)
 {
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     object_datum *object = header->datum;
 
     if (!force && !(header->flags & FLAG(_object_header_active_bit)))
@@ -1233,7 +1233,7 @@ extern "C" long havok_cull_objects_filter_rigid_body(long havok_reclaim_memory_l
             }
         } else if (havok_object_ultimate_parent(object_index) != object_to_ignore_index &&
             !simulation_query_object_is_predicted(object_index)) {
-            s_object_header *header = object_header_get(object_index);
+            object_header_datum *header = object_header_get(object_index);
             bool recycling = _rotl(header->datum->recycling_flags, 32 - _object_recycling_candidate) & 1;
             unsigned char multiplayer_object = game_globals->options.game_mode == _game_mode_multiplayer &&
                 object_header_get(object_index)->datum->multiplayer_data_offset != -1;
@@ -1369,7 +1369,7 @@ void havok_object_rebuild(long object_index, long flags)
         havok_component_construct(object->havok_component_index);
         havok_component_construct_postprocess(object_index, was_set);
     }
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     unsigned long physics_flags = header->datum->physics_flags;
     if ((_rotl(physics_flags, 32 - _object_has_proxy_bit) & 1) != 0) {
         if (((header->flags & FLAG(_object_header_active_bit)) != 0) && ((_rotl(physics_flags, 32 - _object_connected_to_physics_bit) & 1) != 0)) {
@@ -1517,16 +1517,16 @@ extern "C" bool havok_cull_objects(long havok_reclaim_memory_level, bool active_
         if (game_globals->options.game_simulation == _game_simulation_distributed_client)
             simulated = true;
         if (simulated != 0) {
-            s_object_header *header = object_header_get(best_object);
+            object_header_datum *header = object_header_get(best_object);
             needs_rebuild = (header->datum->gamestate_index + 1) != 0;
         }
         if (needs_rebuild != 0) {
-            const s_object_header *header = object_header_get(best_object);
+            const object_header_datum *header = object_header_get(best_object);
             header->datum->physics_flags |= FLAG(_object_dynamic_simulation_disabled_bit);
             havok_object_rebuild(best_object, 0);
             return true;
         }
-        s_object_header *header = object_header_get(best_object);
+        object_header_datum *header = object_header_get(best_object);
         object_activation_regions_add_region(best_object, true);
         object_disconnect_from_physics(best_object);
         havok_object_delete(best_object);
@@ -1597,7 +1597,7 @@ void havok_world_add_entity(phys_entity *entity, bool add_inactive)
 // @address 0xf3348 havok_object_set_position
 extern "C" void havok_object_set_position(long object_index, bool rotation_only, bool is_editor_update, bool ignore_infinite_inertia_tensors)
 {
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     object_datum *object = header->datum;
     long component_index = object->havok_component_index;
     if (component_index == -1)
@@ -1967,7 +1967,7 @@ extern "C" void havok_cleanup_large_simulation_islands()
                     {
                         s_game_globals_havok_cleanup_resources *damage_globals =
                             (s_game_globals_havok_cleanup_resources *)global_game_globals->havok_cleanup_resources.address;
-                        s_object_header *header = object_header_get(best_object_index);
+                        object_header_datum *header = object_header_get(best_object_index);
                         object_datum *object = header->datum;
                         if (damage_globals->object_culling_cleanup_effect.index != -1)
                         {
@@ -2223,7 +2223,7 @@ static __forceinline c_havok_contact_point *havok_impact_get_contact_point(const
     // Look up the contact point addressed by the iterator.
     return (c_havok_contact_point *)&((c_havok_component *)(((s_data_array *)g_havok_component_data)->data +
         DATUM_INDEX_TO_ABSOLUTE_INDEX(
-            ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.object_index)].datum->havok_component_index) * sizeof(c_havok_component)))
+            ((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(iterator.object_index)].datum->havok_component_index) * sizeof(c_havok_component)))
         ->m_rigid_bodies.m_data[iterator.rigid_body_index].m_havok_contact_points[iterator.contact_point_index];
 }
 
@@ -2302,7 +2302,7 @@ void impacts_update(void)
         while (iterator.next())
         {
             c_impact *impact = iterator.get_datum();
-            object_datum *object = ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(impact->m_object_index_a)].datum;
+            object_datum *object = ((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(impact->m_object_index_a)].datum;
             // match: 0x122c20: value range assumption guides branch lowering
             __assume(object != 0);                          /* March ASSERT(object_a) use: keeps the header load above the branch */
             bool delete_impact = false;

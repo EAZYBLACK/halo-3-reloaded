@@ -56,9 +56,9 @@ void make_valid_real_euler_angles2d(union real_euler_angles2d * angles)
 // match: 0x2a7d58: the aiming vector is read through the object header array as a typed pointer and indexed with
 // the handle mask. Shared accessors (object_header_get, datum_get, datum_index_to_absolute_index) let set_target
 // reuse the header address computed for object_get_type; the inlined March unit_get_aiming_vector recomputes it.
-static __forceinline s_object_header *object_headers_get()
+static __forceinline object_header_datum *object_headers_get()
 {
-    return (s_object_header *)tls_object_header_data()->data;
+    return (object_header_datum *)tls_object_header_data()->data;
 }
 
 // @address 0x2a7d58 ?set_target@c_orbiting_camera@@UAAXJ@Z
@@ -174,7 +174,7 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
                 object_index = object_get(object_index)->parent_object_index;
             } while (object_index != -1);
         }
-        s_object_header *root_header = object_header_get(root_index);
+        object_header_datum *root_header = object_header_get(root_index);
         float root_radius = root_header->datum->bounding_sphere_radius;
         if (root_header->type == _object_type_vehicle)
         {

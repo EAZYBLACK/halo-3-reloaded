@@ -94,7 +94,7 @@ bool combat_range_get_actor_weapon_bounds(long actor_index, float *range_min, fl
                     if (weapon_index == -1)
                         continue;
                     long owner_index = ((unit_datum *)unit)->unit.actor_index;
-                    s_object_header *headers = (s_object_header *)combat_range_object_header_data->data;
+                    object_header_datum *headers = (object_header_datum *)combat_range_object_header_data->data;
                     long definition_index = headers[datum_index_to_absolute_index(weapon_index)].datum->definition_index;
                     if (owner_index == -1)
                         owner_index = actor_index;

@@ -57,7 +57,7 @@ struct s_networking_join_data {
 };
 #pragma pack(pop)
 
-typedef char network_join_queue_peer_size[(sizeof(s_networking_join_queue_peer) == 0x38) ? 1 : -1];
+typedef char network_join_queue_peer_size[(sizeof(s_network_session_join_request_peer) == 0x38) ? 1 : -1];
 typedef char network_join_queue_entry_size[(sizeof(s_networking_join_queue_entry) == 0x8a0) ? 1 : -1];
 typedef char network_join_queue_nonce_offset[(offsetof(s_networking_join_queue_entry, join_nonce) == 0x18) ? 1 : -1];
 typedef char network_join_queue_mode_offset[(offsetof(s_networking_join_data, join_queue_mode) == 0x1d8) ? 1 : -1];

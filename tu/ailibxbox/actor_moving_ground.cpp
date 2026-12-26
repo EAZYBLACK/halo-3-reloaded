@@ -116,7 +116,7 @@ long actor_ground_path_step_movement(long actor_index, const real_vector3d *move
             }
         }
         if (!advanced && !indices_equal && (unsigned short)leg->type == 0xffff) {
-            s_object_header *header = object_header_get(actor->unit_index);
+            object_header_datum *header = object_header_get(actor->unit_index);
             unit_datum *object = (unit_datum *)header->datum;
             short field_offset = object->unit.motor_state_offset;
             if (*(long *)((char *)object + field_offset) == 0) {
@@ -578,7 +578,7 @@ e_movement_result actor_move_calculate_ground_movement(
             actor->flags &= ~(1 << _actor_control_moving_bit);
             actor->flags &= ~(1 << _actor_control_free_facing_vector_bit);
         } else {
-            s_object_header *header = object_header_get(actor->unit_index);
+            object_header_datum *header = object_header_get(actor->unit_index);
             if (header->type == _object_type_biped && ((biped_datum *)header->datum)->biped.physics.m_mode == c_character_physics_component::_mode_posture) {
                 actor->flags &= ~(1 << _actor_control_moving_bit);
                 actor->flags &= ~(1 << _actor_control_free_facing_vector_bit);

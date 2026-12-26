@@ -62,8 +62,6 @@ typedef char custom_animation_layout_1[(sizeof(c_unit_custom_animation_state) ==
 typedef char custom_animation_layout_2[(offsetof(c_unit_custom_animation_state, finished) == 8) ? 1 : -1];
 typedef char custom_animation_layout_3[(offsetof(c_unit_custom_animation_state, exit_translation_velocity) == 0x0c) ? 1 : -1];
 
-typedef c_channel_base unit_custom_animation_channel;
-typedef s_unit_animation_storage unit_custom_animation_flags_block;
 
 static __forceinline bool unit_custom_animation_motor_program_mover_set_motor_program(long index,e_motor_program program) {
  unit_datum *datum = OBJECT_GET(index, unit_datum, _object_mask_unit | _object_mask_creature);
@@ -99,7 +97,7 @@ e_motor_result unit_custom_animation_play_animation_submit(long unit_index, cons
       animation_name, goal_flag, clear_custom) != 0)
   {
    c_unit_custom_animation_state *motor_state = (c_unit_custom_animation_state *)((char *)datum + datum->unit.motor_state.offset);
-   unit_custom_animation_flags_block *anim_task = (unit_custom_animation_flags_block *)((char *)datum + datum->unit.animation_storage.offset);
+   s_unit_animation_storage *anim_task = (s_unit_animation_storage *)((char *)datum + datum->unit.animation_storage.offset);
    motor_state->animate_to_death = request->m_custom_animation.animate_to_death;
    motor_state->exit_translation_velocity = *global_zero_vector3d;
    object_set_always_active(unit_index, true);
@@ -168,7 +166,7 @@ extern "C" bool unit_custom_animation_play_animation_finished(long unit_index, c
  unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
  c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)((char *)datum + datum->unit.motor_state.offset);
  c_animation_manager *manager = (c_animation_manager *)((char *)datum + datum->object.animation.offset);
- unit_custom_animation_channel *channel = (unit_custom_animation_channel *)motor_animation_task_get_channel(unit_index, task);
+ c_channel_base *channel = (c_channel_base *)motor_animation_task_get_channel(unit_index, task);
  bool result = true;
  bool interrupted = false;
  if ((unsigned char)((channel->m_playback_flags.get_unsafe() >> _animation_playback_custom_animation_bit) & 1) != 0)
@@ -206,7 +204,7 @@ extern "C" bool unit_custom_animation_play_animation_finished(long unit_index, c
   }
   else
   {
-   unit_custom_animation_flags_block *block = (unit_custom_animation_flags_block *)((char *)datum + (short)datum->unit.animation_storage.offset);
+   s_unit_animation_storage *block = (s_unit_animation_storage *)((char *)datum + (short)datum->unit.animation_storage.offset);
    bool block_active = (unsigned char)((block->flags >> _unit_animation_reattach_after_custom_animation_bit) & 1) != 0;
    if (block_active)
    {
@@ -403,8 +401,8 @@ void unit_custom_animation_deactivate(long unit_index)
     unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     c_unit_custom_animation_state *motor = (c_unit_custom_animation_state *)unit_custom_animation_block_get(datum, &datum->unit.motor_state);
     c_animation_manager *animation = (c_animation_manager *)unit_custom_animation_block_get(datum, &datum->object.animation);
-    unit_custom_animation_flags_block *custom_animation =
-        (unit_custom_animation_flags_block *)unit_custom_animation_block_get(datum, &datum->unit.animation_storage);
+    s_unit_animation_storage *custom_animation =
+        (s_unit_animation_storage *)unit_custom_animation_block_get(datum, &datum->unit.animation_storage);
     const c_model_animation *state_animation = animation->get_state_animation();
     bool world_relative = state_animation != 0 && state_animation->animation_is_world_relative();
     motor_task_interrupt(unit_index, _motor_resource_mask_all, 0);

@@ -17,17 +17,14 @@
 #include "simulation/game_interface/simulation_game_action.h"
 #include "simulation/simulation_player_netdebug_data_types.h"
 
-typedef c_map_variant s_game_engine_map_info;
 
 struct s_game_statborg_player_stats_values
 {
     short values[26];
 };
 
-struct s_statborg_player {
- short pending;
- short total;
- short stats[9];
+struct s_game_statborg_player_stats {
+ short stats[k_statborg_entry_total_stat_count];
  short kills_in_a_row;
  short multiple_kills;
  long last_kill_time;
@@ -41,20 +38,8 @@ struct s_statborg_player {
  long last_damage_reporting_type;
 };
 struct s_game_statborg_team_stats {
- short pending;
- short total;
- short stats[9];
+ short stats[k_statborg_entry_total_stat_count];
  signed char total_score_is_final_score;
-};
-struct s_game_statborg_player_stats {
- short stats[11];
- short kills_in_a_row;
- short multiple_kills;
- long last_kill_time;
- long team_kills_in_a_row;
- short weapon_streak[4];
- short last_team;
- long last_damage_reporting_type;
 };
 
 class c_game_statborg
@@ -84,8 +69,7 @@ public:
     {
         short m_player_stats[16][26];
         s_game_statborg_player_stats_values player_stats[16];
-        s_statborg_player players[16];
-        s_game_statborg_player_stats stats[16];
+        s_game_statborg_player_stats players[16];
     };
  __forceinline void set_player_stat(long player_index, e_statborg_entry statistic, short value)
  {

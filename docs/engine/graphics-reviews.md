@@ -20,7 +20,7 @@ Builds the camera for each kind of picture: the player's view, a full-screen vie
 
 ### One player's picture, from start to finish
 
-**Understood** · [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1812)
+**Understood** · [`main_render_view`](../../tu/graphicslibxbox/render_player_view.cpp#L1811)
 
 Runs once per player on the screen, up to four times. It works out the lighting, finds what can be seen, hands that list to the drawing code and then draws it in a fixed order. The world is drawn twice: first only its colours and surface directions, then again with the map's light applied. The player's own weapon has a separate camera, and is not drawn while zoomed. Water, see-through things, lens flares, blur and the HUD come later, in that order. On PC the same file also takes the extra pictures used for reflections.
 
@@ -50,7 +50,7 @@ Converts the camera into the slice of space it can see: four sides, a near limit
 
 ### Screen shapes, split screen and the lens
 
-**Understood** · [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L196)
+**Understood** · [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L189)
 
 Lays out one to four player windows and the safe area for their HUD. With two players on a widescreen TV each window is narrower than the screen, with bars at the sides; PC can use the full width. It turns the field of view into the numbers used to draw, and can say how many pixels wide an object appears, always measured as if the screen were 1280 by 720. The curved shape of the HUD is also set up here.
 
@@ -116,7 +116,7 @@ When something touches water, the game writes down where, how fast and which kin
 
 ### Glow, blur and final colours
 
-**Understood** · [`screen_postprocess_render_view`](../../tu/graphicslibxbox/screen_postprocess_xenon.cpp#L933)
+**Understood** · [`screen_postprocess_render_view`](../../tu/graphicslibxbox/screen_postprocess_xenon.cpp#L932)
 
 Turns the finished scene into the picture that is shown. Bright parts are copied out, made smaller, blurred and laid back on top, which gives the glow. If focus blur is on, a blurred copy is mixed in by distance. The last step applies exposure and colour changes. The wobble from distortion effects comes earlier, together with motion blur. The average brightness is measured here too and used in a later frame. Motion blur is skipped after a sharp turn or a jump of more than 5 units, since the previous picture no longer matches.
 

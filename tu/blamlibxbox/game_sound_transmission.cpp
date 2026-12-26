@@ -52,7 +52,7 @@ extern "C" long game_sound_transmission_get_cluster_count(const c_game_audibilit
 static __forceinline long game_sound_transmission_index_get(const c_game_audibility *map, s_cluster_reference cluster)
 {
     long result = -1;
-    if (map->m_new_audibility) result = (short)map->bsps[cluster.bsp_index].cluster_map[cluster.cluster_index];
+    if (map->m_new_audibility) result = (short)map->m_cluster_reference_to_room_index[cluster.bsp_index].values[cluster.cluster_index];
     return result;
 }
 

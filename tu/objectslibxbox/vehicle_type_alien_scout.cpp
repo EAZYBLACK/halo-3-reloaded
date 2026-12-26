@@ -67,7 +67,7 @@ void c_vehicle_type_alien_scout::process_animation_channels(long vehicle_index, 
     m_turn_animation_id = attachments->find_parallel_impulse_animation_id(_string_id_global__current, _string_id_global__current, _string_id_global__steering);
   if ((unsigned short)m_turn_animation_id.m_index < 0x8000 &&
       attachments->setup_animation_channel_by_index((c_animation_channel *)channel, m_turn_animation_id, 0))
-    vehicle_impulse_channel_node_preprocess_callback(vehicle_index, effect, (vehicles_animation_channel *)channel, m_turn_animation_position, 0.0f, 1.0f, user);
+    vehicle_impulse_channel_node_preprocess_callback(vehicle_index, effect, (c_animation_channel *)channel, m_turn_animation_position, 0.0f, 1.0f, user);
 }
 
 void c_vehicle_type_alien_scout::compute_throttle(long vehicle_index, real_vector3d *throttle)

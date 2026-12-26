@@ -1017,7 +1017,7 @@ static __forceinline void bink_playback_initialize_plane_description(
     ((get_description)bink_needs_unions_get_plane_description)(description, texture, plane, force_allocate);
 }
 
-static __forceinline void bink_playback_texture_header(s_bink_texture *texture, unsigned long width, unsigned long height)
+static __forceinline void bink_playback_texture_header(D3DTexture *texture, unsigned long width, unsigned long height)
 {
     XGSetTextureHeader(width, height, 1, 4, (D3DFORMAT)0x28000002, D3DPOOL_DEFAULT, 0, -1, 0, texture, 0, 0);
 }

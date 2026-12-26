@@ -10,7 +10,6 @@
 #include "networking/simulation/simulation_event_configuration.h"
 #include "simulation/simulation_queue_event_types.h"
 
-typedef s_simulation_event_configuration s_simulation_event_relevance_entry;
 
 enum
 {

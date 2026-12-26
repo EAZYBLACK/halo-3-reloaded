@@ -822,7 +822,7 @@ void pre_evaluator_hide(long actor_index,firing_position_evaluation_context *eva
    }
   }
  }
- if(actor->dynamic_firing_set_support_object_index!=-1 && ((s_object_header
+ if(actor->dynamic_firing_set_support_object_index!=-1 && ((object_header_datum
      *)object_header_data->data)[datum_index_to_absolute_index(actor->dynamic_firing_set_support_object_index)].type==_object_type_equipment) {
   firing_position *position=firing_positions;
   for(short i=0;i<firing_position_count;i++,position++) {
@@ -1423,7 +1423,7 @@ void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_conte
           _task_follow_none &&
       squad->follow_target_unit_index != -1)
   {
-   unit_datum *object = (unit_datum *)datum_get<s_object_header>(object_header_data, squad->follow_target_unit_index)->datum;
+   unit_datum *object = (unit_datum *)datum_get<object_header_datum>(object_header_data, squad->follow_target_unit_index)->datum;
    if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)object->unit.team_index)) {
     float minimum_squared, maximum_squared;
     actor_get_desired_follow_range(actor_index, squad->follow_target_unit_index, &minimum_squared, &maximum_squared);
@@ -1536,7 +1536,7 @@ static __forceinline real_point3d *actor_firing_position_sight_point_from_line(
 static __forceinline long actor_firing_position_root(long index)
 {
  if (index != -1) {
-  s_object_header *headers = ((s_object_header *)object_header_data->data);
+  object_header_datum *headers = ((object_header_datum *)object_header_data->data);
   do {
    object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(index)].datum;
    if (!test_flag_inline(object->flags, _object_created_with_parent_bit)) break;
@@ -1694,7 +1694,7 @@ static __forceinline actor_datum *actor_firing_position_relocate_actor_get(long 
 }
 static __forceinline unit_datum *actor_firing_position_relocate_object_get(long object_index)
 {
- return (unit_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+ return (unit_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
 }
 static __forceinline bool actor_firing_position_relocate_camo_active(long actor_index)
 {
@@ -1907,7 +1907,7 @@ static __forceinline long setup_object_get_ultimate_parent(long object_index)
  long parent_index = object_index;
  while (parent_index != -1) {
   ultimate_index = parent_index;
-  parent_index = ((object_datum *)((s_object_header
+  parent_index = ((object_datum *)((object_header_datum
       *)object_header_data->data)[datum_index_to_absolute_index(parent_index)].datum)->parent_object_index;
  }
  return ultimate_index;
@@ -1978,7 +1978,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
     if (addr != 0)
      view2 = &addr->view;
    }
-   object_datum *obj = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(ref->object_index)].datum;
+   object_datum *obj = (object_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(ref->object_index)].datum;
    prop_find_pathfinding_location(actor_index, prop_choice);
    evaluation_context->has_target = true;
    evaluation_context->target_point = state->body_position;
@@ -2075,7 +2075,7 @@ void actor_setup_evaluation_context(long actor_index, firing_position_evaluation
      evaluation_context->allow_fly_to_perch = true;
     evaluation_context->allow_flying = true;
    }
-   object_datum *unit = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(actor->unit_index)].datum;
+   object_datum *unit = (object_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(actor->unit_index)].datum;
    if (*(long *)((char *)unit + ((unit_datum *)unit)->unit.motor_state_offset) == 5) {
     character_general_properties *gen = character_definition_general_properties_get(actor->character_definition_index);
     if (gen != 0 && !(gen->flags & FLAG(_character_general_flying_bit)) && (move->flags & FLAG(_character_movement_has_flying_mode)))
@@ -3013,7 +3013,7 @@ void pre_evaluator_global(long actor_index, firing_position_evaluation_context *
  }
  if (evaluation_context->directional_driving) {
   long object_index = actor->root_vehicle_index != -1 ? actor->root_vehicle_index : actor->unit_index;
-  object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+  object_datum *object = (object_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
   bool moving;
   real_point3d origin;
   if (evaluation_context->directional_driving_cannot_stop) {
@@ -3108,7 +3108,7 @@ void pre_evaluator_obstacles(long actor_index, firing_position_evaluation_contex
   character_movement_properties *props = character_definition_movement_properties_get(actor->character_definition_index);
   if (props != 0) speed = props->pathfinding_radius;
  } else {
-  character_vehicle_properties *vprops = character_vehicle_properties_get(actor_index, *(long *)((s_object_header
+  character_vehicle_properties *vprops = character_vehicle_properties_get(actor_index, *(long *)((object_header_datum
       *)object_header_data->data)[datum_index_to_absolute_index(ignored_object_index)].datum);
   if (vprops != 0) speed = vprops->ai_pathfinding_radius;
  }
@@ -3135,7 +3135,7 @@ void pre_evaluator_obstacles(long actor_index, firing_position_evaluation_contex
    if (obstacle_count > 0) {
     short disc_index = 0;
     for (; disc_index < obstacle_count; disc_index++) {
-     const obstacle_disc *disc = &obstacle_list.discs[disc_index];
+     const disc *disc = &obstacle_list.discs[disc_index];
      if (disc->radius + speed - actor_firing_position_obstacles_distance2d(&position->world_position.xy, &disc->center) > speed) {
       blocked = true;
       break;

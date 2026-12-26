@@ -36,7 +36,7 @@
 extern "C" bool object_is_mobile(long object_index)
 {
     bool result = false;
-    s_object_header *header = object_header_get(object_index);
+    object_header_datum *header = object_header_get(object_index);
     int object_type = header->type;
     if (object_type != _object_type_machine) {
         if (object_type == _object_type_crate || object_type == _object_type_giant)

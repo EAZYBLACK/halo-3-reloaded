@@ -26,8 +26,8 @@ struct unit_datum {
 } owner, gunner;
 struct real_matrix4x3 { float dx; };
 struct object_datum { struct { long size,offset; } node_matrices; real_matrix4x3 nodes[1]; long gamestate_index,definition_index; } target, bullet;
-struct s_object_header { int type; void *datum; } headers[5];
-struct s_data_array { s_object_header *data; } storage{headers}, *object_header_data=&storage;
+struct object_header_datum { int type; void *datum; } headers[5];
+struct s_data_array { object_header_datum *data; } storage{headers}, *object_header_data=&storage;
 struct Tag { weapon_definition *definition; } global_tag_instances[1]={{&definition}};
 struct game_options { int game_simulation,game_mode; };
 struct game_globals_storage { game_options options; } game;
@@ -85,7 +85,7 @@ bool player_is_on_local_machine(long i) { return i==6 && input.local; }
 Player *player_get(long i) { assert(i==6); return &player; }
 long simulation_game_events_machine_identifier(long i) { return i; }
 long datum_index_to_absolute_index(long i) { assert(i>=0 && i<5); return i; }
-s_object_header *object_header_get(long i) { return headers+datum_index_to_absolute_index(i); }
+object_header_datum *object_header_get(long i) { return headers+datum_index_to_absolute_index(i); }
 void *object_get_and_verify_type(long i,unsigned long) { return object_header_get(i)->datum; }
 struct EffectTag { long index; };
 struct projectile_definition {

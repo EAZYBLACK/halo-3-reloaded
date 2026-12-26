@@ -4,7 +4,7 @@
 #include "ai/path_obstacle_types.h"
 #include "ai/sector_ref.h"
 // Full 0x38-byte search node, matching path_obstacle_avoidance.cpp's avoidance_step.
-struct obstacle_node
+struct step
 {
     real_point3d point;
     c_sector_ref sector_ref;
@@ -36,12 +36,12 @@ struct obstacle_path
     bool goal_found_exactly;
     bool ignore_optional;
     short step_count;
-    obstacle_node steps[64];
+    step steps[64];
     short heap_count;
     short heap[64];
     short blocking_obstacle_index;
 };
-typedef char obstacle_node_size[(sizeof(obstacle_node) == 0x38) ? 1 : -1];
+typedef char obstacle_node_size[(sizeof(step) == 0x38) ? 1 : -1];
 typedef char obstacle_path_steps_offset[(sizeof(void *) != 4 || ((offsetof(obstacle_path, steps) == 0x30))) ? 1 : -1];
 typedef char obstacle_path_size[(sizeof(void *) != 4 || ((sizeof(obstacle_path) == 0xeb4))) ? 1 : -1];
 #endif

@@ -34,6 +34,7 @@ def declarations():
     notice = (ROOT / "tu/blamlibxbox/game_engine_notifications.cpp").read_text(encoding="utf-8")
     constants = notice.index("static const float k_kill_notification_rounding")
     return "\n".join((
+        '#include "game/statborg_entry_types.h"',
         results[table:results.index("\n};", table) + 3],
         notice[constants:notice.index("\n#endif", constants) + 7],
         seat[start:seat.index("\n};", start) + 3],

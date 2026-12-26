@@ -31,7 +31,6 @@ static __forceinline void player_appearance_initialize(s_player_appearance *play
     memset(player_appearance, 0, sizeof(*player_appearance));
 }
 
-typedef s_player_appearance s_player_appearance_header;
 struct s_queried_player_global_statistics {
     bool valid;
     long experience_base;

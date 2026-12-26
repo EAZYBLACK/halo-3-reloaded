@@ -33,7 +33,7 @@ static __forceinline void interface_objectives_clear()
 
 void interface_initialize(void)
 {
-    g_first_person_weapon_data = (fpw_first_person *)g_first_person_weapons_allocator
+    g_first_person_weapon_data = (first_person_weapon *)g_first_person_weapons_allocator
         .reserve_memory("fp weapons", 0, 0x90c0, 0);
     g_first_person_weapon_orientation_data = g_first_person_weapon_orientations_allocator
         .reserve_memory("fp orientations", 0, 0x8000, 4);

@@ -16,10 +16,10 @@ A **layer** is one running animation of several that are mixed. An **effect** is
 
 | Order | Step | Start at |
 | --- | --- | --- |
-| 1 | The game says what the body is doing | [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L573) |
+| 1 | The game says what the body is doing | [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L568) |
 | 2 | Look for the animation, from exact to general, in eight steps | [`c_animation_search_path_iterator::get_next_weapon_type`](../../tu/blamlibxbox/animation_search_path_iterator.cpp#L9) |
-| 3 | Go over with a linking animation, or blend | [`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L520) |
-| 4 | Report every marked moment that was passed | [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L217) |
+| 3 | Go over with a linking animation, or blend | [`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L515) |
+| 4 | Report every marked moment that was passed | [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L209) |
 | 5 | Add the layers: aiming, being hit, vehicle, face | [`c_animation_channel::internal_note_all_events`](../../tu/blamlibxbox/animation_channel.cpp#L663) |
 | 6 | Work out the angle of every bone | [`internal_compute_node_orientations_new`](../../tu/blamlibxbox/animation_compute_orientations.cpp#L998) |
 | 7 | Hand the bones to the graphics side | [`object_compute_render_time_node_matrices`](../../tu/blamlibxbox/model_skinning.cpp#L201) |
@@ -80,7 +80,7 @@ The steps below run in roughly this order. Some, such as the walls in between, a
 | Why is this the wrong sound for this floor? | [`material_effect_find_effects`](../../tu/blamlibxbox/material_effects.cpp#L201), then [`global_material_is_type`](../../tu/blamlibxbox/materials.cpp#L21) |
 | Why did this explosion hurt, or make nothing? | [`event_generate_part`](../../tu/blamlibxbox/effects.cpp#L5603), then [blast reach and cover](explosions.md) |
 | Why does this weapon look wrong in the hands? | [`c_animation_search_path_iterator::get_next_weapon_type`](../../tu/blamlibxbox/animation_search_path_iterator.cpp#L9) |
-| Why did the action not happen although the animation started? | [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L217) |
+| Why did the action not happen although the animation started? | [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L209) |
 | Why is there no snow or rain? | [`c_atmosphere_fog_interface::change_pvs`](../../tu/blamlibxbox/atmosphere.cpp#L379) |
 
 ## Names that mislead

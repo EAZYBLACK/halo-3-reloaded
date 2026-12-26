@@ -65,14 +65,6 @@ bool g_light_volume_last_allocation_succeeded[4];
 #include "effects/material_effects.h"
 #include "effects/effects.h"
 
-struct s_particle_impact_effect
-{
-    real_point3d collision_point;
-    real_vector3d collision_forward;
-    real_vector3d collision_normal;
-    c_global_material_type material_type;
-};
-
 // @address 0xa53820 g_effect_reverse_event_queue
 #include "multithreading/interlocked_slist_push.h"
 
@@ -342,24 +334,24 @@ static __forceinline c_global_material_type particle_material_from_index(short i
 
 // @address 0x2c9590 particle_spawn_material_effect
 extern "C" void particle_spawn_material_effect(c_particle *particle, s_particle_attachment *attachment,
-    s_particle_impact_effect *event_info, long sweetener_size)
+    c_particle_collision_event *event_info, long sweetener_size)
 {
     s_location location;
     long material_effect_values[7];
     scenario_location_from_point(&location, &particle->m_position);
     if (event_info)
     {
-        short target_material_index = event_info->material_type.m_index;
+        short target_material_index = event_info->m_material_type.m_index;
         float magnitude = sqrtf(particle->m_velocity.j * particle->m_velocity.j + particle->m_velocity.i * particle->m_velocity.i +
             particle->m_velocity.k * particle->m_velocity.k) - 0.5f;
         float intensity = magnitude > 0.0f ? (magnitude < 1.0f ? magnitude : 1.0f) : 0.0f;
-        const real_vector3d *direction = &event_info->collision_normal;
-        const real_vector3d *normal = &event_info->collision_forward;
-        material_effect_find_effects(false, &event_info->collision_point, attachment->m_tag_reference.index,
+        const real_vector3d *direction = &event_info->m_collision_normal;
+        const real_vector3d *normal = &event_info->m_collision_forward;
+        material_effect_find_effects(false, &event_info->m_collision_point, attachment->m_tag_reference.index,
             k_global_material_type_invalid, particle_material_from_index(target_material_index), true, _material_effect_collision_small,
             (e_sweetener_size)sweetener_size, material_effect_values);
-        material_effect_create_effects(material_effect_values, &event_info->collision_point, normal, direction, &location, 0);
-        material_effect_create_sounds(material_effect_values, &event_info->collision_point, normal, direction, (const long *)&location, -1, intensity);
+        material_effect_create_effects(material_effect_values, &event_info->m_collision_point, normal, direction, &location, 0);
+        material_effect_create_sounds(material_effect_values, &event_info->m_collision_point, normal, direction, (const long *)&location, -1, intensity);
     }
 }
 
@@ -396,7 +388,7 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
                         particle->spawn_sound(entry, event_info);
                     } else {
                         particle_spawn_material_effect((c_particle *)particle, (s_particle_attachment *)entry,
-                            (s_particle_impact_effect *)event_info, !(bool)((def->flags >> 4) & 1) ? -1 : _small_sweetener);
+                            (c_particle_collision_event *)event_info, !(bool)((def->flags >> 4) & 1) ? -1 : _small_sweetener);
                     }
                 } else {
                     const real_point3d *position;

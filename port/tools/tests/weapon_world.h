@@ -139,7 +139,7 @@ struct unit_datum {
         s_aim_assist_targeting_result aim_assist_data;
     } unit;
 };
-struct s_object_header { void *datum; unsigned long type; };
+struct object_header_datum { void *datum; unsigned long type; };
 struct s_damage_owner { long index; };
 struct World {
     weapon_datum weapon, other;
@@ -153,7 +153,7 @@ struct World {
     action_request action;
     float distance;
     bool controlled;
-    s_object_header headers[48];
+    object_header_datum headers[48];
     bool unlimited, boosting, paired;
     float roll;
     long state_updates, empty, reloads, interrupts, message, effect, detonations;

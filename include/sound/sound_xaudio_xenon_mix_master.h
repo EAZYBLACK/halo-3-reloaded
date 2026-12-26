@@ -54,8 +54,8 @@ __forceinline void c_sound_xaudio_xenon_mix_master::set_global_mixes(const s_sou
     memcpy(&this->global_mix, global_mix, sizeof(*global_mix));
     float blend = PIN(global_mix->left_right_bleed, 0.0f, 1.0f);
     this->surround_enabled = surround_enabled;
-    cross_mix.front_surround_mix = sqrtf(1.0f - blend);
-    cross_mix.rear_surround_mix = sqrtf(blend);
+    cross_mix.same_side_gain = sqrtf(1.0f - blend);
+    cross_mix.opposite_side_gain = sqrtf(blend);
 }
 
 // Defined in tu/blamlibxbox/sound_xaudio_xenon.cpp.

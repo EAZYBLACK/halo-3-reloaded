@@ -134,7 +134,6 @@ struct s_download_compressed_chunk : s_blf_header
 // @address 0x8298b0 ?g_network_configuration@@3Us_network_configuration@@A
 // @address 0x3f0c20 ?update_view_activation_state@c_simulation_view@@AAAXXZ
 // @address 0x3f1148 simulation_view_synchronous_catchup_send_data
-typedef c_replication_scheduler s_simulation_replication_scheduler;
 
 
 class c_simulation_entity_database;
@@ -199,11 +198,11 @@ static __forceinline c_replication_entity_manager *simulation_view_get_entity_ma
 {
     return &world->m_distributed_world->m_entity_manager;
 }
-static __forceinline void simulation_view_deregister_telemetry_provider(s_simulation_replication_scheduler *scheduler)
+static __forceinline void simulation_view_deregister_telemetry_provider(c_replication_scheduler *scheduler)
 {
     scheduler->m_telemetry_provider = 0;
 }
-static __forceinline void simulation_view_destroy_scheduler(s_simulation_replication_scheduler *scheduler)
+static __forceinline void simulation_view_destroy_scheduler(c_replication_scheduler *scheduler)
 {
     scheduler->m_initialized = false;
 }
@@ -245,7 +244,7 @@ static __forceinline bool simulation_view_game_results_finalized()
 {
     return g_current_game_results.initialized && g_current_game_results.finalized;
 }
-static __forceinline void simulation_view_deregister_client(s_simulation_replication_scheduler *scheduler, long index)
+static __forceinline void simulation_view_deregister_client(c_replication_scheduler *scheduler, long index)
 {
     scheduler->m_total_terminator_bits -= scheduler->m_client_terminator_bits[index];
     scheduler->m_clients[index] = 0;

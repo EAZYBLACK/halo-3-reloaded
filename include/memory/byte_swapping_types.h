@@ -11,13 +11,13 @@ enum e_byte_swap_code_constant
     _extern_bs_definition = -102
 };
 
-struct element_type_t
+struct byte_swap_definition
 {
     void *name;
     int size;
-    void *definition;
+    void *codes;
 };
 
-typedef char byte_swapping_element_type_size[(sizeof(void *) != 4 || ((sizeof(element_type_t) == 12) )) ? 1 : -1];
+typedef char byte_swapping_element_type_size[(sizeof(void *) != 4 || ((sizeof(byte_swap_definition) == 12) )) ? 1 : -1];
 
 #endif // MEMORY_BYTE_SWAPPING_TYPES_H

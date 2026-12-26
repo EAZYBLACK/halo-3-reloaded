@@ -59,7 +59,7 @@ bool biped_vehicle_ejection_finished(long unit_index, c_motor_task *task)
         OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->object.damage_flags |= FLAG(_object_die_act_of_god_bit);
         object_wake(unit_index);
     }
-    s_object_header *header = object_header_get(unit_index);
+    object_header_datum *header = object_header_get(unit_index);
     if ((1 << header->type) & _object_mask_biped)
         ((biped_datum *)header->datum)->biped.flags |= FLAG(_biped_ejected_from_seat_bit);
     return true;
@@ -163,12 +163,12 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *animation
     s_state_changes_requested requested;
     s_animation_control_data control;
     control.set_defaults();
-    s_object_header *headers = (s_object_header *)tls_object_header_data()->data;
+    object_header_datum *headers = (object_header_datum *)tls_object_header_data()->data;
     unit_datum *object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
     long parent_object_index = object->object.parent_object_index;
     if (object->object.havok_component_index != -1)
     {
-        s_object_header *parent_header = &headers[datum_index_to_absolute_index(parent_object_index)];
+        object_header_datum *parent_header = &headers[datum_index_to_absolute_index(parent_object_index)];
         control.mode_desired = _string_id_global__current;
         control.state_desired = _string_id_global__idle;
         if (((1 << parent_header->type) & _object_mask_unit) != 0)

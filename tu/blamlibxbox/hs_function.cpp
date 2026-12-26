@@ -231,7 +231,7 @@
 #include "hs/hs_unit_seats.h"
 #include "units/unit_animation_storage_types.h"
 #include "units/unit_inventory_inline.h"
-#include "interface/first_person_weapon_data_types.h"
+#include "interface/first_person_weapon_runtime_types.h"
 #include "ai/ai_script_dialogue.h"
 #include "game/campaign_metagame.h"
 #include "ai/cl_engine_commands.h"
@@ -3867,9 +3867,9 @@ void unit_scripting_has_equipment_evaluate(short function_index, long thread_ind
     }
 }
 
-static __forceinline s_first_person_weapon_user_data *hs_function38_first_person_user_get(long user_index)
+static __forceinline first_person_weapon *hs_function38_first_person_user_get(long user_index)
 {
-    return &((s_first_person_weapon_user_data *)g_first_person_weapon_data)[user_index];
+    return &g_first_person_weapon_data[user_index];
 }
 
 // @address 0x2d8d50 ?unit_scripting_lower_weapon_evaluate@@YAXFJ_N@Z
@@ -12186,7 +12186,7 @@ extern "C" void game_insertion_point_lock_evaluate(short function_index, long th
         if (difficulty >= 0 && difficulty < 4 && game_globals->options.game_mode == _game_mode_campaign && !game_is_playback()) {
             long map = levels_get_campaign_level_index(game_globals->options.campaign_id, game_globals->options.map_id);
             for (long controller_index = 0; controller_index != -1;) {
-                s_controller *controller = &g_controller_globals.controller[controller_index];
+                c_controller_interface *controller = &g_controller_globals.controller[controller_index];
                 if (controller->in_use())
                     controller->get_player_profile_interface()->player_campaign_progress_set_insertion_point(map, difficulty, false, true);
                 long next_index = -1;
@@ -14516,7 +14516,7 @@ extern "C" void biped_force_ground_fitting_on_evaluate(short function_index, lon
     if (arguments) {
         long object_index = arguments[0].long_value;
         if (object_index != -1) {
-            s_object_header *header = object_header_get(object_index);
+            object_header_datum *header = object_header_get(object_index);
             if (header->type == _object_type_biped) {
                 biped_datum *biped = (biped_datum *)header->datum;
                 if (arguments[1].boolean_value)

@@ -105,7 +105,7 @@ bool disable_expensive_physics_rebuilding;
 // @address 0x273140 havok_collision_damage_can_apply_to_object
 extern "C" void havok_collision_damage_can_apply_to_object(int object_index, int *indices)
 {
-  s_object_header *header = object_header_get(object_index);
+  object_header_datum *header = object_header_get(object_index);
   unit_datum *datum = (unit_datum *)header->datum;
   long parent_index = datum->object.parent_object_index;
   long child_index = datum->object.first_child_object_index;
@@ -146,14 +146,14 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
 {
   bool result = true;
   if (game_simulation::game_is_distributed()) {
-    s_object_header *header1 = object_header_get(object_index_a);
-    s_object_header *header2 = object_header_get(object_index_b);
+    object_header_datum *header1 = object_header_get(object_index_a);
+    object_header_datum *header2 = object_header_get(object_index_b);
     if (((1 << header1->type) & _object_mask_biped) != 0 && ((1 << header2->type) & _object_mask_biped) != 0)
       result = false;
   }
   if (result) {
-    s_object_header *headers = (s_object_header *)object_header_data->data;
-    s_object_header *header1 = &headers[datum_index_to_absolute_index(object_index_a)];
+    object_header_datum *headers = (object_header_datum *)object_header_data->data;
+    object_header_datum *header1 = &headers[datum_index_to_absolute_index(object_index_a)];
     bool biped1_state6 = false;
     if ((1 << header1->type) & _object_mask_biped) {
       biped_datum *biped = (biped_datum *)header1->datum;
@@ -163,7 +163,7 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
     if (biped1_state6) {
       result = false;
     } else {
-      s_object_header *header2 = &headers[datum_index_to_absolute_index(object_index_b)];
+      object_header_datum *header2 = &headers[datum_index_to_absolute_index(object_index_b)];
       bool biped2_state6 = false;
       if ((1 << header2->type) & _object_mask_biped) {
         biped_datum *biped = (biped_datum *)header2->datum;
@@ -182,7 +182,7 @@ extern "C" bool havok_collision_damage_game_can_apply_to_object(long object_inde
 // @address 0x273390 havok_collision_damage_object_is_running_melee_physics
 extern "C" bool havok_collision_damage_object_is_running_melee_physics(long object_index)
 {
-  s_object_header *header = object_header_get(object_index);
+  object_header_datum *header = object_header_get(object_index);
   bool result = false;
   if ((1 << header->type) & _object_mask_biped) {
     biped_datum *biped = (biped_datum *)header->datum;
@@ -195,7 +195,7 @@ extern "C" bool havok_collision_damage_object_is_running_melee_physics(long obje
 static __forceinline object_datum *havok_collision_damage_get_object_datum(long object_index)
 {
   // match: 0x272360: the header table read directly; object_get_and_verify_type() here swaps one fmuls operand pair
-  return (object_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
+  return (object_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
 }
 
 static __forceinline unsigned char havok_collision_damage_get_object_type(long object_index)

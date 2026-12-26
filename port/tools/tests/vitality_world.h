@@ -168,7 +168,7 @@ struct s_damage_object_datum {
 using object_datum = s_damage_object_datum;
 constexpr int _object_created_with_parent_bit = 26;
 using unit_datum = s_damage_object_datum;
-struct s_object_header { long type; unit_datum *datum; } headers[2];
+struct object_header_datum { long type; unit_datum *datum; } headers[2];
 auto object_header_get(long i) { assert(i >= 0 && i < 2); return headers+i; }
 auto object_try_and_get_and_verify_type(long i,unsigned) { return object_header_get(i)->datum; }
 #define OBJECT_GET(i,t,mask) (object_header_get(i)->datum)

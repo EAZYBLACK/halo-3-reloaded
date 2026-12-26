@@ -5,9 +5,6 @@
 #include "memory/data_types.h"
 #include "tag_files/tag_types.h"
 
-typedef s_tag_block tag_block;
-typedef s_tag_reference tag_reference;
-typedef s_tag_data tag_data;
 
 // 0x827cff0c (?global_tag_instances@@3PBUcache_file_tag_instance@@B)
 extern const cache_file_tag_instance *global_tag_instances;

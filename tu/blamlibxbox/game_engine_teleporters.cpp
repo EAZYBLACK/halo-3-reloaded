@@ -105,11 +105,11 @@ struct s_teleporter_globals { c_teleporter_area entries[32]; volatile int count;
 
 static __forceinline unit_datum *teleporter_get_object_datum(long index)
 {
-    return (unit_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(index)].datum;
+    return (unit_datum *)((object_header_datum *)object_header_data->data)[datum_index_to_absolute_index(index)].datum;
 }
-static __forceinline s_object_header *teleporter_get_object_header(long index)
+static __forceinline object_header_datum *teleporter_get_object_header(long index)
 {
-    return datum_get<s_object_header>(object_header_data, index);
+    return datum_get<object_header_datum>(object_header_data, index);
 }
 static __forceinline s_multiplayer_object_properties *teleporter_try_and_get_multiplayer(long index)
 {
@@ -261,7 +261,7 @@ static __forceinline s_multiplayer_object_properties *teleporter_try_multiplayer
     if (object_index != -1) {
         int absolute_index = (unsigned short)object_index;
         if (absolute_index < data->count) {
-            s_object_header *header = (s_object_header *)((char *)data->data + data->size * absolute_index);
+            object_header_datum *header = (object_header_datum *)((char *)data->data + data->size * absolute_index);
             int identifier = header->identifier;
             if (identifier != 0 && identifier == (object_index >> 16)
                 && (1 << header->type) != 0) {
@@ -740,18 +740,18 @@ extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_te
         real_point3d destination;
         real_point3d origin;
         long doffset = (teleported_object_index << 4) & 0xffff0;
-        long object_type = ((s_object_header *)((char *)object_header_data->data + doffset))->type;
+        long object_type = ((object_header_datum *)((char *)object_header_data->data + doffset))->type;
         teleporter_get_teleport_destination_position(sender, receiver, teleported_object_index, &destination);
         long type_bit = 1 << object_type;
         if ((type_bit & _object_mask_biped) != 0)
         {
-            unit_datum *object = (unit_datum *)((s_object_header *)((char *)object_header_data->data + doffset))->datum;
+            unit_datum *object = (unit_datum *)((object_header_datum *)((char *)object_header_data->data + doffset))->datum;
             ok = game_engine_biped_can_spawn_at_location_unobstructed(object->object.definition_index, &destination, false);
         }
         else if ((type_bit & _object_mask_vehicle) != 0)
         {
             bool vehicle_ok = false;
-            unit_datum *object = (unit_datum *)((s_object_header *)((char *)object_header_data->data + doffset))->datum;
+            unit_datum *object = (unit_datum *)((object_header_datum *)((char *)object_header_data->data + doffset))->datum;
             if (object->object.definition_index != -1)
             {
                 scenario_location_from_point(&location, &destination);
@@ -927,7 +927,7 @@ static __forceinline void *teleporter_slot_datum_try_and_get(s_data_array *data,
 }
 static __forceinline char *teleporter_slot_object_try_and_get(int handle, unsigned int type_mask)
 {
-    s_object_header *header = (s_object_header *)teleporter_slot_datum_try_and_get(object_header_data, handle);
+    object_header_datum *header = (object_header_datum *)teleporter_slot_datum_try_and_get(object_header_data, handle);
     if (!header || !((1 << header->type) & type_mask))
         return 0;
     return (char *)header->datum;
@@ -942,9 +942,9 @@ static __forceinline char *teleporter_slot_get_owner_data(int handle)
     }
     return 0;
 }
-static __forceinline s_object_header *teleporter_slot_get_header(int handle)
+static __forceinline object_header_datum *teleporter_slot_get_header(int handle)
 {
-    return datum_get<s_object_header>(object_header_data, handle);
+    return datum_get<object_header_datum>(object_header_data, handle);
 }
 static __forceinline c_teleporter_area &teleporter_slot_at(c_area_set<c_teleporter_area, 32> *table, long index) { return table->m_areas[index]; }
 static __forceinline long teleporter_slot_get_object_index(const c_teleporter_area &slot) { return slot.m_object_index; }
@@ -1049,7 +1049,7 @@ extern "C" float game_engine_teleporter_active(long teleporter_object_index)
         long doffset = (area->m_object_index << 4) & 0xffff0;
         // match: 0x2adda8: value range assumption guides branch lowering
         __assume(doffset != -1);
-        s_object_header *dheader = (s_object_header *)((char *)object_header_data->data + doffset);
+        object_header_datum *dheader = (object_header_datum *)((char *)object_header_data->data + doffset);
         unit_datum *object = (unit_datum *)dheader->datum;
         short multiplayer_offset = object->object.multiplayer_data_offset;
         s_multiplayer_object_properties *multiplayer = (s_multiplayer_object_properties *)((char *)object + multiplayer_offset);

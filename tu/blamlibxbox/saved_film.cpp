@@ -1154,7 +1154,7 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
                         // TU2: the upload names the title first
                         headers.append_print("title: \"%s\"\r\n", online_url_get_title_string());
                         __int64 xuid = 0;
-                        short user_index = ((s_controller *)controller)->m_user_index;
+                        short user_index = ((c_controller_interface *)controller)->m_user_index;
                         if (user_index >= 0 && user_index < 4)
                             xuid = g_network_session_interface_local_users[user_index].xuid;
                         headers.append_print("userID: \"%016I64x\"\r\n", xuid);

@@ -23,7 +23,6 @@ struct s_chud_curvature_info {
     float state_message_scale, message_scale, message_height;
     long delta_message_count;
 };
-typedef s_chud_curvature_info chud_table_entry;
 typedef char chud_curvature_info_size[(sizeof(s_chud_curvature_info) == 0x60) ? 1 : -1];
 typedef char chud_curvature_info_count_offset[(offsetof(s_chud_curvature_info, delta_message_count) == 0x5c) ? 1 : -1];
 

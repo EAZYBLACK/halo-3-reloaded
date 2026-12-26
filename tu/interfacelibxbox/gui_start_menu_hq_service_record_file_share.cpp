@@ -76,9 +76,9 @@ class c_gui_data;
 #include "saved_games/saved_game_file_types.h"
 
 // A slot holds either an enumerated file description or an active transfer.
-typedef char file_share_slot_size[(sizeof(s_gui_file_share_slot) == 0x130) ? 1 : -1];
-typedef char file_share_slot_transfer_offset[(offsetof(s_gui_file_share_slot, transfer) == 8) ? 1 : -1];
-typedef char file_share_slot_transfer_state_offset[(offsetof(s_gui_file_share_slot, transfer) + offsetof(s_queued_work_item_status, status_state) == 0x11c) ? 1 : -1];
+typedef char file_share_slot_size[(sizeof(c_gui_file_share_slots_datasource::s_slot) == 0x130) ? 1 : -1];
+typedef char file_share_slot_transfer_offset[(offsetof(c_gui_file_share_slots_datasource::s_slot, active_status) == 8) ? 1 : -1];
+typedef char file_share_slot_transfer_state_offset[(offsetof(c_gui_file_share_slots_datasource::s_slot, active_status) + offsetof(s_queued_work_item_status, status_state) == 0x11c) ? 1 : -1];
 
 #include "networking/online/online_file_manager.h"
 
@@ -87,7 +87,6 @@ typedef char file_share_slot_transfer_state_offset[(offsetof(s_gui_file_share_sl
 #include "networking/online/online_files_enumerator.h"
 #include "networking/logic/storage/network_http_request_queue.h"
 #include "cache/critical_sections_types.h"
-typedef s_file_share_slot s_file_share_enumerator_slot;
 
 
 
@@ -325,18 +324,18 @@ void c_gui_file_share_slots_datasource::update()
         m_slot_count = 0;
         for (long slot_index = 0; slot_index < m_enumerator->get_quota_slot_count(); ++slot_index)
         {
-            const s_file_share_enumerator_slot *enumerator_slot = m_enumerator->get_file_share_slot(slot_index);
+            const s_file_share_slot *enumerator_slot = m_enumerator->get_file_share_slot(slot_index);
             m_slots[m_slot_count].state = _file_share_slot_state_none;
             if ((&((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker)
                     ->get_transfer_status_by_slot(
-                        m_enumerator->get_file_share_xuid(), slot_index, &m_slots[m_slot_count].transfer))
+                        m_enumerator->get_file_share_xuid(), slot_index, &m_slots[m_slot_count].active_status))
             {
                 m_slots[m_slot_count].state = _file_share_slot_state_partial;
             }
             else if (enumerator_slot && enumerator_slot->file_state == _file_share_slot_state_ready)
             {
                 m_slots[m_slot_count].state = _file_share_slot_state_ready;
-                m_slots[m_slot_count].file = enumerator_slot->description;
+                m_slots[m_slot_count].ready_description = enumerator_slot->description;
             }
             ++m_slot_count;
         }
@@ -366,11 +365,11 @@ bool c_gui_file_share_slots_datasource::get_text_value(long element_handle, long
     bool result = false;
     if (element_handle >= 0 && element_handle < m_slot_count)
     {
-        const s_gui_file_share_slot *slot = &m_slots[element_handle];
+        const s_slot *slot = &m_slots[element_handle];
         if (slot->state == _file_share_slot_state_partial)
-            result = (&slot->transfer.description.metadata)->get_metadata_text(value_name, buffer);
+            result = (&slot->active_status.description.metadata)->get_metadata_text(value_name, buffer);
         else if (slot->state == _file_share_slot_state_ready)
-            result = (&slot->file.metadata)->get_metadata_text(value_name, buffer);
+            result = (&slot->ready_description.metadata)->get_metadata_text(value_name, buffer);
     }
     return result;
 }
@@ -383,7 +382,7 @@ bool c_gui_file_share_slots_datasource::get_integer_value(long element_handle, l
     bool result = false;
     if (element_handle >= 0 && element_handle < m_slot_count)
     {
-        const s_gui_file_share_slot *slot = &m_slots[element_handle];
+        const s_slot *slot = &m_slots[element_handle];
         switch (value_name)
         {
         case _string_id_gui__item:
@@ -393,7 +392,7 @@ bool c_gui_file_share_slots_datasource::get_integer_value(long element_handle, l
         case _string_id_gui__status:
             if (slot->state == _file_share_slot_state_partial)
             {
-                *value = slot->transfer.status_state;
+                *value = slot->active_status.status_state;
                 result = true;
             }
             break;
@@ -411,9 +410,9 @@ bool c_gui_file_share_slots_datasource::get_integer_value(long element_handle, l
         }
         default:
             if (slot->state == _file_share_slot_state_partial)
-                result = saved_game_item_metadata_get_metadata_integer(&slot->transfer.description.metadata, value_name, value);
+                result = saved_game_item_metadata_get_metadata_integer(&slot->active_status.description.metadata, value_name, value);
             else if (slot->state == _file_share_slot_state_ready)
-                result = saved_game_item_metadata_get_metadata_integer(&slot->file.metadata, value_name, value);
+                result = saved_game_item_metadata_get_metadata_integer(&slot->ready_description.metadata, value_name, value);
             break;
         }
     }
@@ -425,14 +424,14 @@ bool c_gui_file_share_slots_datasource::get_string_id_value(long element_handle,
     bool result = false;
     if (element_handle >= 0 && element_handle < m_slot_count)
     {
-        const s_gui_file_share_slot *slot = &m_slots[element_handle];
+        const s_slot *slot = &m_slots[element_handle];
         if (value_name == _string_id_gui__status)
         {
             long type = slot->state;
             if (type == _file_share_slot_state_partial)
             {
                 *value = -1;
-                switch (slot->transfer.status_state)
+                switch (slot->active_status.status_state)
                 {
                 case _queued_work_item_status_state_upload_queued: *value = _string_id_gui__upload_pending; break;
                 case _queued_work_item_status_state_upload_compressing: *value = _string_id_gui__preparing_before_upload; break;
@@ -661,7 +660,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
     {
         c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap, _string_id_global__map);
         long element_handle = item->get_element_handle();
-        const s_file_share_enumerator_slot *slot;
+        const s_file_share_slot *slot;
         if (element_handle != -1)
             slot = ((const c_online_files_enumerator *)&m_enumerator)->get_file_share_slot(element_handle);
         else
@@ -720,7 +719,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_quota(c_gui_s
         int slot_index = 0;
         screen->m_quota_used = 0;
         if (slot_count > 0) {
-            const s_file_share_enumerator_slot *file_share_slot = ((const c_online_files_enumerator *)&screen->m_enumerator)->m_online_files;
+            const s_file_share_slot *file_share_slot = ((const c_online_files_enumerator *)&screen->m_enumerator)->m_online_files;
             do {
                 if (slot_index >= 0 && (unsigned int)slot_index < 25 && file_share_slot != 0 && file_share_slot->file_state == _file_share_slot_state_ready) {
                     screen->m_quota_used = (&file_share_slot->description.metadata)->size_in_bytes + (unsigned long)screen->m_quota_used;
@@ -955,7 +954,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_info_pane()
     if (list)
     {
         long element_handle = (list)->get_focused_element_handle();
-        const s_file_share_enumerator_slot *slot;
+        const s_file_share_slot *slot;
         if (element_handle != -1)
             slot = ((const c_online_files_enumerator *)&m_enumerator)->get_file_share_slot(element_handle);
         else
@@ -1035,7 +1034,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
     long element_handle = list_item_widget->get_element_handle();
     if (element_handle >= 0 && element_handle < 25 && list_name == _string_id_gui__sidebar)
     {
-        const s_file_share_enumerator_slot *slot = ((const c_online_files_enumerator *)&m_enumerator)->get_file_share_slot(element_handle);
+        const s_file_share_slot *slot = ((const c_online_files_enumerator *)&m_enumerator)->get_file_share_slot(element_handle);
         long has_saved_film = 0;
         if (!datasource->get_integer_value(element_handle, _string_id_gui__bnet_pro, &has_saved_film))
             has_saved_film = 0;

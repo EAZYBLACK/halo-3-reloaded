@@ -29,7 +29,7 @@
 #include "game/game_engine_multiplayer_sounds.h"
 #include "game/players.h"
 #include "game/player_types.h"
-#include "interface/chud/chud_medal_message_types.h"
+#include "interface/chud/chud_messaging_manager.h"
 #include "cache/cache_files.h"
 #include "interface/chud/chud_message_context_types.h"
 #include "cseries/language.h"
@@ -576,7 +576,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
                     event_data, 256, (wchar_t *)(alternate_text));
                 if (!game_engine_simulation_player_index_out_of_range(perspective)) {
                     long ticks = (long)((float)tls_game_time_globals()->tick_rate * (float)response_definition->primary_string_duration_in_seconds + 0.5f);
-                    ((s_chud_text_block *)&chud_persistent_user_data()[perspective].m_messaging_manager)->set_state_text_from_buffer(alternate_text, ticks, -1, c_chud_messaging_manager::_chud_state_text_bottom_primary);
+                    ((c_chud_messaging_manager *)&chud_persistent_user_data()[perspective].m_messaging_manager)->set_state_text_from_buffer(alternate_text, ticks, -1, c_chud_messaging_manager::_chud_state_text_bottom_primary);
                 }
             }
         }

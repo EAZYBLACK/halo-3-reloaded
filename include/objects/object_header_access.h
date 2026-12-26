@@ -6,12 +6,12 @@
 #include "objects/object_types.h"
 #include "objects/object_datum.h"
 
-static __forceinline s_object_header *object_header_get(datum_index object_index) {
-    return &((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)];
+static __forceinline object_header_datum *object_header_get(datum_index object_index) {
+    return &((object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)];
 }
 
-static __forceinline const s_object_header *object_header_get_const(datum_index object_index) {
-    return &((const s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)];
+static __forceinline const object_header_datum *object_header_get_const(datum_index object_index) {
+    return &((const object_header_datum *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index)];
 }
 
 static __forceinline object_datum *object_get(datum_index object_index) {
@@ -37,7 +37,7 @@ static __forceinline void *object_try_and_get_and_verify_type_inline(datum_index
     if (object_index != -1) {
         long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(object_index);
         if (absolute_index < data->count) {
-            s_object_header *header = (s_object_header *)(data->data + data->size * absolute_index);
+            object_header_datum *header = (object_header_datum *)(data->data + data->size * absolute_index);
             short identifier = header->identifier;
             if (identifier != 0 && identifier == (object_index >> 16) && ((1 << header->type) & type_mask) != 0)
                 result = header->datum;

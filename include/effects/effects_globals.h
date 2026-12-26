@@ -97,14 +97,14 @@ struct s_director_globals;
 struct s_visibility_globals;
 struct s_player_mapping_globals;
 union real_vector3d;
-struct fpw_first_person;
+struct first_person_weapon;
 
 extern "C" {
 #include "ai/command_script_tls.h"
 extern __declspec(thread) s_rasterizer_game_states *g_rasterizer_game_states;
 extern const float k_real_constant_pool[];
 extern const float k_random_word_normalization;
-extern __declspec(thread) fpw_first_person *g_first_person_weapon_data;
+extern __declspec(thread) first_person_weapon *g_first_person_weapon_data;
 extern const float k_real_zero_storage;
 extern __declspec(thread) s_director_globals *g_director_globals;
 extern s_visibility_globals g_visibility_globals;

@@ -94,7 +94,7 @@ void c_storage_device::select_device(unsigned long required_free_space_bytes)
         release();
         m_device_selector_task.initialize(this, get_controller_index(), required_free_space_bytes, &m_device_id);
         if (overlapped_task_start_internal(&m_device_selector_task, "..\\saved_games\\c_storage_device.cpp", 138)) {
-            s_controller *controller = controller_get(get_controller_index());
+            c_controller_interface *controller = controller_get(get_controller_index());
             controller->m_state_flags.set_unsafe(controller->m_state_flags.get_unsafe() | (FLAG(_storage_device_selection_performed_bit) | FLAG(_storage_device_always_show_device_selector_ui_bit)));
         }
     }
