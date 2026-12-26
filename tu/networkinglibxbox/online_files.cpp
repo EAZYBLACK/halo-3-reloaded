@@ -1100,7 +1100,7 @@ void c_online_file_manager::start_decompressing_file(const s_queued_work_item_st
 e_async_completion c_online_file_manager::async_do_bump_transfer_priority(s_async_task *task)
 {
     bool lock_acquired = false;
-    c_critical_section_scope critical_section(29, 1000, &lock_acquired);
+    c_critical_section_scope critical_section(k_crit_section_online_files, 1000, &lock_acquired);
     if (lock_acquired)
     {
         s_file_reference reference;
@@ -1169,7 +1169,7 @@ e_async_completion c_online_files_enqueuer::async_do_enqueue_for_transfer(s_asyn
 
 void c_online_files_active_transfer_tracker::start_enumerate_files()
 {
-    c_critical_section_scope lock(29);
+    c_critical_section_scope lock(k_crit_section_online_files);
     s_async_task task;
     memset(&task, 0, sizeof(task));
     task.enumerate_transfers.active_transfer_tracker = this;
@@ -1194,7 +1194,7 @@ static __forceinline char *file_reference_get_name(const s_file_reference *refer
 e_async_completion c_online_files_active_transfer_tracker::async_do_enumerate_files(s_async_task *task)
 {
     bool lock_acquired = false;
-    c_critical_section_scope lock(29, 1000, &lock_acquired);
+    c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
     if (lock_acquired)
     {
         s_enumerate_queued_files_for_display_task *enumeration = &task->enumerate_transfers;
@@ -1266,7 +1266,7 @@ void c_online_files_active_transfer_tracker::update_transfer_status(const char *
     e_queued_work_item_status_state status_state, float progress_ratio)
 {
     bool lock_acquired = false;
-    c_critical_section_scope lock(29, 1000, &lock_acquired);
+    c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
     if (lock_acquired)
     {
         for (long index = 0; index < m_active_transfer_count; ++index)
@@ -1294,7 +1294,7 @@ void c_online_files_active_transfer_tracker::update_transfer_status(const char *
 bool c_online_files_active_transfer_tracker::get_transfer_status(long transfer_index, s_queued_work_item_status *out_transfer_status) const
 {
     bool result = false;
-    c_critical_section_scope lock(29);
+    c_critical_section_scope lock(k_crit_section_online_files);
     if (transfer_index >= 0 && transfer_index < 16)
     {
         *out_transfer_status = m_active_transfers[transfer_index].status;
@@ -1341,7 +1341,7 @@ bool c_online_files_active_transfer_tracker::get_transfer_status_by_slot(unsigne
             break;
         }
     }
-    online_files_critical_section_leave(29);
+    online_files_critical_section_leave(k_crit_section_online_files);
     return result;
 }
 
@@ -1770,7 +1770,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
         if (!cancelled)
         {
             bool lock_acquired = false;
-            c_critical_section_scope lock(29, 1000, &lock_acquired);
+            c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
             if (lock_acquired)
             {
                 if (read_queued_file(task->compress_file.transfer.queued_file, task->compress_file.transfer_work_item))
@@ -1951,7 +1951,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
                 online_files_compress_stream_end(task->compress_file.zlib_stream, task->compress_file.zlib_memory);
                 if (success && stream_finished)
                 {
-                    s_blf_chunk_compressed_data compressed_state4 = {{'_cmp', 17, 1, 1}, 0, 0};
+                    s_blf_chunk_compressed_data compressed_state4 = {{'_cmp', 17, 1, 1}, _blf_file_compression_type_lzw, 0};
                     s_online_file_buffered_writer *writer = task->compress_file.writer;
                     unsigned long end_position = writer->m_file->position + writer->m_write_buffer_count;
                     success = false;
@@ -2059,7 +2059,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
         if (!cancelled)
         {
             bool lock_acquired = false;
-            c_critical_section_scope lock(29, 1000, &lock_acquired);
+            c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
             if (lock_acquired)
             {
                 s_saved_game_item_metadata metadata;
@@ -2111,7 +2111,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
             else if (result == _network_http_request_result_succeeded)
             {
                 bool lock_acquired = false;
-                c_critical_section_scope lock(29, 1000, &lock_acquired);
+                c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
                 if (lock_acquired)
                 {
                     c_static_string<33> hash(upload->request_buffer);
@@ -2144,7 +2144,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
         if (!cancelled)
         {
             bool lock_acquired = false;
-            c_critical_section_scope lock(29, 1000, &lock_acquired);
+            c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
             if (lock_acquired)
             {
                 if (read_queued_file(upload->transfer.queued_file, upload->transfer_work_item))
@@ -2366,7 +2366,7 @@ e_async_completion c_online_file_manager::async_do_download(s_async_task *task)
         if (!cancelled)
         {
             bool lock_acquired = false;
-            c_critical_section_scope lock(29, 1000, &lock_acquired);
+            c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
             if (lock_acquired)
             {
                 if (read_queued_file(download->transfer.queued_file, download->download_work_item))
@@ -3148,7 +3148,7 @@ __forceinline void c_critical_section_scope::release()
 e_async_completion c_online_file_manager::async_do_enumerate_and_or_cleanup_files(s_async_task *task)
 {
     bool lock_acquired = false;
-    c_critical_section_scope lock(29, 1000, &lock_acquired);
+    c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
     if (lock_acquired)
     {
         s_enumerate_and_or_cleanup_files_task *enumeration = &task->enumerate_files;
@@ -3407,7 +3407,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
         {
             unsigned long error;
             bool lock_acquired = false;
-            c_critical_section_scope lock(29, 1000, &lock_acquired);
+            c_critical_section_scope lock(k_crit_section_online_files, 1000, &lock_acquired);
             if (lock_acquired)
             {
                 if (read_queued_file(task->decompress_file.transfer.queued_file, task->decompress_file.work_item))

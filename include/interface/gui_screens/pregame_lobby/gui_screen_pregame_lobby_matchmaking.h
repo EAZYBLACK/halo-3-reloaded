@@ -12,7 +12,7 @@ class c_gui_screen_pregame_lobby_matchmaking : public c_gui_screen_pregame_lobby
 public:
     __forceinline c_gui_screen_pregame_lobby_matchmaking(long name) :
         c_gui_screen_pregame_lobby(name), m_hopper_statistics_downloader(), m_url_key(0),
-        m_nightmap_downloader(), m_nightmap_download_completed(false), m_last_hopper_catalog_load_status(0), m_statistics_current_hopper_id(0xffff)
+        m_nightmap_downloader(), m_nightmap_download_completed(false), m_last_hopper_catalog_load_status(_network_file_load_none), m_statistics_current_hopper_id(0xffff)
     {
     }
     virtual void initialize();

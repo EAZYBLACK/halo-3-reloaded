@@ -3,6 +3,7 @@
 // @flags /TP /O2 /Oc
 #define NOMINMAX // keep this unit's max/min below, not windef.h's
 #include <xtl.h> // XUSER_DATA_TYPE_* for k_online_property_data_type_map
+#include "game/game_types.h"
 #include "networking/logic/life_cycle/life_cycle_matchmaking_quality.h"
 #include "networking/logic/life_cycle/life_cycle_state_transition_types.h"
 #include "game/game_globals_storage.h"
@@ -741,7 +742,7 @@ extern "C" bool life_cycle_state_handler_all_peers_have_main_menu_ready(c_life_c
         peer_index = (membership)->get_next_peer(peer_index))
     {
         const s_network_session_peer *peer = &membership->m_shared_network_membership.peers[peer_index];
-        if (peer->properties.peer_map_id != 0x10231971)
+        if (peer->properties.peer_map_id != _map_id_mainmenu)
             return false;
         if (peer->properties.peer_map_status == _network_session_map_status_none || peer->properties.peer_map_status == _network_session_map_status_precaching)
             result = false;

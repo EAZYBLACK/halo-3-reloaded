@@ -389,9 +389,9 @@ extern "C" void gui_start_menu_hq_screenshots_options_update_progress(c_gui_star
 // @address 0x4c3398 ??0c_start_menu_game_editor@@QAA@J@Z
 c_start_menu_game_editor::c_start_menu_game_editor(long name) :
     c_start_menu_pane_screen_widget(name, NONE),
-    m_asynchronous_operation(0),
+    m_asynchronous_operation(c_start_menu_game_editor::_operation_none),
     m_confirmation_action(NONE),
-    m_confirmation_result(0),
+    m_confirmation_result(c_start_menu_game_editor::_result_indeterminate),
     m_asynchronous_operation_controller(k_no_controller),
     m_keyboard_task(c_virtual_keyboard_task::get_instance(
         "..\\interface\\gui_screens\\start_menu\\panes\\game_editor\\start_menu_game_editor.cpp",

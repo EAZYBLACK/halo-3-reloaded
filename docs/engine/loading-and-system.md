@@ -25,7 +25,7 @@ A **thread** is a worker inside the program; several work at the same time. A **
 | Network tests | Sends test files, when a test build asks for it |
 | Three more | Named for measuring, logging and the network, but without any work in this source |
 
-They are all listed in [`start_thread`](../../tu/blamlibxbox/threads.cpp#L286). Most locks and signals between them come from one fixed list ([`internal_critical_section_enter`](../../tu/blamlibxbox/synchronization.cpp#L168)).
+They are all listed in [`start_thread`](../../tu/blamlibxbox/threads.cpp#L296). Most locks and signals between them come from one fixed list ([`internal_critical_section_enter`](../../tu/blamlibxbox/synchronization.cpp#L168)).
 
 ## Loading a map
 
@@ -79,7 +79,7 @@ All of the game's own state sits in one block. That is what makes checkpoints, f
 
 ## When it crashes
 
-1. The thread that crashed lets go of its locks and waits ([`thread_execution_crash_handler`](../../tu/blamlibxbox/threads.cpp#L199)). Only the first crash is kept.
+1. The thread that crashed lets go of its locks and waits ([`thread_execution_crash_handler`](../../tu/blamlibxbox/threads.cpp#L209)). Only the first crash is kept.
 2. All other threads are held ([`suspend_non_calling_threads`](../../tu/blamlibxbox/retail_minidump_info_provider.cpp#L66)).
 3. A report is written with the threads, parts of the memory and the whole state of the game ([`xenon_minidump_get_game_state_region`](../../tu/blamlibxbox/xenon_minidump.cpp#L18)).
 

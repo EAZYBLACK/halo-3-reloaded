@@ -560,12 +560,12 @@ extern "C" void ai_player_state_update()
                 if (vehicle->vehicle.on_ground_ticks &&
                     state->last_vehicle_airborne_ticks > (long)((float)TLS_GAME_TIME_GLOBALS->tick_rate * 0.75f + 0.5f) && up.k > 0.5f)
                 {
-                    c_dialogue_event event(46, player->unit_index, -1, -1, -1, 0);
+                    c_dialogue_event event(_dialogue_vehicle_woohoo, player->unit_index, -1, -1, -1, 0);
                     ai_dialogue_event(&event);
                 }
                 else if (up.k < 0.0f && !state->crazy_vehicle_vocalized)
                 {
-                    c_dialogue_event event(48, player->unit_index, -1, -1, -1, 0);
+                    c_dialogue_event event(_dialogue_vehicle_crazy, player->unit_index, -1, -1, -1, 0);
                     if (ai_dialogue_event(&event))
                         state->crazy_vehicle_vocalized = true;
                 }

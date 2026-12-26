@@ -783,11 +783,11 @@ bool actor_handle_morph(long actor_index, long old_unit_index, long character_de
 }
 
 // @address 0x7e4174 ?pureform_group_morph_impulse@@3VBehavior_impulse@@A
-Behavior_impulse pureform_group_morph_impulse = Behavior_impulse(159, 0x3ff007c0, group_morph_get_impulse);
+Behavior_impulse pureform_group_morph_impulse = Behavior_impulse(_pureform_group_morph_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_certain), k_behavior_on_foot), group_morph_get_impulse);
 
 // @address 0x7e4188 ?pureform_arrival_morph_impulse@@3VBehavior_impulse@@A
-Behavior_impulse pureform_arrival_morph_impulse = Behavior_impulse(160, -1, pureform_arrival_morph_get_impulse);
+Behavior_impulse pureform_arrival_morph_impulse = Behavior_impulse(_pureform_arrival_morph_impulse, k_behavior_always, pureform_arrival_morph_get_impulse);
 
 // @address 0x7e419c ?pureform_default_form_impulse@@3VBehavior_impulse@@A
-Behavior_impulse pureform_default_form_impulse = Behavior_impulse(161, 0x3ff0040e,
+Behavior_impulse pureform_default_form_impulse = Behavior_impulse(_pureform_default_form_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS(_actor_combat_status_idle, _actor_combat_status_active), k_behavior_on_foot),
     pureform_default_form_get_impulse);

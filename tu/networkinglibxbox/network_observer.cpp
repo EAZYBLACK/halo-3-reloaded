@@ -444,18 +444,18 @@ void c_network_observer::stream_update()
     long backoff_tolerance_bps = m_configuration->stream_maximum_bandwidth_maximum_delta;
     long maximum_backoff_level = m_configuration->stream_maximum_bandwidth_skip_max;
 
-    long growth_base_bps = m_configuration->stream_parameters[0].growth_base_bps;
-    long growth_shift = m_configuration->stream_parameters[0].growth_shift;
-    long maximum_growth_shift = m_configuration->stream_parameters[0].maximum_growth_shift;
-    long probe_time = m_configuration->stream_parameters[0].probe_time;
-    long recover_time = m_configuration->stream_parameters[0].recover_time;
-    long settle_time = m_configuration->stream_parameters[0].settle_time;
-    float settle_scale = m_configuration->stream_parameters[0].settle_scale;
-    long backoff_bps = m_configuration->stream_parameters[0].backoff_bps;
-    long stable_time = m_configuration->stream_parameters[0].stable_time;
-    long overprobe_minimum_bps = m_configuration->stream_parameters[0].overprobe_minimum_bps;
-    long overprobe_maximum_bps = m_configuration->stream_parameters[0].overprobe_maximum_bps;
-    long overprobe_percentage = m_configuration->stream_parameters[0].overprobe_percentage;
+    long growth_base_bps = m_configuration->stream_parameters[_observer_expansion_state_stable].growth_base_bps;
+    long growth_shift = m_configuration->stream_parameters[_observer_expansion_state_stable].growth_shift;
+    long maximum_growth_shift = m_configuration->stream_parameters[_observer_expansion_state_stable].maximum_growth_shift;
+    long probe_time = m_configuration->stream_parameters[_observer_expansion_state_stable].probe_time;
+    long recover_time = m_configuration->stream_parameters[_observer_expansion_state_stable].recover_time;
+    long settle_time = m_configuration->stream_parameters[_observer_expansion_state_stable].settle_time;
+    float settle_scale = m_configuration->stream_parameters[_observer_expansion_state_stable].settle_scale;
+    long backoff_bps = m_configuration->stream_parameters[_observer_expansion_state_stable].backoff_bps;
+    long stable_time = m_configuration->stream_parameters[_observer_expansion_state_stable].stable_time;
+    long overprobe_minimum_bps = m_configuration->stream_parameters[_observer_expansion_state_stable].overprobe_minimum_bps;
+    long overprobe_maximum_bps = m_configuration->stream_parameters[_observer_expansion_state_stable].overprobe_maximum_bps;
+    long overprobe_percentage = m_configuration->stream_parameters[_observer_expansion_state_stable].overprobe_percentage;
 
     long measurement_elapsed = network_observer_time_since(m_stream_period_start_timestamp);
     bool measure_bandwidth = measurement_elapsed >= m_configuration->stream_period_maximum_msec;
@@ -887,18 +887,18 @@ void c_network_observer::stream_update()
                 probe_all = (streams_failed & streams_requiring_bandwidth_mask) == 0;
             }
         }
-        growth_base_bps = m_configuration->stream_parameters[1].growth_base_bps;
-        growth_shift = m_configuration->stream_parameters[1].growth_shift;
-        maximum_growth_shift = m_configuration->stream_parameters[1].maximum_growth_shift;
-        probe_time = m_configuration->stream_parameters[1].probe_time;
-        recover_time = m_configuration->stream_parameters[1].recover_time;
-        settle_time = m_configuration->stream_parameters[1].settle_time;
-        settle_scale = m_configuration->stream_parameters[1].settle_scale;
-        backoff_bps = m_configuration->stream_parameters[1].backoff_bps;
-        stable_time = m_configuration->stream_parameters[1].stable_time;
-        overprobe_minimum_bps = m_configuration->stream_parameters[1].overprobe_minimum_bps;
-        overprobe_maximum_bps = m_configuration->stream_parameters[1].overprobe_maximum_bps;
-        overprobe_percentage = m_configuration->stream_parameters[1].overprobe_percentage;
+        growth_base_bps = m_configuration->stream_parameters[_observer_expansion_state_initial].growth_base_bps;
+        growth_shift = m_configuration->stream_parameters[_observer_expansion_state_initial].growth_shift;
+        maximum_growth_shift = m_configuration->stream_parameters[_observer_expansion_state_initial].maximum_growth_shift;
+        probe_time = m_configuration->stream_parameters[_observer_expansion_state_initial].probe_time;
+        recover_time = m_configuration->stream_parameters[_observer_expansion_state_initial].recover_time;
+        settle_time = m_configuration->stream_parameters[_observer_expansion_state_initial].settle_time;
+        settle_scale = m_configuration->stream_parameters[_observer_expansion_state_initial].settle_scale;
+        backoff_bps = m_configuration->stream_parameters[_observer_expansion_state_initial].backoff_bps;
+        stable_time = m_configuration->stream_parameters[_observer_expansion_state_initial].stable_time;
+        overprobe_minimum_bps = m_configuration->stream_parameters[_observer_expansion_state_initial].overprobe_minimum_bps;
+        overprobe_maximum_bps = m_configuration->stream_parameters[_observer_expansion_state_initial].overprobe_maximum_bps;
+        overprobe_percentage = m_configuration->stream_parameters[_observer_expansion_state_initial].overprobe_percentage;
         break;
     case _observer_expansion_state_fast:
         if (m_probe_state == _observer_probe_state_throttle)
@@ -919,18 +919,18 @@ void c_network_observer::stream_update()
                 m_probe_state = _observer_probe_state_start;
             }
         }
-        growth_base_bps = m_configuration->stream_parameters[2].growth_base_bps;
-        growth_shift = m_configuration->stream_parameters[2].growth_shift;
-        maximum_growth_shift = m_configuration->stream_parameters[2].maximum_growth_shift;
-        probe_time = m_configuration->stream_parameters[2].probe_time;
-        recover_time = m_configuration->stream_parameters[2].recover_time;
-        settle_time = m_configuration->stream_parameters[2].settle_time;
-        settle_scale = m_configuration->stream_parameters[2].settle_scale;
-        backoff_bps = m_configuration->stream_parameters[2].backoff_bps;
-        stable_time = m_configuration->stream_parameters[2].stable_time;
-        overprobe_minimum_bps = m_configuration->stream_parameters[2].overprobe_minimum_bps;
-        overprobe_maximum_bps = m_configuration->stream_parameters[2].overprobe_maximum_bps;
-        overprobe_percentage = m_configuration->stream_parameters[2].overprobe_percentage;
+        growth_base_bps = m_configuration->stream_parameters[_observer_expansion_state_fast].growth_base_bps;
+        growth_shift = m_configuration->stream_parameters[_observer_expansion_state_fast].growth_shift;
+        maximum_growth_shift = m_configuration->stream_parameters[_observer_expansion_state_fast].maximum_growth_shift;
+        probe_time = m_configuration->stream_parameters[_observer_expansion_state_fast].probe_time;
+        recover_time = m_configuration->stream_parameters[_observer_expansion_state_fast].recover_time;
+        settle_time = m_configuration->stream_parameters[_observer_expansion_state_fast].settle_time;
+        settle_scale = m_configuration->stream_parameters[_observer_expansion_state_fast].settle_scale;
+        backoff_bps = m_configuration->stream_parameters[_observer_expansion_state_fast].backoff_bps;
+        stable_time = m_configuration->stream_parameters[_observer_expansion_state_fast].stable_time;
+        overprobe_minimum_bps = m_configuration->stream_parameters[_observer_expansion_state_fast].overprobe_minimum_bps;
+        overprobe_maximum_bps = m_configuration->stream_parameters[_observer_expansion_state_fast].overprobe_maximum_bps;
+        overprobe_percentage = m_configuration->stream_parameters[_observer_expansion_state_fast].overprobe_percentage;
         break;
     case _observer_expansion_state_slow:
         if (m_probe_state == _observer_probe_state_none)
@@ -947,18 +947,18 @@ void c_network_observer::stream_update()
                 m_probe_state = _observer_probe_state_start;
             }
         }
-        growth_base_bps = m_configuration->stream_parameters[3].growth_base_bps;
-        growth_shift = m_configuration->stream_parameters[3].growth_shift;
-        maximum_growth_shift = m_configuration->stream_parameters[3].maximum_growth_shift;
-        probe_time = m_configuration->stream_parameters[3].probe_time;
-        recover_time = m_configuration->stream_parameters[3].recover_time;
-        settle_time = m_configuration->stream_parameters[3].settle_time;
-        settle_scale = m_configuration->stream_parameters[3].settle_scale;
-        backoff_bps = m_configuration->stream_parameters[3].backoff_bps;
-        stable_time = m_configuration->stream_parameters[3].stable_time;
-        overprobe_minimum_bps = m_configuration->stream_parameters[3].overprobe_minimum_bps;
-        overprobe_maximum_bps = m_configuration->stream_parameters[3].overprobe_maximum_bps;
-        overprobe_percentage = m_configuration->stream_parameters[3].overprobe_percentage;
+        growth_base_bps = m_configuration->stream_parameters[_observer_expansion_state_slow].growth_base_bps;
+        growth_shift = m_configuration->stream_parameters[_observer_expansion_state_slow].growth_shift;
+        maximum_growth_shift = m_configuration->stream_parameters[_observer_expansion_state_slow].maximum_growth_shift;
+        probe_time = m_configuration->stream_parameters[_observer_expansion_state_slow].probe_time;
+        recover_time = m_configuration->stream_parameters[_observer_expansion_state_slow].recover_time;
+        settle_time = m_configuration->stream_parameters[_observer_expansion_state_slow].settle_time;
+        settle_scale = m_configuration->stream_parameters[_observer_expansion_state_slow].settle_scale;
+        backoff_bps = m_configuration->stream_parameters[_observer_expansion_state_slow].backoff_bps;
+        stable_time = m_configuration->stream_parameters[_observer_expansion_state_slow].stable_time;
+        overprobe_minimum_bps = m_configuration->stream_parameters[_observer_expansion_state_slow].overprobe_minimum_bps;
+        overprobe_maximum_bps = m_configuration->stream_parameters[_observer_expansion_state_slow].overprobe_maximum_bps;
+        overprobe_percentage = m_configuration->stream_parameters[_observer_expansion_state_slow].overprobe_percentage;
         break;
     case _observer_expansion_state_balance:
         if (m_probe_state == _observer_probe_state_none)
@@ -3434,13 +3434,13 @@ void c_network_observer::bandwidth_monitor_events(long observer_index, long tran
 
   if (observer->bandwidth_monitor_interval_count != 0) {
     if (minimum_bandwidth == 0) {
-      observer->bandwidth_event_counters[2]++;
+      observer->bandwidth_event_counters[_observer_bandwidth_event_interruption]++;
     } else if (max_sample <= m_configuration->bandwidth_monitor_limitation_bps) {
-      observer->bandwidth_event_counters[4]++;
+      observer->bandwidth_event_counters[_observer_bandwidth_event_limitation]++;
     } else if (minimum_bandwidth < m_configuration->bandwidth_monitor_constriction_fraction * (float)max_sample) {
-      observer->bandwidth_event_counters[3]++;
+      observer->bandwidth_event_counters[_observer_bandwidth_event_constriction]++;
     } else {
-      observer->bandwidth_event_counters[0]++;
+      observer->bandwidth_event_counters[_observer_bandwidth_event_none]++;
     }
   }
 
@@ -3494,29 +3494,29 @@ void c_network_observer::update_observer_connection_initiation(long observer_ind
     const long *retry_timeouts;
     if (observer->state == _observer_state_idle)
     {
-        retry_count = m_configuration->initiation_retry[0].retry_count;
-        retry_timeouts = m_configuration->initiation_retry[0].retry_timeouts;
+        retry_count = m_configuration->initiation_retry[_observer_retry_idle].retry_count;
+        retry_timeouts = m_configuration->initiation_retry[_observer_retry_idle].retry_timeouts;
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }
     else if ((observer->flags & FLAG(_observer_ever_connected_bit)) == 0)
     {
-        retry_count = m_configuration->initiation_retry[1].retry_count;
-        retry_timeouts = m_configuration->initiation_retry[1].retry_timeouts;
+        retry_count = m_configuration->initiation_retry[_observer_retry_never_connected].retry_count;
+        retry_timeouts = m_configuration->initiation_retry[_observer_retry_never_connected].retry_timeouts;
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }
     else if (m_has_simulation_stream && observer->stream.active && !observer->stream.is_simulation)
     {
-        retry_count = m_configuration->initiation_retry[2].retry_count;
-        retry_timeouts = m_configuration->initiation_retry[2].retry_timeouts;
+        retry_count = m_configuration->initiation_retry[_observer_retry_no_simulation_stream].retry_count;
+        retry_timeouts = m_configuration->initiation_retry[_observer_retry_no_simulation_stream].retry_timeouts;
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }
     else
     {
-        retry_count = m_configuration->initiation_retry[3].retry_count;
-        retry_timeouts = m_configuration->initiation_retry[3].retry_timeouts;
+        retry_count = m_configuration->initiation_retry[_observer_retry_was_connected].retry_count;
+        retry_timeouts = m_configuration->initiation_retry[_observer_retry_was_connected].retry_timeouts;
         // match: 0x3f3c90: value range assumption guides branch lowering
         __assume(retry_count >= 0);
     }

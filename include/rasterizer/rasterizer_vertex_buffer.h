@@ -45,7 +45,7 @@ public:
     };
 
 #if !defined(_XBOX) || defined(__clang__)
-    constexpr c_rasterizer_vertex_buffer() : m_declaration_type(0), m_stride(0), m_count(0), m_d3d_buffer() {}
+    constexpr c_rasterizer_vertex_buffer() : m_declaration_type(_vertex_buffer_declaration_none), m_stride(0), m_count(0), m_d3d_buffer() {}
 #endif
 
     bool create(e_vertex_buffer_declaration declaration, long count);

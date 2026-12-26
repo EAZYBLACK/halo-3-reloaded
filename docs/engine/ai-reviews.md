@@ -20,9 +20,9 @@ Noises, bumps, damage and tips from others call this to create or refresh a reco
 
 ### How nearby actors become a group
 
-**Understood** · [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1497)
+**Understood** · [`clumps_update`](../../tu/ailibxbox/clump.cpp#L1498)
 
-Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2411). Membership follows distance to the group's centre, within 5 units (15 for giants) or by a score further out. [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1299) keeps 20 objects within 50 units, or further if a member can see further, [`clump_actor_berserk_allowed`](../../tu/ailibxbox/clump.cpp#L2122) limits who may rage, and [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1800) decides when the fight is over.
+Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2411). Membership follows distance to the group's centre, within 5 units (15 for giants) or by a score further out. [`clump_perception_update`](../../tu/ailibxbox/clump.cpp#L1300) keeps 20 objects within 50 units, or further if a member can see further, [`clump_actor_berserk_allowed`](../../tu/ailibxbox/clump.cpp#L2123) limits who may rage, and [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1801) decides when the fight is over.
 
 ### Who hears a noise
 
@@ -34,7 +34,7 @@ Offers a sound to the maker's own group or to every group in range, 30 or 40 uni
 
 **Understood** · [`stimulus_register`](../../tu/ailibxbox/actor_stimulus.cpp#L179)
 
-Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7584). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L215) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
+Holds five events per actor, replacing lower priorities when full. Damage, deaths, surprises and incoming danger register here and list entries test them in [`test_child_entry`](../../tu/ailibxbox/behavior.cpp#L7583). [`actor_stimuli_update`](../../tu/ailibxbox/actor_stimulus.cpp#L215) ages them at the end of the actor's tick, so a reaction that was not chosen in time is lost.
 
 ### Danger, and where character settings come from
 
@@ -52,7 +52,7 @@ Stores the activity that a script, a starting place or its small team asks for, 
 
 ### Per-type settings and who leads
 
-**Understood** · [`actor_is_leader`](../../tu/ailibxbox/actor_types.cpp#L33)
+**Understood** · [`actor_is_leader`](../../tu/ailibxbox/actor_types.cpp#L57)
 
 Holds the table of actor types and which type leads which. The leader test compares tasks, then checks the task's recorded leader. It reads the leader's squad for both sides, so the comparison of tasks always succeeds.
 
@@ -84,7 +84,7 @@ Contains only per-thread storage for triggers. Orders and tasks themselves are h
 
 ### Which position an actor walks to
 
-**Understood** · [`actor_select_firing_position_internal`](../../tu/ailibxbox/actor_firing_position.cpp#L2305)
+**Understood** · [`actor_select_firing_position_internal`](../../tu/ailibxbox/actor_firing_position.cpp#L2316)
 
 Behaviors request a position for a purpose. Unreachable ones are dropped, evaluators from two tables score the rest, and the best 40 (10 when throttled) get line-of-sight tests. Repeated failure raises `isolation_count`, which starts the unstuck behavior. Scores depend on positions placed in the map.
 
@@ -98,13 +98,13 @@ Called from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3887). It builds set
 
 **Understood** · [`combat_range_get_actor_weapon_bounds`](../../tu/ailibxbox/combat_range.cpp#L76)
 
-Reads the ranges for the held weapon from character data. [`c_combat_range::place_actor`](../../tu/ailibxbox/combat_range.cpp#L230) then sets the distance this actor should keep, using its rank and where its leader stands and is going. [`pre_evaluator_attack`](../../tu/ailibxbox/actor_firing_position.cpp#L2673) scores positions against the result. Nothing is written to the actor.
+Reads the ranges for the held weapon from character data. [`c_combat_range::place_actor`](../../tu/ailibxbox/combat_range.cpp#L230) then sets the distance this actor should keep, using its rank and where its leader stands and is going. [`pre_evaluator_attack`](../../tu/ailibxbox/actor_firing_position.cpp#L2684) scores positions against the result. Nothing is written to the actor.
 
 ### Corners worth hiding behind
 
-**Understood** · [`runtime_cornering_get_info`](../../tu/ailibxbox/sector_analysis.cpp#L61)
+**Understood** · [`runtime_cornering_get_info`](../../tu/ailibxbox/sector_analysis.cpp#L62)
 
-Works out, from the edge of a walkable sector, where an actor would stand at a corner and which way it faces. Position scoring uses it for corner positions. [`runtime_cornering_get_entry`](../../tu/ailibxbox/sector_analysis.cpp#L289) gives movement and actions the exact approach. It changes no state, and positions away from an edge get nothing from it.
+Works out, from the edge of a walkable sector, where an actor would stand at a corner and which way it faces. Position scoring uses it for corner positions. [`runtime_cornering_get_entry`](../../tu/ailibxbox/sector_analysis.cpp#L290) gives movement and actions the exact approach. It changes no state, and positions away from an edge get nothing from it.
 
 ### From a zone reference to an area
 
@@ -154,9 +154,9 @@ Called by [`actor_move_calculate_ground_movement`](../../tu/ailibxbox/actor_movi
 
 ### Physical actions such as jumping, hoisting and berserking
 
-**Understood** · [`c_ai_action::execute`](../../tu/ailibxbox/ai_actions.cpp#L690)
+**Understood** · [`c_ai_action::execute`](../../tu/ailibxbox/ai_actions.cpp#L692)
 
-Scripts and dialogue queue gestures, and [`process_pending_ground_actions`](../../tu/ailibxbox/ai_actions.cpp#L840) plays them when the body is free. Jumps, climbs and actions at the end of a path are started directly by the movement code. The file also starts berserking, evading, stowing the weapon and reviving a body. An action can fail if the animation is missing.
+Scripts and dialogue queue gestures, and [`process_pending_ground_actions`](../../tu/ailibxbox/ai_actions.cpp#L842) plays them when the body is free. Jumps, climbs and actions at the end of a path are started directly by the movement code. The file also starts berserking, evading, stowing the weapon and reviving a body. An action can fail if the animation is missing.
 
 ### Walking on things that move
 
@@ -304,9 +304,9 @@ Defines 29 kinds of command with start and update functions, called from [`cs_co
 
 ### Script functions that control actors
 
-**Understood** · [`cs_go_to_nearest`](../../tu/ailibxbox/ai_atom_scripting.cpp#L513)
+**Understood** · [`cs_go_to_nearest`](../../tu/ailibxbox/ai_atom_scripting.cpp#L519)
 
-Mission script commands call this file to teleport, aim, animate and play sounds, or to ask what an actor is doing. [`cs_running_atom_internal`](../../tu/ailibxbox/ai_atom_scripting.cpp#L493) answers that question. Most only queue work, so the effect comes in a later actor update.
+Mission script commands call this file to teleport, aim, animate and play sounds, or to ask what an actor is doing. [`cs_running_atom_internal`](../../tu/ailibxbox/ai_atom_scripting.cpp#L499) answers that question. Most only queue work, so the effect comes in a later actor update.
 
 ### Story lines
 
@@ -318,7 +318,7 @@ Finds a named line, picks the variant for the speaker's voice, plays it on that 
 
 ### Picking a line for an event
 
-**Understood** · [`ai_dialogue_event_internal`](../../tu/ailibxbox/ai_dialogue.cpp#L610)
+**Understood** · [`ai_dialogue_event_internal`](../../tu/ailibxbox/ai_dialogue.cpp#L611)
 
 Matches an event to patterns, finds a speaker within 15 units, weighs options by distance to the player and picks at random among those with at least 60% of the best score. Started lines can trigger replies and can tell listeners about an enemy. Patterns are map data.
 
@@ -332,13 +332,13 @@ Friends of the players share one queue and everyone else shares the other. [`que
 
 **Understood** · [`clump_dialogue_event_allowed`](../../tu/ailibxbox/prop_dialogue.cpp#L141)
 
-Keeps a group's calls about its enemies in order. Most kinds of call are allowed only from certain earlier states, so a group does not start again from the beginning in the middle of a fight. [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1800) and its neighbours ask before raising a line. It only blocks or allows speech.
+Keeps a group's calls about its enemies in order. Most kinds of call are allowed only from certain earlier states, so a group does not start again from the beginning in the middle of a fight. [`clump_update_behavior_state`](../../tu/ailibxbox/clump.cpp#L1801) and its neighbours ask before raising a line. It only blocks or allows speech.
 
 ## Characters with their own rules
 
 ### One unused rage trigger
 
-**Understood** · [`charge_when_cornered_impulse`](../../tu/ailibxbox/actor_type_elite.cpp#L7)
+**Understood** · [`charge_when_cornered_impulse`](../../tu/ailibxbox/actor_type_elite.cpp#L8)
 
 The whole file is one entry, slot 92, which makes a cornered actor go berserk. No list contains it, so it never runs. Everything else about Elites comes from shared code and character data.
 
@@ -392,7 +392,7 @@ Dashes to a place at least 5 units from itself and 3 from the target. Closeness,
 
 ### Which weapon an Enforcer uses
 
-**Understood** · [`sentinel_enforcer_weapon_control_get_impulse`](../../tu/ailibxbox/actor_type_sentinel.cpp#L72)
+**Understood** · [`sentinel_enforcer_weapon_control_get_impulse`](../../tu/ailibxbox/actor_type_sentinel.cpp#L73)
 
 Chooses by distance, by whether the target is a vehicle and by how many enemies stand together. It only sets the wanted weapon. Two of the three cases read the same weapon slot, which was not checked against the Xbox code.
 
@@ -412,9 +412,9 @@ Chooses between scattering, circling for a bigger ally and attacking, and sends 
 
 ### How each body in a swarm moves
 
-**Understood** · [`swarm_creature_update`](../../tu/ailibxbox/swarms.cpp#L1535)
+**Understood** · [`swarm_creature_update`](../../tu/ailibxbox/swarms.cpp#L1536)
 
-Runs every creature through milling, attacking, circling, clinging, infecting, scattering or a scripted move. A body stuck for two seconds is destroyed. [`swarm_place`](../../tu/ailibxbox/swarms.cpp#L1033) creates ten by default. Damage to a target comes from the creature's own settings, with a separate value against shields.
+Runs every creature through milling, attacking, circling, clinging, infecting, scattering or a scripted move. A body stuck for two seconds is destroyed. [`swarm_place`](../../tu/ailibxbox/swarms.cpp#L1034) creates ten by default. Damage to a target comes from the creature's own settings, with a separate value against shields.
 
 ### Birds and distant craft
 

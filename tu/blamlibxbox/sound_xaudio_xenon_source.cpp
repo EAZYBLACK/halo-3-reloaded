@@ -41,7 +41,7 @@ __forceinline void c_platform_source_datum::release_sound_data()
 
 __forceinline void c_platform_source_datum::resync_internal_state_due_to_faked_completions()
 {
-    long states[3] = { 1, 4, 5 };
+    long states[3] = { _sound_source_stopping, _sound_source_playing, _sound_source_full };
     state = states[packet_count];
 }
 

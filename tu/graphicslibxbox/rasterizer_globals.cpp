@@ -75,8 +75,8 @@ void rasterizer_globals_vblank_callback(unsigned long swap_index)
 {
     long previous_swap_index = rasterizer_globals.most_recent_swap_index.set(swap_index);
     rasterizer_globals.vblank_index.increment();
-    SetEvent(g_synch_globals.sync_event[3].handle);
-    SetEvent(g_synch_globals.sync_event[4].handle);
+    SetEvent(g_synch_globals.sync_event[k_event_main_time_update_vblank].handle);
+    SetEvent(g_synch_globals.sync_event[k_event_main_time_throttle_vblank].handle);
     if (swap_index == previous_swap_index)
         return;
 

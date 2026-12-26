@@ -1286,7 +1286,7 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
 {
     int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, "", size, 0, __tls_set_g_light_data_allocator, 0, 0);
     uint offset = restricted_region_get_member_offset(k_game_state_shared_region, member_index);
-    data_set_new_base_address((s_data_array **)&light_data, (s_data_array *)(g_restricted_address[3] + offset));
+    data_set_new_base_address((s_data_array **)&light_data, (s_data_array *)(g_restricted_address[k_game_state_shared_region] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(k_game_state_shared_region, member_index);

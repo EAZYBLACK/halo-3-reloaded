@@ -1,4 +1,5 @@
 // objectslibxbox/actions.obj: from the records 0x102b18 0x378bf8 0x378c68 0x378d10 0x378f20 0x378fc8 0x379160 0x3794b0 0x3796a0 0x379780 0x379868 0x3798b0 0x379970 0x3799d0 0x379a60 0x379b10 0x379b90 0x379c18 0x379c80 0x379ce8 0x379d48 0x379dd8 0x379e68 0x37a030 0x37a048 0x37a0c0 0x37a1a0 0x37aa50 0x37acb0 0x37af10 0x37af48 0x37b670 0x37b868 0x37bcf0 0x37be20 0x37bf38 0x37bfd8 0x37bfe0 0x37c0e8 0x37c208 0x37c258 0x37c308 0x37c368 0x37c718 0x37c800 0x37c888 0x37c8c8 0x37c940 0x37c958 0x37ca98 0x37cb68 0x37cc20 0x37cc50 0x37cd60 0x37cfd0 0x37d030 0x37d078 0x37d080 0x37d240 0x37d298 0x37d370 0x37d488 0x37d510 0x37d7f0 0x37d8b0 0x37d968 0x37d9f0 0x37dc10 0x37dc68 0x37dc90 0x37dd50 0x37dfa0 0x37e160 0x37e260 0x37e2d0 0x37e488 0x37e4e8 0x37e550
+#include "items/weapon_part_index_types.h"
 #include "ai/ai_tls_data.h"
 #include "math/real_math_constants.h"
 #include "math/real_constant_pool.h"
@@ -1205,7 +1206,7 @@ static __forceinline bool actions_weapon_prevents_melee(long weapon_index)
 static __forceinline bool actions_weapon_overcharged(long weapon_index)
 {
     weapon_datum *weapon = (weapon_datum *)object_header_get(weapon_index)->datum;
-    return weapon->triggers[0].state == _trigger_state_charging || weapon->triggers[0].state == _trigger_state_charged;
+    return weapon->triggers[_weapon_trigger_primary].state == _trigger_state_charging || weapon->triggers[_weapon_trigger_primary].state == _trigger_state_charged;
 }
 
 // @address 0x38fd88 ?unit_action_melee_ai_submit@@YA_NJPBUaction_request@@@Z
@@ -1540,10 +1541,10 @@ bool unit_action_melee_ai_submit(long unit_index, const action_request *request)
 // @address 0x29760 k_melee_player_strikes
 // @rdata 0x82029760..0x82029790
 const s_unit_action_player_melee_strike k_melee_player_strikes[4] = {
-    { _string_id_global__melee_strike_1, 34, _string_id_global__melee_strike_1 },
-    { _string_id_global__melee_strike_2, 35, _string_id_global__melee_strike_2 },
-    { _string_id_global__melee_strike_3, 36, _string_id_global__melee_strike_3 },
-    { _string_id_global__melee_strike_4, 37, _string_id_global__melee_strike_4 },
+    { _string_id_global__melee_strike_1, _unit_message_melee_strike_1, _string_id_global__melee_strike_1 },
+    { _string_id_global__melee_strike_2, _unit_message_melee_strike_2, _string_id_global__melee_strike_2 },
+    { _string_id_global__melee_strike_3, _unit_message_melee_strike_3, _string_id_global__melee_strike_3 },
+    { _string_id_global__melee_strike_4, _unit_message_melee_strike_4, _string_id_global__melee_strike_4 },
 };
 // @rdata-end
 
@@ -1598,8 +1599,8 @@ static __forceinline const c_model_animation *actions_channel_get_animation(cons
 static __forceinline void actions_unit_interrupt_reload(long unit_index)
 {
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
-    long primary_weapon = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_indices[0]);
-    long secondary_weapon = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_indices[1]);
+    long primary_weapon = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_indices[_unit_weapon_set_primary]);
+    long secondary_weapon = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_indices[_unit_weapon_set_secondary]);
     bool interrupted_primary = false;
     bool interrupted_secondary = false;
     if (primary_weapon != -1 && weapon_reloading(primary_weapon, -1, 0))
@@ -1623,7 +1624,7 @@ extern "C" bool unit_action_melee_player_next_animation(long unit_index, long me
 {
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
     s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
-    long weapon_index = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_indices[0]);
+    long weapon_index = unit_inventory_try_get_weapon(unit_index, unit->unit.current_weapon_indices[_unit_weapon_set_primary]);
     bool weapon_disables_dash = false;
     if (weapon_index != -1)
     {
@@ -2299,9 +2300,9 @@ void unit_action_berserk_finished(long unit_index, e_action action_type)
 {
     bool has_stowed_weapon = true;
     unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
-    if ((unsigned char)datum->unit.current_weapon_indices[0] != 255)
+    if ((unsigned char)datum->unit.current_weapon_indices[_unit_weapon_set_primary] != 255)
         has_stowed_weapon = false;
-    if ((unsigned char)datum->unit.current_weapon_indices[1] != 255)
+    if ((unsigned char)datum->unit.current_weapon_indices[_unit_weapon_set_secondary] != 255)
         has_stowed_weapon = false;
     if (has_stowed_weapon == 0)
         return;

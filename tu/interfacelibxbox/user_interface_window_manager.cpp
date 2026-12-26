@@ -195,10 +195,10 @@ public:
         m_master_lock = false;
         if (g_font_cache_globals == 0) {
             if (!wait) {
-                if (!internal_critical_section_try_and_enter(37))
+                if (!internal_critical_section_try_and_enter(k_crit_section_font_cache))
                     return;
             } else {
-                window_manager_critical_section_enter(37);
+                window_manager_critical_section_enter(k_crit_section_font_cache);
             }
             m_master_lock = true;
             g_font_cache_globals = &g_internal_font_cache_globals;
@@ -208,7 +208,7 @@ public:
     {
         if (m_master_lock) {
             g_font_cache_globals = 0;
-            window_manager_critical_section_leave(37);
+            window_manager_critical_section_leave(k_crit_section_font_cache);
         }
     }
     __forceinline bool acquired() const { return g_font_cache_globals != 0; }
@@ -330,6 +330,7 @@ c_gui_screen_widget *port_allocate_settings_pane(long name);
 #include "memory/memory_pool_types.h"
 #include "interface/user_interface_memory_globals.h"
 #include "cache/critical_sections_types.h"
+#include "networking/network_configuration_types.h"
 class window_manager_ui_memory_lock
 {
 public:
@@ -1471,7 +1472,7 @@ __forceinline c_start_menu_settings_appearance_colors::c_start_menu_settings_app
 }
 
 __forceinline c_main_menu_screen_widget::c_main_menu_screen_widget(long name) :
-    c_gui_screen_widget(name), m_last_ui_lockdown_level(0), m_checked_for_film_autoplayback(false), m_bink_was_active(false), m_content_enumeration_active(false), m_progress_dialog_start_time_milliseconds(0)
+    c_gui_screen_widget(name), m_last_ui_lockdown_level(_alpha_ui_level_locked), m_checked_for_film_autoplayback(false), m_bink_was_active(false), m_content_enumeration_active(false), m_progress_dialog_start_time_milliseconds(0)
 {
 }
 

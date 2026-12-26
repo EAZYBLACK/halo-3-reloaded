@@ -88,6 +88,7 @@
 #include "game/game_skull_types.h"
 #include "game/game_state_procs_types.h"
 #include "game/game_simulation_types.h"
+#include "ai/dialogue_event_types.h"
 
 extern "C" {
 // @address 0x8097a0 g_campaign_metagame_runtime_globals_secondary
@@ -255,8 +256,8 @@ extern "C" void campaign_metagame_award_level_completion_achivement(long control
         long achievement;
     };
     s_achievement_pair pairs[9] = {
-        { 0xbc2, 0 }, { 0xbcc, 1 }, { 0xbd6, 2 }, { 0xbe0, 3 }, { 0xbea, 4 },
-        { 0xbfe, 5 }, { 0xc1c, 6 }, { 0xc26, 7 }, { 0xc30, 8 },
+        { _map_id_jungle, _achievement_complete_mission_jungle }, { _map_id_base, _achievement_complete_mission_base }, { _map_id_outskirts, _achievement_complete_mission_outskirts }, { _map_id_voi, _achievement_complete_mission_voi }, { _map_id_floodvoi, _achievement_complete_mission_floodvoi },
+        { _map_id_waste, _achievement_complete_mission_wasteland }, { _map_id_citadel, _achievement_complete_mission_citadel }, { _map_id_highcharity, _achievement_complete_mission_highcharity }, { _map_id_halo, _achievement_complete_mission_halo },
     };
     for (unsigned long i = 0; i < 9; i++) {
         if (pairs[i].key == key) {
@@ -264,7 +265,7 @@ extern "C" void campaign_metagame_award_level_completion_achivement(long control
             if (achievement == -1)
                 return;
             game_grant_achievement_to_local_player((e_controller_index)controller_index, (e_achievement)achievement, false);
-            if (key == 0xc30) // TU2: Halo, the last level
+            if (key == _map_id_halo) // TU2: Halo, the last level
                 campaign_metagame_check_for_vidmaster_alpha_achievement(controller_index, campaign_difficulty);
             return;
         }
@@ -330,7 +331,7 @@ void campaign_metagame_award_primary_skull(long object_index, short primary_skul
             profile->dirty_or(old_flags - new_flags);
             profile->m_campaign.awarded_primary_skull_bitvector = new_flags;
         }
-        long achievements[9] = { 22, 23, 24, 25, 26, 27, 28, 29, 30 };
+        long achievements[9] = { _achievement_iron_skull, _achievement_black_eye_skull, _achievement_tough_luck_skull, _achievement_catch_skull, _achievement_fog_skull, _achievement_famine_skull, _achievement_thunderstorm_skull, _achievement_tilt_skull, _achievement_mythic_skull };
         game_grant_achievement_to_local_player((e_controller_index)controller_index, (e_achievement)achievements[p1_short], false);
     }
 }
@@ -627,7 +628,7 @@ extern "C" void metagame_postgame_end(void)
     if (simulation == _game_simulation_synchronous_client || simulation == _game_simulation_distributed_client)
         call = false;
     if (call)
-        game_time_set_paused(0, _game_time_pause_xbox_guide_ui);
+        game_time_set_paused(0, _game_time_pause_postgame);
 }
 
 // @address 0x229d78 campaign_metagame_initialize_for_saved_game
@@ -1077,7 +1078,7 @@ extern "C" void metagame_postgame_start(void)
     if (simulation == _game_simulation_synchronous_client || simulation == _game_simulation_distributed_client)
         call = false;
     if (call)
-        game_time_set_paused(1, _game_time_pause_xbox_guide_ui);
+        game_time_set_paused(1, _game_time_pause_postgame);
 }
 static __forceinline int campaign_metagame_progress_out_of_range(long index, long count)
 {
@@ -1423,7 +1424,7 @@ void campaign_metagame_update()
                 slot->style_counts[5]++;
                 if (tls_actor_globals()->ai_initialized_for_map) {
                     player_datum *record = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(iterator.get_index())];
-                    c_dialogue_event event(0x6f, record->unit_index, -1, -1, -1, 0);
+                    c_dialogue_event event(_dialogue_player_multi_kill, record->unit_index, -1, -1, -1, 0);
                     ai_dialogue_event(&event);
                 }
             }

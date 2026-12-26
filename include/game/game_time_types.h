@@ -6,14 +6,14 @@ enum e_game_time_pause_reason
 {
     _game_time_pause_recursion_lock_internal = 0,
     _game_time_pause_debug,
-    _game_time_pause_debug_menu,
     _game_time_pause_ui,
     _game_time_pause_controller0_removal,
     _game_time_pause_controller1_removal,
     _game_time_pause_controller2_removal,
     _game_time_pause_controller3_removal,
     _game_time_pause_xbox_guide_ui,
-    _game_time_pause_postgame
+    _game_time_pause_postgame,
+    k_game_time_pause_reason_count
 };
 
 // Global game time state: tick rate, current time, pause tick, and time-scale blending.

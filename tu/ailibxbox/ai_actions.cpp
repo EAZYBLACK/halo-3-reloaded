@@ -1,6 +1,7 @@
 // ailibxbox/ai_actions.obj: from the records 0xc7428 0x1963b0 0x54ebd8 0x54efa0 0x54f518 0x54f7d0 0x54f8b0 0x54f958 0x54fa38 0x54fd10 0x5501d8 0x5502d8 0x5504f0 0x5505c0
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "game/weapon_set_types.h"
 #include "tag_files/string_ids.h"
 #include "ai/ai_information_data.h"
 #include "tag_files/tag_types.h"
@@ -66,6 +67,7 @@
 #include "ai/actor_perception.h"
 #include "units/bipeds.h"
 #include "items/weapon_part_index_types.h"
+#include "ai/dialogue_event_types.h"
 
 // NB: actor_evade (0x54fa38) needs the DATUM_INDEX_TO_ABSOLUTE_INDEX macro form
 // from memory/data_types.h; datum_get/object_header_get break its bytes.
@@ -358,7 +360,7 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point_in
             break;
         if (!ai_reference_frame_transform_vector(this->m_point.location[0], &tmp_vector, &tmp_vector))
             break;
-        if (!ai_hint_find_root_entry_point(actor_index, m_posture_name, 84, &tmp_a, &tmp_vector, 0, &tmp_out, 0, &tmp_sector))
+        if (!ai_hint_find_root_entry_point(actor_index, m_posture_name, _string_id_global__enter, &tmp_a, &tmp_vector, 0, &tmp_out, 0, &tmp_sector))
             break;
         result = true;
         break;
@@ -370,7 +372,7 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point_in
         ai_point_get_position(&this->m_point, &tmp_a);
         if (!m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &tmp_vector, 0, 0))
             break;
-        if (!ai_hint_find_pill_entry_point(actor_index, 479, 84, 476, 12, &tmp_a, &tmp_vector, &tmp_b, 0, &tmp_vector, 0))
+        if (!ai_hint_find_pill_entry_point(actor_index, _string_id_global__perch_wall_left, _string_id_global__enter, _string_id_global__flight, _string_id_global__idle, &tmp_a, &tmp_vector, &tmp_b, 0, &tmp_vector, 0))
             break;
         tmp_out = this->m_point;
         if (!ai_reference_frame_inverse_transform_point(this->m_point.location[0], &tmp_b, &tmp_out.m_point))
@@ -383,7 +385,7 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point_in
         if (!m_point_valid)
             break;
         ai_point_get_position(&this->m_point, &tmp_b);
-        if (!ai_hint_find_pill_entry_point(actor_index, 476, 687, 476, 12, &tmp_b, global_up3d, &tmp_a, 0, &tmp_vector, 0))
+        if (!ai_hint_find_pill_entry_point(actor_index, _string_id_global__flight, _string_id_global__land, _string_id_global__flight, _string_id_global__idle, &tmp_b, global_up3d, &tmp_a, 0, &tmp_vector, 0))
             break;
         tmp_out = this->m_point;
         if (!ai_reference_frame_inverse_transform_point(this->m_point.location[0], &tmp_a, &tmp_out.m_point))
@@ -591,7 +593,7 @@ long actor_resurrect(long biped_index, short team_index, short resurrection_type
                     actor_select_character_voice(character_index, biped_index);
                 actor_customize_unit(character_index, biped_index, -1, -1, -1, -1);
                 ai_actions_actor_scream(actor_index, _vocalization_scream_reanimate);
-                c_dialogue_event event(100, biped_index, -1, -1, -1, 0);
+                c_dialogue_event event(_dialogue_reanimate, biped_index, -1, -1, -1, 0);
                 ai_dialogue_event(&event);
             } else {
                 actor_delete(actor_index, false);
@@ -633,7 +635,7 @@ extern "C" void actor_berserk(long actor_index, bool berserk, bool immediate)
                             && ((weapon_datum *)object_get(weapon_index))->definition_index == charge->berserk_weapon.index)
                         {
                             found = true;
-                            unit->unit.desired_weapon_indices[0] = (char)i;
+                            unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = (char)i;
                             break;
                         }
                     }
@@ -661,7 +663,7 @@ extern "C" void actor_berserk(long actor_index, bool berserk, bool immediate)
                 {
                     if (unit->unit.weapon_object_indices[i] == object_index)
                     {
-                        unit->unit.desired_weapon_indices[0] = (char)i;
+                        unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = (char)i;
                         found = true;
                         actor->desired_stowed = false;
                         break;
@@ -866,7 +868,7 @@ bool process_pending_ground_actions(long actor_index)
                     if (action_submit(actor->unit_index, &request))
                     {
                         ai_actions_actor_scream(actor_index, _vocalization_roar_berserk);
-                        c_dialogue_event event(97, actor->unit_index, NONE, NONE, NONE, NULL);
+                        c_dialogue_event event(_dialogue_berserk, actor->unit_index, NONE, NONE, NONE, NULL);
                         ai_dialogue_event(&event);
                     }
                     result = true;

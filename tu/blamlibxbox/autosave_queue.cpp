@@ -831,7 +831,7 @@ e_async_completion c_autosave_queue_enumerator::async_do_enumerate(s_async_task 
         enumerator->m_state.set(_enumeration_state_done);
 
     long done = enumerator->m_state.peek() != _enumeration_state_running;
-    if (done == 1 && task->find_files_active)
+    if (done == _async_completion_done && task->find_files_active)
         find_files_end(&enumerator->m_find_file_data);
 
     return (e_async_completion)done;

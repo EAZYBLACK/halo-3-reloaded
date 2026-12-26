@@ -282,14 +282,14 @@ void release_locks_safe_for_crash_release()
 {
     if (synchronization_globals().initialized) {
         long thread_index = get_current_thread_index();
-        internal_critical_section_leave(thread_index, 0);
-        internal_critical_section_leave(thread_index, 1);
-        internal_critical_section_leave(thread_index, 18);
-        internal_critical_section_leave(thread_index, 37);
-        internal_critical_section_leave(thread_index, 20);
-        internal_critical_section_leave(thread_index, 21);
-        internal_critical_section_leave(thread_index, 22);
-        internal_critical_section_leave(thread_index, 23);
+        internal_critical_section_leave(thread_index, k_crit_section_event_logs);
+        internal_critical_section_leave(thread_index, k_crit_section_data_mine);
+        internal_critical_section_leave(thread_index, k_crit_section_ui_widgets_lock);
+        internal_critical_section_leave(thread_index, k_crit_section_font_cache);
+        internal_critical_section_leave(thread_index, k_crit_section_ui_custom_bitmaps_lock);
+        internal_critical_section_leave(thread_index, k_crit_section_saved_game);
+        internal_critical_section_leave(thread_index, k_crit_section_levels);
+        internal_critical_section_leave(thread_index, k_crit_section_autosave_queue);
     }
 }
 // @address 0x90608 GetTickCount

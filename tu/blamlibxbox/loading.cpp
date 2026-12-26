@@ -112,14 +112,14 @@ extern "C" bool main_loading_get_action(s_main_loading_action *out_action)
         int campaign_id;
         int map_id;
         loading_get_campaign_map(&campaign_id, &map_id);
-        is_intro = campaign_id == _campaign_id_default && map_id == 0xbbd;
+        is_intro = campaign_id == _campaign_id_default && map_id == _map_id_first;
     }
     bool matchmaking = network_life_cycle_in_matchmaking();
     {
         e_campaign_id session_campaign_id;
         e_map_id session_map_id;
         if (network_life_cycle_session_get_map(&session_campaign_id, &session_map_id)) {
-            if (session_map_id != 0xbbd)
+            if (session_map_id != _map_id_first)
                 is_intro = false;
             if (!matchmaking) {
                 s_level_datum level;

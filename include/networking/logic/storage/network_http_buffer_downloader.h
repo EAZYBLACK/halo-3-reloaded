@@ -3,6 +3,8 @@
 
 #include "networking/logic/storage/network_http_request_hash.h"
 #include "networking/tools/http_stream.h"
+#include "networking/logic/storage/network_http_request_queue.h"
+#include "networking/online/online_lsp_service_type.h"
 #include <stddef.h>
 
 struct s_network_storage_cache_key;
@@ -27,9 +29,9 @@ public:
         _cachable_type_on_success,
         _cachable_type_on_success_and_failure
     };
-    __forceinline c_url_string() : m_service_type(0), m_cachable_type(_cachable_type_no), m_untracked_cache_lifetime_seconds(600), m_request_type(0) {}
+    __forceinline c_url_string() : m_service_type(_online_lsp_service_type_title_files), m_cachable_type(_cachable_type_no), m_untracked_cache_lifetime_seconds(600), m_request_type(_network_http_request_queue_type_required) {}
     __forceinline c_url_string(const char *url, e_cachable_type cachable_type) :
-        m_url_string(url), m_service_type(0), m_cachable_type(cachable_type), m_untracked_cache_lifetime_seconds(600), m_request_type(0) {}
+        m_url_string(url), m_service_type(_online_lsp_service_type_title_files), m_cachable_type(cachable_type), m_untracked_cache_lifetime_seconds(600), m_request_type(_network_http_request_queue_type_required) {}
     __forceinline void set(const c_url_string *url)
     {
         m_cachable_type = url->m_cachable_type;

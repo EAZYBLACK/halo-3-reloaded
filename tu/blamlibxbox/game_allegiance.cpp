@@ -318,12 +318,12 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
   int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, 0, __tls_set_g_game_allegiance_globals_allocator,
       0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
-  void *address = g_restricted_address[3] + offset;
+  void *address = g_restricted_address[k_game_state_shared_region] + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   tls_game_allegiance_globals_set((s_game_allegiance_globals *)address);
-  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 template<> void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

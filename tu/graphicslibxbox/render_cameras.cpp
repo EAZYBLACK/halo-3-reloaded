@@ -14,6 +14,7 @@
 #include <string.h>
 #include "interface/first_person_weapons.h"
 #include "interface/first_person_weapon_data_types.h"
+#include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_main.h"
 #include "render/render_cameras.h"
 #include "render/render_first_person_model_types.h"
@@ -33,24 +34,24 @@ extern "C" {
 // @address 0x750bb8 k_interface_splitscreen_view_configs
 const s_splitscreen_view_config k_interface_splitscreen_view_configs[2][4][4] = {
     {
-        { { 0.0f, 0.0f, 1.0f, 1.0f, 0 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 },
-            { 0.0f, 0.0f, 0.0f, 0.0f, 0 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 } },
-        { { 0.0f, 0.0f, 1.0f, 0.5f, 1 }, { 0.0f, 0.5f, 1.0f, 1.0f, 1 },
-            { 0.0f, 0.0f, 0.0f, 0.0f, 0 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 } },
-        { { 0.0f, 0.0f, 1.0f, 0.5f, 1 }, { 0.0f, 0.5f, 0.5f, 1.0f, 2 },
-            { 0.5f, 0.5f, 1.0f, 1.0f, 2 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 } },
-        { { 0.0f, 0.0f, 0.5f, 0.5f, 2 }, { 0.5f, 0.0f, 1.0f, 0.5f, 2 },
-            { 0.0f, 0.5f, 0.5f, 1.0f, 2 }, { 0.5f, 0.5f, 1.0f, 1.0f, 2 } }
+        { { 0.0f, 0.0f, 1.0f, 1.0f, c_rasterizer::_res_default }, { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default },
+            { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default }, { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default } },
+        { { 0.0f, 0.0f, 1.0f, 0.5f, c_rasterizer::_res_half_width }, { 0.0f, 0.5f, 1.0f, 1.0f, c_rasterizer::_res_half_width },
+            { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default }, { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default } },
+        { { 0.0f, 0.0f, 1.0f, 0.5f, c_rasterizer::_res_half_width }, { 0.0f, 0.5f, 0.5f, 1.0f, c_rasterizer::_res_half_size },
+            { 0.5f, 0.5f, 1.0f, 1.0f, c_rasterizer::_res_half_size }, { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default } },
+        { { 0.0f, 0.0f, 0.5f, 0.5f, c_rasterizer::_res_half_size }, { 0.5f, 0.0f, 1.0f, 0.5f, c_rasterizer::_res_half_size },
+            { 0.0f, 0.5f, 0.5f, 1.0f, c_rasterizer::_res_half_size }, { 0.5f, 0.5f, 1.0f, 1.0f, c_rasterizer::_res_half_size } }
     },
     {
-        { { 0.0f, 0.0f, 1.0f, 1.0f, 0 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 },
-            { 0.0f, 0.0f, 0.0f, 0.0f, 0 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 } },
-        { { 0.125f, 0.0f, 0.875f, 0.5f, 3 }, { 0.125f, 0.5f, 0.875f, 1.0f, 3 },
-            { 0.0f, 0.0f, 0.0f, 0.0f, 0 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 } },
-        { { 0.125f, 0.0f, 0.875f, 0.5f, 3 }, { 0.0f, 0.5f, 0.5f, 1.0f, 2 },
-            { 0.5f, 0.5f, 1.0f, 1.0f, 2 }, { 0.0f, 0.0f, 0.0f, 0.0f, 0 } },
-        { { 0.0f, 0.0f, 0.5f, 0.5f, 2 }, { 0.5f, 0.0f, 1.0f, 0.5f, 2 },
-            { 0.0f, 0.5f, 0.5f, 1.0f, 2 }, { 0.5f, 0.5f, 1.0f, 1.0f, 2 } }
+        { { 0.0f, 0.0f, 1.0f, 1.0f, c_rasterizer::_res_default }, { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default },
+            { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default }, { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default } },
+        { { 0.125f, 0.0f, 0.875f, 0.5f, c_rasterizer::_res_8_x_3_half_height }, { 0.125f, 0.5f, 0.875f, 1.0f, c_rasterizer::_res_8_x_3_half_height },
+            { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default }, { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default } },
+        { { 0.125f, 0.0f, 0.875f, 0.5f, c_rasterizer::_res_8_x_3_half_height }, { 0.0f, 0.5f, 0.5f, 1.0f, c_rasterizer::_res_half_size },
+            { 0.5f, 0.5f, 1.0f, 1.0f, c_rasterizer::_res_half_size }, { 0.0f, 0.0f, 0.0f, 0.0f, c_rasterizer::_res_default } },
+        { { 0.0f, 0.0f, 0.5f, 0.5f, c_rasterizer::_res_half_size }, { 0.5f, 0.0f, 1.0f, 0.5f, c_rasterizer::_res_half_size },
+            { 0.0f, 0.5f, 0.5f, 1.0f, c_rasterizer::_res_half_size }, { 0.5f, 0.5f, 1.0f, 1.0f, c_rasterizer::_res_half_size } }
     }
 };
 }

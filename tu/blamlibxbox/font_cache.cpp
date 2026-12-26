@@ -151,8 +151,8 @@ c_font_cache_scope_lock::~c_font_cache_scope_lock()
 {
     if (m_master_lock) {
         g_font_cache_globals = 0;
-        _InterlockedDecrement(&g_synch_globals.critical_section[37].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_section[37].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[k_crit_section_font_cache].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[k_crit_section_font_cache].critical_section);
         m_master_lock = false;
     }
 }

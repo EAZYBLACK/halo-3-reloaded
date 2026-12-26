@@ -1,5 +1,6 @@
 // ailibxbox/actor_type_sentinel.obj: from the records 0x570fd8
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "ai/behavior_info.h"
 #include "memory/data.h"
 #include "memory/tls_globals.h"
@@ -90,15 +91,15 @@ short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_
         object_marker markers[1];
 
         long first_weapon = unit->unit.weapon_object_indices[0];
-        if (first_weapon != NONE && object_get_markers_by_string_id(unit_index, 671, markers, 1) > 0)
+        if (first_weapon != NONE && object_get_markers_by_string_id(unit_index, _string_id_global__eye_trigger, markers, 1) > 0)
             first_properties = actor_weapon_properties_get(actor_index, first_weapon);
 
         long second_weapon = unit_inventory_get_weapon(actor->unit_index, 1);
-        if (second_weapon != NONE && object_get_markers_by_string_id(actor->unit_index, 672, markers, 1) > 0)
+        if (second_weapon != NONE && object_get_markers_by_string_id(actor->unit_index, _string_id_global__needler_trigger, markers, 1) > 0)
             second_properties = actor_weapon_properties_get(actor_index, second_weapon);
 
         long third_weapon = unit_inventory_get_weapon(actor->unit_index, 1);
-        if (third_weapon != NONE && object_get_markers_by_string_id(actor->unit_index, 673, markers, 1) > 0)
+        if (third_weapon != NONE && object_get_markers_by_string_id(actor->unit_index, _string_id_global__rocket_trigger, markers, 1) > 0)
             third_properties = actor_weapon_properties_get(actor_index, third_weapon);
 
         if (first_properties && majorly_scary &&
@@ -142,5 +143,5 @@ short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_
 }
 
 // @address 0x7e6170 ?sentinel_enforcer_weapon_control_impulse@@3VBehavior_impulse@@A
-Behavior_impulse sentinel_enforcer_weapon_control_impulse = Behavior_impulse(151, 0x3ff007ff,
+Behavior_impulse sentinel_enforcer_weapon_control_impulse = Behavior_impulse(_sentinel_enforcer_weapon_control_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot),
     sentinel_enforcer_weapon_control_get_impulse);

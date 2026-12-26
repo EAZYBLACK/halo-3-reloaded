@@ -294,7 +294,7 @@ void main_game_configure_map_memory(const game_options *options)
             stage = _map_memory_configuration_campaign;
             if (options->game_playback != _game_playback_none)
                 stage = _map_memory_configuration_campaign_saved_film;
-            else if (options->map_id == 0xc3a)
+            else if (options->map_id == _map_id_epilogue)
                 stage = _map_memory_configuration_campaign_epilogue;
         }
     }
@@ -383,9 +383,9 @@ void main_menu_build_game_options(game_options *options)
         // ctf, slayer, oddball, king, sandbox (Forge), vip, juggernaut, territories, assault, infection) and the map's
         // default map variant: the probe's stand-in for the Custom Games and Forge lobbies.
         static const struct { const char *name; long map_id; } k_probe_multiplayer_maps[] = {
-            { "zanzibar", 30 }, { "construct", 300 }, { "deadlock", 310 }, { "guardian", 320 }, { "isolation", 330 },
-            { "riverworld", 340 }, { "salvation", 350 }, { "snowbound", 360 }, { "chill", 380 }, { "cyberdyne", 390 },
-            { "shrine", 400 },
+            { "zanzibar", _map_id_zanzibar }, { "construct", _map_id_construct }, { "deadlock", _map_id_deadlock }, { "guardian", _map_id_guardian }, { "isolation", _map_id_isolation },
+            { "riverworld", _map_id_riverworld }, { "salvation", _map_id_salvation }, { "snowbound", _map_id_snowbound }, { "chill", _map_id_chill }, { "cyberdyne", _map_id_cyberdyne },
+            { "shrine", _map_id_shrine },
         };
         static const char *const k_probe_engines[] = {
             "", "ctf", "slayer", "oddball", "king", "sandbox", "vip", "juggernaut", "territories", "assault", "infection",

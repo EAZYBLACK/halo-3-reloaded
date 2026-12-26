@@ -350,7 +350,7 @@ unsigned long c_simulation_weapon_entity_definition::handle_object_update(long w
         }
         if (definition->magazines.count() > 0)
         {
-            const weapon_magazine *magazine = &weapon->magazines[0];
+            const weapon_magazine *magazine = &weapon->magazines[_weapon_magazine_primary];
             if (state->rounds_loaded != (unsigned short)magazine->rounds_loaded
                 || state->rounds_inventory != (unsigned short)magazine->rounds_inventory
                 || age_changed || force)
@@ -427,11 +427,11 @@ void c_simulation_weapon_entity_definition::apply_object_update(long weapon_inde
         weapon->age = state->age;
         if (definition->magazines.count() > 0)
         {
-            const weapon_magazine_definition *magazine = &definition->magazines[0];
+            const weapon_magazine_definition *magazine = &definition->magazines[_weapon_magazine_primary];
             if ((short)state->rounds_loaded <= magazine->rounds_loaded_maximum && (short)state->rounds_inventory <= magazine->rounds_inventory_maximum)
             {
-                weapon->magazines[0].rounds_loaded = state->rounds_loaded;
-                weapon->magazines[0].rounds_inventory = state->rounds_inventory;
+                weapon->magazines[_weapon_magazine_primary].rounds_loaded = state->rounds_loaded;
+                weapon->magazines[_weapon_magazine_primary].rounds_inventory = state->rounds_inventory;
             }
         }
     }

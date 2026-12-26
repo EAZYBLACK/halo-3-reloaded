@@ -1253,9 +1253,9 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
     const gamepad_state *gamepad = input_get_gamepad_state((short)controller_index);
     bool user_interface_active = window_manager_non_dead_cam_ui_active_for_game_player_controller(&g_window_manager, controller_index);
     if (gamepad) {
-        bool button_remapped = input_state->button_remap[26] != _gamepad_binary_button_dpad_up;
-        input_state->abstract_gamepad_buttons[input_state->button_remap[26]].m_button_accessor_index = 26;
-        c_abstract_button *button = &input_state->abstract_gamepad_buttons[input_state->button_remap[26]];
+        bool button_remapped = input_state->button_remap[_button_push_to_talk] != _gamepad_binary_button_dpad_up;
+        input_state->abstract_gamepad_buttons[input_state->button_remap[_button_push_to_talk]].m_button_accessor_index = _button_push_to_talk;
+        c_abstract_button *button = &input_state->abstract_gamepad_buttons[input_state->button_remap[_button_push_to_talk]];
         unsigned long time = network_time_get();
         bool push_to_talk_active = m_player_push_to_talk_start_time[player_index] != 0;
 #if !defined(_XBOX) || defined(__clang__)

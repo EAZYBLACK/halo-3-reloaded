@@ -263,7 +263,7 @@ c_input_action c_input_actions::get_button(long action, long keyboard_action)
 {
     c_abstract_button &pad = m_input_state->get_button(action);
     c_abstract_button *keys = 0;
-    if (m_controller_index == 0)
+    if (m_controller_index == _controller0)
     {
         keys = &g_input_abstraction_keyboard_buttons[keyboard_action];
         keys->set_accessor(keyboard_action);
@@ -628,34 +628,34 @@ void input_abstraction_get_default_preferences(s_gamepad_input_preferences *pref
     preferences->yaw_rate = 120.0f;
     preferences->pitch_rate = 60.0f;
     memset(preferences->control_to_gamepad_button_mapping, -1, sizeof(preferences->control_to_gamepad_button_mapping));
-    preferences->control_to_gamepad_button_mapping[1] = _gamepad_binary_button_left_bumper;
-    preferences->control_to_gamepad_button_mapping[3] = _gamepad_binary_button_right_bumper;
-    preferences->control_to_gamepad_button_mapping[4] = _gamepad_binary_button_left_bumper;
-    preferences->control_to_gamepad_button_mapping[5] = _gamepad_binary_button_b;
-    preferences->control_to_gamepad_button_mapping[6] = _gamepad_binary_button_x;
-    preferences->control_to_gamepad_button_mapping[2] = _gamepad_binary_button_y;
-    preferences->control_to_gamepad_button_mapping[0] = _gamepad_binary_button_a;
-    preferences->control_to_gamepad_button_mapping[7] = _gamepad_analog_button_left_trigger;
-    preferences->control_to_gamepad_button_mapping[8] = _gamepad_analog_button_right_trigger;
-    preferences->control_to_gamepad_button_mapping[9] = _gamepad_analog_button_left_trigger;
-    preferences->control_to_gamepad_button_mapping[10] = _gamepad_binary_button_b;
-    preferences->control_to_gamepad_button_mapping[11] = _gamepad_binary_button_start;
-    preferences->control_to_gamepad_button_mapping[12] = _gamepad_binary_button_back;
-    preferences->control_to_gamepad_button_mapping[13] = _gamepad_binary_button_left_thumb;
-    preferences->control_to_gamepad_button_mapping[14] = _gamepad_binary_button_right_thumb;
-    preferences->control_to_gamepad_button_mapping[15] = _gamepad_binary_button_dpad_left;
-    preferences->control_to_gamepad_button_mapping[16] = _gamepad_binary_button_dpad_right;
-    preferences->control_to_gamepad_button_mapping[17] = _gamepad_binary_button_dpad_up;
-    preferences->control_to_gamepad_button_mapping[18] = _gamepad_binary_button_a;
-    preferences->control_to_gamepad_button_mapping[19] = _gamepad_binary_button_b;
-    preferences->control_to_gamepad_button_mapping[20] = _gamepad_binary_button_dpad_down;
-    preferences->control_to_gamepad_button_mapping[21] = _gamepad_binary_button_dpad_up;
-    preferences->control_to_gamepad_button_mapping[22] = _gamepad_binary_button_dpad_left;
-    preferences->control_to_gamepad_button_mapping[23] = _gamepad_binary_button_dpad_right;
-    preferences->control_to_gamepad_button_mapping[24] = _gamepad_binary_button_right_bumper;
-    preferences->control_to_gamepad_button_mapping[25] = _gamepad_binary_button_left_bumper;
-    preferences->control_to_gamepad_button_mapping[26] = _gamepad_binary_button_dpad_up;
-    preferences->control_to_gamepad_button_mapping[27] = _gamepad_binary_button_a;
+    preferences->control_to_gamepad_button_mapping[_button_switch_grenade] = _gamepad_binary_button_left_bumper;
+    preferences->control_to_gamepad_button_mapping[_button_action_weapon_primary] = _gamepad_binary_button_right_bumper;
+    preferences->control_to_gamepad_button_mapping[_button_action_weapon_secondary] = _gamepad_binary_button_left_bumper;
+    preferences->control_to_gamepad_button_mapping[_button_melee_attack] = _gamepad_binary_button_b;
+    preferences->control_to_gamepad_button_mapping[_button_equipment] = _gamepad_binary_button_x;
+    preferences->control_to_gamepad_button_mapping[_button_switch_weapon] = _gamepad_binary_button_y;
+    preferences->control_to_gamepad_button_mapping[_button_jump] = _gamepad_binary_button_a;
+    preferences->control_to_gamepad_button_mapping[_button_throw_grenade] = _gamepad_analog_button_left_trigger;
+    preferences->control_to_gamepad_button_mapping[_button_fire_primary] = _gamepad_analog_button_right_trigger;
+    preferences->control_to_gamepad_button_mapping[_button_fire_secondary] = _gamepad_analog_button_left_trigger;
+    preferences->control_to_gamepad_button_mapping[_button_fire_tertiary] = _gamepad_binary_button_b;
+    preferences->control_to_gamepad_button_mapping[_button_start] = _gamepad_binary_button_start;
+    preferences->control_to_gamepad_button_mapping[_button_back] = _gamepad_binary_button_back;
+    preferences->control_to_gamepad_button_mapping[_button_crouch] = _gamepad_binary_button_left_thumb;
+    preferences->control_to_gamepad_button_mapping[_button_scope_zoom] = _gamepad_binary_button_right_thumb;
+    preferences->control_to_gamepad_button_mapping[_button_lean_left] = _gamepad_binary_button_dpad_left;
+    preferences->control_to_gamepad_button_mapping[_button_lean_right] = _gamepad_binary_button_dpad_right;
+    preferences->control_to_gamepad_button_mapping[_button_integrated_flashlight] = _gamepad_binary_button_dpad_up;
+    preferences->control_to_gamepad_button_mapping[_button_accept] = _gamepad_binary_button_a;
+    preferences->control_to_gamepad_button_mapping[_button_cancel] = _gamepad_binary_button_b;
+    preferences->control_to_gamepad_button_mapping[_button_machinima_lower_weapon_toggle] = _gamepad_binary_button_dpad_down;
+    preferences->control_to_gamepad_button_mapping[_button_machinima_camera_enable_toggle] = _gamepad_binary_button_dpad_up;
+    preferences->control_to_gamepad_button_mapping[_button_machinima_camera_control_toggle] = _gamepad_binary_button_dpad_left;
+    preferences->control_to_gamepad_button_mapping[_button_machinima_camera_debug_toggle] = _gamepad_binary_button_dpad_right;
+    preferences->control_to_gamepad_button_mapping[_button_lift_editor] = _gamepad_binary_button_right_bumper;
+    preferences->control_to_gamepad_button_mapping[_button_drop_editor] = _gamepad_binary_button_left_bumper;
+    preferences->control_to_gamepad_button_mapping[_button_push_to_talk] = _gamepad_binary_button_dpad_up;
+    preferences->control_to_gamepad_button_mapping[_button_cinematic_skip] = _gamepad_binary_button_a;
     for (long action_index = 0; action_index < NUMBER_OF_CONTROL_BUTTONS; action_index++)
     {
     }

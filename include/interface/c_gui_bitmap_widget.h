@@ -5,6 +5,7 @@
 #include "interface/gui_widget.h"
 #include "interface/core_widget_definition.h"
 #include "game/player_types.h"
+#include "rasterizer/rasterizer.h"
 
 struct bitmap_data;
 struct s_bitmap_widget_definition;
@@ -19,7 +20,7 @@ struct s_runtime_bitmap_widget_definition : s_runtime_core_widget_definition
     short initial_sprite_frame;
     long value_override_list;
     long value_identifier;
-    __forceinline s_runtime_bitmap_widget_definition() : bitmap_reference_index(-1), explicit_shader_reference_index(-1), render_blend_mode(0),
+    __forceinline s_runtime_bitmap_widget_definition() : bitmap_reference_index(-1), explicit_shader_reference_index(-1), render_blend_mode(c_rasterizer::_alpha_blend_opaque),
         initial_sprite_sequence(0), initial_sprite_frame(0), value_override_list(0), value_identifier(0) {}
 };
 

@@ -1842,12 +1842,12 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
   int member_index = g_restricted_regions[k_game_state_shared_region].add_member((const char *)name, (const char *)type, size, 0,
       __tls_set_g_game_globals_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
-  void *address = g_restricted_address[3] + offset;
+  void *address = g_restricted_address[k_game_state_shared_region] + offset;
   int owner = g_registered_thread_index;
   m_thread_id = owner;
   m_member_index = member_index;
   game_globals = (game_globals_storage *)address;
-  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z

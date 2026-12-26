@@ -272,7 +272,7 @@ bool biped_should_remain_active(long biped_index)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
     bool result = false;
-    if (motor_system_relaxation_state(biped_index) == 0)
+    if (motor_system_relaxation_state(biped_index) == _biped_relaxation_state_none)
     {
         if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_melee)
         {
@@ -297,7 +297,7 @@ void biped_update_mixing_board(long biped_index)
     if (animation->m_mixing_board_definition_index <= 2)
         definition = &g_mixing_board_definition_list[animation->m_mixing_board_definition_index];
     c_aiming_channel *channel = (c_aiming_channel *)((char *)animation + ((c_mixing_board_definition::get_component_size(_mixing_board_aiming_channel) + 44) << 2)
-        + definition->m_component_data[3].offset);
+        + definition->m_component_data[_mixing_board_aiming_channel].offset);
     if (channel->valid())
     {
         real_euler_angles2d angles = *global_zero_angles2d;
@@ -895,7 +895,7 @@ float biped_get_physics_model_node_matrix_z_offset(long biped_index)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
     float z_offset = 0.0f;
-    if (motor_system_relaxation_state(biped_index) == 1 && biped->biped.physics.get_mode() == c_character_physics_component::_mode_dead)
+    if (motor_system_relaxation_state(biped_index) == _biped_relaxation_state_in_progress && biped->biped.physics.get_mode() == c_character_physics_component::_mode_dead)
     {
         float ragdoll_fraction = bipeds_ragdoll_z_offset_fraction(biped->biped.physics.get_mode_dead());
         z_offset = -ragdoll_fraction * 0.125f;
@@ -1153,7 +1153,7 @@ void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type bipe
 void biped_bring_ragdoll_inside_world(long biped_index, bool test_stretching)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, _object_mask_biped);
-    if ((long)motor_system_relaxation_state(biped_index) == 1 && biped->object.havok_component_index != NONE)
+    if ((long)motor_system_relaxation_state(biped_index) == _biped_relaxation_state_in_progress && biped->object.havok_component_index != NONE)
     {
         c_havok_component *component = havok_component_get(biped->object.havok_component_index);
         long rigid_body_index = bipeds_position_controlling_rigid_body_index(component);
@@ -1310,10 +1310,10 @@ bool biped_bring_rigid_body_to_safe_position(long biped_index, bool test_stretch
         ray.vector = rays[i];
         long motor_program = mover_get_motor_program(biped_index);
         c_motor_program_definition *definition = motor_program != NONE ? g_program_definition[motor_program] : 0;
-        short group = 0;
+        short relaxation_state = _biped_relaxation_state_none;
         if (definition->relaxation_state)
-            group = definition->relaxation_state(biped_index);
-        move |= havok_ray_cast(&ray, group ? _havok_group_super_collidable_ragdoll_bipeds : _havok_group_ragdoll_bipeds, biped->object.havok_component_index, NONE);
+            relaxation_state = definition->relaxation_state(biped_index);
+        move |= havok_ray_cast(&ray, relaxation_state ? _havok_group_super_collidable_ragdoll_bipeds : _havok_group_ragdoll_bipeds, biped->object.havok_component_index, NONE);
     }
     if (move)
     {
@@ -2368,7 +2368,7 @@ static __forceinline void bipeds_footstep_material_effect_new(long material_effe
     material_effect_find_effects(false, position, material_effects_index, k_global_material_type_invalid,
         material, underwater, effect_type, sweetener_size, effects);
     if (effects[6] != NONE && interaction &&
-        active_user_close_to_point_not_deterministic(position, 40.0f, _dont_adjust_for_fov_scale) && g_restricted_address[1])
+        active_user_close_to_point_not_deterministic(position, 40.0f, _dont_adjust_for_fov_scale) && g_restricted_address[k_game_state_update_region])
         c_water_renderer::game_interation_event_add(effects[6], position, &interaction->direction, &interaction->velocity);
     material_effect_create_effects(effects, position, normal, direction, location, surface_plane);
     material_effect_create_sounds(effects, position, normal, direction, (const long *)location, object_index, volume);
@@ -3253,7 +3253,7 @@ void biped_postprocess_node_matrices(long biped_index, long node_matrices_count,
         c_aiming_channel *aiming_channel = animation->get_mixing_board_aiming_channel(4);
         bool aiming_ik = aiming_channel->valid();
         c_animation_channel *channel = animation->get_mixing_board_animation_channel(2);
-        if (channel->valid() && bipeds_get_impulse_name(channel) != 491)
+        if (channel->valid() && bipeds_get_impulse_name(channel) != _string_id_global__constant_overlay)
             aiming_ik = false;
         if (animation->current_state_contains_motion_data())
             aiming_ik = false;

@@ -625,18 +625,18 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
     int member_index = g_restricted_regions[k_global_render_data_region].add_member(name, "", size, 0, __tls_set_g_cached_object_render_states_allocator, 0,
         0);
     unsigned int offset = g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
-    data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)(g_restricted_address[4] + offset));
+    data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)(g_restricted_address[k_global_render_data_region] + offset));
     m_member_index = member_index;
     m_thread_id = g_registered_thread_index;
-    return g_restricted_address[4] + g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
+    return g_restricted_address[k_global_render_data_region] + g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
 #else
     int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_cached_object_render_states_allocator, 0,
         0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-    data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)(g_restricted_address[2] + offset));
+    data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)(g_restricted_address[k_game_state_render_region] + offset));
     m_member_index = member_index;
     m_thread_id = g_registered_thread_index;
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 #endif
 }
 
@@ -904,7 +904,7 @@ extern "C" long render_objects_sample_effect_lightprobe(long p0, long object_ind
 // @address 0x596718 lights_sky_lighting_at_point_new
 extern "C" long lights_sky_lighting_at_point_new(long object_index, s_geometry_sample *info)
 {
-    long result = 2;
+    long result = _geometry_sample_result_no_geometry;
     s_location location;
     char message[256];
     float intensity;
@@ -950,14 +950,14 @@ extern "C" long lights_sky_lighting_at_point_new(long object_index, s_geometry_s
                         info->diffuse.i = 0.0f;
                         info->diffuse.j = 0.0f;
                         info->diffuse.k = 0.0f;
-                        result = 0;
+                        result = _geometry_sample_result_sampled;
                         csnzprintf(message, sizeof(message), "Sb%d", object_index);
                     }
                 }
             }
         }
     }
-    if (result != 0 && c_visible_items::m_items.skies.m_count != 0
+    if (result != _geometry_sample_result_sampled && c_visible_items::m_items.skies.m_count != 0
         && lighting_interface_get_default_sky_lightprobe((long *)info->light_probe_r, (long *)info->light_probe_g, (long *)info->light_probe_b,
             &info->m_dominant_light_dir, &info->dominant_light_intensity) != 0)
     {
@@ -966,7 +966,7 @@ extern "C" long lights_sky_lighting_at_point_new(long object_index, s_geometry_s
         info->diffuse.i = 1.0f;
         info->diffuse.j = 1.0f;
         info->diffuse.k = 1.0f;
-        result = 0;
+        result = _geometry_sample_result_sampled;
         csnzprintf(message, sizeof(message), "Sf%d", object_index);
     }
     return result;
@@ -1854,7 +1854,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool doe
         }
         if ((unsigned char)needs_fallback && !(unlit && (unsigned char)has_valid_lighting_before))
         {
-            if (lights_sky_lighting_at_point_new(object_index,  lighting_sample) == 0)
+            if (lights_sky_lighting_at_point_new(object_index,  lighting_sample) == _geometry_sample_result_sampled)
                 needs_fallback = false;
         }
         return !(unsigned char)needs_fallback;

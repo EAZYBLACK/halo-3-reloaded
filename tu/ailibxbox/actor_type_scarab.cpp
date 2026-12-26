@@ -172,8 +172,8 @@ short behavior_scarab_fight_get_desire(long actor_index, const s_behavior_input 
     prop_ref_datum *first = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
     long high = ((unsigned long)(unsigned char)first->visibility_and_line_of_sight << 24) & 0xf0000000;
     if (high < 0x10000000)
-        return 0;
-    return 3;
+        return _desire_none;
+    return _desire_important;
 }
 
 namespace {
@@ -634,7 +634,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
 // @address 0x55abc8 ?behavior_scarab_root_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_scarab_root_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x55a390 ?behavior_scarab_root_next@@YAFJPAVc_behavior_state@@0@Z
@@ -652,7 +652,7 @@ bool behavior_scarab_cure_isolation_activate(long, c_behavior_state *)
 // @address 0x55abc8 ?behavior_scarab_search_pause_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_scarab_search_pause_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x55a910 ?behavior_scarab_search_pause_perform@@YA_NJPAVc_behavior_state@@@Z
@@ -663,55 +663,55 @@ bool behavior_scarab_search_pause_perform(long, c_behavior_state *)
 
 // @address 0x74cc28 ?behavior_scarab_root_children@@3PAUchild_entry@@A
 child_entry behavior_scarab_root_children[5] = {
-    { 4, 0, true, 0, -1, 0.0f },
-    { 179, 0, true, 0, -1, 0.0f },
-    { 180, 0, true, 0, -1, 0.0f },
-    { 137, 0, true, 0, -1, 0.0f },
-    { 5, 0, true, 0, -1, 0.0f },
+    { _obey_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _scarab_cure_isolation_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _scarab_combat_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _patrol_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _guard_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e66a0 ?scarab_root_behavior@@3VMutex_group@@A
-Mutex_group scarab_root_behavior = Mutex_group(178, -1, behavior_scarab_root_get_desire,
+Mutex_group scarab_root_behavior = Mutex_group(_scarab_root_behavior, k_behavior_always, behavior_scarab_root_get_desire,
     behavior_scarab_root_next, 0, 0, -1, behavior_decide_prioritized, 5, behavior_scarab_root_children);
 
 // @address 0x7e6500 ?scarab_cure_isolation_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior scarab_cure_isolation_behavior = Primitive_behavior(179, -1,
+Primitive_behavior scarab_cure_isolation_behavior = Primitive_behavior(_scarab_cure_isolation_behavior, k_behavior_always,
     behavior_scarab_cure_isolation_get_desire, behavior_scarab_cure_isolation_next,
     behavior_scarab_cure_isolation_activate, 0, -1, behavior_scarab_cure_isolation_perform, 0);
 
 // @address 0x74cb08 ?behavior_scarab_combat_children@@3PAUchild_entry@@A
 child_entry behavior_scarab_combat_children[4] = {
-    { 182, 0, true, 0, -1, 0.0f },
-    { 181, 0, true, 0, -1, 0.0f },
-    { 183, 0, true, 0, -1, 0.0f },
-    { 5, 0, true, 0, -1, 0.0f },
+    { _scarab_target_lock_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _scarab_fight_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _scarab_search_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _guard_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e65b0 ?scarab_combat_behavior@@3VMutex_group@@A
-Mutex_group scarab_combat_behavior = Mutex_group(180, -1, behavior_scarab_combat_get_desire,
+Mutex_group scarab_combat_behavior = Mutex_group(_scarab_combat_behavior, k_behavior_always, behavior_scarab_combat_get_desire,
     behavior_scarab_combat_next, behavior_scarab_combat_activate, behavior_scarab_combat_deactivate, -1,
     behavior_decide_prioritized, 4, behavior_scarab_combat_children);
 
 // @address 0x7e6550 ?scarab_fight_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior scarab_fight_behavior = Primitive_behavior(181, 0x3ff007f0, behavior_scarab_fight_get_desire,
+Primitive_behavior scarab_fight_behavior = Primitive_behavior(_scarab_fight_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot), behavior_scarab_fight_get_desire,
     behavior_scarab_fight_next, behavior_scarab_fight_activate, 0, -1, behavior_scarab_fight_perform, 0);
 
 // @address 0x7e659c ?scarab_target_lock_impulse@@3VBehavior_impulse@@A
-Behavior_impulse scarab_target_lock_impulse = Behavior_impulse(182, 0x3ff007ff, scarab_target_lock_get_impulse);
+Behavior_impulse scarab_target_lock_impulse = Behavior_impulse(_scarab_target_lock_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), scarab_target_lock_get_impulse);
 
 // @address 0x74cbb0 ?behavior_scarab_search_children@@3PAUchild_entry@@A
 child_entry behavior_scarab_search_children[3] = {
-    { 60, 0, true, 0, -1, 0.0f },
-    { 58, 0, true, 0, -1, 0.0f },
-    { 184, 0, true, 0, -1, 0.0f },
+    { _find_pursuit_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _investigate_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _scarab_search_pause_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e6600 ?scarab_search_behavior@@3VMutex_group@@A
-Mutex_group scarab_search_behavior = Mutex_group(183, 0x3ff0047f, behavior_scarab_search_get_desire,
+Mutex_group scarab_search_behavior = Mutex_group(_scarab_search_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS(_actor_combat_status_asleep, _actor_combat_status_certain), k_behavior_on_foot), behavior_scarab_search_get_desire,
     behavior_scarab_search_next, behavior_scarab_search_activate, behavior_scarab_search_deactivate, -1,
     behavior_decide_sequential, 3, behavior_scarab_search_children);
 
 // @address 0x7e6650 ?scarab_search_pause_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior scarab_search_pause_behavior = Primitive_behavior(184, 0x3ff0047f,
+Primitive_behavior scarab_search_pause_behavior = Primitive_behavior(_scarab_search_pause_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS(_actor_combat_status_asleep, _actor_combat_status_certain), k_behavior_on_foot),
     behavior_scarab_search_pause_get_desire, behavior_scarab_pause_next, behavior_scarab_search_pause_activate,
     0, -1, behavior_scarab_search_pause_perform, behavior_scarab_search_pause_control);

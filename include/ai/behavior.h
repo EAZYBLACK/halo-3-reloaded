@@ -243,7 +243,7 @@ struct behavior_info;
 struct custom_child_list;
 
 extern behavior_info global_behavior_info[197];
-extern short behavior_input_type_compatibility[6];
+extern short behavior_input_type_compatibility[k_behavior_input_types];
 extern custom_child_list *global_custom_behavior_list[25];
 
 extern "C" {

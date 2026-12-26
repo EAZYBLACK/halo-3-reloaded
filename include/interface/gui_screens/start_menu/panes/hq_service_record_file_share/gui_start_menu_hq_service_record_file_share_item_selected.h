@@ -44,7 +44,7 @@ public:
         m_friends_enumerator(),
         m_keyboard_task(c_virtual_keyboard_task::get_instance(k_file_share_keyboard_task_name, 135,
             k_no_controller, 0, 0, 0, 256, 0)),
-        m_prepare_to_download_state(0)
+        m_prepare_to_download_state(_prepare_to_download_state_none)
     {
     }
     virtual void dispose();

@@ -1,4 +1,5 @@
 // graphicslibxbox/rasterizer_main.obj: from the records 0x131060 0x148518 0x149370 0x151d98 0x17bf18 0x189790 0x1a8500 0x1a9558 0x4470d0 0x447140 0x447330 0x4474f0 0x4477b0 0x447848 0x4478c8 0x447988 0x447a60 0x447a68 0x447ac0 0x44f870 0x4506b0 0x450768 0x450858 0x4512c8 0x452dd8 0x453060 0x453178 0x453400 0x4541c0 0x4542e0 0x454350 0x458f50 0x4606a8 0x709fa8 0x70a068 0x70c8f0
+#include "rasterizer/rasterizer_vertex_buffer.h"
 #include "memory/tls_data_arrays.h"
 #include "memory/runtime_state_allocation.h"
 #include "game/game_allegiance_data.h"
@@ -239,12 +240,12 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
 {
     int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_rasterizer_game_states_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
-    void *address = g_restricted_address[3] + offset;
+    void *address = g_restricted_address[k_game_state_shared_region] + offset;
     int owner = get_current_thread_index();
     m_thread_id = owner;
     m_member_index = member_index;
     g_rasterizer_game_states = static_cast<s_rasterizer_game_states *>(address);
-    return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 
@@ -351,7 +352,7 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
             __atomic_add_fetch(&g_render_generation, 1u, __ATOMIC_ACQ_REL);
 #endif
             char *mirror = static_cast<char *>(region.try_and_lock_mirror());
-            g_restricted_address[3] = mirror;
+            g_restricted_address[k_game_state_shared_region] = mirror;
             if (mirror) {
 #if defined(_XBOX) && !defined(__clang__)
                 rasterizer_main_signal_mirror_claimed();
@@ -369,7 +370,7 @@ static bool rasterizer_main_try_render_frame(c_restricted_memory &region, const 
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
                 if (restricted_region_mirror_locked_for_current_thread(k_game_state_shared_region)) {
-                    g_restricted_address[3] = 0;
+                    g_restricted_address[k_game_state_shared_region] = 0;
                     region.unlock_mirror();
                 }
                 rendered = true;
@@ -430,7 +431,7 @@ void main_loop_body_single_threaded()
             main_render_update_last_milliseconds();
             restricted_region_unlock_primary(k_game_state_shared_region);
             void *mirror = region->lock_mirror();
-            g_restricted_address[3] = (char *)mirror;
+            g_restricted_address[k_game_state_shared_region] = (char *)mirror;
             if (mirror != 0) {
                 tag_resources_lock_render();
                 process_published_game_state(true);
@@ -442,7 +443,7 @@ void main_loop_body_single_threaded()
                     lock->release_access_cache((c_tag_resource_cache_file_access_cache *)cookie);
                 }
                 if (restricted_region_mirror_locked_for_current_thread(k_game_state_shared_region)) {
-                    g_restricted_address[3] = 0;
+                    g_restricted_address[k_game_state_shared_region] = 0;
                     region->unlock_mirror();
                 }
             }
@@ -2518,7 +2519,7 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
         padding_kind = _rasterizer_vertex_format_real;
         break;
     case 0:
-        padding_kind = 18;
+        padding_kind = k_number_of_rasterizer_vertex_formats;
         padding_type = k_rasterizer_main_decltype_unused;
         break;
     default:
@@ -2526,8 +2527,8 @@ void rasterizer_main_initialize_target_table(s_gpu_target_table<11> *table, long
         __assume(0);
     }
 
-    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[16];
-    vertex_declaration->declaration_index = 16;
+    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[c_rasterizer_vertex_buffer::_vertex_buffer_declaration_particle_storage];
+    vertex_declaration->declaration_index = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_particle_storage;
     for (unsigned long i = 0; i < 11; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];

@@ -1,5 +1,6 @@
 // objectslibxbox/motor_animation.obj: from the records 0xb38f0 0xc15d0 0xd76b8 0xd8188 0xdc7d8 0xdc840 0xdcd10 0xdd038 0xdd0d0 0xdd230 0xdd308 0xdd3a8 0xdd5b0 0xdd7a8 0xe8418 0xe8bf0 0xe8fe8 0x102240 0x354ee0 0x354fd8 0x3550d8 0x355460 0x355538 0x3556b0 0x3557a8 0x3558d0 0x3559c8 0x355a60 0x355b38 0x355e10 0x355ec8 0x355f60 0x356178 0x3561f8 0x356528 0x356738 0x356830 0x356e80 0x356fb8 0x357110 0x357610 0x357718 0x3577d8 0x357bb0 0x357ca0 0x357e48 0x357fc0 0x358270
 // @address 0x22e18 literal_0_1f
+#include "game/weapon_set_types.h"
 #include "math/real_constant_pool.h"
 // @flags /TP /O2 /Oc
 #include "tag_files/string_ids.h"
@@ -233,7 +234,7 @@ c_animation_channel *motor_animation_resource_get_channel(long mover_index, e_mo
     short count = 0;
     if (definition->animation_mixing_board_definition_index != -1) {
         c_mixing_board_definition *layout = &g_mixing_board_definition_list[definition->animation_mixing_board_definition_index];
-        count = (short)layout->m_component_data[1].count;
+        count = (short)layout->m_component_data[_mixing_board_animation_channel].count;
     }
     switch (resource) {
     case _motor_resource_state:
@@ -241,7 +242,7 @@ c_animation_channel *motor_animation_resource_get_channel(long mover_index, e_mo
         break;
     case _motor_resource_overlay:
         if (count > 2)
-            result = &((short *)object_get_block(object)->get_mixing_board_animation_channel(0))[g_mixing_board_component_sizes[1]];
+            result = &((short *)object_get_block(object)->get_mixing_board_animation_channel(0))[g_mixing_board_component_sizes[_mixing_board_animation_channel]];
         break;
     case _motor_resource_primary_impulse:
         if (count > 0)
@@ -249,7 +250,7 @@ c_animation_channel *motor_animation_resource_get_channel(long mover_index, e_mo
         break;
     case _motor_resource_secondary_impulse:
         if (count > 1)
-            result = &((char *)object_get_block(object)->get_mixing_board_animation_channel(0))[g_mixing_board_component_sizes[1]];
+            result = &((char *)object_get_block(object)->get_mixing_board_animation_channel(0))[g_mixing_board_component_sizes[_mixing_board_animation_channel]];
         break;
     default:
         // match: 0xe7508: default __assume(0) omits the resource>3 range check (cmplwi r4,3, early bgtlr) from the channel switch.
@@ -366,14 +367,14 @@ static __forceinline bool motor_animation_action_allow_interruption(e_action act
     else if (action < k_action_count && task_action < k_action_count) {
         const s_action_usage *new_usage = &g_action_usage_definitions[action];
         const s_action_usage *task_usage = &g_action_usage_definitions[task_action];
-        if ((task_usage->flags & FLAG(_unit_action_vehicle_ejection_kill_bit)) != 0 && context->test(_action_interruption_context_animation_allow_interruption_keyframe_past_bit))
+        if ((task_usage->flags & FLAG(_action_usage_any_priority_interrupts_after_keyframe_bit)) != 0 && context->test(_action_interruption_context_animation_allow_interruption_keyframe_past_bit))
             allow = true;
         else if (task_usage->priority > new_usage->priority)
             allow = false;
         else if (task_usage->priority < new_usage->priority)
             allow = true;
-        else if ((new_usage->flags & FLAG(_unit_action_vehicle_exit_to_standing_bit)) != 0) {
-            if ((task_usage->flags & FLAG(_unit_action_vehicle_exit_and_detach_bit)) != 0 && context->test(_action_interruption_context_animation_damage_keyframe_past_bit))
+        else if ((new_usage->flags & FLAG(_action_usage_interrupts_same_priority_bit)) != 0) {
+            if ((task_usage->flags & FLAG(_action_usage_same_priority_only_interrupts_before_damage_keyframe_bit)) != 0 && context->test(_action_interruption_context_animation_damage_keyframe_past_bit))
                 allow = false;
             else
                 allow = true;
@@ -720,9 +721,9 @@ bool motor_animation_task_busy(long mover_index, c_motor_task *task, e_motor_res
         result = true;
         if (data->action >= 0 && data->action < k_action_count) {
             s_action_usage *usage = &g_action_usage_definitions[data->action];
-            if ((usage->flags & FLAG(_unit_action_reload_dont_stop_on_interruption_bit)) == 0)
+            if ((usage->flags & FLAG(_action_usage_busy_bit)) == 0)
                 result = false;
-            else if ((usage->flags & FLAG(_unit_action_suppress_weapon_ready_bit)) != 0)
+            else if ((usage->flags & FLAG(_action_usage_weapon_interrupts_bit)) != 0)
                 result = !weapon_interruptible;
             if (result && animation_interruptible && weapon_interruptible) {
                 if (motor_animation_resource_get_channel(mover_index, resource)->get_past_event_flags().test(_animation_frame_event_allow_interruption_bit))
@@ -794,7 +795,7 @@ void motor_animation_update_impulses_on_mode_change(long mover_index)
     short count = 0;
     if (definition->animation_mixing_board_definition_index != -1) {
         c_mixing_board_definition *layout = &g_mixing_board_definition_list[definition->animation_mixing_board_definition_index];
-        count = (short)layout->m_component_data[1].count;
+        count = (short)layout->m_component_data[_mixing_board_animation_channel].count;
     }
     if (count > 1) {
         // match: 0x36ba10: volatile load preserves memory access order
@@ -1039,9 +1040,9 @@ extern "C" bool motor_animation_set_posture(
     if (immediate_ref)
         *immediate_ref = false;
 #if defined(_XBOX) && !defined(__clang__)
-    result = motor_animation_set_mode_weapons_and_state(unit_index, mode_name, 226, 226, state_entry_name, literal_0_1f[0], 0, 29, false);
+    result = motor_animation_set_mode_weapons_and_state(unit_index, mode_name, _string_id_global__current, _string_id_global__current, state_entry_name, literal_0_1f[0], 0, 29, false);
     if (!result) {
-        result = motor_animation_set_mode_weapons_and_state(unit_index, mode_name, 226, 226, 12, literal_0_1f[0], 0, 31, false);
+        result = motor_animation_set_mode_weapons_and_state(unit_index, mode_name, _string_id_global__current, _string_id_global__current, _string_id_global__idle, literal_0_1f[0], 0, 31, false);
         if (result)
             *immediate_ref = true;
     }
@@ -1731,7 +1732,7 @@ extern "C" void motor_animation_exit_seat_immediate_internal(long unit_index, lo
 
     if (!vehicle) {
         if (motor_animation_exit_unit_inventory_get_weapon(unit_index, motor_animation_exit_unit_get(unit_index)->unit.current_weapon_index) == NONE) {
-            unit->unit.desired_weapon_indices[0] = (unsigned char)unit_weapon_next_index(unit_index, desired_seat, NONE, 0);
+            unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = (unsigned char)unit_weapon_next_index(unit_index, desired_seat, NONE, 0);
             if ((unsigned char)instant_weapon_ready)
                 unit_action_weapon_ready(unit_index, desired_seat, true, true, true);
             else

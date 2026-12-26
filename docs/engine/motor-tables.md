@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | [`g_program_definition`](../../tu/objectslibxbox/motor_programs.cpp#L516) | 16 programs | Active program selects an ordered callback set, including update and move. |
 | Program task lists | 133 registrations, 68 definitions, 46 numeric IDs | [`find_task_definition`](../../tu/objectslibxbox/motor_programs.cpp#L809) scans the current program's list in order and returns the first matching task. No within-program duplicate IDs were found. |
-| [`g_action_definitions`](../../tu/objectslibxbox/motor_programs.cpp#L595) | 84 slots, 57 distinct non-null definitions | Action ID selects a handler through [action_get_definition](../../include/motor/action_system.h#L54). Several IDs share a handler. Slot 26, `_action_token`, is null. |
+| [`g_action_definitions`](../../tu/objectslibxbox/motor_programs.cpp#L595) | 84 slots, 57 distinct non-null definitions | Action ID selects a handler through [action_get_definition](../../include/motor/action_system.h#L65). Several IDs share a handler. Slot 26, `_action_token`, is null. |
 
 The initializer suffix is not an action ID. For example, action 20 points to definition 28. The parser strips one explicit function-pointer cast to expose its target. Table registration does not validate the callback ABI or prove that gameplay can reach a slot. The separate Xbox address table is outside this index.
 
@@ -29,7 +29,7 @@ These are literal registrations in the PC table, with labels from the definition
 
 **Landing.** An airborne move can request a switch to ground and attach a [setup_board](../../include/units/motor_request.h#L168) request. This sets task 14 and marks the request valid, even with no action and no point. [`mover_move`](../../tu/objectslibxbox/mover.cpp#L66) changes the program before submitting. [`motor_system_submit`](../../tu/objectslibxbox/motor_system.cpp#L207) routes through the new program's submit callback. [`generic_motor_program_submit`](../../tu/objectslibxbox/motor_programs.cpp#L825) finds the task and calls [`biped_ground_land_submit`](../../tu/objectslibxbox/biped_ground_motor_program.cpp#L98). That function records a PC landing event after calling `biped_start_landing`. A direct call from [`biped_ground_move`](../../tu/objectslibxbox/biped_ground_motor_program.cpp#L1172) does not traverse this submit hook.
 
-**Vehicle exit.** [`player_teleport`](../../tu/blamlibxbox/players.cpp#L1039) submits event 20 if the player's unit is still parented at this point. [`action_submit`](../../tu/objectslibxbox/action_system.cpp#L226) creates an action request. [`action_submit`](../../tu/objectslibxbox/action_system.cpp#L181) checks the handler and submit pointer. [`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2866) treats 20 as immediate. This branch is conditional because the [script placement helper](placement.md) can already have detached the unit.
+**Vehicle exit.** [`player_teleport`](../../tu/blamlibxbox/players.cpp#L1040) submits event 20 if the player's unit is still parented at this point. [`action_submit`](../../tu/objectslibxbox/action_system.cpp#L226) creates an action request. [`action_submit`](../../tu/objectslibxbox/action_system.cpp#L181) checks the handler and submit pointer. [`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2867) treats 20 as immediate. This branch is conditional because the [script placement helper](placement.md) can already have detached the unit.
 
 ## A velocity request can stop before the body
 

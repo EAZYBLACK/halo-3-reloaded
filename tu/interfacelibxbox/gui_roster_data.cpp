@@ -4,6 +4,7 @@
 
 // 14 ranks by 4 grades of the rank icon element handles
 
+#include "objects/object_change_color_types.h"
 #include "cseries/maximum.h"
 #include "interface/user_interface_matchmaking_progress.h"
 #include <stddef.h>
@@ -230,7 +231,7 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             result = true;
             break;
         case _string_id_gui__base_color:
-            *value = row->player_configuration.client.appearance.change_color_index[0];
+            *value = row->player_configuration.client.appearance.change_color_index[_object_change_color_primary];
             result = true;
             break;
         case _string_id_gui__voice_output:

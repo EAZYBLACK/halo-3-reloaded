@@ -538,12 +538,12 @@ void c_vehicle_type_vtol::update_physics(long vehicle_index, s_havok_vehicle_phy
 
     float function_value;
     bool active;
-    if (!object_get_function_value(vehicle_index, 0x4a4, unit->object.definition_index, &function_value, &active))
+    if (!object_get_function_value(vehicle_index, _string_id_global__gear_speed, unit->object.definition_index, &function_value, &active))
         function_value = 0.0f;
     float lift_speed = definition->gear_cycle_rate_min +
         fabsf(function_value) * (definition->gear_cycle_rate_max - definition->gear_cycle_rate_min);
     float rotor_scale = 1.0f;
-    if (object_get_function_value(vehicle_index, 0x4a5, unit->object.definition_index, &rotor_scale, &active)) {
+    if (object_get_function_value(vehicle_index, _string_id_global__gear_power, unit->object.definition_index, &rotor_scale, &active)) {
         float value = rotor_scale;
         float scale = MIN(MAX(value, 0.0f), 1.0f);
         if (!(fabsf(scale - 1.0f) < k_vehicle_type_vtol_normalization_epsilon)) {

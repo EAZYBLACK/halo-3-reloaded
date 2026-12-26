@@ -1032,19 +1032,30 @@ bool post_evaluator_attack(long actor_index, firing_position_evaluation_context 
 }
 // @rdata 0x82022648..0x820226fc
 static const pre_evaluator_table_entry global_pre_evaluator_table[] = {
- { -1, pre_evaluator_global }, { -1, pre_evaluator_obstacles },
- { 0x01, pre_evaluator_attack }, { 0x4d, pre_evaluator_combatmove },
- { 0x10, pre_evaluator_guard }, { 0x100, pre_evaluator_postsearch },
- { 0x82, pre_evaluator_panic }, { 0x20, pre_evaluator_pursuit },
- { 0x08, pre_evaluator_uncover }, { 0x06, pre_evaluator_hide },
- { 0x1d, pre_evaluator_cornering }, { 0x01, pre_evaluator_hint_plane },
- { 0x119, pre_evaluator_leader_dist }, { 0, 0 }
+ { -1, pre_evaluator_global },
+ { -1, pre_evaluator_obstacles },
+ { FLAG(_firing_point_evaluation_mode_fight), pre_evaluator_attack },
+ { FLAG(_firing_point_evaluation_mode_fight) | FLAG(_firing_point_evaluation_mode_cover) | FLAG(_firing_point_evaluation_mode_uncover) | FLAG(_firing_point_evaluation_mode_avoid), pre_evaluator_combatmove },
+ { FLAG(_firing_point_evaluation_mode_guard), pre_evaluator_guard },
+ { FLAG(_firing_point_evaluation_mode_postsearch), pre_evaluator_postsearch },
+ { FLAG(_firing_point_evaluation_mode_panic) | FLAG(_firing_point_evaluation_mode_vehicle_cover), pre_evaluator_panic },
+ { FLAG(_firing_point_evaluation_mode_pursue), pre_evaluator_pursuit },
+ { FLAG(_firing_point_evaluation_mode_uncover), pre_evaluator_uncover },
+ { FLAG(_firing_point_evaluation_mode_panic) | FLAG(_firing_point_evaluation_mode_cover), pre_evaluator_hide },
+ { FLAG(_firing_point_evaluation_mode_fight) | FLAG(_firing_point_evaluation_mode_cover) | FLAG(_firing_point_evaluation_mode_uncover) | FLAG(_firing_point_evaluation_mode_guard), pre_evaluator_cornering },
+ { FLAG(_firing_point_evaluation_mode_fight), pre_evaluator_hint_plane },
+ { FLAG(_firing_point_evaluation_mode_fight) | FLAG(_firing_point_evaluation_mode_uncover) | FLAG(_firing_point_evaluation_mode_guard) | FLAG(_firing_point_evaluation_mode_postsearch), pre_evaluator_leader_dist },
+ { 0, 0 }
 };
 static const post_evaluator_table_entry g_firing_position_post_evaluators[] = {
- { 0x41, post_evaluator_attack }, { 0x08, post_evaluator_uncover },
- { 0x06, post_evaluator_hide }, { 0x10, post_evaluator_guard },
- { 0x20, post_evaluator_pursuit }, { 0x80, post_evaluator_vehicle_cover },
- { -1, post_evaluator_flying }, { 0, 0 }
+ { FLAG(_firing_point_evaluation_mode_fight) | FLAG(_firing_point_evaluation_mode_avoid), post_evaluator_attack },
+ { FLAG(_firing_point_evaluation_mode_uncover), post_evaluator_uncover },
+ { FLAG(_firing_point_evaluation_mode_panic) | FLAG(_firing_point_evaluation_mode_cover), post_evaluator_hide },
+ { FLAG(_firing_point_evaluation_mode_guard), post_evaluator_guard },
+ { FLAG(_firing_point_evaluation_mode_pursue), post_evaluator_pursuit },
+ { FLAG(_firing_point_evaluation_mode_vehicle_cover), post_evaluator_vehicle_cover },
+ { -1, post_evaluator_flying },
+ { 0, 0 }
 };
 // @rdata-end
 // @address 0x57b4c0 ?firing_position_pre_evaluate@@YAXJPAUfiring_position_evaluation_context@@FPAUfiring_position@@@Z

@@ -960,10 +960,10 @@ void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<vo
 {
     int member_index = g_restricted_regions[k_game_state_update_region].add_member((const char *)name, "", size, 0, __tls_set_g_impact_data_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
-    data_set_new_base_address((s_data_array **)&TLS_IMPACT_DATA, (s_data_array *)(g_restricted_address[1] + offset));
+    data_set_new_base_address((s_data_array **)&TLS_IMPACT_DATA, (s_data_array *)(g_restricted_address[k_game_state_update_region] + offset));
     m_member_index = member_index;
     m_thread_id = g_registered_thread_index;
-    return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_update_region] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 // @address 0x25b928 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>

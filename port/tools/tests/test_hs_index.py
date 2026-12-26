@@ -10,8 +10,8 @@ from hs_index import index, parse_tables  # noqa: E402
 
 
 SAMPLE = """
-static const s_hs_function_definition_storage<1> k_hs_fn_a = { _hs_type_void, 0, shared, 0, 1, { _hs_type_short } };
-static const s_hs_function_definition_storage<1> k_hs_fn_b = { _hs_type_boolean, 0, shared, 0, 0, { 0 } };
+static const s_hs_function_definition_storage<1> k_hs_fn_a = { _hs_type_void, 0, 0, shared, 0, 1, { _hs_type_short } };
+static const s_hs_function_definition_storage<1> k_hs_fn_b = { _hs_type_boolean, 0, 0, shared, 0, 0, { 0 } };
 const hs_function_definition *hs_function_table[] = {
     (const hs_function_definition *)&k_hs_fn_b, (const hs_function_definition *)&k_hs_fn_a,
 };

@@ -2,6 +2,7 @@
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 #include <stddef.h>
+#include "objects/object_change_color_types.h"
 #include "interface/gui_screen_in_progress_externs.h"
 #include "interface/gui_screens/gui_screen_in_progress.h"
 #include "memory/static_arrays.h"
@@ -145,9 +146,9 @@ void c_gui_spartan_milestone::update_player_strip()
         ((c_gui_text_widget *)widget)->set_text(info->host.name);
     text[0] = 0;
     if (info->client.appearance.player_model_choice == _player_model_choice_elite)
-        found = user_interface_global_string_get_unchecked(198, text);
+        found = user_interface_global_string_get_unchecked(_string_id_global__dervish, text);
     else
-        found = user_interface_global_string_get_unchecked(197, text);
+        found = user_interface_global_string_get_unchecked(_string_id_global__masterchief, text);
     if ((unsigned char)found)
     {
         title[0] = 0;
@@ -257,7 +258,7 @@ void c_gui_screen_spartan_dialog::update_render_state(unsigned long current_mill
             const s_player_configuration *configuration = user_interface_session_get_player_data(result);
             if (configuration != 0)
             {
-                unsigned char team_color = (unsigned char)configuration->client.appearance.change_color_index[0];
+                unsigned char team_color = (unsigned char)configuration->client.appearance.change_color_index[_object_change_color_primary];
                 tint_widget_to_change_color(get_child_widget(_gui_bitmap, _string_id_gui__base_color), (signed char)team_color, false);
             }
         }
@@ -287,9 +288,9 @@ void c_gui_spartan_rank::update_player_strip()
         ((c_gui_text_widget *)widget)->set_text(info->host.name);
     text[0] = 0;
     if (info->client.appearance.player_model_choice == _player_model_choice_elite)
-        found = user_interface_global_string_get_unchecked(198, text);
+        found = user_interface_global_string_get_unchecked(_string_id_global__dervish, text);
     else
-        found = user_interface_global_string_get_unchecked(197, text);
+        found = user_interface_global_string_get_unchecked(_string_id_global__masterchief, text);
     if ((unsigned char)found)
     {
         title[0] = 0;

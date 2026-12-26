@@ -46,6 +46,7 @@
 #include "units/bipeds.h"
 #include "units/giants.h"
 #include "units/unit_animation.h"
+#include "units/motor_enums.h"
 
 // @address 0x22578 k_real_zero_storage
 // @address 0x22e1c k_real_half_pool
@@ -186,8 +187,8 @@ static __forceinline bool animation_manager_setup_animation_channel_by_index(
 // match: 0xd0af0: free-function form keeps the address arithmetic in integer registers; the method form reallocates them.
 static __forceinline const c_mixing_board_slider *animation_manager_get_mixing_board_slider(const c_animation_manager *object, long slider_index)
 {
- long slider_offset = mixing_board_definition_get_by_type(object->m_mixing_board_definition_index)->m_component_data[0].offset;
- return reinterpret_cast<const c_mixing_board_slider *>(object->get_mixing_board_buffer() + slider_offset + g_mixing_board_component_sizes[0] * slider_index);
+ long slider_offset = mixing_board_definition_get_by_type(object->m_mixing_board_definition_index)->m_component_data[_mixing_board_slider].offset;
+ return reinterpret_cast<const c_mixing_board_slider *>(object->get_mixing_board_buffer() + slider_offset + g_mixing_board_component_sizes[_mixing_board_slider] * slider_index);
 }
 
 
@@ -462,11 +463,22 @@ static __forceinline const c_model_animation_graph *animation_manager_get_graph(
 
 
 // @address 0x764658 g_matched_animation_states
-static s_matched_animation_state g_matched_animation_states[4] = { { 0x15, 0x1be }, { 0x16, 0x1bf }, { 0x17, 0x1c0 }, { 0x18, 0x1c1 } };
+static s_matched_animation_state g_matched_animation_states[4] = {
+    { _string_id_global__move_front, _string_id_global__walk_front },
+    { _string_id_global__move_back, _string_id_global__walk_back },
+    { _string_id_global__move_left, _string_id_global__walk_left },
+    { _string_id_global__move_right, _string_id_global__walk_right },
+};
 // @address 0x764678 g_looping_animation_list
 static long g_looping_animation_list[28] = {
-    0x0c, 0x15, 0x16, 0x17, 0x18, 0x1d, 0x1e, 0x3f, 0x40, 0x41, 0x42, 0x19, 0x1a, 0x1b,
-    0x1c, 0x5c, 0x5d, 0x5e, 0x5f, 0x1f, 0x4f, 0x4b, 0x4d, 0x62, 0x4a, 0x6a, 0x29a, 0x1de };
+    _string_id_global__idle, _string_id_global__move_front, _string_id_global__move_back, _string_id_global__move_left,
+    _string_id_global__move_right, _string_id_global__climb_up, _string_id_global__climb_down, _string_id_global__stunned_front,
+    _string_id_global__stunned_back, _string_id_global__stunned_left, _string_id_global__stunned_right, _string_id_global__slide_front,
+    _string_id_global__slide_back, _string_id_global__slide_left, _string_id_global__slide_right, _string_id_global__flying_front,
+    _string_id_global__flying_back, _string_id_global__flying_left, _string_id_global__flying_right, _string_id_global__airborne,
+    _string_id_global__airborne_dead, _string_id_global__feeding, _string_id_global__leap_airborne, _string_id_global__hovering,
+    _string_id_global__melee_continuous, _string_id_global__overheated, _string_id_global__overheated_left, _string_id_global__perch,
+};
 
 // @address 0x7646e8 k_damage_region_fallback_table
 extern "C" {
@@ -795,7 +807,7 @@ void c_animation_manager::initialize(long object_index, long mixing_board_defini
 
 // @address 0x337f4 k_damage_direction_fallback_table
 // @tu0-rdata 0x820331f4..0x820331fc
-const short k_damage_direction_fallback_table[4] = { 1, 3, 0, 2 };
+const short k_damage_direction_fallback_table[4] = { _animation_damage_direction_left, _animation_damage_direction_back, _animation_damage_direction_front, _animation_damage_direction_right };
 // @rdata-end
 
 static __forceinline bool animation_manager_validate_graph(long graph_tag_index, long model_tag_index)
@@ -1149,10 +1161,10 @@ extern "C" short *find_acceleration_axis_animation(short *__restrict out, const 
  out[1] = -1;
  if (mode == 1)
   found = animation_manager_overlay_address(definition->find_overlay(request->m_goal_settings.mode, request->m_goal_settings.weapon_class,
-      request->m_goal_settings.weapon_type, 82, 0, 0, 0));
+      request->m_goal_settings.weapon_type, _string_id_global__acc_left_right, 0, 0, 0));
  else if (mode == 0)
   found = animation_manager_overlay_address(definition->find_overlay(request->m_goal_settings.mode, request->m_goal_settings.weapon_class,
-      request->m_goal_settings.weapon_type, 81, 0, 0, 0));
+      request->m_goal_settings.weapon_type, _string_id_global__acc_front_back, 0, 0, 0));
  else if (mode == 2)
   found = animation_manager_overlay_address(definition->find_overlay(request->m_goal_settings.mode, request->m_goal_settings.weapon_class,
       request->m_goal_settings.weapon_type, 83, 0, 0, 0));

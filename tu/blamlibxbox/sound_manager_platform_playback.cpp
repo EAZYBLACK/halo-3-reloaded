@@ -1,5 +1,6 @@
 // blamlibxbox/sound_manager_platform_playback.obj: from the records 0xf8688 0x2879a8 0x287a70
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "tag_files/tag_types.h"
 #include "game/game_globals.h"
 #include "sound/sound_manager_platform_playback.h"
@@ -89,7 +90,7 @@ long game_sound_find_platform_playback_by_label(long playback_label)
     long result = -1;
     if (playback_label != 0 && playback_label != -1)
     {
-        if (playback_label == 243)
+        if (playback_label == _string_id_global__dry)
             result = make_platform_playback_index(_game_sound_platform_playback_suppress, 0);
         else
         {

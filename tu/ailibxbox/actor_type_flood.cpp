@@ -213,10 +213,10 @@ short combatform_berserk_control_get_impulse(long actor_index, c_behavior_state 
 }
 
 // @address 0x7e5f44 ?combatform_berserk_control_impulse@@3VBehavior_impulse@@A
-Behavior_impulse combatform_berserk_control_impulse = Behavior_impulse(148, 0x37f007ff,
+Behavior_impulse combatform_berserk_control_impulse = Behavior_impulse(_combatform_berserk_control_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk),
     combatform_berserk_control_get_impulse);
 
 // @address 0x7e5ef8 ?flood_eject_parasite_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior flood_eject_parasite_behavior = Primitive_behavior(149, -1,
+Primitive_behavior flood_eject_parasite_behavior = Primitive_behavior(_flood_eject_parasite_behavior, k_behavior_always,
     behavior_flood_eject_parasite_get_desire, behavior_flood_eject_parasite_next,
     behavior_flood_eject_parasite_activate, 0, -1, 0, behavior_flood_eject_parasite_control);

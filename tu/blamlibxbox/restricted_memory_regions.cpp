@@ -37,7 +37,7 @@ __forceinline void c_restricted_memory::destroy()
 }
 
 // @address 0x1201e30 g_restricted_address
-__declspec(thread) char *g_restricted_address[5];
+__declspec(thread) char *g_restricted_address[k_total_restricted_memory_regions];
 // @address 0x1201e44 g_restricted_alias
 __declspec(thread) bool g_restricted_alias[5];
 

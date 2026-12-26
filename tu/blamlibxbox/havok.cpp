@@ -688,10 +688,10 @@ template<> void *t_restricted_allocation_manager<k_game_state_update_region, sta
     &__tls_set_g_impact_array_data_allocator>::allocate(
     unsigned int size, const char *name)
 {
-    m_member_index = havok_game_state_add_member(1, name, "", size, 0,
+    m_member_index = havok_game_state_add_member(k_game_state_update_region, name, "", size, 0,
         __tls_set_g_impact_array_data_allocator);
     m_thread_id = g_registered_thread_index;
-    return havok_game_state_get_member_address(1, m_member_index);
+    return havok_game_state_get_member_address(k_game_state_update_region, m_member_index);
 }
 
 // @address 0x25b9e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_impact_array_data_allocator@@YAXPAX@Z@@UAAXPAX@Z

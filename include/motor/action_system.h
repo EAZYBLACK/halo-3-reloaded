@@ -18,6 +18,17 @@ extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_ind
 extern "C" bool ai_scripting_biped_morph(long object_index);
 bool action_executing(long mover_index, e_action action_type);
 
+// bits of s_action_usage::flags
+enum
+{
+    _action_usage_interrupts_same_priority_bit = 0,
+    _action_usage_same_priority_only_interrupts_before_damage_keyframe_bit,
+    _action_usage_any_priority_interrupts_after_keyframe_bit,
+    _action_usage_busy_bit,
+    _action_usage_weapon_interrupts_bit,
+    k_action_usage_flags_count
+};
+
 // One row per e_action: the action's name, its priority against other actions and its flags.
 struct s_action_usage
 {

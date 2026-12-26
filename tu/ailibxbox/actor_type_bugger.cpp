@@ -89,6 +89,6 @@ short behavior_bugger_group_uncover_next(long actor_index,c_behavior_state *beha
 }
 
 // @address 0x7e5fd0 ?bugger_group_uncover_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior bugger_group_uncover_behavior = Primitive_behavior(140, 0x3ff007ff,
+Primitive_behavior bugger_group_uncover_behavior = Primitive_behavior(_bugger_group_uncover_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot),
     behavior_bugger_group_uncover_get_desire, behavior_bugger_group_uncover_next,
     behavior_bugger_group_uncover_activate, 0, -1, 0, 0);

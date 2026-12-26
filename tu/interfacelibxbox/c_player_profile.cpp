@@ -1,3 +1,4 @@
+#include "objects/object_change_color_types.h"
 #include "game/extended_player_colors.h"
 #include "interface/user_interface_controller_globals.h"
 // interfacelibxbox/c_player_profile.obj: from the records 0x8a590 0x8a6f0 0x47c7a8 0x47c8a0 0x47c928 0x47c9b0 0x47ca38 0x47caa0 0x47cb08 0x47cb70 0x47cbd8 0x47cc40 0x47cca8 0x47cd10 0x47cd78 0x47cde0 0x47ce60 0x47ced0 0x47cf80 0x47d080 0x47d0e8 0x47d1a0 0x47d208 0x47d270 0x47d2f8 0x47d360 0x47d3c0 0x47d4e0 0x47d548 0x47d5b0 0x47d618 0x47d698 0x47d7a0 0x47d8a0 0x47d988 0x47da50 0x47db28 0x47dc18 0x47dd08 0x47dd70 0x47ddd8 0x47de40 0x47dea8 0x47df40 0x47dfe8 0x47e070 0x47e4f8 0x47e5a8 0x47e968
@@ -377,9 +378,9 @@ void c_player_profile_interface::get_player_appearance(s_player_appearance *play
 {
     player_appearance->flags = 0;
     player_appearance->flags = (unsigned char)((m_flags >> _voice_female_bit) & 1);
-    player_appearance->change_color_index[0] = (signed char)m_appearance.primary_change_color;
-    player_appearance->change_color_index[1] = (signed char)m_appearance.secondary_change_color;
-    player_appearance->change_color_index[2] = (signed char)m_appearance.tertiary_change_color;
+    player_appearance->change_color_index[_object_change_color_primary] = (signed char)m_appearance.primary_change_color;
+    player_appearance->change_color_index[_object_change_color_secondary] = (signed char)m_appearance.secondary_change_color;
+    player_appearance->change_color_index[_object_change_color_tertiary] = (signed char)m_appearance.tertiary_change_color;
     unsigned int model = m_appearance.player_model_choice;
     if (model >= k_player_model_choice_count)
         model = _player_model_choice_spartan;
@@ -779,8 +780,8 @@ c_player_profile_interface::c_player_profile_interface() :
     m_multiplayer(),
     m_appearance(),
     voice(),
-    m_gamer_region(100),
-    m_gamer_zone(1),
+    m_gamer_region(_gamer_region_usa),
+    m_gamer_zone(_gamer_zone_rr),
     m_training_data(),
     m_string_verify_task("..\\interface\\c_player_profile.cpp", 55)
 {
@@ -978,35 +979,35 @@ void c_player_profile_interface::propagate_settings()
     settings.flying_camera_thrust = setting30_values[m_camera.flying_thrust];
     switch (m_controls.button_preset) {
     case _button_preset_south_paw:
-        settings.preferences.control_to_gamepad_button_mapping[7] = _gamepad_analog_button_right_trigger;
-        settings.preferences.control_to_gamepad_button_mapping[8] = _gamepad_analog_button_left_trigger;
-        settings.preferences.control_to_gamepad_button_mapping[9] = _gamepad_analog_button_right_trigger;
+        settings.preferences.control_to_gamepad_button_mapping[_button_throw_grenade] = _gamepad_analog_button_right_trigger;
+        settings.preferences.control_to_gamepad_button_mapping[_button_fire_primary] = _gamepad_analog_button_left_trigger;
+        settings.preferences.control_to_gamepad_button_mapping[_button_fire_secondary] = _gamepad_analog_button_right_trigger;
         break;
     case _button_preset_boxer:
-        settings.preferences.control_to_gamepad_button_mapping[5] = _gamepad_analog_button_left_trigger;
-        settings.preferences.control_to_gamepad_button_mapping[7] = _gamepad_binary_button_b;
+        settings.preferences.control_to_gamepad_button_mapping[_button_melee_attack] = _gamepad_analog_button_left_trigger;
+        settings.preferences.control_to_gamepad_button_mapping[_button_throw_grenade] = _gamepad_binary_button_b;
         break;
     case _button_preset_green_thumb:
-        settings.preferences.control_to_gamepad_button_mapping[5] = _gamepad_binary_button_right_thumb;
-        settings.preferences.control_to_gamepad_button_mapping[14] = _gamepad_binary_button_b;
+        settings.preferences.control_to_gamepad_button_mapping[_button_melee_attack] = _gamepad_binary_button_right_thumb;
+        settings.preferences.control_to_gamepad_button_mapping[_button_scope_zoom] = _gamepad_binary_button_b;
         break;
     case _button_preset_professional:
-        settings.preferences.control_to_gamepad_button_mapping[5] = _gamepad_binary_button_right_bumper;
-        settings.preferences.control_to_gamepad_button_mapping[3] = _gamepad_binary_button_b;
-        settings.preferences.control_to_gamepad_button_mapping[0] = _gamepad_binary_button_left_bumper;
-        settings.preferences.control_to_gamepad_button_mapping[1] = _gamepad_binary_button_a;
-        settings.preferences.control_to_gamepad_button_mapping[10] = _gamepad_binary_button_right_bumper;
-        settings.preferences.control_to_gamepad_button_mapping[4] = _gamepad_binary_button_a;
+        settings.preferences.control_to_gamepad_button_mapping[_button_melee_attack] = _gamepad_binary_button_right_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[_button_action_weapon_primary] = _gamepad_binary_button_b;
+        settings.preferences.control_to_gamepad_button_mapping[_button_jump] = _gamepad_binary_button_left_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[_button_switch_grenade] = _gamepad_binary_button_a;
+        settings.preferences.control_to_gamepad_button_mapping[_button_fire_tertiary] = _gamepad_binary_button_right_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[_button_action_weapon_secondary] = _gamepad_binary_button_a;
         break;
     case _button_preset_walkie_talkie:
-        settings.preferences.control_to_gamepad_button_mapping[1] = _gamepad_binary_button_x;
-        settings.preferences.control_to_gamepad_button_mapping[4] = _gamepad_binary_button_x;
-        settings.preferences.control_to_gamepad_button_mapping[3] = _gamepad_binary_button_b;
-        settings.preferences.control_to_gamepad_button_mapping[5] = _gamepad_binary_button_right_bumper;
-        settings.preferences.control_to_gamepad_button_mapping[10] = _gamepad_binary_button_right_bumper;
-        settings.preferences.control_to_gamepad_button_mapping[26] = _gamepad_binary_button_left_bumper;
-        settings.preferences.control_to_gamepad_button_mapping[17] = _gamepad_binary_button_left_bumper;
-        settings.preferences.control_to_gamepad_button_mapping[6] = _gamepad_binary_button_dpad_up;
+        settings.preferences.control_to_gamepad_button_mapping[_button_switch_grenade] = _gamepad_binary_button_x;
+        settings.preferences.control_to_gamepad_button_mapping[_button_action_weapon_secondary] = _gamepad_binary_button_x;
+        settings.preferences.control_to_gamepad_button_mapping[_button_action_weapon_primary] = _gamepad_binary_button_b;
+        settings.preferences.control_to_gamepad_button_mapping[_button_melee_attack] = _gamepad_binary_button_right_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[_button_fire_tertiary] = _gamepad_binary_button_right_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[_button_push_to_talk] = _gamepad_binary_button_left_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[_button_integrated_flashlight] = _gamepad_binary_button_left_bumper;
+        settings.preferences.control_to_gamepad_button_mapping[_button_equipment] = _gamepad_binary_button_dpad_up;
         break;
     }
     settings.preferences.invert_look = (m_flags & FLAG(_look_inverted_bit)) != 0;

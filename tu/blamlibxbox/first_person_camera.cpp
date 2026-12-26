@@ -265,8 +265,8 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
                 if (weapon_def->weapon_zoom_time_seconds > 0.0f)
                     change_time = weapon_def->weapon_zoom_time_seconds;
             }
-            command->parameter_timers[4] = change_time;
-            command->parameter_flags[4] = true;
+            command->parameter_timers[_observer_field_of_view] = change_time;
+            command->parameter_flags[_observer_field_of_view] = true;
             m_last_horizontal_field_of_view = command->horizontal_field_of_view;
         }
         if (((1 << object_header_get(object_index)->object_type) & _object_mask_biped) != 0) {

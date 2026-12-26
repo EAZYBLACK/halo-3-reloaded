@@ -1,4 +1,6 @@
 // objectslibxbox/units.obj: from the records 0x99650 0x99d70 0x9a2c8 0x9a6a8 0xa02a0 0xa0328 0xa1a18 0xa1cb8 0xa1d78 0xa1fd8 0xa8730 0xa8828 0xadef0 0xadf48 0xb5d30 0xbf368 0xc04a8 0xc17e8 0xd7830 0xd8058 0xd8120 0xd83c0 0xd84b0 0xd8688 0xd9170 0xd9308 0xd9470 0xd9970 0xd9cc8 0xda138 0xda2e8 0xda370 0xda660 0xe83c0 0xf52c8 0x1031d8 0x110d00 0x11e598 0x122b60 0x12ba38 0x12f438 0x12f520 0x130598 0x1dcbf0 0x20d080 0x321558 0x3216a8 0x3216e8 0x321898 0x3220e0 0x322150 0x322390 0x322500 0x322f40 0x3231b0 0x323978 0x323bc8 0x323d58 0x323f00 0x323fd8 0x324270 0x3243d8 0x3244b8 0x324588 0x324878 0x324a88 0x324c20 0x324f70 0x325000 0x325178 0x325260 0x325780 0x325898 0x3259f0 0x325ba8 0x325f28 0x3269b8 0x326df8 0x327258 0x3272c8 0x3273c0 0x327440 0x327610 0x327738 0x327838 0x3278a0 0x327ab0 0x327b38 0x327bb0 0x327e80 0x327fa0 0x328108 0x328220 0x3282f0 0x328378 0x328558 0x328738 0x3287f0 0x328908 0x329008 0x329148 0x3291b0 0x329390 0x329a20 0x329b30 0x329bf8 0x32a060 0x32a180 0x32a300 0x32a6b0 0x32a728 0x32a7f8 0x32a908 0x32a940 0x32abd8 0x32b010 0x32b298 0x32b440 0x32b820 0x32b890 0x32b900 0x32c598 0x32c7b0 0x32cb90 0x32ccc8 0x32cfe0 0x32d1d8 0x32d330 0x32d370 0x32d620 0x32d770 0x32d940 0x32dae0 0x32db50 0x32dbb8 0x32dc58 0x32dda8 0x32dfe0 0x32e0e0 0x32e1e0 0x32e278 0x32e350 0x32e440 0x32e608 0x32e728 0x32e838 0x32e920 0x32ead0 0x348600 0x353218 0x35be58 0x566488
+#include "animations/mixing_board/mixing_board_slider_types.h"
+#include "game/weapon_set_types.h"
 #include "game/players_global_data.h"
 #include "math/real_math_constant_pool.h"
 // @address 0x32f30 k_real_constants_minus_one
@@ -1014,8 +1016,8 @@ void unit_set_aiming_vectors(long unit_index, const real_vector3d *aiming_vector
 void unit_delete(long unit_index)
 {
     unit_datum *unit = unit_get(unit_index);
-    unit->unit.desired_weapon_indices[0] = NONE;
-    unit->unit.desired_weapon_indices[1] = NONE;
+    unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = NONE;
+    unit->unit.desired_weapon_indices[_unit_weapon_set_secondary] = NONE;
     unit->unit.current_weapon_index = NONE;
     unit->unit.desired_weapon_index = NONE;
     unit_delete_all_weapons_internal(unit_index);
@@ -1144,9 +1146,9 @@ c_global_material_type unit_override_damage_info_material_type(long object_index
     short override_index = -1;
     bool overridden = false;
     equipment_definition *definition = (equipment_definition *)tag_get(0, unit_get(equipment_index)->object.definition_index);
-    if (definition->equipment_types[7].count != 0 && !(equipment_active_fraction(equipment_index) == 0.0f)) {
+    if (definition->equipment_types[_equipment_type_invincibility].count != 0 && !(equipment_active_fraction(equipment_index) == 0.0f)) {
      overridden = true;
-     override_index = ((s_equipment_type_invincibility *)definition->equipment_types[7].address)->invincibility_material_type.m_index;
+     override_index = ((s_equipment_type_invincibility *)definition->equipment_types[_equipment_type_invincibility].address)->invincibility_material_type.m_index;
     }
     if (overridden)
      material_type.m_index = override_index;
@@ -2535,10 +2537,10 @@ static __forceinline void units_weapon_set_magazine_rounds(long weapon_index, sh
 {
     weapon_datum *weapon = (weapon_datum *)unit_get(weapon_index);
     struct weapon_definition *definition = (struct weapon_definition *)tag_get(0, weapon->definition_index);
-    weapon_magazine_definition *magazine = &definition->magazines[0];
+    weapon_magazine_definition *magazine = &definition->magazines[_weapon_magazine_primary];
     short loaded = units_min(units_max(rounds_loaded, 0), magazine->rounds_loaded_maximum);
     short inventory = units_min(units_max(rounds_inventory, 0), magazine->rounds_inventory_maximum);
-    weapon_magazine *magazine_state = &weapon->magazines[0];
+    weapon_magazine *magazine_state = &weapon->magazines[_weapon_magazine_primary];
     magazine_state->rounds_loaded_delayed = loaded;
     magazine_state->rounds_inventory_delayed = inventory;
     if (!weapon->predicted)
@@ -3317,7 +3319,7 @@ void unit_delete_all_weapons(long unit_index)
     unit_datum *unit = unit_get(unit_index);
     action_request drop_request;
     action_request stow_request;
-    unit->unit.desired_weapon_indices[0] = NONE;
+    unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = NONE;
     if (unit->unit.current_weapon_index != NONE)
     {
         memset(&drop_request, 0, sizeof(drop_request));
@@ -3325,7 +3327,7 @@ void unit_delete_all_weapons(long unit_index)
         drop_request.weapon_switch.force_immediate_switch = true;
         action_submit(unit_index, &drop_request);
     }
-    unit->unit.desired_weapon_indices[1] = NONE;
+    unit->unit.desired_weapon_indices[_unit_weapon_set_secondary] = NONE;
     if (unit->unit.desired_weapon_index != NONE)
     {
         memset(&stow_request, 0, sizeof(stow_request));
@@ -4165,11 +4167,11 @@ extern "C" void unit_correct_backpack_weapon_state(long unit_index)
         {
             long weapon_index = unit->unit.weapon_object_indices[i];
             if (weapon_index != NONE
-                && unit->unit.current_weapon_indices[0] != NONE
-                && i != unit->unit.current_weapon_indices[0]
-                && i != unit->unit.current_weapon_indices[1]
-                && i != unit->unit.desired_weapon_indices[0]
-                && i != unit->unit.desired_weapon_indices[1]
+                && unit->unit.current_weapon_indices[_unit_weapon_set_primary] != NONE
+                && i != unit->unit.current_weapon_indices[_unit_weapon_set_primary]
+                && i != unit->unit.current_weapon_indices[_unit_weapon_set_secondary]
+                && i != unit->unit.desired_weapon_indices[_unit_weapon_set_primary]
+                && i != unit->unit.desired_weapon_indices[_unit_weapon_set_secondary]
                 && ::weapon_is_support_weapon_or_must_be_readied(weapon_index))
                 unit_inventory_drop_weapon(unit_index, (short)i, _unit_drop_type_default, false);
         }
@@ -4387,7 +4389,7 @@ extern "C" void unit_play_random_ping(long unit_index)
     unsigned long manager_type = ((c_animation_manager *)manager)->m_mixing_board_definition_index;
     if (manager_type <= 2)
         board = &((c_mixing_board_definition *)g_mixing_board_definition_list)[manager_type];
-    c_animation_channel *channel = (c_animation_channel *)(((g_mixing_board_component_sizes[1] + 88) << 1) + board->m_component_data[1].offset + manager);
+    c_animation_channel *channel = (c_animation_channel *)(((g_mixing_board_component_sizes[_mixing_board_animation_channel] + 88) << 1) + board->m_component_data[_mixing_board_animation_channel].offset + manager);
     unsigned char valid = (unsigned char)(channel->m_initialized != 0 && channel->m_graph_index != NONE
         && (unsigned short)channel->m_animation_id.m_index < 0x8000);
     if (valid == 0)
@@ -4568,8 +4570,8 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
     unit->unit.weapon_set_identifier = 0;
     unit->unit.desired_weapon_index = -1;
     unit->unit.current_weapon_index = -1;
-    unit->unit.desired_weapon_indices[1] = -1;
-    unit->unit.desired_weapon_indices[0] = -1;
+    unit->unit.desired_weapon_indices[_unit_weapon_set_secondary] = -1;
+    unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = -1;
     unit->unit.current_grenade_index = -1;
     unit->unit.desired_grenade_index = -1;
     unit->unit.current_zoom_level = -1;
@@ -4649,8 +4651,8 @@ bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_me
             if (game_is_campaign() && (unit->unit.team_index == _campaign_team_default || unit->unit.team_index == NONE))
                 unit->unit.team_index = (e_game_team)definition->default_team;
             motor_animation_set_mode_weapons_and_state(unit_index, _string_id_global__default, _string_id_global__current, _string_id_global__current, _string_id_global__default, 0.0f, FLAG(_allow_default_state), k_animation_playback_once_flags, false);
-            unit->unit.left_eye_node = (signed char)model_find_node(definition->model.index, 0x101);
-            unit->unit.right_eye_node = (signed char)model_find_node(definition->model.index, 0x102);
+            unit->unit.left_eye_node = (signed char)model_find_node(definition->model.index, _string_id_global__eye_left);
+            unit->unit.right_eye_node = (signed char)model_find_node(definition->model.index, _string_id_global__eye_right);
             unit->unit.ai_flags = 0;
             unit->unit.seat_power_valid_flags = 0;
             if (definition->powered_seats.count > 0)
@@ -5531,7 +5533,7 @@ void unit_set_weapon_type(long unit_index, long inventory_index, long definition
         short set_identifier = desired_unit->unit.desired_weapon_set_identifier;
         *(short *)desired_unit->unit.desired_weapon_indices = *(short *)desired_weapon_set->weapon_indices;
         desired_unit->unit.weapon_set_identifier = set_identifier;
-        if (weapon_count == 0 && weapon_index != NONE && unit->unit.desired_weapon_indices[0] == inventory_index)
+        if (weapon_count == 0 && weapon_index != NONE && unit->unit.desired_weapon_indices[_unit_weapon_set_primary] == inventory_index)
         {
             action_request request;
             memset(&request, 0, sizeof(request));
@@ -6747,7 +6749,7 @@ void unit_died(long unit_index, long death_acceleration_node_index, const real_v
         object_detach(unit_index);
     unit_datum *drop_unit = unit_get(unit_index);
     for (long i = 0; i < 4; i++) {
-        if (i != drop_unit->unit.current_weapon_indices[0] && i != drop_unit->unit.current_weapon_indices[1])
+        if (i != drop_unit->unit.current_weapon_indices[_unit_weapon_set_primary] && i != drop_unit->unit.current_weapon_indices[_unit_weapon_set_secondary])
             unit_inventory_drop_weapon(unit_index, (short)i, _unit_drop_type_default, false);
     }
     unit_drop_current_equipment(unit_index);
@@ -7761,7 +7763,7 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, e_weapon_additio
         memset(other_hand_occupied, 0, sizeof(other_hand_occupied));
         if (can_be_dual_wielded)
         {
-            if (current_weapon_indices[0] == NONE || !units_pickup_weapon_can_be_dual_wielded(current_weapon_indices[0]))
+            if (current_weapon_indices[_unit_weapon_set_primary] == NONE || !units_pickup_weapon_can_be_dual_wielded(current_weapon_indices[_unit_weapon_set_primary]))
             {
                 result->can_pick_up[1] = false;
                 result->can_swap_for_current[1] = false;
@@ -7771,8 +7773,8 @@ bool unit_can_pickup_weapon(long unit_index, long weapon_index, e_weapon_additio
                 result->can_pick_up[0] = false;
                 result->can_swap_for_current[0] = false;
             }
-            other_hand_occupied[0] = current_weapon_indices[1] != NONE;
-            other_hand_occupied[1] = current_weapon_indices[0] != NONE;
+            other_hand_occupied[0] = current_weapon_indices[_unit_weapon_set_secondary] != NONE;
+            other_hand_occupied[1] = current_weapon_indices[_unit_weapon_set_primary] != NONE;
         }
         else
         {
@@ -8011,8 +8013,8 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
             {
             case _unit_add_weapon_normally:
             case _unit_add_weapon_silently:
-                unit->unit.desired_weapon_indices[0] = (signed char)unit_weapon_next_index(unit_index, NONE, unit->unit.current_weapon_index, 0);
-                if (addition_method == _unit_add_weapon_silently && unit->unit.desired_weapon_indices[0] == inventory_index)
+                unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = (signed char)unit_weapon_next_index(unit_index, NONE, unit->unit.current_weapon_index, 0);
+                if (addition_method == _unit_add_weapon_silently && unit->unit.desired_weapon_indices[_unit_weapon_set_primary] == inventory_index)
                 {
                     memset(&primary_request, 0, sizeof(primary_request));
                     units_action_request_new(&primary_request, _action_primary_weapon_switch);
@@ -8029,17 +8031,17 @@ bool unit_add_weapon_to_inventory(long unit_index, long weapon_index, e_weapon_a
             case _unit_add_weapon_as_only_weapon:
             case _unit_add_weapon_as_primary_weapon:
             case _unit_add_weapon_swap_for_primary_weapon:
-                unit->unit.desired_weapon_indices[0] = (signed char)inventory_index;
+                unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = (signed char)inventory_index;
                 action_submit(unit_index, _action_primary_weapon_switch);
                 break;
             case _unit_add_weapon_as_secondary_weapon:
             case _unit_add_weapon_swap_for_secondary_weapon:
-                unit->unit.desired_weapon_indices[1] = (signed char)inventory_index;
+                unit->unit.desired_weapon_indices[_unit_weapon_set_secondary] = (signed char)inventory_index;
                 action_submit(unit_index, _action_secondary_weapon_switch);
                 break;
             case _unit_add_weapon_as_secondary_weapon_silently:
             {
-                unit->unit.desired_weapon_indices[1] = (signed char)inventory_index;
+                unit->unit.desired_weapon_indices[_unit_weapon_set_secondary] = (signed char)inventory_index;
                 memset(&secondary_request, 0, sizeof(secondary_request));
                 units_action_request_new(&secondary_request, _action_secondary_weapon_switch);
                 secondary_request.weapon_switch.force_immediate_switch = true;
@@ -8090,7 +8092,7 @@ void unit_toss_item(long unit_index, long item_index, long drop_marker, float to
     item_datum *item = (item_datum *)unit_get(item_index);
     object_marker marker;
     if (drop_marker == NONE || drop_marker == 0)
-        drop_marker = internal_object_get_markers_by_string_id(unit_index, _string_id_global__drop, &marker, 1, false) ? 37 : 820;
+        drop_marker = internal_object_get_markers_by_string_id(unit_index, _string_id_global__drop, &marker, 1, false) ? _string_id_global__drop : _string_id_global__right_hand;
     object_attach_to_marker(unit_index, drop_marker, item_index, _string_id_empty_string);
     object_detach(item_index);
     if (toss_randomly && (bool)((unit->object.damage_flags >> _object_dead_bit) & 1) && ((1 << item->object.object_type) & _object_mask_weapon))

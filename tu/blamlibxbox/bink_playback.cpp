@@ -550,7 +550,7 @@ extern "C" void bink_prediction_update(void)
     bool active = bink_globals.initialized && bink_globals.playing;
     if (active)
         return;
-    internal_critical_section_enter(33);
+    internal_critical_section_enter(k_crit_section_bink_prediction);
     if (bink_globals.bink_runtime.predict_message.state == _bink_prediction_state_available) {
         unsigned long size = bink_globals.use_large_bink_size ? 0x1d00000 : 0x8fffe0;
         bink_globals.memory_pool_size = size;
@@ -572,7 +572,7 @@ extern "C" void bink_prediction_update(void)
             bink_globals.bink_runtime.predict_message.state = _bink_prediction_state_available;
         }
     }
-    bink_critical_section_leave(33);
+    bink_critical_section_leave(k_crit_section_bink_prediction);
 }
 
 static __forceinline bool bink_all_pointers_freed() {
@@ -647,7 +647,7 @@ extern "C" bool attract_mode_get_built_in_movie_path(int movie, c_static_string<
 bool bink_thread_get_prediction_message(s_bink_runtime *bink_runtime, s_bink_prediction_message *out_prediction_message)
 {
     bool result = false;
-    internal_critical_section_enter(33);
+    internal_critical_section_enter(k_crit_section_bink_prediction);
     s_bink_prediction_message *queued = &bink_runtime->predict_message;
     if (queued->state == _bink_prediction_message_queued)
     {
@@ -655,7 +655,7 @@ bool bink_thread_get_prediction_message(s_bink_runtime *bink_runtime, s_bink_pre
         result = true;
         queued->state = _bink_prediction_message_none;
     }
-    bink_critical_section_leave(33);
+    bink_critical_section_leave(k_crit_section_bink_prediction);
     return result;
 }
 
@@ -694,7 +694,7 @@ extern "C" void netdebug_upload_file(const char *, const char *path, void (*upda
 {
     bool success = false;
     if (g_netdebug_globals.initialized) {
-        internal_critical_section_enter(4);
+        internal_critical_section_enter(k_crit_section_network_debug);
         s_bink_file_request request;
         memset(&request.stream_name, 0, sizeof(request) - 1);
         request.stream_name.clear();
@@ -713,7 +713,7 @@ extern "C" void netdebug_upload_file(const char *, const char *path, void (*upda
         }
         if (found)
             success = true;
-        internal_critical_section_leave(4);
+        internal_critical_section_leave(k_crit_section_network_debug);
     }
     if (!success && completion_routine != NULL)
         completion_routine(false, NULL);

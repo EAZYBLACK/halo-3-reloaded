@@ -223,7 +223,7 @@ void c_gui_screen_pregame_lobby_theater::initialize_datasource()
     void *memory = user_interface_malloc_tracked(sizeof(c_gui_saved_film_subitem_datasource), 0, 0);
     c_gui_data *data = memory != 0
         ? static_cast<c_gui_data *>(static_cast<void *>(new (memory)
-              c_gui_saved_film_subitem_datasource(get_any_responding_controller(), 1)))
+              c_gui_saved_film_subitem_datasource(get_any_responding_controller(), _saved_film_category_recent_films)))
         : 0;
     if (data != 0)
     {

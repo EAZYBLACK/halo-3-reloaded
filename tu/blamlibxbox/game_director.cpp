@@ -317,13 +317,13 @@ extern "C" unsigned char director_player_switch_update(c_director *director)
             s_game_input_state *input_state = &input_abstraction_globals.input_state[controller];
             if (game_is_playback())
                 same_team = false;
-            if (input_state->abstract_gamepad_buttons[2].down_frames() == 1)
+            if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_up].down_frames() == 1)
             {
                 selected_player = c_director::player_get_next_player_with_a_unit(-1,
                     selected_player, local_player, -1, same_team, false, true, 0);
                 director_player_switch_gui_button_pressed(director);
             }
-            else if (input_state->abstract_gamepad_buttons[3].down_frames() == 1)
+            else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_down].down_frames() == 1)
             {
                 selected_player = c_director::player_get_next_player_with_a_unit(-1,
                     selected_player, local_player, 1, same_team, false, true, 0);

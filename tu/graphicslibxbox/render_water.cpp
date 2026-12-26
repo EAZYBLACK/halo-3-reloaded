@@ -784,7 +784,7 @@ static __forceinline void *water_vertex_buffer_write_lock(c_rasterizer_vertex_bu
     void *result = 0;
     if (g_rasterizer_device && buffer->m_count)
     {
-        if (g_restricted_address[2])
+        if (g_restricted_address[k_game_state_render_region])
             result = D3DVertexBuffer_Lock(buffer->m_d3d_buffer, 0, buffer->m_count * buffer->m_stride, 0);
         else
             result = pointer_from_address(buffer->m_d3d_buffer->Format[0] & ~3u);
@@ -797,7 +797,7 @@ static __forceinline void *water_ripple_buffer_write_lock(c_rasterizer_vertex_bu
     if (g_rasterizer_device && buffer->get_vertex_count())
     {
         D3DVertexBuffer *vb = buffer->get_d3d_buffer();
-        if (g_restricted_address[2])
+        if (g_restricted_address[k_game_state_render_region])
             result = D3DVertexBuffer_Lock(vb, 0, buffer->get_vertex_count() * buffer->get_vertex_stride(), 0);
         else
             result = pointer_from_address(vb->Format[0] & ~3u);
@@ -806,7 +806,7 @@ static __forceinline void *water_ripple_buffer_write_lock(c_rasterizer_vertex_bu
 }
 static __forceinline void water_vertex_buffer_unlock(c_rasterizer_vertex_buffer *buffer)
 {
-    if (g_rasterizer_device && buffer->m_count && g_restricted_address[2])
+    if (g_rasterizer_device && buffer->m_count && g_restricted_address[k_game_state_render_region])
         D3DVertexBuffer_Unlock(buffer->m_d3d_buffer);
 }
 
@@ -830,55 +830,55 @@ void water_renderer_set_fetch_constant(int *fetch_constant_words, void *fetch_ve
 // @rdata 0x820250e8..0x8202550c
 static const s_water_extern_block render_water_shader_parameters = {
     {
-        {0, -1, 6, 0, "_render_method_extern_none"},
-        {3, 10, 0, 0, "_render_method_extern_texture_global_target_texaccum"},
-        {3, 11, 0, 0, "_render_method_extern_texture_global_target_normal"},
-        {3, 11, 0, 0, "_render_method_extern_texture_global_target_z"},
-        {1, -1, 6, 0, "_render_method_extern_texture_global_target_shadow_buffer1"},
-        {1, -1, 6, 0, "_render_method_extern_texture_global_target_shadow_buffer2"},
-        {1, -1, 6, 0, "_render_method_extern_texture_global_target_shadow_buffer3"},
-        {1, -1, 6, 0, "_render_method_extern_texture_global_target_shadow_buffer4"},
-        {1, -1, 6, 0, "_render_method_extern_texture_global_target_texture_camera"},
-        {1, -1, 6, 0, "_render_method_extern_texture_global_target_reflection"},
-        {1, -1, 6, 0, "_render_method_extern_texture_global_target_refraction"},
-        {2, 12, 0, 0, "_render_method_extern_texture_lightprobe_texture"},
-        {2, 13, 0, 0, "_render_method_extern_texture_dominant_light_intensity_map"},
-        {0, -1, 6, 0, "_render_method_extern_texture_unused1"},
-        {0, -1, 6, 0, "_render_method_extern_texture_unused2"},
-        {0, -1, 6, 0, "_render_method_extern_object_change_color_primary"},
-        {0, -1, 6, 0, "_render_method_extern_object_change_color_secondary"},
-        {0, -1, 6, 0, "_render_method_extern_object_change_color_tertiary"},
-        {0, -1, 6, 0, "_render_method_extern_object_change_color_quaternary"},
-        {0, -1, 6, 0, "_render_method_extern_object_emblem_color_background"},
-        {0, -1, 6, 0, "_render_method_extern_object_emblem_color_primary"},
-        {0, -1, 6, 0, "_render_method_extern_object_emblem_color_secondary"},
-        {0, -1, 6, 0, "_render_method_extern_texture_dynamic_environment_map_0"},
-        {0, -1, 6, 0, "_render_method_extern_texture_dynamic_environment_map_1"},
-        {1, -1, 6, 65536, "_render_method_extern_texture_cook_torrance_cc0236"},
-        {1, -1, 6, 65536, "_render_method_extern_texture_cook_torrance_dd0236"},
-        {1, -1, 6, 65536, "_render_method_extern_texture_cook_torrance_c78d78"},
-        {0, -1, 6, 0, "_render_method_extern_light_dir_0"},
-        {0, -1, 6, 0, "_render_method_extern_light_color_0"},
-        {0, -1, 6, 0, "_render_method_extern_light_dir_1"},
-        {0, -1, 6, 0, "_render_method_extern_light_color_1"},
-        {0, -1, 6, 0, "_render_method_extern_light_dir_2"},
-        {0, -1, 6, 0, "_render_method_extern_light_color_2"},
-        {0, -1, 6, 0, "_render_method_extern_light_dir_3"},
-        {0, -1, 6, 0, "_render_method_extern_light_color_3"},
-        {0, -1, 6, 0, "_render_method_extern_texture_unused_3"},
-        {0, -1, 6, 0, "_render_method_extern_texture_unused_4"},
-        {0, -1, 6, 0, "_render_method_extern_texture_unused_5"},
-        {0, -1, 6, 0, "_render_method_extern_texture_dynamic_light_gel_0"},
-        {0, -1, 6, 0, "_render_method_extern_flat_envmap_matrix_x"},
-        {0, -1, 6, 0, "_render_method_extern_flat_envmap_matrix_y"},
-        {0, -1, 6, 0, "_render_method_extern_flat_envmap_matrix_z"},
-        {0, -1, 6, 0, "_render_method_extern_debug_tint"},
-        {1, -1, 6, 0, "_render_method_extern_screen_constants"},
-        {0, -1, 6, 0, "_render_method_extern_active_camo_distortion_texture"},
-        {3, 10, 0, 0, "_render_method_extern_scene_ldr_texture"},
-        {3, 11, 0, 0, "_render_method_extern_scene_hdr_texture"},
-        {1, -1, 6, 0, "_render_method_extern_water_memory_export_address"},
-        {1, -1, 6, 0, "_render_method_extern_tree_animation_timer"}
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_none"},
+        {_extern_volatile_per_view, 10, 0, 0, "_render_method_extern_texture_global_target_texaccum"},
+        {_extern_volatile_per_view, 11, 0, 0, "_render_method_extern_texture_global_target_normal"},
+        {_extern_volatile_per_view, 11, 0, 0, "_render_method_extern_texture_global_target_z"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_texture_global_target_shadow_buffer1"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_texture_global_target_shadow_buffer2"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_texture_global_target_shadow_buffer3"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_texture_global_target_shadow_buffer4"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_texture_global_target_texture_camera"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_texture_global_target_reflection"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_texture_global_target_refraction"},
+        {_extern_volatile_per_bsp, 12, 0, 0, "_render_method_extern_texture_lightprobe_texture"},
+        {_extern_volatile_per_bsp, 13, 0, 0, "_render_method_extern_texture_dominant_light_intensity_map"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_texture_unused1"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_texture_unused2"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_object_change_color_primary"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_object_change_color_secondary"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_object_change_color_tertiary"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_object_change_color_quaternary"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_object_emblem_color_background"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_object_emblem_color_primary"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_object_emblem_color_secondary"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_texture_dynamic_environment_map_0"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_texture_dynamic_environment_map_1"},
+        {_extern_volatile_per_shader, -1, 6, 65536, "_render_method_extern_texture_cook_torrance_cc0236"},
+        {_extern_volatile_per_shader, -1, 6, 65536, "_render_method_extern_texture_cook_torrance_dd0236"},
+        {_extern_volatile_per_shader, -1, 6, 65536, "_render_method_extern_texture_cook_torrance_c78d78"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_light_dir_0"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_light_color_0"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_light_dir_1"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_light_color_1"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_light_dir_2"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_light_color_2"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_light_dir_3"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_light_color_3"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_texture_unused_3"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_texture_unused_4"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_texture_unused_5"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_texture_dynamic_light_gel_0"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_flat_envmap_matrix_x"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_flat_envmap_matrix_y"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_flat_envmap_matrix_z"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_debug_tint"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_screen_constants"},
+        {_extern_volatile_per_node, -1, 6, 0, "_render_method_extern_active_camo_distortion_texture"},
+        {_extern_volatile_per_view, 10, 0, 0, "_render_method_extern_scene_ldr_texture"},
+        {_extern_volatile_per_view, 11, 0, 0, "_render_method_extern_scene_hdr_texture"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_water_memory_export_address"},
+        {_extern_volatile_per_shader, -1, 6, 0, "_render_method_extern_tree_animation_timer"}
     },
     0.01745329238474369049f
 };
@@ -946,7 +946,7 @@ static __forceinline void render_water_submit_data(bool valid, long definition_i
     {
         for (long i = 0; i < 49; i++)
         {
-            if (render_water_shader_parameters.parameters[i].type == 2)
+            if (render_water_shader_parameters.parameters[i].type == _extern_volatile_per_bsp)
                 render_method_submit_single_extern(i);
         }
         g_render_method_submit_cached_definition_index = definition_index;

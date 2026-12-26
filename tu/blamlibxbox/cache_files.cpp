@@ -183,12 +183,12 @@ static __forceinline bool cache_files_range_contains(const cache_file_allocation
 extern "C" unsigned char cache_file_is_tag_address(unsigned int address)
 {
     int result;
-    if (cache_files_range_contains(&g_cache_file_globals.header.ranges[0], address) ||
-        cache_files_range_contains(&g_cache_file_globals.header.ranges[1], address) ||
-        cache_files_range_contains(&g_cache_file_globals.header.ranges[2], address) ||
-        cache_files_range_contains(&g_cache_file_globals.header.ranges[3], address) ||
-        cache_files_range_contains(&g_cache_file_globals.header.ranges[4], address) ||
-        cache_files_range_contains(&g_cache_file_globals.header.ranges[5], address))
+    if (cache_files_range_contains(&g_cache_file_globals.header.ranges[_cache_file_allocation_patched_tags], address) ||
+        cache_files_range_contains(&g_cache_file_globals.header.ranges[_cache_file_allocation_language_read_only], address) ||
+        cache_files_range_contains(&g_cache_file_globals.header.ranges[_cache_file_allocation_language_read_write], address) ||
+        cache_files_range_contains(&g_cache_file_globals.header.ranges[_cache_file_allocation_read_write], address) ||
+        cache_files_range_contains(&g_cache_file_globals.header.ranges[_cache_file_allocation_write_combined], address) ||
+        cache_files_range_contains(&g_cache_file_globals.header.ranges[_cache_file_allocation_read_only], address))
         result = 1;
     else
         result = 0;
@@ -906,10 +906,10 @@ bool scenario_tags_load(const char *scenario_path)
                     cache_file_builder_security_clean_header(&security->clean_header);
                     cache_file_header_to_disk(&security->clean_header);
                     security->hash_sizes[0] = 0x3000;
-                    security->hash_sizes[1] = g_cache_file_globals.header.ranges[0].size +
-                        g_cache_file_globals.header.ranges[1].size + g_cache_file_globals.header.ranges[2].size;
-                    security->hash_sizes[2] = g_cache_file_globals.header.ranges[3].size +
-                        g_cache_file_globals.header.ranges[4].size + g_cache_file_globals.header.ranges[5].size;
+                    security->hash_sizes[1] = g_cache_file_globals.header.ranges[_cache_file_allocation_patched_tags].size +
+                        g_cache_file_globals.header.ranges[_cache_file_allocation_language_read_only].size + g_cache_file_globals.header.ranges[_cache_file_allocation_language_read_write].size;
+                    security->hash_sizes[2] = g_cache_file_globals.header.ranges[_cache_file_allocation_read_write].size +
+                        g_cache_file_globals.header.ranges[_cache_file_allocation_write_combined].size + g_cache_file_globals.header.ranges[_cache_file_allocation_read_only].size;
                     security->hash_addresses[0] = security;
                     security->hash_addresses[1] = g_cache_file_globals.tag_cache_base_address;
                     security->hash_addresses[2] = (char *)g_cache_file_globals.tag_cache_base_address + security->hash_sizes[1];
@@ -984,8 +984,8 @@ bool scenario_tags_load(const char *scenario_path)
             }
             if (success)
             {
-                void *protect_address = pointer_from_address(g_cache_file_globals.header.ranges[4].start);
-                XPhysicalProtect(protect_address, g_cache_file_globals.header.ranges[4].size, 0x404);
+                void *protect_address = pointer_from_address(g_cache_file_globals.header.ranges[_cache_file_allocation_write_combined].start);
+                XPhysicalProtect(protect_address, g_cache_file_globals.header.ranges[_cache_file_allocation_write_combined].size, 0x404);
                 XQueryMemoryProtect(protect_address);
             }
             if (success)

@@ -304,11 +304,11 @@ extern "C" void shell_dispose(void)
     memset(&g_font_globals, 0, sizeof(g_font_globals));
 
 #if !defined(_XBOX) || defined(__clang__)
-    g_exit_thread_signal[4].set(1);
+    g_exit_thread_signal[k_thread_netdebug].set(1);
 #endif
-    SetEvent(g_synch_globals.sync_event[2].handle);
+    SetEvent(g_synch_globals.sync_event[k_event_render_network_debug_exit].handle);
     wait_for_thread_to_exit(k_thread_netdebug, 0xffffffff);
-    ResetEvent(g_synch_globals.sync_event[2].handle);
+    ResetEvent(g_synch_globals.sync_event[k_event_render_network_debug_exit].handle);
 
     memset(&g_netdebug_globals, 0, sizeof(g_netdebug_globals));
     c_rasterizer::cleanup_before_device_reset();
@@ -318,8 +318,8 @@ extern "C" void shell_dispose(void)
     // Both the recorder and the file worker can still reference game memory.
     // Wake a worker parked on an empty queue before joining it.
     port_renderer_shutdown();
-    g_exit_thread_signal[3].set(1);
-    internal_semaphore_release(0);
+    g_exit_thread_signal[k_thread_async_io].set(1);
+    internal_semaphore_release(k_semaphore_async_work);
     wait_for_thread_to_exit(k_thread_async_io, 0xffffffff);
 #endif
     g_rasterizer_main_initialized = false;

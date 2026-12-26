@@ -542,12 +542,12 @@ campaign_done:;
             matches = 0;
         if (matches != 0) {
             scenario_tags_fixup();
-            unsigned long address = (unsigned long)g_cache_file_globals.header.ranges[5].start;
+            unsigned long address = (unsigned long)g_cache_file_globals.header.ranges[_cache_file_allocation_read_only].start;
             if (((((address >> 20) + 0x200) & 0x1000) + (address & 0x1fffffff) - 0x40000000) != address)
-                XPhysicalProtect(pointer_from_address(address), (unsigned long)g_cache_file_globals.header.ranges[5].size, 2);
-            address = (unsigned long)g_cache_file_globals.header.ranges[1].start;
+                XPhysicalProtect(pointer_from_address(address), (unsigned long)g_cache_file_globals.header.ranges[_cache_file_allocation_read_only].size, 2);
+            address = (unsigned long)g_cache_file_globals.header.ranges[_cache_file_allocation_language_read_only].start;
             if (((((address >> 20) + 0x200) & 0x1000) + (address & 0x1fffffff) - 0x40000000) != address)
-                XPhysicalProtect(pointer_from_address(address), (unsigned long)g_cache_file_globals.header.ranges[1].size, 2);
+                XPhysicalProtect(pointer_from_address(address), (unsigned long)g_cache_file_globals.header.ranges[_cache_file_allocation_language_read_only].size, 2);
             result = true;
         }
         else

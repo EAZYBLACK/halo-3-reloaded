@@ -443,7 +443,7 @@ short behavior_search_next(long actor_index, c_behavior_state *behavior_state, c
                 else
                     result = -2;
             }
-            if ((view->flags & FLAG(_actor_view_abandoned_search_bit)) != 0 && props_search_behavior_is_allowed(63, global_behavior_info[63].pointer))
+            if ((view->flags & FLAG(_actor_view_abandoned_search_bit)) != 0 && props_search_behavior_is_allowed(_postsearch_behavior, global_behavior_info[_postsearch_behavior].pointer))
                 result = 63;
         }
     }

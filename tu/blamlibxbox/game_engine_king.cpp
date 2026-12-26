@@ -139,7 +139,7 @@ void c_king_engine::get_hud_interface_state(long player_index, game_engine_inter
 
 void c_king_engine::score_header_string(c_static_wchar_string<256> *text) const
 {
-    game_engine_get_universal_string(0x115, text);
+    game_engine_get_universal_string(_string_id_global__mp_time, text);
 }
 
 // @address 0x2ff9e8 ?recompute_team_score@c_king_engine@@UBAXW4e_game_team@@JW4e_team_scoring_method@@@Z

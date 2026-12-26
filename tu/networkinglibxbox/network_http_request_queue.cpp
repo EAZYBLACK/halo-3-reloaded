@@ -96,8 +96,8 @@ void c_network_http_request_queue::cancel_request(long request_cookie)
             break;
         }
     }
-    _InterlockedDecrement(&g_synch_globals.critical_section[27].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_section[27].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[k_crit_section_http_request_queue].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[k_crit_section_http_request_queue].critical_section);
 }
 
 // @address 0x41d680 ?request_failed@c_network_http_request_queue@@AAAXPAVc_network_http_request_item@@_N1@Z
@@ -116,7 +116,7 @@ long c_network_http_request_queue::start_request(e_online_lsp_service_type servi
 {
     long request_cookie = 0;
     c_static_string<256> url;
-    c_critical_section_scope lock(27);
+    c_critical_section_scope lock(k_crit_section_http_request_queue);
     make_url(request_description->get_url()->get_string(), url.m_string);
     if ((unsigned long)m_file_queue_count < 32)
     {
@@ -149,7 +149,7 @@ __forceinline c_network_http_request_item *c_network_http_request_queue::find_ht
 long c_network_http_request_queue::start_request_into_buffer(e_online_lsp_service_type service_type,
     const c_network_http_request_description *request_description, char *buffer, long buffer_length)
 {
-    c_critical_section_scope lock(27);
+    c_critical_section_scope lock(k_crit_section_http_request_queue);
     long request_cookie = start_request(service_type, request_description);
     if (request_cookie != 0)
     {
@@ -247,7 +247,7 @@ bool c_network_http_request_queue::run_request(char *buffer, long buffer_length,
 
 __forceinline long c_network_http_request_queue::find_http_request_item_index(const c_network_http_request_item *request_item)
 {
-    c_critical_section_scope lock(27);
+    c_critical_section_scope lock(k_crit_section_http_request_queue);
     long request_item_index = -1;
     for (long item_index = 0; item_index < m_file_queue_count; ++item_index) {
         if (request_item->get_request_cookie() == m_network_http_request_items[item_index].get_request_cookie()) {

@@ -71,7 +71,7 @@ public:
     __forceinline c_gui_start_menu_hq_service_record_file_share_choose_item(long name) :
         c_gui_screen_widget(name),
         m_content_item_datasource(0),
-        m_preparing_to_upload_state(0),
+        m_preparing_to_upload_state(_preparing_to_upload_state_none),
         m_upload_filename(),
         m_string_verify_task("..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
             "gui_start_menu_hq_service_record_file_share_choose_item.cpp", 219),

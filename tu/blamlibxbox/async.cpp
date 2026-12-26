@@ -57,10 +57,10 @@ static __forceinline void internal_mutex_release(long mutex_id)
 static __forceinline long async_tasks_in_queue()
 {
     long count = 0;
-    internal_mutex_take(1);
+    internal_mutex_take(k_mutex_async_work_list);
     for (s_async_queue_element *task = async_globals.work_list; task; task = task->next)
         count++;
-    internal_mutex_release(1);
+    internal_mutex_release(k_mutex_async_work_list);
     return count;
 }
 void async_idle()
@@ -158,10 +158,10 @@ void work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(s_asy
 
 extern "C" void work_list_remove(s_async_queue_element *task)
 {
-    internal_mutex_take(1);
+    internal_mutex_take(k_mutex_async_work_list);
     async_work_list_remove(task);
     task->id = -1;
-    internal_mutex_release(1);
+    internal_mutex_release(k_mutex_async_work_list);
 }
 
 // @address 0x7fc6a0 g_async_task_buffer
@@ -189,7 +189,7 @@ void async_initialize(void)
     pool->work_list = 0;
     async_task_buffer_initialize();
     ::start_thread(k_thread_async_io);
-    SetThreadPriority(g_thread_globals.thread_handle[3], 1);
+    SetThreadPriority(g_thread_globals.thread_handle[k_thread_async_io], 1);
 }
 
 
@@ -197,15 +197,15 @@ void async_initialize(void)
 long work_list_add(s_async_queue_element *async_queue_element)
 {
     s_async_globals *pool = &async_globals;
-    internal_mutex_take(1);
+    internal_mutex_take(k_mutex_async_work_list);
     work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(async_queue_element);
     long task_index = async_queue_element - async_globals.free_list_blocks;
     async_queue_element->id = task_index;
     async_queue_element->id = (pool->global_id << 8) | task_index;
     pool->global_id = pool->global_id + 1;
     long task_id = async_queue_element->id;
-    internal_mutex_release(1);
-    internal_semaphore_release(0);
+    internal_mutex_release(k_mutex_async_work_list);
+    internal_semaphore_release(k_semaphore_async_work);
     return task_id;
 }
 
@@ -226,23 +226,23 @@ void async_work_function(void)
         int tr3;
         s_synchronization_globals *synchronization = &g_synch_globals;
         do {
-            internal_semaphore_take(0);
+            internal_semaphore_take(k_semaphore_async_work);
 #if !defined(_XBOX) || defined(__clang__)
             // Shutdown also signals this semaphore. Do not start another
             // callback after its owner has finished disposing the queue.
             if (g_exit_thread_signal[get_current_thread_index()] == 1)
                 break;
 #endif
-            internal_mutex_take(1);
+            internal_mutex_take(k_mutex_async_work_list);
             s_async_queue_element *tr30;
             tr30 = async_globals.work_list;
-            _InterlockedDecrement(&synchronization->mutex[1].lock_count.value);
-            ReleaseMutex(synchronization->mutex[1].handle);
+            _InterlockedDecrement(&synchronization->mutex[k_mutex_async_work_list].lock_count.value);
+            ReleaseMutex(synchronization->mutex[k_mutex_async_work_list].handle);
             async_globals.current_thread = tr30;
             if (tr30 != 0) {
                 tr3 = tr30->callback(&tr30->work);
-                if (tr3 != 0) {
-                    if (tr3 == 1) {
+                if (tr3 != _async_completion_retry) {
+                    if (tr3 == _async_completion_done) {
                         tr11 = async_globals.current_thread->done;
                         if (tr11 != 0) {
                             __lwsync();
@@ -251,13 +251,13 @@ void async_work_function(void)
                     }
                     work_list_remove((s_async_queue_element *)async_globals.current_thread);
                     tr30 = async_globals.current_thread;
-                    internal_mutex_take(0);
+                    internal_mutex_take(k_mutex_async_free_list);
                     tr30->next = async_globals.free_list;
                     async_globals.free_list = tr30;
-                    _InterlockedDecrement(&synchronization->mutex[0].lock_count.value);
-                    ReleaseMutex(synchronization->mutex[0].handle);
+                    _InterlockedDecrement(&synchronization->mutex[k_mutex_async_free_list].lock_count.value);
+                    ReleaseMutex(synchronization->mutex[k_mutex_async_free_list].handle);
                 } else {
-                    internal_semaphore_release(0);
+                    internal_semaphore_release(k_semaphore_async_work);
                     Sleep(0);
                 }
             }
@@ -270,7 +270,7 @@ bool async_task_change_priority(long task_id, e_async_priority new_priority)
 {
     s_async_globals *pool = &async_globals;
     bool result = false;
-    internal_mutex_take(1);
+    internal_mutex_take(k_mutex_async_work_list);
     long task_index = (unsigned char)task_id;
     if (task_index >= 0 && (unsigned long)task_index < 25) {
         s_async_queue_element *async_queue_element = &pool->free_list_blocks[task_index];
@@ -281,7 +281,7 @@ bool async_task_change_priority(long task_id, e_async_priority new_priority)
             result = true;
         }
     }
-    internal_mutex_release(1);
+    internal_mutex_release(k_mutex_async_work_list);
     return result;
 }
 
@@ -322,7 +322,7 @@ extern "C" bool internal_async_yield_until_done(
         while (!(finished = yield_function(done)))
         {
             SwitchToThread();
-            if (g_crashed_thread_signal[3].peek() == 1)
+            if (g_crashed_thread_signal[k_thread_async_io].peek() == 1)
                 exceptions_update();
             if (idle)
                 sound_idle();

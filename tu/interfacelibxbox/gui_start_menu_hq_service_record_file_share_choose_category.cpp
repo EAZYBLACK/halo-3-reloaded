@@ -61,19 +61,19 @@ static __forceinline long gui_start_menu_hq_service_record_file_share_choose_cat
     switch (item)
     {
     case _string_id_gui__film:
-        category = 0;
+        category = _saved_game_campaign;
         break;
     case _string_id_gui__film_clip:
-        category = 1;
+        category = _saved_game_variant_ctf;
         break;
     case _string_id_global__map_variant:
-        category = 2;
+        category = _saved_game_variant_slayer;
         break;
     case _string_id_gui__screenshot:
-        category = 3;
+        category = _saved_game_variant_oddball;
         break;
     case _string_id_global__game_variant:
-        category = 4;
+        category = _saved_game_variant_king;
         break;
     }
     return category;

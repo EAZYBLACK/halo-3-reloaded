@@ -447,12 +447,12 @@ template<> void *t_restricted_allocation_manager<k_game_state_shared_region, sta
 {
   int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_ai_globals_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
-  void *address = g_restricted_address[3] + offset;
+  void *address = g_restricted_address[k_game_state_shared_region] + offset;
   int owner = g_registered_thread_index;
   m_thread_id = owner;
   m_member_index = member_index;
   ai_globals = (ai_globals_type *)address;
-  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x514a28 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_ai_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -1380,7 +1380,7 @@ void ai_handle_allegiance_status_changed(e_game_team team1_index, e_game_team te
                         prop->enemy = broken;
                         prop->flags |= FLAG(_prop_flag_ally_status_changed);
                         if (!broken && !permanently_broken) {
-                            c_dialogue_event event(94, prop->object_index, -1, -1, -1, 0);
+                            c_dialogue_event event(_dialogue_forgive, prop->object_index, -1, -1, -1, 0);
                             ai_dialogue_event(&event);
                         }
                         if (prop->enemy) {
@@ -1570,7 +1570,7 @@ extern "C" void ai_handle_noisemaker(long equipment_index)
         signed char team = owner.damage_owner_team_index;
         equipment_definition *definition = ai_9a68_unit_definition_get(equipment_index);
         const s_equipment_type_motion_tracker_noise *orbit =
-            (const s_equipment_type_motion_tracker_noise *)definition->equipment_types[4].address;
+            (const s_equipment_type_motion_tracker_noise *)definition->equipment_types[_equipment_type_motion_tracker_noise].address;
         struct { real_point3d point; float w; } center;
         object_get_center_of_mass(equipment_index, &center.point);
         actor_iterator iterator;
@@ -1952,7 +1952,7 @@ void ai_handle_death(long unit_index, long damage_owner_object_index, short dama
     if (unit->unit.player_index != -1)
         ai_death_obsess(unit_index);
     if (!suppress_dialogue) {
-        c_dialogue_event event(1, unit_index, responsible, -1, damage_category, 0);
+        c_dialogue_event event(_dialogue_death, unit_index, responsible, -1, damage_category, 0);
         ai_dialogue_event(&event);
         if (unit->unit.actor_index != -1) {
             ai_information_data information = { 0 };
@@ -2045,7 +2045,7 @@ void ai_handle_projectile_attach(long unit_index, long projectile_index)
         if (definition->danger_radius > 0.0f) {
             s_damage_owner owner = ai_projectile_get(projectile_index)->damage_owner;
             long owner_index = object_try_and_get_and_verify_type(owner.damage_owner_object_index, -1) ? owner.damage_owner_object_index : -1;
-            c_dialogue_event event(15, unit_index, owner_index, -1, -1, 0);
+            c_dialogue_event event(_dialogue_stuck_grenade, unit_index, owner_index, -1, -1, 0);
             ai_dialogue_event(&event);
         }
     }

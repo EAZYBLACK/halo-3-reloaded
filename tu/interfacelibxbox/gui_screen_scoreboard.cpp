@@ -14,6 +14,7 @@
 // @address 0x4a5478 gui_screen_scoreboard_get_is_interactive
 // @address 0x8e69a5 g_user_interface_network_search_started
 
+#include "objects/object_change_color_types.h"
 #include "text/font_cache_types.h"
 #include "cseries/cseries.h"
 #include "cseries/language.h"
@@ -1219,7 +1220,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
                     long controller_index = user_interface_session_is_local_player(session_player_index)
                         ? user_interface_session_get_controller_index(session_player_index)
                         : -1;
-                    long color = player_data->client.appearance.change_color_index[0];
+                    long color = player_data->client.appearance.change_color_index[_object_change_color_primary];
                     add_player_internal(
                         _player_row_type_player,
                         -1,
@@ -1280,7 +1281,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
                     long controller_index = user_interface_session_is_local_player(session_player_index)
                         ? user_interface_session_get_controller_index(session_player_index)
                         : -1;
-                    long color = player_data->client.appearance.change_color_index[0];
+                    long color = player_data->client.appearance.change_color_index[_object_change_color_primary];
                     add_player_internal(
                         _player_row_type_player,
                         player_index,
@@ -1307,7 +1308,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool use_session, bool in
                         &player_data->client.appearance,
                         player_data->host.name,
                         player_data->client.appearance.service_tag,
-                        player_data->client.appearance.change_color_index[0],
+                        player_data->client.appearance.change_color_index[_object_change_color_primary],
                         player_data->host.team_index,
                         game_engine_has_teams(),
                         -1,

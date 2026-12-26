@@ -1,3 +1,4 @@
+#include "multithreading/registered_thread_types.h"
 #include "game/campaign_bots_hooks.h"
 // blamlibxbox/main_render.obj: from the records 0x13fb68 0x140640 0x140778 0x140890 0x140970 0x140a90 0x140b98 0x140d68 0x140de8 0x141130 0x141190 0x1413c0 0x141438 0x142420 0x142468 0x142500 0x142558 0x150da0 0x150eb8 0x20d0e0 0x20d230 0x20d3d8 0x20d630 0x20d7c0 0x20dd28 0x20ddf8 0x20de30 0x20dec0 0x20ded8 0x20def0 0x20df08 0x20df20 0x20df38 0x20df50 0x20dfd0 0x20e000 0x20e018 0x21f100 0x21f290 0x21fdb0 0x2413a0 0x449500 0x450c40 0x450f48 0x451168 0x454470 0x4547b8
 #include "render/object_render_message_queue_tls.h"
@@ -86,6 +87,7 @@
 #include "scenario/scenario_pvs.h"
 #include "memory/data_types.h"
 #include "memory/lruv_cache_types.h"
+#include "interface/controller_types.h"
 #include "memory/lruv_block_types.h"
 #include "rasterizer/rasterizer_video_mode_types.h"
 #include "render/render_text_style_types.h"
@@ -915,8 +917,8 @@ extern "C" unsigned char main_render_test_loading_buttons(void)
     char buttons_held;
     buttons_held = 0;
     if (game_time_get_holiday() == _game_time_holiday_christmas) {
-        first_button_amount = (&input_abstraction_globals.input_state[0].abstract_gamepad_buttons[8])->down_amount();
-        if (first_button_amount > 0.0f && (&input_abstraction_globals.input_state[0].abstract_gamepad_buttons[9])->down_amount() > 0.0f)
+        first_button_amount = (&input_abstraction_globals.input_state[0].abstract_gamepad_buttons[_gamepad_binary_button_left_thumb])->down_amount();
+        if (first_button_amount > 0.0f && (&input_abstraction_globals.input_state[0].abstract_gamepad_buttons[_gamepad_binary_button_right_thumb])->down_amount() > 0.0f)
             buttons_held = 1;
     }
     return buttons_held;
@@ -1079,7 +1081,7 @@ void main_render_pregame(e_main_pregame_frame pregame_frame_type, const char *pr
 // @address 0x21d830 ?main_render_process_messages@@YAXXZ
 void main_render_process_messages()
 {
-    if (g_crashed_thread_signal[2].peek() != 1) {
+    if (g_crashed_thread_signal[k_thread_render].peek() != 1) {
         mr_message_queue<s_object_render_thread_message, 2048> *object_queue
             = (mr_message_queue<s_object_render_thread_message, 2048> *)g_object_message_queue;
         long object_message_count = object_queue->m_count.peek();

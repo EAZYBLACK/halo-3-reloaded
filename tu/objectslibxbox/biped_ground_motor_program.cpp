@@ -138,7 +138,7 @@ bool biped_ground_default_finished(long biped_index, c_motor_task *motor_task)
 {
     bool result = false;
     long definition_index = ((c_animation_channel *)motor_animation_task_get_channel(biped_index, motor_task))->m_impulse_name;
-    if (definition_index >= 32 && (definition_index <= 33 || definition_index == 0x2c8))
+    if (definition_index >= _string_id_global__land_soft && (definition_index <= _string_id_global__land_hard || definition_index == _string_id_global__leap_land))
     {
         biped_datum *unit = biped_ground_unit_get(biped_index);
     c_biped_ground_state *state = biped_ground_state_get(unit);
@@ -643,15 +643,15 @@ static void biped_update_choose_seat_and_state_from_physics_animation_state(
     {
         switch (animation_state)
         {
-        case s_character_physics_update_output_datum::_state_idle: *state_desired = 12; break;
-        case s_character_physics_update_output_datum::_state_move_right: *state_desired = 24; break;
-        case s_character_physics_update_output_datum::_state_move_left: *state_desired = 23; break;
-        case s_character_physics_update_output_datum::_state_move_front: *state_desired = 21; break;
-        case s_character_physics_update_output_datum::_state_move_back: *state_desired = 22; break;
-        case s_character_physics_update_output_datum::_state_stunned_move_right: *state_desired = 66; break;
-        case s_character_physics_update_output_datum::_state_stunned_move_left: *state_desired = 65; break;
-        case s_character_physics_update_output_datum::_state_stunned_move_front: *state_desired = 63; break;
-        case s_character_physics_update_output_datum::_state_stunned_move_back: *state_desired = 64; break;
+        case s_character_physics_update_output_datum::_state_idle: *state_desired = _string_id_global__idle; break;
+        case s_character_physics_update_output_datum::_state_move_right: *state_desired = _string_id_global__move_right; break;
+        case s_character_physics_update_output_datum::_state_move_left: *state_desired = _string_id_global__move_left; break;
+        case s_character_physics_update_output_datum::_state_move_front: *state_desired = _string_id_global__move_front; break;
+        case s_character_physics_update_output_datum::_state_move_back: *state_desired = _string_id_global__move_back; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_right: *state_desired = _string_id_global__stunned_right; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_left: *state_desired = _string_id_global__stunned_left; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_front: *state_desired = _string_id_global__stunned_front; break;
+        case s_character_physics_update_output_datum::_state_stunned_move_back: *state_desired = _string_id_global__stunned_back; break;
         case s_character_physics_update_output_datum::_state_climb_up:
             *state_desired = _string_id_global__climb_up;
             break;
@@ -666,7 +666,7 @@ static void biped_update_choose_seat_and_state_from_physics_animation_state(
         if (*state_desired == _string_id_global__idle && !*state_is_urgent)
         {
             c_animation_channel *channel = (c_animation_channel *)motor_animation_resource_get_channel(biped_index, _motor_resource_state);
-            if ((channel->m_state_flags.get_unsafe() & FLAG(_animation_state_reached_last_frame_bit)) == 0 && channel->m_impulse_name >= 15 && channel->m_impulse_name <= 16)
+            if ((channel->m_state_flags.get_unsafe() & FLAG(_animation_state_reached_last_frame_bit)) == 0 && channel->m_impulse_name >= _string_id_global__turn_left && channel->m_impulse_name <= _string_id_global__turn_right)
                 *state_desired = channel->m_impulse_name;
         }
     }
@@ -1101,7 +1101,7 @@ bool biped_ground_update_turning(long biped_index, s_animation_control_data *ani
                         }
                         else
                         {
-                            animation_control_data->state_desired = (turning_left ? 1 : 0) + 15;
+                            animation_control_data->state_desired = (turning_left ? 1 : 0) + _string_id_global__turn_left;
                         }
                     }
                     if (biped->unit.player_index != -1 && !biped_ground_test_physics_flag(definition->flags, _biped_turns_without_animating_bit) &&

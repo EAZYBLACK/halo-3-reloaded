@@ -1153,10 +1153,10 @@ bool object_placement_data_new_from_scenario_object(e_object_type object_type, l
                 out_placement_data->variant_name = permutation->variant_id;
                 out_placement_data->change_color_override_mask = permutation->active_change_color_flags;
                 if (!out_placement_data->variant_name) out_placement_data->variant_name = 0;
-                object_placement_pixel_to_color(permutation->change_colors[0], &out_placement_data->change_color_overrides[0]);
-                object_placement_pixel_to_color(permutation->change_colors[1], &out_placement_data->change_color_overrides[1]);
-                object_placement_pixel_to_color(permutation->change_colors[2], &out_placement_data->change_color_overrides[2]);
-                object_placement_pixel_to_color(permutation->change_colors[3], &out_placement_data->change_color_overrides[3]);
+                object_placement_pixel_to_color(permutation->change_colors[0], &out_placement_data->change_color_overrides[_object_change_color_primary]);
+                object_placement_pixel_to_color(permutation->change_colors[1], &out_placement_data->change_color_overrides[_object_change_color_secondary]);
+                object_placement_pixel_to_color(permutation->change_colors[2], &out_placement_data->change_color_overrides[_object_change_color_tertiary]);
+                object_placement_pixel_to_color(permutation->change_colors[3], &out_placement_data->change_color_overrides[_object_change_color_quaternary_OBSOLETE]);
             }
         }
         out_placement_data->object_identifier = scenario_object->object_identifier;

@@ -1,3 +1,4 @@
+#include "items/weapon_part_index_types.h"
 #include "game/game_simulation_types.h"
 #include "simulation/game_interface/simulation_game_units_melee_types.h"
 #if !defined(_XBOX) || defined(__clang__)
@@ -1863,10 +1864,10 @@ bool c_simulation_unit_entity_definition::entity_update_decode(
     if (packet->read_bool("grenade-counts-exists")) {
         simulation_unit_read_raw_data(packet, "grenade-counts", state->grenade_counts, 32);
         *update_mask |= 1 << _simulation_unit_update_grenade_counts_bit;
-        valid = valid && state->grenade_counts[0] < 128;
-        valid = valid && state->grenade_counts[1] < 128;
-        valid = valid && state->grenade_counts[2] < 128;
-        valid = valid && state->grenade_counts[3] < 128;
+        valid = valid && state->grenade_counts[_unit_grenade_human_fragmentation] < 128;
+        valid = valid && state->grenade_counts[_unit_grenade_covenant_plasma] < 128;
+        valid = valid && state->grenade_counts[_unit_grenade_brute_claymore] < 128;
+        valid = valid && state->grenade_counts[_unit_grenade_firebomb] < 128;
     }
     if (packet->read_bool("active-camo-exists")) {
         state->active_camouflage_active = packet->read_bool("active-camo-active");
@@ -2134,7 +2135,7 @@ unsigned long c_simulation_unit_entity_definition::handle_object_update(
                 age = weapon_object->age;
                 if (weapon_definition->magazines.count() > 0)
                 {
-                    weapon_magazine *magazine = &weapon_object->magazines[0];
+                    weapon_magazine *magazine = &weapon_object->magazines[_weapon_magazine_primary];
                     rounds_inventory = magazine->rounds_loaded;
                     rounds_total = magazine->rounds_inventory;
                 }
@@ -2641,10 +2642,10 @@ void c_simulation_unit_entity_definition::apply_object_update(long unit_index, u
     if (TEST_BIT(update_mask, _simulation_unit_update_grenade_counts_bit))
     {
         unit_datum *object = (unit_datum *)object_get(unit_index);
-        object->unit.grenade_counts[0] = state->grenade_counts[0];
-        object->unit.grenade_counts[1] = state->grenade_counts[1];
-        object->unit.grenade_counts[2] = state->grenade_counts[2];
-        object->unit.grenade_counts[3] = state->grenade_counts[3];
+        object->unit.grenade_counts[_unit_grenade_human_fragmentation] = state->grenade_counts[_unit_grenade_human_fragmentation];
+        object->unit.grenade_counts[_unit_grenade_covenant_plasma] = state->grenade_counts[_unit_grenade_covenant_plasma];
+        object->unit.grenade_counts[_unit_grenade_brute_claymore] = state->grenade_counts[_unit_grenade_brute_claymore];
+        object->unit.grenade_counts[_unit_grenade_firebomb] = state->grenade_counts[_unit_grenade_firebomb];
     }
     if (TEST_BIT(update_mask, _simulation_unit_update_active_camouflage_bit))
     {

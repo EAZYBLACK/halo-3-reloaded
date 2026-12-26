@@ -8,9 +8,9 @@ One entry per file for 66 files. [How animation, effects and sound work](animati
 
 ### What a character's body is doing
 
-**Understood** · [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L561)
+**Understood** · [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L573)
 
-Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the moment to start it is chosen from four kinds of marks in the running animation, preferring the nearest one still to come ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L508)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
+Every animated object has one manager. It holds a goal, such as "standing with a rifle, running", and finds the animation for it. Between two states a short linking animation may play; the moment to start it is chosen from four kinds of marks in the running animation, preferring the nearest one still to come ([`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L520)). Without one, the body is blended from the old position to the new. On top of that come layers for aiming, hits, vehicles and the face.
 
 ### One running animation
 
@@ -26,7 +26,7 @@ Connects a channel to a set of animations and to one animation in it. An animati
 
 ### Turning the upper body to aim
 
-**Understood** · [`c_aiming_channel::set_yaw`](../../tu/blamlibxbox/aiming_channel.cpp#L28)
+**Understood** · [`c_aiming_channel::set_yaw`](../../tu/blamlibxbox/aiming_channel.cpp#L29)
 
 Bends the body between recorded aiming positions so that the weapon points where the player looks. The angle is kept inside what the animations allow. A small change is taken over at once, and a large one is followed step by step.
 
@@ -44,7 +44,7 @@ Mixes nine moods, mouth shapes for speech and a small movement, probably a blink
 
 ### Animations as data, and their marked moments
 
-**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L214)
+**Understood** · [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L217)
 
 A set of animations can build on another set and only replace some. An animation has marked moments: footsteps, sounds, effects, spoken lines, or the instant in which a grenade leaves the hand. As time moves from one frame to another, everything marked in between is reported once. Where there are several versions of one movement, one is drawn at random by weight.
 
@@ -80,9 +80,9 @@ Works out turning, position and size of every bone at one moment, and adds the r
 
 ### Which version of each body part is shown
 
-**Understood** · [`model_select_initial_permutation`](../../tu/blamlibxbox/models.cpp#L140)
+**Understood** · [`model_select_initial_permutation`](../../tu/blamlibxbox/models.cpp#L141)
 
-A model has regions, such as helmet or door, and each has several versions: whole, damaged, gone. At creation a version is chosen by the variant, by the player's armour, or by chance. Damage moves a region to a later state and starts the effect that belongs to it; it does not go back unless forced ([`model_set_state_or_property_per_region`](../../tu/blamlibxbox/models.cpp#L213)).
+A model has regions, such as helmet or door, and each has several versions: whole, damaged, gone. At creation a version is chosen by the variant, by the player's armour, or by chance. Damage moves a region to a later state and starts the effect that belongs to it; it does not go back unless forced ([`model_set_state_or_property_per_region`](../../tu/blamlibxbox/models.cpp#L214)).
 
 ### Bones handed to the graphics card
 
@@ -92,7 +92,7 @@ Turns the bones of a model into the matrices that bend its surface. Some bones, 
 
 ### A stack of animation layers
 
-**Understood** · [`mixing_board_get_blend_screen_bounds`](../../tu/blamlibxbox/mixing_board.cpp#L32)
+**Understood** · [`mixing_board_get_blend_screen_bounds`](../../tu/blamlibxbox/mixing_board.cpp#L37)
 
 Despite the name this has nothing to do with sound. A "mixing board" is the set of extra animation layers of a character, such as aiming, looking and the face, plus a few sliders that say how strongly some of them count. This file sets all layers to their starting state and finds how far an aiming pose may turn.
 
@@ -240,9 +240,9 @@ Draws a smooth curve through four values. The only caller that was found in the 
 
 ### What the game asks for
 
-**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2890)
+**Understood** · [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2891)
 
-The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2132) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
+The link between the game and the sound engine. It starts sounds for objects, scripts, music and speech. Looping sounds, and kinds of sound that are marked for it, stop when their object goes away; the others play to their end. It also blends the background sound of the area you are in with that of nearby areas. The whizz of a passing bullet is made here as well: [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2133) plays a sound at the point where the path came closest to your head. Your own bullets do not count while you are in first person.
 
 ### Who gets to be heard
 
@@ -306,7 +306,7 @@ A sound can have companions that start with it, run along with it or play when i
 
 ### Where special sound treatment comes from
 
-**Understood** · [`game_sound_get_platform_playback_definition`](../../tu/blamlibxbox/sound_manager_platform_playback.cpp#L28)
+**Understood** · [`game_sound_get_platform_playback_definition`](../../tu/blamlibxbox/sound_manager_platform_playback.cpp#L29)
 
 A sound can carry its own special treatment, or use a named one from the map or, if the map has none by that name, from the whole game. This finds the right one.
 

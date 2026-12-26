@@ -470,8 +470,8 @@ class c_particle_location;
 extern "C" {
 s_particle_spawn_shader_pair g_particle_spawn_shaders =
 {
-    { 27, 0, { { 0, g_particle_spawn_shaders.vertex_shader.constants.slots, 1, 0, {} } }, 10 },
-    { 27, 0, { 0, g_particle_spawn_shaders.pixel_shader.constants.slots, 1, 0, {} } }
+    { c_rasterizer_globals::_shader_particle_spawn, 0, { { 0, g_particle_spawn_shaders.vertex_shader.constants.slots, 1, 0, {} } }, _vertex_type_particle },
+    { c_rasterizer_globals::_shader_particle_spawn, 0, { 0, g_particle_spawn_shaders.pixel_shader.constants.slots, 1, 0, {} } }
 };
 }
 #endif
@@ -500,8 +500,8 @@ __forceinline void s_gpu_vertex_shader<ConstantList>::initialize_shader(c_raster
 extern "C" {
 s_update_shader_pair g_particle_update_shaders =
 {
-    { 26, 0, { { 0, g_particle_update_shaders.vertex_shader.constants.slots, 6, 0, {} } }, 10 },
-    { 26, 0, { 0, g_particle_update_shaders.pixel_shader.constants.slots, 1, 0, {} } }
+    { c_rasterizer_globals::_shader_particle_update, 0, { { 0, g_particle_update_shaders.vertex_shader.constants.slots, 6, 0, {} } }, _vertex_type_particle },
+    { c_rasterizer_globals::_shader_particle_update, 0, { 0, g_particle_update_shaders.pixel_shader.constants.slots, 1, 0, {} } }
 };
 }
 #endif
@@ -1045,10 +1045,10 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
     long member_index = g_restricted_regions[k_game_state_render_region].add_member(name, type, size, alignment_bits,
         light_volume_gpu_set_buffer_address, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-    light_volume_gpu_set_buffer_address(g_restricted_address[2] + offset);
+    light_volume_gpu_set_buffer_address(g_restricted_address[k_game_state_render_region] + offset);
     m_member_index = member_index;
     m_thread_id = g_registered_thread_index;
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x47ad78 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?light_volume_gpu_set_buffer_address@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -1336,7 +1336,7 @@ extern "C" void particle_block_set_direction_constants(const c_particle_emitter_
 
 // @address 0x7df1f4 c_particle_emitter_gpu::x_overall_storage
 #if !defined(_XBOX) || defined(__clang__)
-common_gpu_vertex_buffer c_particle_emitter_gpu::x_overall_storage = { 0x10, 0x10, 0x1c0 };
+common_gpu_vertex_buffer c_particle_emitter_gpu::x_overall_storage = { c_rasterizer_vertex_buffer::_vertex_buffer_declaration_particle_storage, 0x10, 0x1c0 };
 #endif
 
 // @address 0x1602f8 particle_block_frame_advance_all
@@ -1595,15 +1595,15 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
         padding_kind = _rasterizer_vertex_format_real;
         break;
     case _vertex_declaration_padding_none:
-        padding_kind = 18;
+        padding_kind = k_number_of_rasterizer_vertex_formats;
         padding_type = 0xffffffff;
         break;
     default:
         // match: 0x4779f0: unreachable hint omits dead branch check
         __assume(0);
     }
-    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[17];
-    vertex_declaration->declaration_index = 17;
+    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[c_rasterizer_vertex_buffer::_vertex_buffer_declaration_address2d];
+    vertex_declaration->declaration_index = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_address2d;
     entry = *build->entries;
     vertex_declaration->register_mappings[0].attribute = (signed char)entry->m_decl_usage;
     unsigned char kind = entry->get_vertex_format();

@@ -31,7 +31,7 @@ public:
     static s_screenshot_capture_storage m_screenshot_storage;
     __forceinline c_saved_film_take_screenshot(long name) :
         c_gui_screen_widget(name),
-        m_state(0),
+        m_state(_take_screenshot_state_start_screenshot),
         m_keyboard_task(c_virtual_keyboard_task::get_instance(
             "..\\interface\\gui_screens\\director\\gui_screen_take_screenshot.cpp",
             213, k_no_controller, 0, 0, 0, 256, 0)),

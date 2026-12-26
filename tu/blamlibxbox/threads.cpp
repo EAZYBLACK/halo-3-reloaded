@@ -28,7 +28,17 @@ __declspec(thread) bool g_thread_assert_triggered;
 __declspec(thread) long g_registered_thread_index;
 #endif
 
-enum e_thread_priority { _thread_priority_default = 0 };
+enum e_thread_priority
+{
+    _thread_priority_default = 0,
+    _thread_priority_idle,
+    _thread_priority_lowest,
+    _thread_priority_below_normal,
+    _thread_priority_normal,
+    _thread_priority_above_normal,
+    _thread_priority_highest,
+    _thread_priority_time_critical
+};
 
 #include "multithreading/thread_definitions.h"
 #include "cseries/cseries.h"
@@ -37,15 +47,15 @@ enum e_thread_priority { _thread_priority_default = 0 };
 // @address 0x3af38 k_thread_default_definitions
 // @rdata 0x8203af38..0x8203b014
 const s_thread_definition k_thread_default_definitions[] = {
-    { "UNKNOWN_THREAD", 4, 0, 4, 0, 0 },
-    { "MAIN_THREAD", 0, 0, 4, 0, 0 },
-    { "RENDER", 2, 0x64000, 4, (unsigned long (*)(void *))render_thread_loop, 0 },
-    { "ASYNC_IO", 5, 0x10000, 4, async_main, 0 },
-    { "NET_DEBUG", 5, 0x10000, 4, (unsigned long (*)(void *))network_debug_dump_update_upload_queue, 0 },
-    { "AUDIO", 4, 0x10000, 7, (unsigned long (*)(void *))sound_xaudio_xenon_run_source_update_loop, 0 },
-    { "PROFILER", 5, 0x10000, 4, 0, 0 },
-    { "EVENT_LOGS", 4, 0x10000, 4, 0, 0 },
-    { "NET_BLOCK", 5, 0x10000, 4, 0, 0 },
+    { "UNKNOWN_THREAD", 4, 0, _thread_priority_normal, 0, 0 },
+    { "MAIN_THREAD", 0, 0, _thread_priority_normal, 0, 0 },
+    { "RENDER", 2, 0x64000, _thread_priority_normal, (unsigned long (*)(void *))render_thread_loop, 0 },
+    { "ASYNC_IO", 5, 0x10000, _thread_priority_normal, async_main, 0 },
+    { "NET_DEBUG", 5, 0x10000, _thread_priority_normal, (unsigned long (*)(void *))network_debug_dump_update_upload_queue, 0 },
+    { "AUDIO", 4, 0x10000, _thread_priority_time_critical, (unsigned long (*)(void *))sound_xaudio_xenon_run_source_update_loop, 0 },
+    { "PROFILER", 5, 0x10000, _thread_priority_normal, 0, 0 },
+    { "EVENT_LOGS", 4, 0x10000, _thread_priority_normal, 0, 0 },
+    { "NET_BLOCK", 5, 0x10000, _thread_priority_normal, 0, 0 },
 };
 // @rdata-end
 
@@ -237,10 +247,10 @@ void initialize_thread_management()
         g_crashed_thread_signal[thread_index].set(0);
         g_exit_thread_signal[thread_index].set(0);
     }
-    g_thread_globals.thread_handle[0] = (void *)-1;
+    g_thread_globals.thread_handle[k_thread_unknown] = (void *)-1;
     set_current_thread_index(k_thread_main);
     g_thread_globals.thread_id[0] = -1;
-    g_thread_globals.thread_handle[1] = (void *)-2;
+    g_thread_globals.thread_handle[k_thread_main] = (void *)-2;
     g_thread_globals.thread_id[1] = GetCurrentThreadId();
     g_thread_system_initialized.set(1);
 }

@@ -18,18 +18,18 @@ The tables below record manual leads for all 35 rows outside the single-candidat
 
 | RVA | How to distinguish the candidates |
 | --- | --- |
-| `0x9b460` | [`cinematic_in_progress`](../../tu/blamlibxbox/cinematics.cpp#L182) is the ordinary definition in the recorded unit. [`cinematic_in_progress`](../../tu/blamlibxbox/game_save.cpp#L173) is a local inline copy. |
+| `0x9b460` | [`cinematic_in_progress`](../../tu/blamlibxbox/cinematics.cpp#L183) is the ordinary definition in the recorded unit. [`cinematic_in_progress`](../../tu/blamlibxbox/game_save.cpp#L173) is a local inline copy. |
 | `0xc7f70` | [`ai_vector_from_points3d`](../../tu/ailibxbox/ai_reference_frame.cpp#L182) takes a real point first. |
 | `0xd4ca0` | [`ai_vector_from_points3d`](../../tu/ailibxbox/ai_reference_frame.cpp#L193) starts with two AI points. |
-| `0x106788` | [`players_first_active_user`](../../tu/blamlibxbox/players.cpp#L556) is in the recorded unit. [`players_first_active_user`](../../tu/blamlibxbox/observer.cpp#L151) has local linkage. |
+| `0x106788` | [`players_first_active_user`](../../tu/blamlibxbox/players.cpp#L557) is in the recorded unit. [`players_first_active_user`](../../tu/blamlibxbox/observer.cpp#L152) has local linkage. |
 | `0x1ae788` | The requested [`project_point2d`](../../tu/blamlibxbox/real_math.cpp#L1416) returns a 3D point from a 2D point and plane. [`project_point2d`](../../tu/ailibxbox/sector_geometry.cpp#L385) goes the other direction. The first signature is split by a preprocessor branch. |
 | `0x278e70` | [`set`](../../tu/blamlibxbox/game_engine_slayer_traits.cpp#L84) copies another Slayer variant. The [`set`](../../tu/blamlibxbox/game_engine_oddball_traits.cpp#L173) overload takes the built-in settings definition. |
 | `0x3171d8` | [`scripted_camera_set_animation_relative_with_speed_loop_offset`](../../tu/blamlibxbox/camera_scripting.cpp#L616) has three long arguments and a short. The [`scripted_camera_set_animation_relative_with_speed_loop_offset`](../../tu/blamlibxbox/camera_scripting.cpp#L211) overload has additional playback arguments. |
 | `0x3360f8` | The [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2640) overload has only the object and mask. Compare [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2579). |
-| `0x46c508` | [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L821) takes a UTF-32 pointer. The [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L685) overload takes a wide character pointer. |
+| `0x46c508` | [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L822) takes a UTF-32 pointer. The [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L686) overload takes a wide character pointer. |
 | `0x47ed60` | [`get_target_from_target_type`](../../tu/graphicslibxbox/rasterizer_dynamic_render_targets.cpp#L196) and [`get_target_from_target_type`](../../tu/graphicslibxbox/rasterizer_dynamic_render_targets.cpp#L250) are alternate target branches. Inspect the second for the Xbox branch. |
 | `0x47f7a8` | [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L66) accepts the gamma ramp. The [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L103) overload takes the piecewise-linear form. |
-| `0x55b080` | [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L7428) takes typed vehicle-flip and joint data. The local [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L730) takes generic state pointers. |
+| `0x55b080` | [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L7427) takes typed vehicle-flip and joint data. The local [`actor_ready_to_flip`](../../tu/ailibxbox/behavior.cpp#L723) takes generic state pointers. |
 | `0x596218` | [`map_variant_value_pair_get_value_index`](../../tu/blamlibxbox/scenario_map_variant_utilities.cpp#L10) searches for a long. |
 | `0x596360` | [`map_variant_value_pair_get_value_index`](../../tu/blamlibxbox/scenario_map_variant_utilities.cpp#L58) searches for a float. |
 
@@ -49,8 +49,8 @@ The tables below record manual leads for all 35 rows outside the single-candidat
 | `0x3b3ba0` | Verification task [`c_string_verify_task`](../../tu/networkinglibxbox/online_guide_xenon.cpp#L270) takes a file and line. |
 | `0x3cbcb0` | Session map [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1534) specialization. |
 | `0x3cbd48` | Session simulation protocol [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1549) specialization. |
-| `0x47c348` | Global light-volume render vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L827). |
-| `0x47c420` | Light-volume update vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L919). |
+| `0x47c348` | Global light-volume render vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L828). |
+| `0x47c420` | Light-volume update vertex constants [`initialize`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L920). |
 | `0x4a4708` | In-class [`get_text_buffer_size`](../../tu/interfacelibxbox/c_gui_widget.cpp#L123) returns the template capacity. Verify the instantiated size separately. |
 | `0x4a48a0` | In-class [`get_string`](../../tu/interfacelibxbox/c_gui_widget.cpp#L115) forwards to the stored string. Verify the instantiated size separately. |
 | `0x5958c0` | Wide-character tag parser [`xml_get_hexidecimal_attribute`](../../tu/blamlibxbox/xml_parser.cpp#L60). The spelling matches the source. |

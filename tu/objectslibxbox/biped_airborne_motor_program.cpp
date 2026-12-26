@@ -350,7 +350,7 @@ void biped_airborne_update_moving(long biped_index, s_animation_control_data *an
         if (!tested && animation_control_data->mode_desired != _string_id_global__combat && !motor_animation_test_mode(biped_index, animation_control_data->mode_desired, weapon_class, weapon_type))
             animation_control_data->mode_desired = _string_id_global__combat;
     }
-    if (manager->get_mode_name() == 188)
+    if (manager->get_mode_name() == _string_id_global__climb)
     {
         animation_control_data->mode_desired = _string_id_global__combat;
         animation_control_data->state_desired = _string_id_global__airborne;

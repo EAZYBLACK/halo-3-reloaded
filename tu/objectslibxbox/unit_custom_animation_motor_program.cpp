@@ -1,6 +1,7 @@
 // objectslibxbox/unit_custom_animation_motor_program.obj: from the records 0x390f60 0x3911f8 0x391248 0x391410 0x391488 0x391540 0x391e00 0x391ee0 0x3915b0
 // @flags /TP /O2 /Oc
 // @address 0x3a7330 ?unit_custom_animation_stop_animation_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
+#include "game/weapon_set_types.h"
 #include "tag_files/string_ids.h"
 #include "physics/character_physics_input.h"
 #include "animations/animation_control_data.h"
@@ -345,7 +346,7 @@ static __forceinline bool unit_custom_animation_unit_is_dual_wielding(long unit_
 {
     unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     bool result = false;
-    if (datum->unit.current_weapon_indices[0] != -1 && datum->unit.current_weapon_indices[1] != -1)
+    if (datum->unit.current_weapon_indices[_unit_weapon_set_primary] != -1 && datum->unit.current_weapon_indices[_unit_weapon_set_secondary] != -1)
         result = true;
     return result;
 }
@@ -422,9 +423,9 @@ void unit_custom_animation_deactivate(long unit_index)
         bool dual_wielding = unit_custom_animation_unit_is_dual_wielding(unit_index);
         long weapon_class = _string_id_global__current;
         long weapon_type = _string_id_global__current;
-        if (datum->unit.current_weapon_indices[0] != -1)
+        if (datum->unit.current_weapon_indices[_unit_weapon_set_primary] != -1)
         {
-            long weapon_index = datum->unit.weapon_object_indices[datum->unit.current_weapon_indices[0]];
+            long weapon_index = datum->unit.weapon_object_indices[datum->unit.current_weapon_indices[_unit_weapon_set_primary]];
             if (weapon_index != -1)
             {
                 weapon_datum *weapon = OBJECT_GET(weapon_index, weapon_datum, _object_mask_weapon);
@@ -529,9 +530,9 @@ void unit_custom_animation_deactivate(long unit_index)
             if (datum->object.object_type == _object_type_giant)
                 giant_handle_motor_update(unit_index, false);
         }
-        if (datum->unit.current_weapon_indices[1] != -1)
+        if (datum->unit.current_weapon_indices[_unit_weapon_set_secondary] != -1)
         {
-            long weapon_index = datum->unit.weapon_object_indices[datum->unit.current_weapon_indices[1]];
+            long weapon_index = datum->unit.weapon_object_indices[datum->unit.current_weapon_indices[_unit_weapon_set_secondary]];
             if (weapon_index != -1)
             {
                 weapon_datum *weapon = OBJECT_GET(weapon_index, weapon_datum, _object_mask_weapon);

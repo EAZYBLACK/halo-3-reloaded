@@ -3,11 +3,12 @@
 
 #include "interface/c_gui_screen_widget.h"
 #include "tag_files/string_ids.h"
+#include "saved_games/saved_film_recording_state.h"
 
 class c_saved_film_control_pad : public c_gui_screen_widget
 {
 public:
-    __forceinline c_saved_film_control_pad(long name) : c_gui_screen_widget(name), m_previous_state(0) {}
+    __forceinline c_saved_film_control_pad(long name) : c_gui_screen_widget(name), m_previous_state(_saved_film_snippet_state_none) {}
     virtual ~c_saved_film_control_pad() {}
     virtual void post_initialize();
     void update_enabled_menu_items();

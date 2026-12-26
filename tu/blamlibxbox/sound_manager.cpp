@@ -3082,7 +3082,7 @@ void sound_idle(void)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // A blocking file close can pump idle work during shell teardown.
-    if (!g_sound_manager_globals || g_sound_manager_reference_count <= 0 || g_exit_thread_signal[5].peek())
+    if (!g_sound_manager_globals || g_sound_manager_reference_count <= 0 || g_exit_thread_signal[k_thread_audio].peek())
         return;
 #endif
     unsigned long now = GetTickCount();
@@ -3096,7 +3096,7 @@ void sound_idle(void)
             if (!latched) {
                 globals->recursion_lock = true;
                 if (sound_manager_sound_is_active()) {
-                    void *wait_handle = g_synch_globals.sync_event[6].handle;
+                    void *wait_handle = g_synch_globals.sync_event[k_event_sound_render_deferred_complete].handle;
                     if (wait_handle)
                         WaitForSingleObjectEx(wait_handle, (unsigned long)-1, 0);
                     g_resource_runtime_manager.m_live_object->pump_io();
@@ -3117,7 +3117,7 @@ void sound_idle(void)
                     sound_xaudio_xenon_process_events();
                     g_xaudio_source_manager.end_scene();
                     XAudioSynchStart();
-                    SetEvent(g_synch_globals.sync_event[5].handle);
+                    SetEvent(g_synch_globals.sync_event[k_event_sound_render_deferred_start].handle);
                 }
                 lruv_idle((s_lruv_cache *)xbox_sound_cache_globals.cache);
                 globals = sound_manager_globals_view_get();
@@ -3141,8 +3141,8 @@ void sound_render(void)
         return;
 
     s_synchronization_globals *synchronization = &g_synch_globals;
-    if (synchronization->sync_event[6].handle != 0)
-        WaitForSingleObjectEx(synchronization->sync_event[6].handle, -1, 0);
+    if (synchronization->sync_event[k_event_sound_render_deferred_complete].handle != 0)
+        WaitForSingleObjectEx(synchronization->sync_event[k_event_sound_render_deferred_complete].handle, -1, 0);
     sound_manager_globals_view_get()->recursion_lock = true;
     sound_xaudio_xenon_process_events();
     c_xenon_audio_source_manager *source_manager = &g_xaudio_source_manager;
@@ -3250,7 +3250,7 @@ void sound_render(void)
             sound_manager_globals_view_get()->recursion_lock = false;
         }
     lruv_idle((s_lruv_cache *)xbox_sound_cache_globals.cache);
-    SetEvent(synchronization->sync_event[5].handle);
+    SetEvent(synchronization->sync_event[k_event_sound_render_deferred_start].handle);
 }
 
 static __forceinline bool sound_manager_impulse_flag_test(const sound_datum *sound, e_sound_datum_flag_bits bit)

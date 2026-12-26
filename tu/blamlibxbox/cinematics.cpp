@@ -1,5 +1,6 @@
 // blamlibxbox/cinematics.obj: from the records 0x8b4d8 0x119858 0x1349a8 0x18fef0 0x1909c0 0x191118 0x1b7030 0x1d6ec8 0x1d74b8 0x23f350 0x23f360 0x23f448 0x23f4d0 0x23f4f0 0x23f5e0 0x23f728 0x23f818 0x23f8c0 0x23f9f8 0x23faa8 0x23fe10 0x23ff48 0x23ffd8 0x23ffe8 0x240050 0x2400c8 0x2401d8 0x2402a0 0x2403e8 0x240830 0x2408e0 0x240a28 0x240b88 0x240c08 0x240cf8 0x240dc8 0x240ea0 0x240fe8 0x241058 0x2411e8 0x241478 0x2415e8 0x241688 0x2416c0 0x241760 0x241798 0x301498 0x3332f0 0x448150 0x451878 0x4549e8 0x454b58 0x487830 0x708148 0x708158 0x70bd00 0x70bd18
 #define _PPC_
+#include "game/weapon_set_types.h"
 #include "sound/sound_pause_state_types.h"
 #include "cseries/string_literal_pool.h"
 #include "camera/cinematics_main_requests.h"
@@ -1649,8 +1650,8 @@ void cinematic_create_and_attach_players_weapon(long owner_object_index, long pa
         long unit_index = first_unit_index;
         long inventory[3];
         unit_datum *unit = cinematics_weapon_unit_get(unit_index);
-        inventory[0] = unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_indices[0]);
-        inventory[1] = unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_indices[1]);
+        inventory[0] = unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_indices[_unit_weapon_set_primary]);
+        inventory[1] = unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_indices[_unit_weapon_set_secondary]);
         inventory[2] = unit_get_current_backpack_weapon(unit_index);
         const long *inventory_weapon = inventory;
         unsigned long remaining = 3;

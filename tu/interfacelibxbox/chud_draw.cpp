@@ -1771,6 +1771,18 @@ extern "C" void chud_build_geometry_from_medal(long user_index, long sequence_in
             (c_rasterizer_texture_ref *)&widget_geometry->texture_reference, &bitmap_data, 0);
 }
 
+enum
+{
+    _chud_animation_type_position = 0,
+    _chud_animation_type_rotation,
+    _chud_animation_type_scale,
+    _chud_animation_type_color,
+    _chud_animation_type_alpha,
+    _chud_animation_type_flash,
+    _chud_animation_type_texture,
+    k_chud_animation_type_count
+};
+
 // @address 0x4b39e0 ?chud_apply_widget_animation@@YAXPAUs_chud_draw_widget_data@@PAUreal_matrix4x3@@PAUs_widget_geometry@@PAUs_chud_render_data@@@Z
 void chud_apply_widget_animation(s_chud_draw_widget_data *draw_widget_data, real_matrix4x3 *anchor_basis, s_widget_geometry *widget_geometry, s_chud_render_data *render_data)
 {
@@ -1837,12 +1849,12 @@ void chud_apply_widget_animation(s_chud_draw_widget_data *draw_widget_data, real
                         {
                             switch (index)
                             {
-                            case 0:
-                            case 1:
-                            case 2:
-                            case 3: render_data->chud_scalar_output_abcd.n[index] = aux.flash_value; break;
-                            case 4:
-                            case 5: render_data->chud_scalar_output_ef.n[index - 4] = aux.flash_value; break;
+                            case _chud_animation_type_position:
+                            case _chud_animation_type_rotation:
+                            case _chud_animation_type_scale:
+                            case _chud_animation_type_color: render_data->chud_scalar_output_abcd.n[index] = aux.flash_value; break;
+                            case _chud_animation_type_alpha:
+                            case _chud_animation_type_flash: render_data->chud_scalar_output_ef.n[index - 4] = aux.flash_value; break;
                             }
                         }
                     }

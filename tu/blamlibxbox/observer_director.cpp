@@ -2,6 +2,7 @@
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 // blamlibxbox/observer_director.obj: from the records 0x201558 0x201588 0x293350 0x293aa0 0x293b10 0x2940a8 0x2940f0 0x2941d0 0x2942f8 0x294460 0x294af0 0x294e40 0x295040
 // @flags /TP /O2 /Oc
+#include "interface/controller_types.h"
 #include "game/game.h"
 #include "camera/camera_globals.h"
 #include "camera/observer_globals_types.h"
@@ -262,7 +263,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long target_object_in
                     {
                         s_game_input_state *input = &input_abstraction_globals.input_state[controller_index];
                         active = input->look.j != 0.0f || input->look.i != 0.0f || input->throttle.i != 0.0f || input->throttle.j != 0.0f ||
-                            input->abstract_gamepad_buttons[14].down_amount() != 0.0f || input->abstract_gamepad_buttons[15].down_amount() != 0.0f;
+                            input->abstract_gamepad_buttons[_gamepad_binary_button_left_bumper].down_amount() != 0.0f || input->abstract_gamepad_buttons[_gamepad_binary_button_right_bumper].down_amount() != 0.0f;
                     }
                 }
             }
@@ -489,7 +490,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
     c_camera *camera = get_camera();
     bool mode_changed = false;
     bool skip_toggle = camera_type == _camera_mode_authored && observer_director_saved_film_ready();
-    if (!skip_toggle && camera_type != _camera_mode_scripted && input->abstract_gamepad_buttons[13].down_frames() == 1) {
+    if (!skip_toggle && camera_type != _camera_mode_scripted && input->abstract_gamepad_buttons[_gamepad_binary_button_y].down_frames() == 1) {
         long previous = m_current_camera_mode_index;
         bool failed = false;
         m_current_camera_mode_index = (m_current_camera_mode_index - 1) & 1;
@@ -555,7 +556,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
         const unsigned long &changed = (unsigned char)mode_changed;
         if (changed)
             return;
-        if (input->abstract_gamepad_buttons[8].down_frames() == 1) {
+        if (input->abstract_gamepad_buttons[_gamepad_binary_button_left_thumb].down_frames() == 1) {
             if (camera->get_type() == _camera_mode_orbiting) {
                 if (observer3_unit_desires_third_person(target)) {
                     set_camera_mode(_camera_mode_following, 0.5f);
@@ -571,7 +572,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
                 return;
             }
         }
-        else if (input->abstract_gamepad_buttons[9].down_frames() == 1) {
+        else if (input->abstract_gamepad_buttons[_gamepad_binary_button_right_thumb].down_frames() == 1) {
             if (camera->get_type() == _camera_mode_first_person) {
                 set_camera_mode(_camera_mode_following, 0.0f);
                 camera->set_target(target);
@@ -589,7 +590,7 @@ void c_observer_director::update_changing_cameras(s_game_input_state *input)
         }
         else if (camera->get_type() == _camera_mode_following
             && (input->look.j != 0.0f || input->look.i != 0.0f || input->throttle.i != 0.0f || input->throttle.j != 0.0f
-                || input->abstract_gamepad_buttons[14].down_amount() != 0.0f || input->abstract_gamepad_buttons[15].down_amount() != 0.0f)) {
+                || input->abstract_gamepad_buttons[_gamepad_binary_button_left_bumper].down_amount() != 0.0f || input->abstract_gamepad_buttons[_gamepad_binary_button_right_bumper].down_amount() != 0.0f)) {
             set_camera_mode(_camera_mode_orbiting, 0.5f);
             camera->set_target(target);
             static_cast<c_orbiting_camera *>(camera)->set_distance(m_last_observer_command.focus_distance);
@@ -609,8 +610,8 @@ void c_observer_director::update(float dt)
     if (controller_index != -1 && camera_input_inhibited((e_controller_index)controller_index) == 0)
     {
         s_game_input_state *input = &input_abstraction_globals.input_state[controller_index];
-        if (input->abstract_gamepad_buttons[0].access_context() != -1)
-            input->abstract_gamepad_buttons[0].set_access_context(-1);
+        if (input->abstract_gamepad_buttons[_gamepad_analog_button_left_trigger].access_context() != -1)
+            input->abstract_gamepad_buttons[_gamepad_analog_button_left_trigger].set_access_context(-1);
         bool use_secondary = false;
         if (!director_in_free_camera_mode(this))
         {
@@ -626,7 +627,7 @@ void c_observer_director::update(float dt)
         else
             player_switch_gui_destroy();
         update_changing_cameras(input);
-        if (g_window_manager.get_screen_by_name(_console_window, _string_id_gui__start_menu) == 0 && input->abstract_gamepad_buttons[11].down_frames() == 1)
+        if (g_window_manager.get_screen_by_name(_console_window, _string_id_gui__start_menu) == 0 && input->abstract_gamepad_buttons[_gamepad_binary_button_b].down_frames() == 1)
             advance_mode = true;
     }
     if (advance_mode)

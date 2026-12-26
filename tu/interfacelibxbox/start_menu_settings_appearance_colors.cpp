@@ -1,5 +1,6 @@
 // interfacelibxbox/start_menu_settings_appearance_colors.obj: from the records 0x4bc628 0x4bc680 0x4bc898 0x4bc8d0 0x4bc920 0x4bcbe0 0x4bcf28 0x4bd1d8 0x4bd348 0x4bd3f0 0x4bd400 0x4bd410 0x4bd420 0x4bd430 0x4bd440 0x4bd450 0x4bd5f8 0x4be1f8 0x4be398 0x4be5a8 0x4be670
 // @flags /TP /O2 /Oc
+#include "objects/object_change_color_types.h"
 #include "game/extended_player_colors.h"
 #include "interface/gui_screen_widget_legacy.h"
 #include "memory/static_arrays.h"
@@ -453,9 +454,9 @@ void c_start_menu_settings_appearance_colors::update_model_widget()
                 s_player_appearance appearance;
                 c_player_profile_interface *profile = controller_get(get_any_responding_controller())->get_player_profile_interface();
                 profile->get_player_appearance(&appearance);
-                appearance.change_color_index[0] = (signed char)start_menu_settings_appearance_colors_color_index(primary);
-                appearance.change_color_index[1] = (signed char)start_menu_settings_appearance_colors_color_index(secondary);
-                appearance.change_color_index[2] = (signed char)start_menu_settings_appearance_colors_color_index(tertiary);
+                appearance.change_color_index[_object_change_color_primary] = (signed char)start_menu_settings_appearance_colors_color_index(primary);
+                appearance.change_color_index[_object_change_color_secondary] = (signed char)start_menu_settings_appearance_colors_color_index(secondary);
+                appearance.change_color_index[_object_change_color_tertiary] = (signed char)start_menu_settings_appearance_colors_color_index(tertiary);
                 appearance.emblem_info.primary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_primary);
                 appearance.emblem_info.secondary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_secondary);
                 appearance.emblem_info.background_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_background);

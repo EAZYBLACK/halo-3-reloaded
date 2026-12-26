@@ -1994,7 +1994,7 @@ fire_decided:
 
  if (weapon_definition && weapon_definition->barrel_count > 0)
  {
-  long projectile_definition_index = weapon_definition->barrels[0].projectile_index;
+  long projectile_definition_index = weapon_definition->barrels[_weapon_barrel_primary].projectile_index;
   if (projectile_definition_index != -1)
    collateral_damage_radius = ((const projectile_definition *)global_tag_instances[
        DATUM_INDEX_TO_ABSOLUTE_INDEX(projectile_definition_index)].definition)->danger_radius;

@@ -14,7 +14,7 @@ class c_gui_screen_scoreboard;
 class c_gui_screen_scoreboard : public c_gui_screen_widget
 {
 public:
- __forceinline c_gui_screen_scoreboard(long name) : c_gui_screen_widget(name), m_current_scoreboard_mode(0)
+ __forceinline c_gui_screen_scoreboard(long name) : c_gui_screen_widget(name), m_current_scoreboard_mode(_scoreboard_mode_none)
  {
   m_is_interactive = false;
   m_render_in_screenshot = true;
@@ -100,7 +100,7 @@ public:
   _voice_state_away_in_private_chat,
   _voice_state_muted
  };
- c_gui_scoreboard_data(e_controller_index driving_controller) : m_current_scoreboard_mode(0), m_player_count(0), m_driving_controller(driving_controller) {}
+ c_gui_scoreboard_data(e_controller_index driving_controller) : m_current_scoreboard_mode(c_gui_screen_scoreboard::_scoreboard_mode_none), m_player_count(0), m_driving_controller(driving_controller) {}
  void update_for_scoreboard_mode(bool use_session, bool include_score);
  e_voice_talking_state get_voice_for_player(long session_player_index);
  bool add_player_internal(long player_row_type, long game_player_index, long session_player_index, const s_player_appearance *appearance,

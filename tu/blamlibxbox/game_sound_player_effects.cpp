@@ -42,12 +42,12 @@ void *t_restricted_allocation_manager<k_game_state_update_region,
   int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region],
       name, type, size, 0, __tls_set_g_player_effects_globals_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
-  void *address = g_restricted_address[1] + offset;
+  void *address = g_restricted_address[k_game_state_update_region] + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_game_sound_player_effects_globals = (s_game_sound_player_effects_globals *)address;
-  return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_update_region] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 void game_sound_player_effects_initialize(void)

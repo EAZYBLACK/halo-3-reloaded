@@ -21,7 +21,7 @@ class c_gui_screen_campaign_select_difficulty : public c_gui_screen_widget
 {
 public:
     __forceinline c_gui_screen_campaign_select_difficulty(long name) :
-        c_gui_screen_widget(name), m_campaign_setup_mode(0), m_campaign_id(-1), m_map_id(-1) {}
+        c_gui_screen_widget(name), m_campaign_setup_mode(_campaign_difficulty_setup_mode_start_new_campaign), m_campaign_id(-1), m_map_id(-1) {}
     virtual void initialize();
     virtual void initialize_datasource();
     virtual bool handle_dialog_result(const c_dialog_result_message *message);

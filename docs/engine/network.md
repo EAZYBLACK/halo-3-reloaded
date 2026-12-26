@@ -96,7 +96,7 @@ The new host then has to take over the running game. [`c_replication_entity_mana
 
 ## From lobby to match
 
-Every machine is in one of 18 states, run by [`c_life_cycle_state_manager::update`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L149). A custom game uses five of them:
+Every machine is in one of 18 states, run by [`c_life_cycle_state_manager::update`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L150). A custom game uses five of them:
 
 | State | What happens |
 | --- | --- |

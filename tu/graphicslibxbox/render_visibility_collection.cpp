@@ -85,7 +85,7 @@ static __forceinline float render_visibility_collection_equipment_fraction(long 
     object_datum *equipment = object_get(equipment_index);
     const equipment_definition *definition =
         TAG_GET('eqip', const equipment_definition, equipment->definition_index);
-    if (definition->equipment_types[7].count != 0)
+    if (definition->equipment_types[_equipment_type_invincibility].count != 0)
         fraction = equipment_active_fraction(equipment_index);
     return fraction;
 }

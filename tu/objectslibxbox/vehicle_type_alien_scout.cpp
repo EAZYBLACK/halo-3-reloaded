@@ -540,12 +540,12 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
   float engine_function;
   bool deterministic;
   const unsigned long &function_owner = vehicle->object.definition_index;
-  if (!object_get_function_value(vehicle_index, 0x4a4, function_owner, &engine_function, &deterministic))
+  if (!object_get_function_value(vehicle_index, _string_id_global__gear_speed, function_owner, &engine_function, &deterministic))
     engine_function = 0.0f;
   float effect_rate = fabs(engine_function) * (handling->gear_cycle_rate_max - handling->gear_cycle_rate_min) +
       handling->gear_cycle_rate_min;
   float rate_scale = 1.0f;
-  if (object_get_function_value(vehicle_index, 0x4a5, vehicle->object.definition_index, &rate_scale, &deterministic)) {
+  if (object_get_function_value(vehicle_index, _string_id_global__gear_power, vehicle->object.definition_index, &rate_scale, &deterministic)) {
     float scale = PIN(rate_scale, 0.0f, 1.0f);
     if (fabs(scale - 1.0f) >= vehicle_type_alien_scout_effect_epsilon) {
       float minimum = handling->gear_cycle_rate_min * scale;

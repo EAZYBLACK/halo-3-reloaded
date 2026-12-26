@@ -270,9 +270,9 @@ The largest and most skilled party goes first, then each next party to the small
 
 ### The states a player moves through
 
-**Understood** · [`c_life_cycle_state_manager::update`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L149)
+**Understood** · [`c_life_cycle_state_manager::update`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L150)
 
-Everything between the main menu and a match is one of 18 states: none, lobby, starting, in a game, saving results, leaving, joining, and eleven for matchmaking. This manager runs the present state and performs the change to the next one. States act on two shared values, the mode of the squad session and the mode of the group session, so the host changes a mode and every member's machine follows. If a session is lost or a needed setting is missing, the manager passes that to the state, which normally returns to the lobby or to searching. [`c_life_cycle_state_handler::pick_teams_for_group_internal`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L936) builds the matchmaking teams used by several states.
+Everything between the main menu and a match is one of 18 states: none, lobby, starting, in a game, saving results, leaving, joining, and eleven for matchmaking. This manager runs the present state and performs the change to the next one. States act on two shared values, the mode of the squad session and the mode of the group session, so the host changes a mode and every member's machine follows. If a session is lost or a needed setting is missing, the manager passes that to the state, which normally returns to the lobby or to searching. [`c_life_cycle_state_handler::pick_teams_for_group_internal`](../../tu/networkinglibxbox/life_cycle_manager.cpp#L937) builds the matchmaking teams used by several states.
 
 ### The three sessions behind the menus
 
@@ -338,7 +338,7 @@ A shared countdown starts once all machines have loaded the screen. Those who wa
 
 ### Preparing a search
 
-**Understood** · [`c_life_cycle_state_handler_matchmaking_start::determine_matchmaking_find_match_role`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_start.cpp#L201)
+**Understood** · [`c_life_cycle_state_handler_matchmaking_start::determine_matchmaking_find_match_role`](../../tu/networkinglibxbox/life_cycle_handler_matchmaking_start.cpp#L219)
 
 The squad checks that everyone may play the playlist, then takes one of two roles: only look for groups, or look and also accept others. Originally this is a random choice weighted by party size, and a machine with a strict connection only looks. On PC the second role is the normal one, unless Bot Backfill refuses bot groups, so small numbers of players find each other sooner. A squad that already has enough players always takes the second role.
 
@@ -894,7 +894,7 @@ A background task for crash and debug files with up to ten waiting, three attemp
 
 ### Stand-in names and colours
 
-**Understood** · [`network_get_random_player_name`](../../tu/networkinglibxbox/network_utilities.cpp#L64)
+**Understood** · [`network_get_random_player_name`](../../tu/networkinglibxbox/network_utilities.cpp#L65)
 
 Picks one of 83 stock names from the game's data for players without a profile, and gives the colours of teams and players, for armour as well as text.
 
@@ -920,6 +920,6 @@ How the party leader's machine shares the playlist list, the chosen playlist's r
 
 ### What a player and a lobby look like to others
 
-**Understood** · [`squad_status_decode`](../../tu/networkinglibxbox/network_game_definitions.cpp#L862)
+**Understood** · [`squad_status_decode`](../../tu/networkinglibxbox/network_game_definitions.cpp#L863)
 
-Two important forms. The player's record holds name, look, account number, statistics and wishes such as veto and team; other places, for example other lobbies, receive a shorter version. The lobby's description is what a machine reads before joining: version, privacy, stage, places, map, mode, score and players. [`matchmaking_calculate_best_possible_host`](../../tu/networkinglibxbox/network_game_definitions.cpp#L306) also lives here and rates which member could host.
+Two important forms. The player's record holds name, look, account number, statistics and wishes such as veto and team; other places, for example other lobbies, receive a shorter version. The lobby's description is what a machine reads before joining: version, privacy, stage, places, map, mode, score and players. [`matchmaking_calculate_best_possible_host`](../../tu/networkinglibxbox/network_game_definitions.cpp#L307) also lives here and rates which member could host.

@@ -36,7 +36,7 @@ style_definition *actor_get_task_style(long actor_index)
 }
 
 // @address 0x74d070 ?global_style_status_mapping@@3PAFA
-short global_style_status_mapping[] = { 1, 2, 3 };
+short global_style_status_mapping[] = { _actor_combat_status_idle, _actor_combat_status_alert, _actor_combat_status_active };
 
 // @address 0x74d078 ?global_attitude_names@@3PAPBDA
 const char *global_attitude_names[] = {

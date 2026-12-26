@@ -98,7 +98,7 @@ struct BInflate
 class c_eslib_cache_file_decompressor : public c_cache_file_decompressor
 {
 public:
-    __forceinline c_eslib_cache_file_decompressor() : m_output_buffer(), m_buffer_left(), compression_result(0) {}
+    __forceinline c_eslib_cache_file_decompressor() : m_output_buffer(), m_buffer_left(), compression_result(_inflate_status_more_input_or_room) {}
 
     virtual bool begin(c_basic_buffer<void> output_buffer);
     virtual bool decompress_buffer(c_basic_buffer<void> input_buffer, c_basic_buffer<void> *out_decompressed_buffer);

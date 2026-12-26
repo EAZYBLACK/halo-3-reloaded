@@ -1,6 +1,7 @@
 // interfacelibxbox/gui_game_browser.obj: from the records 0x4d0ed0 0x4d0ed8 0x4d1068 0x4d11b0 0x4d12e8 0x4d1418 0x4d1548 0x4d1670 0x4d1900 0x4d1960 0x4d1ad0 0x4d1cb8 0x4d2290 0x4d2330 0x4d2348 0x4d2470 0x4d24e8 0x4d25c0 0x4d2738 0x4d2900 0x4d2a58 0x4d2c18 0x4d2c98
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "objects/object_change_color_types.h"
 #include "interface/gui_widget_types.h"
 #include "networking/session/network_session_class.h"
 #include "interface/user_interface_sound_effect_types.h"
@@ -55,9 +56,19 @@ template<long k_maximum_count> class c_static_wchar_string;
 struct s_game_list_data {
     long networking_squad_index;
 };
+enum e_browser_list_sort_column
+{
+    _browser_list_sort_name = 0,
+    _browser_list_sort_mode,
+    _browser_list_sort_game,
+    _browser_list_sort_map,
+    _browser_list_sort_player_count,
+    _browser_list_sort_connection_quality
+};
+
 class c_games_datasource : public c_gui_ordered_data {
 public:
-    __forceinline c_games_datasource() : m_sort(0), m_game_count(0) {}
+    __forceinline c_games_datasource() : m_sort(_browser_list_sort_name), m_game_count(0) {}
     virtual void update();
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
@@ -127,17 +138,6 @@ struct s_game_browser_join_status
 
 
 
-
-
-enum e_browser_list_sort_column
-{
-    _browser_list_sort_name = 0,
-    _browser_list_sort_mode,
-    _browser_list_sort_game,
-    _browser_list_sort_map,
-    _browser_list_sort_player_count,
-    _browser_list_sort_connection_quality
-};
 
 
 // @address 0x4e9308 ?get_current_item_count_internal@c_games_datasource@@MAAJXZ
@@ -458,7 +458,7 @@ bool c_games_datasource::get_string_id_value(long element_handle, long value_nam
         switch (value_name) {
         case _string_id_gui__game_mode:
             if (status) {
-                *value = 249;
+                *value = _string_id_global__unknown;
                 switch (status->game_details.game_mode) {
                 case _gui_game_setup_mode_campaign:
                     *value = _string_id_gui__campaign;
@@ -871,7 +871,7 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
                     if (team_flag && status->game_details.player_count > 0)
                         color = status->game_details.players[0].configuration_data.host.team_index;
                     else
-                        color = appearance.change_color_index[0];
+                        color = appearance.change_color_index[_object_change_color_primary];
                     tint_widget_to_change_color(first_tint, color, team_flag);
                     tint_widget_to_change_color(second_tint, color, team_flag);
                 }

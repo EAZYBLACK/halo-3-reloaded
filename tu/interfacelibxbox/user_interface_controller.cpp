@@ -68,22 +68,6 @@
 #include "tag_files/string_ids.h"
 #include "interface/user_interface_messages.h"
 
-static const long k_ui_button_left_trigger = 0;
-static const long k_ui_button_right_trigger = 1;
-static const long k_ui_button_dpad_up = 2;
-static const long k_ui_button_dpad_down = 3;
-static const long k_ui_button_dpad_left = 4;
-static const long k_ui_button_dpad_right = 5;
-static const long k_ui_button_start = 6;
-static const long k_ui_button_back = 7;
-static const long k_ui_button_left_thumb = 8;
-static const long k_ui_button_right_thumb = 9;
-static const long k_ui_button_a = 10;
-static const long k_ui_button_b = 11;
-static const long k_ui_button_x = 12;
-static const long k_ui_button_y = 13;
-static const long k_ui_button_left_shoulder = 14;
-static const long k_ui_button_right_shoulder = 15;
 static const long k_ui_component_dpad_up = _controller_component_button_dpad_up;
 static const long k_ui_component_dpad_down = _controller_component_button_dpad_down;
 static const long k_ui_component_dpad_left = _controller_component_button_dpad_left;
@@ -417,18 +401,18 @@ void event_manager_button_pressed(e_controller_index controller_index, unsigned 
   event.type = _event_type_button_press;
   event.controller = controller_index;
   switch (button) {
-  case k_ui_button_a: event.component = _controller_component_button_a; break;
-  case k_ui_button_b: event.component = _controller_component_button_b; break;
-  case k_ui_button_x: event.component = _controller_component_button_x; break;
-  case k_ui_button_y: event.component = _controller_component_button_y; break;
-  case k_ui_button_left_shoulder: event.component = _controller_component_button_left_shoulder; break;
-  case k_ui_button_right_shoulder: event.component = _controller_component_button_right_shoulder; break;
-  case k_ui_button_left_trigger: event.component = _controller_component_button_left_trigger; break;
-  case k_ui_button_right_trigger: event.component = _controller_component_button_right_trigger; break;
-  case k_ui_button_start: event.component = _controller_component_button_start; break;
-  case k_ui_button_back: event.component = _controller_component_button_back; break;
-  case k_ui_button_left_thumb: event.component = _controller_component_button_left_thumb; break;
-  case k_ui_button_right_thumb: event.component = _controller_component_button_right_thumb; break;
+  case _gamepad_binary_button_a: event.component = _controller_component_button_a; break;
+  case _gamepad_binary_button_b: event.component = _controller_component_button_b; break;
+  case _gamepad_binary_button_x: event.component = _controller_component_button_x; break;
+  case _gamepad_binary_button_y: event.component = _controller_component_button_y; break;
+  case _gamepad_binary_button_left_bumper: event.component = _controller_component_button_left_shoulder; break;
+  case _gamepad_binary_button_right_bumper: event.component = _controller_component_button_right_shoulder; break;
+  case _gamepad_analog_button_left_trigger: event.component = _controller_component_button_left_trigger; break;
+  case _gamepad_analog_button_right_trigger: event.component = _controller_component_button_right_trigger; break;
+  case _gamepad_binary_button_start: event.component = _controller_component_button_start; break;
+  case _gamepad_binary_button_back: event.component = _controller_component_button_back; break;
+  case _gamepad_binary_button_left_thumb: event.component = _controller_component_button_left_thumb; break;
+  case _gamepad_binary_button_right_thumb: event.component = _controller_component_button_right_thumb; break;
   // match: 0x487ce8: __assume(0) keeps the button switch an unchecked jump table; without it c2 emits a cmplwi-15 guard plus a default store.
   default: __assume(0);
   }
@@ -557,30 +541,30 @@ void event_manager_update(unsigned long now)
     point2d vector = { 0 };
     bool input_ignored = false;
     if (!input_ignored) {
-      if (input_state->abstract_gamepad_buttons[k_ui_button_a].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_a);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_b].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_b);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_x].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_x);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_y].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_y);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_left_shoulder].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_left_shoulder);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_right_shoulder].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_right_shoulder);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_start].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_start);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_back].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_back);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_left_trigger].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_left_trigger);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_right_trigger].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_right_trigger);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_left_thumb].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_left_thumb);
-      } else if (input_state->abstract_gamepad_buttons[k_ui_button_right_thumb].down_frames() == 1) {
-        event_manager_button_pressed(controller_index, k_ui_button_right_thumb);
+      if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_a].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_a);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_b].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_b);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_x].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_x);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_y].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_y);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_left_bumper].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_left_bumper);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_right_bumper].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_right_bumper);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_start].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_start);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_back].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_back);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_analog_button_left_trigger].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_analog_button_left_trigger);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_analog_button_right_trigger].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_analog_button_right_trigger);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_left_thumb].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_left_thumb);
+      } else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_right_thumb].down_frames() == 1) {
+        event_manager_button_pressed(controller_index, _gamepad_binary_button_right_thumb);
       } else {
         stop = false;
         if (input_state->abstract_sticks[0].x != 0 || input_state->abstract_sticks[0].y != 0) {
@@ -590,32 +574,32 @@ void event_manager_update(unsigned long now)
         if (vector.x == 0 && vector.y == 0) {
           long direction_count = 0;
           if (dpad_button_tabbed(_controller1,
-                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_up].down_frames(),
-                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_up].down_msec())) {
+                  input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_up].down_frames(),
+                  input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_up].down_msec())) {
             vector.x = 0;
             vector.y = 1;
             component = (e_controller_component)k_ui_component_dpad_up;
             direction_count++;
           }
           if (dpad_button_tabbed(_controller1,
-                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_down].down_frames(),
-                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_down].down_msec())) {
+                  input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_down].down_frames(),
+                  input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_down].down_msec())) {
             vector.x = 0;
             vector.y = -1;
             component = (e_controller_component)k_ui_component_dpad_down;
             direction_count++;
           }
           if (dpad_button_tabbed(_controller0,
-                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_right].down_frames(),
-                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_right].down_msec())) {
+                  input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_right].down_frames(),
+                  input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_right].down_msec())) {
             vector.x = 1;
             vector.y = 0;
             component = (e_controller_component)k_ui_component_dpad_right;
             direction_count++;
           }
           if (dpad_button_tabbed(_controller0,
-                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_left].down_frames(),
-                  input_state->abstract_gamepad_buttons[k_ui_button_dpad_left].down_msec())) {
+                  input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_left].down_frames(),
+                  input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_left].down_msec())) {
             vector.x = -1;
             vector.y = 0;
             component = (e_controller_component)k_ui_component_dpad_left;

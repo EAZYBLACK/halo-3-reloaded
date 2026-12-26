@@ -19,7 +19,7 @@ A **piece** is a part of a map that can be loaded separately; the line test goes
 | Order | What | Start at |
 | --- | --- | --- |
 | 1 | Input of all players, and what came over the network. The film records it here | [`saved_film_manager_write_simulation_update`](../../tu/blamlibxbox/saved_film.cpp#L2241) |
-| 2 | Players act on it | [`players_update_before_game`](../../tu/blamlibxbox/players.cpp#L5007) |
+| 2 | Players act on it | [`players_update_before_game`](../../tu/blamlibxbox/players.cpp#L5008) |
 | 3 | [Enemies and allies](ai.md) decide | [`ai_update`](../../tu/ailibxbox/ai.cpp#L2411) |
 | 4 | Recorded movements, then [match rules](game-rules.md) | [`recorded_animations_update`](../../tu/blamlibxbox/recorded_animations.cpp#L211) |
 | 5 | [Mission scripts](campaign.md) | [`hs_runtime_update`](../../tu/blamlibxbox/hs_runtime.cpp#L790) |
@@ -71,8 +71,8 @@ Closed doors close their opening. How much is drawn therefore depends on where t
 
 1. [`input_xinput_update_gamepad`](../../tu/blamlibxbox/input_xinput.cpp#L59) cleans the raw values: dead zones and how long each button is down.
 2. [`input_abstraction_update`](../../tu/blamlibxbox/input_abstraction.cpp#L377) gives buttons a meaning. Keyboard and mouse join here.
-3. [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2062) makes the record: move, look, fire, grenade, weapon, zoom.
-4. [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L302) looks for a target. It slows the view near one (magnetism), and when a shot is fired it bends its direction (autoaim).
+3. [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2063) makes the record: move, look, fire, grenade, weapon, zoom.
+4. [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L303) looks for a target. It slows the view near one (magnetism), and when a shot is fired it bends its direction (autoaim).
 
 | Aim help | What the code does |
 | --- | --- |
@@ -84,18 +84,18 @@ Bending a shot is part of the game and must be the same on every machine. Slowin
 
 ## Cameras
 
-The **director** chooses the kind of camera, the **camera** says where it wants to be, and the **observer** moves the real one ([`observer_update`](../../tu/blamlibxbox/observer.cpp#L1749)). Everything that draws or plays sound uses only the last.
+The **director** chooses the kind of camera, the **camera** says where it wants to be, and the **observer** moves the real one ([`observer_update`](../../tu/blamlibxbox/observer.cpp#L1750)). Everything that draws or plays sound uses only the last.
 
 | Situation | Camera |
 | --- | --- |
 | On foot | [`c_first_person_camera::update`](../../tu/blamlibxbox/first_person_camera.cpp#L216) |
 | Most vehicles, and weapons that ask for it | [`c_following_camera::update`](../../tu/blamlibxbox/following_camera.cpp#L352) |
-| Just died | [`c_dead_camera::update`](../../tu/blamlibxbox/dead_camera.cpp#L112), then [`c_orbiting_camera::update`](../../tu/blamlibxbox/orbiting_camera.cpp#L83) |
+| Just died | [`c_dead_camera::update`](../../tu/blamlibxbox/dead_camera.cpp#L112), then [`c_orbiting_camera::update`](../../tu/blamlibxbox/orbiting_camera.cpp#L84) |
 | No body left | The next living teammate |
-| Film | Attached, orbiting or flying ([`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L603)) |
+| Film | Attached, orbiting or flying ([`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L604)) |
 | Cutscene | [`scripted_camera_set_internal`](../../tu/blamlibxbox/camera_scripting.cpp#L290) |
 
-When the camera jumps, look first for a change of kind without blend time, or a wall that pulled it in ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1692)).
+When the camera jumps, look first for a change of kind without blend time, or a wall that pulled it in ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1693)).
 
 ## Where to look
 
@@ -107,11 +107,11 @@ When the camera jumps, look first for a change of kind without blend time, or a 
 | Why do two things not touch each other? | [`havok_initialize_collision_filter`](../../tu/blamlibxbox/havok_collision_filter.cpp#L532) |
 | Why does something vanish at the edge of the screen? | [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L161) |
 | Why is a room missing behind a door? | [`portal_activation_door_portal_search_for_doors`](../../tu/blamlibxbox/visibility_portal_activation.cpp#L153) |
-| Why did the aim stick, or not? | [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L302) |
-| Why did a tap on a button get lost? | [`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1998) |
+| Why did the aim stick, or not? | [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L303) |
+| Why did a tap on a button get lost? | [`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1999) |
 | Why is the view shaking or tinted? | [`player_effect_start_response`](../../tu/blamlibxbox/player_effects.cpp#L308) |
 | Why does the controller not vibrate? | [`rumble_calculate`](../../tu/blamlibxbox/player_rumble.cpp#L159) |
-| Why does this hint show, or not? | [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1222) |
+| Why does this hint show, or not? | [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1223) |
 | Is this object from the map or from Forge? | [`map_variant_can_place_scenario_object`](../../tu/blamlibxbox/scenario_map_variant.cpp#L450) |
 
 ## Names that mislead

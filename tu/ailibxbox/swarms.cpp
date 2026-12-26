@@ -79,6 +79,7 @@
 #include "math/random_math_range.h"
 #include "game/game_time_inline.h"
 #include "units/motor_request.h"
+#include "ai/dialogue_event_types.h"
 extern "C" {
 #include "ai/swarm_spawner_globals.h"
 #include "cseries/string_literal_pool.h"
@@ -358,12 +359,12 @@ void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<vo
     int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, type, size, 0,
         __tls_set_g_swarm_spawners_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
-    void *address = g_restricted_address[1] + offset;
+    void *address = g_restricted_address[k_game_state_update_region] + offset;
     int owner = g_registered_thread_index;
     m_thread_id = owner;
     m_member_index = member_index;
     g_swarm_spawners = (s_swarm_spawner *)address;
-    return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_update_region] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 // @address 0x5421e8 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_swarm_spawners_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -1184,10 +1185,10 @@ template<> void *t_restricted_allocation_manager<k_game_state_update_region, sta
   int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_update_region], name, "", size, 0,
                                   __tls_set_g_swarm_data_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
-  data_set_new_base_address(&g_swarm_data, (s_data_array *)(g_restricted_address[1] + offset));
+  data_set_new_base_address(&g_swarm_data, (s_data_array *)(g_restricted_address[k_game_state_update_region] + offset));
   m_member_index = member_index;
   m_thread_id = g_registered_thread_index;
-  return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_update_region] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 // @address 0x1fccf8 ?data_set_new_base_address@@YAXPAPAUs_data_array@@PAU1@@Z
@@ -1295,7 +1296,7 @@ bool ai_swarm_creature_handle_attach(long creature_index, long impact_biped_inde
             infect.infect.target_mover_index = impact_biped_index;
             infect.infect.ticks = (short)game_seconds_to_ticks_round(infection_time);
             if (action_submit(creature_index, &infect)) {
-                c_dialogue_event event(99, impact_biped_index, creature_index, -1, -1, 0);
+                c_dialogue_event event(_dialogue_infecting, impact_biped_index, creature_index, -1, -1, 0);
                 ai_dialogue_event(&event);
                 result = true;
             } else {

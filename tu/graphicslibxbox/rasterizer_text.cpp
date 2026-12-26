@@ -25,6 +25,7 @@
 // @address 0x1a18c8 simple_font_begin_rendering
 // @address 0x46c608 ?add_character_to_glyph_cache@c_rasterizer_draw_string@@AAAXPAVc_font_cache_base@@W4e_font_id@@Uutf32@@KKMMMMMM@Z
 
+#include "multithreading/registered_thread_types.h"
 #include "text/font_cache_lock.h"
 #include "multithreading/synchronized_value.h"
 #include "math/real_constant_pool_access.h"
@@ -823,7 +824,7 @@ bool c_rasterizer_draw_string::draw(c_font_cache_base *font_cache, const utf32 *
     bool result = false;
     if (string && string->character)
     {
-        unsigned char async_usable = ((g_crashed_thread_signal[3].peek() - 1) == 0) ^ 1;
+        unsigned char async_usable = ((g_crashed_thread_signal[k_thread_async_io].peek() - 1) == 0) ^ 1;
         if (async_usable && begin_rendering())
         {
         bool drawn = c_draw_string::draw(font_cache, string);

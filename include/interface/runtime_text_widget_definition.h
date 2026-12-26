@@ -2,6 +2,7 @@
 #define INTERFACE_RUNTIME_TEXT_WIDGET_DEFINITION_H
 
 #include "interface/core_widget_definition.h"
+#include "text/font_id_types.h"
 
 struct s_runtime_text_widget_definition
 {
@@ -10,7 +11,7 @@ struct s_runtime_text_widget_definition
     long value_identifier;
     real_argb_color text_color;
     long font;
-    __forceinline s_runtime_text_widget_definition() : value_override_list(0), value_identifier(0), text_color(), font(0)
+    __forceinline s_runtime_text_widget_definition() : value_override_list(0), value_identifier(0), text_color(), font(_terminal_font)
     {
         text_color.alpha = 0.0f;
         text_color.rgb.red = 0.0f;

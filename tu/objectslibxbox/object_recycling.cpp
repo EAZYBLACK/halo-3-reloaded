@@ -185,8 +185,11 @@ enum e_recycling_tolerance_flag_bits
     _recycling_reduce_objects,
     _recycling_reduce_activity,
     _recycling_tolerances_critical,
-    _recycling_mask_reduce_activity,
-    _recycling_mask_critical = 8
+    k_recycling_tolerance_flag_bits_count,
+    _recycling_mask_reduce_overhead = FLAG(_recycling_reduce_memory) | FLAG(_recycling_reduce_objects),
+    _recycling_mask_reduce_activity = FLAG(_recycling_reduce_activity),
+    _recycling_mask_critical = FLAG(_recycling_tolerances_critical),
+    _recycling_mask_any = -1
 };
 
 // @address 0x379940 recycling_get_tolerance_flags
@@ -846,26 +849,26 @@ const char k_recycling_method_name_remove_worst2[16] = "remove_worst2";
 const char k_recycling_method_name_remove_worst3[16] = "remove_worst3";
 // @address 0x75cb50 g_recycling_filter_functions
 s_recycling_filter_functions g_recycling_filter_functions[10] = {
-    { k_recycling_method_name_setup, -1, 0, 0,
+    { k_recycling_method_name_setup, _recycling_mask_any, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))setup_recycling_workspace, 0 },
-    { k_recycling_method_name_remove_active0, 4, 0, 0,
+    { k_recycling_method_name_remove_active0, _recycling_mask_reduce_activity, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_active_only) },
-    { k_recycling_method_name_remove_active1, 4, 0, 0,
+    { k_recycling_method_name_remove_active1, _recycling_mask_reduce_activity, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_active_only) | FLAG(_recycling_object_waiting) },
-    { k_recycling_method_name_remove_active2, 4, 0, 0,
+    { k_recycling_method_name_remove_active2, _recycling_mask_reduce_activity, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_active_only) | FLAG(_recycling_object_waiting) | FLAG(_recycling_object_onscreen) },
-    { k_recycling_method_name_remove_worst0, 3, 0, 0,
+    { k_recycling_method_name_remove_worst0, _recycling_mask_reduce_overhead, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, 0 },
-    { k_recycling_method_name_remove_worst1, 3, 0, 0,
+    { k_recycling_method_name_remove_worst1, _recycling_mask_reduce_overhead, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_waiting) },
-    { k_recycling_method_name_remove_swarms, 8, 1, 0,
+    { k_recycling_method_name_remove_swarms, _recycling_mask_critical, 1, 0,
         (long (*)(long, void *, long, bool *, char *, long))ai_release_inactive_swarms, 0 },
-    { k_recycling_method_name_remove_squads, 8, 1,
+    { k_recycling_method_name_remove_squads, _recycling_mask_critical, 1,
         (void (*)(long, void *, long))ai_find_inactive_squads,
         (long (*)(long, void *, long, bool *, char *, long))ai_release_inactive_squads, 0 },
-    { k_recycling_method_name_remove_worst2, 8, 0, 0,
+    { k_recycling_method_name_remove_worst2, _recycling_mask_critical, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_onscreen) },
-    { k_recycling_method_name_remove_worst3, 8, 0, 0,
+    { k_recycling_method_name_remove_worst3, _recycling_mask_critical, 0, 0,
         (long (*)(long, void *, long, bool *, char *, long))recycle_worst_object_available, FLAG(_recycling_object_waiting) | FLAG(_recycling_object_onscreen) },
 };
 // @address 0x122858 ?objects_recycling_update@@YAXW4e_recycling_methods@@@Z

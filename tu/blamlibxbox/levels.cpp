@@ -141,7 +141,7 @@ extern "C" void levels_initialize()
     data_make_valid(g_level_globals.campaign_insertions);
     data_make_valid(g_level_globals.multiplayer_levels);
     g_level_globals.main_menu.flags = FLAG(_level_is_main_menu_bit);
-    g_level_globals.main_menu.map_id = 0x10231971;
+    g_level_globals.main_menu.map_id = _map_id_mainmenu;
     g_maps_directory = "d:\\maps\\";
     csnzprintf(g_level_globals.main_menu.scenario_file, 256, "%s%s", "d:\\maps\\", "mainmenu");
     g_level_globals.initialized = 1;
@@ -225,7 +225,7 @@ extern "C" long levels_get_campaign_id_from_path(const char *path)
                 }
             }
         }
-        levels_critical_section_leave(22);
+        levels_critical_section_leave(k_crit_section_levels);
     }
     return campaign_id;
 }
@@ -251,7 +251,7 @@ extern "C" short levels_get_campaign_level_index(long campaign_id, long map_id)
                 }
             }
         }
-        levels_critical_section_leave(22);
+        levels_critical_section_leave(k_crit_section_levels);
     }
     return result;
 }
@@ -275,7 +275,7 @@ extern "C" long levels_get_campaign_level_count()
                 break;
             }
         }
-        levels_critical_section_leave(22);
+        levels_critical_section_leave(k_crit_section_levels);
     }
     return map_count;
 }
@@ -308,9 +308,9 @@ extern "C" bool levels_get_multiplayer_map_is_allowed(long map_id)
 {
     bool result = true;
     if (get_alpha_is_external_beta())
-        result = map_id == 310 || map_id == 340 || map_id == 360;
+        result = map_id == _map_id_deadlock || map_id == _map_id_riverworld || map_id == _map_id_snowbound;
     else if (get_alpha_is_internal_beta())
-        result = map_id == 310 || map_id == 340 || map_id == 360 || map_id == 350 || map_id == 30;
+        result = map_id == _map_id_deadlock || map_id == _map_id_riverworld || map_id == _map_id_snowbound || map_id == _map_id_salvation || map_id == _map_id_zanzibar;
     return result;
 }
 
@@ -335,7 +335,7 @@ extern "C" void levels_get_multiplayer_map_ids(long *out_map_ids, long *in_out_c
                 written++;
             }
         }
-        levels_critical_section_leave(22);
+        levels_critical_section_leave(k_crit_section_levels);
     }
     *in_out_count = written;
 }
@@ -368,7 +368,7 @@ extern "C" char *levels_get_path(long campaign_id, long map_id, char *path, long
 {
     internal_critical_section_enter(k_crit_section_levels);
     path[0] = 0;
-    if (map_id == 0x10231971) {
+    if (map_id == _map_id_mainmenu) {
         strncpy(path, g_level_globals.main_menu.scenario_file, maximum_characters);
         path[maximum_characters - 1] = 0;
     } else {
@@ -419,7 +419,7 @@ extern "C" char *levels_get_real_physical_path(long campaign_id, long map_id, ch
 {
     internal_critical_section_enter(k_crit_section_levels);
     path[0] = 0;
-    if (map_id == 0x10231971) {
+    if (map_id == _map_id_mainmenu) {
         strncpy(path, g_level_globals.main_menu.scenario_file, maximum_characters);
         path[maximum_characters - 1] = 0;
     } else {
@@ -700,7 +700,7 @@ extern "C" void levels_add_campaign_from_configuration_file(const s_blf_chunk_ca
                 campaign->map_ids[i] = campaign_data->scenarios[i];
         }
     }
-    levels_critical_section_leave(22);
+    levels_critical_section_leave(k_crit_section_levels);
 }
 
 static __forceinline unsigned short levels_byte_swap_word(unsigned short value)
@@ -862,7 +862,7 @@ extern "C" void levels_add_level_from_configuration_file(const s_blf_chunk_scena
         }
     }
 
-    levels_critical_section_leave(22);
+    levels_critical_section_leave(k_crit_section_levels);
 }
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -902,7 +902,7 @@ static void __cdecl levels_read_local_mod(const char *name, const unsigned char 
         if (!duplicate)
             levels_add_campaign_from_configuration_file((const s_blf_chunk_campaign *)chunk, true, "", false);
         const bool added = levels_mod_campaign_exists(id);
-        levels_critical_section_leave(22);
+        levels_critical_section_leave(k_crit_section_levels);
         return cache_file_mod_log(name, duplicate ? "duplicate campaign ID" :
             (added ? "registered campaign" : "campaign catalog full"));
     }
@@ -931,7 +931,7 @@ static void __cdecl levels_read_local_mod(const char *name, const unsigned char 
         levels_add_level_from_configuration_file(source, true, "", false);
     const bool added = levels_try_and_get_by_map_id(kind == 0x20 ? g_level_globals.campaign_levels :
         g_level_globals.multiplayer_levels, id, &existing);
-    levels_critical_section_leave(22);
+    levels_critical_section_leave(k_crit_section_levels);
     c_static_string<256> result;
     result.print("%s (ID %u, %s)", duplicate ? "duplicate map ID" : (added ? "registered" : "catalog full"),
         id, source->scenario_file);

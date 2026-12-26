@@ -433,7 +433,7 @@ bool c_game_engine::allow_weapon_pickup(long player_index, long weapon_index) co
 // @address 0x2f7660 ?score_header_string@c_game_engine@@UBAXPAV?$c_static_wchar_string@$0BAA@@@@Z
 void c_game_engine::score_header_string(c_static_wchar_string<256> *static_wchar_string) const
 {
-    game_engine_get_universal_string(227, static_wchar_string);
+    game_engine_get_universal_string(_string_id_global__mp_score, static_wchar_string);
 }
 
 long c_game_engine::get_message_chud_reference() const

@@ -1093,7 +1093,7 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
                     game_engine_get_statborg()->adjust_player_stat(player_index, _statborg_entry_rounds_won, 1, _game_results_statistic_rounds_won, false);
                     if (game_engine_get_current_variant()->m_game_engine_index == _game_engine_type_slayer) {
                         const short *stats = game_engine_get_statborg()->m_player_stats[datum_index_to_absolute_index(player_index)];
-                        if (stats[3] == 0 && stats[2] >= 15) {
+                        if (stats[_statborg_entry_deaths] == 0 && stats[_statborg_entry_kills] >= 15) {
                             long event = 0;
                             ::game_engine_award_medal(_game_results_medal_perfection, (short)player_index, player_index, -1, (int *)(&event));
                         }
@@ -1105,8 +1105,8 @@ void game_engine_end_round_with_winner(long winner_index, bool end_game_instead_
             game_engine_get_statborg()->adjust_player_stat(winner_index, _statborg_entry_rounds_won, 1, _game_results_statistic_rounds_won, false);
             long absolute_index = winner_index & 0xffff;
             const short *stats = game_engine_get_statborg()->m_player_stats[absolute_index];
-            winner_score = stats[7];
-            if (current_game_variant()->m_game_engine_index == _game_engine_type_slayer && stats[3] == 0 && stats[2] >= 15) {
+            winner_score = stats[_statborg_entry_rounds_won];
+            if (current_game_variant()->m_game_engine_index == _game_engine_type_slayer && stats[_statborg_entry_deaths] == 0 && stats[_statborg_entry_kills] >= 15) {
                 long event = 0;
                 ::game_engine_award_medal(_game_results_medal_perfection, absolute_index, winner_index, -1, (int *)(&event));
             }
@@ -1782,14 +1782,14 @@ static __forceinline void *restricted_member_address(long region, long member_in
 static __forceinline long register_local_game_engine_member(const char *name, const char *type, unsigned int size)
 {
     long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_local_game_engine_globals_allocator, 0, 0);
-    void *address = restricted_member_address(3, member_index);
+    void *address = restricted_member_address(k_game_state_shared_region, member_index);
     g_local_game_engine_globals = (s_local_game_engine_globals *)address;
     return member_index;
 }
 static __forceinline long register_game_engine_member(const char *name, const char *type, unsigned int size)
 {
     long member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_game_engine_globals_allocator, 0, 0);
-    void *address = restricted_member_address(3, member_index);
+    void *address = restricted_member_address(k_game_state_shared_region, member_index);
     game_engine_globals = (s_game_engine_globals *)address;
     return member_index;
 }
@@ -1820,7 +1820,7 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
 {
     m_member_index = register_local_game_engine_member(name, type, size);
     m_thread_id = get_current_thread_index();
-    return restricted_member_address(3, m_member_index);
+    return restricted_member_address(k_game_state_shared_region, m_member_index);
 }
 
 
@@ -1847,7 +1847,7 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
 {
     m_member_index = register_game_engine_member(name, type, size);
     m_thread_id = get_current_thread_index();
-    return restricted_member_address(3, m_member_index);
+    return restricted_member_address(k_game_state_shared_region, m_member_index);
 }
 
 
@@ -2099,7 +2099,7 @@ static void game_engine_fix_spawn_influencers(const game_options *options)
 {
     if (main_game_globals.map_reset_in_progress || options->determinism_version < 4)
         return;
-    if (options->map_id == 520)
+    if (options->map_id == _map_id_lockout)
     {
         XPhysicalProtect(g_cache_file_globals.tag_cache_base_address, g_cache_file_globals.header.total_tags_size, 4);
         s_multiplayer_constants *constants = 0;
@@ -2120,7 +2120,7 @@ static void game_engine_fix_spawn_influencers(const game_options *options)
             game_engine_set_player_spawn_influence(&constants->dead_teammate_influence, 4.0f, 6.0f, 3.0f, -1.0f, -500.0f);
         }
     }
-    else if (options->map_id == 470)
+    else if (options->map_id == _map_id_sidewinder)
     {
         XPhysicalProtect(g_cache_file_globals.tag_cache_base_address, g_cache_file_globals.header.total_tags_size, 4);
         c_object_identifier identifier;
@@ -3080,7 +3080,7 @@ void game_engine_get_change_colors(long player_index, const s_player_appearance 
     real_rgb_color *__restrict cl = change_colors;
     if (running)
         changed = true;
-    network_get_player_colors(team, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->change_color_index[0], change_colors);
+    network_get_player_colors(team, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->change_color_index[_object_change_color_primary], change_colors);
     if (running && game_globals->options.game_mode == _game_mode_multiplayer && player_index != -1)
     {
         player_datum *player = player_get(player_index);

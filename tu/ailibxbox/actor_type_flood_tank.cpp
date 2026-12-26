@@ -246,13 +246,13 @@ void tank_morph_control(long, c_behavior_state *)
 }
 
 // @address 0x7e64e8 ?pureform_tank_distance_damage_morph_impulse@@3VBehavior_impulse@@A
-Behavior_impulse pureform_tank_distance_damage_morph_impulse = Behavior_impulse(170, 0x3ff007c0,
+Behavior_impulse pureform_tank_distance_damage_morph_impulse = Behavior_impulse(_pureform_tank_distance_damage_morph_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_certain), k_behavior_on_foot),
     pureform_tank_distance_damage_morph_get_impulse);
 
 // @address 0x7e64d4 ?pureform_tank_throttle_control_impulse@@3VBehavior_impulse@@A
-Behavior_impulse pureform_tank_throttle_control_impulse = Behavior_impulse(171, -1,
+Behavior_impulse pureform_tank_throttle_control_impulse = Behavior_impulse(_pureform_tank_throttle_control_impulse, k_behavior_always,
     pureform_tank_throttle_control_get_impulse);
 
 // @address 0x7e6488 ?pureform_tank_morph_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior pureform_tank_morph_behavior = Primitive_behavior(173, -1, tank_morph_get_desire,
+Primitive_behavior pureform_tank_morph_behavior = Primitive_behavior(_pureform_tank_morph_behavior, k_behavior_always, tank_morph_get_desire,
     tank_morph_next, tank_morph_activate, 0, -1, tank_morph_perform, tank_morph_control);

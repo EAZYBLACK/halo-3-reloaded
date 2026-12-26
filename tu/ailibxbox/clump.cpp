@@ -1,5 +1,6 @@
 // ailibxbox/clump.obj: from the records 0xa9460 0xac440 0xac670 0xac818 0xac8e0 0xfb958 0x554200 0x5543d8 0x5544a8 0x5545d8 0x554710 0x5547e0 0x554a20 0x554dc0 0x554fe0 0x555120 0x555490 0x555588 0x555960 0x5559a8 0x555aa0 0x556040 0x556108 0x556788 0x5568c0 0x556c08 0x556d18 0x556f48 0x557088 0x557150 0x557230 0x557338 0x557400 0x557508 0x5575d8 0x557670 0x557798 0x557a88 0x557b58 0x557ba8 0x557bd0 0x557bf8 0x557c38 0x557c60 0x557f90 0x559740
 // @flags /TP /O2 /Oc
+#include "ai/prop_view.h"
 #include "math/random_math_range.h"
 #include "ai/ai_tls_data.h"
 #include "ai/ai_information_data.h"
@@ -606,7 +607,7 @@ long clump_get_prop_datum(long clump_index, long object_index)
 extern "C" short group_state_postcombat_next_state(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions)
 {
     if ((float)(TLS_GAME_TIME_GLOBALS->time - group->state_timer) * TLS_GAME_TIME_GLOBALS->tick_length > 30.0f)
-        return 0;
+        return _group_state_idle;
     return -1;
 }
 
@@ -614,30 +615,30 @@ extern "C" short group_state_postcombat_next_state(c_clump_behavior_state *group
 extern "C" short group_state_searching_next_state(c_clump_behavior_state *group, float *member_state_array, float *cumulative_state_array)
 {
     short result = -1;
-    if (cumulative_state_array[3] == 0.0f)
+    if (cumulative_state_array[_prop_class_disregarded_orphan] == 0.0f)
         result = group->flags & FLAG(_group_behavior_combat_started_bit);
     return result;
 }
 
 bool group_state_searching_override(float *member_state_array, float *cumulative_state_array)
 {
-    return cumulative_state_array[4] > 0.0f;
+    return cumulative_state_array[_prop_class_inspected_orphan] > 0.0f;
 }
 
 // 0x557bf8
 extern "C" short group_state_attacking_next_state(c_clump_behavior_state *group, float *member_state_array, float *cumulative_state_array)
 {
     short result = -1;
-    if (cumulative_state_array[3] == 0.0f)
+    if (cumulative_state_array[_prop_class_disregarded_orphan] == 0.0f)
         result = group->flags & FLAG(_group_behavior_combat_started_bit);
-    else if (cumulative_state_array[6] == 0.0f)
-        result = 2;
+    else if (cumulative_state_array[_prop_class_certain_orphan] == 0.0f)
+        result = _group_state_searching;
     return result;
 }
 
 bool group_state_attacking_override(float *member_state_array, float *cumulative_state_array)
 {
-    return cumulative_state_array[6] > 0.0f;
+    return cumulative_state_array[_prop_class_certain_orphan] > 0.0f;
 }
 
 
@@ -1799,11 +1800,11 @@ static __forceinline actor_datum *clump_bs_iterator_next(clump_actor_iterator *i
 }
 void clump_update_behavior_state(long clump_index)
 {
-    float counts[14];
-    float totals[14];
+    float counts[NUMBER_OF_PROP_CLASSES];
+    float totals[NUMBER_OF_PROP_CLASSES];
     bool all_flagged = true;
     clump_datum *clump = clump_bs_get(clump_index);
-    for (int i = 0; i < 14; i++) { counts[i] = 0.0f; totals[i] = 0.0f; }
+    for (int i = 0; i < NUMBER_OF_PROP_CLASSES; i++) { counts[i] = 0.0f; totals[i] = 0.0f; }
     clump_actor_iterator iterator;
     clump_bs_iterator_new(&iterator, clump_index);
     actor_datum *actor;
@@ -1814,12 +1815,12 @@ void clump_update_behavior_state(long clump_index)
         all_flagged = actor->suppress_combat & all_flagged;
     }
     if (clump->num_members > 0) {
-        for (int i = 0; i < 14; i++) {
+        for (int i = 0; i < NUMBER_OF_PROP_CLASSES; i++) {
             counts[i] = counts[i] / (float)clump->num_members;
             totals[i] = totals[i] / (float)clump->num_members;
         }
     }
-    if (!(clump->behavior_state.flags & FLAG(_group_behavior_combat_started_bit)) && totals[7] > 0.0f && !all_flagged) clump->behavior_state.flags |= FLAG(_group_behavior_combat_started_bit);
+    if (!(clump->behavior_state.flags & FLAG(_group_behavior_combat_started_bit)) && totals[_prop_class_visible_enemy] > 0.0f && !all_flagged) clump->behavior_state.flags |= FLAG(_group_behavior_combat_started_bit);
     c_clump_behavior_state *group = &clump->behavior_state;
     short state = group_state_update(group, counts, totals);
     if (state != -1 && state != group->current_state) {
@@ -1835,7 +1836,7 @@ void clump_update_behavior_state(long clump_index)
                 e_dialogue_state dialogue_state;
                 if (clump_dialogue_event_allowed(clump_index, -1, true, _prop_dialogue_event_postcombat, &dialogue_index, &dialogue_state)) {
                     clump_datum *speaker = clump_bs_get(clump_index);
-                    c_dialogue_event event(54, unit, -1, -1, -1, 0);
+                    c_dialogue_event event(_dialogue_postcombat_start, unit, -1, -1, -1, 0);
                     ai_dialogue_event(&event);
                     if (dialogue_state != _prop_dialogue_state_none) speaker->dialogue_state = dialogue_state;
                 }

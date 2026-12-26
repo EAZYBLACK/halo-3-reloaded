@@ -78,7 +78,7 @@ void motor_system_interrupted(long mover_index, c_motor_task *task, bool clear_a
 short motor_system_relaxation_state(long object_index)
 {
   c_motor_program_definition *definition = motor_system_program_definition_get(object_index);
-  short result = 0;
+  short result = _biped_relaxation_state_none;
   if (definition->relaxation_state)
     result = definition->relaxation_state(object_index);
   return result;

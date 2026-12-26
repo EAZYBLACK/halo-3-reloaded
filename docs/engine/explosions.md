@@ -56,7 +56,7 @@ The armour table halves all of these against Spartan and Elite shields and bodie
 
 ## Rockets inherit a running start
 
-[`weapon_barrel_create_projectiles`](../../tu/objectslibxbox/weapons.cpp#L4927) starts a round with the shooter's own forward speed. A rocket leaves at 8 units a second and speeds up, so a running start matters. In the recordings, rockets fired while moving forward averaged 34 m/s over their first 5 to 9 units. Those fired standing or backing away averaged 27 m/s. Moving backwards does not slow one down.
+[`weapon_barrel_create_projectiles`](../../tu/objectslibxbox/weapons.cpp#L4928) starts a round with the shooter's own forward speed. A rocket leaves at 8 units a second and speeds up, so a running start matters. In the recordings, rockets fired while moving forward averaged 34 m/s over their first 5 to 9 units. Those fired standing or backing away averaged 27 m/s. Moving backwards does not slow one down.
 
 ## How much does delay matter?
 

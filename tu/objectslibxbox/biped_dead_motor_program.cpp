@@ -83,12 +83,6 @@
 
 // @address 0x18d7c8 ?matrix4x3_inverse_transform_point@@YAPATreal_point3d@@PBUreal_matrix4x3@@PBT1@PAT1@@Z
 
-enum e_biped_relaxation_state
-{
-    _biped_relaxation_state_none = 0,
-    _biped_relaxation_state_in_progress = 1,
-    _biped_relaxation_state_finished = 2
-};
 enum e_biped_relaxation_pose { _biped_relaxation_pose_grounded_head = 0 };
 typedef object_header_block_reference biped_dead_animation_block_reference;
 typedef c_animation_id biped_dead_animation_id;

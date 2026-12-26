@@ -128,7 +128,13 @@ void cs_pause(long actor_index, bool active, float seconds)
 
 // @rdata 0x82024068 alias
 static const long k_cs_custom_animation_impulses[21] = {
-    52, 45, 46, 54, 55, 17, 18, 19, 20, 782, 776, 783, 780, 779, 99, 796, 59, 58, 777, 60, 781
+    _string_id_global__go_berserk, _string_id_global__surprise_front, _string_id_global__surprise_back,
+    _string_id_global__evade_left, _string_id_global__evade_right, _string_id_global__dive_front,
+    _string_id_global__dive_back, _string_id_global__dive_left, _string_id_global__dive_right,
+    _string_id_global__advance, _string_id_global__cheer, _string_id_global__fallback,
+    _string_id_global__hold, _string_id_global__point, _string_id_global__posing,
+    _string_id_global__shakefist, _string_id_global__signal_attack, _string_id_global__signal_move,
+    _string_id_global__taunt, _string_id_global__warn, _string_id_global__wave,
 };
 
 

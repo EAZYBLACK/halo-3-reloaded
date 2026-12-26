@@ -55,7 +55,7 @@ enum
 class c_animation_data
 {
 public:
-    c_animation_data() : m_data(0), m_data_sizes(0), m_node_count(0), m_movement_data_type(0) {}
+    c_animation_data() : m_data(0), m_data_sizes(0), m_node_count(0), m_movement_data_type(_animation_frame_info_none) {}
     ~c_animation_data() {}
     bool valid() const;
     __forceinline long total_size() const { return m_data_sizes->total_size(); }

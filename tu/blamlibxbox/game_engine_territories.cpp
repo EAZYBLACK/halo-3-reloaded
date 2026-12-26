@@ -1028,7 +1028,7 @@ long create_territory_flag(long territory_index)
     placement.parent_marker = _string_id_game_engine__spawn;
     placement.child_marker = _string_id_game_engine__spawn;
     placement.change_color_override_mask = 1;
-    territories_game_engine_get_team_color(team_index, &placement.change_color_overrides[0]);
+    territories_game_engine_get_team_color(team_index, &placement.change_color_overrides[_object_change_color_primary]);
     long object_index = object_new(&placement);
     if (object_index != -1)
     {

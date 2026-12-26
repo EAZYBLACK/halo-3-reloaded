@@ -1,6 +1,7 @@
 // blamlibxbox/game_engine_sandbox.obj: from the records 0xa15c0 0x1d0ec8 0x1d18f0 0x1d25e0 0x1d41d0 0x26d048 0x26d0d8 0x26d188 0x26d250 0x26d2f8 0x26d358 0x26d3f8 0x26d5e0 0x26d710 0x26d7e8 0x26d880 0x26da98 0x26dba8 0x26dca0 0x26de28 0x26de88 0x26e160 0x26e270 0x26e350 0x26e638 0x26e9e0 0x26ec98 0x26eeb8 0x26f008 0x26f448 0x26f530 0x26f958 0x26f968 0x26fb80 0x26fc58 0x26fc70 0x26fd60 0x26fe18 0x26fe50 0x2700c8 0x270680 0x270f60 0x271120 0x271458 0x2714e8 0x2716b8 0x271890 0x271910 0x271c30 0x271de8 0x271e30 0x271ed8 0x2721b8 0x272230 0x2722b0 0x2723a0 0x272528 0x272608 0x272768 0x2728d0 0x272c50 0x272cc0 0x2731d8 0x273298 0x428ad0 0x4313c8
 // @address 0x119f700 g_window_manager
 // @flags /TP /O2 /Oc
+#include "interface/controller_types.h"
 #include "math/real_math_constants.h"
 #include "physics/collision_test_vector.h"
 #include "memory/tls_globals.h"
@@ -924,7 +925,7 @@ void c_sandbox_engine::player_activated(long player_index) const
 // @address 0x2ff9e0 ?score_header_string@c_sandbox_engine@@UBAXPAV?$c_static_wchar_string@$0BAA@@@@Z
 void c_sandbox_engine::score_header_string(c_static_wchar_string<256> *text) const
 {
-  game_engine_get_universal_string(0x115, text);
+  game_engine_get_universal_string(_string_id_global__mp_time, text);
 }
 
 // @address 0x43dbb0 ?get_simulation_entity_type@c_sandbox_engine@@UBA?AW4e_simulation_entity_type@@XZ
@@ -2088,8 +2089,8 @@ extern "C" void game_engine_sandbox_set_object_definition_index(long object_defi
       long controller_index = controller_index_from_user_index(user_index);
       if (controller_index != -1) {
         s_game_input_state *gamepad = &input_abstraction_globals.input_state[controller_index];
-        gamepad->abstract_gamepad_buttons[10].latch();
-        gamepad->abstract_gamepad_buttons[11].latch();
+        gamepad->abstract_gamepad_buttons[_gamepad_binary_button_a].latch();
+        gamepad->abstract_gamepad_buttons[_gamepad_binary_button_b].latch();
       }
     }
   }
@@ -2318,10 +2319,10 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
   c_director *director = director_for_user(user_index);
   player_datum *player = player_get(player_index);
   s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
-  c_abstract_button *delete_button = &input_state->abstract_gamepad_buttons[13];
-  c_abstract_button *edit_button = &input_state->abstract_gamepad_buttons[2];
-  c_abstract_button *grab_button = &input_state->abstract_gamepad_buttons[10];
-  c_abstract_button *rotate_button = &input_state->abstract_gamepad_buttons[11];
+  c_abstract_button *delete_button = &input_state->abstract_gamepad_buttons[_gamepad_binary_button_y];
+  c_abstract_button *edit_button = &input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_up];
+  c_abstract_button *grab_button = &input_state->abstract_gamepad_buttons[_gamepad_binary_button_a];
+  c_abstract_button *rotate_button = &input_state->abstract_gamepad_buttons[_gamepad_binary_button_b];
   bool ui_locked = window_manager_controller_input_should_be_suppressed(window_manager, (e_controller_index)controller_index);
   bool locked = !game_engine_in_round() | game_is_playback() | ui_locked;
 #if !defined(_XBOX) || defined(__clang__)
@@ -2331,7 +2332,7 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
   const bool key_delete = (keyboard_presses & PORT_XINPUT_Y) != 0;
   if (controller_index == _controller0 && g_keyboard_duplicate.pending) {
     bool interrupted = key_grab || key_delete || key_toggle || grab_button->down_frames() || delete_button->down_frames() ||
-      edit_button->get_down_frames() || input_state->abstract_gamepad_buttons[12].down_frames();
+      edit_button->get_down_frames() || input_state->abstract_gamepad_buttons[_gamepad_binary_button_x].down_frames();
     sandbox_finish_keyboard_duplicate(player_index, locked || interrupted || !player_in_edit_mode(player_index));
   }
 #else

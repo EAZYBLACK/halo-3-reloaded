@@ -14,7 +14,7 @@ Slow jobs such as reading files are given to one worker thread, so that the game
 
 ### Reading and writing files in steps
 
-**Understood** · [`async_compare_tasks`](../../tu/blamlibxbox/async_helpers.cpp#L1382)
+**Understood** · [`async_compare_tasks`](../../tu/blamlibxbox/async_helpers.cpp#L1383)
 
 The jobs themselves: read, write, copy, create, delete, and ask for a size. A copy reads up to 128 KB at a time and uses two buffers, so one can be filled while the other is written. Reads that wait at the same importance are kept in the order in which they lie in their files, so a new one goes in between its neighbours. This saved a DVD drive a lot of moving about.
 
@@ -226,7 +226,7 @@ Many threads may read at the same time, but someone who wants to change somethin
 
 ### One frame from start to finish
 
-**Understood** · [`main_render`](../../tu/blamlibxbox/main_render.cpp#L1378)
+**Understood** · [`main_render`](../../tu/blamlibxbox/main_render.cpp#L1380)
 
 Draws a crash message, the loading screen or the game. For the game it goes through each player's part of the screen, and then the picture waits for the right moment to be shown on the television. The ring that fills up while a mission loads is drawn here too. It is smoothed, so it does not jump when a large part is finished.
 
@@ -314,7 +314,7 @@ A package is too large to keep in memory. It is read in pages of 32 KB and only 
 
 ### From words to a line on the screen
 
-**Understood** · [`c_draw_string::build_one_line_of_text_to_draw`](../../tu/blamlibxbox/draw_string.cpp#L693)
+**Understood** · [`c_draw_string::build_one_line_of_text_to_draw`](../../tu/blamlibxbox/draw_string.cpp#L694)
 
 Goes through a text letter by letter. Codes in the text can change the colour, the font or the place on the line. If a line is full and the text may wrap, it goes on at the next line, if possible after a whole word. Other text is cut off at the edge.
 
@@ -366,7 +366,7 @@ Maps and saves carry the name of the build that made them. This has the list of 
 
 ### The workers and what each one does
 
-**Understood** · [`start_thread`](../../tu/blamlibxbox/threads.cpp#L286)
+**Understood** · [`start_thread`](../../tu/blamlibxbox/threads.cpp#L296)
 
 The game runs on several threads: the main one, one for drawing, one for files, one for sound and some for testing. When one crashes it lets go of what it holds, so that the others can still write a report. Only the first crash is kept, since later ones are often a result of it.
 

@@ -16,7 +16,7 @@ class c_gui_screen_campaign_select_level : public c_gui_screen_widget
 {
 public:
     __forceinline c_gui_screen_campaign_select_level(long name) :
-        c_gui_screen_widget(name), m_campaign_setup_mode(0), m_campaign_id(-1)
+        c_gui_screen_widget(name), m_campaign_setup_mode(_campaign_level_setup_mode_replay_level), m_campaign_id(-1)
     {
         m_map_id = -1;
     }

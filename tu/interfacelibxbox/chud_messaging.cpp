@@ -1,4 +1,5 @@
 // interfacelibxbox/chud_messaging.obj: from the records 0x134408 0x134490 0x134f08 0x135258 0x39d7b8 0x47a720 0x47a790 0x47a860 0x47a948 0x47aa30 0x47ab18 0x47ab80 0x47acd0 0x47ada8 0x47aec8 0x47af80 0x47aff0 0x47b7d8 0x4a3f58
+#include "items/weapon_part_index_types.h"
 #include "game/players_global_data.h"
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
@@ -524,8 +525,8 @@ extern "C" void chud_set_state_text(long user_index, long string_index, long unu
 bool chud_weapon_state_is_depleted(const weapon_interface_state *weapon_state)
 {
     bool depleted = false;
-    if (weapon_state->magazine_count > 0 && weapon_state->magazines[0].rounds_loaded_maximum != 0
-        && weapon_state->magazines[0].rounds_loaded == 0 && weapon_state->magazines[0].rounds_inventory == 0)
+    if (weapon_state->magazine_count > 0 && weapon_state->magazines[_weapon_magazine_primary].rounds_loaded_maximum != 0
+        && weapon_state->magazines[_weapon_magazine_primary].rounds_loaded == 0 && weapon_state->magazines[_weapon_magazine_primary].rounds_inventory == 0)
     {
         depleted = true;
     }

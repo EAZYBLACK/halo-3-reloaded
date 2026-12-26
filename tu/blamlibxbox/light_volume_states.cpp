@@ -36,7 +36,7 @@ void c_beam_states::set_beam_system(const c_beam_system *beam_system)
     m_beam_system = beam_system;
     unsigned long new_flags = 0;
     m_used_states = kept;
-    m_valid_states = m_valid_states & ~8 & ~0x700;
+    m_valid_states = m_valid_states & ~FLAG(_system_age) & ~(FLAG(_system_lod) | FLAG(_effect_a_scale) | FLAG(_effect_b_scale));
     if (beam_system)
     {
         c_beam_system_definition *definition =
@@ -53,7 +53,7 @@ void c_beam_states::set_beam_system(const c_beam_system *beam_system)
         }
     }
     m_used_states |= new_flags;
-    update_states(3980);
+    update_states(FLAG(_game_time) | FLAG(_system_age) | FLAG(_beam_length) | FLAG(_system_lod) | FLAG(_effect_a_scale) | FLAG(_effect_b_scale) | FLAG(_invalid));
 }
 
 // @address 0x316440 ?update_states@c_beam_states@@QAAXK@Z
@@ -62,27 +62,27 @@ void c_beam_states::update_states(unsigned long states)
     unsigned long pending = m_used_states & ~m_valid_states & states;
     if (pending != 0)
     {
-        if ((pending & 96) != 0)
+        if ((pending & (FLAG(_beam_correlation_1) | FLAG(_beam_correlation_2))) != 0)
         {
             const c_beam *volume = m_beam;
-            m_state_values[5] = volume->m_random_seed[0];
-            m_state_values[6] = volume->m_random_seed[1];
-            m_state_values[7] = volume->m_capped_length;
+            m_state_values[_beam_correlation_1] = volume->m_random_seed[0];
+            m_state_values[_beam_correlation_2] = volume->m_random_seed[1];
+            m_state_values[_beam_length] = volume->m_capped_length;
         }
 
-        if ((pending & 0x708) != 0)
+        if ((pending & (FLAG(_system_age) | FLAG(_system_lod) | FLAG(_effect_a_scale) | FLAG(_effect_b_scale))) != 0)
         {
             const c_beam_system *system = m_beam_system;
-            m_state_values[3] = system->m_age;
-            m_state_values[8] = (float)(double)system->m_lod;
-            m_state_values[9] = system->m_effect_scale_a;
-            m_state_values[10] = system->m_effect_scale_b;
+            m_state_values[_system_age] = system->m_age;
+            m_state_values[_system_lod] = (float)(double)system->m_lod;
+            m_state_values[_effect_a_scale] = system->m_effect_scale_a;
+            m_state_values[_effect_b_scale] = system->m_effect_scale_b;
         }
 
-        if ((pending & 4) != 0)
+        if ((pending & FLAG(_game_time)) != 0)
         {
             game_time_globals_definition *globals = tls_game_time_globals();
-            m_state_values[2] = (float)(double)(globals->time % globals->tick_rate) * globals->tick_length;
+            m_state_values[_game_time] = (float)(double)(globals->time % globals->tick_rate) * globals->tick_length;
         }
     }
 

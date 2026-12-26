@@ -8,7 +8,7 @@ One entry per file for 27 files. [How objects, doors and equipment work](objects
 
 ### The kinds of object and their limits
 
-**Understood** · [`object_type_preprocess_node_orientations`](../../tu/objectslibxbox/object_types.cpp#L627)
+**Understood** · [`object_type_preprocess_node_orientations`](../../tu/objectslibxbox/object_types.cpp#L631)
 
 Every object in the game is built from shared parts. A biped is an object that moves by itself, is a unit and is a biped; a weapon is an object, an item and a weapon. This file lists the fourteen kinds, the parts each is made of, its size in memory and how many a map may list: for example 256 bipeds, 256 vehicles, 128 weapons and 1,536 crates. All kinds together share 2,048 places while the game runs. When a game function runs on an object, it is called for each part in turn. The function named above blends an old pose into a new one, which hides jumps between animations.
 
@@ -38,9 +38,9 @@ A shot could hit any of hundreds of objects. This keeps a box around each object
 
 ### Cleaning up bodies and dropped weapons
 
-**Understood** · [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L872)
+**Understood** · [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L875)
 
-Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until the limit that was passed has some room again: 204 free places, or at most 115 pieces. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L289)).
+Bodies, dropped weapons and debris stay until the game needs the room. The cleaning starts when fewer than 102 object places are free, when more than 120 pieces of garbage lie around, or when object memory runs low. It goes on until the limit that was passed has some room again: 204 free places, or at most 115 pieces. It groups garbage by place and takes the worst first. At first only things no player can see and whose time is up may go. If that is not enough, stricter rounds ignore those limits. A mission can also set an area in which only a fixed number of objects may lie ([`object_recycling_system_add_volume`](../../tu/objectslibxbox/object_recycling.cpp#L292)).
 
 ### How missions control an object
 

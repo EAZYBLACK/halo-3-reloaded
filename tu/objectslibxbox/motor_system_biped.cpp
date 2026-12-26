@@ -531,7 +531,7 @@ void motor_system_biped_physics_postupdate_moving(long biped_index, s_character_
             const c_havok_component *component = havok_component_get(biped->object.havok_component_index);
             if (!motor_system_biped_is_physics_model_havok_component(component)) {
                 bool accelerating;
-                if (motor_system_relaxation_state(biped_index) != 0 || magnitude_squared3d(&physics_input->desired_movement_speed) <= 0.0f)
+                if (motor_system_relaxation_state(biped_index) != _biped_relaxation_state_none || magnitude_squared3d(&physics_input->desired_movement_speed) <= 0.0f)
                     accelerating = false;
                 else
                     accelerating = true;
@@ -878,13 +878,13 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
                 if (internal_object_get_markers_by_string_id(closest_index, _string_id_global__body, &marker, 1, false) == 1)
                 {
                     biped_datum *closest = ((biped_datum *)object_get(closest_index));
-                    if (motor_system_relaxation_state(closest_index) != 1 && game_can_create_additonal_ragdoll(_ragdoll_source_default))
+                    if (motor_system_relaxation_state(closest_index) != _biped_relaxation_state_in_progress && game_can_create_additonal_ragdoll(_ragdoll_source_default))
                     {
                         c_motor_request request;
                         request.setup_force_relaxation_state(_action_none, c_motor_request::_force_relaxation_type_start, false);
                         motor_system_submit(closest_index, &request);
                     }
-                    if (motor_system_relaxation_state(closest_index) == 1)
+                    if (motor_system_relaxation_state(closest_index) == _biped_relaxation_state_in_progress)
                     {
                         long havok_component_index = closest->object.havok_component_index;
                         if (havok_component_index != -1)
@@ -1159,7 +1159,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         &biped->object.forward, &biped->object.up, &biped->unit.facing_vector, &aiming, &linear_velocity, shape);
     switch (animation_owner->biped.physics.get_mode()) {
     case c_character_physics_component::_mode_ground:
-        character_physics_update_input_datum_initialize_ground(physics_input, component, c_stunned_data, animation_manager->get_mode_name() == 137,
+        character_physics_update_input_datum_initialize_ground(physics_input, component, c_stunned_data, animation_manager->get_mode_name() == _string_id_global__patrol,
             motor_system_biped_initialize_flag_test(&biped->biped.flags, _biped_effected_by_phantom_this_tick_bit), stun_fraction, biped->unit.crouch_amount);
         if (definition->physics.ground.ground_adhesion_velocity_scale > 0.0f)
             physics_input->ground.adhesion_velocity_scale = definition->physics.ground.ground_adhesion_velocity_scale;
@@ -1383,7 +1383,7 @@ void biped_ground_plane_fix_transform_from_physics(long biped_index, real_matrix
 }
 
 // @rdata 0x820298ac..0x820298b8
-static const short biped_facing_antitheses[6] = { 1, 0, 3, 2, 4, 0 };
+static const short biped_facing_antitheses[6] = { _biped_facing_backward, _biped_facing_forward, _biped_facing_right, _biped_facing_left, _biped_facing_free, _biped_facing_forward };
 // @rdata-end
 // @address 0xf6298 ?biped_update_desired_facing@@YAXJ_NPAFPATreal_vector3d@@PA_N@Z
 void biped_update_desired_facing(long biped_index, bool variable_up, short *facing_direction_ref, real_vector3d *movement_vector_ref, bool *snap_facing_ref)

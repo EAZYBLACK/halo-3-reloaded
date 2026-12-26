@@ -14,27 +14,27 @@ Everything a character does with its body is an action: reloading, throwing, jum
 
 ### May this action interrupt that one?
 
-**Understood** · [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L397)
+**Understood** · [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L398)
 
-A body has four places for running actions: the whole body, a light layer on top, the first weapon and the second weapon. A new action must be allowed to stop everything that uses the same place. The more important one wins. Between equals, the new one wins only if its rules say so, and not when the old one is protected and has passed its decisive moment. Some actions may be replaced by anything once they pass a marked moment. The file also starts the animations, trying one for the arms first and then one for the whole body. It puts characters into seats and takes them out again ([`motor_animation_exit_seat_immediate_internal`](../../tu/objectslibxbox/motor_animation.cpp#L1686)).
+A body has four places for running actions: the whole body, a light layer on top, the first weapon and the second weapon. A new action must be allowed to stop everything that uses the same place. The more important one wins. Between equals, the new one wins only if its rules say so, and not when the old one is protected and has passed its decisive moment. Some actions may be replaced by anything once they pass a marked moment. The file also starts the animations, trying one for the arms first and then one for the whole body. It puts characters into seats and takes them out again ([`motor_animation_exit_seat_immediate_internal`](../../tu/objectslibxbox/motor_animation.cpp#L1687)).
 
 ### Melee, boarding, staggering and other actions
 
-**Understood** · [`unit_action_melee_player_update`](../../tu/objectslibxbox/actions.cpp#L1926)
+**Understood** · [`unit_action_melee_player_update`](../../tu/objectslibxbox/actions.cpp#L1927)
 
-The largest file about actions. For a player's melee there are three forms: a swing, a rush at a target that ends in a lunge, and a lunge without a target. The blow lands at a marked moment of the animation, but never later than five steps after the start. The melee stops a reload, ends zoom and weakens active camouflage. [`unit_action_vehicle_board_submit`](../../tu/objectslibxbox/actions.cpp#L1322) lets a player climb onto a vehicle and throw the driver out at a marked moment of the animation. While someone is on the seat that belongs to yours, you cannot get out ([`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2866)). [`unit_action_ping_submit`](../../tu/objectslibxbox/actions.cpp#L2702) chooses the stagger by the direction of the hit; if a hard one is not allowed, the body only flinches. The rest are actions of enemies: setting up a turret, kicking things aside, changing form, releasing small creatures, teleporting.
+The largest file about actions. For a player's melee there are three forms: a swing, a rush at a target that ends in a lunge, and a lunge without a target. The blow lands at a marked moment of the animation, but never later than five steps after the start. The melee stops a reload, ends zoom and weakens active camouflage. [`unit_action_vehicle_board_submit`](../../tu/objectslibxbox/actions.cpp#L1323) lets a player climb onto a vehicle and throw the driver out at a marked moment of the animation. While someone is on the seat that belongs to yours, you cannot get out ([`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2867)). [`unit_action_ping_submit`](../../tu/objectslibxbox/actions.cpp#L2703) chooses the stagger by the direction of the hit; if a hard one is not allowed, the body only flinches. The rest are actions of enemies: setting up a turret, kicking things aside, changing form, releasing small creatures, teleporting.
 
 ### Carrying out the common actions
 
-**Understood** · [`biped_accelerate`](../../tu/objectslibxbox/motor_tasks_common.cpp#L330)
+**Understood** · [`biped_accelerate`](../../tu/objectslibxbox/motor_tasks_common.cpp#L331)
 
-Getting in and out, staggering, drawing a weapon, throwing, dying and being pushed are carried out here for most characters. A living body takes only half of a push, with some of it turned upwards, and it leaves the ground when the push is stronger than 1.4. [`unit_die_submit`](../../tu/objectslibxbox/motor_tasks_common.cpp#L841) hands a dying character to the code for dead bodies. If it sits in a vehicle, it is taken out of its seat and its actions are stopped first.
+Getting in and out, staggering, drawing a weapon, throwing, dying and being pushed are carried out here for most characters. A living body takes only half of a push, with some of it turned upwards, and it leaves the ground when the push is stronger than 1.4. [`unit_die_submit`](../../tu/objectslibxbox/motor_tasks_common.cpp#L851) hands a dying character to the code for dead bodies. If it sits in a vehicle, it is taken out of its seat and its actions are stopped first.
 
 ### Switching, reloading, dropping and throwing
 
-**Understood** · [`throw_grenade_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L1413)
+**Understood** · [`throw_grenade_submit`](../../tu/objectslibxbox/weapon_actions.cpp#L1415)
 
-Switching is two actions: put one weapon away, then take the other out. Reloading combines the weapon's own state with an animation and ends zoom. When one of two equal weapons is dropped, the other takes its ammunition. An ally can refuse to trade weapons. A thrown grenade is created in the hand on the second step and leaves the hand at a marked moment. The count goes down when it is created. If the throw of a computer-controlled character is interrupted, it falls with only part of its speed; a player's grenade keeps its full speed. The grenade also gets the thrower's own speed along the direction of the throw. A machine that only predicts asks the host to release it ([`grenade_throw_release`](../../tu/objectslibxbox/weapon_actions.cpp#L880)).
+Switching is two actions: put one weapon away, then take the other out. Reloading combines the weapon's own state with an animation and ends zoom. When one of two equal weapons is dropped, the other takes its ammunition. An ally can refuse to trade weapons. A thrown grenade is created in the hand on the second step and leaves the hand at a marked moment. The count goes down when it is created. If the throw of a computer-controlled character is interrupted, it falls with only part of its speed; a player's grenade keeps its full speed. The grenade also gets the thrower's own speed along the direction of the throw. A machine that only predicts asks the host to release it ([`grenade_throw_release`](../../tu/objectslibxbox/weapon_actions.cpp#L882)).
 
 ### Aiming, looking and holding a weapon
 
@@ -82,7 +82,7 @@ In a seat the body does not walk; it plays the pose of the seat. When a boarding
 
 ### Animations started by a script
 
-**Understood** · [`unit_custom_animation_play_animation_submit`](../../tu/objectslibxbox/unit_custom_animation_motor_program.cpp#L79)
+**Understood** · [`unit_custom_animation_play_animation_submit`](../../tu/objectslibxbox/unit_custom_animation_motor_program.cpp#L80)
 
 Missions and cutscenes can take over a body and play any animation, also in step with another object. During that time the character is always kept active. At the end the body is placed on the floor where the animation left it. It can also end dead and limp. A deadly hit stops the animation.
 
@@ -90,15 +90,15 @@ Missions and cutscenes can take over a body and play any animation, also in step
 
 **Understood** · [`unit_phase_update`](../../tu/objectslibxbox/unit_phase_motor_program.cpp#L78)
 
-Some enemies can shift to another place. The physics is switched off, the body slides there in equal steps, and then it returns to normal. Anyone climbing on it is thrown off, and grenades stuck to it are dropped ([`action_phase_submit`](../../tu/objectslibxbox/actions.cpp#L2168)).
+Some enemies can shift to another place. The physics is switched off, the body slides there in equal steps, and then it returns to normal. Anyone climbing on it is thrown off, and grenades stuck to it are dropped ([`action_phase_submit`](../../tu/objectslibxbox/actions.cpp#L2169)).
 
 ## Death and the body afterwards
 
 ### What happens to a dead body
 
-**Understood** · [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L994)
+**Understood** · [`biped_update_relaxation`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L988)
 
-A dead body is in one of three states: playing a death animation, limp, or frozen. It freezes once it is at rest and is woken when something disturbs it. A headshot or a melee kill makes it limp straight away. A headshot also adds a random spin around the middle of the body, strongest when the victim was running towards the shot. Only four limp bodies from ordinary deaths may move at the same time; headshot and melee kills may use a fifth place. When the places are full, the body stays in its animation. This is a fixed number in the code ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1805)), not a setting. The file also brings bodies back that left the map and lets the Flood or an ally revive them ([`biped_dead_resurrect_submit`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1665)).
+A dead body is in one of three states: playing a death animation, limp, or frozen. It freezes once it is at rest and is woken when something disturbs it. A headshot or a melee kill makes it limp straight away. A headshot also adds a random spin around the middle of the body, strongest when the victim was running towards the shot. Only four limp bodies from ordinary deaths may move at the same time; headshot and melee kills may use a fifth place. When the places are full, the body stays in its animation. This is a fixed number in the code ([`game_can_create_additonal_ragdoll`](../../tu/blamlibxbox/game.cpp#L1805)), not a setting. The file also brings bodies back that left the map and lets the Flood or an ally revive them ([`biped_dead_resurrect_submit`](../../tu/objectslibxbox/biped_dead_motor_program.cpp#L1659)).
 
 ## Small creatures
 

@@ -59,7 +59,7 @@ long game_get_grenade_type_index_from_item_defintion(long item_definition_index)
 // @rdata 0x82035fc0..0x82035fe8
 const short global_difficulty_friend_settings[] =
 {
-    4, 5, 6, 7,
+    _game_difficulty_friend_damage_scale, _game_difficulty_friend_vitality_scale, _game_difficulty_friend_shield_scale, _game_difficulty_friend_recharge_scale,
     -1, -1, -1, -1, -1, -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1,
 };

@@ -18,10 +18,10 @@ A **screen** is anything that opens: a menu, a question box, the scoreboard. A *
 
 | Order | Step | Start at |
 | --- | --- | --- |
-| 1 | Read the controllers and turn buttons and sticks into menu events | [`event_manager_update`](../../tu/interfacelibxbox/user_interface_controller.cpp#L549) |
+| 1 | Read the controllers and turn buttons and sticks into menu events | [`event_manager_update`](../../tu/interfacelibxbox/user_interface_controller.cpp#L533) |
 | 2 | Saved files and messages from the platform, such as a sign-in or an accepted invite | [`update_xenon_messages`](../../tu/interfacelibxbox/user_interface_messages.cpp#L329) |
 | 3 | Compare the network state with the open screen, and change the screen if they differ | [`c_gui_location_manager::update`](../../tu/interfacelibxbox/gui_location_manager.cpp#L161) |
-| 4 | Give each open screen its messages, act on those that nobody took, then update every screen | [`c_window_manager::update`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L2108) |
+| 4 | Give each open screen its messages, act on those that nobody took, then update every screen | [`c_window_manager::update`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L2109) |
 | 5 | Choose which error or warning to show | [`gui_error_manager_update`](../../tu/interfacelibxbox/user_interface_error_manager.cpp#L328) |
 | 6 | Start games that were waiting, joins, and the "please wait" box | [`user_interface_networking_join_update`](../../tu/interfacelibxbox/user_interface_networking.cpp#L433) |
 
@@ -56,7 +56,7 @@ To find what a menu option does, search for its name in the function that ends i
 
 ## Words on screen
 
-Text can hold two kinds of blanks. Special characters stand for things such as a button or the map name ([`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L532)). Tags in angle brackets belong to one screen or to all of them ([`c_user_interface_text_parse_manager::register_parser`](../../tu/interfacelibxbox/user_interface_text_parser.cpp#L93)). Both are filled in again each time the text is drawn, so a countdown or a name inside a sentence stays right without rebuilding the screen.
+Text can hold two kinds of blanks. Special characters stand for things such as a button or the map name ([`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L537)). Tags in angle brackets belong to one screen or to all of them ([`c_user_interface_text_parse_manager::register_parser`](../../tu/interfacelibxbox/user_interface_text_parser.cpp#L93)). Both are filled in again each time the text is drawn, so a countdown or a name inside a sentence stays right without rebuilding the screen.
 
 ## The lobby
 
@@ -80,13 +80,13 @@ All five lobbies share [`c_gui_screen_pregame_lobby::update`](../../tu/interface
 | Controls, display, appearance | Written to the player's profile at once, saved in the background |
 | File Share transfers | Put in a line that only moves on the main menu |
 
-Most control settings reach the game in one place: [`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L964) passes the profile to the input system. The ten look sensitivity steps are defined there, from 80 to 260 degrees per second across and 40 to 130 up and down.
+Most control settings reach the game in one place: [`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L965) passes the profile to the input system. The ten look sensitivity steps are defined there, from 80 to 260 degrees per second across and 40 to 130 up and down.
 
 ## The in-game display
 
-1. [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4130) gathers the snapshot: weapons, shields, health, zoom, grenades, equipment, vehicle, game type, team, voice and network state.
-2. [`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1609) tests each piece against it: hidden, shown, flashing or a single pulse.
-3. [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2552) places the piece, cuts it into tiles and bends it into the curved shape.
+1. [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4132) gathers the snapshot: weapons, shields, health, zoom, grenades, equipment, vehicle, game type, team, voice and network state.
+2. [`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1611) tests each piece against it: hidden, shown, flashing or a single pulse.
+3. [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2564) places the piece, cuts it into tiles and bends it into the curved shape.
 
 Because the conditions are data, most questions such as "why is this icon not shown" have their answer in the snapshot or the layout and not in code for that icon.
 
@@ -98,26 +98,26 @@ Because the conditions are data, most questions such as "why is this icon not sh
 | Medals | Four at once, five seconds each |
 | First-person weapon | Follows the real weapon. The length of its melee and reload animation sets the timing of the real action |
 
-In the last row, something on screen also decides something in the game. [`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L767) is where that happens.
+In the last row, something on screen also decides something in the game. [`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L768) is where that happens.
 
 ## Where to look
 
 | Question | Start at |
 | --- | --- |
 | Why did this screen open or close by itself? | [`c_gui_location_manager::update`](../../tu/interfacelibxbox/gui_location_manager.cpp#L161), then the session state |
-| Why does a new screen not open? | [`c_window_manager::named_screen_defined_in_code`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1140), then [`user_interface_memory_initialize`](../../tu/interfacelibxbox/user_interface_memory.cpp#L62) |
+| Why does a new screen not open? | [`c_window_manager::named_screen_defined_in_code`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1141), then [`user_interface_memory_initialize`](../../tu/interfacelibxbox/user_interface_memory.cpp#L62) |
 | Why is an option grey or missing? | The part of that screen's file that switches rows off, such as [`c_start_menu_game_campaign::initialize_datasource`](../../tu/interfacelibxbox/start_menu_game_campaign.cpp#L178) |
 | Why can we not start the game? | [`get_start_status_text`](../../tu/interfacelibxbox/gui_screen_pregame_lobby.cpp#L407) |
 | Where does this error text come from? | [`gui_error_manager_update`](../../tu/interfacelibxbox/user_interface_error_manager.cpp#L328) |
-| Why does a prompt show the wrong button? | [`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L532) |
-| Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4130) |
+| Why does a prompt show the wrong button? | [`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L537) |
+| Why is a HUD piece not shown? | [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4132) |
 | Why did someone not appear on the motion sensor? | [`c_chud_motion_sensor::object_should_be_tracked`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L339), then [`c_chud_motion_sensor::entity_create_blip`](../../tu/interfacelibxbox/chud_motion_sensor.cpp#L631) |
-| Why does "pick up" not appear? | [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L626) |
-| Why is this armour locked? | [`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L675) |
+| Why does "pick up" not appear? | [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L627) |
+| Why is this armour locked? | [`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L676) |
 | Why did a setting not stay? | [`write_player_profile_interface_to_xenon_profile`](../../tu/interfacelibxbox/c_player_profile_storage.cpp#L523) |
 | Why is an upload not moving? | [`online_file_manager_is_running`](../../tu/networkinglibxbox/online_files.cpp#L705) |
-| What decides the pages of a match report? | [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L290) |
-| What decides its top medals? | [`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L1001) |
+| What decides the pages of a match report? | [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L291) |
+| What decides its top medals? | [`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L1002) |
 
 ## Names that mislead
 

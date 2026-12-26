@@ -1,3 +1,4 @@
+#include "game/weapon_set_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "main/port_diagnostics.h"
 #endif
@@ -1520,8 +1521,8 @@ bool weapon_is_dual_wielded(long weapon_index)
     weapon_datum *parent = weapon_get(parent_index);
     if ((1 << parent->item.object.object_type) & _object_mask_unit) {
       bool has_seats = false;
-      if ((unsigned char)((unit_datum *)parent)->unit.current_weapon_indices[0] != 0xff
-          && (unsigned char)((unit_datum *)parent)->unit.current_weapon_indices[1] != 0xff)
+      if ((unsigned char)((unit_datum *)parent)->unit.current_weapon_indices[_unit_weapon_set_primary] != 0xff
+          && (unsigned char)((unit_datum *)parent)->unit.current_weapon_indices[_unit_weapon_set_secondary] != 0xff)
         has_seats = true;
       result = has_seats && (weapon_index == seat_object(parent_object_index, 0)
           || weapon_index == seat_object(parent_object_index, 1));
@@ -1643,7 +1644,7 @@ void weapon_build_weapon_interface_state(long weapon_index, weapon_interface_sta
         weapon_trigger *trigger = weapon_get_trigger(weapon, 0);
         bool lock_on = trigger_definition->behavior == _weapon_trigger_behavior_latch_rocket_launcher;
         bool charged_lock_on = trigger_definition->behavior == _weapon_trigger_behavior_latch && definition->weapon_tracking_type == _weapon_tracking_type_human;
-        if (weapon->magazines[0].rounds_loaded > 0 && (lock_on || charged_lock_on)) {
+        if (weapon->magazines[_weapon_magazine_primary].rounds_loaded > 0 && (lock_on || charged_lock_on)) {
             if (lock_on && trigger->state == _trigger_state_idle) {
                 long target_index;
                 unsigned char model_target_index;
@@ -1688,7 +1689,7 @@ void weapon_build_weapon_interface_state(long weapon_index, weapon_interface_sta
         state->charged_plasma_pistol = true;
     if (::weapon_has_infinite_ammo(weapon_index)) {
         state->battery = weapons_interface_infinite_age;
-        state->magazines[0].rounds_inventory = -1;
+        state->magazines[_weapon_magazine_primary].rounds_inventory = -1;
     }
 }
 
@@ -1927,7 +1928,7 @@ extern "C" void weapon_stop_reload(long weapon_index, bool force_complete_reload
                 }
             }
         }
-        emulated_first_person_handle_sound_interruptions(weapon_index, 12, true);
+        emulated_first_person_handle_sound_interruptions(weapon_index, _string_id_global__idle, true);
         weapon_reset(weapon_index);
         weapon_send_message_to_unit(weapon_index, _unit_message_weapon_idle);
     }
@@ -1949,8 +1950,8 @@ void weapon_set_initial_rounds(long weapon_index, short magazine_index, short ro
         weapon_magazine_definition *magazine = magazine_definition_get(definition, _weapon_magazine_primary);
         short loaded = rounds_loaded < 0 ? 0 : rounds_loaded;
         short inventory = rounds_total - loaded < 0 ? 0 : rounds_total - loaded;
-        weapon->magazines[0].rounds_loaded = loaded > magazine->rounds_loaded_maximum ? magazine->rounds_loaded_maximum : loaded;
-        weapon->magazines[0].rounds_inventory = inventory > magazine->rounds_inventory_maximum ? magazine->rounds_inventory_maximum : inventory;
+        weapon->magazines[_weapon_magazine_primary].rounds_loaded = loaded > magazine->rounds_loaded_maximum ? magazine->rounds_loaded_maximum : loaded;
+        weapon->magazines[_weapon_magazine_primary].rounds_inventory = inventory > magazine->rounds_inventory_maximum ? magazine->rounds_inventory_maximum : inventory;
     }
 }
 
@@ -2315,7 +2316,7 @@ bool weapon_is_charged_plasma_pistol(long weapon_index, bool ignore_state)
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     if (definition->trigger_count > 0) {
         weapon_trigger_definition *trigger = trigger_definition_get(definition, 0);
-        if ((ignore_state || weapon->triggers[0].state == _trigger_state_charged) && trigger->behavior == _weapon_trigger_behavior_latch_autofire && trigger->secondary_action == _weapon_trigger_autofire_action_charge)
+        if ((ignore_state || weapon->triggers[_weapon_trigger_primary].state == _trigger_state_charged) && trigger->behavior == _weapon_trigger_behavior_latch_autofire && trigger->secondary_action == _weapon_trigger_autofire_action_charge)
             result = true;
     }
     return result;
@@ -3141,8 +3142,8 @@ bool weapon_can_be_fired(long weapon_index)
     } else if (definition->magazines.s_tag_block::count > 0) {
         weapon_magazine_definition *magazine_definition = magazine_definition_get(definition, _weapon_magazine_primary);
         if (magazine_definition->rounds_loaded_maximum > 0 &&
-            weapon->magazines[0].rounds_loaded == 0 &&
-            weapon->magazines[0].rounds_inventory == 0 &&
+            weapon->magazines[_weapon_magazine_primary].rounds_loaded == 0 &&
+            weapon->magazines[_weapon_magazine_primary].rounds_inventory == 0 &&
             !::weapon_has_infinite_ammo(weapon_index))
             result = false;
     }
@@ -3234,7 +3235,7 @@ void weapon_set_current_amount(long weapon_index, float current_amount)
         weapon->age = 1.0f - current_amount;
     } else if (definition->magazines.s_tag_block::count > 0) {
         weapon_magazine_definition *magazine_definition = magazine_definition_get(definition, _weapon_magazine_primary);
-        weapon_magazine *magazine = &weapon->magazines[0];
+        weapon_magazine *magazine = &weapon->magazines[_weapon_magazine_primary];
         short rounds_loaded = (short)(long)(magazine_definition->rounds_loaded_maximum * current_amount + 0.5f);
         short rounds_inventory = magazine->rounds_inventory + (magazine->rounds_loaded - rounds_loaded);
         magazine->rounds_inventory = MIN(MAX(rounds_inventory, 0), magazine_definition->rounds_inventory_maximum);
@@ -3324,7 +3325,7 @@ static __forceinline bool weapons_magazine_state_compatible(short current, short
 static __forceinline bool weapons_weapon_can_start_reload(long weapon_index)
 {
     weapon_datum *object = weapon_get(weapon_index);
-    return !object->triggers[0].state && !object->triggers[1].state && (short)object->state <= _weapon_state_secondary_recoil;
+    return !object->triggers[_weapon_trigger_primary].state && !object->triggers[_weapon_trigger_secondary].state && (short)object->state <= _weapon_state_secondary_recoil;
 }
 
 bool weapon_magazine_start_or_continue_reload(long weapon_index, short magazine_index)
@@ -3606,7 +3607,7 @@ static void weapon_handle_state_finished(long weapon_index, bool looping)
     case _weapon_state_primary_charged:
     case _weapon_state_secondary_charged:
     {
-        bool trigger_busy = w->triggers[0].state == _trigger_state_charging || w->triggers[0].state == _trigger_state_charged;
+        bool trigger_busy = w->triggers[_weapon_trigger_primary].state == _trigger_state_charging || w->triggers[_weapon_trigger_primary].state == _trigger_state_charged;
         if (trigger_busy) {
             restart = false;
             next_state = _weapon_state_idle;
@@ -3651,8 +3652,8 @@ static __forceinline bool weapons_unit_is_dual_wielding(long unit_index)
 {
     weapon_datum *unit = weapon_get(unit_index);
     bool result = false;
-    if ((unsigned char)((unit_datum *)unit)->unit.current_weapon_indices[0] != 255
-        && (unsigned char)((unit_datum *)unit)->unit.current_weapon_indices[1] != 255)
+    if ((unsigned char)((unit_datum *)unit)->unit.current_weapon_indices[_unit_weapon_set_primary] != 255
+        && (unsigned char)((unit_datum *)unit)->unit.current_weapon_indices[_unit_weapon_set_secondary] != 255)
         result = true;
     return result;
 }
@@ -4117,13 +4118,13 @@ bool weapon_compute_function_value(long weapon_index, long function_name, long f
     }
     case _string_id_global__primary_ammunition_ones:
         if (definition->magazines.s_tag_block::count > 0) {
-            short rounds = weapon->magazines[0].rounds_loaded;
+            short rounds = weapon->magazines[_weapon_magazine_primary].rounds_loaded;
             function_value = (float)(rounds % 10) * 0.1f;
         }
         break;
     case _string_id_global__primary_ammunition_tens:
         if (definition->magazines.s_tag_block::count > 0) {
-            short rounds = weapon->magazines[0].rounds_loaded;
+            short rounds = weapon->magazines[_weapon_magazine_primary].rounds_loaded;
             function_value = (float)((rounds / 10) % 10) * 0.1f;
         }
         break;
@@ -4216,7 +4217,7 @@ bool weapon_compute_function_value(long weapon_index, long function_name, long f
         break;
     case _string_id_global__barrel_spin_rate:
         if (definition->barrel_count > 0)
-            function_value = weapon->barrels[0].rate_of_fire;
+            function_value = weapon->barrels[_weapon_barrel_primary].rate_of_fire;
         break;
     case _string_id_global__weapon_battery_empty:
         function_value = weapon_get_age(weapon_index) >= 1.0f ? 1.0f : 0.0f;
@@ -5063,7 +5064,7 @@ void weapon_barrel_create_projectiles(
         short projectile_count;
         if (barrel_index == _weapon_barrel_primary && weapon->alternate_shots_loaded > 0)
         {
-            weapon_barrel_definition *other_barrel = &definition->barrels[1];
+            weapon_barrel_definition *other_barrel = &definition->barrels[_weapon_barrel_secondary];
             projectile_definition_index = other_barrel->projectile_index;
             crate_index = other_barrel->crate_projectile_index;
             projectile_count = weapon->alternate_shots_loaded;

@@ -2317,7 +2317,7 @@ bool c_destination_orders::posture(long actor_index, const c_ai_point3d *anchor_
             bool entry = false;
             if (actor_index == -1 ||
                 ai_hint_find_root_entry_matrix(
-                    datum_get<actor_datum>(actor_data, actor_index)->unit_index, posture_name, 84, &anchor_point->m_point, anchor_alignment, &matrix))
+                    datum_get<actor_datum>(actor_data, actor_index)->unit_index, posture_name, _string_id_global__enter, &anchor_point->m_point, anchor_alignment, &matrix))
                 entry = true;
             if (entry)
             {

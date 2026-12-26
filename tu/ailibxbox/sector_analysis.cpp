@@ -1,5 +1,6 @@
 // ailibxbox/sector_analysis.obj: from the records 0x56a6b8 0x56a748 0x56aa10 0x56ad78
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "math/real_math_types.h"
 #include "ai/firing_position_ref.h"
 #include "math/real_math.h"
@@ -192,7 +193,7 @@ static __forceinline bool sector_analysis_root_entry_point(
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         real_matrix4x3 root;
-        if (ai_hint_find_root_entry_matrix(actor->unit_index, entry, 84, point, direction, &root))
+        if (ai_hint_find_root_entry_matrix(actor->unit_index, entry, _string_id_global__enter, point, direction, &root))
         {
             if (out)
                 *out = root.position;

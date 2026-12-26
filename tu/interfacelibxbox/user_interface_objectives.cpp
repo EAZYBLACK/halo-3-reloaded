@@ -272,4 +272,4 @@ c_objectives_allocation_manager g_objectives_allocator;
 
 // 0x827c341c bytes: 01 00 00 00 00 00 00 00 00 00 00 00 FF FF FF FF 00 00 00 1E
 // @address 0x7e3e7c g_lobby_location_manager
-c_gui_location_manager g_lobby_location_manager = { true, 0, false, 0xFFFFFFFF, 30 };
+c_gui_location_manager g_lobby_location_manager = { true, c_gui_location_manager::_location_mode_unset, false, 0xFFFFFFFF, 30 };

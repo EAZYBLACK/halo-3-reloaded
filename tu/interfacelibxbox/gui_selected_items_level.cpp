@@ -145,7 +145,7 @@ bool c_gui_level_category_datasource::get_integer_value(long element_handle, lon
     *value = -1;
     if (element_handle >= 0 && element_handle < m_level_count)
     {
-        if (value_name == 254)
+        if (value_name == _string_id_global__category)
         {
             *value = m_levels[element_handle].m_campaign_id;
             found = true;
@@ -266,7 +266,7 @@ bool c_gui_level_category_datasource::initialize(long name)
     const wchar_t *empty = L" ";
     m_name = name;
     m_level_count = 0;
-    long campaign_id = 1;
+    long campaign_id = _campaign_id_default;
     for (; campaign_id < gui_selected_items_level_campaign_count(&g_level_globals) + 1; campaign_id++)
     {
         long item_index = m_level_count;
@@ -366,7 +366,7 @@ bool c_gui_level_subitem_selectable_item_datasource::initialize(long controller_
 void c_gui_level_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[0] = 254;
+    column_names[0] = _string_id_global__category;
     column_names[++*column_count] = _string_id_global__title;
     column_names[++*column_count] = _string_id_global__description;
     ++*column_count;

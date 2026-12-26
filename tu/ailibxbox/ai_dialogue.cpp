@@ -1,4 +1,5 @@
 // ailibxbox/ai_dialogue.obj: from the records 0xad658 0x50a638 0x51e388 0x51e3b0 0x51e658 0x51e6d0 0x51e728 0x51e7d0 0x51e898 0x51e920 0x51ea28 0x51f3a0 0x51f560 0x51f900 0x520130 0x520248 0x5205d0 0x520748 0x520d98 0x521138 0x5211a0 0x521288 0x521488 0x522430 0x5227a0 0x522940 0x522b20 0x522dc8 0x522f08 0x523068 0x5230c8 0x523218 0x5232b8 0x5232d0 0x5232f0 0x523390
+#include "tag_files/string_ids.h"
 #include "sound/game_sound_deterministic_permutation.h"
 #include "math/real_constant_pool.h"
 // @address 0x22e1c k_real_constant_pool_half
@@ -1384,9 +1385,9 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_global
 
         if (valid)
         {
-            if (pattern->damage_type == 0)
+            if (pattern->damage_type == _damage_category_none)
             {
-                if (event->damage_type != NONE && event->damage_type != 0)
+                if (event->damage_type != NONE && event->damage_type != _damage_category_none)
                     weight *= 0.8f;
             }
             else if (event->damage_type != pattern->damage_type)
@@ -1570,27 +1571,32 @@ typedef char dialogue_record_layout_2[(offsetof(s_vocalization_record, ai_packet
 typedef char dialogue_record_layout_3[(offsetof(s_vocalization_record, notified) == 0x49) ? 1 : -1];
 typedef char dialogue_record_layout_4[(offsetof(s_vocalization_record, variant_designator) == 0x54) ? 1 : -1];
 // @tu0-rdata 0x82022f04..0x82022f34
-static const long g_involuntary_vocalization_names[12] = { 0x0, 0x31c, 0x308, 0x2d, 0x2e, 0x309, 0x30a, 0x30b, 0x30c, 0x30d, 0x30e, 0x30f };
+static const long g_involuntary_vocalization_names[12] = {
+    0x0, _string_id_global__shakefist, _string_id_global__cheer,
+    _string_id_global__surprise_front, _string_id_global__surprise_back, _string_id_global__taunt,
+    _string_id_global__brace, _string_id_global__point, _string_id_global__hold,
+    _string_id_global__wave, _string_id_global__advance, _string_id_global__fallback,
+};
 // @rdata-end
 // @address 0x22f98 ?global_dialogue_priorities@@3QBUs_priority_definition@@B
 #if !defined(_XBOX) || defined(__clang__)
 const s_priority_definition global_dialogue_priorities[16] = {
-    { 0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0 },
-    { 1, 0, 180.0f, 0.0f, 0.5f, 0.0f, 2, 0 },
-    { 2, 0, 3.0f, 0.0f, 0.5f, 0.0f, 2, 0 },
-    { 3, 0, 5.0f, 0.0f, 0.5f, 0.0f, 2, 0 },
-    { 4, 0, 1.0f, 0.0f, 0.5f, 0.0f, 2, 0 },
-    { 5, 0, 5.0f, 0.0f, 0.5f, 0.0f, 2, 0 },
-    { 6, 3, 2.0f, 0.0f, 0.5f, 0.0f, 9, 0 },
-    { 7, 6, 3.0f, 0.0f, 0.5f, 0.0f, 9, 0 },
-    { 8, 6, 1.0f, 0.0f, 0.5f, 0.0f, 9, 0 },
-    { 9, 9, 3.0f, 0.0f, 0.5f, 0.0f, 9, 0 },
-    { 10, 9, 0.2f, 0.0f, 0.5f, 0.0f, 9, 0 },
-    { 11, 10, 0.2f, 0.0f, 0.5f, 0.0f, 9, 0 },
-    { 12, 11, 0.0f, 0.0f, 0.5f, 0.0f, 9, 0 },
-    { 13, 11, 0.0f, 0.0f, 0.5f, 0.0f, 9, 0 },
-    { 14, 12, 0.0f, 0.0f, 0.5f, 0.0f, 9, 0 },
-    { 15, 14, 0.0f, 0.0f, 0.5f, 0.0f, 9, 0 },
+    { _dialogue_priority_none, _dialogue_priority_none, 0.0f, 0.0f, 0.0f, 0.0f, _actor_combat_status_asleep, 0 },
+    { _dialogue_priority_recall, _dialogue_priority_none, 180.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_alert, 0 },
+    { _dialogue_priority_idle, _dialogue_priority_none, 3.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_alert, 0 },
+    { _dialogue_priority_comment, _dialogue_priority_none, 5.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_alert, 0 },
+    { _dialogue_priority_idle_response, _dialogue_priority_none, 1.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_alert, 0 },
+    { _dialogue_priority_postcombat, _dialogue_priority_none, 5.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_alert, 0 },
+    { _dialogue_priority_combat, _dialogue_priority_comment, 2.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
+    { _dialogue_priority_status, _dialogue_priority_combat, 3.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
+    { _dialogue_priority_respond, _dialogue_priority_combat, 1.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
+    { _dialogue_priority_warn, _dialogue_priority_warn, 3.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
+    { _dialogue_priority_act, _dialogue_priority_warn, 0.2f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
+    { _dialogue_priority_react, _dialogue_priority_act, 0.2f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
+    { _dialogue_priority_involuntary, _dialogue_priority_react, 0.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
+    { _dialogue_priority_scream, _dialogue_priority_react, 0.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
+    { _dialogue_priority_scripted, _dialogue_priority_involuntary, 0.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
+    { _dialogue_priority_death, _dialogue_priority_scripted, 0.0f, 0.0f, 0.5f, 0.0f, _actor_combat_status_dangerous, 0 },
 };
 #endif
 
@@ -1994,7 +2000,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_di
             if (actor)
             {
                 long conditions = behavior_build_condition_flags(unit->unit.actor_index);
-                if (((pattern->condition_flags | 0x3ff00000) & conditions) != conditions)
+                if (((pattern->condition_flags | k_behavior_any_condition) & conditions) != conditions)
                 {
                     vocalization_index = NONE;
                     valid = false;
@@ -2377,9 +2383,9 @@ bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, l
                     pattern.padding1a = 0;
                     pattern.speaker_subject_spatial_relation = _pattern_spatial_none;
                     pattern.speaker_cause_spatial_relation = _pattern_spatial_none;
-                    pattern.condition_flags = -1;
+                    pattern.condition_flags = k_behavior_always;
                     pattern.spatial_relation = _pattern_spatial_none;
-                    pattern.damage_type = 0;
+                    pattern.damage_type = _damage_category_none;
                     pattern.subject_actor_type = 0;
                     pattern.subject_type = 0;
                     pattern.subject_ai_type_name = 0;

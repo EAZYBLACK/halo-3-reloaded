@@ -369,7 +369,7 @@ static __forceinline void unit_animation_stop_animations(long unit_index)
 static __forceinline c_channel_base *unit_animation_get_component(const c_animation_manager *animation, long type, long index)
 {
     const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(animation->m_mixing_board_definition_index);
-    long size = type == _mixing_board_aiming_channel ? g_mixing_board_component_sizes[3] : g_mixing_board_component_sizes[2];
+    long size = type == _mixing_board_aiming_channel ? g_mixing_board_component_sizes[_mixing_board_aiming_channel] : g_mixing_board_component_sizes[_mixing_board_auxilary_channel];
     // The mixing board is allocated directly after the manager object.
     const char *mixing_board = (const char *)animation + sizeof(c_animation_manager);
     return (c_channel_base *)(mixing_board + definition->m_component_data[type].offset + index * size);
@@ -470,8 +470,8 @@ void unit_animation_reset(long unit_index)
     unit_animation->blink_countdown = 0;
 
     unit_definition *definition = (unit_definition *)tag_get(0, unit->object.definition_index);
-    unit_animation->left_eye_bone_index = (short)model_find_node(definition->model.index, 0x101);
-    unit_animation->right_eye_bone_index = (short)model_find_node(definition->model.index, 0x102);
+    unit_animation->left_eye_bone_index = (short)model_find_node(definition->model.index, _string_id_global__eye_left);
+    unit_animation->right_eye_bone_index = (short)model_find_node(definition->model.index, _string_id_global__eye_right);
 
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(unit, &unit->object.animation);
     if (animation != 0)
@@ -610,7 +610,7 @@ unsigned char unit_animation_is_running_damage_overlay(unsigned int overlay_unit
     if (mixing_board_type <= 2)
         mixing_board = &g_mixing_board_definition_list[mixing_board_type];
     c_animation_channel *channel =
-        (c_animation_channel *)((char *)animation + mixing_board->m_component_data[1].offset + ((unsigned long)g_mixing_board_component_sizes[1] + 0x58) * 2);
+        (c_animation_channel *)((char *)animation + mixing_board->m_component_data[_mixing_board_animation_channel].offset + ((unsigned long)g_mixing_board_component_sizes[_mixing_board_animation_channel] + 0x58) * 2);
     bool valid = channel->m_initialized != 0 && channel->m_graph_index != -1 &&
         (unsigned short)channel->m_animation_id.m_index < 0x8000;
     if (valid && channel->playing()) {
@@ -652,8 +652,8 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class_name, long wea
     s_unit_animation *unit_animation = (s_unit_animation *)object_header_block_get(unit, &unit->unit.animation_storage);
     long previous_class = animation->m_goal_settings.weapon_class;
     long previous_type = animation->m_goal_settings.weapon_type;
-    bool holster = !primary_weapon && weapon_type_name != 1;
-    bool restore = !primary_weapon && weapon_type_name == 1;
+    bool holster = !primary_weapon && weapon_type_name != _string_id_global__default;
+    bool restore = !primary_weapon && weapon_type_name == _string_id_global__default;
     long desired_type = weapon_type_name;
     if (holster) {
         weapon_class_name = _string_id_global__dual;
@@ -667,7 +667,7 @@ bool unit_animation_set_weapon(long unit_index, long weapon_class_name, long wea
     const c_animation_channel *base = &animation->m_state_channel;
     if (unit_animation_base_valid(base))
         playback_flags = base->m_playback_flags.get_unsafe();
-    bool result = animation->set_goal(_string_id_global__current, weapon_class_name, desired_type, _string_id_global__current, 38, playback_flags);
+    bool result = animation->set_goal(_string_id_global__current, weapon_class_name, desired_type, _string_id_global__current, _string_id_global__ready, playback_flags);
     if (result) {
         bool class_changed = previous_class != weapon_class_name && weapon_class_name != _string_id_global__current;
         bool type_changed = previous_type != desired_type && desired_type != _string_id_global__current;

@@ -1,5 +1,6 @@
 // blamlibxbox/player_training.obj: from the records 0xa8508 0x118080 0x223c78 0x223d60 0x223dc8 0x223e18 0x223e88 0x223e90 0x223e98 0x2240a0 0x2242a0 0x224338 0x2243b8 0x225308 0x225d50 0x225eb8 0x225f78 0x2260d0 0x226170 0x226188
 // @flags /TP /O2 /Oc
+#include "items/weapon_part_index_types.h"
 #include "interface/chud/chud_manager.h"
 #include "game/player_training_tls.h"
 #include "game/player_training_externs.h"
@@ -559,9 +560,9 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 {
                     weapon_interface_state state;
                     weapon_build_weapon_interface_state(player_training_primary_weapon(player->unit_index), &state);
-                    if (state.magazine_count > 0 && state.magazines[0].rounds_loaded_maximum != 0
-                        && state.magazines[0].rounds_loaded * 2 <= state.magazines[0].rounds_loaded_maximum
-                        && state.magazines[0].rounds_inventory_maximum != 0 && state.magazines[0].rounds_inventory > 0)
+                    if (state.magazine_count > 0 && state.magazines[_weapon_magazine_primary].rounds_loaded_maximum != 0
+                        && state.magazines[_weapon_magazine_primary].rounds_loaded * 2 <= state.magazines[_weapon_magazine_primary].rounds_loaded_maximum
+                        && state.magazines[_weapon_magazine_primary].rounds_inventory_maximum != 0 && state.magazines[_weapon_magazine_primary].rounds_inventory > 0)
                         result = true;
                 }
                 break;
@@ -570,9 +571,9 @@ bool training_is_triggerable(long input_user_index, long training_index)
                 {
                     weapon_interface_state state;
                     weapon_build_weapon_interface_state(player_training_secondary_weapon(player->unit_index), &state);
-                    if (state.magazine_count > 0 && state.magazines[0].rounds_loaded_maximum != 0
-                        && state.magazines[0].rounds_loaded * 2 <= state.magazines[0].rounds_loaded_maximum
-                        && state.magazines[0].rounds_inventory_maximum != 0 && state.magazines[0].rounds_inventory > 0)
+                    if (state.magazine_count > 0 && state.magazines[_weapon_magazine_primary].rounds_loaded_maximum != 0
+                        && state.magazines[_weapon_magazine_primary].rounds_loaded * 2 <= state.magazines[_weapon_magazine_primary].rounds_loaded_maximum
+                        && state.magazines[_weapon_magazine_primary].rounds_inventory_maximum != 0 && state.magazines[_weapon_magazine_primary].rounds_inventory > 0)
                         result = true;
                 }
                 break;
@@ -885,8 +886,8 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 {
                     weapon_interface_state state;
                     weapon_build_weapon_interface_state(player_training_primary_weapon(player->unit_index), &state);
-                    if (state.magazine_count > 0 && state.magazines[0].rounds_loaded_maximum != 0
-                        && state.magazines[0].rounds_loaded < state.magazines[0].rounds_loaded_maximum
+                    if (state.magazine_count > 0 && state.magazines[_weapon_magazine_primary].rounds_loaded_maximum != 0
+                        && state.magazines[_weapon_magazine_primary].rounds_loaded < state.magazines[_weapon_magazine_primary].rounds_loaded_maximum
                         && (unit->unit.control_flags & FLAG(_unit_control_reload_primary_bit)) != 0)
                         result = true;
                 }
@@ -896,8 +897,8 @@ bool training_is_satisfied(long input_user_index, long training_index)
                 {
                     weapon_interface_state state;
                     weapon_build_weapon_interface_state(player_training_secondary_weapon(player->unit_index), &state);
-                    if (state.magazine_count > 0 && state.magazines[0].rounds_loaded_maximum != 0
-                        && state.magazines[0].rounds_loaded < state.magazines[0].rounds_loaded_maximum
+                    if (state.magazine_count > 0 && state.magazines[_weapon_magazine_primary].rounds_loaded_maximum != 0
+                        && state.magazines[_weapon_magazine_primary].rounds_loaded < state.magazines[_weapon_magazine_primary].rounds_loaded_maximum
                         && (unit->unit.control_flags & FLAG(_unit_control_reload_secondary_bit)) != 0)
                         result = true;
                 }

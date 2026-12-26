@@ -424,8 +424,8 @@ static const s_sound_tracker g_loop_detail_tracker = {
 };
 #endif
 static const real_decibel k_looping_sound_unity_gain_db = { 0.0f };
-static const long k_looping_sound_normal_transitions[7] = { 1, 1, 2, 5, 5, 1, 6 };
-static const long k_looping_sound_alternate_transitions[7] = { 3, 3, 2, 4, 4, 3, 6 };
+static const long k_looping_sound_normal_transitions[7] = { _looping_sound_playback_loop, _looping_sound_playback_loop, _looping_sound_playback_stop, _looping_sound_playback_alt_out, _looping_sound_playback_alt_out, _looping_sound_playback_loop, _looping_sound_playback_alt_stop };
+static const long k_looping_sound_alternate_transitions[7] = { _looping_sound_playback_alt_in, _looping_sound_playback_alt_in, _looping_sound_playback_stop, _looping_sound_playback_alt_loop, _looping_sound_playback_alt_loop, _looping_sound_playback_alt_in, _looping_sound_playback_alt_stop };
 static const looping_sound_reference_offset_table k_looping_sound_reference_offsets = { { &looping_sound_track::start_sound,
     &looping_sound_track::loop_sound, &looping_sound_track::stop_sound, &looping_sound_track::alternate_transition_in_sound,
     &looping_sound_track::alternate_loop_sound, &looping_sound_track::alternate_transition_out_sound,

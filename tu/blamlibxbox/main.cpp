@@ -792,7 +792,7 @@ constexpr long k_render_wait_max_pending_updates = 900;
 extern "C" bool port_campaign_can_service_network()
 {
     if (g_thread_system_initialized.peek() == 0 || get_current_thread_index() != 1 ||
-        !g_main_can_receive_during_render_wait || !g_restricted_address[1] ||
+        !g_main_can_receive_during_render_wait || !g_restricted_address[k_game_state_update_region] ||
         main_globals.main_loop_pregame_entered != 0 || network_globals.entered)
         return false;
 
@@ -839,7 +839,7 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
         result = (g_render_thread_enabled.set_if_equal(0, 1) == 1) ? 2 : 0;
         if (result != 0)
             rasterizer_main_wake_render_thread();
-        if (!g_restricted_address[2])
+        if (!g_restricted_address[k_game_state_render_region])
         {
 #if defined(PORT_MACOS)
             while (port_campaign_can_service_network() && !restricted_region_try_and_lock_primary(k_game_state_render_region))
@@ -848,12 +848,12 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
                 Sleep(1);
             }
 #endif
-            if (!g_restricted_address[2])
+            if (!g_restricted_address[k_game_state_render_region])
                 ::restricted_region_lock_primary(k_game_state_render_region);
             ::restricted_region_lock_primary(k_global_render_data_region);
             ::c_rasterizer::rasterizer_device_acquire_thread();
             result |= 1;
-            if (g_crashed_thread_signal[2].peek() != 1)
+            if (g_crashed_thread_signal[k_thread_render].peek() != 1)
             {
                 restricted_region_unlock_primary(k_game_state_shared_region);
                 c_restricted_memory *queue = &g_restricted_regions[k_game_state_shared_region];
@@ -864,15 +864,15 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
                     main_m1_critical_section_leave(queue->m_internal_lock);
                 for (long i = count; i != 0; i--)
                 {
-                    g_restricted_address[3] = (char *)queue->lock_mirror();
-                    if (g_restricted_address[3])
+                    g_restricted_address[k_game_state_shared_region] = (char *)queue->lock_mirror();
+                    if (g_restricted_address[k_game_state_shared_region])
                     {
                         int time = ::tag_resources_lock_game();
                         process_published_game_state(false);
                         ::tag_resources_unlock_game((*(long *)(&time)));
                         if (::restricted_region_mirror_locked_for_current_thread(k_game_state_shared_region))
                         {
-                            g_restricted_address[3] = 0;
+                            g_restricted_address[k_game_state_shared_region] = 0;
                             queue->unlock_mirror();
                         }
                     }
@@ -880,7 +880,7 @@ unsigned long _internal_halt_render_thread_and_lock_resources(char const * file,
                 ::restricted_region_lock_primary(k_game_state_shared_region);
             }
         }
-        if (get_current_thread_index() == k_thread_main && g_restricted_address[1])
+        if (get_current_thread_index() == k_thread_main && g_restricted_address[k_game_state_update_region])
             main_thread_process_pending_messages();
     }
     return (unsigned long)(result);
@@ -2667,15 +2667,15 @@ static __forceinline void main_loading_dispose()
 void main_loop_exit()
 {
     main_render_purge_pending_messages_inline();
-    g_exit_thread_signal[2].set(1);
+    g_exit_thread_signal[k_thread_render].set(1);
     rasterizer_main_wake_render_thread();
     wait_for_thread_to_exit(k_thread_render, 0xffffffff);
 #if !defined(_XBOX) || defined(__clang__)
     cache_files_windows_stop_copying();
     // The title's voice-update thread is separate from the host mixer.
     // Stop it while the current map and voice managers are still valid.
-    g_exit_thread_signal[5].set(1);
-    SetEvent(g_synch_globals.sync_event[5].handle);
+    g_exit_thread_signal[k_thread_audio].set(1);
+    SetEvent(g_synch_globals.sync_event[k_event_sound_render_deferred_start].handle);
     wait_for_thread_to_exit(k_thread_audio, 0xffffffff);
 #endif
     main_game_unload_and_prepare_for_next_game(NULL);
@@ -3109,7 +3109,7 @@ static __forceinline bool main_loop_render_thread_requested()
 }
 static __forceinline void *main_loop_event_handle()
 {
-    return g_synch_globals.sync_event[3].handle;
+    return g_synch_globals.sync_event[k_event_main_time_update_vblank].handle;
 }
 static __forceinline __int64 main_loop_rasterizer_frame()
 {

@@ -107,8 +107,8 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
             command->horizontal_field_of_view = field_of_view;
             if (m_last_zoomed != following)
             {
-                command->parameter_timers[4] = g_camera_globals.flying_camera_zoom_transition_time;
-                command->parameter_flags[4] = FLAG(_observer_time_valid_bit);
+                command->parameter_timers[_observer_field_of_view] = g_camera_globals.flying_camera_zoom_transition_time;
+                command->parameter_flags[_observer_field_of_view] = FLAG(_observer_time_valid_bit);
             }
             command->timer = (unit_index == -1) ? 0.033333335f : 0.0f;
             sub_camera_following = following;

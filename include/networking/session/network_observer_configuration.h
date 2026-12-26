@@ -2,6 +2,27 @@
 #define NETWORKING_SESSION_NETWORK_OBSERVER_CONFIGURATION_H
 #include <stddef.h>
 
+// values of c_network_observer::m_expansion_state; the first four index s_observer_configuration::stream_parameters.
+enum e_observer_expansion_state
+{
+    _observer_expansion_state_stable = 0,
+    _observer_expansion_state_initial,
+    _observer_expansion_state_fast,
+    _observer_expansion_state_slow,
+    _observer_expansion_state_balance,
+    k_observer_expansion_state_count
+};
+
+// How far a connection has got; indexes s_observer_configuration::initiation_retry.
+enum
+{
+    _observer_retry_idle = 0,
+    _observer_retry_never_connected,
+    _observer_retry_no_simulation_stream,
+    _observer_retry_was_connected,
+    k_observer_retry_count
+};
+
 struct s_network_observer_stream_parameters
 {
     long growth_base_bps;
@@ -24,7 +45,7 @@ struct s_observer_connection_initiation_retry_parameters
 };
 struct s_observer_configuration
 {
-    s_observer_connection_initiation_retry_parameters initiation_retry[4];
+    s_observer_connection_initiation_retry_parameters initiation_retry[k_observer_retry_count];
     long death_recovery_time;
     long heartbeat_send_timeout;
     long connection_active_send_timeout;

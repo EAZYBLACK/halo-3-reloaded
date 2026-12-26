@@ -1,3 +1,4 @@
+#include "tag_files/string_ids.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "main/port_diagnostics.h"
 #endif
@@ -1228,7 +1229,7 @@ long squad_place_actor(short squad_index, short fire_team_index, short starting_
         actor_starting_location_definition override_location;
         actor_starting_location_definition *placement = 0;
         object_marker marker;
-        if (emitter_unit_index != -1 && object_get_markers_by_string_id(emitter_unit_index, 658, &marker, 1) > 0) {
+        if (emitter_unit_index != -1 && object_get_markers_by_string_id(emitter_unit_index, _string_id_global__emitter, &marker, 1) > 0) {
             memcpy(&override_location, starting_location, sizeof(override_location));
             override_location.position.set(&marker.matrix.position, -1, -1);
             euler_angles2d_from_vector3d(&override_location.facing_angles, &marker.matrix.forward);

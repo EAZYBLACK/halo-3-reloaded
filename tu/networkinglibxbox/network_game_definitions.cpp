@@ -1,3 +1,4 @@
+#include "objects/object_change_color_types.h"
 #include "game/player_color_wire.h"
 #include "networking/logic/network_search_types.h"
 // networkinglibxbox/network_game_definitions.obj: from the records 0x221648 0x247448 0x3c71b0 0x3c7550 0x3c7db0 0x3c82d0 0x3c83c0 0x3c8438 0x3c84d8 0x3c8568 0x3c8638 0x3c8850 0x3c8c80 0x3c8da8 0x3c9048 0x3c9170 0x3c9288 0x3c93f8 0x3c94d8
@@ -349,9 +350,9 @@ void player_appearance_encode(c_bitstream *packet, const s_player_appearance *ap
     appearance = &wire;
 #endif
     packet->write_bool("appearance-flags", (appearance->flags & FLAG(_female_voice_bit)) != 0);
-    packet->write_integer("primary-color", appearance->change_color_index[0] + 1, 6);
-    packet->write_integer("secondary-color", appearance->change_color_index[1] + 1, 6);
-    packet->write_integer("tertiary-color", appearance->change_color_index[2] + 1, 6);
+    packet->write_integer("primary-color", appearance->change_color_index[_object_change_color_primary] + 1, 6);
+    packet->write_integer("secondary-color", appearance->change_color_index[_object_change_color_secondary] + 1, 6);
+    packet->write_integer("tertiary-color", appearance->change_color_index[_object_change_color_tertiary] + 1, 6);
     packet->write_integer("player-model-choice", appearance->player_model_choice, 1);
     if (encoding_type == _player_configuration_encoding_type_full)
     {
@@ -385,9 +386,9 @@ bool player_appearance_decode(c_bitstream *packet, s_player_appearance *appearan
         appearance->flags |= FLAG(_female_voice_bit);
     else
         appearance->flags &= ~FLAG(_female_voice_bit);
-    appearance->change_color_index[0] = (signed char)(packet->read_integer("primary-color", 6) - 1);
-    appearance->change_color_index[1] = (signed char)(packet->read_integer("secondary-color", 6) - 1);
-    appearance->change_color_index[2] = (signed char)(packet->read_integer("tertiary-color", 6) - 1);
+    appearance->change_color_index[_object_change_color_primary] = (signed char)(packet->read_integer("primary-color", 6) - 1);
+    appearance->change_color_index[_object_change_color_secondary] = (signed char)(packet->read_integer("secondary-color", 6) - 1);
+    appearance->change_color_index[_object_change_color_tertiary] = (signed char)(packet->read_integer("tertiary-color", 6) - 1);
     appearance->player_model_choice = (signed char)packet->read_integer("player-model-choice", 1);
     if (encoding_type == _player_configuration_encoding_type_full)
     {

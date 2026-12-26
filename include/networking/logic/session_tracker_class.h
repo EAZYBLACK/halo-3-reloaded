@@ -26,7 +26,7 @@ public:
     __forceinline bool session_completed_initial_qos(long tracked_session_index) const {
         const s_session_tracker_session_data *session = &m_session_storage[tracked_session_index];
         bool result = false;
-        if (session->qos_received[0] || session->qos_received[1])
+        if (session->qos_received[_transport_qos_type_probe_only] || session->qos_received[_transport_qos_type_default])
             result = true;
         return result;
     }

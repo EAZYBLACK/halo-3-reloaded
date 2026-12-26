@@ -43,8 +43,8 @@ public:
         m_contrail_location = 0;
         contrail = 0;
         m_contrail_profile = 0;
-        m_state_values[15] = 0.0f;
-        valid_states = 0x8000;
+        m_state_values[_invalid] = 0.0f;
+        valid_states = FLAG(_invalid);
         used_states = c_contrail_states::x_force_used_states;
     }
 
@@ -53,16 +53,16 @@ public:
     void set_contrail_profile(const ::c_contrail_profile *contrail_profile)
     {
         m_contrail_profile = contrail_profile;
-        invalidate_states(0x3d);
-        update_states(0x3d);
+        invalidate_states(FLAG(_profile_age) | FLAG(_profile_correlation_1) | FLAG(_profile_correlation_2) | FLAG(_profile_correlation_3) | FLAG(_profile_correlation_4));
+        update_states(FLAG(_profile_age) | FLAG(_profile_correlation_1) | FLAG(_profile_correlation_2) | FLAG(_profile_correlation_3) | FLAG(_profile_correlation_4));
     }
     void set_contrail_location(const c_contrail_location *contrail_location)
     {
         if (contrail_location != m_contrail_location)
         {
             m_contrail_location = contrail_location;
-            invalidate_states(0x800);
-            update_states(0x800);
+            invalidate_states(FLAG(_location_speed));
+            update_states(FLAG(_location_speed));
         }
     }
     void set_contrail(const ::c_contrail *new_contrail)
@@ -70,8 +70,8 @@ public:
         if (new_contrail != contrail)
         {
             contrail = new_contrail;
-            invalidate_states(0x600);
-            update_states(0x600);
+            invalidate_states(FLAG(_contrail_correlation_1) | FLAG(_contrail_correlation_2));
+            update_states(FLAG(_contrail_correlation_1) | FLAG(_contrail_correlation_2));
         }
     }
     unsigned long get_contrail_system_used_states();

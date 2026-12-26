@@ -287,7 +287,7 @@ c_gui_dialog_screen_widget::c_gui_dialog_screen_widget(long name) :
     m_message(-1),
     m_button_key(-1),
     m_item_name_count(0),
-    m_b_button_action(0),
+    m_b_button_action(_gui_dialog_b_button_action_dismiss_dialog),
     m_test_mode(false),
     m_messages_sent(false)
 {

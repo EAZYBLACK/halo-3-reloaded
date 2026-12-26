@@ -55,7 +55,7 @@ void c_gui_screen_campaign_select_difficulty::initialize_datasource()
     c_gui_screen_widget::initialize_datasource();
     c_gui_difficulty_category_datasource *datasource = new (static_cast<const char *>(0), 0, _ui_allocation_marker_dummy) c_gui_difficulty_category_datasource;
     if (datasource) {
-        if (datasource->initialize(626))
+        if (datasource->initialize(_string_id_global__difficulty))
             add_datasource(datasource);
         else
             ui_track_delete(datasource);
@@ -75,7 +75,7 @@ void c_gui_screen_campaign_select_difficulty::update(unsigned long current_milli
         c_gui_list_widget *focused_list = (c_gui_list_widget *)get_child_widget(_gui_list, _string_id_global__difficulty);
         if (focused_list) {
             long datasource = focused_list->get_datasource_name();
-            set_text_widget_text_from_datasource(_string_id_global__description, datasource, focused_list->get_focused_element_handle(), 670);
+            set_text_widget_text_from_datasource(_string_id_global__description, datasource, focused_list->get_focused_element_handle(), _string_id_global__description);
         }
     }
     if (data && bitmap) {

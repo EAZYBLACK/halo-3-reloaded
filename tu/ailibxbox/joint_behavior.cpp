@@ -768,9 +768,9 @@ Joint_mutex_group::Joint_mutex_group(
     (void)clear_non_deterministic_behavior_state;
     Joint_mutex_group *definition = &presearch_behavior;
     definition->wait_seconds = 5e+01f;
-    definition->index = 46;
+    definition->index = _presearch_behavior;
     definition->type = _behavior_type_mutex;
-    definition->condition_flags = 0x3ff01ffc;
+    definition->condition_flags = BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_riding_or_not);
     definition->disallowed = -2;
     definition->get_desire = behavior_presearch_get_desire;
     definition->next = behavior_presearch_next;

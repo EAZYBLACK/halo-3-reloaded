@@ -1,6 +1,7 @@
 // objectslibxbox/weapon_actions.obj: from the records 0xee150 0x37e5b0 0x37e638 0x37e6a8 0x37e8b0 0x37e9a8 0x37eab0 0x37ebc8 0x37ed30 0x37eda8 0x37ee20 0x37eff0 0x37f0e0 0x37f2a0 0x37f2f0 0x37f398 0x37f460 0x37f7b0 0x37fae0 0x37fcc8 0x37fe68 0x380470 0x380ab0 0x380bc8 0x3817f0 0x3818b8 0x381990 0x381b30 0x381cb8 0x382020 0x382070
 // @compiler xdk6130
 // @flags /TP /O2
+#include "game/weapon_set_types.h"
 #include "tag_files/string_ids.h"
 #include "units/unit_inventory_types.h"
 #include "math/real_constant_pool.h"
@@ -87,6 +88,7 @@
 #include "units/unit_seat_flags.h"
 #include "effects/effect_deterministic_types.h"
 #include "units/unit_weapon_config_types.h"
+#include "items/weapon_part_index_types.h"
 
 struct s_weapon_actions_grenade_aim_options {
     float walking_speed;
@@ -148,8 +150,8 @@ static __forceinline bool weapon_actions_unit_can_use_weapon(long unit_index, lo
 static __forceinline long weapon_actions_unit_current_weapon_get(const unit_datum *unit)
 {
     long result = -1;
-    if (unit->unit.current_weapon_indices[0] != -1)
-        result = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[0]];
+    if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1)
+        result = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[_unit_weapon_set_primary]];
     return result;
 }
 
@@ -240,7 +242,7 @@ bool unit_action_weapon_switch_submit(long unit_index, const action_request *req
     long weapon_set_index = !primary;
     short task;
     if (primary) {
-        if ((unsigned char)unit->unit.desired_weapon_indices[1] == 255)
+        if ((unsigned char)unit->unit.desired_weapon_indices[_unit_weapon_set_secondary] == 255)
             task = 12;
         else
             task = 4;
@@ -312,7 +314,7 @@ bool unit_action_weapon_put_away(long unit_index, long action, bool immediate, b
                     short resource_mask;
                     if (primary_weapon)
                     {
-                        if ((unsigned char)((unit_datum *)object_get(unit_index))->unit.desired_weapon_indices[1] == 0xff)
+                        if ((unsigned char)((unit_datum *)object_get(unit_index))->unit.desired_weapon_indices[_unit_weapon_set_secondary] == 0xff)
                             resource_mask = 12;
                         else
                             resource_mask = 4;
@@ -454,11 +456,11 @@ bool unit_action_weapon_reload_submit(long unit_index, e_action action_type, lon
     if (weapon_set_index == 0) {
         config = 0;
         resource_mask = 4;
-        animation = (magazine_index != 0) + 2;
+        animation = (magazine_index != _weapon_magazine_primary) + 2;
     } else {
         config = 3;
         resource_mask = 8;
-        animation = (magazine_index != 0) + 468;
+        animation = (magazine_index != _weapon_magazine_primary) + 468;
     }
     if (motor_task_allow(unit_index, action_type, resource_mask) && !weapon_actions_unit_acceleration_prevent_action(unit_index)) {
         unit_datum *reload_unit = ((unit_datum *)object_get(unit_index));
@@ -495,11 +497,11 @@ bool unit_action_weapon_reload_submit_helper(long unit_index, const action_reque
     {
     case _action_primary_weapon_primary_reload:
     case _action_secondary_weapon_primary_reload:
-        magazine_index = 0;
+        magazine_index = _weapon_magazine_primary;
         break;
     case _action_primary_weapon_secondary_reload:
     case _action_secondary_weapon_secondary_reload:
-        magazine_index = 1;
+        magazine_index = _weapon_magazine_secondary;
         break;
     default:
         // match: 0x3951c0: unreachable hint omits dead branch check
@@ -517,11 +519,11 @@ bool unit_action_weapon_reload_update_helper(long unit_index, e_action action_ty
     {
     case _action_primary_weapon_primary_reload:
     case _action_primary_weapon_secondary_reload:
-        weapon = weapon_actions_inventory_get_weapon(unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[0]);
+        weapon = weapon_actions_inventory_get_weapon(unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[_unit_weapon_set_primary]);
         break;
     case _action_secondary_weapon_primary_reload:
     case _action_secondary_weapon_secondary_reload:
-        weapon = weapon_actions_inventory_get_weapon(unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[1]);
+        weapon = weapon_actions_inventory_get_weapon(unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[_unit_weapon_set_secondary]);
         break;
     default:
         // match: 0x395210: unreachable hint omits dead branch check
@@ -559,15 +561,15 @@ void unit_action_weapon_reload_interrupt_helper(long unit_index, e_action action
         if (action_type > _action_primary_weapon_secondary_reload)
         {
             weapon = -1;
-            if (unit->unit.current_weapon_indices[1] != -1)
-                weapon = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[1]];
+            if (unit->unit.current_weapon_indices[_unit_weapon_set_secondary] != -1)
+                weapon = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[_unit_weapon_set_secondary]];
             empty = true;
         }
         else
         {
             weapon = -1;
-            if (unit->unit.current_weapon_indices[0] != -1)
-                weapon = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[0]];
+            if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1)
+                weapon = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[_unit_weapon_set_primary]];
             successful = true;
         }
         if (weapon != -1)
@@ -1060,7 +1062,7 @@ bool unit_action_weapon_stow_immediate(long unit_index, bool update_animation)
     {
         if (unit_action_weapon_put_away(unit_index, -1, true, false, false, true))
         {
-            ((unit_datum *)object_get(unit_index))->unit.desired_weapon_indices[0] = -1;
+            ((unit_datum *)object_get(unit_index))->unit.desired_weapon_indices[_unit_weapon_set_primary] = -1;
             result = true;
             if (update_animation)
                 unit_animation_set_weapon(unit_index, _string_id_global__unarmed, _string_id_empty_string, true);
@@ -1097,7 +1099,7 @@ bool action_draw_submit(long unit_index, const action_request *request)
 {
     bool result = false;
     unit_datum *unit = (unit_datum *)object_get(unit_index);
-    signed char current_weapon_index = unit->unit.current_weapon_indices[0];
+    signed char current_weapon_index = unit->unit.current_weapon_indices[_unit_weapon_set_primary];
     if (current_weapon_index == -1 || unit->unit.weapon_object_indices[current_weapon_index] != 0) {
         c_motor_request motor;
         motor.setup_weapon_draw((e_action)request->type, request->weapon_draw.to_weapon_up, false);
@@ -1117,7 +1119,7 @@ static __forceinline bool weapon_actions_unit_is_dual_wielding(long unit_index)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     bool result = false;
-    if (unit->unit.current_weapon_indices[0] != -1 && unit->unit.current_weapon_indices[1] != -1)
+    if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1 && unit->unit.current_weapon_indices[_unit_weapon_set_secondary] != -1)
         result = true;
     return result;
 }
@@ -1416,7 +1418,7 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_action_state *block = weapon_actions_header_block_get(unit);
     long weapon_index = weapon_actions_grenade_inventory_get_weapon(
-        unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[0]);
+        unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[_unit_weapon_set_primary]);
     bool control = false;
     bool result = false;
     bool throwing = false;
@@ -1495,7 +1497,7 @@ bool throw_grenade_submit(long unit_index, const action_request *request)
                 {
                     long held_weapon = -1;
                     unit_datum *unit_weapons = ((unit_datum *)object_get(unit_index));
-                    signed char current_slot = unit_weapons->unit.current_weapon_indices[0];
+                    signed char current_slot = unit_weapons->unit.current_weapon_indices[_unit_weapon_set_primary];
                     if (current_slot != -1)
                         held_weapon = unit_weapons->unit.weapon_object_indices[current_slot];
                     c_motor_task *clear_task = motor_task_find_by_action(unit_index, _action_melee_player);
@@ -1590,9 +1592,9 @@ bool unit_action_weapon_trade_submit(long unit_index, const action_request *requ
         if (trade)
         {
             long weapon_index = weapon_actions_inventory_get_weapon(
-                unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[0]);
+                unit_index, ((unit_datum *)object_get(unit_index))->unit.current_weapon_indices[_unit_weapon_set_primary]);
             long player_weapon_index = weapon_actions_inventory_get_weapon(
-                player_unit_index, ((unit_datum *)object_get(player_unit_index))->unit.current_weapon_indices[0]);
+                player_unit_index, ((unit_datum *)object_get(player_unit_index))->unit.current_weapon_indices[_unit_weapon_set_primary]);
             if (weapon_index != NONE)
             {
                 action_request drop_request;

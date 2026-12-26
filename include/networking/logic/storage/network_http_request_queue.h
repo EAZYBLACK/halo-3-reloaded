@@ -95,7 +95,7 @@ public:
         m_fill_buffer_progress(0)
     {
         {
-            c_critical_section_scope lock(28);
+            c_critical_section_scope lock(k_crit_section_lsp_manager);
         }
         m_retries_remaining = 2;
     }

@@ -923,16 +923,16 @@ void c_gui_screen_pregame_lobby::load_game_variant_editing_screen(e_controller_i
         return;
     long item;
     switch (variant->m_game_engine_index) {
-    case _game_engine_type_ctf: item = 159; break;
-    case _game_engine_type_slayer: item = 160; break;
-    case _game_engine_type_oddball: item = 161; break;
-    case _game_engine_type_king: item = 162; break;
-    case _game_engine_type_sandbox: item = 163; break;
-    case _game_engine_type_vip: item = 168; break;
-    case _game_engine_type_juggernaut: item = 164; break;
-    case _game_engine_type_territories: item = 165; break;
-    case _game_engine_type_assault: item = 166; break;
-    case _game_engine_type_infection: item = 167; break;
+    case _game_engine_type_ctf: item = _game_variant_ctf_top_category_options; break;
+    case _game_engine_type_slayer: item = _game_variant_slayer_top_category_options; break;
+    case _game_engine_type_oddball: item = _game_variant_oddball_top_category_options; break;
+    case _game_engine_type_king: item = _game_variant_king_top_category_options; break;
+    case _game_engine_type_sandbox: item = _game_variant_sandbox_top_category_options; break;
+    case _game_engine_type_vip: item = _game_variant_vip_top_category_options; break;
+    case _game_engine_type_juggernaut: item = _game_variant_juggernaut_top_category_options; break;
+    case _game_engine_type_territories: item = _game_variant_territories_top_category_options; break;
+    case _game_engine_type_assault: item = _game_variant_assault_top_category_options; break;
+    case _game_engine_type_infection: item = _game_variant_infection_top_category_options; break;
     default: return;
     }
     const c_game_variant *edited = user_interface_game_settings_get_game_variant();

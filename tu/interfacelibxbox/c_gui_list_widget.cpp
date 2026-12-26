@@ -736,7 +736,7 @@ void c_gui_list_widget::initialize(const s_list_widget_block *template_and_overr
 // @address 0x4fb530 ??0c_gui_list_widget@@QAA@XZ
 c_gui_list_widget::c_gui_list_widget()
     : c_gui_widget(_gui_list), m_definition(), m_datasource_name(-1), m_more_items_preceeding_bitmap(0),
-      m_more_items_following_bitmap(0), m_focused_item_index(0), m_current_scroll_direction(0), m_scroll_position(0),
+      m_more_items_following_bitmap(0), m_focused_item_index(0), m_current_scroll_direction(c_gui_list_widget::_list_scroll_direction_none), m_scroll_position(0),
       m_selectable_item_cap(-1), m_submenu_item(0), m_is_submenu(false), m_is_submenu_needs_disposal(false)
 {
 }

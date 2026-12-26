@@ -617,13 +617,6 @@ struct behavior_equipment_projectile_datum : object_datum
 #include "physics/collision_test_vector.h"
 #include "ai/ai_atoms.h"
 
-enum
-{
-    _vehicle_none = 0,
-    _vehicle_driver,
-    _vehicle_passenger,
-    k_behavior_vehicle_status_count
-};
 struct cure_isolation_sector { short flags; short hint_data; long first_link_index; };
 struct equipment_spawn_entry { s_tag_reference object; };
 #define actor_data actor_data
@@ -950,11 +943,11 @@ long behavior_build_condition_flags(long actor_index)
         vehicle_state = _vehicle_passenger;
     else if (actor->driver)
         vehicle_state = _vehicle_driver;
-    if (actor->searching) flags |= 1;
-    if (actor->suppress_combat) flags |= 2;
-    if (actor->berserk) flags |= 4;
-    if (actor->broken) flags |= 8;
-    if (actor->covered_flags & FLAG(_actor_covered_exited_bit)) flags |= 16;
+    if (actor->searching) flags |= FLAG(_behavior_condition_searching);
+    if (actor->suppress_combat) flags |= FLAG(_behavior_condition_combat_suppressed);
+    if (actor->berserk) flags |= FLAG(_behavior_condition_berserk);
+    if (actor->broken) flags |= FLAG(_behavior_condition_broken);
+    if (actor->covered_flags & FLAG(_actor_covered_exited_bit)) flags |= FLAG(_behavior_condition_covered_exited);
     long result = (1 << actor->combat_status) | ((1 << vehicle_state) << 10) |
                   ((~flags & 31) << 20) | ((flags & 31) << 25);
     return result;
@@ -997,7 +990,7 @@ short behavior_obey_decide(long actor_index, short layer, c_behavior_state *new_
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     c_obey_state_data *data = (c_obey_state_data *)actor_behavior_state_get(actor, layer);
-    short result = 2;
+    short result = _null_behavior;
     if (data->child_running) {
         long next_layer = (short)(layer + 1);
         if (behavior_obey_layer_valid(actor, next_layer)) {
@@ -1023,7 +1016,7 @@ short behavior_obey_decide(long actor_index, short layer, c_behavior_state *new_
     }
     if (!data->child_running) {
         cs_actor_execute_command_script(actor_index, actor->commands_active_list, &result, new_state_data);
-        if (result != 2)
+        if (result != _null_behavior)
             data->child_running = true;
     }
     if (actor->swarm_index != NONE) {
@@ -1353,9 +1346,9 @@ short impulse_danger_retreat_get_impulse(long actor_index, c_behavior_state *new
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     character_retreat_properties *properties = character_definition_retreat_multi_properties_get(actor_index);
     if (actor->target_prop_index != NONE && properties && actor->perceived_danger >= properties->danger_threshold) {
-        Behavior_header *header = global_behavior_info[82].pointer;
+        Behavior_header *header = global_behavior_info[_retreat_behavior].pointer;
         if (header->disallowed != g_action_selection_nonce && (header->condition_flags & global_condition_flags) == global_condition_flags &&
-            bit_vector_test(global_style_vector, 82)) {
+            bit_vector_test(global_style_vector, _retreat_behavior)) {
             retreat_setup(new_data, actor->target_prop_index, _dialogue_retreat);
             result = _retreat_behavior;
         }
@@ -1556,12 +1549,18 @@ namespace {
 // @address 0x23a38 k_behavior_posture_info
 #if !defined(_XBOX) || defined(__clang__)
 long k_behavior_posture_type_names[35] = {
-    271, _string_id_global__patrol, 877, _string_id_global__crouch, 1196, 1197,
-    878, 879, 880, 727, _string_id_global__combat, 881,
-    882, 883, 884, 885, 886, 887,
-    888, 61, 62, 889, 890, 891,
-    892, 655, 893, 894, 895, 896,
-    899, 901, 897, 898, 900,
+    _string_id_global__none, _string_id_global__patrol, _string_id_global__stand,
+    _string_id_global__crouch, _string_id_global__stand_drawn, _string_id_global__crouch_drawn,
+    _string_id_global__corner, _string_id_global__corner_open, _string_id_global__bunker,
+    _string_id_global__bunker_open, _string_id_global__combat, _string_id_global__backup,
+    _string_id_global__guard, _string_id_global__guard_crouch, _string_id_global__guard_wall,
+    _string_id_global__typing, _string_id_global__kneel, _string_id_global__gaze,
+    _string_id_global__poke, _string_id_global__sniff, _string_id_global__track,
+    _string_id_global__watch, _string_id_global__examine, _string_id_global__sleep,
+    _string_id_global__at_ease, _string_id_global__cower, _string_id_global__tai_chi,
+    _string_id_global__pee, _string_id_global__doze, _string_id_global__eat,
+    _string_id_global__medic, _string_id_global__work, _string_id_global__cheering,
+    _string_id_global__injured, _string_id_global__captured,
 };
 long k_posture_variant_indices[35][10] = {
     { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
@@ -1601,66 +1600,66 @@ long k_posture_variant_indices[35][10] = {
     { 56, 57, 58, 0, 0, 0, 0, 0, 0, 0 },
 };
 s_posture_info k_behavior_posture_info[60] = {
-    { 0, 271, 0, -1, true, { 0, 0, 0, 0, 0 } },
-    { 1, 260, 2, -1, true, { 0, 0, 0, 0, 0 } },
-    { 2, 261, 2, -1, true, { 0, 0, 0, 0, 0 } },
-    { 3, 272, 1, -1, true, { 0, 0, 0, 0, 0 } },
-    { 4, 273, 1, -1, true, { 0, 0, 0, 0, 0 } },
-    { 5, 726, 2, -1, true, { 0, 0, 0, 0, 0 } },
-    { 6, 727, 1, -1, true, { 0, 0, 0, 0, 0 } },
-    { 7, 932, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 8, 930, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 9, 931, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 10, 912, 0, 36, false, { 0, 0, 0, 0, 0 } },
-    { 11, 906, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 12, 907, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 13, 908, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 14, 909, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 15, 1198, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 16, 910, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 17, 911, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 18, 913, 0, -1, true, { 0, 0, 0, 0, 0 } },
-    { 19, 914, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 20, 915, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 21, 947, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 22, 948, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 23, 946, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 24, 945, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 25, 944, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 26, 943, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 27, 942, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 28, _string_id_global__asleep, 0, 36, false, { 0, 0, 0, 0, 0 } },
-    { 29, 925, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 30, 926, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 31, 927, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 32, 928, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 33, 929, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 34, 941, 0, 35, false, { 0, 0, 0, 0, 0 } },
-    { 35, 939, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 36, 940, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 37, 938, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 38, 933, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 39, 934, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 40, 935, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 41, 936, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 42, 937, 0, -1, false, { 0, 0, 0, 0, 0 } },
-    { 43, 918, 0, 33, true, { 1, 1, 0, 0, 0 } },
-    { 44, 919, 0, 33, true, { 1, 1, 0, 0, 0 } },
-    { 45, 920, 0, 33, true, { 1, 1, 0, 0, 0 } },
-    { 46, 921, 0, 33, false, { 1, 1, 0, 0, 0 } },
-    { 47, 1200, 0, -1, false, { 1, 1, 0, 0, 0 } },
-    { 48, 1201, 0, -1, false, { 1, 1, 0, 0, 0 } },
-    { 49, 1202, 0, -1, false, { 1, 1, 0, 0, 0 } },
-    { 50, 1203, 0, -1, false, { 1, 1, 0, 0, 0 } },
-    { 51, 1204, 0, -1, false, { 1, 1, 0, 0, 0 } },
-    { 52, 1205, 0, -1, false, { 1, 1, 0, 0, 0 } },
-    { 53, 923, 0, -1, true, { 0, 0, 0, 0, 0 } },
-    { 54, 924, 0, -1, true, { 0, 0, 0, 0, 0 } },
-    { 55, 1199, 0, -1, true, { 0, 0, 0, 0, 0 } },
-    { 56, 950, 0, 34, true, { 1, 1, 0, 0, 0 } },
-    { 57, 951, 0, 34, true, { 1, 1, 0, 0, 0 } },
-    { 58, 952, 0, 34, true, { 1, 1, 0, 0, 0 } },
-    { 59, 922, 0, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_none, _string_id_global__none, _posture_category_none, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_corner_cover_left, _string_id_global__corner_cover_left, _posture_category_closed, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_corner_cover_right, _string_id_global__corner_cover_right, _posture_category_closed, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_corner_open_left, _string_id_global__corner_open_left, _posture_category_open, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_corner_open_right, _string_id_global__corner_open_right, _posture_category_open, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_bunker_cover, _string_id_global__bunker_cover, _posture_category_closed, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_bunker_open, _string_id_global__bunker_open, _posture_category_open, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_combat, _string_id_global__act_combat, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_backup_left, _string_id_global__act_backup_left, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_backup_right, _string_id_global__act_backup_right, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_asleep_1, _string_id_global__act_asleep_1, _posture_category_none, 36, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_guard_1, _string_id_global__act_guard_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_guard_2, _string_id_global__act_guard_2, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_guard_3, _string_id_global__act_guard_3, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_guard_4, _string_id_global__act_guard_4, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_guard_crouch, _string_id_global__act_guard_crouch, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_guard_crouch_1, _string_id_global__act_guard_crouch_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_guard_wall_1, _string_id_global__act_guard_wall_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_typing, _string_id_global__act_typing, _posture_category_none, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_kneel_1, _string_id_global__act_kneel_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_kneel_2, _string_id_global__act_kneel_2, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_gaze_1, _string_id_global__act_gaze_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_gaze_2, _string_id_global__act_gaze_2, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_poke_1, _string_id_global__act_poke_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_sniff_1, _string_id_global__act_sniff_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_track_1, _string_id_global__act_track_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_watch_1, _string_id_global__act_watch_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_examine_1, _string_id_global__act_examine_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_asleep, _string_id_global__asleep, _posture_category_none, 36, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_smoking, _string_id_global__act_smoking, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_cards, _string_id_global__act_cards, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_cower_1, _string_id_global__act_cower_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_cower_2, _string_id_global__act_cower_2, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_tai_chi, _string_id_global__act_tai_chi, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_pee_1, _string_id_global__act_pee_1, _posture_category_none, 35, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_doze_sit_1, _string_id_global__act_doze_sit_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_doze_stand_1, _string_id_global__act_doze_stand_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_eat_1, _string_id_global__act_eat_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_cheering_1, _string_id_global__act_cheering_1, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_cheering_2, _string_id_global__act_cheering_2, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_cheering_3, _string_id_global__act_cheering_3, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_cheering_4, _string_id_global__act_cheering_4, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_cheering_5, _string_id_global__act_cheering_5, _posture_category_none, -1, false, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_injured_ankle, _string_id_global__act_injured_ankle, _posture_category_none, 33, true, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_injured_sit_wall, _string_id_global__act_injured_sit_wall, _posture_category_none, 33, true, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_injured_shoulder, _string_id_global__act_injured_shoulder, _posture_category_none, 33, true, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_injured_gut, _string_id_global__act_injured_gut, _posture_category_none, 33, false, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_laser, _string_id_global__act_laser, _posture_category_none, -1, false, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_laser1, _string_id_global__act_laser1, _posture_category_none, -1, false, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_laser2, _string_id_global__act_laser2, _posture_category_none, -1, false, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_laser3, _string_id_global__act_laser3, _posture_category_none, -1, false, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_laser4, _string_id_global__act_laser4, _posture_category_none, -1, false, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_laser5, _string_id_global__act_laser5, _posture_category_none, -1, false, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_medic, _string_id_global__act_medic, _posture_category_none, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_work, _string_id_global__act_work, _posture_category_none, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_work_stand, _string_id_global__act_work_stand, _posture_category_none, -1, true, { 0, 0, 0, 0, 0 } },
+    { _ai_posture_act_captured_sit_wall, _string_id_global__act_captured_sit_wall, _posture_category_none, 34, true, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_captured_cuffed_wall, _string_id_global__act_captured_cuffed_wall, _posture_category_none, 34, true, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_captured_kneel, _string_id_global__act_captured_kneel, _posture_category_none, 34, true, { 1, 1, 0, 0, 0 } },
+    { _ai_posture_act_bugger_lunch, _string_id_global__act_bugger_lunch, _posture_category_none, -1, true, { 0, 0, 0, 0, 0 } },
 };
 #endif
 // @address 0x8b9e80 g_behavior_posture_variant_counts
@@ -1691,164 +1690,164 @@ extern "C" character_activity_objects *behavior_posture_find(long character_inde
 
 #if !defined(_XBOX) || defined(__clang__)
 static custom_child_entry elite_idle[] = {
-    { 0, NONE, { 193, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _scared_by_leader_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry jackal_root[] = {
-    { 3, 4, { 192, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _obey_behavior, { _formation_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry grunt_idle[] = {
-    { 0, NONE, { 193, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _scared_by_leader_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry grunt_engage[] = {
-    { 0, NONE, { 196, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _deploy_turret_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry marine_engage[] = {
-    { 0, NONE, { 196, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _deploy_turret_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry combatform_root[] = {
-    { 0, NONE, { 149, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 194, { 148, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _flood_eject_parasite_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _stunned_behavior, { _combatform_berserk_control_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry combatform_presearch[] = {
-    { 2, 5, { static_cast<unsigned short>(NONE), 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_replace, _guard_behavior, { static_cast<unsigned short>(NONE), 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry monitor_alert[] = {
-    { 0, NONE, { 135, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _wander_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry sentinel_root[] = {
-    { 0, NONE, { 151, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _sentinel_enforcer_weapon_control_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry sentinel_engage[] = {
-    { 2, 27, { 152, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_replace, _melee_charge_behavior, { _grapple_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry bugger_self_preservation[] = {
-    { 0, NONE, { 10, 0, true, 2, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _perch_behavior, 0, true, _check_type_once, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry bugger_idle[] = {
-    { 0, NONE, { 136, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _flight_wander_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry pureform_root[] = {
-    { 3, 194, { 160, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 194, { 163, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 194, { 164, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 194, { 170, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 194, { 169, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 194, { 159, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 194, { 171, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 194, { 161, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 8, { 172, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 8, { 173, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 8, { 174, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 3, 8, { 175, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _stunned_behavior, { _pureform_arrival_morph_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _stunned_behavior, { _pureform_stealth_active_camo_control_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _stunned_behavior, { _pureform_stealth_damage_morph_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _stunned_behavior, { _pureform_tank_distance_damage_morph_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _stunned_behavior, { _pureform_ranged_proximity_morph_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _stunned_behavior, { _pureform_group_morph_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _stunned_behavior, { _pureform_tank_throttle_control_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _stunned_behavior, { _pureform_default_form_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _smash_obstacle_impulse, { _pureform_stealth_morph_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _smash_obstacle_impulse, { _pureform_tank_morph_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _smash_obstacle_impulse, { _pureform_ranged_morph_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _smash_obstacle_impulse, { _pureform_ranged_turtle_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry pureform_stealth_engage[] = {
-    { 2, 32, { 167, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_replace, _stalk_behavior, { _pureform_stealth_stalk_group_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry pureform_tank_engage[] = {
-    { 2, 56, { 162, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_replace, _search_behavior, { _pureform_search_morph_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry pureform_ranged_engage[] = {
-    { 3, 46, { 176, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_after, _presearch_behavior, { _pureform_ranged_uncover_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry scarab_root[] = {
-    { 0, NONE, { 178, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _scarab_root_behavior, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry guardian_root[] = {
-    { 2, 71, { 156, 0, true, 0, NONE, 0.0f, false, {} } },
-    { 2, 195, { 157, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_replace, _dive_impulse, { _guardian_danger_surge_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_replace, _cure_isolation_behavior, { _guardian_isolation_surge_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_entry guardian_engage[] = {
-    { 0, NONE, { 155, 0, true, 0, NONE, 0.0f, false, {} } },
+    { _custom_entry_type_pre, NONE, { _guardian_proximity_surge_impulse, 0, true, _check_type_always, NONE, 0.0f, false, {} } },
 };
 
 static custom_child_list elite_behavior[] = {
-    { 134, elite_idle, 1 },
+    { _idle_behavior, elite_idle, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list jackal_behavior[] = {
-    { 1, jackal_root, 1 },
+    { _root_behavior, jackal_root, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list grunt_behavior[] = {
-    { 134, grunt_idle, 1 },
-    { 25, grunt_engage, 1 },
+    { _idle_behavior, grunt_idle, 1 },
+    { _engage_behavior, grunt_engage, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list marine_behavior[] = {
-    { 25, marine_engage, 1 },
+    { _engage_behavior, marine_engage, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list g_combatform_behavior[] = {
-    { 1, combatform_root, 2 },
-    { 46, combatform_presearch, 1 },
+    { _root_behavior, combatform_root, 2 },
+    { _presearch_behavior, combatform_presearch, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list monitor_behavior[] = {
-    { 132, monitor_alert, 1 },
+    { _alert_behavior, monitor_alert, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list sentinel_behavior[] = {
-    { 1, sentinel_root, 1 },
-    { 25, sentinel_engage, 1 },
+    { _root_behavior, sentinel_root, 1 },
+    { _engage_behavior, sentinel_engage, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list bugger_behavior[] = {
-    { 66, bugger_self_preservation, 1 },
-    { 134, bugger_idle, 1 },
+    { _self_preservation_behavior, bugger_self_preservation, 1 },
+    { _idle_behavior, bugger_idle, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list g_pureform_stealth_behavior[] = {
-    { 1, pureform_root, 12 },
-    { 25, pureform_stealth_engage, 1 },
+    { _root_behavior, pureform_root, 12 },
+    { _engage_behavior, pureform_stealth_engage, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list g_pureform_tank_behavior[] = {
-    { 1, pureform_root, 12 },
-    { 25, pureform_tank_engage, 1 },
+    { _root_behavior, pureform_root, 12 },
+    { _engage_behavior, pureform_tank_engage, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list g_pureform_ranged_behavior[] = {
-    { 1, pureform_root, 12 },
-    { 25, pureform_ranged_engage, 1 },
+    { _root_behavior, pureform_root, 12 },
+    { _engage_behavior, pureform_ranged_engage, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list g_scarab_behavior[] = {
-    { 1, scarab_root, 1 },
+    { _root_behavior, scarab_root, 1 },
     { NONE, 0, 0 },
 };
 
 static custom_child_list g_guardian_behavior[] = {
-    { 1, guardian_root, 2 },
-    { 25, guardian_engage, 1 },
+    { _root_behavior, guardian_root, 2 },
+    { _engage_behavior, guardian_engage, 1 },
     { NONE, 0, 0 },
 };
 
@@ -1907,7 +1906,7 @@ short behavior_decide_internal(long actor_index, child_entry **child_list, short
     short child_desire;
     for (short child = start_index; child < end_index; child++) {
         child_entry *entry = child_list[child];
-        if (running_behavior_index == (short)entry->behavior_index && (short)entry->behavior_index >= 0 && (short)entry->behavior_index < 197) {
+        if (running_behavior_index == (short)entry->behavior_index && (short)entry->behavior_index >= 0 && (short)entry->behavior_index < NUMBER_OF_BEHAVIORS) {
             state_data->selected_child = child;
             break;
         } else if (running_behavior_index != NONE && !entry->override) {
@@ -2114,7 +2113,7 @@ short behavior_avoid_next(long actor_index, c_behavior_state *data, c_behavior_s
     if (vehicle || projectile)
         result = -2;
     else
-        global_behavior_info[69].pointer->disallowed = g_action_selection_nonce;
+        global_behavior_info[_avoid_behavior].pointer->disallowed = g_action_selection_nonce;
     return result;
 }
 
@@ -2474,7 +2473,7 @@ short broken_flee_impulse_get_impulse(long actor_index, c_behavior_state *)
         actor->retreat_target_prop_index_unsigned = actor->target_prop_index;
         long unit_index = actor->unit_index;
         if (unit_index != NONE && (bool)((BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index)->stimulus_flags >> _stimulus_leader_dead) & 1)) {
-            c_dialogue_event event(37, unit_index, NONE, NONE, NONE, 0);
+            c_dialogue_event event(_dialogue_retreat_from_dead_leader, unit_index, NONE, NONE, NONE, 0);
             ai_dialogue_event(&event);
         }
         result = _flee_behavior;
@@ -2795,7 +2794,7 @@ short behavior_cover_peek_next(long actor_index, c_behavior_state *data, c_behav
         if (actor->target_prop_index != NONE)
             actor_perception_forget_recent_damage(actor_index);
         if (action_submit(actor->unit_index, _action_wall_lean)) {
-            global_behavior_info[68].pointer->disallowed = g_action_selection_nonce;
+            global_behavior_info[_cover_peek_behavior].pointer->disallowed = g_action_selection_nonce;
             memcpy(next_state, data, sizeof(c_cover_state_data));
             peek->flags |= FLAG(_cover_flags_peeking_bit);
             result = 67;
@@ -2804,7 +2803,7 @@ short behavior_cover_peek_next(long actor_index, c_behavior_state *data, c_behav
         }
     } else if (peek->timer == 0) {
         ::actor_exit_posture(actor_index);
-        global_behavior_info[67].pointer->disallowed = g_action_selection_nonce;
+        global_behavior_info[_cover_behavior].pointer->disallowed = g_action_selection_nonce;
         result = NONE;
     }
     return result;
@@ -3045,7 +3044,7 @@ short behavior_cower_next(long actor_index, c_behavior_state *state, c_behavior_
     if (actor->retreat_target_prop_index_unsigned == (unsigned long)NONE) {
         return -1;
     } else if (data->timeout_ticks <= 0) {
-        global_behavior_info[85].pointer->disallowed = g_action_selection_nonce;
+        global_behavior_info[_cower_behavior].pointer->disallowed = g_action_selection_nonce;
         return 96;
     } else {
         return -2;
@@ -3415,7 +3414,7 @@ short behavior_flee_next(long actor_index, c_behavior_state *state, c_behavior_s
     short result = -2;
     c_flee_state_data *data = (c_flee_state_data *)state;
     if (data->unable_to_flee || data->done_fleeing) {
-        global_behavior_info[84].pointer->disallowed = g_action_selection_nonce;
+        global_behavior_info[_flee_behavior].pointer->disallowed = g_action_selection_nonce;
         result = -1;
     }
     return result;
@@ -4515,7 +4514,7 @@ short impulse_nowhere_to_run_ambush_get_impulse(long fleeing_actor_index, c_beha
 {
     short result = -1;
     if (((short)::behavior_flee_get_desire(fleeing_actor_index, 0, 0)) >= _desire_important) {
-        if (global_behavior_info[84].pointer->disallowed == g_action_selection_nonce) {
+        if (global_behavior_info[_flee_behavior].pointer->disallowed == g_action_selection_nonce) {
             result = _ambush_behavior;
             BEHAVIOR_DATUM_GET(actor_data, actor_datum, fleeing_actor_index)->disallow_retreating = true;
         }
@@ -5036,9 +5035,9 @@ short danger_cover_get_impulse(long actor_index, c_behavior_state *new_data)
         {
             prop_ref_datum *prop_ref = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, prop_index);
             if (prop_ref->distance >= properties->disallow_cover_distance_from_visible_enemy || prop_ref->line_of_sight < _ai_line_of_sight_occluded) {
-                Behavior_header *header = global_behavior_info[66].pointer;
+                Behavior_header *header = global_behavior_info[_self_preservation_behavior].pointer;
                 if (header->disallowed != g_action_selection_nonce && (header->condition_flags & global_condition_flags) == global_condition_flags &&
-                    bit_vector_test(global_style_vector, 66))
+                    bit_vector_test(global_style_vector, _self_preservation_behavior))
                 {
                     float scale;
                     if (actor->perceived_danger > properties->cover_danger_upper_threshold) {
@@ -5596,7 +5595,7 @@ bool behavior_pickup_player_activate(long actor_index, c_behavior_state *data)
 // @address 0x559d38 ?behavior_vehicle_pickup_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_vehicle_pickup_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
-    return pickup_find_passenger(actor_index) == NONE ? 0 : 3;
+    return pickup_find_passenger(actor_index) == NONE ? _desire_none : _desire_important;
 }
 
 // @address 0x559d70 ?behavior_vehicle_pickup_activate@@YA_NJPAVc_behavior_state@@@Z
@@ -5693,7 +5692,7 @@ void behavior_vehicle_fight_control(long actor_index, c_behavior_state *state)
         actor->aim_direction.to_target();
         actor->shoot_at_target = true;
     }
-    if (bit_vector_test(global_style_vector, 108) && actor_path_executing(actor_index)) {
+    if (bit_vector_test(global_style_vector, _vehicle_fight_boost_component) && actor_path_executing(actor_index)) {
         real_point3d destination;
         actor_get_destination(actor_index, &destination);
         real_vector3d direction;
@@ -6530,8 +6529,8 @@ bool actor_can_grapple(long actor_index)
     bool result = false;
     object_marker marker;
     if (actor->unit_index != NONE &&
-        object_get_markers_by_string_id(actor->unit_index, 0x335, &marker, 1) != 0 &&
-        object_get_markers_by_string_id(actor->unit_index, 0x336, &marker, 1) != 0)
+        object_get_markers_by_string_id(actor->unit_index, _string_id_global__l_thruster_target, &marker, 1) != 0 &&
+        object_get_markers_by_string_id(actor->unit_index, _string_id_global__r_thruster_target, &marker, 1) != 0)
     {
         result = true;
     }
@@ -6609,7 +6608,7 @@ short behavior_grapple_next(long actor_index, c_behavior_state *data, c_behavior
         }
     }
     if (result == -1)
-        global_behavior_info[152].pointer->disallowed = g_action_selection_nonce;
+        global_behavior_info[_grapple_behavior].pointer->disallowed = g_action_selection_nonce;
     return result;
 }
 
@@ -6703,7 +6702,7 @@ bool behavior_search_activate(long actor_index, c_behavior_state *data)
     search->start_time = time_globals->time;
     search->cached_target_prop = NONE;
     actor->searching = true;
-    actor->group_searching = behavior_is_allowed(_find_pursuit_behavior, global_behavior_info[59].pointer);
+    actor->group_searching = behavior_is_allowed(_find_pursuit_behavior, global_behavior_info[_pursuit_sync_behavior].pointer);
     actor->disallow_retreating = false;
     actor->search_areas_available = true;
     return true;
@@ -7264,9 +7263,9 @@ extern "C" bool behavior_perimeter_activate(long actor_index, c_behavior_state *
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     c_perimeter_data *perimeter = (c_perimeter_data *)data;
     if (TEST_BIT(_actor_type_mask_flood_pureform, actor->type)) {
-        if (bit_vector_test(global_style_vector, 39))
+        if (bit_vector_test(global_style_vector, _perimeter_timeout_component))
             perimeter->timeout_ticks = (short)game_seconds_to_ticks_round(5.0f);
-        if (bit_vector_test(global_style_vector, 40)) {
+        if (bit_vector_test(global_style_vector, _perimeter_spew_component)) {
             character_morph_properties *morph = character_definition_morph_properties_get(actor->character_index);
             bool spew = morph && real_random(get_random_seed_address()) < morph->tank_spew_chance;
             perimeter->spew_allowed = spew;
@@ -7480,11 +7479,11 @@ short behavior_cover_next(long actor_index, c_behavior_state *data, c_behavior_s
     c_cover_state_data *cover = (c_cover_state_data *)data;
     short result = -2;
     if (cover->flags & FLAG(_cover_flags_finished_bit)) {
-        global_behavior_info[67].pointer->disallowed = g_action_selection_nonce;
+        global_behavior_info[_cover_behavior].pointer->disallowed = g_action_selection_nonce;
         if (!actor_invited(actor_index, _emerge_behavior) && (cover->flags & FLAG(_cover_flags_at_cover_point_bit)) &&
-            global_behavior_info[68].pointer->disallowed != g_action_selection_nonce &&
-            (global_behavior_info[68].pointer->condition_flags & global_condition_flags) == global_condition_flags &&
-            bit_vector_test(global_style_vector, 68))
+            global_behavior_info[_cover_peek_behavior].pointer->disallowed != g_action_selection_nonce &&
+            (global_behavior_info[_cover_peek_behavior].pointer->condition_flags & global_condition_flags) == global_condition_flags &&
+            bit_vector_test(global_style_vector, _cover_peek_behavior))
         {
             memcpy(next_state, data, sizeof(c_cover_state_data));
             cover->flags |= FLAG(_cover_flags_peeking_bit);
@@ -7755,8 +7754,8 @@ short behavior_self_preservation_next(long actor_index, c_behavior_state *data, 
         if (actor->berserk) {
             result = NONE;
         } else if (self->fallback) {
-Behavior_header *header = global_behavior_info[79].pointer;
-if (header->disallowed != g_action_selection_nonce && (header->condition_flags & global_condition_flags) == global_condition_flags && bit_vector_test(global_style_vector, 79))
+Behavior_header *header = global_behavior_info[_emerge_behavior].pointer;
+if (header->disallowed != g_action_selection_nonce && (header->condition_flags & global_condition_flags) == global_condition_flags && bit_vector_test(global_style_vector, _emerge_behavior))
                 result = 79;
             else
                 result = NONE;
@@ -7849,9 +7848,9 @@ short impulse_scary_target_retreat_get_impulse(long actor_index, c_behavior_stat
             if (properties && properties->scary_target_threshold > 0.0f && view->scariness >= properties->scary_target_threshold &&
                 view->awareness_of_me >= k_behavior2_scary_retreat_vitality)
             {
-                Behavior_header *header = global_behavior_info[82].pointer;
+                Behavior_header *header = global_behavior_info[_retreat_behavior].pointer;
                 if (header->disallowed != g_action_selection_nonce && (header->condition_flags & global_condition_flags) == global_condition_flags &&
-                    bit_vector_test(global_style_vector, 82))
+                    bit_vector_test(global_style_vector, _retreat_behavior))
                 {
                     if (target_state->vehicle_index == NONE || target->distance < k_behavior2_scary_retreat_recent_seconds) {
                         retreat_setup(new_data, actor->target_prop_index, _dialogue_retreat_from_scary_target);
@@ -8096,8 +8095,8 @@ short behavior_perch_next(long actor_index, c_behavior_state *data, c_behavior_s
             } else {
                 --perch->perch_ticks;
                 if (perch->perch_ticks <= 0) {
-                    global_behavior_info[67].pointer->disallowed = g_action_selection_nonce;
-                    global_behavior_info[10].pointer->disallowed = g_action_selection_nonce;
+                    global_behavior_info[_cover_behavior].pointer->disallowed = g_action_selection_nonce;
+                    global_behavior_info[_perch_behavior].pointer->disallowed = g_action_selection_nonce;
                     result = NONE;
                 }
             }
@@ -8120,7 +8119,7 @@ bool behavior_sleep_activate(long actor_index, c_behavior_state *data)
     zeroed_action_request request;
     request.posture.point_and_alignment_valid = false;
     request.type = _action_posture;
-    request.posture.mode_name = 0x390;
+    request.posture.mode_name = _string_id_global__act_asleep_1;
     request.posture.immediate = actor->first_active_time == NONE || game_time_globals->time - actor->first_active_time < game_time_seconds_to_ticks_round(0.2f);
     request.posture.use_posture_physics = false;
     action_submit(actor->unit_index, &request);
@@ -10484,8 +10483,14 @@ bool actor_action_try_to_dive(long actor_index, short escape_direction, float di
         const dive_animation_possibility *option = constants->options;
 #else
         static const dive_animation_possibility dive_options[] = {
-            { 0x13, 0, 0, 1.5f }, { 0x36, 0, 0, 0.0f }, { 0x14, 1, 0, 1.5f }, { 0x37, 1, 0, 0.0f },
-            { 0x11, 2, 0, 1.5f }, { 0x12, 3, 0, 1.5f }, { NONE, NONE, 0, 0.0f } };
+            { _string_id_global__dive_left, 0, 0, 1.5f },
+            { _string_id_global__evade_left, 0, 0, 0.0f },
+            { _string_id_global__dive_right, 1, 0, 1.5f },
+            { _string_id_global__evade_right, 1, 0, 0.0f },
+            { _string_id_global__dive_front, 2, 0, 1.5f },
+            { _string_id_global__dive_back, 3, 0, 1.5f },
+            { NONE, NONE, 0, 0.0f },
+        };
         float score = -0.5f;
         const dive_animation_possibility *option = dive_options;
 #endif
@@ -10566,9 +10571,9 @@ short dive_get_impulse(long actor_index, c_behavior_state *new_data)
                     real_vector3d vector;
                     natural_vector_from_points3d(&actor->position.body_position, &actor->danger_zone.position, &vector);
                     if (!::actor_impulse_submit(actor_index, _string_id_global__brace, 0, (::real_vector3d const *)&vector)) {
-                        Behavior_header *header = global_behavior_info[175].pointer;
+                        Behavior_header *header = global_behavior_info[_pureform_ranged_turtle_behavior].pointer;
                         if (header->disallowed != g_action_selection_nonce &&
-                            (header->condition_flags & global_condition_flags) == global_condition_flags && bit_vector_test(global_style_vector, 175))
+                            (header->condition_flags & global_condition_flags) == global_condition_flags && bit_vector_test(global_style_vector, _pureform_ranged_turtle_behavior))
                             stimulus_register(actor_index, _stimulus_turtle,
                                 (short)game_seconds_to_ticks_round(real_random_range(get_random_seed_address(), 5.0f, 9.0f)), _desire_important);
                     }
@@ -10973,7 +10978,7 @@ void action_selection(long actor_index)
     ((void (*)(long, unsigned long *))generate_style_vector)(actor_index, global_style_vector);
     global_condition_flags = behavior_build_condition_flags(actor_index);
     if (actor->disallow_retreating)
-        behavior_selection_get(82)->disallowed = g_action_selection_nonce;
+        behavior_selection_get(_retreat_behavior)->disallowed = g_action_selection_nonce;
     do {
         if (layer < 0) {
             failed = true;
@@ -11935,11 +11940,11 @@ short behavior_vehicle_charge_next(long actor_index, c_behavior_state *state, c_
                     if (range_valid) {
                         result = -2;
                     } else {
-                        Behavior_header *ram_header = global_behavior_info[110].pointer;
+                        Behavior_header *ram_header = global_behavior_info[_vehicle_ram_behavior].pointer;
                         bool ram = false;
                         if (ram_header->disallowed != g_action_selection_nonce
                             && (ram_header->condition_flags & global_condition_flags) == global_condition_flags
-                            && bit_vector_test(global_style_vector, 110)
+                            && bit_vector_test(global_style_vector, _vehicle_ram_behavior)
                             && behavior_vehicle_ram_get_desire(actor_index, 0, 0) > _desire_none) {
                             prop_state *target_state = prop_state_get(prop_ref);
                             if (target_state->vehicle_index != NONE || !BEHAVIOR_DATUM_GET(prop_data, prop_datum, prop_ref->prop_index)->player) {
@@ -12592,7 +12597,7 @@ bool action_uncover_perform(long actor_index, c_behavior_state *data)
     else
     {
         uncover_data->finished = true;
-        global_behavior_info[57].pointer->disallowed = g_action_selection_nonce;
+        global_behavior_info[_uncover_behavior].pointer->disallowed = g_action_selection_nonce;
     }
     }
     return result;
@@ -13221,7 +13226,7 @@ static __forceinline void perimeter_evaluate_next_behavior(long actor_index, con
 {
     for (;;)
     {
-        if (bit_vector_test(global_style_vector, 39) && data->timeout_ticks <= 0
+        if (bit_vector_test(global_style_vector, _perimeter_timeout_component) && data->timeout_ticks <= 0
             && !motor_animation_busy(actor->unit_index)
             && ((1 << (short)actor->type) & (FLAG(_actor_pureform_stealth) | FLAG(_actor_pureform_tank) | FLAG(_actor_pureform_ranged))) != 0)
         {
@@ -13649,9 +13654,9 @@ short behavior_cower_decide(long actor_index, short layer, c_behavior_state *new
     }
     if (behavior_flee_get_desire(actor_index, 0, 0) >= _desire_important)
     {
-        Behavior_header *header = global_behavior_info[84].pointer;
+        Behavior_header *header = global_behavior_info[_flee_behavior].pointer;
         if (header->disallowed != g_action_selection_nonce && (header->condition_flags & global_condition_flags) == global_condition_flags &&
-            bit_vector_test(global_style_vector, 84))
+            bit_vector_test(global_style_vector, _flee_behavior))
             result = _flee_behavior;
         else if (cower->forced_ticks == 0)
             result = behavior_decide_prioritized(actor_index, layer, new_state_data);
@@ -13682,7 +13687,7 @@ short behavior_patrol_decide(long actor_index, short layer_index, c_behavior_sta
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     c_patrol_state_data *data = (c_patrol_state_data *)actor_behavior_state_get(actor, layer_index);
-    short result = 3;
+    short result = _null_discrete_behavior;
     bool ready = false;
     c_sector_ref sector;
     c_ai_point3d position;
@@ -13756,21 +13761,21 @@ short behavior_patrol_decide(long actor_index, short layer_index, c_behavior_sta
                     result = behavior_decide_sequential(actor_index, layer_index, new_state_data);
                     if (result == NONE) {
                         data->flags |= FLAG(_patrol_state_behavior_finished_bit);
-                        result = 3;
+                        result = _null_discrete_behavior;
                     }
                 } else {
                     data->flags |= FLAG(_patrol_state_behavior_set_up_bit);
                     data->flags |= FLAG(_patrol_state_behavior_finished_bit);
                 }
             }
-            if (result == 3 && facing_valid) {
+            if (result == _null_discrete_behavior && facing_valid) {
                 actor->aim_type = _aim_type_facing;
                 actor->aim_direction.to_vector(&direction);
                 actor->move_face_exactly = true;
             }
         }
     }
-    if (result == 3)
+    if (result == _null_discrete_behavior)
         ((c_behavior_state *)data)->selected_child = -1;
     return result;
 }
@@ -14429,7 +14434,7 @@ static __forceinline void behavior_equipment_placement_data_set_location(object_
 }
 // @address 0x22bd0 k_equipment_activation_markers
 #if !defined(_XBOX) || defined(__clang__)
-const long k_equipment_activation_markers[2] = { 0xe1, 0x334 };
+const long k_equipment_activation_markers[2] = { _string_id_global__left_hand, _string_id_global__right_hand };
 #endif
 // @address 0x5483a8 ?equipment_activate_impulse_get_impulse@@YAFJPAVc_behavior_state@@@Z
 short equipment_activate_impulse_get_impulse(long actor_index, c_behavior_state *state)
@@ -15173,7 +15178,7 @@ void actor_attach_equipment(long actor_index)
     {
         equipment_definition *equipment_tag =
             (equipment_definition *)tag_get('eqip', definition_index);
-        definition_index = TAG_BLOCK_GET_ELEMENT(&equipment_tag->equipment_types[2], 0, equipment_spawn_entry)->object.index;
+        definition_index = TAG_BLOCK_GET_ELEMENT(&equipment_tag->equipment_types[_equipment_type_spawner], 0, equipment_spawn_entry)->object.index;
     }
     if (definition_index != NONE)
     {
@@ -15270,7 +15275,7 @@ extern "C" void actor_throw_equipment(long actor_index, short mode)
 
     equipment_definition *definition =
         (equipment_definition *)tag_get('eqip', equipment->definition_index);
-    long spawn_index = TAG_BLOCK_GET_ELEMENT(&definition->equipment_types[2], 0, equipment_spawn_entry)->object.index;
+    long spawn_index = TAG_BLOCK_GET_ELEMENT(&definition->equipment_types[_equipment_type_spawner], 0, equipment_spawn_entry)->object.index;
     if (spawn_index != NONE && tag_get_group_tag(spawn_index) == 'eqip')
     {
         equipment_definition *spawn =
@@ -16001,17 +16006,17 @@ typedef char behavior_prop_view_size[(sizeof(prop_view) == 0x8c) ? 1 : -1];
 
 // @address 0x74ec48 ?behavior_presearch_children@@3PAUchild_entry@@A
 child_entry behavior_presearch_children[6] = {
-    { 51, 0, false, 2, NONE, 0.0f },
-    { 50, 0, false, 1, 6, 1.0f },
-    { 48, 0, false, 0, NONE, 0.0f },
-    { 47, 0, false, 0, NONE, 0.0f },
-    { 49, 0, false, 0, NONE, 0.0f },
-    { 5, 0, false, 0, NONE, 0.0f },
+    { _leap_on_cover_behavior, 0, false, _check_type_once, NONE, 0.0f },
+    { _grenade_uncover_impulse, 0, false, _check_type_timer, 6, 1.0f },
+    { _destroy_cover_behavior, 0, false, _check_type_always, NONE, 0.0f },
+    { _presearch_uncover_impulse, 0, false, _check_type_always, NONE, 0.0f },
+    { _suppress_behavior, 0, false, _check_type_always, NONE, 0.0f },
+    { _guard_behavior, 0, false, _check_type_always, NONE, 0.0f },
 };
 
 Joint_mutex_group presearch_behavior = Joint_mutex_group(
-    46,
-    0x3ff01ffc,
+    _presearch_behavior,
+    BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_riding_or_not),
     behavior_presearch_get_desire,
     behavior_presearch_next,
     behavior_presearch_activate,
@@ -16200,7 +16205,7 @@ bool behavior_postsearch_activate(long actor_index, c_behavior_state *data)
 // @address 0x55a910 ?behavior_root_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_root_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 1;
+    return _desire_possible;
 }
 
 // @address 0x55a390 ?behavior_root_next@@YAFJPAVc_behavior_state@@0@Z
@@ -16212,7 +16217,7 @@ short behavior_root_next(long, c_behavior_state *, c_behavior_state *)
 // @address 0x55a910 ?behavior_null_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_null_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 1;
+    return _desire_possible;
 }
 
 // @address 0x55a390 ?behavior_null_next@@YAFJPAVc_behavior_state@@0@Z
@@ -16230,13 +16235,13 @@ short behavior_null_discrete_next(long, c_behavior_state *, c_behavior_state *)
 // @address 0x55a910 ?behavior_guard_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_guard_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 1;
+    return _desire_possible;
 }
 
 // @address 0x55abc8 ?behavior_ready_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_ready_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x233de8 ?behavior_ready_deactivate@@YAXJPAVc_behavior_state@@@Z
@@ -16247,7 +16252,7 @@ void behavior_ready_deactivate(long, c_behavior_state *)
 // @address 0x55abc8 ?behavior_broken_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_broken_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x55a390 ?behavior_huddle_next@@YAFJPAVc_behavior_state@@0@Z
@@ -16306,7 +16311,7 @@ void behavior_uncover_clear_non_deterministic_behavior_state(c_behavior_state *)
 // @address 0x55abc8 ?behavior_pursuit_sync_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_pursuit_sync_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x233de8 ?behavior_pursuit_clear_non_deterministic_behavior_state@@YAXPAVc_behavior_state@@@Z
@@ -16317,7 +16322,7 @@ void behavior_pursuit_clear_non_deterministic_behavior_state(c_behavior_state *)
 // @address 0x1c3400 ?behavior_self_preservation_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_self_preservation_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 0;
+    return _desire_none;
 }
 
 // @address 0x233de8 ?behavior_cover_clear_non_deterministic_behavior_state@@YAXPAVc_behavior_state@@@Z
@@ -16334,7 +16339,7 @@ bool behavior_avoid_perform(long, c_behavior_state *)
 // @address 0x55abc8 ?behavior_emerge_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_emerge_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x55a910 ?behavior_emerge_perform@@YA_NJPAVc_behavior_state@@PAUjoint_state_datum@@@Z
@@ -16346,7 +16351,7 @@ bool behavior_emerge_perform(long, c_behavior_state *, joint_state_datum *)
 // @address 0x1c3400 ?behavior_retreat_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_retreat_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 0;
+    return _desire_none;
 }
 
 // @address 0x233de8 ?behavior_flee_deactivate@@YAXJPAVc_behavior_state@@@Z
@@ -16357,7 +16362,7 @@ void behavior_flee_deactivate(long, c_behavior_state *)
 // @address 0x55abc8 ?behavior_cower_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_cower_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x233de8 ?behavior_cower_clear_non_deterministic_behavior_state@@YAXPAVc_behavior_state@@@Z
@@ -16385,7 +16390,7 @@ void behavior_ambush_deactivate(long, c_behavior_state *)
 // @address 0x55abc8 ?behavior_coordinated_ambush_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_coordinated_ambush_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x55a390 ?behavior_vehicle_fight_next@@YAFJPAVc_behavior_state@@0@Z
@@ -16429,7 +16434,7 @@ void behavior_postombat_approach_control(long, c_behavior_state *)
 // @address 0x55a910 ?behavior_alert_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_alert_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 1;
+    return _desire_possible;
 }
 
 // @address 0x55a390 ?behavior_alert_next@@YAFJPAVc_behavior_state@@0@Z
@@ -16441,7 +16446,7 @@ short behavior_alert_next(long, c_behavior_state *, c_behavior_state *)
 // @address 0x55a910 ?behavior_idle_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_idle_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 1;
+    return _desire_possible;
 }
 
 // @address 0x55a390 ?behavior_idle_next@@YAFJPAVc_behavior_state@@0@Z
@@ -16475,7 +16480,7 @@ void behavior_grapple_flush_object(long, c_behavior_state *, long)
 // @address 0x55abc8 ?behavior_go_to_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_go_to_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x233de8 ?behavior_posture_control@@YAXJPAVc_behavior_state@@@Z
@@ -16490,45 +16495,45 @@ void behavior_cure_isolation_debug(long, c_behavior_state *)
 
 // @address 0x74edf8 ?behavior_root_children@@3PAUchild_entry@@A
 child_entry behavior_root_children[39] = {
-    { 188, 0, true, 3, 12, 0.0f },
-    { 4, 0, true, 0, -1, 0.0f },
-    { 194, 0, true, 0, -1, 0.0f },
-    { 35, 0, true, 0, -1, 0.0f },
-    { 103, 0, true, 1, 0, 0.5f },
-    { 18, 0, true, 2, -1, 0.0f },
-    { 42, 0, true, 3, 3, 0.0f },
-    { 43, 0, true, 3, 6, 0.0f },
-    { 36, 0, true, 3, 16, 0.0f },
-    { 44, 0, true, 3, 7, 0.0f },
-    { 12, 0, true, 3, 7, 0.0f },
-    { 12, 0, true, 3, 8, 0.0f },
-    { 71, 0, true, 0, -1, 0.0f },
-    { 195, 0, true, 0, -1, 0.0f },
-    { 8, 0, true, 0, -1, 0.0f },
-    { 3, 0, true, 3, 9, 0.0f },
-    { 15, 0, true, 0, -1, 0.0f },
-    { 82, 0, true, 0, -1, 0.0f },
-    { 93, 0, true, 3, 0, 0.0f },
-    { 89, 0, true, 3, 5, 0.0f },
-    { 94, 0, true, 0, -1, 0.0f },
-    { 86, 0, true, 0, -1, 0.0f },
-    { 87, 0, true, 0, -1, 0.0f },
-    { 90, 0, true, 0, -1, 0.0f },
-    { 91, 0, true, 0, -1, 0.0f },
-    { 119, 0, true, 0, -1, 0.0f },
-    { 118, 0, true, 1, 4, 1.0f },
-    { 102, 0, true, 0, -1, 0.0f },
-    { 121, 0, true, 0, -1, 0.0f },
-    { 122, 0, true, 0, -1, 0.0f },
-    { 104, 0, true, 0, -1, 0.0f },
-    { 116, 0, true, 0, -1, 0.0f },
-    { 13, 0, true, 0, -1, 0.0f },
-    { 69, 0, true, 0, -1, 0.0f },
-    { 115, 0, true, 0, -1, 0.0f },
-    { 120, 0, true, 0, -1, 0.0f },
-    { 126, 0, true, 0, -1, 0.0f },
-    { 132, 0, true, 0, -1, 0.0f },
-    { 134, 0, false, 0, -1, 0.0f },
+    { _activity_behavior, 0, true, _check_type_stimulus, 12, 0.0f },
+    { _obey_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _stunned_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _stalker_camo_control_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_enter_friendly_impulse, 0, true, _check_type_timer, 0, 0.5f },
+    { _kamikaze_behavior, 0, true, _check_type_once, -1, 0.0f },
+    { _shield_depleted_berserk_impulse, 0, true, _check_type_stimulus, 3, 0.0f },
+    { 43, 0, true, _check_type_stimulus, 6, 0.0f },
+    { _leader_abandoned_charge_impulse, 0, true, _check_type_stimulus, 16, 0.0f },
+    { _stuck_with_grenade_berserk_impulse, 0, true, _check_type_stimulus, 7, 0.0f },
+    { _blind_panic_behavior, 0, true, _check_type_stimulus, 7, 0.0f },
+    { _blind_panic_behavior, 0, true, _check_type_stimulus, 8, 0.0f },
+    { _dive_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _cure_isolation_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _smash_obstacle_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _null_discrete_behavior, 0, true, _check_type_stimulus, 9, 0.0f },
+    { _broken_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _retreat_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _surprise_retreat_impulse, 0, true, _check_type_stimulus, 0, 0.0f },
+    { _peer_dead_retreat_impulse, 0, true, _check_type_stimulus, 5, 0.0f },
+    { _overheated_weapon_retreat_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _low_shield_retreat_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _scary_target_retreat_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _danger_retreat_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _proximity_retreat_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _danger_vehicle_exit_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_exit_impulse, 0, true, _check_type_timer, 4, 1.0f },
+    { _enter_vehicle_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_flip_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_turtle_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_enter_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_pickup_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _combat_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _avoid_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_avoid_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_flip_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _postcombat_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _alert_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _idle_behavior, 0, false, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x54cd10 ?behavior_combat_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
@@ -16545,724 +16550,724 @@ short behavior_combat_get_desire(long actor_index, const s_behavior_input *input
 }
 
 // @address 0x7e5070 ?root_behavior@@3VMutex_group@@A
-Mutex_group root_behavior = Mutex_group(1, -1, behavior_root_get_desire, behavior_root_next, 0, 0, -1,
+Mutex_group root_behavior = Mutex_group(_root_behavior, k_behavior_always, behavior_root_get_desire, behavior_root_next, 0, 0, -1,
     behavior_decide_prioritized, 39, behavior_root_children);
 
 // @address 0x7e4c60 ?null_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior null_behavior = Primitive_behavior(2, -1, behavior_null_get_desire, behavior_null_next, 0, 0,
+Primitive_behavior null_behavior = Primitive_behavior(_null_behavior, k_behavior_always, behavior_null_get_desire, behavior_null_next, 0, 0,
     -1, 0, 0);
 
 // @address 0x7e4cb0 ?null_discrete_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior null_discrete_behavior = Primitive_behavior(3, -1, behavior_null_get_desire,
+Primitive_behavior null_discrete_behavior = Primitive_behavior(_null_discrete_behavior, k_behavior_always, behavior_null_get_desire,
     behavior_null_discrete_next, 0, 0, -1, 0, 0);
 
 // @address 0x7e4d00 ?obey_behavior@@3VMutex_group@@A
-Mutex_group obey_behavior = Mutex_group(4, -1, behavior_obey_get_desire, behavior_obey_next,
+Mutex_group obey_behavior = Mutex_group(_obey_behavior, k_behavior_always, behavior_obey_get_desire, behavior_obey_next,
     behavior_obey_activate, behavior_obey_deactivate, -1, behavior_obey_decide, 0, 0);
 
 // @address 0x7e4b70 ?guard_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior guard_behavior = Primitive_behavior(5, -1, behavior_guard_get_desire, behavior_guard_next,
+Primitive_behavior guard_behavior = Primitive_behavior(_guard_behavior, k_behavior_always, behavior_guard_get_desire, behavior_guard_next,
     behavior_guard_activate, 0, -1, behavior_guard_perform, behavior_guard_control, 0, 0, 0, 0,
     behavior_guard_flush_firing_position_indices);
 
 // @address 0x7e4ab0 ?follow_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior follow_behavior = Primitive_behavior(6, 0x3ff00fff, behavior_follow_get_desire,
+Primitive_behavior follow_behavior = Primitive_behavior(_follow_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot | k_behavior_driving), behavior_follow_get_desire,
     behavior_follow_next, behavior_follow_activate, 0, -1, behavior_follow_perform, behavior_follow_control);
 
 // @address 0x74f688 ?behavior_ready_children@@3PAUchild_entry@@A
 child_entry behavior_ready_children[1] = {
-    { 2, 0, false, 0, -1, 0.0f },
+    { _null_behavior, 0, false, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e57a8 ?ready_behavior@@3VMutex_group@@A
-Mutex_group ready_behavior = Mutex_group(7, 0x3ff017fc, behavior_ready_get_desire, behavior_ready_next,
+Mutex_group ready_behavior = Mutex_group(_ready_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot | BEHAVIOR_RIDING(_vehicle_passenger)), behavior_ready_get_desire, behavior_ready_next,
     behavior_ready_activate, behavior_ready_deactivate, -1, behavior_ready_decide, 1, behavior_ready_children);
 
 // @address 0x7e5880 ?destroy_obstacle_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior destroy_obstacle_behavior = Primitive_behavior(9, 0x3ff007fe,
+Primitive_behavior destroy_obstacle_behavior = Primitive_behavior(_destroy_obstacle_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot),
     behavior_destroy_obstacle_get_desire, behavior_destroy_obstacle_next, behavior_destroy_obstacle_activate, 0,
     -1, behavior_destroy_obstacle_perform, behavior_destroy_obstacle_control);
 
 // @address 0x7e59e0 ?perch_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior perch_behavior = Primitive_behavior(10, 0x3ff007ff, behavior_perch_get_desire,
+Primitive_behavior perch_behavior = Primitive_behavior(_perch_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), behavior_perch_get_desire,
     behavior_perch_next, behavior_perch_activate, 0, -1, behavior_perch_perform, behavior_perch_control, 0, 0,
     0, 0, behavior_perch_flush_firing_position_indices);
 
 // @address 0x7e5a30 ?coverfriend_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior coverfriend_behavior = Primitive_behavior(11, 0x3ff00ffe, behavior_coverfriend_get_desire,
+Primitive_behavior coverfriend_behavior = Primitive_behavior(_coverfriend_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot | k_behavior_driving), behavior_coverfriend_get_desire,
     behavior_coverfriend_next, behavior_coverfriend_activate, 0, -1, 0, behavior_coverfriend_control,
     behavior_coverfriend_flush_actor);
 
 // @address 0x74e0a0 ?behavior_combat_children@@3PAUchild_entry@@A
 child_entry behavior_combat_children[22] = {
-    { 24, 0, true, 0, -1, 0.0f, true, { 5, 0, 0.0f } },
-    { 24, 0, true, 0, -1, 0.0f, true, { 0, 0, 0.0f } },
-    { 24, 0, true, 0, -1, 0.0f, true, { 7, 0, 0.0f } },
-    { 106, 0, true, 1, 11, 1.0f },
-    { 31, 0, true, 0, -1, 0.0f },
-    { 37, 0, true, 0, -1, 0.0f },
-    { 66, 0, true, 0, -1, 0.0f },
-    { 70, 0, true, 0, -1, 0.0f },
-    { 69, 0, true, 0, -1, 0.0f },
-    { 115, 0, true, 0, -1, 0.0f },
-    { 24, 0, true, 0, -1, 0.0f, true, { 2, 0, 0.0f } },
-    { 24, 0, true, 0, -1, 0.0f, true, { 3, 0, 0.0f } },
-    { 80, 0, true, 3, 3, 0.0f },
-    { 72, 0, true, 0, -1, 0.0f },
-    { 112, 0, true, 0, -1, 0.0f },
-    { 113, 0, true, 0, -1, 0.0f },
-    { 114, 0, true, 0, -1, 0.0f },
-    { 78, 0, true, 0, -1, 0.0f },
-    { 77, 0, true, 0, -1, 0.0f },
-    { 75, 0, true, 0, -1, 0.0f },
-    { 7, 0, true, 3, 1, 0.0f },
-    { 25, 0, true, 0, -1, 0.0f },
+    { _equipment_impulse, 0, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_berserk, 0, 0.0f } },
+    { _equipment_impulse, 0, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_combat, 0, 0.0f } },
+    { _equipment_impulse, 0, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_anti_vehicle, 0, 0.0f } },
+    { _vehicle_board_behavior, 0, true, _check_type_timer, 11, 1.0f },
+    { _anti_vehicle_grenade_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _unassailable_enemy_grenade_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _self_preservation_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _evasion_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _avoid_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_avoid_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _equipment_impulse, 0, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_shield, 0, 0.0f } },
+    { _equipment_impulse, 0, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_health, 0, 0.0f } },
+    { _shield_depleted_cover_impulse, 0, true, _check_type_stimulus, 3, 0.0f },
+    { _danger_cover_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _damage_vehicle_cover_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _exposed_rear_cover_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _player_endagered_cover_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _scary_target_self_preservation_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _unassailable_enemy_self_preservation_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _proximity_self_preserve_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _ready_behavior, 0, true, _check_type_stimulus, 1, 0.0f },
+    { _engage_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e44a0 ?combat_behavior@@3VMutex_group@@A
-Mutex_group combat_behavior = Mutex_group(13, 0x3ff01ffc, behavior_combat_get_desire, behavior_combat_next,
-    behavior_combat_activate, 0, 1, behavior_combat_decide, 22, behavior_combat_children);
+Mutex_group combat_behavior = Mutex_group(_combat_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_riding_or_not), behavior_combat_get_desire, behavior_combat_next,
+    behavior_combat_activate, 0, _root_behavior, behavior_combat_decide, 22, behavior_combat_children);
 
 // @address 0x74e418 ?behavior_broken_children@@3PAUchild_entry@@A
 child_entry behavior_broken_children[6] = {
-    { 16, 0, true, 0, -1, 0.0f },
-    { 17, 0, true, 2, -1, 0.0f },
-    { 19, 0, true, 3, 15, 0.0f },
-    { 20, 0, true, 0, -1, 0.0f },
-    { 21, 0, true, 0, -1, 0.0f },
-    { 22, 0, true, 0, -1, 0.0f },
+    { _huddle_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _huddle_behavior, 0, true, _check_type_once, -1, 0.0f },
+    { _broken_kamikaze_impulse, 0, true, _check_type_stimulus, 15, 0.0f },
+    { _broken_berserk_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _broken_flee_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _broken_scatter_impulse, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e4610 ?broken_behavior@@3VMutex_group@@A
-Mutex_group broken_behavior = Mutex_group(15, 0x3f7007ff, behavior_broken_get_desire, 0, behavior_broken_activate,
-    0, 1, behavior_broken_decide, 6, behavior_broken_children);
+Mutex_group broken_behavior = Mutex_group(_broken_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~BEHAVIOR_WHILE_NOT(_behavior_condition_broken), behavior_broken_get_desire, 0, behavior_broken_activate,
+    0, _root_behavior, behavior_broken_decide, 6, behavior_broken_children);
 
 // @address 0x7e458c ?huddle_impulse@@3VBehavior_impulse@@A
-Behavior_impulse huddle_impulse = Behavior_impulse(16, 0x3ff007ff, huddle_impulse_get_impulse);
+Behavior_impulse huddle_impulse = Behavior_impulse(_huddle_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), huddle_impulse_get_impulse);
 
 // @address 0x7e45a0 ?huddle_behavior@@3VJoint_primitive_behavior@@A
-Joint_primitive_behavior huddle_behavior = Joint_primitive_behavior(17, 0x3ff007ff, behavior_huddle_get_desire,
+Joint_primitive_behavior huddle_behavior = Joint_primitive_behavior(_huddle_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), behavior_huddle_get_desire,
     behavior_huddle_next, behavior_huddle_activate, behavior_huddle_deactivate, -1, behavior_huddle_perform,
     behavior_huddle_control, _joint_type_blackboard, 0, 2, 10, -1.0f, 0, 0, 0, 0,
     behavior_huddle_flush_firing_points, behavior_huddle_debug, 0);
 
 // @address 0x7e4518 ?kamikaze_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior kamikaze_behavior = Primitive_behavior(18, 0x3ff007ff, 0, behavior_kamikaze_next,
-    behavior_kamikaze_activate, behavior_kamikaze_deactivate, 1, behavior_kamikaze_perform,
+Primitive_behavior kamikaze_behavior = Primitive_behavior(_kamikaze_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), 0, behavior_kamikaze_next,
+    behavior_kamikaze_activate, behavior_kamikaze_deactivate, _root_behavior, behavior_kamikaze_perform,
     behavior_kamikaze_control, 0, 0, behavior_kamikaze_flush_object);
 
 // @address 0x7e4504 ?broken_kamikaze_impulse@@3VBehavior_impulse@@A
-Behavior_impulse broken_kamikaze_impulse = Behavior_impulse(19, 0x3ff007ff, broken_kamikaze_impulse_get_impulse);
+Behavior_impulse broken_kamikaze_impulse = Behavior_impulse(_broken_kamikaze_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), broken_kamikaze_impulse_get_impulse);
 
 // @address 0x7e44f0 ?broken_berserk_impulse@@3VBehavior_impulse@@A
-Behavior_impulse broken_berserk_impulse = Behavior_impulse(20, 0x3ff007ff, broken_berserk_impulse_get_impulse);
+Behavior_impulse broken_berserk_impulse = Behavior_impulse(_broken_berserk_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), broken_berserk_impulse_get_impulse);
 
 // @address 0x7e4564 ?broken_flee_impulse@@3VBehavior_impulse@@A
-Behavior_impulse broken_flee_impulse = Behavior_impulse(21, 0x3ff007ff, broken_flee_impulse_get_impulse);
+Behavior_impulse broken_flee_impulse = Behavior_impulse(_broken_flee_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), broken_flee_impulse_get_impulse);
 
 // @address 0x7e4578 ?broken_scatter_impulse@@3VBehavior_impulse@@A
-Behavior_impulse broken_scatter_impulse = Behavior_impulse(22, 0x3ff007ff, broken_scatter_get_impulse);
+Behavior_impulse broken_scatter_impulse = Behavior_impulse(_broken_scatter_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), broken_scatter_get_impulse);
 
 // @address 0x7e5df0 ?equipment_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior equipment_behavior = Primitive_behavior(24, 0x2bf007ff, equipment_get_impulse, 0, 0,
+Primitive_behavior equipment_behavior = Primitive_behavior(_equipment_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~(BEHAVIOR_WHILE(_behavior_condition_combat_suppressed) | BEHAVIOR_WHILE(_behavior_condition_broken)), equipment_get_impulse, 0, 0,
     0, -1, 0, 0);
 
 // @address 0x74e5e0 ?behavior_engage_children@@3PAUchild_entry@@A
 child_entry behavior_engage_children[26] = {
-    { 33, 0, true, 0, -1, 0.0f },
-    { 32, 0, true, 0, -1, 0.0f },
-    { 54, 0, true, 0, -1, 0.0f },
-    { 106, 0, true, 1, 11, 1.0f },
-    { 30, 0, true, 0, -1, 0.0f },
-    { 31, 0, true, 0, -1, 0.0f },
-    { 29, 0, true, 0, -1, 0.0f },
-    { 38, 0, true, 0, -1, 0.0f },
-    { 105, 0, true, 0, -1, 0.0f },
-    { 28, 0, true, 0, -1, 0.0f },
-    { 27, 0, true, 0, -1, 0.0f },
-    { 73, 0, true, 0, -1, 0.0f },
-    { 26, 0, true, 0, -1, 0.0f },
-    { 115, 0, true, 0, -1, 0.0f },
-    { 109, 0, true, 0, -1, 0.0f },
-    { 107, 0, true, 0, -1, 0.0f },
-    { 120, 0, true, 0, -1, 0.0f },
-    { 128, 0, true, 3, 2, 0.0f },
-    { 24, 0, true, 0, -1, 0.0f, true, { 4, 0, 0.0f } },
-    { 46, 0, true, 0, -1, 0.0f },
-    { 24, 0, true, 0, -1, 0.0f, true, { 6, 0, 0.0f } },
-    { 56, 0, true, 0, -1, 0.0f },
-    { 34, 0, true, 0, -1, 0.0f },
-    { 123, 0, false, 0, -1, 0.0f },
-    { 124, 0, true, 0, -1, 0.0f },
-    { 5, 0, true, 0, -1, 0.0f },
+    { _flank_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _stalk_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _engage_sync_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_board_behavior, 0, true, _check_type_timer, 11, 1.0f },
+    { _grenade_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _anti_vehicle_grenade_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _surprise_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _perimeter_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_entry_engage_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _melee_leaping_charge_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _melee_charge_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _danger_crouch_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _fight_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_avoid_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_charge_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_fight_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_flip_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _check_friend_behavior, 0, true, _check_type_stimulus, 2, 0.0f },
+    { _equipment_impulse, 0, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_uncover, 0, 0.0f } },
+    { _presearch_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _equipment_impulse, 0, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_investigate, 0, 0.0f } },
+    { _search_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _berserk_wander_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_engage_patrol_impulse, 0, false, _check_type_always, -1, 0.0f },
+    { _vehicle_engage_wander_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _guard_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e49b8 ?engage_behavior@@3VMutex_group@@A
-Mutex_group engage_behavior = Mutex_group(25, 0x3ff01ffc, behavior_engage_get_desire, behavior_engage_next,
-    behavior_engage_activate, 0, 13, behavior_engage_decide, 26, behavior_engage_children);
+Mutex_group engage_behavior = Mutex_group(_engage_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_riding_or_not), behavior_engage_get_desire, behavior_engage_next,
+    behavior_engage_activate, 0, _combat_behavior, behavior_engage_decide, 26, behavior_engage_children);
 
 // @address 0x7e4a10 ?fight_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior fight_behavior = Primitive_behavior(26, 0x3ff017f8, behavior_fight_get_desire,
+Primitive_behavior fight_behavior = Primitive_behavior(_fight_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_on_foot | BEHAVIOR_RIDING(_vehicle_passenger)), behavior_fight_get_desire,
     behavior_fight_next, behavior_fight_activate, 0, -1, behavior_fight_perform, behavior_fight_control, 0, 0,
     0, 0, 0, 0, behavior_fight_clear_non_deterministic_behavior_state);
 
 // @address 0x7e4400 ?melee_charge_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior melee_charge_behavior = Primitive_behavior(27, 0x3ff007f0, behavior_melee_charge_get_desire,
+Primitive_behavior melee_charge_behavior = Primitive_behavior(_melee_charge_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot), behavior_melee_charge_get_desire,
     charge_children_next, behavior_melee_charge_activate, behavior_melee_charge_deactivate, -1,
     behavior_melee_charge_perform, behavior_melee_charge_control);
 
 // @address 0x7e4450 ?melee_leaping_charge_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior melee_leaping_charge_behavior = Primitive_behavior(28, 0x3fb007c0,
+Primitive_behavior melee_leaping_charge_behavior = Primitive_behavior(_melee_leaping_charge_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_certain), k_behavior_on_foot) & ~BEHAVIOR_WHILE_NOT(_behavior_condition_berserk),
     behavior_melee_leaping_charge_get_desire, charge_children_next, behavior_melee_leaping_charge_activate,
     behavior_melee_leaping_charge_deactivate, -1, behavior_melee_leaping_charge_perform,
     behavior_melee_leaping_charge_control);
 
 // @address 0x7e5468 ?surprise_behavior@@3VJoint_primitive_behavior@@A
-Joint_primitive_behavior surprise_behavior = Joint_primitive_behavior(29, 0x3ff00780,
+Joint_primitive_behavior surprise_behavior = Joint_primitive_behavior(_surprise_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_visible), k_behavior_on_foot),
     behavior_surprise_get_desire, behavior_surprise_next, behavior_surprise_activate, 0, -1,
     behavior_surprise_perform, behavior_surprise_control, _joint_type_blackboard, 0, 1, 10, -1.0f, 0, 0,
     behavior_surprise_flush_object, 0, 0, 0, 0);
 
 // @address 0x7e4928 ?grenade_impulse@@3VBehavior_impulse@@A
-Behavior_impulse grenade_impulse = Behavior_impulse(30, 0x3ff007fe, impulse_grenade_get_impulse);
+Behavior_impulse grenade_impulse = Behavior_impulse(_grenade_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot), impulse_grenade_get_impulse);
 
 // @address 0x7e4900 ?anti_vehicle_grenade_impulse@@3VBehavior_impulse@@A
-Behavior_impulse anti_vehicle_grenade_impulse = Behavior_impulse(31, 0x3ff007f0,
+Behavior_impulse anti_vehicle_grenade_impulse = Behavior_impulse(_anti_vehicle_grenade_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot),
     impulse_anti_vehicle_grenade_get_impulse);
 
 // @address 0x7e5b70 ?stalk_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior stalk_behavior = Primitive_behavior(32, 0x3fd00780, behavior_stalk_get_desire,
+Primitive_behavior stalk_behavior = Primitive_behavior(_stalk_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_visible), k_behavior_on_foot) & ~BEHAVIOR_WHILE_NOT(_behavior_condition_combat_suppressed), behavior_stalk_get_desire,
     behavior_stalk_next, behavior_stalk_activate, behavior_stalk_deactivate, -1, behavior_stalk_perform,
     behavior_stalk_control, 0, behavior_stalk_flush_prop);
 
 // @address 0x7e5bc0 ?flank_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior flank_behavior = Primitive_behavior(33, 0x3ff007f8, behavior_flank_get_desire,
+Primitive_behavior flank_behavior = Primitive_behavior(_flank_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_on_foot), behavior_flank_get_desire,
     behavior_flank_next, behavior_flank_activate, behavior_flank_deactivate, -1, behavior_flank_perform,
     behavior_update_look_and_timer);
 
 // @address 0x7e48d8 ?berserk_wander_impulse@@3VBehavior_impulse@@A
-Behavior_impulse berserk_wander_impulse = Behavior_impulse(34, -1, berserk_wander_get_impulse);
+Behavior_impulse berserk_wander_impulse = Behavior_impulse(_berserk_wander_impulse, k_behavior_always, berserk_wander_get_impulse);
 
 // @address 0x7e493c ?stalker_camo_control_impulse@@3VBehavior_impulse@@A
-Behavior_impulse stalker_camo_control_impulse = Behavior_impulse(35, -1, stalker_camo_control_get_impulse);
+Behavior_impulse stalker_camo_control_impulse = Behavior_impulse(_stalker_camo_control_impulse, k_behavior_always, stalker_camo_control_get_impulse);
 
 // @address 0x7e43c0 ?leader_abandoned_berserk_impulse@@3VBehavior_impulse@@A
-Behavior_impulse leader_abandoned_berserk_impulse = Behavior_impulse(36, 0x3ff007ff,
+Behavior_impulse leader_abandoned_berserk_impulse = Behavior_impulse(_leader_abandoned_charge_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot),
     leader_abandoned_charge_get_impulse);
 
 // @address 0x7e4914 ?unassailable_enemy_grenade_impulse@@3VBehavior_impulse@@A
-Behavior_impulse unassailable_enemy_grenade_impulse = Behavior_impulse(37, 0x3ff007c0,
+Behavior_impulse unassailable_enemy_grenade_impulse = Behavior_impulse(_unassailable_enemy_grenade_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_certain), k_behavior_on_foot),
     unassailable_enemy_grenade_get_impulse);
 
 // @address 0x7e5da0 ?perimeter_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior perimeter_behavior = Primitive_behavior(38, 0x3ff007ff, behavior_perimeter_get_desire,
+Primitive_behavior perimeter_behavior = Primitive_behavior(_perimeter_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), behavior_perimeter_get_desire,
     behavior_perimeter_next, behavior_perimeter_activate, 0, -1, behavior_perimeter_perform,
     behavior_perimeter_control);
 
 // @address 0x7e43ac ?shield_depleted_berserk_impulse@@3VBehavior_impulse@@A
-Behavior_impulse shield_depleted_berserk_impulse = Behavior_impulse(42, 0x3ff007ff,
+Behavior_impulse shield_depleted_berserk_impulse = Behavior_impulse(_shield_depleted_berserk_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot),
     shield_depleted_berserk_get_impulse);
 
 // @address 0x7e43d4 ?last_man_berserk_impulse@@3VBehavior_impulse@@A
 Behavior_impulse last_man_berserk_impulse = Behavior_impulse(43, 0x3ff007ff, last_man_berserk_get_impulse);
 
 // @address 0x7e43e8 ?stuck_with_grenade_berserk_impulse@@3VBehavior_impulse@@A
-Behavior_impulse stuck_with_grenade_berserk_impulse = Behavior_impulse(44, 0x3ff007ff,
+Behavior_impulse stuck_with_grenade_berserk_impulse = Behavior_impulse(_stuck_with_grenade_berserk_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot),
     stuck_with_grenade_berserk_get_impulse);
 
 // @address 0x7e4f30 ?presearch_uncover_impulse@@3VBehavior_impulse@@A
-Behavior_impulse presearch_uncover_impulse = Behavior_impulse(47, 0x3ff007fc, presearch_uncover_get_impulse);
+Behavior_impulse presearch_uncover_impulse = Behavior_impulse(_presearch_uncover_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot), presearch_uncover_get_impulse);
 
 // @address 0x7e58d0 ?destroy_cover_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior destroy_cover_behavior = Primitive_behavior(48, 0x3ff01ff8,
+Primitive_behavior destroy_cover_behavior = Primitive_behavior(_destroy_cover_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_riding_or_not),
     behavior_destroy_cover_get_desire, behavior_destroy_cover_next, behavior_destroy_cover_activate, 0, -1,
     behavior_destroy_cover_perform, behavior_destroy_cover_control);
 
 // @address 0x7e5418 ?suppress_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior suppress_behavior = Primitive_behavior(49, 0x3ff01ff8, behavior_suppress_get_desire,
+Primitive_behavior suppress_behavior = Primitive_behavior(_suppress_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_riding_or_not), behavior_suppress_get_desire,
     behavior_suppress_next, behavior_suppress_activate, 0, -1, 0, behavior_suppress_control, 0, 0, 0, 0, 0, 0,
     behavior_suppress_clear_non_deterministic_behavior_state);
 
 // @address 0x7e4f44 ?grenade_uncover_impulse@@3VBehavior_impulse@@A
-Behavior_impulse grenade_uncover_impulse = Behavior_impulse(50, 0x3ff007f0, impulse_grenade_uncover_get_impulse);
+Behavior_impulse grenade_uncover_impulse = Behavior_impulse(_grenade_uncover_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot), impulse_grenade_uncover_get_impulse);
 
 // @address 0x7e5920 ?leap_on_cover_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior leap_on_cover_behavior = Primitive_behavior(51, 0x3ff01ff8,
+Primitive_behavior leap_on_cover_behavior = Primitive_behavior(_leap_on_cover_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_riding_or_not),
     behavior_leap_on_cover_get_desire, behavior_leap_on_cover_next, behavior_leap_on_cover_activate,
     behavior_leap_on_cover_deactivate, -1, behavior_leap_on_cover_perform, behavior_leap_on_cover_control, 0, 0,
     leap_on_cover_flush_object, behavior_leap_on_cover_flush_structure_indices, 0, 0,
     behavior_leap_on_cover_clear_non_deterministic_behavior_state);
 
 // @address 0x7e5100 ?search_sync_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior search_sync_behavior = Primitive_behavior(53, -1, behavior_search_sync_get_desire,
+Primitive_behavior search_sync_behavior = Primitive_behavior(_search_sync_behavior, k_behavior_always, behavior_search_sync_get_desire,
     behavior_search_sync_next, 0, 0, -1, 0, behavior_search_sync_control);
 
 // @address 0x7e4968 ?engage_sync_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior engage_sync_behavior = Primitive_behavior(54, 0x3fd01fff, behavior_engage_sync_get_desire,
+Primitive_behavior engage_sync_behavior = Primitive_behavior(_engage_sync_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_riding_or_not) & ~BEHAVIOR_WHILE_NOT(_behavior_condition_combat_suppressed), behavior_engage_sync_get_desire,
     behavior_engage_sync_next, behavior_engage_sync_activate, 0, -1, behavior_engage_sync_perform,
     behavior_engage_sync_control);
 
 // @address 0x74f410 ?behavior_search_children@@3PAUchild_entry@@A
 child_entry behavior_search_children[8] = {
-    { 53, 0, false, 0, -1, 0.0f },
-    { 62, 0, false, 0, -1, 0.0f },
-    { 57, 0, false, 0, -1, 0.0f },
-    { 11, 0, true, 3, 11, 0.0f },
-    { 64, 0, false, 0, -1, 0.0f },
-    { 58, 0, false, 0, -1, 0.0f },
-    { 59, 0, false, 0, -1, 0.0f },
-    { 60, 0, false, 0, -1, 0.0f },
+    { _search_sync_behavior, 0, false, _check_type_always, -1, 0.0f },
+    { _sense_target_impulse, 0, false, _check_type_always, -1, 0.0f },
+    { _uncover_behavior, 0, false, _check_type_always, -1, 0.0f },
+    { _coverfriend_behavior, 0, true, _check_type_stimulus, 11, 0.0f },
+    { _coverme_investigate_impulse, 0, false, _check_type_always, -1, 0.0f },
+    { _investigate_behavior, 0, false, _check_type_always, -1, 0.0f },
+    { _pursuit_sync_behavior, 0, false, _check_type_always, -1, 0.0f },
+    { _find_pursuit_behavior, 0, false, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e5150 ?search_behavior@@3VMutex_group@@A
-Mutex_group search_behavior = Mutex_group(56, 0x3ff00ffc, behavior_search_get_desire, behavior_search_next,
+Mutex_group search_behavior = Mutex_group(_search_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot | k_behavior_driving), behavior_search_get_desire, behavior_search_next,
     behavior_search_activate, behavior_search_deactivate, -1, behavior_search_decide, 8,
     behavior_search_children);
 
 // @address 0x7e54d8 ?uncover_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior uncover_behavior = Primitive_behavior(57, 0x3ff00ffc, behavior_uncover_get_desire,
+Primitive_behavior uncover_behavior = Primitive_behavior(_uncover_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot | k_behavior_driving), behavior_uncover_get_desire,
     behavior_uncover_next, behavior_uncover_activate, behavior_uncover_deactivate, -1, action_uncover_perform,
     action_uncover_control, 0, 0, 0, 0, 0, 0, behavior_uncover_clear_non_deterministic_behavior_state);
 
 // @address 0x7e4c10 ?investigate_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior investigate_behavior = Primitive_behavior(58, 0x3ff00ffc, behavior_investigate_get_desire,
+Primitive_behavior investigate_behavior = Primitive_behavior(_investigate_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot | k_behavior_driving), behavior_investigate_get_desire,
     behavior_investigate_next, behavior_investigate_activate, 0, -1, action_investigate_perform,
     action_investigate_control, 0, 0, 0, 0, 0, 0, behavior_investigate_clear_non_deterministic_behavior_state);
 
 // @address 0x7e51f0 ?pursuit_sync_behavior@@3VJoint_primitive_behavior@@A
-Joint_primitive_behavior pursuit_sync_behavior = Joint_primitive_behavior(59, 0x3ff007fc,
+Joint_primitive_behavior pursuit_sync_behavior = Joint_primitive_behavior(_pursuit_sync_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot),
     behavior_pursuit_sync_get_desire, behavior_pursuit_sync_next, behavior_pursuit_sync_activate, 0, -1, 0,
     behavior_pursuit_sync_control, _joint_type_invitation, behavior_pursuit_sync_select_actors, 2, 10, 150.0f,
     0, 0, behavior_pursuit_sync_flush_object, behavior_pursuit_sync_flush_structure_indices, 0, 0, 0);
 
 // @address 0x7e5260 ?find_pursuit_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior find_pursuit_behavior = Primitive_behavior(60, 0x3ff00ffc, behavior_pursuit_get_desire,
+Primitive_behavior find_pursuit_behavior = Primitive_behavior(_find_pursuit_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot | k_behavior_driving), behavior_pursuit_get_desire,
     behavior_pursuit_next, behavior_pursuit_activate, 0, -1, 0, behavior_pursuit_control, 0, 0, 0, 0, 0, 0,
     behavior_pursuit_clear_non_deterministic_behavior_state);
 
 // @address 0x7e50d4 ?refresh_target_impulse@@3VBehavior_impulse@@A
-Behavior_impulse refresh_target_impulse = Behavior_impulse(61, 0x3ff007ff, refresh_target_get_impulse);
+Behavior_impulse refresh_target_impulse = Behavior_impulse(_refresh_target_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), refresh_target_get_impulse);
 
 // @address 0x7e50e8 ?sense_target_impulse@@3VBehavior_impulse@@A
-Behavior_impulse sense_target_impulse = Behavior_impulse(62, 0x3ff007ff, sense_target_get_impulse);
+Behavior_impulse sense_target_impulse = Behavior_impulse(_sense_target_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), sense_target_get_impulse);
 
 // @address 0x7e51a0 ?postsearch_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior postsearch_behavior = Primitive_behavior(63, 0x3ff0047f, 0, behavior_postsearch_next,
+Primitive_behavior postsearch_behavior = Primitive_behavior(_postsearch_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS(_actor_combat_status_asleep, _actor_combat_status_certain), k_behavior_on_foot), 0, behavior_postsearch_next,
     behavior_postsearch_activate, 0, -1, action_postsearch_perform, behavior_postsearch_control);
 
 // @address 0x7e50c0 ?coverme_investigate_impulse@@3VBehavior_impulse@@A
-Behavior_impulse coverme_investigate_impulse = Behavior_impulse(64, 0x3ff007ff, coverme_investigate_get_impulse);
+Behavior_impulse coverme_investigate_impulse = Behavior_impulse(_coverme_investigate_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), coverme_investigate_get_impulse);
 
 // @address 0x74f570 ?behavior_self_preservation_children@@3PAUchild_entry@@A
 child_entry behavior_self_preservation_children[6] = {
-    { 69, 0, true, 0, -1, 0.0f },
-    { 115, 0, true, 0, -1, 0.0f },
-    { 24, 0, true, 0, -1, 0.0f, true, { 1, 0, 0.0f } },
-    { 74, 0, true, 0, -1, 0.0f },
-    { 111, 0, true, 0, -1, 0.0f },
-    { 67, 0, false, 0, -1, 0.0f },
+    { _avoid_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_avoid_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _equipment_impulse, 0, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_cover, 0, 0.0f } },
+    { _proximity_melee_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _vehicle_cover_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _cover_behavior, 0, false, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e5378 ?self_preservation_behavior@@3VMutex_group@@A
-Mutex_group self_preservation_behavior = Mutex_group(66, 0x3ff01ffc, behavior_self_preservation_get_desire,
-    behavior_self_preservation_next, behavior_self_preservation_activate, 0, 13,
+Mutex_group self_preservation_behavior = Mutex_group(_self_preservation_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_riding_or_not), behavior_self_preservation_get_desire,
+    behavior_self_preservation_next, behavior_self_preservation_activate, 0, _combat_behavior,
     behavior_self_preservation_decide, 6, behavior_self_preservation_children);
 
 // @address 0x7e4750 ?cover_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior cover_behavior = Primitive_behavior(67, 0x3ff00ffc, behavior_cover_get_desire,
+Primitive_behavior cover_behavior = Primitive_behavior(_cover_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot | k_behavior_driving), behavior_cover_get_desire,
     behavior_cover_next, behavior_cover_activate, behavior_cover_deactivate, -1, behavior_cover_perform,
     behavior_cover_control);
 
 // @address 0x7e4700 ?cover_peek_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior cover_peek_behavior = Primitive_behavior(68, 0x3ff00ffc, 0, behavior_cover_peek_next,
+Primitive_behavior cover_peek_behavior = Primitive_behavior(_cover_peek_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot | k_behavior_driving), 0, behavior_cover_peek_next,
     behavior_cover_peek_activate, behavior_cover_peek_deactivate, -1, behavior_cover_peek_perform,
     behavior_cover_peek_control, 0, 0, 0, 0, 0, 0, behavior_cover_clear_non_deterministic_behavior_state);
 
 // @address 0x7e4310 ?avoid_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior avoid_behavior = Primitive_behavior(69, 0x37f007fe, behavior_avoid_get_desire,
+Primitive_behavior avoid_behavior = Primitive_behavior(_avoid_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk), behavior_avoid_get_desire,
     behavior_avoid_next, behavior_avoid_activate, 0, -1, behavior_avoid_perform, behavior_avoid_control);
 
 // @address 0x7e4950 ?evasion_impulse@@3VBehavior_impulse@@A
-Behavior_impulse evasion_impulse = Behavior_impulse(70, 0x37f00780, impulse_evasion_get_impulse);
+Behavior_impulse evasion_impulse = Behavior_impulse(_evasion_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_visible), k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk), impulse_evasion_get_impulse);
 
 // @address 0x7e42f8 ?dive_impulse@@3VBehavior_impulse@@A
-Behavior_impulse dive_impulse = Behavior_impulse(71, 0x37f007fe, dive_get_impulse);
+Behavior_impulse dive_impulse = Behavior_impulse(_dive_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk), dive_get_impulse);
 
 // @address 0x7e5324 ?danger_cover_impulse@@3VBehavior_impulse@@A
-Behavior_impulse danger_cover_impulse = Behavior_impulse(72, 0x17f007e0, danger_cover_get_impulse);
+Behavior_impulse danger_cover_impulse = Behavior_impulse(_danger_cover_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_definite), k_behavior_on_foot) & ~(BEHAVIOR_WHILE(_behavior_condition_berserk) | BEHAVIOR_WHILE(_behavior_condition_covered_exited)), danger_cover_get_impulse);
 
 // @address 0x7e48ec ?danger_crouch_impulse@@3VBehavior_impulse@@A
-Behavior_impulse danger_crouch_impulse = Behavior_impulse(73, 0x3ff007fe, danger_crouch_get_impulse);
+Behavior_impulse danger_crouch_impulse = Behavior_impulse(_danger_crouch_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot), danger_crouch_get_impulse);
 
 // @address 0x7e52e8 ?proximity_melee_impulse@@3VBehavior_impulse@@A
-Behavior_impulse proximity_melee_impulse = Behavior_impulse(74, 0x3ff00780, proximity_melee_get_impulse);
+Behavior_impulse proximity_melee_impulse = Behavior_impulse(_proximity_melee_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_visible), k_behavior_on_foot), proximity_melee_get_impulse);
 
 // @address 0x7e52fc ?proximity_self_preserve_impulse@@3VBehavior_impulse@@A
-Behavior_impulse proximity_self_preserve_impulse = Behavior_impulse(75, 0x13f007ff,
+Behavior_impulse proximity_self_preserve_impulse = Behavior_impulse(_proximity_self_preserve_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~(BEHAVIOR_WHILE(_behavior_condition_combat_suppressed) | BEHAVIOR_WHILE(_behavior_condition_berserk) | BEHAVIOR_WHILE(_behavior_condition_covered_exited)),
     proximity_self_preserve_get_impulse);
 
 // @address 0x7e52c0 ?unreachable_enemy_self_preservation_impulse@@3VBehavior_impulse@@A
-Behavior_impulse unreachable_enemy_self_preservation_impulse = Behavior_impulse(76, 0xd7ffffff,
+Behavior_impulse unreachable_enemy_self_preservation_impulse = Behavior_impulse(_unreachable_enemy_self_preservation_impulse, k_behavior_always & ~(BEHAVIOR_WHILE(_behavior_condition_berserk) | BEHAVIOR_WHILE(_behavior_condition_covered_exited)),
     unreachable_enemy_self_preservation_get_impulse);
 
 // @address 0x7e52d4 ?unassailable_enemy_self_preservation_impulse@@3VBehavior_impulse@@A
-Behavior_impulse unassailable_enemy_self_preservation_impulse = Behavior_impulse(77, 0x17f007ff,
+Behavior_impulse unassailable_enemy_self_preservation_impulse = Behavior_impulse(_unassailable_enemy_self_preservation_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~(BEHAVIOR_WHILE(_behavior_condition_berserk) | BEHAVIOR_WHILE(_behavior_condition_covered_exited)),
     unassailable_enemy_self_preservation_get_impulse);
 
 // @address 0x7e52ac ?scary_target_self_preservation_impulse@@3VBehavior_impulse@@A
-Behavior_impulse scary_target_self_preservation_impulse = Behavior_impulse(78, 0x17f007ff,
+Behavior_impulse scary_target_self_preservation_impulse = Behavior_impulse(_scary_target_self_preservation_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~(BEHAVIOR_WHILE(_behavior_condition_berserk) | BEHAVIOR_WHILE(_behavior_condition_covered_exited)),
     scary_target_self_preservation_get_impulse);
 
 // @address 0x7e5970 ?group_emerge_behavior@@3VJoint_primitive_behavior@@A
-Joint_primitive_behavior group_emerge_behavior = Joint_primitive_behavior(79, 0x3ff007f8,
+Joint_primitive_behavior group_emerge_behavior = Joint_primitive_behavior(_emerge_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_on_foot),
     behavior_emerge_get_desire, behavior_emerge_next, behavior_emerge_activate, 0, -1, behavior_emerge_perform,
     behavior_emerge_control, _joint_type_invitation, behavior_emerge_select_actors, 2, 3, 4.0f, 0, 0, 0, 0, 0,
     0, 0);
 
 // @address 0x7e5338 ?shield_depleted_cover_impulse@@3VBehavior_impulse@@A
-Behavior_impulse shield_depleted_cover_impulse = Behavior_impulse(80, 0x13f007ff,
+Behavior_impulse shield_depleted_cover_impulse = Behavior_impulse(_shield_depleted_cover_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~(BEHAVIOR_WHILE(_behavior_condition_combat_suppressed) | BEHAVIOR_WHILE(_behavior_condition_berserk) | BEHAVIOR_WHILE(_behavior_condition_covered_exited)),
     shield_depleted_cover_get_impulse);
 
 // @address 0x74ed58 ?behavior_retreat_children@@3PAUchild_entry@@A
 child_entry behavior_retreat_children[4] = {
-    { 83, 0, true, 2, -1, 0.0f },
-    { 84, 0, false, 0, -1, 0.0f },
-    { 100, 0, false, 0, -1, 0.0f },
-    { 85, 0, false, 0, -1, 0.0f },
+    { _retreat_grenade_impulse, 0, true, _check_type_once, -1, 0.0f },
+    { _flee_behavior, 0, false, _check_type_always, -1, 0.0f },
+    { _nowhere_to_run_ambush_impulse, 0, false, _check_type_always, -1, 0.0f },
+    { _cower_behavior, 0, false, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e5020 ?retreat_behavior@@3VMutex_group@@A
-Mutex_group retreat_behavior = Mutex_group(82, 0x3ff01ffc, behavior_retreat_get_desire, behavior_retreat_next,
-    behavior_retreat_activate, behavior_retreat_deactivate, 1, behavior_retreat_decide, 4,
+Mutex_group retreat_behavior = Mutex_group(_retreat_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_riding_or_not), behavior_retreat_get_desire, behavior_retreat_next,
+    behavior_retreat_activate, behavior_retreat_deactivate, _root_behavior, behavior_retreat_decide, 4,
     behavior_retreat_children, 0, retreat_flush_prop);
 
 // @address 0x7e500c ?retreat_grenade_impulse@@3VBehavior_impulse@@A
-Behavior_impulse retreat_grenade_impulse = Behavior_impulse(83, -1, retreat_grenade_get_impulse);
+Behavior_impulse retreat_grenade_impulse = Behavior_impulse(_retreat_grenade_impulse, k_behavior_always, retreat_grenade_get_impulse);
 
 // @address 0x7e4a60 ?flee_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior flee_behavior = Primitive_behavior(84, 0x3ff00fff, behavior_flee_get_desire,
-    behavior_flee_next, behavior_flee_activate, behavior_flee_deactivate, 82, behavior_flee_perform,
+Primitive_behavior flee_behavior = Primitive_behavior(_flee_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot | k_behavior_driving), behavior_flee_get_desire,
+    behavior_flee_next, behavior_flee_activate, behavior_flee_deactivate, _retreat_behavior, behavior_flee_perform,
     behavior_flee_control, flee_flush_actor, 0, 0, 0,
     flee_flush_firing_position_indices);
 
 // @address 0x74e520 ?behavior_cower_children@@3PAUchild_entry@@A
 child_entry behavior_cower_children[4] = {
-    { 99, 0, true, 0, -1, 0.0f },
-    { 98, 0, true, 0, -1, 0.0f },
-    { 84, 0, true, 0, -1, 0.0f },
-    { 97, 0, true, 1, 9, 2.0f },
+    { _vulnerable_enemy_ambush_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _proximity_ambush_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _flee_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _coordinated_ambush_behavior, 0, true, _check_type_timer, 9, 2.0f },
 };
 
 // @address 0x7e4888 ?cower_behavior@@3VMutex_group@@A
-Mutex_group cower_behavior = Mutex_group(85, 0x3ff01ffc, behavior_cower_get_desire, behavior_cower_next,
+Mutex_group cower_behavior = Mutex_group(_cower_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_riding_or_not), behavior_cower_get_desire, behavior_cower_next,
     behavior_cower_activate, 0, -1, behavior_cower_decide, 4, behavior_cower_children, 0, 0, 0,
     behavior_cower_flush_structure_indices, 0, 0, behavior_cower_clear_non_deterministic_behavior_state);
 
 // @address 0x7e4fa8 ?low_shield_retreat_impulse@@3VBehavior_impulse@@A
-Behavior_impulse low_shield_retreat_impulse = Behavior_impulse(86, 0x3ff00ff0,
+Behavior_impulse low_shield_retreat_impulse = Behavior_impulse(_low_shield_retreat_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot | k_behavior_driving),
     impulse_low_shield_retreat_get_impulse);
 
 // @address 0x7e4f80 ?scary_target_retreat_impulse@@3VBehavior_impulse@@A
-Behavior_impulse scary_target_retreat_impulse = Behavior_impulse(87, 0x3ff00ff0,
+Behavior_impulse scary_target_retreat_impulse = Behavior_impulse(_scary_target_retreat_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot | k_behavior_driving),
     impulse_scary_target_retreat_get_impulse);
 
 // @address 0x7e4fd0 ?leader_dead_retreat_impulse@@3VBehavior_impulse@@A
-Behavior_impulse leader_dead_retreat_impulse = Behavior_impulse(88, 0x3ff007ff, leader_dead_retreat_get_impulse);
+Behavior_impulse leader_dead_retreat_impulse = Behavior_impulse(_leader_dead_retreat_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), leader_dead_retreat_get_impulse);
 
 // @address 0x7e4fe4 ?peer_dead_retreat_impulse@@3VBehavior_impulse@@A
-Behavior_impulse peer_dead_retreat_impulse = Behavior_impulse(89, 0x3ff007ff, peer_dead_retreat_get_impulse);
+Behavior_impulse peer_dead_retreat_impulse = Behavior_impulse(_peer_dead_retreat_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), peer_dead_retreat_get_impulse);
 
 // @address 0x7e4f94 ?danger_retreat_impulse@@3VBehavior_impulse@@A
-Behavior_impulse danger_retreat_impulse = Behavior_impulse(90, 0x3ff00ff0, impulse_danger_retreat_get_impulse);
+Behavior_impulse danger_retreat_impulse = Behavior_impulse(_danger_retreat_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot | k_behavior_driving), impulse_danger_retreat_get_impulse);
 
 // @address 0x7e4fbc ?proximity_retreat_impulse@@3VBehavior_impulse@@A
-Behavior_impulse proximity_retreat_impulse = Behavior_impulse(91, 0x3ff00ff0,
+Behavior_impulse proximity_retreat_impulse = Behavior_impulse(_proximity_retreat_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot | k_behavior_driving),
     impulse_proximity_retreat_get_impulse);
 
 // @address 0x7e4f6c ?surprise_retreat_impulse@@3VBehavior_impulse@@A
-Behavior_impulse surprise_retreat_impulse = Behavior_impulse(93, 0x3ff007ff, surprise_retreat_get_impulse);
+Behavior_impulse surprise_retreat_impulse = Behavior_impulse(_surprise_retreat_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), surprise_retreat_get_impulse);
 
 // @address 0x7e4f58 ?overheated_weapon_retreat_impulse@@3VBehavior_impulse@@A
-Behavior_impulse overheated_weapon_retreat_impulse = Behavior_impulse(94, 0x3ff00780,
+Behavior_impulse overheated_weapon_retreat_impulse = Behavior_impulse(_overheated_weapon_retreat_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_visible), k_behavior_on_foot),
     overheated_weapon_retreat_get_impulse);
 
 // @address 0x74e060 ?behavior_ambush_children@@3PAUchild_entry@@A
 child_entry behavior_ambush_children[1] = {
-    { 2, 0, false, 0, -1, 0.0f },
+    { _null_behavior, 0, false, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e42a8 ?ambush_behavior@@3VMutex_group@@A
-Mutex_group ambush_behavior = Mutex_group(96, 0x3ff01ffc, 0, behavior_ambush_next, behavior_ambush_activate,
-    behavior_ambush_deactivate, 1, behavior_ambush_decide, 1, behavior_ambush_children);
+Mutex_group ambush_behavior = Mutex_group(_ambush_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_riding_or_not), 0, behavior_ambush_next, behavior_ambush_activate,
+    behavior_ambush_deactivate, _root_behavior, behavior_ambush_decide, 1, behavior_ambush_children);
 
 // @address 0x7e4818 ?coordinated_ambush_behavior@@3VJoint_primitive_behavior@@A
-Joint_primitive_behavior coordinated_ambush_behavior = Joint_primitive_behavior(97, 0x3ff00fff,
+Joint_primitive_behavior coordinated_ambush_behavior = Joint_primitive_behavior(_coordinated_ambush_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot | k_behavior_driving),
     behavior_coordinated_ambush_get_desire, behavior_coordinated_ambush_next,
     behavior_coordinated_ambush_activate, 0, -1, 0, 0, _joint_type_invitation,
     behavior_coordinated_ambush_select_actors, 2, 10, 1.0f);
 
 // @address 0x7e47ec ?proximity_ambush_impulse@@3VBehavior_impulse@@A
-Behavior_impulse proximity_ambush_impulse = Behavior_impulse(98, 0x3ff00ff0,
+Behavior_impulse proximity_ambush_impulse = Behavior_impulse(_proximity_ambush_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot | k_behavior_driving),
     impulse_proximity_ambush_get_impulse);
 
 // @address 0x7e4800 ?vulnerable_enemy_ambush_impulse@@3VBehavior_impulse@@A
-Behavior_impulse vulnerable_enemy_ambush_impulse = Behavior_impulse(99, 0x3ff00ff0,
+Behavior_impulse vulnerable_enemy_ambush_impulse = Behavior_impulse(_vulnerable_enemy_ambush_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot | k_behavior_driving),
     impulse_vulnerable_enemy_ambush_get_impulse);
 
 // @address 0x7e4ff8 ?nowhere_to_run_ambush_impulse@@3VBehavior_impulse@@A
-Behavior_impulse nowhere_to_run_ambush_impulse = Behavior_impulse(100, 0x3ff00ff0,
+Behavior_impulse nowhere_to_run_ambush_impulse = Behavior_impulse(_nowhere_to_run_ambush_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot | k_behavior_driving),
     impulse_nowhere_to_run_ambush_get_impulse);
 
 // @address 0x7e55a0 ?enter_vehicle_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior enter_vehicle_behavior = Primitive_behavior(102, 0x3ff01ffe,
-    behavior_enter_vehicle_get_desire, behavior_enter_vehicle_next, behavior_enter_vehicle_activate, 0, 1,
+Primitive_behavior enter_vehicle_behavior = Primitive_behavior(_enter_vehicle_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_riding_or_not),
+    behavior_enter_vehicle_get_desire, behavior_enter_vehicle_next, behavior_enter_vehicle_activate, 0, _root_behavior,
     behavior_enter_vehicle_perform, behavior_enter_vehicle_control);
 
 // @address 0x7e5560 ?vehicle_enter_friendly_impulse@@3VBehavior_impulse@@A
-Behavior_impulse vehicle_enter_friendly_impulse = Behavior_impulse(103, 0x37f007fe,
+Behavior_impulse vehicle_enter_friendly_impulse = Behavior_impulse(_vehicle_enter_friendly_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk),
     vehicle_enter_friendly_get_impulse);
 
 // @address 0x7e5574 ?vehicle_enter_impulse@@3VBehavior_impulse@@A
-Behavior_impulse vehicle_enter_impulse = Behavior_impulse(104, 0x37f007fe, vehicle_enter_get_impulse);
+Behavior_impulse vehicle_enter_impulse = Behavior_impulse(_vehicle_enter_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk), vehicle_enter_get_impulse);
 
 // @address 0x7e5588 ?vehicle_entry_engage_impulse@@3VBehavior_impulse@@A
-Behavior_impulse vehicle_entry_engage_impulse = Behavior_impulse(105, 0x37f007fe,
+Behavior_impulse vehicle_entry_engage_impulse = Behavior_impulse(_vehicle_entry_engage_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk),
     vehicle_entry_engage_get_impulse);
 
 // @address 0x7e5a80 ?vehicle_board_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior vehicle_board_behavior = Primitive_behavior(106, 0x3ff01ff0, behavior_board_get_desire,
+Primitive_behavior vehicle_board_behavior = Primitive_behavior(_vehicle_board_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_riding_or_not), behavior_board_get_desire,
     behavior_board_next, behavior_board_activate, behavior_board_deactivate, -1, behavior_board_perform,
     behavior_board_control, 0, behavior_board_flush_prop, behavior_board_flush_object);
 
 // @address 0x7e56b8 ?vehicle_fight_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior vehicle_fight_behavior = Primitive_behavior(107, 0x3ff00b80,
+Primitive_behavior vehicle_fight_behavior = Primitive_behavior(_vehicle_fight_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_visible), k_behavior_driving),
     behavior_vehicle_fight_get_desire, behavior_vehicle_fight_next, behavior_vehicle_fight_activate, 0, -1,
     behavior_vehicle_fight_perform, behavior_vehicle_fight_control);
 
 // @address 0x7e46b0 ?vehicle_charge_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior vehicle_charge_behavior = Primitive_behavior(109, 0x3ff00bc0,
+Primitive_behavior vehicle_charge_behavior = Primitive_behavior(_vehicle_charge_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_certain), k_behavior_driving),
     behavior_vehicle_charge_get_desire, behavior_vehicle_charge_next,
     behavior_vehicle_charge_activate, behavior_vehicle_charge_deactivate, -1,
     behavior_vehicle_charge_perform, behavior_vehicle_charge_control);
 
 // @address 0x7e4660 ?vehicle_ram_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior vehicle_ram_behavior = Primitive_behavior(110, 0x3ff00bfe, behavior_vehicle_ram_get_desire,
+Primitive_behavior vehicle_ram_behavior = Primitive_behavior(_vehicle_ram_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_driving), behavior_vehicle_ram_get_desire,
     behavior_vehicle_ram_next, behavior_vehicle_ram_activate, 0, -1, behavior_vehicle_ram_perform,
     behavior_vehicle_ram_control);
 
 // @address 0x7e47a0 ?vehicle_cover_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior vehicle_cover_behavior = Primitive_behavior(111, 0x3ff00bfc, behavior_vehicle_cover_get_desire,
+Primitive_behavior vehicle_cover_behavior = Primitive_behavior(_vehicle_cover_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_driving), behavior_vehicle_cover_get_desire,
     behavior_vehicle_cover_next, behavior_vehicle_cover_activate, 0, -1, behavior_vehicle_cover_perform,
     behavior_vehicle_cover_control);
 
 // @address 0x7e5310 ?damage_vehicle_cover_impulse@@3VBehavior_impulse@@A
-Behavior_impulse damage_vehicle_cover_impulse = Behavior_impulse(112, 0x1ff00be0,
+Behavior_impulse damage_vehicle_cover_impulse = Behavior_impulse(_damage_vehicle_cover_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_definite), k_behavior_driving) & ~BEHAVIOR_WHILE(_behavior_condition_covered_exited),
     damage_vehicle_cover_get_impulse);
 
 // @address 0x7e5360 ?exposed_rear_cover_impulse@@3VBehavior_impulse@@A
-Behavior_impulse exposed_rear_cover_impulse = Behavior_impulse(113, 0x3ff00be0, exposed_rear_cover_get_impulse);
+Behavior_impulse exposed_rear_cover_impulse = Behavior_impulse(_exposed_rear_cover_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_definite), k_behavior_driving), exposed_rear_cover_get_impulse);
 
 // @address 0x7e534c ?player_endangered_cover_impulse@@3VBehavior_impulse@@A
-Behavior_impulse player_endangered_cover_impulse = Behavior_impulse(114, 0x3ff00bff,
+Behavior_impulse player_endangered_cover_impulse = Behavior_impulse(_player_endagered_cover_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_driving),
     player_endangered_cover_get_impulse);
 
 // @address 0x7e4360 ?vehicle_avoid_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior vehicle_avoid_behavior = Primitive_behavior(115, 0x37f00bfe,
+Primitive_behavior vehicle_avoid_behavior = Primitive_behavior(_vehicle_avoid_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_driving) & ~BEHAVIOR_WHILE(_behavior_condition_berserk),
     behavior_vehicle_avoid_get_desire, behavior_vehicle_avoid_next, behavior_vehicle_avoid_activate, 0, -1,
     behavior_vehicle_avoid_perform, behavior_vehicle_avoid_control);
 
 // @address 0x7e5668 ?vehicle_pickup_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior vehicle_pickup_behavior = Primitive_behavior(116, 0x3ff00bff,
+Primitive_behavior vehicle_pickup_behavior = Primitive_behavior(_vehicle_pickup_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_driving),
     behavior_vehicle_pickup_get_desire, behavior_vehicle_pickup_next, behavior_vehicle_pickup_activate, 0, -1,
     behavior_vehicle_pickup_perform, behavior_vehicle_pickup_control, 0, 0, vehicle_pickup_flush_object);
 
 // @address 0x7e5618 ?vehicle_player_pickup_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior vehicle_player_pickup_behavior = Primitive_behavior(117, 0x3ff00bff,
+Primitive_behavior vehicle_player_pickup_behavior = Primitive_behavior(_vehicle_pickup_player_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_driving),
     behavior_pickup_player_get_desire, behavior_pickup_player_next, behavior_pickup_player_activate, 0, -1,
     behavior_pickup_player_perform, behavior_pickup_player_control);
 
 // @address 0x7e55ec ?vehicle_exit_impulse@@3VBehavior_impulse@@A
-Behavior_impulse vehicle_exit_impulse = Behavior_impulse(118, 0x3ff01bfe, vehicle_exit_get_impulse);
+Behavior_impulse vehicle_exit_impulse = Behavior_impulse(_vehicle_exit_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_driving | BEHAVIOR_RIDING(_vehicle_passenger)), vehicle_exit_get_impulse);
 
 // @address 0x7e5600 ?danger_vehicle_exit_impulse@@3VBehavior_impulse@@A
-Behavior_impulse danger_vehicle_exit_impulse = Behavior_impulse(119, 0x3ff01bfe,
+Behavior_impulse danger_vehicle_exit_impulse = Behavior_impulse(_danger_vehicle_exit_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_driving | BEHAVIOR_RIDING(_vehicle_passenger)),
     danger_vehicle_exit_get_impulse);
 
 // @address 0x7e57f8 ?vehicle_flip_impulse@@3VBehavior_impulse@@A
-Behavior_impulse vehicle_flip_impulse = Behavior_impulse(120, 0x37f007ff, vehicle_flip_get_impulse);
+Behavior_impulse vehicle_flip_impulse = Behavior_impulse(_vehicle_flip_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk), vehicle_flip_get_impulse);
 
 // @address 0x7e5810 ?vehicle_flip_behavior@@3VJoint_primitive_behavior@@A
-Joint_primitive_behavior vehicle_flip_behavior = Joint_primitive_behavior(121, 0x37f007ff,
+Joint_primitive_behavior vehicle_flip_behavior = Joint_primitive_behavior(_vehicle_flip_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot) & ~BEHAVIOR_WHILE(_behavior_condition_berserk),
     behavior_vehicle_flip_get_desire, behavior_vehicle_flip_next, behavior_vehicle_flip_activate,
-    behavior_vehicle_flip_deactivate, 13, behavior_vehicle_flip_perform, behavior_vehicle_flip_control,
+    behavior_vehicle_flip_deactivate, _combat_behavior, behavior_vehicle_flip_perform, behavior_vehicle_flip_control,
     _joint_type_invitation, behavior_vehicle_flip_select_actors, 1, 3, 0.5f, 0, 0,
     behavior_vehicle_flip_flush_object, behavior_vehicle_flip_flush_structure_indices, 0,
     behavior_vehicle_flip_debug, 0);
 
 // @address 0x7e554c ?vehicle_turtle_impulse@@3VBehavior_impulse@@A
-Behavior_impulse vehicle_turtle_impulse = Behavior_impulse(122, 0x3ff00bfe, vehicle_turtle_get_impulse);
+Behavior_impulse vehicle_turtle_impulse = Behavior_impulse(_vehicle_turtle_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_driving), vehicle_turtle_get_impulse);
 
 // @address 0x7e5524 ?vehicle_engage_patrol_impulse@@3VBehavior_impulse@@A
-Behavior_impulse vehicle_engage_patrol_impulse = Behavior_impulse(123, 0x3ff00bff,
+Behavior_impulse vehicle_engage_patrol_impulse = Behavior_impulse(_vehicle_engage_patrol_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_driving),
     vehicle_engage_patrol_get_impulse);
 
 // @address 0x7e5538 ?vehicle_engage_wander_impulse@@3VBehavior_impulse@@A
-Behavior_impulse vehicle_engage_wander_impulse = Behavior_impulse(124, 0x3ff00bff,
+Behavior_impulse vehicle_engage_wander_impulse = Behavior_impulse(_vehicle_engage_wander_impulse, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_driving),
     vehicle_engage_wander_get_impulse);
 
 // @address 0x74eba0 ?behavior_postcombat_children@@3PAUchild_entry@@A
 child_entry behavior_postcombat_children[2] = {
-    { 129, 0, false, 2, -1, 0.0f },
-    { 5, 0, false, 0, -1, 0.0f },
+    { _shoot_corpse_behavior, 0, false, _check_type_once, -1, 0.0f },
+    { _guard_behavior, 0, false, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e4e90 ?postcombat_behavior@@3VMutex_group@@A
-Mutex_group postcombat_behavior = Mutex_group(126, 0x3ff01c0f, behavior_postcombat_get_desire,
+Mutex_group postcombat_behavior = Mutex_group(_postcombat_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS(_actor_combat_status_asleep, _actor_combat_status_active), k_behavior_riding_or_not), behavior_postcombat_get_desire,
     behavior_postcombat_next, behavior_postcombat_activate, 0, -1, behavior_postcombat_decide, 2,
     behavior_postcombat_children, 0, behavior_postcombat_flush_prop, 0, postcombat_flush_structure_indices, 0, 0,
     behavior_postcombat_clear_non_deterministic_behavior_state);
 
 // @address 0x74ebf0 ?behavior_postpostcombat_children@@3PAUchild_entry@@A
 child_entry behavior_postpostcombat_children[2] = {
-    { 128, 0, false, 0, -1, 0.0f },
-    { 5, 0, false, 0, -1, 0.0f },
+    { _check_friend_behavior, 0, false, _check_type_always, -1, 0.0f },
+    { _guard_behavior, 0, false, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e4ee0 ?postpostcombat_behavior@@3VMutex_group@@A
-Mutex_group postpostcombat_behavior = Mutex_group(127, 0x3ff01c0f, 0, 0, behavior_postpostcombat_activate, 0,
+Mutex_group postpostcombat_behavior = Mutex_group(_postpostcombat_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS(_actor_combat_status_asleep, _actor_combat_status_active), k_behavior_riding_or_not), 0, 0, behavior_postpostcombat_activate, 0,
     -1, postcombat_decide, 2, behavior_postpostcombat_children, 0, behavior_postcombat_flush_prop, 0,
     postcombat_flush_structure_indices);
 
 // @address 0x7e4df0 ?check_friend_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior check_friend_behavior = Primitive_behavior(128, 0x3ff007fe, behavior_check_friend_get_desire,
+Primitive_behavior check_friend_behavior = Primitive_behavior(_check_friend_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot), behavior_check_friend_get_desire,
     post_combat_behavior_next, behavior_check_friend_activate, 0, -1, postcombat_behavior_perform,
     behavior_check_friend_control, 0, behavior_postcombat_flush_prop);
 
 // @address 0x74eb48 ?behavior_shoot_corpse_children@@3PAUchild_entry@@A
 child_entry behavior_shoot_corpse_children[2] = {
-    { 186, setup_go_to_behavior, true, 0, -1, 0.0f, true, { 0, 0, 1.0f } },
-    { 2, 0, true, 0, -1, 0.0f },
+    { _go_to_behavior, setup_go_to_behavior, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_combat, 0, 1.0f } },
+    { _null_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e4da0 ?shoot_corpse_behavior@@3VMutex_group@@A
-Mutex_group shoot_corpse_behavior = Mutex_group(129, 0x3ff007ff, behavior_shoot_corpse_get_desire,
+Mutex_group shoot_corpse_behavior = Mutex_group(_shoot_corpse_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), behavior_shoot_corpse_get_desire,
     behavior_shoot_corpse_next, behavior_shoot_corpse_activate, 0, -1, behavior_decide_shoot_corpse, 2,
     behavior_shoot_corpse_children, 0, behavior_postcombat_flush_prop);
 
 // @address 0x7e4e40 ?postcombat_approach_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior postcombat_approach_behavior = Primitive_behavior(130, 0x3ff007ff,
+Primitive_behavior postcombat_approach_behavior = Primitive_behavior(_postcombat_approach_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot),
     behavior_postombat_approach_get_desire, behavior_postombat_approach_next,
     behavior_postombat_approach_activate, 0, -1, behavior_postombat_approach_perform,
     behavior_postombat_approach_control, behavior_postcombat_approach_flush_actor);
 
 // @address 0x74dfc0 ?behavior_alert_children@@3PAUchild_entry@@A
 child_entry behavior_alert_children[4] = {
-    { 128, 0, true, 3, 2, 0.0f },
-    { 123, 0, false, 0, -1, 0.0f },
-    { 124, 0, true, 0, -1, 0.0f },
-    { 5, 0, false, 0, -1, 0.0f },
+    { _check_friend_behavior, 0, true, _check_type_stimulus, 2, 0.0f },
+    { _vehicle_engage_patrol_impulse, 0, false, _check_type_always, -1, 0.0f },
+    { _vehicle_engage_wander_impulse, 0, true, _check_type_always, -1, 0.0f },
+    { _guard_behavior, 0, false, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e4258 ?alert_behavior@@3VMutex_group@@A
-Mutex_group alert_behavior = Mutex_group(132, 0x3ff01ffc, behavior_alert_get_desire, behavior_alert_next,
+Mutex_group alert_behavior = Mutex_group(_alert_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_riding_or_not), behavior_alert_get_desire, behavior_alert_next,
     behavior_alert_activate, 0, -1, behavior_decide_prioritized, 4, behavior_alert_children);
 
 // @address 0x74ea00 ?behavior_idle_children@@3PAUchild_entry@@A
 child_entry behavior_idle_children[4] = {
-    { 137, 0, true, 0, -1, 0.0f },
-    { 135, 0, true, 0, -1, 0.0f },
-    { 5, 0, true, 0, -1, 0.0f },
-    { 2, 0, true, 0, -1, 0.0f },
+    { _patrol_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _wander_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _guard_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _null_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e4bc0 ?idle_behavior@@3VMutex_group@@A
-Mutex_group idle_behavior = Mutex_group(134, 0x3ff01c03, behavior_idle_get_desire, behavior_idle_next,
+Mutex_group idle_behavior = Mutex_group(_idle_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS(_actor_combat_status_asleep, _actor_combat_status_idle), k_behavior_riding_or_not), behavior_idle_get_desire, behavior_idle_next,
     behavior_idle_activate, 0, -1, behavior_decide_prioritized, 4, behavior_idle_children);
 
 // @address 0x7e5708 ?wander_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior wander_behavior = Primitive_behavior(135, 0x3ff00fff, behavior_wander_get_desire,
+Primitive_behavior wander_behavior = Primitive_behavior(_wander_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot | k_behavior_driving), behavior_wander_get_desire,
     behavior_wander_next, behavior_wander_activate, 0, -1, behavior_wander_perform, behavior_wander_control);
 
 // @address 0x55abc8 ?behavior_flight_wander_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_flight_wander_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 3;
+    return _desire_important;
 }
 
 // @address 0x7e5758 ?flight_wander_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior flight_wander_behavior = Primitive_behavior(136, -1, behavior_flight_wander_get_desire,
+Primitive_behavior flight_wander_behavior = Primitive_behavior(_flight_wander_behavior, k_behavior_always, behavior_flight_wander_get_desire,
     behavior_flight_wander_next, behavior_flight_wander_activate, 0, -1, behavior_flight_wander_perform,
     behavior_flight_wander_control);
 
 // @address 0x74eaa8 ?behavior_patrol_children@@3PAUchild_entry@@A
 child_entry behavior_patrol_children[4] = {
-    { 4, 0, true, 0, -1, 0.0f, true, { 1, 0, 0.0f } },
-    { 138, 0, true, 0, -1, 0.0f },
-    { 189, 0, true, 0, -1, 0.0f },
-    { 190, 0, true, 0, -1, 0.0f },
+    { _obey_behavior, 0, true, _check_type_always, -1, 0.0f, true, { _character_equipment_usage_when_cover, 0, 0.0f } },
+    { _sleep_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _posture_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _activity_default_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e4d50 ?patrol_behavior@@3VMutex_group@@A
-Mutex_group patrol_behavior = Mutex_group(137, 0x3ff00fff, behavior_patrol_get_desire, 0,
+Mutex_group patrol_behavior = Mutex_group(_patrol_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot | k_behavior_driving), behavior_patrol_get_desire, 0,
     behavior_patrol_activate, 0, -1, behavior_patrol_decide, 4, behavior_patrol_children, 0, 0, 0, 0, 0,
     behavior_patrol_debug);
 
 // @address 0x7e5cb0 ?fall_sleep_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior fall_sleep_behavior = Primitive_behavior(138, 0x3ff007ff, behavior_sleep_get_desire,
+Primitive_behavior fall_sleep_behavior = Primitive_behavior(_sleep_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), behavior_sleep_get_desire,
     behavior_sleep_next, behavior_sleep_activate, behavior_sleep_deactivate, -1, behavior_sleep_perform,
     behavior_sleep_control);
 
 // @address 0x7e5ad0 ?grapple_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior grapple_behavior = Primitive_behavior(152, -1, behavior_grapple_get_desire,
+Primitive_behavior grapple_behavior = Primitive_behavior(_grapple_behavior, k_behavior_always, behavior_grapple_get_desire,
     behavior_grapple_next, behavior_grapple_activate, behavior_grapple_deactivate, -1,
     behavior_grapple_perform, behavior_grapple_control, 0, behavior_grapple_flush_prop,
     behavior_grapple_flush_object);
 
 // @address 0x7e4208 ?go_to_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior go_to_behavior = Primitive_behavior(186, -1, behavior_go_to_get_desire, behavior_go_to_next,
+Primitive_behavior go_to_behavior = Primitive_behavior(_go_to_behavior, k_behavior_always, behavior_go_to_get_desire, behavior_go_to_next,
     behavior_go_to_activate, 0, -1, behavior_go_to_perform, 0);
 
 // @address 0x74f6d8 ?behavior_activity_children@@3PAUchild_entry@@A
 child_entry behavior_activity_children[4] = {
-    { 137, 0, true, 0, -1, 0.0f },
-    { 138, 0, true, 0, -1, 0.0f },
-    { 189, 0, true, 0, -1, 0.0f },
-    { 190, 0, true, 0, -1, 0.0f },
+    { _patrol_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _sleep_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _posture_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _activity_default_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e5d50 ?activity_behavior@@3VMutex_group@@A
-Mutex_group activity_behavior = Mutex_group(188, -1, behavior_activity_get_desire, behavior_activity_next,
+Mutex_group activity_behavior = Mutex_group(_activity_behavior, k_behavior_always, behavior_activity_get_desire, behavior_activity_next,
     behavior_activity_activate, behavior_activity_deactivate, -1, behavior_activity_decide, 4,
     behavior_activity_children);
 
 // @address 0x7e5c60 ?posture_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior posture_behavior = Primitive_behavior(189, -1, behavior_posture_get_desire,
+Primitive_behavior posture_behavior = Primitive_behavior(_posture_behavior, k_behavior_always, behavior_posture_get_desire,
     behavior_posture_next, behavior_posture_activate, behavior_posture_deactivate, -1,
     behavior_posture_perform, behavior_posture_control);
 
 // @address 0x7e5d00 ?activity_default_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior activity_default_behavior = Primitive_behavior(190, -1, behavior_activity_default_get_desire,
+Primitive_behavior activity_default_behavior = Primitive_behavior(_activity_default_behavior, k_behavior_always, behavior_activity_default_get_desire,
     0, behavior_activity_default_activate, behavior_activity_default_deactivate, -1, 0,
     behavior_activity_default_control);
 
 // @address 0x7e4b00 ?formation_behavior@@3VJoint_primitive_behavior@@A
-Joint_primitive_behavior formation_behavior = Joint_primitive_behavior(192, 0x3ff007ff,
+Joint_primitive_behavior formation_behavior = Joint_primitive_behavior(_formation_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot),
     behavior_formation_get_desire, behavior_formation_next, behavior_formation_activate, 0, -1,
     behavior_formation_perform, behavior_formation_control, _joint_type_invitation,
     behavior_formation_select_actors, 3, 10, 1.0f);
 
 // @address 0x7e53c8 ?stunned_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior stunned_behavior = Primitive_behavior(194, 0x3ff007ff, behavior_stunned_get_desire,
+Primitive_behavior stunned_behavior = Primitive_behavior(_stunned_behavior, BEHAVIOR_WHEN(k_behavior_any_status, k_behavior_on_foot), behavior_stunned_get_desire,
     behavior_stunned_next, behavior_stunned_activate, 0, -1, 0, behavior_stunned_control);
 
 // @address 0x7e5c10 ?cure_isolation_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior cure_isolation_behavior = Primitive_behavior(195, 0x3ff00ffe,
+Primitive_behavior cure_isolation_behavior = Primitive_behavior(_cure_isolation_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_idle), k_behavior_on_foot | k_behavior_driving),
     behavior_cure_isolation_get_desire, behavior_cure_isolation_next, behavior_cure_isolation_activate, 0, -1,
     behavior_cure_isolation_perform, behavior_cure_isolation_control, 0, 0, 0, 0, 0,
     behavior_cure_isolation_debug);
 
 // @address 0x7e5b20 ?deploy_turret_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior deploy_turret_behavior = Primitive_behavior(196, -1, behavior_deploy_turret_get_desire,
+Primitive_behavior deploy_turret_behavior = Primitive_behavior(_deploy_turret_behavior, k_behavior_always, behavior_deploy_turret_get_desire,
     behavior_deploy_turret_next, behavior_deploy_turret_activate, 0, -1, behavior_deploy_turret_perform,
     behavior_deploy_turret_control, 0, 0, behavior_deploy_turret_flush_object);
 
@@ -17286,39 +17291,39 @@ behavior_info global_behavior_info[197] = {
     { &broken_behavior, 36, 0, false },
     { &huddle_impulse, 36, 0, false },
     { &huddle_behavior, 48, 0, false },
-    { &kamikaze_behavior, 48, 8, false },
-    { &broken_kamikaze_impulse, 36, 8, false },
-    { &broken_berserk_impulse, 36, 16, false },
+    { &kamikaze_behavior, 48, FLAG(_inhibit_grenades_bit), false },
+    { &broken_kamikaze_impulse, 36, FLAG(_inhibit_grenades_bit), false },
+    { &broken_berserk_impulse, 36, FLAG(_inhibit_berserk_bit), false },
     { &broken_flee_impulse, 36, 0, false },
     { &broken_scatter_impulse, 36, 0, false },
     { 0, -1, 0, true }, // ------ENGAGE------
-    { &equipment_behavior, 36, 32, false },
+    { &equipment_behavior, 36, FLAG(_inhibit_equipment_bit), false },
     { &engage_behavior, 40, 0, false },
     { &fight_behavior, 44, 0, false },
     { &melee_charge_behavior, 88, 0, false },
     { &melee_leaping_charge_behavior, 88, 0, false },
     { &surprise_behavior, 56, 0, false },
-    { &grenade_impulse, 36, 8, false },
-    { &anti_vehicle_grenade_impulse, 36, 8, false },
+    { &grenade_impulse, 36, FLAG(_inhibit_grenades_bit), false },
+    { &anti_vehicle_grenade_impulse, 36, FLAG(_inhibit_grenades_bit), false },
     { &stalk_behavior, 44, 0, false },
     { &flank_behavior, 40, 0, false },
-    { &berserk_wander_impulse, 36, 16, true },
+    { &berserk_wander_impulse, 36, FLAG(_inhibit_berserk_bit), true },
     { &stalker_camo_control_impulse, 36, 0, false },
-    { &leader_abandoned_berserk_impulse, 36, 16, false },
-    { &unassailable_enemy_grenade_impulse, 36, 8, false },
+    { &leader_abandoned_berserk_impulse, 36, FLAG(_inhibit_berserk_bit), false },
+    { &unassailable_enemy_grenade_impulse, 36, FLAG(_inhibit_grenades_bit), false },
     { &perimeter_behavior, 44, 0, false },
     { 0, -1, 0, true }, // perimeter@timeout_morph
     { 0, -1, 0, true }, // perimeter@infection_spew
     { 0, -1, 0, true }, // ------BERSERK------
-    { &shield_depleted_berserk_impulse, 36, 16, false },
-    { &last_man_berserk_impulse, 36, 16, false },
-    { &stuck_with_grenade_berserk_impulse, 36, 16, false },
+    { &shield_depleted_berserk_impulse, 36, FLAG(_inhibit_berserk_bit), false },
+    { &last_man_berserk_impulse, 36, FLAG(_inhibit_berserk_bit), false },
+    { &stuck_with_grenade_berserk_impulse, 36, FLAG(_inhibit_berserk_bit), false },
     { 0, -1, 0, true }, // ------PRESEARCH------
     { &presearch_behavior, 60, 0, false },
     { &presearch_uncover_impulse, 36, 0, false },
     { &destroy_cover_behavior, 36, 0, false },
     { &suppress_behavior, 60, 0, false },
-    { &grenade_uncover_impulse, 36, 8, false },
+    { &grenade_uncover_impulse, 36, FLAG(_inhibit_grenades_bit), false },
     { &leap_on_cover_behavior, 64, 0, false },
     { 0, -1, 0, true }, // ------LEADER------
     { &search_sync_behavior, 36, 0, true },
@@ -17334,35 +17339,35 @@ behavior_info global_behavior_info[197] = {
     { &postsearch_behavior, 36, 0, false },
     { &coverme_investigate_impulse, 36, 0, false },
     { 0, -1, 0, true }, // ------SELF-DEFENSE------
-    { &self_preservation_behavior, 40, 1, false },
-    { &cover_behavior, 60, 1, false },
-    { &cover_peek_behavior, 60, 1, false },
-    { &avoid_behavior, 52, 1, false },
-    { &evasion_impulse, 36, 1, false },
-    { &dive_impulse, 36, 1, false },
-    { &danger_cover_impulse, 36, 1, false },
-    { &danger_crouch_impulse, 36, 1, false },
-    { &proximity_melee_impulse, 36, 1, false },
-    { &proximity_self_preserve_impulse, 36, 1, false },
-    { &unreachable_enemy_self_preservation_impulse, 36, 1, false },
-    { &unassailable_enemy_self_preservation_impulse, 36, 1, true },
-    { &scary_target_self_preservation_impulse, 36, 1, false },
-    { &group_emerge_behavior, 52, 1, false },
-    { &shield_depleted_cover_impulse, 36, 1, false },
+    { &self_preservation_behavior, 40, FLAG(_inhibit_cover_bit), false },
+    { &cover_behavior, 60, FLAG(_inhibit_cover_bit), false },
+    { &cover_peek_behavior, 60, FLAG(_inhibit_cover_bit), false },
+    { &avoid_behavior, 52, FLAG(_inhibit_cover_bit), false },
+    { &evasion_impulse, 36, FLAG(_inhibit_cover_bit), false },
+    { &dive_impulse, 36, FLAG(_inhibit_cover_bit), false },
+    { &danger_cover_impulse, 36, FLAG(_inhibit_cover_bit), false },
+    { &danger_crouch_impulse, 36, FLAG(_inhibit_cover_bit), false },
+    { &proximity_melee_impulse, 36, FLAG(_inhibit_cover_bit), false },
+    { &proximity_self_preserve_impulse, 36, FLAG(_inhibit_cover_bit), false },
+    { &unreachable_enemy_self_preservation_impulse, 36, FLAG(_inhibit_cover_bit), false },
+    { &unassailable_enemy_self_preservation_impulse, 36, FLAG(_inhibit_cover_bit), true },
+    { &scary_target_self_preservation_impulse, 36, FLAG(_inhibit_cover_bit), false },
+    { &group_emerge_behavior, 52, FLAG(_inhibit_cover_bit), false },
+    { &shield_depleted_cover_impulse, 36, FLAG(_inhibit_cover_bit), false },
     { 0, -1, 0, true }, // ------RETREAT------
-    { &retreat_behavior, 48, 2, false },
-    { &retreat_grenade_impulse, 36, 10, false },
-    { &flee_behavior, 56, 2, false },
-    { &cower_behavior, 60, 2, false },
-    { &low_shield_retreat_impulse, 36, 2, false },
-    { &scary_target_retreat_impulse, 36, 2, false },
-    { &leader_dead_retreat_impulse, 36, 2, false },
-    { &peer_dead_retreat_impulse, 36, 2, false },
-    { &danger_retreat_impulse, 36, 2, false },
-    { &proximity_retreat_impulse, 36, 2, false },
-    { &charge_when_cornered_impulse, 36, 18, false },
-    { &surprise_retreat_impulse, 36, 2, false },
-    { &overheated_weapon_retreat_impulse, 36, 2, false },
+    { &retreat_behavior, 48, FLAG(_inhibit_retreat_bit), false },
+    { &retreat_grenade_impulse, 36, FLAG(_inhibit_retreat_bit) | FLAG(_inhibit_grenades_bit), false },
+    { &flee_behavior, 56, FLAG(_inhibit_retreat_bit), false },
+    { &cower_behavior, 60, FLAG(_inhibit_retreat_bit), false },
+    { &low_shield_retreat_impulse, 36, FLAG(_inhibit_retreat_bit), false },
+    { &scary_target_retreat_impulse, 36, FLAG(_inhibit_retreat_bit), false },
+    { &leader_dead_retreat_impulse, 36, FLAG(_inhibit_retreat_bit), false },
+    { &peer_dead_retreat_impulse, 36, FLAG(_inhibit_retreat_bit), false },
+    { &danger_retreat_impulse, 36, FLAG(_inhibit_retreat_bit), false },
+    { &proximity_retreat_impulse, 36, FLAG(_inhibit_retreat_bit), false },
+    { &charge_when_cornered_impulse, 36, FLAG(_inhibit_retreat_bit) | FLAG(_inhibit_berserk_bit), false },
+    { &surprise_retreat_impulse, 36, FLAG(_inhibit_retreat_bit), false },
+    { &overheated_weapon_retreat_impulse, 36, FLAG(_inhibit_retreat_bit), false },
     { 0, -1, 0, true }, // ------AMBUSH------
     { &ambush_behavior, 36, 0, false },
     { &coordinated_ambush_behavior, 48, 0, false },
@@ -17371,10 +17376,10 @@ behavior_info global_behavior_info[197] = {
     { &nowhere_to_run_ambush_impulse, 36, 0, false },
     { 0, -1, 0, true }, // ------VEHICLE------
     { &enter_vehicle_behavior, 48, 0, false },
-    { &vehicle_enter_friendly_impulse, 36, 4, false },
-    { &vehicle_enter_impulse, 36, 4, true },
-    { &vehicle_entry_engage_impulse, 36, 4, false },
-    { &vehicle_board_behavior, 76, 4, false },
+    { &vehicle_enter_friendly_impulse, 36, FLAG(_inhibit_vehicles_bit), false },
+    { &vehicle_enter_impulse, 36, FLAG(_inhibit_vehicles_bit), true },
+    { &vehicle_entry_engage_impulse, 36, FLAG(_inhibit_vehicles_bit), false },
+    { &vehicle_board_behavior, 76, FLAG(_inhibit_vehicles_bit), false },
     { &vehicle_fight_behavior, 40, 0, false },
     { 0, -1, 0, true }, // vehicle_fight@boost
     { &vehicle_charge_behavior, 40, 0, false },
@@ -17388,8 +17393,8 @@ behavior_info global_behavior_info[197] = {
     { &vehicle_player_pickup_behavior, 36, 0, true },
     { &vehicle_exit_impulse, 36, 0, true },
     { &danger_vehicle_exit_impulse, 36, 0, false },
-    { &vehicle_flip_impulse, 36, 4, true },
-    { &vehicle_flip_behavior, 72, 4, false },
+    { &vehicle_flip_impulse, 36, FLAG(_inhibit_vehicles_bit), true },
+    { &vehicle_flip_behavior, 72, FLAG(_inhibit_vehicles_bit), false },
     { &vehicle_turtle_impulse, 36, 0, false },
     { &vehicle_engage_patrol_impulse, 36, 0, false },
     { &vehicle_engage_wander_impulse, 36, 0, false },
@@ -17468,4 +17473,12 @@ behavior_info global_behavior_info[197] = {
 };
 
 // @address 0x74dc94 ?behavior_input_type_compatibility@@3PAFA
-short behavior_input_type_compatibility[6] = { 0, 0x8f, 0xdf, 0x8f, 0x100, 0x200 };
+// The input subtypes each input type accepts.
+short behavior_input_type_compatibility[k_behavior_input_types] = {
+    0,
+    FLAG(_behavior_input_subtype_object) | FLAG(_behavior_input_subtype_prop) | FLAG(_behavior_input_subtype_target) | FLAG(_behavior_input_subtype_raw_location) | FLAG(_behavior_input_subtype_danger),
+    FLAG(_behavior_input_subtype_object) | FLAG(_behavior_input_subtype_prop) | FLAG(_behavior_input_subtype_target) | FLAG(_behavior_input_subtype_raw_location) | FLAG(_behavior_input_subtype_vector) | FLAG(_behavior_input_subtype_movement) | FLAG(_behavior_input_subtype_danger),
+    FLAG(_behavior_input_subtype_object) | FLAG(_behavior_input_subtype_prop) | FLAG(_behavior_input_subtype_target) | FLAG(_behavior_input_subtype_raw_location) | FLAG(_behavior_input_subtype_danger),
+    FLAG(_behavior_input_subtype_enum),
+    FLAG(_behavior_input_subtype_activity),
+};

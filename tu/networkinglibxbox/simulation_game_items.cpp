@@ -247,7 +247,7 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long ite
         is_special = 0;
         if (((1 << object->object_type) & _object_mask_equipment) != 0) {
             if ((unsigned short)object_get(item_index)->animation.offset != 0xffff)
-                is_special = ((c_animation_manager *)((char *)object + object->animation.offset))->get_state_name() - 0x2c6 == 0;
+                is_special = ((c_animation_manager *)((char *)object + object->animation.offset))->get_state_name() - _string_id_global__deploy == 0;
         }
         if (is_special != state->equipment_deployed_byte) {
             result |= FLAG(_simulation_item_equipment_deployed_bit);

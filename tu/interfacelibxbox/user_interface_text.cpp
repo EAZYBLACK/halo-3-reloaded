@@ -395,7 +395,12 @@ void parse_game_engine_string(long, e_utf32 character, c_static_wchar_string<102
 // @address 0x4ab058 ?parse_network_game_player_count@@YAXJW4e_utf32@@PAV?$c_static_wchar_string@$0EAA@@@@Z
 void parse_network_game_player_count(long, e_utf32, c_static_wchar_string<1024> *text)
 {
-    long strings[17] = {312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328};
+    long strings[17] = {
+        _string_id_global__0, _string_id_global__1, _string_id_global__2, _string_id_global__3, _string_id_global__4,
+        _string_id_global__5, _string_id_global__6, _string_id_global__7, _string_id_global__8, _string_id_global__9,
+        _string_id_global__10, _string_id_global__11, _string_id_global__12, _string_id_global__13, _string_id_global__14,
+        _string_id_global__15, _string_id_global__16,
+    };
     unsigned long count = 0;
     network_group_session_get_membership(0, 0, 0, 0, 0, 0, 0, (long *)&count, 0, 0);
     long player_count = maximum(user_interface_squad_get_player_count(), (long)count);

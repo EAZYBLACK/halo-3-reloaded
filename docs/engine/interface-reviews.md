@@ -14,9 +14,9 @@ Runs once per pass of the main loop, while a map is active. In order: controller
 
 ### Stacks of screens
 
-**Understood** · [`c_window_manager::update`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L2108)
+**Understood** · [`c_window_manager::update`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L2109)
 
-Screens live in five stacks: one for each split-screen player, and one shared "console" stack for the main menu, dialogs and pause menu. A stack holds up to ten screens. Each update lets every screen read its messages, handles what is left over, updates screens that are not leaving, animates them, sorts their pieces from far to near and removes the ones that have finished leaving. A button press goes to the topmost screen that accepts input ([`c_window_manager::get_responding_screen_in_window`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L411)); if that screen belongs to another controller, the press is not passed further down. A screen with code behind it must be in the list in [`c_window_manager::named_screen_defined_in_code`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1140); any other name still opens if the map contains its layout, but with no behaviour.
+Screens live in five stacks: one for each split-screen player, and one shared "console" stack for the main menu, dialogs and pause menu. A stack holds up to ten screens. Each update lets every screen read its messages, handles what is left over, updates screens that are not leaving, animates them, sorts their pieces from far to near and removes the ones that have finished leaving. A button press goes to the topmost screen that accepts input ([`c_window_manager::get_responding_screen_in_window`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L412)); if that screen belongs to another controller, the press is not passed further down. A screen with code behind it must be in the list in [`c_window_manager::named_screen_defined_in_code`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1141); any other name still opens if the map contains its layout, but with no behaviour.
 
 ### Messages between screens
 
@@ -44,9 +44,9 @@ All menus share one block of memory: 13 MB normally, and a much smaller one for 
 
 ### Turning buttons into menu input
 
-**Understood** · [`event_manager_update`](../../tu/interfacelibxbox/user_interface_controller.cpp#L549)
+**Understood** · [`event_manager_update`](../../tu/interfacelibxbox/user_interface_controller.cpp#L533)
 
-Reads each controller and produces menu events. Only one button is reported per pass for all controllers together: the first controller goes first, and its buttons are checked in a fixed order starting with A. A stick must pass about 46% of its travel to count. Holding a direction repeats after a delay, and then faster; both times come from the game's data. The file also gathers the settings each player sends to a lobby ([`user_interface_controller_get_player_configuration`](../../tu/interfacelibxbox/user_interface_controller.cpp#L719)) and works out who may use voice.
+Reads each controller and produces menu events. Only one button is reported per pass for all controllers together: the first controller goes first, and its buttons are checked in a fixed order starting with A. A stick must pass about 46% of its travel to count. Holding a direction repeats after a delay, and then faster; both times come from the game's data. The file also gathers the settings each player sends to a lobby ([`user_interface_controller_get_player_configuration`](../../tu/interfacelibxbox/user_interface_controller.cpp#L703)) and works out who may use voice.
 
 ### Lists of data behind the menus
 
@@ -150,7 +150,7 @@ Decodes an image file into something the graphics card can draw. Screenshots tha
 
 ### Words that change while you play
 
-**Understood** · [`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L532)
+**Understood** · [`user_interface_parse_string`](../../tu/interfacelibxbox/user_interface_text.cpp#L537)
 
 Text can contain special characters that stand for something: a button, the map name, the playlist, a player's name, a countdown. Up to 127 fixed ones are listed in this file with the function that fills each in. Button prompts look up the player's own button layout, so "press X to reload" shows the button they actually use. On PC, the same prompts show a keyboard key when the keyboard was used last; a few prompts look at the words around them to decide which key is meant. PC text that names the original online service is replaced when it is drawn.
 
@@ -200,9 +200,9 @@ Reserves memory for first-person weapons and campaign objectives. It also draws 
 
 ### What the in-game display knows
 
-**Understood** · [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4130)
+**Understood** · [`c_chud_update_user_data`](../../tu/interfacelibxbox/chud.cpp#L4132)
 
-Once per update, for each local player, this gathers one snapshot of everything the display can show: the weapons in hand and on the back, vehicle, grenades, equipment, shields, health, zoom, game type, team, voice and network state. Each piece of the display then checks the snapshot. It appears when all of its conditions are met, and moves between entering, shown, flashing and leaving ([`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1609)). The layout data in the map decides which pieces exist, so most changes to what appears are data, not code. Spartans, Elites and Monitors have separate layouts and colours, and there is a layout for each screen shape and number of split-screen players. The code's own limit is 128 pieces per player. The curve calculation, the pieces' sounds and a few script commands were not followed.
+Once per update, for each local player, this gathers one snapshot of everything the display can show: the weapons in hand and on the back, vehicle, grenades, equipment, shields, health, zoom, game type, team, voice and network state. Each piece of the display then checks the snapshot. It appears when all of its conditions are met, and moves between entering, shown, flashing and leaving ([`compute_desired_widget_state`](../../tu/interfacelibxbox/chud.cpp#L1611)). The layout data in the map decides which pieces exist, so most changes to what appears are data, not code. Spartans, Elites and Monitors have separate layouts and colours, and there is a layout for each screen shape and number of split-screen players. The code's own limit is 128 pieces per player. The curve calculation, the pieces' sounds and a few script commands were not followed.
 
 ### How long display animations last
 
@@ -218,15 +218,15 @@ Looks up one of 28 colours for the current character type. A request outside the
 
 ### Drawing the in-game display
 
-**Understood** · [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2552)
+**Understood** · [`chud_compute_anchor_basis`](../../tu/interfacelibxbox/chud_draw.cpp#L2564)
 
-Turns each piece into picture tiles and places it relative to an anchor: a corner, the middle, the crosshair, a tracked object, a grenade slot, a score row or another piece. Pieces are cut into as many as 96 tiles so that the whole display can be bent into its curved shape. Navigation markers, messages, medals, the motion sensor, the red damage arrows, the cinematic strips and the ring shown while loading are all drawn here ([`chud_navpoint_manager_draw`](../../tu/interfacelibxbox/chud_draw.cpp#L3443), [`chud_loading_draw_screen`](../../tu/interfacelibxbox/chud_draw.cpp#L3046)). On PC, text in the display is drawn from sharp outlines at the real screen size, and falls back to the original letters if that fails ([`chud_draw_hd_characters`](../../tu/interfacelibxbox/chud_draw.cpp#L1893)).
+Turns each piece into picture tiles and places it relative to an anchor: a corner, the middle, the crosshair, a tracked object, a grenade slot, a score row or another piece. Pieces are cut into as many as 96 tiles so that the whole display can be bent into its curved shape. Navigation markers, messages, medals, the motion sensor, the red damage arrows, the cinematic strips and the ring shown while loading are all drawn here ([`chud_navpoint_manager_draw`](../../tu/interfacelibxbox/chud_draw.cpp#L3455), [`chud_loading_draw_screen`](../../tu/interfacelibxbox/chud_draw.cpp#L3058)). On PC, text in the display is drawn from sharp outlines at the real screen size, and falls back to the original letters if that fails ([`chud_draw_hd_characters`](../../tu/interfacelibxbox/chud_draw.cpp#L1905)).
 
 ### Messages, prompts and medals
 
-**Understood** · [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L626)
+**Understood** · [`chud_post_action_response`](../../tu/interfacelibxbox/chud_messaging.cpp#L627)
 
-"Hold to pick up" and similar prompts are worked out here from what the player is standing next to: a weapon, equipment, a switch, a seat, an overturned vehicle or an ally with a weapon to trade. With nothing nearby, an empty weapon brings up the "switch weapon" or "no ammo" text. The text itself comes from the weapon's or vehicle's own data. Kill messages are kept separately. Up to four medals show at once, each for five seconds: the last second and a half is a fade ([`c_chud_messaging_manager::update_medals`](../../tu/interfacelibxbox/chud_messaging.cpp#L149)). The loading and checkpoint messages are only posted in campaign.
+"Hold to pick up" and similar prompts are worked out here from what the player is standing next to: a weapon, equipment, a switch, a seat, an overturned vehicle or an ally with a weapon to trade. With nothing nearby, an empty weapon brings up the "switch weapon" or "no ammo" text. The text itself comes from the weapon's or vehicle's own data. Kill messages are kept separately. Up to four medals show at once, each for five seconds: the last second and a half is a fade ([`c_chud_messaging_manager::update_medals`](../../tu/interfacelibxbox/chud_messaging.cpp#L150)). The loading and checkpoint messages are only posted in campaign.
 
 ### The motion sensor
 
@@ -242,9 +242,9 @@ Keeps up to 20 markers for each player: teammates, objectives, script markers an
 
 ### The weapon in your hands
 
-**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2385)
+**Understood** · [`first_person_weapon_update`](../../tu/interfacelibxbox/first_person_weapons.cpp#L2386)
 
-The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1638)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L767)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
+The arms and weapon seen in first person are a separate model with its own animations. They follow the real weapon; they do not control it. When a unit fires, reloads or swings, a message arrives here and is turned into an animation ([`first_person_weapon_handle_message`](../../tu/interfacelibxbox/first_person_weapons.cpp#L1639)), and the weapon's state decides what follows. The sway from walking, turning and firing is blended on top, and the ammunition on the weapon is posed from the real round count. After a random wait with no input, the idle fidget plays. Melee and reload lengths are read from this first-person animation ([`weapon_get_deterministic_first_person_animation_duration_ticks`](../../tu/interfacelibxbox/first_person_weapons.cpp#L768)), so for a player that animation also sets the timing of the action. On PC, a campaign bot's first-person sounds are silent, and the weapon sits slightly lower when the crosshair is centred.
 
 ## Players and profiles
 
@@ -256,9 +256,9 @@ Keeps the four controller slots in step with the platform: who is signed in, whe
 
 ### A player's saved settings
 
-**Understood** · [`c_player_profile_interface::update`](../../tu/interfacelibxbox/c_player_profile.cpp#L916)
+**Understood** · [`c_player_profile_interface::update`](../../tu/interfacelibxbox/c_player_profile.cpp#L917)
 
-Holds everything saved for a player: controls, look settings, colours, emblem, service tag, armour, campaign progress, skulls and the last game set up. Each setter ignores values above its limit and marks the profile as changed; the next update saves it and passes the controls on to the input system ([`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L964)). The ten look sensitivity steps and the button layouts are defined there. Locked armour is checked every time it is read, against achievements, skulls, gamerscore or finished levels ([`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L675)), so a saved choice that is not unlocked shows as the default piece.
+Holds everything saved for a player: controls, look settings, colours, emblem, service tag, armour, campaign progress, skulls and the last game set up. Each setter ignores values above its limit and marks the profile as changed; the next update saves it and passes the controls on to the input system ([`c_player_profile_interface::propagate_settings`](../../tu/interfacelibxbox/c_player_profile.cpp#L965)). The ten look sensitivity steps and the button layouts are defined there. Locked armour is checked every time it is read, against achievements, skulls, gamerscore or finished levels ([`c_player_profile_interface::get_unlockable_unlocked`](../../tu/interfacelibxbox/c_player_profile.cpp#L676)), so a saved choice that is not unlocked shows as the default piece.
 
 ### Saving a profile
 
@@ -282,7 +282,7 @@ Shows up to 25 games from the network search, leaving out this machine's own gam
 
 ### Which menu model position to use
 
-**Understood** · [`c_gui_model_widget::get_camera_settings_block`](../../tu/interfacelibxbox/gui_game_browser_search_criteria.cpp#L21)
+**Understood** · [`c_gui_model_widget::get_camera_settings_block`](../../tu/interfacelibxbox/gui_game_browser_search_criteria.cpp#L22)
 
 Despite its name, this file holds no search settings. It has two small helpers for the Spartan or Elite shown in the menus: they pick the camera position made for that character, or the first one if there is none.
 
@@ -290,19 +290,19 @@ Despite its name, this file holds no search settings. It has two small helpers f
 
 ### The details page of a found game
 
-**Understood** · [`c_gui_game_details_info_datasource::show_only_necessary_fields`](../../tu/interfacelibxbox/gui_game_details.cpp#L333)
+**Understood** · [`c_gui_game_details_info_datasource::show_only_necessary_fields`](../../tu/interfacelibxbox/gui_game_details.cpp#L334)
 
 Shows one game found in the browser, or the game another player is in. The details are copied when the page opens and are not refreshed. Only the rows that suit the kind of game are shown: campaign, matchmaking, custom game, Forge or film. The page offers to join only if the game is open, has room and does not already hold this player; an invitation needs Xbox Live and a free place in your own party. The connection icon uses the average quality of that party and appears only for Live games.
 
 ### The card for one player
 
-**Understood** · [`player_select_actions_datasource_update_actions`](../../tu/interfacelibxbox/gui_player_select_screen_widget.cpp#L1403)
+**Understood** · [`player_select_actions_datasource_update_actions`](../../tu/interfacelibxbox/gui_player_select_screen_widget.cpp#L1427)
 
 Opens when a player is chosen in a lobby or a report. The list of actions is rebuilt from rules: only the leader can remove someone or hand over the lead, nobody gets friend or mute choices for themselves, and guests get fewer. The player is looked up in the lobby first, then in the last results, then in the running game, and the card closes if they are gone. After a match it also shows medals, kills and deaths. The same file holds the campaign skulls and scoring screen and one unrelated script command that makes computer characters say a line.
 
 ### The list of players in a lobby
 
-**Understood** · [`c_gui_squad_roster_data::update`](../../tu/interfacelibxbox/gui_roster_data.cpp#L777)
+**Understood** · [`c_gui_squad_roster_data::update`](../../tu/interfacelibxbox/gui_roster_data.cpp#L778)
 
 Rebuilds the player list on every update, with at most 16 rows. Besides players it adds "press A to join" rows for spare controllers and, during a search, rows for places still to be filled. In your own party the leader's team comes first, then the others by team and by who joined first. In a found match, players are sorted by team, then by the best skill in their party, then by skill and experience. Players of one party next to each other are counted so that a bracket can be drawn. The rank picture and the voice icon are chosen here.
 
@@ -520,7 +520,7 @@ Shows one message from the error list, with its own words or the standard ones f
 
 ### "Please wait" and new rank notices
 
-**Understood** · [`c_gui_screen_in_progress::update`](../../tu/interfacelibxbox/gui_screen_in_progress.cpp#L47)
+**Understood** · [`c_gui_screen_in_progress::update`](../../tu/interfacelibxbox/gui_screen_in_progress.cpp#L48)
 
 The "please wait" box only shows a title and a text; the screen that opened it closes it. The same file has two notices after a match. The milestone notice shows the player's rank and experience in the present playlist, and its button works only after a short wait. The new rank notice shows the old and new rank with a sound, ignores the controller and closes by itself.
 
@@ -534,9 +534,9 @@ Three screens here belong to the public test versions of the game: the legal not
 
 ### The report after a match
 
-**Understood** · [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L290)
+**Understood** · [`c_gui_screen_carnage_report::setup_pages`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L291)
 
-A multiplayer report shows only finished results and closes if there are none. A campaign report reads the scores of the mission itself. A multiplayer report has pages for results, carnage, kill breakdown and field stats, plus the objectives page that belongs to the game type; a campaign report has its own five. Which numbers stand on which page is data. "Other" kills are all kills minus weapon, melee and grenade kills. The top medals are at most three, chosen by importance rather than by number, and normally not two of equal importance ([`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L1001)). The file also holds a script command for mission speech, which has nothing to do with reports.
+A multiplayer report shows only finished results and closes if there are none. A campaign report reads the scores of the mission itself. A multiplayer report has pages for results, carnage, kill breakdown and field stats, plus the objectives page that belongs to the game type; a campaign report has its own five. Which numbers stand on which page is data. "Other" kills are all kills minus weapon, melee and grenade kills. The top medals are at most three, chosen by importance rather than by number, and normally not two of equal importance ([`c_gui_top_medals_data::initialize`](../../tu/interfacelibxbox/gui_screen_carnage_report.cpp#L1002)). The file also holds a script command for mission speech, which has nothing to do with reports.
 
 ### Between two matchmaking games
 
@@ -552,7 +552,7 @@ Offered to a player who was betrayed. X asks for confirmation. Whether it is sti
 
 ### Whose view you are watching
 
-**Understood** · [`c_camera_list_datasource::populate`](../../tu/interfacelibxbox/gui_screen_observer_camera_list.cpp#L81)
+**Understood** · [`c_camera_list_datasource::populate`](../../tu/interfacelibxbox/gui_screen_observer_camera_list.cpp#L82)
 
 The list of players on your team that a waiting player can watch. It is built again on every update and takes no input itself. It closes once the player has a body again, except while a film plays.
 
@@ -624,11 +624,11 @@ Which warning appears before leaving depends on the mode, on ranked or not, on w
 
 **Understood** · [`c_start_menu_game_saved_film::handle_list_item_chosen`](../../tu/interfacelibxbox/start_menu_game_saved_film.cpp#L165)
 
-The leader can stop the film for everyone; others can only leave the party. If something is being uploaded, the question says so, and the upload is stopped after a yes. This page opens under a name that suggests co-op ([`c_window_manager::allocate_named_screen`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1489)).
+The leader can stop the film for everyone; others can only leave the party. If something is being uploaded, the question says so, and the upload is stopped after a yes. This page opens under a name that suggests co-op ([`c_window_manager::allocate_named_screen`](../../tu/interfacelibxbox/user_interface_window_manager.cpp#L1490)).
 
 ### Headquarters and the service record
 
-**Understood** · [`c_gui_start_menu_hq_service_record_pane::update`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record.cpp#L391)
+**Understood** · [`c_gui_start_menu_hq_service_record_pane::update`](../../tu/interfacelibxbox/gui_start_menu_hq_service_record.cpp#L392)
 
 Two pages. Headquarters shows the news text and picture, downloaded from the server in the player's language and asked for again when the game renews the service's web addresses. The service record shows a player from details handed to it, not from the server: rank, skill, experience, what the next rank needs, and the four insignia. The character on it is posed with that player's armour.
 
@@ -666,7 +666,7 @@ A small file: it tints the page in the player's first colour and switched one ro
 
 ### Choosing colours
 
-**Understood** · [`c_start_menu_settings_appearance_colors::handle_controller_input_message`](../../tu/interfacelibxbox/start_menu_settings_appearance_colors.cpp#L469)
+**Understood** · [`c_start_menu_settings_appearance_colors::handle_controller_input_message`](../../tu/interfacelibxbox/start_menu_settings_appearance_colors.cpp#L470)
 
 Six colours: three for armour and three for the emblem. The character shows the highlighted colour before it is chosen; A stores it, B goes back to the stored one. X switches the second part of the emblem on or off. The film camera settings page is also in this file. On PC, the extra colours are part of the grid, and a stored extra colour shows as white when the option is off.
 

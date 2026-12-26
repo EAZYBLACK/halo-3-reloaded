@@ -9,9 +9,13 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "port/tools/tests"))
+import engine_names  # noqa: E402
+
 CONSTRUCTOR = re.compile(
     r"^(Behavior_impulse|Primitive_behavior|Joint_primitive_behavior|Mutex_group|Joint_mutex_group)"
     r"\s+(\w+)\s*=\s*\1\(([^;]*)\);", re.M)
+MACRO = re.compile(r"^#define (BEHAVIOR_\w+)\(([\w, ]+)\) (.+)$", re.M)
 ARRAY = re.compile(
     r"^(?:static )?(child_entry|custom_child_entry|custom_child_list|behavior_info)"
     r"\s+(\w+)\[(\d*)\]\s*=\s*\{\n([^;]+?)^\};", re.M)
@@ -24,12 +28,41 @@ CHILD_FIELDS = ("actor_type custom_list parent parent_name ordinal child child_n
                 "test_type test_index seconds has_arguments arguments origin source").split()
 
 
+def value(text):
+    """The number behind a named constant, a flag or a behavior condition."""
+    def written_out(code):
+        return re.sub(r"\b(?!BEHAVIOR_)[A-Za-z_]\w*\b",
+                      lambda m: engine_names.literal(m[0]) if m[0] in engine_names.constants() else m[0], code)
+    names = {"FLAG": lambda bit: 1 << bit}
+    for name, arguments, body in MACRO.findall((ROOT / "include/ai/behavior_info.h").read_text(encoding="utf-8")):
+        names[name] = eval(f"lambda {arguments}: {written_out(body)}", names)
+    return eval(written_out(text), names)
+
+
+def numbers(row):
+    """A table row with its named constants replaced by their numbers."""
+    return re.sub(r"\b(?:_\w+|k_\w+|FLAG\([^()]*\))(?: \| FLAG\([^()]*\))*", lambda m: str(value(m[0])), row)
+
+
+def split(arguments):
+    """Constructor arguments, keeping the commas inside a condition together."""
+    depth, result = 0, [""]
+    for char in arguments:
+        depth += (char == "(") - (char == ")")
+        if char == "," and not depth:
+            result.append("")
+        else:
+            result[-1] += char
+    return [" ".join(item.split()) for item in result]
+
+
 def read_arrays(folder):
     definitions, arrays = {}, {}
     for file in sorted(folder.glob("*.cpp")):
         text = file.read_text(encoding="utf-8")
         for m in CONSTRUCTOR.finditer(text):
-            args = [v.strip() for v in m[3].split(",")]
+            args = split(m[3])
+            args[:2] = str(value(args[0])), hex(value(args[1]) & 0xffffffff)
             if m[2] in definitions or not all(re.fullmatch(r"[-\w.]+", v) for v in args):
                 raise ValueError(f"Unexpected constructor for {m[2]}")
             line = text.count("\n", 0, m.start()) + 1
@@ -50,7 +83,7 @@ def read_arrays(folder):
 def registry(definitions, rows):
     slots = []
     for slot, (row, location) in enumerate(rows):
-        m = re.fullmatch(r"\{\s*(0|&\w+),\s*(-?\d+),\s*(\w+),\s*(true|false)\s*\}", row)
+        m = re.fullmatch(r"\{\s*(0|&\w+),\s*(-?\d+),\s*([\w() |]+),\s*(true|false)\s*\}", row)
         if not m:
             raise ValueError(f"Unknown behavior row at {location}")
         name = m[1].removeprefix("&")
@@ -76,7 +109,7 @@ def registry(definitions, rows):
 
 
 def child(raw, location, origin):
-    m = CHILD.fullmatch(raw.replace("static_cast<unsigned short>(NONE)", "-1").replace("NONE", "-1"))
+    m = CHILD.fullmatch(numbers(raw).replace("static_cast<unsigned short>(NONE)", "-1").replace("NONE", "-1"))
     if not m:
         raise ValueError(f"Unknown child entry at {location}")
     return dict(child=int(m[1]), setup=m[2], interruptible=m[3], test_type=m[4], test_index=m[5],
@@ -92,12 +125,12 @@ def overrides(arrays, name):
     if not re.fullmatch(r"\{\s*NONE,\s*0,\s*0\s*\}", last[0]):
         raise ValueError(f"Missing custom list terminator for {name}")
     for row, location in entries:
-        spec = re.fullmatch(r"\{\s*(\d+),\s*(\w+),\s*(\d+)\s*\}", row)
+        spec = re.fullmatch(r"\{\s*(\d+),\s*(\w+),\s*(\d+)\s*\}", numbers(row))
         if not spec or len(arrays[spec[2]]) != int(spec[3]) or int(spec[1]) in result:
             raise ValueError(f"Check custom child list at {location}")
         changes = []
         for entry, source in arrays[spec[2]]:
-            m = re.fullmatch(r"\{\s*([0234]),\s*(NONE|\d+),\s*(\{.*\})\s*\}", entry)
+            m = re.fullmatch(r"\{\s*([0234]),\s*(NONE|\d+),\s*(\{.*\})\s*\}", numbers(entry))
             if not m:
                 raise ValueError(f"Unexpected child override at {source}")
             changes.append((int(m[1]), -1 if m[2] == "NONE" else int(m[2]), child(m[3], source, spec[2])))
@@ -134,11 +167,11 @@ def tables(root=ROOT):
     definitions, arrays = read_arrays(folder)
     slots = registry(definitions, arrays["global_behavior_info"])
     text = (folder / "behavior.cpp").read_text(encoding="utf-8")
-    table = re.findall(r"global_custom_behavior_list\[(\d+)\]\s*=\s*\{([^{}]+)\};", text)
+    table = re.findall(r"global_custom_behavior_list\[(\w+)\]\s*=\s*\{([^{}]+)\};", text)
     if len(table) != 1:
         raise ValueError("Expected one PC actor override table")
     lists = [s.strip() for s in table[0][1].strip().removesuffix(",").split(",")]
-    if len(lists) != int(table[0][0]):
+    if len(lists) != value(table[0][0]):
         raise ValueError("Actor type count changed")
     defaults = {}
     for slot in slots:

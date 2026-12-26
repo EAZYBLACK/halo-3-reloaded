@@ -7,6 +7,9 @@ from pathlib import Path
 import re
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "tests"))
+import engine_names  # noqa: E402
+
 
 # Limit definition searches to the translation units that supply evaluators.
 # A new handler outside this set must be reviewed before it is indexed.
@@ -18,7 +21,7 @@ SOURCES = (
 )
 DEFINITION = re.compile(
     r"static const s_hs_function_definition_storage<(\d+)> (k_hs_fn_\w+) = "
-    r"\{ _hs_(?:type_)?(\w+), (\w+), (\w+), .*?, (\d+), \{ ([\w, ]+) \} \};"
+    r"\{ _hs_(?:type_)?(\w+), (0|FLAG\((\w+)\)), 0, (\w+), .*?, (\d+), \{ ([\w, ]+) \} \};"
 )
 BODY = re.compile(r'^(?:extern "C" )?void (\w+)\([^;{}]*\)\s*\{', re.M)
 FIELDS = ("slot", "evaluator", "source", "relay", "result", "parameters", "flags", "definition_line")
@@ -42,7 +45,9 @@ def parse_tables(text):
         match = DEFINITION.fullmatch(line.strip())
         if not match:
             raise ValueError(f"Unknown HS definition at line {number}")
-        capacity, key, result, flags, handler, count, raw = match.groups()
+        capacity, key, result, flags, bit, handler, count, raw = match.groups()
+        if bit:
+            flags = str(1 << eval(engine_names.literal(bit)))
         params = [] if raw == "0" else raw.split(", ")
         if (key in definitions or len(params) != int(count) or int(capacity) < len(params)
                 or any(not p.startswith("_hs_type_") for p in params)):

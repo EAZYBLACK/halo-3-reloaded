@@ -1,4 +1,5 @@
 // interfacelibxbox/gui_game_details.obj: from the records 0x95140 0x499198 0x4991a8 0x4991f8 0x499410 0x499448 0x499740 0x499be8 0x499cb8 0x49a2e0 0x49a3e8 0x49a680 0x49a710 0x49a970 0x49abc0 0x49ac40 0x49ac80 0x49acf8 0x49ad40 0x49ada8 0x49add8 0x49af58 0x49b068 0x49b070 0x49b190 0x49b1c0 0x49b270 0x49b2e0 0x49b320 0x49b360 0x49b440 0x49b470 0x49b528 0x49b558 0x4f3250
+#include "objects/object_change_color_types.h"
 #include "interface/user_interface_networking.h"
 #include "networking/online/online_cached_user.h"
 #include "networking/logic/network_search_types.h"
@@ -583,7 +584,7 @@ void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
   if (entry) {
     ::tint_widget_to_change_color(
         get_child_widget(_gui_bitmap, _string_id_gui__base_color),
-        entry->client.appearance.change_color_index[0],
+        entry->client.appearance.change_color_index[_object_change_color_primary],
         false);
   }
 }
@@ -842,7 +843,10 @@ extern "C" bool parse_leading_score(c_gui_screen_widget *screen, wchar_t *buffer
 #if !defined(_XBOX) || defined(__clang__)
 // The Xbox image places this table at 0x33614 (see gui_screen_game_options.cpp); other builds define its contents.
 const long k_game_engine_type_string_ids[11] = {
-    _string_id_global__unknown, 0xe9, 0xeb, 0xec, 0xed, 0xf2, 0xef, 0xee, 0xf0, 0xea, 0xf1
+    _string_id_global__unknown, _string_id_global__capture_the_flag, _string_id_global__slayer,
+    _string_id_global__oddball, _string_id_global__king_of_the_hill, _string_id_global__sandbox,
+    _string_id_global__vip, _string_id_global__juggernaut, _string_id_global__territories,
+    _string_id_global__assault, _string_id_global__infection,
 };
 #endif
 

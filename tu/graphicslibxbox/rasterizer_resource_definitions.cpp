@@ -22,7 +22,7 @@ const _D3DVERTEXELEMENT9 k_vertex_declaration_terminator = D3DDECL_END();
 // @rdata-end
 
 // @address 0x7516f8 ?base_vertex_decls@c_vertex_declaration_table@@2PAY0EA@U_D3DVERTEXELEMENT9@@A
-_D3DVERTEXELEMENT9 c_vertex_declaration_table::base_vertex_decls[22][64] = {
+_D3DVERTEXELEMENT9 c_vertex_declaration_table::base_vertex_decls[k_number_of_vertex_types][64] = {
     {
         { 0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
         { 0, 12, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 },

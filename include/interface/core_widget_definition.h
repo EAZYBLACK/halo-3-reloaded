@@ -34,7 +34,7 @@ struct s_runtime_core_widget_definition {
     long animation_collection_reference_index;
 
     __forceinline s_runtime_core_widget_definition()
-        : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), runtime_bounds(), animation_collection_reference_index(-1) {
+        : flags(0), widget_identifier(0), scaled_anchoring(_anchor_UNUSED), render_depth_bias(0), runtime_bounds(), animation_collection_reference_index(-1) {
         runtime_bounds.y1 = 0.0f;
         runtime_bounds.y0 = 0.0f;
         runtime_bounds.x1 = 0.0f;

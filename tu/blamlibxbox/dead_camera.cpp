@@ -183,13 +183,13 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 				float remaining = g_camera_globals.dead_camera_transition_time - this->m_timer;
 				command->timer = g_camera_globals.dead_camera_movement_delay <= remaining
 					? remaining : g_camera_globals.dead_camera_movement_delay;
-				command->parameter_timers[0] = 0.0f;
-				command->parameter_flags[0] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
+				command->parameter_timers[_observer_focus_position] = 0.0f;
+				command->parameter_flags[_observer_focus_position] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
 				if (this->m_timer == 0.0f)
 				{
 					command->focus_distance = g_camera_globals.dead_camera_initial_distance;
-					command->parameter_timers[3] = 0.0f;
-					command->parameter_flags[3] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
+					command->parameter_timers[_observer_focus_distance] = 0.0f;
+					command->parameter_flags[_observer_focus_distance] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
 				}
 			}
 		}

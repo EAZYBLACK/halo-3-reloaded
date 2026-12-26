@@ -1,6 +1,7 @@
 // blamlibxbox/aiming_channel.obj: from the records 0xdbb78 0xdbca0 0x290098
 // @flags /TP /O2 /Oc
 
+#include "animations/mixing_board/mixing_board_slider_types.h"
 #include "tag_files/string_ids.h"
 #include "tag_files/tag_types.h"
 // @address 0x313388 ?initialize@c_facial_animation_channel@@QAAXXZ
@@ -120,11 +121,11 @@ void c_animation_manager::reset_facial_animation_channels()
     if ((unsigned long)board_index > 2)
         return;
     c_mixing_board_definition *board = &g_mixing_board_definition_list[board_index];
-    if (board == 0 || board->m_component_data[4].count <= 0)
+    if (board == 0 || board->m_component_data[_mixing_board_facial_animation_channel].count <= 0)
         return;
     c_animation_manager *mixing_board = this + 1;
     c_facial_animation_channel *component = (c_facial_animation_channel *)
-        ((char *)mixing_board + board->m_component_data[4].offset);
+        ((char *)mixing_board + board->m_component_data[_mixing_board_facial_animation_channel].offset);
     if (component == 0)
         return;
 

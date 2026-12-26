@@ -1,5 +1,6 @@
 // interfacelibxbox/gui_start_menu_hq_service_record.obj: from the records 0x4ae1e0 0x4aea40 0x4aeb28 0x4aeb68 0x4aeba8 0x4aec80 0x4af090 0x4af688 0x4af700 0x4af738 0x4af7b0 0x4af810 0x4af870
 // @flags /TP /O2 /Oc
+#include "objects/object_change_color_types.h"
 #include "networking/online/online_url_version.h"
 #include "cseries/cseries_unicode.h"
 #include <stddef.h>
@@ -138,7 +139,7 @@ void c_gui_start_menu_hq_service_record_pane::update_render_state(unsigned long 
         child = gui_widget_get_next_widget_of_type(child, _gui_bitmap))
     {
         if (child->m_name == _string_id_gui__base_color)
-            tint_widget_to_change_color(child, m_service_record_identity.appearance.change_color_index[0], false);
+            tint_widget_to_change_color(child, m_service_record_identity.appearance.change_color_index[_object_change_color_primary], false);
     }
 }
 
@@ -374,7 +375,7 @@ static __forceinline long service_record_get_player_class(const s_player_profile
 {
     long result = 0;
     if (profile->highest_skill != -1 && !g_network_configuration_globals.last_download_failed && g_network_configuration_globals.has_downloaded_network_configuration) {
-        if (profile->global_rank >= _experience_rank_lieutenant && profile->highest_skill >= g_network_configuration.skill_for_rank[7])
+        if (profile->global_rank >= _experience_rank_lieutenant && profile->highest_skill >= g_network_configuration.skill_for_rank[_experience_rank_lieutenant])
             result = 4;
         else if (profile->global_rank >= _experience_rank_sergeant)
             result = 3;
@@ -397,9 +398,9 @@ void c_gui_start_menu_hq_service_record_pane::update(unsigned long current_milli
     bool model_name_valid = false;
     c_static_wchar_string<1024> model_name;
     if (dynamic_identity->appearance.player_model_choice == _player_model_choice_elite)
-        model_name_valid = get_global_string(198, &model_name);
+        model_name_valid = get_global_string(_string_id_global__dervish, &model_name);
     else
-        model_name_valid = get_global_string(197, &model_name);
+        model_name_valid = get_global_string(_string_id_global__masterchief, &model_name);
     if (model_name_valid)
     {
         c_static_wchar_string<256> model_and_service_tag;

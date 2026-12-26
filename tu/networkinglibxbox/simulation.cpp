@@ -1,5 +1,6 @@
 // networkinglibxbox/simulation.obj: from the records 0x80618 0x90958 0x96d90 0x97fa8 0x98258 0x98308 0xa4098 0xa4320 0xa4a40 0xa5240 0xa5fd8 0xa6118 0xa6830 0x11aac8 0x198250 0x1ad340 0x1ad408 0x1ce428 0x281228 0x39f290 0x39f300 0x39f410 0x39f458 0x39f5b0 0x39f6c0 0x39f790 0x39f7a8 0x39faa0 0x39fb18 0x39fc68 0x39fce0 0x39fda0 0x39fdd8 0x39ff30 0x3a0038 0x3a0128 0x3a0350 0x3a03f8 0x3a0550 0x3a0680 0x3a07c8 0x3a0a50
 // @flags /TP /O2
+#include "multithreading/registered_thread_types.h"
 #include "tag_files/files.h"
 #include "simulation/simulation_watcher_types.h"
 #include "saved_games/saved_film_work_types.h"
@@ -1184,7 +1185,7 @@ extern "C" void saved_film_history_update_after_simulation_update(const simulati
 static __forceinline bool simulation_async_usable()
 {
     bool result;
-    switch (g_crashed_thread_signal[3].peek()) {
+    switch (g_crashed_thread_signal[k_thread_async_io].peek()) {
     case 1:
         result = false;
         break;

@@ -2,6 +2,7 @@
 // @flags /TP /O2
 // @address 0x501eb8 ?get_camera_settings_block@c_gui_model_widget@@QAAPAUs_model_widget_camera_settings_block@@XZ
 
+#include "tag_files/string_ids.h"
 #include "interface/gui_screens/game_browser/gui_game_browser_search_criteria.h"
 #include "interface/gui_model_widget_types.h"
 #include "interface/player_model_choice.h"
@@ -23,10 +24,10 @@ s_model_widget_camera_settings_block *c_gui_model_widget::get_camera_settings_bl
   long key;
   switch (m_player_appearance.player_model_choice) {
   case _player_model_choice_spartan:
-    key = 197;
+    key = _string_id_global__masterchief;
     break;
   case _player_model_choice_elite:
-    key = 198;
+    key = _string_id_global__dervish;
     break;
   default:
     key = m_name;

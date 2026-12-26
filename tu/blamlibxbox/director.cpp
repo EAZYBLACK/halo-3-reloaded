@@ -299,12 +299,12 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
   int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, 0, __tls_set_g_director_globals_allocator,
       0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
-  void *address = g_restricted_address[3] + offset;
+  void *address = g_restricted_address[k_game_state_shared_region] + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_director_globals = (s_director_globals *)address;
-  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x212d50 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
@@ -316,12 +316,12 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
   int member_index = restricted_memory_register_member(&g_restricted_regions[k_game_state_shared_region], name, type, size, 0,
       __tls_set_g_director_camera_scripted_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
-  void *address = g_restricted_address[3] + offset;
+  void *address = g_restricted_address[k_game_state_shared_region] + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   g_director_camera_scripted = (bool *)address;
-  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x212df0 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_director_camera_scripted_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -1139,10 +1139,10 @@ void c_director::update(float dt)
         if (m_change_camera_pause > 0.0f) {
             if (camera->get_type() == _camera_mode_first_person && m_change_camera_pause < 0.2f) {
                 m_change_camera_pause = 0.0f;
-                command.parameter_timers[0] = 0.0f;
-                command.parameter_timers[3] = 0.0f;
-                command.parameter_flags[0] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
-                command.parameter_flags[3] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
+                command.parameter_timers[_observer_focus_position] = 0.0f;
+                command.parameter_timers[_observer_focus_distance] = 0.0f;
+                command.parameter_flags[_observer_focus_position] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
+                command.parameter_flags[_observer_focus_distance] = (FLAG(_observer_time_valid_bit) | FLAG(_observer_time_force_bit));
             } else {
                 if (!(command.timer > m_change_camera_pause - dt))
                     command.timer = m_change_camera_pause - dt;

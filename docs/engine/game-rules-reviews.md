@@ -62,9 +62,9 @@ A sender picks one of the free receivers on its channel at random. A player on f
 
 ### Editing in Forge
 
-**Understood** · [`c_sandbox_engine::update_player`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L2719)
+**Understood** · [`c_sandbox_engine::update_player`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L2720)
 
-Entering edit mode swaps the player's body for a Monitor and keeps the old one for later. The object pointed at is found with a line from the player's view. Only one player can hold an object, and only the machine of the player who holds it moves it; the rest follow. An object that falls far behind the point of aim jumps there. Placing something costs its price from the map's budget and must fit the limit for its kind ([`game_engine_sandbox_update_budget_quotas`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L1070)). Every change made on another machine goes to the host as a request and comes back as a change of the map.
+Entering edit mode swaps the player's body for a Monitor and keeps the old one for later. The object pointed at is found with a line from the player's view. Only one player can hold an object, and only the machine of the player who holds it moves it; the rest follow. An object that falls far behind the point of aim jumps there. Placing something costs its price from the map's budget and must fit the limit for its kind ([`game_engine_sandbox_update_budget_quotas`](../../tu/blamlibxbox/game_engine_sandbox.cpp#L1071)). Every change made on another machine goes to the host as a request and comes back as a change of the map.
 
 ### Choosing where a player appears
 
@@ -80,7 +80,7 @@ Modes only report what happened, such as "flag taken by this player". Each repor
 
 ### Shared services for the modes
 
-**Understood** · [`game_engine_award_medal`](../../tu/blamlibxbox/game_engine_util.cpp#L437)
+**Understood** · [`game_engine_award_medal`](../../tu/blamlibxbox/game_engine_util.cpp#L438)
 
 This function awards a medal: it adds one to the player's medal count and sends the event that shows it, if the mode allows that medal. The same file finds the special weapon a player carries, fills names and scores into message texts, and turns the number of a starting weapon into the real one. A random weapon is tried up to a hundred times until one is found that the game's data allows.
 
@@ -92,7 +92,7 @@ Up to five announcer lines wait in order, and one is played at a time. A line th
 
 ### The line at the top of a multiplayer game
 
-**Understood** · [`game_engine_hud_get_state_message`](../../tu/blamlibxbox/game_engine_display.cpp#L205)
+**Understood** · [`game_engine_hud_get_state_message`](../../tu/blamlibxbox/game_engine_display.cpp#L214)
 
 Chooses the text that says what is going on: round over, game over, the round number, or the state of the player, such as waiting to respawn. While the game waits to start, the line is empty. The words come from the game's data. The file also draws the black fade over one player's view and formats times, places and scores.
 
@@ -220,9 +220,9 @@ Every effect of difficulty, such as enemy health or accuracy, is a number looked
 
 ### Campaign scoring
 
-**Understood** · [`campaign_metagame_process_kill`](../../tu/blamlibxbox/campaign_metagame.cpp#L1211)
+**Understood** · [`campaign_metagame_process_kill`](../../tu/blamlibxbox/campaign_metagame.cpp#L1212)
 
-Every kill in the campaign is kept with its style, such as a headshot or a stick, and is worth points taken from the game's data. A kill by an ally in a vehicle counts for the player who drives it. Betrayals and suicides cost points. The points for each kill are multiplied by a factor for the difficulty and the skulls ([`campaign_metagame_scenario_subtotal_multiplier_get`](../../tu/blamlibxbox/campaign_metagame.cpp#L557)). The time counts once, at the end of the mission. Going back to a checkpoint counts as a death for everybody alive, so loading a checkpoint is never free.
+Every kill in the campaign is kept with its style, such as a headshot or a stick, and is worth points taken from the game's data. A kill by an ally in a vehicle counts for the player who drives it. Betrayals and suicides cost points. The points for each kill are multiplied by a factor for the difficulty and the skulls ([`campaign_metagame_scenario_subtotal_multiplier_get`](../../tu/blamlibxbox/campaign_metagame.cpp#L558)). The time counts once, at the end of the mission. Going back to a checkpoint counts as a death for everybody alive, so loading a checkpoint is never free.
 
 ### Checkpoints
 
@@ -304,6 +304,6 @@ To reach a given moment the film loads the nearest copy before it and then runs 
 
 ### Controls while watching a film
 
-**Understood** · [`c_saved_film_director::update`](../../tu/blamlibxbox/saved_film_director.cpp#L42)
+**Understood** · [`c_saved_film_director::update`](../../tu/blamlibxbox/saved_film_director.cpp#L43)
 
 Reads the controller for the film: pause, faster playback with the trigger, jump back or forward, and the menu. The speed rises faster the further the trigger is pressed. While the film is still running to a target moment, camera changes are not blended.

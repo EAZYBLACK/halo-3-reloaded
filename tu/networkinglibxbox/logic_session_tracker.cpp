@@ -200,9 +200,9 @@ void c_session_tracker::get_session_status(long tracked_session_index, s_network
     } else if (session->flags.test(_session_tracker_session_undesirable_bit)) {
         output->status = _tracked_session_undesireable;
         output->undesirable_reason = session->undesirable_reason;
-    } else if (!session->qos_received[0]) {
+    } else if (!session->qos_received[_transport_qos_type_probe_only]) {
         output->status = _tracked_session_qos_needed;
-    } else if (!session->qos_received[1]) {
+    } else if (!session->qos_received[_transport_qos_type_default]) {
         output->status = _tracked_session_completed_probe_only_qos;
     } else {
         output->status = _tracked_session_completed_full_qos;
@@ -370,7 +370,7 @@ void c_session_tracker::build_qos_target_list(e_transport_qos_type qos_type,
                     if (session->flags.test(_session_tracker_session_refresh_bit)) {
                         add_target = true;
                     }
-                    add_target = add_target && session->qos_received[0];
+                    add_target = add_target && session->qos_received[_transport_qos_type_probe_only];
                 }
                 if (add_target) {
                     targets[count] = index;
@@ -564,7 +564,7 @@ void c_session_tracker::update_sessions_for_refresh()
     __assume(this == &session_tracker_globals.session_tracker);
     for (long session_index = 0; session_index < m_session_count; ++session_index) {
         s_session_tracker_session_data *session = &m_session_storage[session_index];
-        if (session->qos_received[1]
+        if (session->qos_received[_transport_qos_type_default]
             && !session->flags.test(_session_tracker_session_unsuitable_bit)
             && !session->flags.test(_session_tracker_session_undesirable_bit)
             && !session->flags.test(_session_tracker_session_refresh_bit)

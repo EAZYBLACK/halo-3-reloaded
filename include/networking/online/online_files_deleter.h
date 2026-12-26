@@ -2,6 +2,7 @@
 #define NETWORKING_ONLINE_ONLINE_FILES_DELETER_H
 
 #include "cseries/cseries.h"
+#include "networking/logic/storage/network_http_request_queue.h"
 
 // Shared by the online file manager and the file-share deletion screen.
 class c_online_files_deleter
@@ -12,7 +13,7 @@ public:
         m_share_xuid(0),
         m_slot_index(NONE),
         m_request_cookie(0),
-        m_request_result(0)
+        m_request_result(_network_http_request_result_pending)
     {
     }
     void update();

@@ -240,10 +240,10 @@ template<> void *t_restricted_allocation_manager<k_game_state_render_region, sta
 {
   int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_light_volume_system_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-  data_set_new_base_address((s_data_array **)&g_light_volume_system_data, (s_data_array *)(g_restricted_address[2] + offset));
+  data_set_new_base_address((s_data_array **)&g_light_volume_system_data, (s_data_array *)(g_restricted_address[k_game_state_render_region] + offset));
   m_member_index = member_index;
   m_thread_id = get_current_thread_index();
-  return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 

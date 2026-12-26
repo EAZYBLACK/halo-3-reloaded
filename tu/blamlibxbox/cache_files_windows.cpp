@@ -148,8 +148,8 @@ static __forceinline s_file_handle cache_files_windows_handle_from_slot(void *ha
 static __forceinline bool async_category_in_queue(long category)
 {
 bool result=false;
-c_synchronization_handle *mutex=&g_synch_globals.mutex[1];
-internal_mutex_take(1);
+c_synchronization_handle *mutex=&g_synch_globals.mutex[k_mutex_async_work_list];
+internal_mutex_take(k_mutex_async_work_list);
 for(s_async_queue_element *task=async_globals.work_list;task;task=task->next) {
 if(task->category==category) { result=true; break; }
 }
@@ -160,7 +160,7 @@ return result;
 
 void cache_file_block_until_not_busy()
 {
-long categories[]={2,3,4,5,6};
+long categories[]={_async_category_cache_misc,_async_category_cache_file_texture,_async_category_cache_file_geometry,_async_category_cache_file_sound,_async_category_cache_file_animation};
 for(unsigned long i=0;i<5;i++)
 while(async_category_in_queue(categories[i])) SwitchToThread();
 }
@@ -1277,7 +1277,7 @@ const s_map_file_table g_map_file_table[5] =
     { 3, 12, 0x9600000 },
     { 13, 14, 0x1f400000 }
 };
-static const long k_cache_copy_priorities[7] = { 0, 2, 2, 2, 2, 2, 2 };
+static const long k_cache_copy_priorities[7] = { _async_priority_background_idle_loading, _async_priority_background_important_loading, _async_priority_background_important_loading, _async_priority_background_important_loading, _async_priority_background_important_loading, _async_priority_background_important_loading, _async_priority_background_important_loading };
 static const long k_cache_copy_buffer_sizes[7] = { 0x40000, 0x100000, 0x100000, 0x100000, 0x100000, 0x100000, 0x100000 };
 // @rdata-end
 

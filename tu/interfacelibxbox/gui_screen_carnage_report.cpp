@@ -1,4 +1,5 @@
 // interfacelibxbox/gui_screen_carnage_report.obj: from the records 0x2477e0 0x4d6c50 0x4d71d8 0x4d7588 0x4d7b28 0x4d7ba0 0x4d7ee8 0x4d7f58 0x4d8220 0x4d8460 0x4d87e8 0x4d8898 0x4d8920 0x4d89d8 0x4d8ac0 0x4d8b78 0x4d8c10 0x4d8d38 0x4f4a08 0x4f4b48 0x4f4d68 0x4f4ed8 0x4f53c8 0x4f5750 0x4f5800 0x4f5898 0x4f58a0 0x4f58f8 0x4f5a70 0x4f5b00 0x4f5c20 0x4f5cc0 0x4f5cd0 0x4f5d28 0x4f5f10 0x4f5f50 0x4f6088 0x4f6140 0x4f61e8 0x4f61f8 0x4f6400 0x4f6800 0x50ac68
+#include "objects/object_change_color_types.h"
 #include "interface/gui_render_data_size_types.h"
 #include "ai/ai_math_constants.h"
 #include "memory/tls_globals.h"
@@ -293,15 +294,15 @@ void c_gui_screen_carnage_report::setup_pages(const c_game_results *game_results
     if (pages) {
         struct s_engine_page { long type; long name; };
         s_engine_page engine_pages[9] = {
-            {1, _string_id_gui__page_objectives_ctf},
-            {2, _string_id_gui__page_objectives_slayer},
-            {3, _string_id_gui__page_objectives_oddball},
-            {4, _string_id_gui__page_objectives_koth},
-            {6, _string_id_gui__page_objectives_vip},
-            {8, _string_id_gui__page_objectives_territories},
-            {9, _string_id_gui__page_objectives_assault},
-            {10, _string_id_gui__page_objectives_infection},
-            {7, _string_id_gui__page_objectives_juggernaut}
+            {_game_engine_type_ctf, _string_id_gui__page_objectives_ctf},
+            {_game_engine_type_slayer, _string_id_gui__page_objectives_slayer},
+            {_game_engine_type_oddball, _string_id_gui__page_objectives_oddball},
+            {_game_engine_type_king, _string_id_gui__page_objectives_koth},
+            {_game_engine_type_vip, _string_id_gui__page_objectives_vip},
+            {_game_engine_type_territories, _string_id_gui__page_objectives_territories},
+            {_game_engine_type_assault, _string_id_gui__page_objectives_assault},
+            {_game_engine_type_infection, _string_id_gui__page_objectives_infection},
+            {_game_engine_type_juggernaut, _string_id_gui__page_objectives_juggernaut}
         };
         long team_pages[4] = {
             _string_id_gui__page_results, _string_id_gui__page_carnage,
@@ -551,7 +552,7 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
             switch (value_name) {
             case _string_id_gui__base_color:
-                *value = player->configuration.client.appearance.change_color_index[0];
+                *value = player->configuration.client.appearance.change_color_index[_object_change_color_primary];
                 result = true;
                 break;
             case _string_id_gui__team_color:
@@ -568,15 +569,15 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 }
                 break;
             case _string_id_gui__carnage_kills:
-                *value = statistics->statistics[8].value;
+                *value = statistics->statistics[_game_results_statistic_kills].value;
                 result = true;
                 break;
             case _string_id_gui__carnage_assists:
-                *value = statistics->statistics[9].value;
+                *value = statistics->statistics[_game_results_statistic_assists].value;
                 result = true;
                 break;
             case _string_id_gui__carnage_deaths:
-                *value = statistics->statistics[10].value;
+                *value = statistics->statistics[_game_results_statistic_deaths].value;
                 result = true;
                 break;
             case _string_id_gui__killbreakdown_weapon:
@@ -608,7 +609,7 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 result = true;
                 break;
             case _string_id_gui__fieldstats_bestspree:
-                *value = statistics->statistics[13].value;
+                *value = statistics->statistics[_game_results_statistic_most_kills_in_a_row].value;
                 result = true;
                 break;
             case _string_id_gui__fieldstats_medals:
@@ -620,11 +621,11 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
             case _string_id_gui__objectives_1:
                 switch (results->game_variant.get_game_engine_index()) {
                 case _game_engine_type_ctf:
-                    *value = statistics->statistics[15].value;
+                    *value = statistics->statistics[_game_results_statistic_ctf_flag_scores].value;
                     result = true;
                     break;
                 case _game_engine_type_slayer:
-                    *value = statistics->statistics[8].value;
+                    *value = statistics->statistics[_game_results_statistic_kills].value;
                     result = true;
                     break;
                 case _game_engine_type_oddball:
@@ -632,19 +633,19 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 case _game_engine_type_sandbox:
                     break;
                 case _game_engine_type_vip:
-                    *value = statistics->statistics[34].value;
+                    *value = statistics->statistics[_game_results_statistic_vip_takedowns].value;
                     result = true;
                     break;
                 case _game_engine_type_territories:
-                    *value = statistics->statistics[45].value;
+                    *value = statistics->statistics[_game_results_statistic_territories_captured].value;
                     result = true;
                     break;
                 case _game_engine_type_assault:
-                    *value = statistics->statistics[22].value;
+                    *value = statistics->statistics[_game_results_statistic_assault_bomb_detonations].value;
                     result = true;
                     break;
                 case _game_engine_type_juggernaut:
-                    *value = statistics->statistics[39].value;
+                    *value = statistics->statistics[_game_results_statistic_juggernaut_juggernaut_kills].value;
                     result = true;
                     break;
                 }
@@ -652,38 +653,38 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
             case _string_id_gui__objectives_2:
                 switch (results->game_variant.get_game_engine_index()) {
                 case _game_engine_type_ctf:
-                    *value = statistics->statistics[16].value;
+                    *value = statistics->statistics[_game_results_statistic_ctf_flag_grabs].value;
                     result = true;
                     break;
                 case _game_engine_type_slayer:
-                    *value = statistics->statistics[12].value;
+                    *value = statistics->statistics[_game_results_statistic_suicides].value;
                     result = true;
                     break;
                 case _game_engine_type_oddball:
-                    *value = statistics->statistics[25].value;
+                    *value = statistics->statistics[_game_results_statistic_oddball_kills_with_ball].value;
                     result = true;
                     break;
                 case _game_engine_type_king:
                 case _game_engine_type_sandbox:
                     break;
                 case _game_engine_type_vip:
-                    *value = statistics->statistics[35].value;
+                    *value = statistics->statistics[_game_results_statistic_vip_kills_as_vip].value;
                     result = true;
                     break;
                 case _game_engine_type_territories:
-                    *value = statistics->statistics[46].value;
+                    *value = statistics->statistics[_game_results_statistic_territories_ousts].value;
                     result = true;
                     break;
                 case _game_engine_type_assault:
-                    *value = statistics->statistics[19].value;
+                    *value = statistics->statistics[_game_results_statistic_assault_bomb_arms].value;
                     result = true;
                     break;
                 case _game_engine_type_infection:
-                    *value = statistics->statistics[48].value;
+                    *value = statistics->statistics[_game_results_statistic_infection_zombie_kills].value;
                     result = true;
                     break;
                 case _game_engine_type_juggernaut:
-                    *value = statistics->statistics[40].value;
+                    *value = statistics->statistics[_game_results_statistic_juggernaut_kills_as_juggernaut].value;
                     result = true;
                     break;
                 }
@@ -691,15 +692,15 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
             case _string_id_gui__objectives_3:
                 switch (results->game_variant.get_game_engine_index()) {
                 case _game_engine_type_ctf:
-                    *value = statistics->statistics[18].value;
+                    *value = statistics->statistics[_game_results_statistic_ctf_flag_returns].value;
                     result = true;
                     break;
                 case _game_engine_type_slayer:
-                    *value = statistics->statistics[11].value;
+                    *value = statistics->statistics[_game_results_statistic_betrayals].value;
                     result = true;
                     break;
                 case _game_engine_type_oddball:
-                    *value = statistics->statistics[26].value;
+                    *value = statistics->statistics[_game_results_statistic_oddball_ball_carrier_kills].value;
                     result = true;
                     break;
                 case _game_engine_type_king:
@@ -709,18 +710,18 @@ bool c_gui_game_results_data::get_integer_value(long element_handle, long value_
                 case _game_engine_type_territories:
                     break;
                 case _game_engine_type_assault:
-                    *value = statistics->statistics[21].value;
+                    *value = statistics->statistics[_game_results_statistic_assault_bomb_disarms].value;
                     result = true;
                     break;
                 case _game_engine_type_infection:
-                    *value = statistics->statistics[49].value;
+                    *value = statistics->statistics[_game_results_statistic_infection_infections].value;
                     result = true;
                     break;
                 }
                 break;
             case _string_id_gui__objectives_4:
                 if (results->game_variant.get_game_engine_index() == _game_engine_type_ctf) {
-                    *value = statistics->statistics[17].value;
+                    *value = statistics->statistics[_game_results_statistic_ctf_flag_carrier_kills].value;
                     result = true;
                 }
                 break;
@@ -1025,7 +1026,7 @@ bool c_gui_top_medals_data::initialize(long name)
     medal_count = 0;
     for (short index = 0; index < record_count && medal_count < 3; ++index) {
         short priority = (short)g_game_results_medal_info[medal_records[index].m_medal_type].medal_class;
-        if (priority != previous_priority || priority >= 6 || priority < 2 && 3 - medal_count >= record_count - index) {
+        if (priority != previous_priority || priority >= _medal_class_finesse || priority < _medal_class_spree && 3 - medal_count >= record_count - index) {
             m_medal_records[medal_count] = medal_records[index];
             previous_priority = priority;
             ++medal_count;
@@ -1259,7 +1260,7 @@ bool c_gui_campaign_results_data::get_integer_value(long element_handle, long va
                 case _string_id_gui__base_color:
                 {
                     player_datum *players = (player_datum *)tls_player_data()->data;
-                    *value = players[datum_index_to_absolute_index(datum_index)].configuration.client.appearance.change_color_index[0];
+                    *value = players[datum_index_to_absolute_index(datum_index)].configuration.client.appearance.change_color_index[_object_change_color_primary];
                     result = true;
                     break;
                 }
@@ -1268,14 +1269,14 @@ bool c_gui_campaign_results_data::get_integer_value(long element_handle, long va
                 case _string_id_gui__campaign_betrayals: *value = slot->bonus; result = true; break;
                 case _string_id_gui__campaign_friendlyfire: *value = player->ai_betrayal_count; result = true; break;
                 case _string_id_gui__campaign_kills: *value = player->kill_total_count; result = true; break;
-                case _string_id_gui__campaign_infantry: *value = (short)player->class_totals[0]; result = true; break;
-                case _string_id_gui__campaign_leader: *value = (short)player->class_totals[1]; result = true; break;
-                case _string_id_gui__campaign_hero: *value = (short)player->class_totals[2]; result = true; break;
-                case _string_id_gui__campaign_specialist: *value = (short)player->class_totals[3]; result = true; break;
-                case _string_id_gui__campaign_light: *value = (short)player->class_totals[4]; result = true; break;
-                case _string_id_gui__campaign_standard: *value = (short)player->class_totals[7]; result = true; break;
-                case _string_id_gui__campaign_heavy: *value = (short)player->class_totals[5]; result = true; break;
-                case _string_id_gui__campaign_giant: *value = (short)player->class_totals[6]; result = true; break;
+                case _string_id_gui__campaign_infantry: *value = (short)player->class_totals[_campaign_metagame_bucket_type_infantry]; result = true; break;
+                case _string_id_gui__campaign_leader: *value = (short)player->class_totals[_campaign_metagame_bucket_type_leader]; result = true; break;
+                case _string_id_gui__campaign_hero: *value = (short)player->class_totals[_campaign_metagame_bucket_type_hero]; result = true; break;
+                case _string_id_gui__campaign_specialist: *value = (short)player->class_totals[_campaign_metagame_bucket_type_specialist]; result = true; break;
+                case _string_id_gui__campaign_light: *value = (short)player->class_totals[_campaign_metagame_bucket_type_light_vehicle]; result = true; break;
+                case _string_id_gui__campaign_standard: *value = (short)player->class_totals[_campaign_metagame_bucket_type_standard_vehicle]; result = true; break;
+                case _string_id_gui__campaign_heavy: *value = (short)player->class_totals[_campaign_metagame_bucket_type_heavy_vehicle]; result = true; break;
+                case _string_id_gui__campaign_giant: *value = (short)player->class_totals[_campaign_metagame_bucket_type_giant_vehicle]; result = true; break;
                 case _string_id_gui__campaign_medals: *value = player->style_total_count; result = true; break;
                 case _string_id_gui__campaign_style: *value = player->style_subtotal; result = true; break;
                 case _string_id_gui__campaign_kill_percent: *value = player->subtotal - player->style_subtotal; result = true; break;

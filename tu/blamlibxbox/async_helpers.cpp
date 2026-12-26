@@ -1,5 +1,6 @@
 // @address 0x5b59d0 ReadFileEx
 // blamlibxbox/async_helpers.obj: from the records 0xa6598 0xa67d8 0x198870 0x1ed188 0x1ed280 0x1ed558 0x1ed5d0 0x1ed668 0x1ed718 0x1ed7a8 0x1ed870 0x1ed928 0x1ed990 0x1eda88 0x1edaa0 0x1edc90 0x1eddc0 0x1edef8 0x1edff0 0x1ee078 0x1ee278 0x1ee360 0x1ee518 0x1ee690 0x1ee750 0x1ee9b0 0x1eea08 0x1eead0 0x1eeb60 0x1eec10 0x1eecc0 0x1eed68 0x1eef30 0x1ef0f8 0x1ef200 0x1ef398 0x1ef4c0 0x1ef6c8 0x1ef790 0x1ef810 0x1ef998 0x1efb90 0x1efbe0 0x1efc20 0x1efc68
+#include "multithreading/registered_thread_types.h"
 #include "cseries/async_block.h"
 // @flags /TP /O2 /Oc
 // @address 0x5b46a8 SleepEx
@@ -290,7 +291,7 @@ extern "C" int shell_flush_utility_drive_callback(void)
 {
     if (g_utility_drive_mounted != 0)
         XFlushUtilityDrive();
-    return 1;
+    return _async_completion_done;
 }
 
 e_async_completion async_simple_callback_task_callback(s_async_task *in_task)
@@ -597,7 +598,7 @@ e_async_completion async_write_position_callback(s_async_task *in_task)
 
 // @address 0x1ff988 async_copy_position_callback
 extern "C" long async_copy_position_callback(s_copy_position_task *in_task){
- long complete=0;
+ long complete=_async_completion_retry;
  s_copy_position_task *copy=in_task;
  unsigned long transfer_limit=0x20000;
  unsigned long transfer_size=copy->size-copy->total_bytes_copied>transfer_limit?transfer_limit:copy->size-copy->total_bytes_copied;
@@ -611,7 +612,7 @@ extern "C" long async_copy_position_callback(s_copy_position_task *in_task){
    bytes_read=success?bytes_read:0;
    copy->src_offset+=bytes_read;
   }
-  if(bytes_read<transfer_size)complete=1;
+  if(bytes_read<transfer_size)complete=_async_completion_done;
   copy->state=_copy_position_state_write;
  }else{
   unsigned long bytes_written=0;
@@ -624,7 +625,7 @@ extern "C" long async_copy_position_callback(s_copy_position_task *in_task){
    copy->total_bytes_copied+=bytes_written;
    copy->dst_offset+=bytes_written;
   }
-  if(copy->size==copy->total_bytes_copied || bytes_written<transfer_size)complete=1;
+  if(copy->size==copy->total_bytes_copied || bytes_written<transfer_size)complete=_async_completion_done;
   copy->state=_copy_position_state_read;
  }
  if(copy->bytes_copied)copy->bytes_copied->set(copy->total_bytes_copied);
@@ -804,7 +805,7 @@ extern "C" long async_write_buffer_to_file(const char *path, const void *buffer,
 static __forceinline bool async_helpers_async_usable()
 {
     bool result;
-    switch (g_crashed_thread_signal[3].peek())
+    switch (g_crashed_thread_signal[k_thread_async_io].peek())
     {
     case 1:
         result = false;

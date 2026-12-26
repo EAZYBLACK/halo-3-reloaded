@@ -5,6 +5,8 @@
 #include <xtl.h>
 #endif
 #include <stddef.h>
+#include "cache/critical_sections_types.h"
+#include "cache/synchronization_semaphore_types.h"
 #include "multithreading/synchronized_value.h"
 
 class c_synchronization_object
@@ -74,15 +76,37 @@ public:
     }
 };
 
+// Which mutex: indexes s_synchronization_globals::mutex.
+enum e_synchronization_mutexes
+{
+    k_mutex_async_free_list = 0,
+    k_mutex_async_work_list,
+    k_mutex_data_mining,
+    k_total_synchronization_mutexes
+};
+
+// Which event: indexes s_synchronization_globals::sync_event.
+enum e_synchronization_events
+{
+    k_event_cseries_event_log = 0,
+    k_event_upload_debug,
+    k_event_render_network_debug_exit,
+    k_event_main_time_update_vblank,
+    k_event_main_time_throttle_vblank,
+    k_event_sound_render_deferred_start,
+    k_event_sound_render_deferred_complete,
+    k_total_synchronization_events
+};
+
 // Complete synchronization state; the handle methods
 // identify the interlocked base, and XDK supplies the native critical section.
 struct s_synchronization_globals
 {
     volatile bool initialized;
-    c_critical_section_data critical_section[58];
-    c_synchronization_handle mutex[3];
-    c_synchronization_handle sync_event[7];
-    c_semaphore_handle semaphore[5];
+    c_critical_section_data critical_section[k_total_critical_sections];
+    c_synchronization_handle mutex[k_total_synchronization_mutexes];
+    c_synchronization_handle sync_event[k_total_synchronization_events];
+    c_semaphore_handle semaphore[k_total_synchronization_semaphores];
     s_synchronization_globals();
 };
 

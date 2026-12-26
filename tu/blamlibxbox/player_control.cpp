@@ -1,3 +1,4 @@
+#include "game/weapon_set_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "tag_files/string_ids.h"
 #include "main/port_diagnostics.h"
@@ -387,7 +388,7 @@ extern "C" void player_control_update_machinima(void)
                 continue;
             first_modifier_slot = user_button_state->button_remap[_button_crouch];
             modifier_down_frames = 0;
-            user_button_state->abstract_gamepad_buttons[first_modifier_slot].m_button_accessor_index = 13;
+            user_button_state->abstract_gamepad_buttons[first_modifier_slot].m_button_accessor_index = _button_crouch;
             first_modifier_reload = user_button_state->button_remap[_button_crouch];
             first_modifier_button = &user_button_state->abstract_gamepad_buttons[first_modifier_reload];
             if (((unsigned int)(first_modifier_button->m_flags & FLAG(c_abstract_button::_abstract_button_latch_bit)) == 0))
@@ -400,13 +401,13 @@ extern "C" void player_control_update_machinima(void)
             if ((((unsigned char)modifier_down_frames) == 0))
                 continue;
             second_modifier_slot = user_button_state->button_remap[_button_scope_zoom];
-            user_button_state->abstract_gamepad_buttons[second_modifier_slot].m_button_accessor_index = 14;
+            user_button_state->abstract_gamepad_buttons[second_modifier_slot].m_button_accessor_index = _button_scope_zoom;
             second_modifier_reload = user_button_state->button_remap[_button_scope_zoom];
             if ((((unsigned char)((c_abstract_button *)&user_button_state->abstract_gamepad_buttons[second_modifier_reload])
                          ->down_frames()) == 0))
                 continue;
             first_toggle_slot = user_button_state->button_remap[_button_machinima_camera_control_toggle];
-            user_button_state->abstract_gamepad_buttons[first_toggle_slot].m_button_accessor_index = 22;
+            user_button_state->abstract_gamepad_buttons[first_toggle_slot].m_button_accessor_index = _button_machinima_camera_control_toggle;
             first_toggle_reload = user_button_state->button_remap[_button_machinima_camera_control_toggle];
             if ((((unsigned char)((c_abstract_button *)&user_button_state->abstract_gamepad_buttons[first_toggle_reload])
                          ->down_frames()) == 1))
@@ -416,7 +417,7 @@ extern "C" void player_control_update_machinima(void)
                 ::user_interface_play_sound(_ui_global_sound_effect_button_x, -1);
             }
             second_toggle_slot = user_button_state->button_remap[_button_machinima_camera_debug_toggle];
-            user_button_state->abstract_gamepad_buttons[second_toggle_slot].m_button_accessor_index = 23;
+            user_button_state->abstract_gamepad_buttons[second_toggle_slot].m_button_accessor_index = _button_machinima_camera_debug_toggle;
             second_toggle_reload = user_button_state->button_remap[_button_machinima_camera_debug_toggle];
             if ((((unsigned char)((c_abstract_button *)&user_button_state->abstract_gamepad_buttons[second_toggle_reload])
                          ->down_frames()) != 1))
@@ -881,15 +882,15 @@ static __forceinline unit_seat *player_control_unit_seat_get(const unit_datum *u
 static __forceinline long player_control_unit_get_current_primary_weapon(unit_datum *unit)
 {
     long result = -1;
-    if (unit->unit.current_weapon_indices[0] != -1)
-        result = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[0]];
+    if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1)
+        result = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[_unit_weapon_set_primary]];
     return result;
 }
 
 static __forceinline long player_control_unit_get_primary_weapon(const long &unit_index)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
-    return unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_indices[0]);
+    return unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_indices[_unit_weapon_set_primary]);
 }
 
 static __forceinline bool player_control_object_is_biped(long object_index)
@@ -902,7 +903,7 @@ static __forceinline bool player_control_object_is_biped(long object_index)
 static __forceinline bool player_control_unit_is_dual_wielding(unit_datum *unit)
 {
     bool result = false;
-    if (unit->unit.current_weapon_indices[0] != -1 && unit->unit.current_weapon_indices[1] != -1)
+    if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1 && unit->unit.current_weapon_indices[_unit_weapon_set_secondary] != -1)
         result = true;
     return result;
 }
@@ -1457,7 +1458,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                 weapon_index = player_control_unit_get_primary_weapon(unit->object.parent_object_index);
             }
         }
-        if (input_state->abstract_gamepad_buttons[0].down_amount() > 127.0f || input_state->abstract_gamepad_buttons[1].down_amount() > 127.0f)
+        if (input_state->abstract_gamepad_buttons[_gamepad_analog_button_left_trigger].down_amount() > 127.0f || input_state->abstract_gamepad_buttons[_gamepad_analog_button_right_trigger].down_amount() > 127.0f)
             zoom = false;
         if (weapon_index != -1 && weapon_rotate_zoom_level(weapon_index, -1) == -1)
         {
@@ -1941,7 +1942,7 @@ static __forceinline bool player_control_unit_is_dual_wielding(long unit_index)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     bool dual_wielding = false;
-    if (unit->unit.current_weapon_indices[0] != -1 && unit->unit.current_weapon_indices[1] != -1)
+    if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1 && unit->unit.current_weapon_indices[_unit_weapon_set_secondary] != -1)
         dual_wielding = true;
     return dual_wielding;
 }
@@ -2116,16 +2117,16 @@ extern "C" void player_control_update_player(
 
         bool dual_wield = PLAYER_CONTROL_TEST_BIT(input.player_control_flags, _player_control_rotate_weapons_bit);
         signed char weapon_index = user->state.desired_weapon_set.weapon_indices[0];
-        if (unit->unit.current_weapon_indices[1] != -1)
+        if (unit->unit.current_weapon_indices[_unit_weapon_set_secondary] != -1)
             dual_wield = false;
         if (weapon_index == -1)
-            weapon_index = unit->unit.current_weapon_indices[0];
+            weapon_index = unit->unit.current_weapon_indices[_unit_weapon_set_primary];
         if (dual_wield || weapon_index == -1)
             user->state.desired_weapon_set.weapon_indices[0] = (signed char)unit_weapon_next_index(user->unit_index, -1, weapon_index, dual_wield);
 
         long unit_index = user->unit_index;
         short readied_weapon_index = unit_inventory_get_must_be_readied_weapon(unit_index);
-        if (readied_weapon_index != -1 && unit->unit.current_weapon_indices[0] != readied_weapon_index)
+        if (readied_weapon_index != -1 && unit->unit.current_weapon_indices[_unit_weapon_set_primary] != readied_weapon_index)
         {
             user->state.desired_weapon_set.weapon_indices[0] = (signed char)readied_weapon_index;
             user->state.desired_weapon_set.weapon_indices[1] = -1;

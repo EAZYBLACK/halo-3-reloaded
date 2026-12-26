@@ -68,8 +68,8 @@ void *overlapped_malloc_tracked(unsigned int allocation_size, const char *file_n
     if (!((((unsigned char)allocation_succeeded) != 0))) {
         allocated_block = 0;
     }
-    _InterlockedDecrement(&g_synch_globals.critical_section[25].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_section[25].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[k_crit_section_async_xoverlapped_memory].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[k_crit_section_async_xoverlapped_memory].critical_section);
     return allocated_block;
 }
 
@@ -85,8 +85,8 @@ void overlapped_free(const void *block_address)
         block_offset = 0;
     }
     memory_pool_block_free(overlapped_pool, block_offset);
-    _InterlockedDecrement(&g_synch_globals.critical_section[25].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_section[25].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[k_crit_section_async_xoverlapped_memory].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[k_crit_section_async_xoverlapped_memory].critical_section);
     return;
 }
 

@@ -220,11 +220,11 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
 // @address 0x1c3400 ?behavior_scared_by_leader_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_scared_by_leader_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 0;
+    return _desire_none;
 }
 
 // @address 0x7e66f0 ?scared_by_leader_behavior@@3VJoint_primitive_behavior@@A
-Joint_primitive_behavior scared_by_leader_behavior = Joint_primitive_behavior(193, 0x3ff00402,
+Joint_primitive_behavior scared_by_leader_behavior = Joint_primitive_behavior(_scared_by_leader_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS(_actor_combat_status_idle, _actor_combat_status_idle), k_behavior_on_foot),
     behavior_scared_by_leader_get_desire, behavior_scared_by_leader_next, behavior_scared_by_leader_activate,
     behavior_scared_by_leader_deactivate, -1, behavior_scared_by_leader_perform,
     behavior_scared_by_leader_control, _joint_type_invitation, behavior_scared_by_leader_select_actors, 2, 2,

@@ -307,36 +307,36 @@ short behavior_swarm_root_decide(long actor_index, short layer, c_behavior_state
 // @address 0x55a910 ?behavior_swarm_root_get_desire@@YAFJPBUs_behavior_input@@PBUs_behavior_arguments@@@Z
 short behavior_swarm_root_get_desire(long, const s_behavior_input *, const s_behavior_arguments *)
 {
-    return 1;
+    return _desire_possible;
 }
 
 // @address 0x74ce98 ?behavior_swarm_root_children@@3PAUchild_entry@@A
 child_entry behavior_swarm_root_children[6] = {
-    { 4, 0, true, 0, -1, 0.0f },
-    { 145, 0, true, 1, 0, 1.0f },
-    { 146, 0, true, 0, -1, 0.0f },
-    { 144, 0, true, 0, -1, 0.0f },
-    { 143, 0, true, 0, -1, 0.0f },
-    { 5, 0, true, 0, -1, 0.0f },
+    { _obey_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _infect_impulse, 0, true, _check_type_timer, 0, 1.0f },
+    { _swarm_scatter_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _support_attack_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _swarm_attack_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _guard_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e6120 ?swarm_root_behavior@@3VMutex_group@@A
-Mutex_group swarm_root_behavior = Mutex_group(142, -1, behavior_swarm_root_get_desire, 0, 0, 0, -1,
+Mutex_group swarm_root_behavior = Mutex_group(_swarm_root_behavior, k_behavior_always, behavior_swarm_root_get_desire, 0, 0, 0, -1,
     behavior_swarm_root_decide, 6, behavior_swarm_root_children);
 
 // @address 0x7e6070 ?swarm_attack_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior swarm_attack_behavior = Primitive_behavior(143, 0x3ff007f8, behavior_swarm_attack_get_desire,
+Primitive_behavior swarm_attack_behavior = Primitive_behavior(_swarm_attack_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_on_foot), behavior_swarm_attack_get_desire,
     behavior_swarm_attack_next, 0, 0, -1, 0, behavior_swarm_attack_control);
 
 // @address 0x7e60c0 ?support_attack_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior support_attack_behavior = Primitive_behavior(144, 0x3ff007f8,
+Primitive_behavior support_attack_behavior = Primitive_behavior(_support_attack_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_on_foot),
     behavior_support_attack_get_desire, behavior_support_attack_next, 0, 0, -1, 0,
     behavior_support_attack_control);
 
 // @address 0x7e610c ?infect_impulse@@3VBehavior_impulse@@A
-Behavior_impulse infect_impulse = Behavior_impulse(145, 0x3ff007f8, infect_get_impulse);
+Behavior_impulse infect_impulse = Behavior_impulse(_infect_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_on_foot), infect_get_impulse);
 
 // @address 0x7e6020 ?swarm_scatter_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior swarm_scatter_behavior = Primitive_behavior(146, 0x3ff007f8,
+Primitive_behavior swarm_scatter_behavior = Primitive_behavior(_swarm_scatter_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_on_foot),
     behavior_swarm_scatter_get_desire, behavior_swarm_scatter_next, 0, behavior_swarm_scatter_deactivate, -1, 0,
     behavior_swarm_scatter_control);

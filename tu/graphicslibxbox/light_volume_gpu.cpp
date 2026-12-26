@@ -1,4 +1,5 @@
 // graphicslibxbox/light_volume_gpu.obj: from the records 0x1820c0 0x1820c8 0x1822d0 0x23d578 0x23d590 0x23d5d8 0x23d5f0 0x23d608 0x23db48 0x23dbe8 0x4638f0 0x464008 0x4645d0 0x464600 0x4646b0 0x464798 0x4649c8 0x464a28 0x464ae0 0x464b90 0x464d48 0x464f60 0x4652a0 0x465340 0x465360 0x465400 0x465420 0x4654a8 0x4654c0 0x465540 0x465618 0x4656f0 0x465b08 0x465c48 0x465f48 0x466098 0x466398 0x70a310 0x70a320 0x70a330 0x70ca68 0x70ca80 0x70ca98
+#include "rasterizer/rasterizer_vertex_buffer.h"
 #include "gpu_particle/shared_gpu_storage.h"
 #include "effects/effect_runtime_storage.h"
 // @address 0x1201f90 g_light_volume_system_data
@@ -307,8 +308,8 @@ struct s_game_globals;
 extern "C" {
 s_beam_update_shader_pair g_beam_gpu_update_shader =
 {
-    { 69, 0, { { 0, g_beam_gpu_update_shader.vertex_shader.constants.slots, 7, 0, {} } }, 21 },
-    { 69, 0, { 0, g_beam_gpu_update_shader.pixel_shader.constants.slots, 1, 0, {} } }
+    { c_rasterizer_globals::_shader_beam_update, 0, { { 0, g_beam_gpu_update_shader.vertex_shader.constants.slots, 7, 0, {} } }, _vertex_type_beam },
+    { c_rasterizer_globals::_shader_beam_update, 0, { 0, g_beam_gpu_update_shader.pixel_shader.constants.slots, 1, 0, {} } }
 };
 }
 #endif
@@ -604,7 +605,7 @@ extern "C" {
 
 // @address 0x7dff68 c_beam_gpu::x_overall_storage
 #if !defined(_XBOX) || defined(__clang__)
-common_gpu_vertex_buffer c_beam_gpu::x_overall_storage = { 0x1d, 0x10, 0xa0 };
+common_gpu_vertex_buffer c_beam_gpu::x_overall_storage = { c_rasterizer_vertex_buffer::_vertex_buffer_declaration_beam_storage, 0x10, 0xa0 };
 #endif
 
 // @address 0x7dffb0 g_beam_gpu_target_table
@@ -693,10 +694,10 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
     int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, "", size, 0, __tls_set_g_screen_effect_data_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
     data_set_new_base_address(&g_screen_effect_data,
-        (s_data_array *)(g_restricted_address[3] + offset));
+        (s_data_array *)(g_restricted_address[k_game_state_shared_region] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // @address 0x24e798 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_screen_effect_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
@@ -715,10 +716,10 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
 {
     int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_beam_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-    data_set_new_base_address(&g_beam_gpu_data, (s_data_array *)(g_restricted_address[2] + offset));
+    data_set_new_base_address(&g_beam_gpu_data, (s_data_array *)(g_restricted_address[k_game_state_render_region] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x47c168 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_beam_row_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -729,10 +730,10 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
     int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0, __tls_set_g_beam_row_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
     data_set_new_base_address(&g_beam_gpu_row_data,
-        (s_data_array *)(g_restricted_address[2] + offset));
+        (s_data_array *)(g_restricted_address[k_game_state_render_region] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x47c228 ?reserve_memory@?$t_restricted_allocation_manager@$01$0A@$0A@$1?beam_gpu_set_buffer_address@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
@@ -743,10 +744,10 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
     int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, type, size, alignment_bits,
         beam_gpu_set_buffer_address, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-    beam_gpu_set_buffer_address(g_restricted_address[2] + offset);
+    beam_gpu_set_buffer_address(g_restricted_address[k_game_state_render_region] + offset);
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x47c2b0 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?beam_gpu_set_buffer_address@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -802,7 +803,7 @@ extern "C" void beam_gpu_initialize_for_game(void)
 extern "C" {
 s_gpu_global_vertex_shader<c_beam_gpu::s_render_vertex_shader_constant_list> g_beam_gpu_render_shader =
 {
-    0, { { 0, g_beam_gpu_render_shader.constants.slots, 2, 0, {} } }, 21
+    0, { { 0, g_beam_gpu_render_shader.constants.slots, 2, 0, {} } }, _vertex_type_beam
 };
 }
 #endif
@@ -979,7 +980,7 @@ extern "C" void beam_gpu_initialize_targets(void)
         padding_kind = _rasterizer_vertex_format_real;
         break;
     case _vertex_declaration_padding_none:
-        padding_kind = 18;
+        padding_kind = k_number_of_rasterizer_vertex_formats;
         padding_type = 0xffffffff;
         break;
     default:
@@ -987,8 +988,8 @@ extern "C" void beam_gpu_initialize_targets(void)
         __assume(0);
     }
 
-    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[29];
-    vertex_declaration->declaration_index = 29;
+    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[c_rasterizer_vertex_buffer::_vertex_buffer_declaration_beam_storage];
+    vertex_declaration->declaration_index = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_beam_storage;
     for (unsigned long i = 0; i < 4; i++) {
         s_gpu_storage_interface *entry = targets->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
@@ -1007,7 +1008,7 @@ extern "C" void beam_gpu_initialize_targets(void)
     }
     vertex_declaration->register_mappings[count].attribute = -1;
 
-    long declaration_index = 21;
+    long declaration_index = _vertex_type_beam;
     s_declaration_element *end = c_vertex_declaration_table::base_vertex_decls[declaration_index];
     while (memcmp(end, &k_vertex_declaration_terminator, sizeof(s_declaration_element)) != 0)
         end++;
@@ -1100,7 +1101,7 @@ void c_beam_gpu::render(const c_beam_states *beam_states) const
         set_shader_strip(g_beam_gpu_render_shader.get_constant_table());
         c_render_method_data::m_valid = true;
         if (render_method_submit(beam_gpu_get_system(beam)->m_definition_index,
-            render_method, k_number_of_vertex_types,
+            render_method, _vertex_type_beam,
             _transfer_vertex_none, _entry_point_default, false))
         {
             if (sides)

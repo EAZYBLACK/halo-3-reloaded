@@ -106,8 +106,8 @@ struct s_globals_definition;
 extern "C" {
 s_contrail_spawn_shader_pair g_contrail_spawn_shaders =
 {
-    { 43, 0, { { 0, g_contrail_spawn_shaders.vertex_shader.constants.slots, 1, 0, {} } }, 11 },
-    { 43, 0, { 0, g_contrail_spawn_shaders.pixel_shader.constants.slots, 1, 0, {} } }
+    { c_rasterizer_globals::_shader_contrail_spawn, 0, { { 0, g_contrail_spawn_shaders.vertex_shader.constants.slots, 1, 0, {} } }, _vertex_type_contrail },
+    { c_rasterizer_globals::_shader_contrail_spawn, 0, { 0, g_contrail_spawn_shaders.pixel_shader.constants.slots, 1, 0, {} } }
 };
 }
 #endif
@@ -117,12 +117,12 @@ s_contrail_spawn_shader_pair g_contrail_spawn_shaders =
 extern "C" {
 s_gpu_update_shader_pair<c_contrail_gpu::s_update_vertex_shader_constant_list> g_contrail_update_shaders =
 {
-    44, 0, { { 0, g_contrail_update_shaders.constants.slots, 5, 0, {} } }, 11,
-    { 44, 0, { 0, g_contrail_update_shaders.pixel.constants.slots, 1, 0, {} } }
+    c_rasterizer_globals::_shader_contrail_update, 0, { { 0, g_contrail_update_shaders.constants.slots, 5, 0, {} } }, _vertex_type_contrail,
+    { c_rasterizer_globals::_shader_contrail_update, 0, { 0, g_contrail_update_shaders.pixel.constants.slots, 1, 0, {} } }
 };
 s_gpu_global_vertex_shader<c_contrail_gpu::s_render_vertex_shader_constant_list> g_contrail_render_vertex_shader =
 {
-    0, { { 0, g_contrail_render_vertex_shader.constants.slots, 2, 0, {} } }, 11
+    0, { { 0, g_contrail_render_vertex_shader.constants.slots, 2, 0, {} } }, _vertex_type_contrail
 };
 }
 #endif
@@ -321,7 +321,7 @@ static __forceinline void *contrail_gpu_lock_vertex_buffer(s_gpu_buffer *buffer)
     void *result = 0;
     if (c_rasterizer::get_device() && buffer->m_count) {
         D3DVertexBuffer *vertex_buffer = buffer->m_d3d_buffer;
-        if (g_restricted_address[2]) {
+        if (g_restricted_address[k_game_state_render_region]) {
             unsigned short count = buffer->m_count;
             result = D3DVertexBuffer_Lock(vertex_buffer, 0, buffer->m_stride * count, 0);
         }
@@ -334,7 +334,7 @@ static __forceinline void *contrail_gpu_lock_vertex_buffer(s_gpu_buffer *buffer)
 }
 static __forceinline void contrail_gpu_unlock_vertex_buffer(s_gpu_buffer *buffer)
 {
-    if (c_rasterizer::get_device() && buffer->m_count && g_restricted_address[2])
+    if (c_rasterizer::get_device() && buffer->m_count && g_restricted_address[k_game_state_render_region])
         D3DVertexBuffer_Unlock(buffer->m_d3d_buffer);
 }
 static __forceinline void contrail_gpu_refresh_vertex_buffer(s_gpu_buffer *buffer)
@@ -361,10 +361,10 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
     int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0,
         (field_proc_t)__tls_set_g_contrail_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-    data_set_new_base_address((s_data_array **)&g_contrail_gpu_data, (s_data_array *)(g_restricted_address[2] + offset));
+    data_set_new_base_address((s_data_array **)&g_contrail_gpu_data, (s_data_array *)(g_restricted_address[k_game_state_render_region] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x478e70 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_contrail_row_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -375,10 +375,10 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
     int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0,
         (field_proc_t)__tls_set_g_contrail_row_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-    data_set_new_base_address((s_data_array **)&g_contrail_gpu_row_data, (s_data_array *)(g_restricted_address[2] + offset));
+    data_set_new_base_address((s_data_array **)&g_contrail_gpu_row_data, (s_data_array *)(g_restricted_address[k_game_state_render_region] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // (render-target vertex layout: three entries side by side in one vertex)
@@ -429,7 +429,7 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
         padding_kind = _rasterizer_vertex_format_real;
         break;
     case 0:
-        padding_kind = 18;
+        padding_kind = k_number_of_rasterizer_vertex_formats;
         padding_type = D3DDECLTYPE_UNUSED;
         break;
     default:
@@ -437,8 +437,8 @@ void contrail_gpu_initialize_targets(s_gpu_target_table<8> *table, long unused, 
         __assume(0);
     }
 
-    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[18];
-    vertex_declaration->declaration_index = 18;
+    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[c_rasterizer_vertex_buffer::_vertex_buffer_declaration_contrail_storage];
+    vertex_declaration->declaration_index = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_contrail_storage;
     for (unsigned long i = 0; i < 8; i++) {
         s_gpu_storage_interface *entry = table->entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
@@ -660,7 +660,7 @@ extern "C" {
 // @address 0x7df3d8 c_contrail_gpu::x_overall_storage
 }
 #if !defined(_XBOX) || defined(__clang__)
-common_gpu_vertex_buffer c_contrail_gpu::x_overall_storage = { 0x12, 0x10, 0xa0 };
+common_gpu_vertex_buffer c_contrail_gpu::x_overall_storage = { c_rasterizer_vertex_buffer::_vertex_buffer_declaration_contrail_storage, 0x10, 0xa0 };
 #endif
 // @address 0x477e88 contrail_gpu_set_buffer_address
 extern "C" void contrail_gpu_set_buffer_address(void *address)
@@ -765,7 +765,7 @@ extern "C" {
 // @address 0x7dff14 g_light_volume_gpu_render_shader
 }
 #if !defined(_XBOX) || defined(__clang__)
-s_gpu_buffer c_light_volume_gpu::x_overall_storage = { 0x13, 0x10, 0xa0 };
+s_gpu_buffer c_light_volume_gpu::x_overall_storage = { c_rasterizer_vertex_buffer::_vertex_buffer_declaration_light_volume_storage, 0x10, 0xa0 };
 #endif
 
 // @address 0x47ab70 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -776,10 +776,10 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
     int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0,
         (field_proc_t)__tls_set_g_light_volume_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-    data_set_new_base_address((s_data_array **)&g_light_volume_gpu_data, (s_data_array *)(g_restricted_address[2] + offset));
+    data_set_new_base_address((s_data_array **)&g_light_volume_gpu_data, (s_data_array *)(g_restricted_address[k_game_state_render_region] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x47ac30 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_light_volume_row_gpu_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -790,10 +790,10 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
     int member_index = g_restricted_regions[k_game_state_render_region].add_member(name, "", size, 0,
         __tls_set_g_light_volume_row_gpu_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-    data_set_new_base_address((s_data_array **)&g_light_volume_gpu_row_data, (s_data_array *)(g_restricted_address[2] + offset));
+    data_set_new_base_address((s_data_array **)&g_light_volume_gpu_row_data, (s_data_array *)(g_restricted_address[k_game_state_render_region] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // 0x463f88: the render constant table of the shader instance at g_light_volume_gpu_render_shader
@@ -853,7 +853,7 @@ void light_volume_gpu_initialize_targets(void)
         padding_kind = _rasterizer_vertex_format_real;
         break;
     case 0:
-        padding_kind = 18;
+        padding_kind = k_number_of_rasterizer_vertex_formats;
         padding_type = D3DDECLTYPE_UNUSED;
         break;
     default:
@@ -861,8 +861,8 @@ void light_volume_gpu_initialize_targets(void)
         __assume(0);
     }
 
-    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[19];
-    vertex_declaration->declaration_index = 19;
+    rasterizer_vertex_declaration *vertex_declaration = &g_rasterizer_vertex_buffer_declarations[c_rasterizer_vertex_buffer::_vertex_buffer_declaration_light_volume_storage];
+    vertex_declaration->declaration_index = c_rasterizer_vertex_buffer::_vertex_buffer_declaration_light_volume_storage;
     for (unsigned long i = 0; i < 3; i++) {
         s_gpu_storage_interface *entry = c_light_volume_gpu::x_layout.entries[i];
         rasterizer_vertex_register_mapping *register_mapping = &vertex_declaration->register_mappings[i];
@@ -1095,8 +1095,8 @@ void c_particle_emitter_gpu::spawn_all()
 extern "C" {
 s_light_volume_update_shader_pair g_light_volume_gpu_update_shader =
 {
-    { 57, 0, { { 0, g_light_volume_gpu_update_shader.vertex_shader.constants.slots, 7, 0, {} } }, 12 },
-    { 57, 0, { 0, g_light_volume_gpu_update_shader.pixel_shader.constants.slots, 1, 0, {} } }
+    { c_rasterizer_globals::_shader_light_volume_update, 0, { { 0, g_light_volume_gpu_update_shader.vertex_shader.constants.slots, 7, 0, {} } }, _vertex_type_light_volume },
+    { c_rasterizer_globals::_shader_light_volume_update, 0, { 0, g_light_volume_gpu_update_shader.pixel_shader.constants.slots, 1, 0, {} } }
 };
 }
 #endif
@@ -1229,10 +1229,10 @@ void *t_restricted_allocation_manager<k_game_state_render_region, static_cast<vo
     long member_index = g_restricted_regions[k_game_state_render_region].add_member(name, type, size, alignment_bits,
         contrail_gpu_set_buffer_address, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
-    contrail_gpu_set_buffer_address(g_restricted_address[2] + offset);
+    contrail_gpu_set_buffer_address(g_restricted_address[k_game_state_render_region] + offset);
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[2] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_render_region] + g_restricted_regions[k_game_state_render_region].get_member_offset(member_index);
 }
 
 // @address 0x478fb8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?contrail_gpu_set_buffer_address@@YAXPAX@Z@@UAAPAXIPBD@Z

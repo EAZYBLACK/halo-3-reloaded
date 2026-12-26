@@ -729,7 +729,7 @@ extern "C" bool game_state_security_verify_signature_internal(game_state_header 
 void game_state_set_revert_time(long)
 {
     game_state_globals.revert_time = game_time_globals->time;
-    game_time_set_paused(0, _game_time_pause_debug_menu);
+    game_time_set_paused(0, _game_time_pause_ui);
 }
 
 // 0x19c240
@@ -965,7 +965,7 @@ int game_state_compute_hash_async(void)
     game_state_security_write_signature(0, g_game_state_async_file_state.async_save_address);
     __lwsync();
     _InterlockedExchange(&g_game_state_async_file_state.hash_done.value, 1);
-    return 1;
+    return _async_completion_done;
 }
 
 template<long k_maximum_count>
@@ -1844,6 +1844,17 @@ extern "C" void main_game_change_update()
 #endif
 }
 
+// The sections the game state memory is carved into, in order.
+enum e_game_state_section
+{
+    _game_state_section_header = 0,
+    _game_state_section_update,
+    _game_state_section_render,
+    _game_state_section_shared,
+    _game_state_section_shared_mirror0,
+    _game_state_section_shared_mirror1
+};
+
 // The game state memory is carved into restricted sections, which back the four restricted regions.
 
 
@@ -1914,12 +1925,12 @@ void game_state_shell_initialize(void)
     g_optional_cache_globals.cache_users[_optional_cache_user_game_state_saving].callback = &g_game_state_saving_optional_cache_callback;
     g_optional_cache_globals.cache_users[_optional_cache_user_game_state_loading].callback = &g_game_state_loading_optional_cache_callback;
 
-    unsigned char *address = game_state_initialize_section(0, (unsigned char *)game_state_globals.game_state_buffer, 0x10000, k_crit_section_header_subsection);
-    address = game_state_initialize_section(1, address, 0x200000, k_crit_section_update_subsection);
-    address = game_state_initialize_section(2, address, 0x1d0000, k_crit_section_render_subsection);
-    address = game_state_initialize_section(3, address, 0x400000, k_crit_section_shared_subsection);
-    address = game_state_initialize_section(4, address, 0x400000, k_crit_section_shared_subsection_mirror0);
-    game_state_initialize_section(5, address, 0x400000, k_crit_section_shared_subsection_mirror1);
+    unsigned char *address = game_state_initialize_section(_game_state_section_header, (unsigned char *)game_state_globals.game_state_buffer, 0x10000, k_crit_section_header_subsection);
+    address = game_state_initialize_section(_game_state_section_update, address, 0x200000, k_crit_section_update_subsection);
+    address = game_state_initialize_section(_game_state_section_render, address, 0x1d0000, k_crit_section_render_subsection);
+    address = game_state_initialize_section(_game_state_section_shared, address, 0x400000, k_crit_section_shared_subsection);
+    address = game_state_initialize_section(_game_state_section_shared_mirror0, address, 0x400000, k_crit_section_shared_subsection_mirror0);
+    game_state_initialize_section(_game_state_section_shared_mirror1, address, 0x400000, k_crit_section_shared_subsection_mirror1);
     long buffer_count;
     if (g_utility_drive_mounted != 0)
         buffer_count = 2;
@@ -1927,12 +1938,12 @@ void game_state_shell_initialize(void)
         buffer_count = 1;
     game_state_globals.size = buffer_count;
 
-    game_state_restricted_region_create(k_game_state_header_region, &g_restricted_section[0], k_crit_section_header_region, &g_gamestate_deterministic_allocation_callbacks);
-    game_state_restricted_region_create(k_game_state_update_region, &g_restricted_section[1], k_crit_section_update_region, &g_gamestate_deterministic_allocation_callbacks);
-    game_state_restricted_region_create(k_game_state_render_region, &g_restricted_section[2], k_crit_section_render_region, &g_gamestate_nondeterministic_allocation_callbacks);
-    game_state_restricted_region_create(k_game_state_shared_region, &g_restricted_section[3], k_crit_section_shared_region, &g_gamestate_deterministic_allocation_callbacks);
-    game_state_restricted_region_add_mirror(k_game_state_shared_region, &g_restricted_section[4]);
-    game_state_restricted_region_add_mirror(k_game_state_shared_region, &g_restricted_section[5]);
+    game_state_restricted_region_create(k_game_state_header_region, &g_restricted_section[_game_state_section_header], k_crit_section_header_region, &g_gamestate_deterministic_allocation_callbacks);
+    game_state_restricted_region_create(k_game_state_update_region, &g_restricted_section[_game_state_section_update], k_crit_section_update_region, &g_gamestate_deterministic_allocation_callbacks);
+    game_state_restricted_region_create(k_game_state_render_region, &g_restricted_section[_game_state_section_render], k_crit_section_render_region, &g_gamestate_nondeterministic_allocation_callbacks);
+    game_state_restricted_region_create(k_game_state_shared_region, &g_restricted_section[_game_state_section_shared], k_crit_section_shared_region, &g_gamestate_deterministic_allocation_callbacks);
+    game_state_restricted_region_add_mirror(k_game_state_shared_region, &g_restricted_section[_game_state_section_shared_mirror0]);
+    game_state_restricted_region_add_mirror(k_game_state_shared_region, &g_restricted_section[_game_state_section_shared_mirror1]);
 
     restricted_region_lock_primary(k_game_state_header_region);
     restricted_region_lock_primary(k_game_state_update_region);

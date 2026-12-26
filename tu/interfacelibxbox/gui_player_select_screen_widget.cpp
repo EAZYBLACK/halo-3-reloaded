@@ -1,4 +1,5 @@
 // interfacelibxbox/gui_player_select_screen_widget.obj: from the records 0x198168 0x3c00d0 0x4c1fe0 0x4c2080 0x4c2118 0x4c2190 0x4c2278 0x4c2308 0x4c2348 0x4c23b0 0x4c24a0 0x4c2560 0x4c2998 0x4c2a30 0x4c2af8 0x4c2dc0 0x4c30c0 0x4cc938 0x4cca30 0x4ccad0 0x4ccad8 0x4ccb70 0x4ccbe8 0x4cd2c0 0x4cd300 0x4cd358 0x4cd368 0x4cd4b0 0x4cd518 0x4cd580 0x4cd628 0x4cd6b8 0x4cdd28 0x4ce330 0x4ce4b8 0x4ce890 0x4ce990 0x4ceb40 0x4ced48 0x4cf410 0x4cf4f8 0x4cfca0 0x4cfdd8 0x4cff28 0x4cff88 0x4d0010 0x4d00a0 0x4d0138 0x4d01d8 0x4d0278 0x4d0310 0x4d03b0 0x4d0450 0x4d04f0 0x4d05c8 0x4d06a0 0x4d07b0 0x4d08c8 0x4d09c8 0x4d0aa0 0x4d0b90 0x4d0c68 0x4d0ce0 0x4d0db8 0x4d0e30 0x50a6c8
+#include "objects/object_change_color_types.h"
 #include "bitmaps/bitmap_group_definitions.h"
 // @address 0xf84c08 g_network_session_interface_local_users
 // @address 0x119cb88 g_controller_globals
@@ -838,15 +839,15 @@ void c_gui_player_select_screen_widget::update_render_state(unsigned long curren
         const c_game_results *results = user_interface_networking_get_final_game_results();
         if (configuration)
         {
-            long color = configuration->client.appearance.change_color_index[0];
+            long color = configuration->client.appearance.change_color_index[_object_change_color_primary];
             tint_widget_to_change_color(get_child_widget(_gui_bitmap, _string_id_gui__base_color), color, false);
-            color = configuration->client.appearance.change_color_index[0];
+            color = configuration->client.appearance.change_color_index[_object_change_color_primary];
             tint_widget_to_change_color(get_child_widget(_gui_text, _string_id_global__name), color, false);
-            color = configuration->client.appearance.change_color_index[0];
+            color = configuration->client.appearance.change_color_index[_object_change_color_primary];
             tint_widget_to_change_color(get_child_widget(_gui_text, _string_id_gui__service_tag), color, false);
-            color = configuration->client.appearance.change_color_index[0];
+            color = configuration->client.appearance.change_color_index[_object_change_color_primary];
             tint_widget_to_change_color(get_child_widget(_gui_text, _string_id_gui__player_rank), color, false);
-            color = configuration->client.appearance.change_color_index[0];
+            color = configuration->client.appearance.change_color_index[_object_change_color_primary];
             tint_widget_to_change_color(get_child_widget(_gui_text, _string_id_gui__player_grade), color, false);
         }
         if (results)
@@ -858,16 +859,16 @@ void c_gui_player_select_screen_widget::update_render_state(unsigned long curren
             if (first && m_killed_most_player_index != -1)
             {
                 const s_player_configuration *player = &results->players[m_killed_most_player_index].configuration;
-                tint_widget_to_change_color(first, player->client.appearance.change_color_index[0], false);
+                tint_widget_to_change_color(first, player->client.appearance.change_color_index[_object_change_color_primary], false);
                 if (first_background)
-                    tint_widget_to_change_color(first_background, player->client.appearance.change_color_index[0], false);
+                    tint_widget_to_change_color(first_background, player->client.appearance.change_color_index[_object_change_color_primary], false);
             }
             if (second && m_killed_most_by_player_index != -1)
             {
                 const s_player_configuration *player = &results->players[m_killed_most_by_player_index].configuration;
-                tint_widget_to_change_color(second, player->client.appearance.change_color_index[0], false);
+                tint_widget_to_change_color(second, player->client.appearance.change_color_index[_object_change_color_primary], false);
                 if (second_background)
-                    tint_widget_to_change_color(second_background, player->client.appearance.change_color_index[0], false);
+                    tint_widget_to_change_color(second_background, player->client.appearance.change_color_index[_object_change_color_primary], false);
             }
         }
     }
@@ -1037,7 +1038,7 @@ bool parse_xml_target_player_kills(void *context, wchar_t *buffer, long buffer_l
     {
         short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
-            kills = results->statistics.player[player_index].game_statistics[8].value;
+            kills = results->statistics.player[player_index].game_statistics[_game_results_statistic_kills].value;
     }
     c_static_wchar_string<256> string;
     string.print(L"%d", kills);
@@ -1055,7 +1056,7 @@ bool parse_xml_target_player_deaths(void *context, wchar_t *buffer, long buffer_
     {
         short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
-            deaths = results->statistics.player[player_index].game_statistics[10].value;
+            deaths = results->statistics.player[player_index].game_statistics[_game_results_statistic_deaths].value;
     }
     c_static_wchar_string<256> string;
     string.print(L"%d", deaths);
@@ -1076,7 +1077,7 @@ bool parse_xml_target_player_kd_spread(void *context, wchar_t *buffer, long buff
         if (player_index != -1)
         {
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
-            spread = (statistics->game_statistics[8].value) - (statistics->game_statistics[10].value);
+            spread = (statistics->game_statistics[_game_results_statistic_kills].value) - (statistics->game_statistics[_game_results_statistic_deaths].value);
         }
     }
     c_static_wchar_string<256> string;
@@ -1091,14 +1092,37 @@ bool parse_xml_target_player_kd_spread(void *context, wchar_t *buffer, long buff
 // @address 0x21480 ?g_damage_reporting_type_string_list@@3QBJB
 #if !defined(_XBOX) || defined(__clang__)
 const long g_damage_reporting_type_string_list[k_damage_reporting_type_count] = {
-    0xf9, 0x3f7, 0x3f8, 0xa, 0x3f9, 0x3fa, 0x3fb, 0x3fc,
-    0x3fd, 0x3fe, 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404,
-    0x405, 0x406, 0x407, 0x408, 0x409, 0x40a, 0x40b, 0x40c,
-    0x40d, 0x40e, 0x40f, 0x410, 0x411, 0x412, 0x413, 0x414,
-    0x415, 0x416, 0x417, 0x418, 0x419, 0x41a, 0x41b, 0x35f,
-    0x359, 0x364, 0x358, 0x422, 0x41c, 0x41d, 0x41e, 0x41f,
-    0x4a7, 0x35c, 0x420, 0x421, 0x362, 0x361, 0x423, 0x363,
-    0x424, 0x425, 0x426, 0x427, 0x4aa,
+    _string_id_global__unknown, _string_id_global__falling_damage,
+    _string_id_global__collision_damage, _string_id_global__melee,
+    _string_id_global__explosion, _string_id_global__magnum_pistol,
+    _string_id_global__plasma_pistol, _string_id_global__needler,
+    _string_id_global__excavator, _string_id_global__smg,
+    _string_id_global__plasma_rifle, _string_id_global__battle_rifle,
+    _string_id_global__carbine, _string_id_global__shotgun,
+    _string_id_global__sniper_rifle, _string_id_global__beam_rifle,
+    _string_id_global__assault_rifle, _string_id_global__spike_rifle,
+    _string_id_global__flak_cannon, _string_id_global__missile_launcher,
+    _string_id_global__rocket_launcher, _string_id_global__spartan_laser,
+    _string_id_global__brute_shot, _string_id_global__flame_thrower,
+    _string_id_global__sentinel_gun, _string_id_global__energy_blade,
+    _string_id_global__gravity_hammer, _string_id_global__damage_frag_grenade,
+    _string_id_global__damage_plasma_grenade, _string_id_global__claymore_grenade,
+    _string_id_global__firebomb_grenade, _string_id_global__flag,
+    _string_id_global__bomb, _string_id_global__bomb_explosion,
+    _string_id_global__ball, _string_id_global__human_turret,
+    _string_id_global__plasma_cannon, _string_id_global__plasma_mortar,
+    _string_id_global__plasma_turret, _string_id_global__banshee,
+    _string_id_global__ghost, _string_id_global__mongoose,
+    _string_id_global__scorpion, _string_id_global__scorpion_gunner,
+    _string_id_global__spectre_driver, _string_id_global__spectre_gunner,
+    _string_id_global__warthog_driver, _string_id_global__warthog_gunner,
+    _string_id_global__warthog_gunner_gauss, _string_id_global__wraith,
+    _string_id_global__wraith_antiinfantry, _string_id_global__tank,
+    _string_id_global__chopper, _string_id_global__hornet,
+    _string_id_global__mantis, _string_id_global__mauler,
+    _string_id_global__sentinel_beam, _string_id_global__sentinel_rpg,
+    _string_id_global__teleporter, _string_id_global__proximity_mine,
+    _string_id_global__elephant_turret,
 };
 #endif
 
@@ -1200,7 +1224,7 @@ bool parse_xml_target_player_headshots(void *context, wchar_t *buffer, long buff
         {
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
             for (short i = 0; i < k_damage_reporting_type_count; ++i)
-                count += statistics->damage_statistics[i].statistics[4].value;
+                count += statistics->damage_statistics[i].statistics[_game_results_damage_statistic_headshots].value;
         }
     }
     c_static_wchar_string<256> string;
@@ -1220,7 +1244,7 @@ bool parse_xml_target_player_spree(void *context, wchar_t *buffer, long buffer_l
     {
         short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
-            count = results->statistics.player[player_index].game_statistics[13].value;
+            count = results->statistics.player[player_index].game_statistics[_game_results_statistic_most_kills_in_a_row].value;
     }
     c_static_wchar_string<256> string;
     string.print(L"%d", count);
@@ -1239,7 +1263,7 @@ bool parse_xml_target_player_implement_count(void *context, wchar_t *buffer, lon
     {
         short player_index = ::player_index_from_identifier(results, &self->m_target_player_id);
         if (player_index != -1)
-            string.print(L"%i", results->statistics.player[player_index].damage_statistics[self->m_implement_of_destruction].statistics[0].value);
+            string.print(L"%i", results->statistics.player[player_index].damage_statistics[self->m_implement_of_destruction].statistics[_game_results_damage_statistic_kills].value);
     }
     string.copy_to(buffer, buffer_length);
     return true;
@@ -1342,7 +1366,7 @@ extern "C" bool gui_player_select_screen_widget_get_would_actions_be_available(i
 // @address 0x4e5780 ??0c_gui_player_select_screen_widget@@QAA@J@Z
 c_gui_player_select_screen_widget::c_gui_player_select_screen_widget(long name) :
     c_gui_screen_widget(name),
-    m_implement_of_destruction(0),
+    m_implement_of_destruction(_damage_reporting_type_unknown),
     m_killed_most_player_index(-1),
     m_killed_count(0),
     m_killed_most_by_player_index(-1),
@@ -2046,7 +2070,7 @@ extern "C" void gui_player_select_screen_widget_setup_player(c_gui_player_select
                 const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
                 for (short implement_index = 0; implement_index < k_damage_reporting_type_count; ++implement_index)
                 {
-                    short count = statistics->damage_statistics[implement_index].statistics[0].value;
+                    short count = statistics->damage_statistics[implement_index].statistics[_game_results_damage_statistic_kills].value;
                     if (count > best_count)
                     {
                         best_count = count;

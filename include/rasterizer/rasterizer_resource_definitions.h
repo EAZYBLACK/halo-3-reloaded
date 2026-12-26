@@ -1,6 +1,8 @@
 #ifndef RASTERIZER_RASTERIZER_RESOURCE_DEFINITIONS_H
 #define RASTERIZER_RASTERIZER_RESOURCE_DEFINITIONS_H
 
+#include "rasterizer/rasterizer_vertex_types.h"
+
 enum e_lighting_vertex_types
 {
     _lighting_vertex_none = 0,
@@ -35,7 +37,7 @@ public:
 
     // Elements of each vertex type, lighting and transfer vector: concatenated into one declaration per
     // combination. The GPU effect units append their streams to their vertex types at startup.
-    static _D3DVERTEXELEMENT9 base_vertex_decls[22][64];
+    static _D3DVERTEXELEMENT9 base_vertex_decls[k_number_of_vertex_types][64];
     static _D3DVERTEXELEMENT9 lighting_vertex_decls[4][64];
     static _D3DVERTEXELEMENT9 transfer_vertex_decls[4][64];
 

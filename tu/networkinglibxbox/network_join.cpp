@@ -93,7 +93,7 @@ static __forceinline bool network_join_session_all_players_present(const c_netwo
   return result;
 }
 // @address 0x82c160 ?g_network_join_data@@3Us_networking_join_data@@A
-s_networking_join_data g_network_join_data = { 0, 0, 0 };
+s_networking_join_data g_network_join_data = { 0, _join_local_state_none, _life_cycle_join_result_none };
 static __forceinline c_network_session *network_life_cycle_get_squad_session(void)
 {
   c_network_session *result = 0;
@@ -141,10 +141,10 @@ bool network_join_is_join_to_squad_in_progress(void)
 extern "C" {
 // @address 0x26878 g_group_creation_contexts
 // @rdata 0x82026878..0x82026888
-const s_online_context g_group_creation_contexts[2] = { { 0, 22 }, { 1, 3 } };
+const s_online_context g_group_creation_contexts[2] = { { _online_context_id_game_mode, _online_context_value_game_mode_non_matchmaking }, { _online_context_id_game_type, _online_context_value_game_type_standard } };
 // @rdata-end
 // @address 0x75a7ac g_squad_creation_contexts
-s_online_context g_squad_creation_contexts[2] = { { 0, 22 }, { 1, 3 } };
+s_online_context g_squad_creation_contexts[2] = { { _online_context_id_game_mode, _online_context_value_game_mode_non_matchmaking }, { _online_context_id_game_type, _online_context_value_game_type_standard } };
 }
 static __forceinline unsigned long network_join_time_get();
 static __forceinline long network_join_time_since(unsigned long);

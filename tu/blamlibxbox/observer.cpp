@@ -77,6 +77,7 @@
 #include "objects/object_definitions.h"
 #include "game/director_perspective_types.h"
 #include "game/game_state_procs_types.h"
+#include "cache/critical_sections_types.h"
 
 // @address 0x120207c g_observer_gamestate_globals
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
@@ -283,7 +284,7 @@ extern "C" bool observer_valid_camera_command(s_observer_command *command)
 // 0x12c610
 void observer_post_global_update_list()
 {
-    c_critical_section_scope lock(49);
+    c_critical_section_scope lock(k_crit_section_observer_updates);
     for (long user_index = 0; user_index < 4; ++user_index) {
         s_observer *observer = observer_get(user_index);
         global_observer_update_list[user_index].valid = false;
@@ -301,7 +302,7 @@ void observer_post_global_update_list()
 // 0x147198
 void observer_adopt_global_update_list()
 {
-    c_critical_section_scope lock(49);
+    c_critical_section_scope lock(k_crit_section_observer_updates);
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (global_observer_update_list[user_index].valid) {
             s_observer *observer = observer_get(user_index);
@@ -329,7 +330,7 @@ void __tls_set_g_observer_globals_allocator(void *new_address)
 // 0x202c80
 void observer_clear_global_update_list()
 {
-    c_critical_section_scope lock(49);
+    c_critical_section_scope lock(k_crit_section_observer_updates);
     for (long user_index = 0; user_index < 4; ++user_index)
         global_observer_update_list[user_index].valid = false;
 }
@@ -1660,7 +1661,7 @@ extern "C" void observer_compute_result(long user_index, float *focus)
         observer->horizontal_field_of_view = k_default_horizontal_field_of_view;
         observer->pending_command->horizontal_field_of_view = k_default_horizontal_field_of_view;
         observer->result.horizontal_field_of_view = observer->pending_command->horizontal_field_of_view;
-        observer->pending_command->parameter_flags[4] = 0;
+        observer->pending_command->parameter_flags[_observer_field_of_view] = 0;
     }
     observer->result.horizontal_field_of_view = observer->horizontal_field_of_view;
     observer->result.view_offset = observer->view_offset;

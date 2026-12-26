@@ -25,7 +25,19 @@ enum
     _observer_command_collision_free_pill_bit
 };
 
-// bits of s_observer_command::parameter_flags
+// What an observer moves toward its command; indexes s_observer_command::parameter_flags and parameter_timers.
+enum
+{
+    _observer_focus_position = 0,
+    _observer_focus_offset,
+    _observer_view_offset,
+    _observer_focus_distance,
+    _observer_field_of_view,
+    _observer_orientation,
+    k_observer_parameters_count
+};
+
+// bits of each s_observer_command::parameter_flags
 enum
 {
     _observer_time_valid_bit = 0,
@@ -54,7 +66,7 @@ struct s_observer_command
     float pill_height;
     float pill_width;
     unsigned char parameter_flags[8];
-    float parameter_timers[6];
+    float parameter_timers[k_observer_parameters_count];
     s_observer_depth_of_field depth_of_field;
 };
 

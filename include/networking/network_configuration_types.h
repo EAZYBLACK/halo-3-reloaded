@@ -1,6 +1,8 @@
 #ifndef NETWORKING_NETWORK_CONFIGURATION_TYPES_H
 #define NETWORKING_NETWORK_CONFIGURATION_TYPES_H
 
+#include "interface/experience_grade_types.h"
+#include "interface/experience_rank_types.h"
 #include "math/real_math_types.h"
 #include "networking/delivery/network_channel.h"
 #include <stddef.h>
@@ -442,13 +444,13 @@ struct s_network_configuration
     // skill level configuration:
     long bonus_skill_level_wins_required[k_network_configuration_skill_level_count];
     // experience configuration:
-    long experience_for_rank[56];
-    long skill_for_rank[14];
+    long experience_for_rank[k_experience_rank_count * k_experience_grade_count];
+    long skill_for_rank[k_experience_rank_count];
     // hopper experience configuration:
     // Title Update 2: a second pair of rank tables laid out like the two above. TU2's player class
     // check and the NEW 0x2b8cb8 rank code read hopper_skill_for_rank instead of the old table.
-    long hopper_experience_for_rank[56];
-    long hopper_skill_for_rank[14];
+    long hopper_experience_for_rank[k_experience_rank_count * k_experience_grade_count];
+    long hopper_skill_for_rank[k_experience_rank_count];
     // alpha configuration:
     char disable_game;
     char disable_custom_games;

@@ -2,6 +2,7 @@
 #define NETWORKING_ONLINE_ONLINE_FILES_ENUMERATOR_H
 #include "memory/static_arrays.h"
 #include "networking/online/file_share_slot_types.h"
+#include "networking/logic/storage/network_http_request_queue.h"
 
 class c_online_files_enumerator
 {
@@ -10,7 +11,7 @@ public:
         m_user_xuid(0),
         m_share_xuid(0),
         m_request_cookie(0),
-        m_request_result(0),
+        m_request_result(_network_http_request_result_pending),
         m_quota_bytes(0),
         m_quota_slots(0),
         m_visible_slots(0)

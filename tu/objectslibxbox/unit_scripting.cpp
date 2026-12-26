@@ -1,6 +1,7 @@
 // objectslibxbox/unit_scripting.obj: from the records 0x2dd450 0x35a958 0x35a9c0 0x35aae8 0x35ac18 0x35ad08 0x35ae78 0x35af70 0x35b010 0x35b190 0x35b280 0x35b478 0x35b5e8 0x35b778 0x35b870 0x35bae0 0x35bbb0 0x35bc40
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "animations/mixing_board/mixing_board_slider_types.h"
 #include "tag_files/tag_groups.h"
 #include "memory/tls_globals.h"
 #include "objects/object_header.h"
@@ -216,8 +217,8 @@ void unit_scripting_limit_lipsync_to_mouth_only(long unit_index, bool limit)
     if (block->m_mixing_board_definition_index <= 2)
         layout = &g_mixing_board_definition_list[block->m_mixing_board_definition_index];
     if (layout) {
-        if (layout->m_component_data[4].count > 0) {
-            unsigned char *data = (unsigned char *)block + layout->m_component_data[4].offset + 0xb0;
+        if (layout->m_component_data[_mixing_board_facial_animation_channel].count > 0) {
+            unsigned char *data = (unsigned char *)block + layout->m_component_data[_mixing_board_facial_animation_channel].offset + 0xb0;
             if (data) {
                 if (limit)
                     data[0x5b] |= 8;

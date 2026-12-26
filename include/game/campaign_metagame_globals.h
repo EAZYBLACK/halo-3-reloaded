@@ -4,6 +4,20 @@
 #include <stddef.h>
 #include "memory/static_arrays.h"
 
+// The classes of enemy the campaign scoring counts; indexes s_metagame_state::class_totals.
+enum e_campaign_metagame_bucket_class
+{
+    _campaign_metagame_bucket_type_infantry = 0,
+    _campaign_metagame_bucket_type_leader,
+    _campaign_metagame_bucket_type_hero,
+    _campaign_metagame_bucket_type_specialist,
+    _campaign_metagame_bucket_type_light_vehicle,
+    _campaign_metagame_bucket_type_heavy_vehicle,
+    _campaign_metagame_bucket_type_giant_vehicle,
+    _campaign_metagame_bucket_type_standard_vehicle,
+    k_campaign_metagame_bucket_class_count
+};
+
 // match: 0x229f10: byte alignment keeps the identifier copy as a byte loop instead of two word copies.
 #pragma pack(push, 1)
 struct s_metagame_state
@@ -24,7 +38,7 @@ struct s_metagame_state
   long negative_toast_timer;
   long transient_scripted_points_amount;
   long transient_scripted_points_timer;
-  unsigned short class_totals[8];
+  unsigned short class_totals[k_campaign_metagame_bucket_class_count];
   long kill_total_count;
   long style_total_count;
   unsigned char finalized;

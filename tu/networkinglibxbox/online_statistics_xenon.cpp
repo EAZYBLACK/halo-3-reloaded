@@ -42,351 +42,351 @@ s_online_statistics_globals g_online_statistics_globals;
 // @rdata 0x82025bc0..0x820266dc
 static const s_online_column_map k_online_statistics_global_columns[] =
 {
-    { 0x0004, 0, 4 },
-    { 0x0005, 0, 5 },
-    { 0x0007, 0, 6 },
-    { 0x0009, 0, 7 },
-    { 0x000a, 0, 8 },
-    { 0x000b, 0, 9 },
-    { 0x000c, 0, 10 },
-    { 0x000d, 0, 11 },
-    { 0x000e, 0, 12 },
-    { 0x0006, 0, 13 },
-    { 0x0008, 0, 14 },
+    { 0x0004, 0, _online_leaderboard_column_id_global_arbitrated_experience_base },
+    { 0x0005, 0, _online_leaderboard_column_id_global_arbitrated_experience_penalty },
+    { 0x0007, 0, _online_leaderboard_column_id_global_arbitrated_highest_skill_level_attained },
+    { 0x0009, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_ranked_games_completed },
+    { 0x000a, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_ranked_games_played },
+    { 0x000b, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_ranked_games_won },
+    { 0x000c, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_unranked_games_completed },
+    { 0x000d, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_unranked_games_played },
+    { 0x000e, 0, _online_leaderboard_column_id_global_arbitrated_matchmade_unranked_games_won },
+    { 0x0006, 0, _online_leaderboard_column_id_global_arbitrated_first_game_played_date },
+    { 0x0008, 0, _online_leaderboard_column_id_global_arbitrated_last_game_played_date },
 };
 
 static const s_online_column_map k_online_statistics_custom_games_columns[] =
 {
-    { 0x0001, 0, 2 },
-    { 0x0003, 0, 3 },
+    { 0x0001, 0, _online_leaderboard_column_id_global_unarbitrated_custom_games_completed },
+    { 0x0003, 0, _online_leaderboard_column_id_global_unarbitrated_custom_games_won },
 };
 
 static const s_online_column_map k_online_statistics_hopper_skill_columns[] =
 {
-    { 0x003f, 0, 0 },
-    { 0x0040, 0, 1 },
+    { 0x003f, 0, _online_leaderboard_column_id_skill_mu },
+    { 0x0040, 0, _online_leaderboard_column_id_skill_sigma },
 };
 
 // Hopper suffixes are XLAST indices. TU2 (12070): six columns a playlist (ids 5 and 6 are the playlist experience
 // pair); TU0 had four, columns 15 + 4h.
 static const s_online_column_map k_online_statistics_hopper_0_columns[] =
 {
-    { 0x0004, 0, 15 },
-    { 0x0001, 0, 16 },
-    { 0x0002, 0, 17 },
-    { 0x0003, 0, 18 },
-    { 0x0005, 0, 19 },
-    { 0x0006, 0, 20 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_0_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_0_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_0_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_0_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_0_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_0_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_1_columns[] =
 {
-    { 0x0004, 0, 21 },
-    { 0x0001, 0, 22 },
-    { 0x0002, 0, 23 },
-    { 0x0003, 0, 24 },
-    { 0x0005, 0, 25 },
-    { 0x0006, 0, 26 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_1_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_1_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_1_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_1_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_1_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_1_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_2_columns[] =
 {
-    { 0x0004, 0, 27 },
-    { 0x0001, 0, 28 },
-    { 0x0002, 0, 29 },
-    { 0x0003, 0, 30 },
-    { 0x0005, 0, 31 },
-    { 0x0006, 0, 32 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_2_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_2_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_2_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_2_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_2_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_2_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_3_columns[] =
 {
-    { 0x0004, 0, 33 },
-    { 0x0001, 0, 34 },
-    { 0x0002, 0, 35 },
-    { 0x0003, 0, 36 },
-    { 0x0005, 0, 37 },
-    { 0x0006, 0, 38 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_3_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_3_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_3_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_3_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_3_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_3_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_4_columns[] =
 {
-    { 0x0004, 0, 39 },
-    { 0x0001, 0, 40 },
-    { 0x0002, 0, 41 },
-    { 0x0003, 0, 42 },
-    { 0x0005, 0, 43 },
-    { 0x0006, 0, 44 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_4_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_4_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_4_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_4_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_4_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_4_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_5_columns[] =
 {
-    { 0x0004, 0, 45 },
-    { 0x0001, 0, 46 },
-    { 0x0002, 0, 47 },
-    { 0x0003, 0, 48 },
-    { 0x0005, 0, 49 },
-    { 0x0006, 0, 50 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_5_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_5_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_5_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_5_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_5_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_5_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_6_columns[] =
 {
-    { 0x0004, 0, 51 },
-    { 0x0001, 0, 52 },
-    { 0x0002, 0, 53 },
-    { 0x0003, 0, 54 },
-    { 0x0005, 0, 55 },
-    { 0x0006, 0, 56 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_6_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_6_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_6_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_6_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_6_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_6_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_7_columns[] =
 {
-    { 0x0004, 0, 57 },
-    { 0x0001, 0, 58 },
-    { 0x0002, 0, 59 },
-    { 0x0003, 0, 60 },
-    { 0x0005, 0, 61 },
-    { 0x0006, 0, 62 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_7_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_7_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_7_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_7_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_7_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_7_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_8_columns[] =
 {
-    { 0x0004, 0, 63 },
-    { 0x0001, 0, 64 },
-    { 0x0002, 0, 65 },
-    { 0x0003, 0, 66 },
-    { 0x0005, 0, 67 },
-    { 0x0006, 0, 68 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_8_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_8_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_8_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_8_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_8_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_8_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_9_columns[] =
 {
-    { 0x0004, 0, 69 },
-    { 0x0001, 0, 70 },
-    { 0x0002, 0, 71 },
-    { 0x0003, 0, 72 },
-    { 0x0005, 0, 73 },
-    { 0x0006, 0, 74 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_9_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_9_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_9_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_9_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_9_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_9_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_10_columns[] =
 {
-    { 0x0004, 0, 75 },
-    { 0x0001, 0, 76 },
-    { 0x0002, 0, 77 },
-    { 0x0003, 0, 78 },
-    { 0x0005, 0, 79 },
-    { 0x0006, 0, 80 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_10_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_10_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_10_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_10_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_10_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_10_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_11_columns[] =
 {
-    { 0x0004, 0, 81 },
-    { 0x0001, 0, 82 },
-    { 0x0002, 0, 83 },
-    { 0x0003, 0, 84 },
-    { 0x0005, 0, 85 },
-    { 0x0006, 0, 86 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_11_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_11_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_11_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_11_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_11_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_11_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_12_columns[] =
 {
-    { 0x0004, 0, 87 },
-    { 0x0001, 0, 88 },
-    { 0x0002, 0, 89 },
-    { 0x0003, 0, 90 },
-    { 0x0005, 0, 91 },
-    { 0x0006, 0, 92 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_12_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_12_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_12_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_12_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_12_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_12_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_13_columns[] =
 {
-    { 0x0004, 0, 93 },
-    { 0x0001, 0, 94 },
-    { 0x0002, 0, 95 },
-    { 0x0003, 0, 96 },
-    { 0x0005, 0, 97 },
-    { 0x0006, 0, 98 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_13_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_13_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_13_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_13_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_13_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_13_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_14_columns[] =
 {
-    { 0x0004, 0, 99 },
-    { 0x0001, 0, 100 },
-    { 0x0002, 0, 101 },
-    { 0x0003, 0, 102 },
-    { 0x0005, 0, 103 },
-    { 0x0006, 0, 104 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_14_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_14_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_14_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_14_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_14_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_14_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_15_columns[] =
 {
-    { 0x0004, 0, 105 },
-    { 0x0001, 0, 106 },
-    { 0x0002, 0, 107 },
-    { 0x0003, 0, 108 },
-    { 0x0005, 0, 109 },
-    { 0x0006, 0, 110 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_15_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_15_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_15_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_15_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_15_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_15_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_16_columns[] =
 {
-    { 0x0004, 0, 111 },
-    { 0x0001, 0, 112 },
-    { 0x0002, 0, 113 },
-    { 0x0003, 0, 114 },
-    { 0x0005, 0, 115 },
-    { 0x0006, 0, 116 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_16_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_16_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_16_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_16_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_16_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_16_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_17_columns[] =
 {
-    { 0x0004, 0, 117 },
-    { 0x0001, 0, 118 },
-    { 0x0002, 0, 119 },
-    { 0x0003, 0, 120 },
-    { 0x0005, 0, 121 },
-    { 0x0006, 0, 122 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_17_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_17_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_17_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_17_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_17_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_17_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_18_columns[] =
 {
-    { 0x0004, 0, 123 },
-    { 0x0001, 0, 124 },
-    { 0x0002, 0, 125 },
-    { 0x0003, 0, 126 },
-    { 0x0005, 0, 127 },
-    { 0x0006, 0, 128 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_18_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_18_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_18_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_18_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_18_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_18_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_19_columns[] =
 {
-    { 0x0004, 0, 129 },
-    { 0x0001, 0, 130 },
-    { 0x0002, 0, 131 },
-    { 0x0003, 0, 132 },
-    { 0x0005, 0, 133 },
-    { 0x0006, 0, 134 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_19_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_19_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_19_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_19_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_19_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_19_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_20_columns[] =
 {
-    { 0x0004, 0, 135 },
-    { 0x0001, 0, 136 },
-    { 0x0002, 0, 137 },
-    { 0x0003, 0, 138 },
-    { 0x0005, 0, 139 },
-    { 0x0006, 0, 140 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_20_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_20_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_20_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_20_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_20_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_20_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_21_columns[] =
 {
-    { 0x0004, 0, 141 },
-    { 0x0001, 0, 142 },
-    { 0x0002, 0, 143 },
-    { 0x0003, 0, 144 },
-    { 0x0005, 0, 145 },
-    { 0x0006, 0, 146 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_21_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_21_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_21_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_21_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_21_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_21_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_22_columns[] =
 {
-    { 0x0004, 0, 147 },
-    { 0x0001, 0, 148 },
-    { 0x0002, 0, 149 },
-    { 0x0003, 0, 150 },
-    { 0x0005, 0, 151 },
-    { 0x0006, 0, 152 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_22_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_22_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_22_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_22_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_22_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_22_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_23_columns[] =
 {
-    { 0x0004, 0, 153 },
-    { 0x0001, 0, 154 },
-    { 0x0002, 0, 155 },
-    { 0x0003, 0, 156 },
-    { 0x0005, 0, 157 },
-    { 0x0006, 0, 158 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_23_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_23_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_23_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_23_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_23_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_23_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_24_columns[] =
 {
-    { 0x0004, 0, 159 },
-    { 0x0001, 0, 160 },
-    { 0x0002, 0, 161 },
-    { 0x0003, 0, 162 },
-    { 0x0005, 0, 163 },
-    { 0x0006, 0, 164 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_24_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_24_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_24_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_24_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_24_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_24_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_25_columns[] =
 {
-    { 0x0004, 0, 165 },
-    { 0x0001, 0, 166 },
-    { 0x0002, 0, 167 },
-    { 0x0003, 0, 168 },
-    { 0x0005, 0, 169 },
-    { 0x0006, 0, 170 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_25_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_25_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_25_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_25_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_25_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_25_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_26_columns[] =
 {
-    { 0x0004, 0, 171 },
-    { 0x0001, 0, 172 },
-    { 0x0002, 0, 173 },
-    { 0x0003, 0, 174 },
-    { 0x0005, 0, 175 },
-    { 0x0006, 0, 176 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_26_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_26_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_26_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_26_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_26_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_26_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_27_columns[] =
 {
-    { 0x0004, 0, 177 },
-    { 0x0001, 0, 178 },
-    { 0x0002, 0, 179 },
-    { 0x0003, 0, 180 },
-    { 0x0005, 0, 181 },
-    { 0x0006, 0, 182 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_27_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_27_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_27_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_27_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_27_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_27_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_28_columns[] =
 {
-    { 0x0004, 0, 183 },
-    { 0x0001, 0, 184 },
-    { 0x0002, 0, 185 },
-    { 0x0003, 0, 186 },
-    { 0x0005, 0, 187 },
-    { 0x0006, 0, 188 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_28_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_28_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_28_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_28_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_28_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_28_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_29_columns[] =
 {
-    { 0x0004, 0, 189 },
-    { 0x0001, 0, 190 },
-    { 0x0002, 0, 191 },
-    { 0x0003, 0, 192 },
-    { 0x0005, 0, 193 },
-    { 0x0006, 0, 194 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_29_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_29_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_29_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_29_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_29_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_29_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_30_columns[] =
 {
-    { 0x0004, 0, 195 },
-    { 0x0001, 0, 196 },
-    { 0x0002, 0, 197 },
-    { 0x0003, 0, 198 },
-    { 0x0005, 0, 199 },
-    { 0x0006, 0, 200 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_30_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_30_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_30_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_30_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_30_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_30_experience_penalty },
 };
 
 static const s_online_column_map k_online_statistics_hopper_31_columns[] =
 {
-    { 0x0004, 0, 201 },
-    { 0x0001, 0, 202 },
-    { 0x0002, 0, 203 },
-    { 0x0003, 0, 204 },
-    { 0x0005, 0, 205 },
-    { 0x0006, 0, 206 },
+    { 0x0004, 0, _online_leaderboard_column_id_hopper_31_skill },
+    { 0x0001, 0, _online_leaderboard_column_id_hopper_31_games_completed },
+    { 0x0002, 0, _online_leaderboard_column_id_hopper_31_games_played },
+    { 0x0003, 0, _online_leaderboard_column_id_hopper_31_games_won },
+    { 0x0005, 0, _online_leaderboard_column_id_hopper_31_experience_base },
+    { 0x0006, 0, _online_leaderboard_column_id_hopper_31_experience_penalty },
 };
 
 static const s_online_leaderboard_column_map k_online_statistics_column_views[] =

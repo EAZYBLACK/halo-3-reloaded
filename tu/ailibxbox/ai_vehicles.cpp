@@ -1117,7 +1117,7 @@ extern "C" void ai_player_handle_seat_entry(long player_index, long parent_unit_
         if (!::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_boarding_bit)
             && !::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_is_driver_bit)
             && !::unit_seat_test_flag(parent_unit_index, parent_seat_index, _unit_seat_is_gunner_bit)) {
-            c_dialogue_event event(58, datum_get<player_datum>(tls_player_data(), player_index)->unit_index,
+            c_dialogue_event event(_dialogue_vehicle_enter, datum_get<player_datum>(tls_player_data(), player_index)->unit_index,
                 parent_unit_index, -1, -1, 0);
             ai_dialogue_event(&event);
         }

@@ -1,3 +1,4 @@
+#include "game/weapon_set_types.h"
 #include "game/campaign_bots_hooks.h"
 #include "effects/effect_creation.h"
 #include "animations/animation_node_flags.h"
@@ -723,7 +724,7 @@ static __forceinline bool first_person_weapons_unit_is_dual_wielding(long unit_i
     unit_datum *unit = (unit_datum *)
         object_get_and_verify_type(unit_index, _object_mask_unit);
     bool result = false;
-    if ((unsigned char)unit->unit.current_weapon_indices[0] != 255 && (unsigned char)unit->unit.current_weapon_indices[1] != 255)
+    if ((unsigned char)unit->unit.current_weapon_indices[_unit_weapon_set_primary] != 255 && (unsigned char)unit->unit.current_weapon_indices[_unit_weapon_set_secondary] != 255)
         result = true;
     return result;
 }
@@ -1258,7 +1259,7 @@ extern "C" bool first_person_handle_weapon_down_state(unsigned long user_index)
 static __forceinline bool first_person_weapons_next_overheated(const weapon_datum *weapon)
 {
     bool result;
-    if (weapon->triggers[0].state == _trigger_state_charging || weapon->triggers[0].state == _trigger_state_charged)
+    if (weapon->triggers[_weapon_trigger_primary].state == _trigger_state_charging || weapon->triggers[_weapon_trigger_primary].state == _trigger_state_charged)
         result = true;
     else
         result = false;
@@ -1771,7 +1772,7 @@ static __forceinline long first_person_weapons_get_rounds_total(long weapon_inde
 {
     const weapon_datum *weapon =
         (const weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
-    return weapon->magazines[0].rounds_loaded + weapon_get_rounds_inventory(weapon_index, magazine_index, false);
+    return weapon->magazines[_weapon_magazine_primary].rounds_loaded + weapon_get_rounds_inventory(weapon_index, magazine_index, false);
 }
 template <typename t_type>
 static __forceinline const t_type &first_person_weapons_pin(const t_type &value, const t_type &minimum, const t_type &maximum)
@@ -1937,8 +1938,8 @@ void first_person_weapon_build_node_matrices(long user_index, long weapon_slot)
                 if (weapon_tag->weapon_type == _weapon_type_needler && (animations->current.state == _string_id_global__reload_empty ||
                     animations->current.state == _string_id_global__reload_full))
                 {
-                    short frame = weapon_object->magazines[0].rounds_loaded;
-                    short ticks = weapon_object->magazines[0].original_time - weapon_object->magazines[0].state_timer;
+                    short frame = weapon_object->magazines[_weapon_magazine_primary].rounds_loaded;
+                    short ticks = weapon_object->magazines[_weapon_magazine_primary].original_time - weapon_object->magazines[_weapon_magazine_primary].state_timer;
                     if (ticks >= 44)
                     {
                         const weapon_magazine_definition *magazine = TAG_BLOCK_GET_ELEMENT(&weapon_tag->magazines, 0, weapon_magazine_definition);
@@ -1953,7 +1954,7 @@ void first_person_weapon_build_node_matrices(long user_index, long weapon_slot)
                 else
                 {
                     channel.set_frame_position(
-                        (float)first_person_weapons_pin<long>(weapon_object->magazines[0].rounds_loaded, 0, animation->get_frame_count() - 1));
+                        (float)first_person_weapons_pin<long>(weapon_object->magazines[_weapon_magazine_primary].rounds_loaded, 0, animation->get_frame_count() - 1));
                     channel.apply_weighted_node_orientations(NULL, 1.0f, NULL, weapon->node_orientations_count, orientations, NULL, 0);
                 }
             }
@@ -2086,7 +2087,7 @@ void first_person_weapon_attach_weapon_slot(long user_index, long weapon_slot, c
             {
                 if (attachment->object_indices[5] != weapon->attachment[5])
                     ((c_animation_manager *)&weapon->animation_manager)->reset_graph(attachment->object_indices[5], NONE, false);
-                weapon->camera_control_node = first_person_weapons_graph_find_node(first_person_weapons_get_graph(weapon->animation_manager.graph), 207);
+                weapon->camera_control_node = first_person_weapons_graph_find_node(first_person_weapons_get_graph(weapon->animation_manager.graph), _string_id_global__camera_control);
                 if (attachment->object_indices[6] != NONE)
                 {
                     if (((c_animation_manager *)&weapon->animation_manager)
@@ -2345,7 +2346,7 @@ static inline bool first_person_weapons_slider_active(const c_animation_manager 
     if ((unsigned long)board->board <= 2)
         definition = &g_mixing_board_definition_list[board->board];
     t_short_fixed<13> value = manager->get_slider_value_from_chain(_biped_slider_weapon_ik, _mixing_board_parent_slider_regular);
-    const unsigned char *slider = (const unsigned char *)manager + definition->m_component_data[0].offset
+    const unsigned char *slider = (const unsigned char *)manager + definition->m_component_data[_mixing_board_slider].offset
         + (c_mixing_board_definition::get_component_size(_mixing_board_slider) + 37) * _biped_slider_weapon_ik;
     // match: 0x48bf68: u64/u32 ref pair pins register colors; plain values recolor r25/r26, r20-r23, r19/r28
     const unsigned __int64 &wide_slider_state = (unsigned char)*slider;

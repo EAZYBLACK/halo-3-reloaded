@@ -1812,7 +1812,7 @@ extern "C" unsigned char projectile_collision_test_line(long projectile_index, c
         if (evidence_step)
             hit_evidence::record(3, game_time_globals->time, projectile->shot_id, projectile_index, hit_evidence::step{
                 definition->reporting_type, (shot_flags.object_flags & hit_registration::continuing_round) != 0,
-                result ? (int)collision->type : 0, object_hit ? (int)collision->object_index : -1,
+                result ? (int)collision->type : _collision_result_none, object_hit ? (int)collision->object_index : -1,
                 object_hit ? (int)collision->node_index : -1, biped, object_hit ? (int)collision->region_index : -1,
                 result ? collision->fraction : 1.0f, {projectile->relative_position.x, projectile->relative_position.y, projectile->relative_position.z},
                 {new_position->x, new_position->y, new_position->z}});

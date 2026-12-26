@@ -186,7 +186,7 @@ extern "C" {
 #if defined(_XBOX) && !defined(__clang__)
 inline s_core_widget_definition::s_core_widget_definition() : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), bounds()
 #else
-s_core_widget_definition::s_core_widget_definition() : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), bounds()
+s_core_widget_definition::s_core_widget_definition() : flags(0), widget_identifier(0), scaled_anchoring(_anchor_UNUSED), render_depth_bias(0), bounds()
 #endif
 {
     rectangle2d zero = {0};
@@ -194,9 +194,9 @@ s_core_widget_definition::s_core_widget_definition() : flags(0), widget_identifi
         bounds[rectangle] = zero;
     animation_collection_reference = gui_widget_empty_tag_reference('wacd');
 }
-__forceinline s_text_widget_definition::s_text_widget_definition() : value_override_list(0), value_identifier(0), text_color_preset(0), font(0), pad3a(0) {}
+__forceinline s_text_widget_definition::s_text_widget_definition() : value_override_list(0), value_identifier(0), text_color_preset(0), font(_terminal_font), pad3a(0) {}
 inline s_bitmap_widget_definition::s_bitmap_widget_definition() :
-    bitmap_reference(), render_blend_mode(0), initial_sprite_sequence(0), initial_sprite_frame(0), pad52(0), value_override_list(0), value_identifier(0)
+    bitmap_reference(), render_blend_mode(c_rasterizer::_alpha_blend_opaque), initial_sprite_sequence(0), initial_sprite_frame(0), pad52(0), value_override_list(0), value_identifier(0)
 {
     bitmap_reference.index = -1;
     explicit_shader_reference.index = -1;
@@ -1907,7 +1907,7 @@ s_animation_transform::s_animation_transform() :
     timer_screen_transition_start(0), timer_widget_transition_start(0), timer_focus_transfer_start(0), timer_list_item_indicator_activated_start(0),
     state_flags(0),
     color(), position(), scale(), local_scale_origin(), rotation_angle_radians(0.0f), sine_rotation_angle(0.0f), cosine_rotation_angle(1.0f),
-    local_rotation_origin(), texture_uv(), bitmap_sprite_sequence(0), bitmap_sprite_frame(0), font(0)
+    local_rotation_origin(), texture_uv(), bitmap_sprite_sequence(0), bitmap_sprite_frame(0), font(_terminal_font)
 {
     color.alpha = 1.0f;
     color.rgb.red = 1.0f;

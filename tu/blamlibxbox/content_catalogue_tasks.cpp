@@ -124,8 +124,8 @@ unsigned long c_content_item_overlapped_task::start(void *platform_handle)
         result = -1;
         break;
     }
-    _InterlockedDecrement(&g_synch_globals.critical_section[21].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_section[21].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[k_crit_section_saved_game].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[k_crit_section_saved_game].critical_section);
     return result;
 }
 // @address 0x30d060 ?success@c_content_item_overlapped_task@@UAAXK@Z

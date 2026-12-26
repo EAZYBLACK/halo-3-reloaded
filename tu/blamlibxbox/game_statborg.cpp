@@ -66,20 +66,20 @@ struct s_game_results_mapping { e_statborg_entry statborg_value; e_game_results_
 extern "C" {
 // @address 0x332a8 k_game_results_mapping
 const s_game_results_mapping k_game_results_mapping[14] = {
-    { _statborg_entry_round_score, _game_results_statistic_in_round_score, 0 },
-    { _statborg_entry_total_score, _game_results_statistic_in_game_total_score, 0 },
-    { _statborg_entry_kills, _game_results_statistic_kills, 0 },
-    { _statborg_entry_deaths, _game_results_statistic_deaths, 0 },
-    { _statborg_entry_suicides, _game_results_statistic_suicides, 0 },
-    { _statborg_entry_betrayals, _game_results_statistic_betrayals, 0 },
-    { _statborg_entry_assists, _game_results_statistic_assists, 0 },
-    { _statborg_entry_rounds_won, _game_results_statistic_rounds_won, 0 },
-    { _statborg_entry_infection_round_time_as_human, _game_results_statistic_infection_time_as_human, 10 },
-    { _statborg_entry_infection_round_infections, _game_results_statistic_infection_infections, 10 },
-    { _statborg_entry_infection_round_zombie_kills, _game_results_statistic_infection_zombie_kills, 10 },
-    { _statborg_entry_territories_owned, _game_results_statistic_territories_owned, 8 },
-    { _statborg_entry_territories_captured, _game_results_statistic_territories_captured, 8 },
-    { _statborg_entry_territories_ousts, _game_results_statistic_territories_ousts, 8 },
+    { _statborg_entry_round_score, _game_results_statistic_in_round_score, _game_engine_type_none },
+    { _statborg_entry_total_score, _game_results_statistic_in_game_total_score, _game_engine_type_none },
+    { _statborg_entry_kills, _game_results_statistic_kills, _game_engine_type_none },
+    { _statborg_entry_deaths, _game_results_statistic_deaths, _game_engine_type_none },
+    { _statborg_entry_suicides, _game_results_statistic_suicides, _game_engine_type_none },
+    { _statborg_entry_betrayals, _game_results_statistic_betrayals, _game_engine_type_none },
+    { _statborg_entry_assists, _game_results_statistic_assists, _game_engine_type_none },
+    { _statborg_entry_rounds_won, _game_results_statistic_rounds_won, _game_engine_type_none },
+    { _statborg_entry_infection_round_time_as_human, _game_results_statistic_infection_time_as_human, _game_engine_type_infection },
+    { _statborg_entry_infection_round_infections, _game_results_statistic_infection_infections, _game_engine_type_infection },
+    { _statborg_entry_infection_round_zombie_kills, _game_results_statistic_infection_zombie_kills, _game_engine_type_infection },
+    { _statborg_entry_territories_owned, _game_results_statistic_territories_owned, _game_engine_type_territories },
+    { _statborg_entry_territories_captured, _game_results_statistic_territories_captured, _game_engine_type_territories },
+    { _statborg_entry_territories_ousts, _game_results_statistic_territories_ousts, _game_engine_type_territories },
 };
 }
 // @rdata-end

@@ -1380,7 +1380,7 @@ extern "C" bool water_physics_object_material_physics_drag_class_get(long object
     s_object_header *header = object_header_get(object_index);
     long type_mask = 1 << header->object_type;
     if (type_mask & _object_mask_unit) {
-        if (!((bool)((header->datum->damage_flags >> _object_dead_bit) & 1) && (type_mask & _object_mask_biped) && motor_system_relaxation_state(object_index) != 0))
+        if (!((bool)((header->datum->damage_flags >> _object_dead_bit) & 1) && (type_mask & _object_mask_biped) && motor_system_relaxation_state(object_index) != _biped_relaxation_state_none))
             result = true;
     }
     return result;
@@ -1426,7 +1426,7 @@ void havok_object_deactivate(long object_index)
     s_object_header *header = object_header_get(object_index);
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     if (object->parent_object_index == -1) {
-        if (((1 << header->object_type) & _object_mask_biped) && motor_system_relaxation_state(object_index) == 1
+        if (((1 << header->object_type) & _object_mask_biped) && motor_system_relaxation_state(object_index) == _biped_relaxation_state_in_progress
             && ((biped_datum *)object)->biped.physics.m_mode == c_character_physics_component::_mode_dead) {
             c_motor_request request;
             request.setup_force_relaxation_state(_action_none, c_motor_request::_force_relaxation_type_exit, false);
@@ -6025,7 +6025,7 @@ void object_compute_node_matrices_non_recursive(long object_index)
                 parent_mirrored = (bool)((((object_datum *)object_get_and_verify_type(object->parent_object_index, -1))->flags >> _object_mirrored_bit) & 1);
             }
             if (!objects_node_orientations_frozen(object_index)
-                && !((1 << definition->type) & _object_mask_biped && motor_system_relaxation_state(object_index) != 0 && !objects_biped_flags_test(object_index, _biped_setting_relaxation_pose_bit))) {
+                && !((1 << definition->type) & _object_mask_biped && motor_system_relaxation_state(object_index) != _biped_relaxation_state_none && !objects_biped_flags_test(object_index, _biped_setting_relaxation_pose_bit))) {
                 if (!node_orientations_initialized)
                     model_get_node_orientations((s_objects_element_array *)render_model, node_matrices_count, (char (*)[32])node_orientations);
                 if (objects_has_animation_manager(object_index)) {

@@ -1,5 +1,6 @@
 // networkinglibxbox/network_utilities.obj: from the records 0x39d5f8 0x39d6e0 0x39d880 0x39d920
 // @flags /TP /O2
+#include "objects/object_change_color_types.h"
 #include "math/real_math_types.h"
 #include "game/game_globals.h"
 #include "game/player_color_types.h"
@@ -113,9 +114,9 @@ extern "C" void network_get_player_colors(
     // match: 0x3b3840: without __restrict on colors the change_color_index[1]/[2] lbz+extsb loads sink below the colors[0]/[1] stores
     e_game_team team_index, bool observer, const c_enum<e_player_color_index, char, -1, 32> *change_color_index, real_rgb_color *__restrict change_colors)
 {
-  change_colors[0] = network_utilities_player_color(change_color_index[0]);
-  change_colors[1] = network_utilities_player_color(change_color_index[1]);
-  change_colors[2] = network_utilities_player_color(change_color_index[2]);
+  change_colors[0] = network_utilities_player_color(change_color_index[_object_change_color_primary]);
+  change_colors[1] = network_utilities_player_color(change_color_index[_object_change_color_secondary]);
+  change_colors[2] = network_utilities_player_color(change_color_index[_object_change_color_tertiary]);
   change_colors[3] = network_utilities_player_color(0);
   if (team_index != _game_team_none) {
     change_colors[0] = network_get_team_color(team_index);

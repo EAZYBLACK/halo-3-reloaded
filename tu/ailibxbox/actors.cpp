@@ -3294,7 +3294,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
     long now = game_time_get();
     if (last == -1 || now - last > game_seconds_integer_to_ticks(1))
     {
-      c_dialogue_event event(2, actor->unit_index, aggressor_unit_index, -1, damage_type, 0);
+      c_dialogue_event event(_dialogue_damage, actor->unit_index, aggressor_unit_index, -1, damage_type, 0);
       ai_dialogue_event(&event);
       actor->last_damage_vocalization_time = now;
     }
@@ -3358,7 +3358,7 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
 long global_updating_actor_index = -1;
 
 // @address 0x74fbfc ?g_movement_mode_names@@3PAJA
-long g_movement_mode_names[9] = { 0x89, 0x88, 0x8a, 0x91, 0x47, 0xba, 0x33, 0x8b, 0x8c };
+long g_movement_mode_names[9] = { _actor_movement_type_alert, _actor_movement_type_asleep, _actor_movement_type_combat, _actor_movement_type_panic, _actor_movement_type_flaming, _actor_movement_type_stunned, _actor_movement_type_berserk, _actor_movement_type_armored, _actor_movement_type_protected };
 
 // @address 0xbd5d0 ?actors_update@@YAXXZ
 void actors_update()

@@ -26,6 +26,18 @@ struct s_cache_file_tag_interop_type_fixup
     long cache_file_interop_type;
 };
 
+// The areas a map's tags are divided into, each loaded with its own memory protection.
+enum e_cache_file_allocation
+{
+    _cache_file_allocation_patched_tags = 0, // tags patched after loading
+    _cache_file_allocation_language_read_only,
+    _cache_file_allocation_language_read_write,
+    _cache_file_allocation_read_write,
+    _cache_file_allocation_write_combined,
+    _cache_file_allocation_read_only,
+    k_cache_file_allocation_count
+};
+
 struct s_cache_file_tags_header
 {
     long group_count;
@@ -86,9 +98,7 @@ struct s_cache_file_header
     char creator_name[32];
     unsigned long expected_base_address;
     unsigned long xdk_version;
-    // In order: tags patched after loading, language-dependent read-only and read-write tags,
-    // language-neutral read-write, write-combined and read-only tags.
-    cache_file_allocation_range ranges[6];
+    cache_file_allocation_range ranges[k_cache_file_allocation_count];
     long content_hash_mask;
     unsigned __int64 signature_marker;
     s_cache_file_digest digest;
@@ -115,18 +125,18 @@ __forceinline void cache_file_header_construct(s_cache_file_header *header)
     header->name[0] = 0;
     header->tag_path[0] = 0;
     header->creator_name[0] = 0;
-    header->ranges[0].start = 0;
-    header->ranges[0].size = 0;
-    header->ranges[1].start = 0;
-    header->ranges[1].size = 0;
-    header->ranges[2].start = 0;
-    header->ranges[2].size = 0;
-    header->ranges[3].start = 0;
-    header->ranges[3].size = 0;
-    header->ranges[4].start = 0;
-    header->ranges[4].size = 0;
-    header->ranges[5].start = 0;
-    header->ranges[5].size = 0;
+    header->ranges[_cache_file_allocation_patched_tags].start = 0;
+    header->ranges[_cache_file_allocation_patched_tags].size = 0;
+    header->ranges[_cache_file_allocation_language_read_only].start = 0;
+    header->ranges[_cache_file_allocation_language_read_only].size = 0;
+    header->ranges[_cache_file_allocation_language_read_write].start = 0;
+    header->ranges[_cache_file_allocation_language_read_write].size = 0;
+    header->ranges[_cache_file_allocation_read_write].start = 0;
+    header->ranges[_cache_file_allocation_read_write].size = 0;
+    header->ranges[_cache_file_allocation_write_combined].start = 0;
+    header->ranges[_cache_file_allocation_write_combined].size = 0;
+    header->ranges[_cache_file_allocation_read_only].start = 0;
+    header->ranges[_cache_file_allocation_read_only].size = 0;
 }
 
 typedef char cache_file_header_size_interop_type_fixup[(sizeof(s_cache_file_tag_interop_type_fixup) == 0x8) ? 1 : -1];

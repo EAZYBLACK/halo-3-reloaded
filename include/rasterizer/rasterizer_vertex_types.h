@@ -27,6 +27,7 @@ enum e_vertex_type
     _vertex_type_water,
     _vertex_type_ripple,
     _vertex_type_implicit_geometry,
+    _vertex_type_beam,
     k_number_of_vertex_types
 };
 

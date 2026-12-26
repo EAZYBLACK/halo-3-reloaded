@@ -203,8 +203,8 @@ static __forceinline unsigned long main_time_swap_index_get()
 static __forceinline void main_time_wait_for_vblank()
 {
     s_synchronization_globals *globals = &g_synch_globals;
-    if (globals->sync_event[4].handle)
-        WaitForSingleObjectEx(globals->sync_event[4].handle, 0xffffffff, 0);
+    if (globals->sync_event[k_event_main_time_throttle_vblank].handle)
+        WaitForSingleObjectEx(globals->sync_event[k_event_main_time_throttle_vblank].handle, 0xffffffff, 0);
 }
 
 // @address 0x1a2218 ?main_time_throttle@@YAX_J@Z
@@ -251,7 +251,7 @@ bool main_time_wait_for_frame()
     while (port_d3d_frames_between_ticks() && main_time_is_throttled() &&
         rasterizer_get_vblank_index() == g_main_time_globals->last_vblank_index) {
         publish_waiting_gamestate();
-        void *event = g_synch_globals.sync_event[3].handle;
+        void *event = g_synch_globals.sync_event[k_event_main_time_update_vblank].handle;
         if (event)
             WaitForSingleObjectEx(event, 0xffffffff, 0);
         waited = true;
@@ -295,7 +295,7 @@ float main_time_update()
     } else {
         while (main_time_is_throttled() && vblank < target_vblank) {
             publish_waiting_gamestate();
-            void *event = g_synch_globals.sync_event[3].handle;
+            void *event = g_synch_globals.sync_event[k_event_main_time_update_vblank].handle;
             if (event)
                 WaitForSingleObjectEx(event, 0xffffffff, 0);
             vblank = rasterizer_get_vblank_index();
@@ -321,7 +321,7 @@ float main_time_update()
 #else
     while (main_time_is_throttled() && vblank < target_vblank) {
         publish_waiting_gamestate();
-        void *event = g_synch_globals.sync_event[3].handle;
+        void *event = g_synch_globals.sync_event[k_event_main_time_update_vblank].handle;
         if (event)
             WaitForSingleObjectEx(event, 0xffffffff, 0);
         vblank = rasterizer_get_vblank_index();

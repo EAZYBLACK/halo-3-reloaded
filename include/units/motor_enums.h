@@ -1,6 +1,13 @@
 #ifndef UNITS_MOTOR_ENUMS_H
 #define UNITS_MOTOR_ENUMS_H
 
+enum e_biped_relaxation_state
+{
+    _biped_relaxation_state_none = 0,
+    _biped_relaxation_state_in_progress,
+    _biped_relaxation_state_finished
+};
+
 enum
 {
     _animation_damage_direction_front = 0,

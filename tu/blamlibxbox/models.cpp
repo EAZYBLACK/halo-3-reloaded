@@ -1,5 +1,6 @@
 // blamlibxbox/models.obj: from the records 0x10b140 0x262f60 0x262fc8 0x263118 0x2631c8 0x2635a8 0x263810 0x263870 0x2638d0 0x263af8
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "math/matrix_math_types.h"
 #include "memory/tls_globals.h"
 #include "math/random_math.h"
@@ -250,8 +251,8 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
                         effect_creation_data_initialize(&creation);
                         creation.definition_index = possibility->looping_effect_definition_index;
                         creation.object_index = object_index;
-                        creation.scale_a_function_reference = 574;
-                        creation.scale_b_function_reference = 574;
+                        creation.scale_a_function_reference = _string_id_global__one;
+                        creation.scale_b_function_reference = _string_id_global__one;
                         creation.input_marker_name = possibility->looping_effect_marker_name;
                         creation.flags = (FLAG(_effect_creation_create_attached_bit) | FLAG(_effect_creation_create_looping_bit));
                         region->looping_effect_index = effect_new_from_creation_data(&creation);

@@ -81,17 +81,17 @@ public:
   {
     m_particle = 0;
     m_updated_states |= 0x1fe84f1;
-    m_state_values[20] = 0.0f;
-    m_state_values[0] = 0.0f;
-    m_state_values[10] = 0.0f;
-    m_state_values[4] = 0.0f;
-    m_state_values[5] = 0.0f;
-    m_state_values[6] = 0.0f;
-    m_state_values[7] = 0.0f;
-    m_state_values[21] = 0.0f;
-    m_state_values[22] = 0.0f;
-    m_state_values[23] = 0.0f;
-    m_state_values[24] = 0.0f;
+    m_state_values[_particle_states_zero] = 0.0f;
+    m_state_values[_particle_age] = 0.0f;
+    m_state_values[_particle_emit_time] = 0.0f;
+    m_state_values[_particle_random_seed_1] = 0.0f;
+    m_state_values[_particle_random_seed_2] = 0.0f;
+    m_state_values[_particle_random_seed_3] = 0.0f;
+    m_state_values[_particle_random_seed_4] = 0.0f;
+    m_state_values[_particle_random_seed_5] = 0.0f;
+    m_state_values[_particle_random_seed_6] = 0.0f;
+    m_state_values[_particle_random_seed_7] = 0.0f;
+    m_state_values[_particle_random_seed_8] = 0.0f;
   }
   void set_particle_system(const c_particle_system *particle_system);
   __forceinline void set_particle(const c_particle *particle) {

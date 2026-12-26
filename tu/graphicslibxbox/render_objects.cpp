@@ -850,12 +850,12 @@ void *t_restricted_allocation_manager<k_global_render_data_region, static_cast<v
 {
     int member_index = g_restricted_regions[k_global_render_data_region].add_member(name, type, size, 0, __tls_set_g_render_object_globals_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
-    void *address = g_restricted_address[4] + offset;
+    void *address = g_restricted_address[k_global_render_data_region] + offset;
     int owner = g_registered_thread_index;
     m_thread_id = owner;
     m_member_index = member_index;
     g_render_object_globals = (s_render_object_globals *)address;
-    return g_restricted_address[4] + g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
+    return g_restricted_address[k_global_render_data_region] + g_restricted_regions[k_global_render_data_region].get_member_offset(member_index);
 }
 
 // @address 0x4810b0 ?deallocate@?$t_restricted_allocation_manager@$03$0A@$0A@$1?__tls_set_g_render_object_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z

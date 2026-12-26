@@ -2,6 +2,7 @@
 // blamlibxbox/flying_camera.obj: from the records 0x2014c0 0x2969b8 0x2969c0 0x2969c8 0x2969f0 0x296a18 0x296b28 0x297628 0x45fc28
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "interface/controller_types.h"
 #include "camera/debug_director_internals.h"
 #include "camera/camera_globals.h"
 #include "physics/collision_test_vector.h"
@@ -177,7 +178,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
 
         if (!use_old_controls)
         {
-            float amount = input_state->abstract_gamepad_buttons[0].down_amount();
+            float amount = input_state->abstract_gamepad_buttons[_gamepad_analog_button_left_trigger].down_amount();
             if (amount != 0.0f)
             {
                 float &boost_time = m_time_boosting;
@@ -213,11 +214,11 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         short scheme = settings.panning;
         if (scheme == _camera_panning_hold_to_pan)
         {
-            m_flags.set(_panning_enabled, input_state->abstract_gamepad_buttons[8].down_amount() == k_flying_camera_one);
+            m_flags.set(_panning_enabled, input_state->abstract_gamepad_buttons[_gamepad_binary_button_left_thumb].down_amount() == k_flying_camera_one);
         }
         else if (scheme == _camera_panning_toggle)
         {
-            if (input_state->abstract_gamepad_buttons[8].down_frames() == 1)
+            if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_left_thumb].down_frames() == 1)
             {
                 if (m_flags.test(_panning_enabled))
                     m_flags.set(_panning_enabled, false);
@@ -243,9 +244,9 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
 
             float vertical;
             if (use_old_controls)
-                vertical = input_state->abstract_gamepad_buttons[1].down_amount() - input_state->abstract_gamepad_buttons[0].down_amount();
+                vertical = input_state->abstract_gamepad_buttons[_gamepad_analog_button_right_trigger].down_amount() - input_state->abstract_gamepad_buttons[_gamepad_analog_button_left_trigger].down_amount();
             else
-                vertical = input_state->abstract_gamepad_buttons[15].down_amount() - input_state->abstract_gamepad_buttons[14].down_amount();
+                vertical = input_state->abstract_gamepad_buttons[_gamepad_binary_button_right_bumper].down_amount() - input_state->abstract_gamepad_buttons[_gamepad_binary_button_left_bumper].down_amount();
             vertical = g_camera_globals.camera_up_scale * vertical;
 
             if (!use_old_controls)
@@ -282,17 +283,17 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
 
         if (use_old_controls)
         {
-            if (input_state->abstract_gamepad_buttons[2].down_frames() != 0)
+            if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_up].down_frames() != 0)
                 g_director_camera_speed_scale *= 1.03f;
-            else if (input_state->abstract_gamepad_buttons[3].down_frames() != 0)
+            else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_dpad_down].down_frames() != 0)
                 g_director_camera_speed_scale *= 0.97087383f;
         }
 
-        if (input_state->abstract_gamepad_buttons[9].down_frames() == 1)
+        if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_right_thumb].down_frames() == 1)
         {
             m_flags.toggle(_zoomed);
-            result->parameter_timers[4] = g_camera_globals.flying_camera_zoom_transition_time;
-            result->parameter_flags[4] = FLAG(_observer_time_valid_bit);
+            result->parameter_timers[_observer_field_of_view] = g_camera_globals.flying_camera_zoom_transition_time;
+            result->parameter_flags[_observer_field_of_view] = FLAG(_observer_time_valid_bit);
         }
 
         if (m_flags.test(_has_collision))
@@ -335,7 +336,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 -1, -1, &position, &delta, 3, planes);
         }
 
-        if (director_get(user_index)->get_type() == _director_mode_debug && input_state->abstract_gamepad_buttons[10].down_frames() == 1)
+        if (director_get(user_index)->get_type() == _director_mode_debug && input_state->abstract_gamepad_buttons[_gamepad_binary_button_a].down_frames() == 1)
         {
             collision_result collision;
             real_vector3d ray;
@@ -349,7 +350,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 position.z = collision.point.z - ray.k * 0.0005f;
             }
         }
-        if (director_get(user_index)->get_type() == _director_mode_debug && input_state->abstract_gamepad_buttons[11].down_frames() >= 1)
+        if (director_get(user_index)->get_type() == _director_mode_debug && input_state->abstract_gamepad_buttons[_gamepad_binary_button_b].down_frames() >= 1)
             flying_camera_cheat_teleport_to_camera();
 
         m_position = position;

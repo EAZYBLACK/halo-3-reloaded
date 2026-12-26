@@ -126,7 +126,25 @@ typedef char chud_metagame_state_multikill_available_offset[(offsetof(s_campaign
 typedef char chud_metagame_state_negative_transient_score_available_offset[(offsetof(s_campaign_metagame_interface_state, negative_transient_score_available) == 0x58) ? 1 : -1];
 class c_chud_update_user_data;
 struct s_chud_widget_conditions;
-// bits of c_chud_update_user_data::active_flags[1]
+// The groups of c_chud_update_user_data::active_flags; each holds its own list of bits, below.
+enum e_chud_state_group
+{
+    _chud_state_group_game = 0,
+    _chud_state_group_skin,
+    _chud_state_group_team_and_voice,
+    _chud_state_group_window_size,
+    _chud_state_group_game_engine,
+    _chud_state_group_misc,
+    _chud_state_group_sandbox_editor,
+    _chud_state_group_hindsight,
+    _chud_state_group_unknown8, // nothing sets it
+    _chud_state_group_unit_zoom,
+    _chud_state_group_unit_armed,
+    _chud_state_group_unit_misc,
+    k_chud_state_group_count
+};
+
+// bits of c_chud_update_user_data::active_flags[_chud_state_group_skin]
 enum
 {
     _chud_skin_state_spartan = 0,
@@ -134,7 +152,7 @@ enum
     _chud_skin_state_monitor
 };
 
-// bits of c_chud_update_user_data::active_flags[10]
+// bits of c_chud_update_user_data::active_flags[_chud_state_group_unit_armed]
 enum
 {
     _chud_unit_armed_state_unarmed = 0,
@@ -143,7 +161,7 @@ enum
     _chud_unit_armed_state_support_weapon
 };
 
-// bits of c_chud_update_user_data::active_flags[9]
+// bits of c_chud_update_user_data::active_flags[_chud_state_group_unit_zoom]
 enum
 {
     _chud_unit_zoom_state_unzoomed = 0,
@@ -151,7 +169,7 @@ enum
     _chud_unit_zoom_state_zoom2
 };
 
-// bits of c_chud_update_user_data::active_flags[5]
+// bits of c_chud_update_user_data::active_flags[_chud_state_group_misc]
 enum
 {
     _chud_misc_state_texture_cam_available = 0,
@@ -162,7 +180,7 @@ enum
     _chud_misc_state_campaign_objective_available
 };
 
-// bits of c_chud_update_user_data::active_flags[2]
+// bits of c_chud_update_user_data::active_flags[_chud_state_group_team_and_voice]
 enum
 {
     _chud_game_team_offense = 0,
@@ -178,7 +196,7 @@ enum
     _chud_voice_open_broadcasting_icon
 };
 
-// bits of c_chud_update_user_data::active_flags[11]
+// bits of c_chud_update_user_data::active_flags[_chud_state_group_unit_misc]
 enum
 {
     _chud_unit_misc_state_motion_sensor_enabled = 0,
@@ -199,7 +217,7 @@ enum
     _chud_unit_misc_state_shield_available
 };
 
-// bits of c_chud_update_user_data::active_flags[4]
+// bits of c_chud_update_user_data::active_flags[_chud_state_group_game_engine]
 enum
 {
     _chud_game_engine_state_friendly_score_available = 0,
@@ -217,7 +235,7 @@ enum
     _chud_game_engine_state_test_enabled
 };
 
-// bits of c_chud_update_user_data::active_flags[7]
+// bits of c_chud_update_user_data::active_flags[_chud_state_group_hindsight]
 enum
 {
     _chud_hindsight_state_sensor_range_10m = 0,
@@ -237,7 +255,7 @@ enum
     _chud_hindsight_state_meta_negative_score_available
 };
 
-// bits of c_chud_update_user_data::active_flags[0]
+// bits of c_chud_update_user_data::active_flags[_chud_state_group_game]
 enum
 {
     _chud_game_state_campaign_single = 0,
@@ -296,7 +314,7 @@ public:
  bool initializing;
 
  s_chud_definition_info m_incoming_definition_infos[12];
- unsigned short active_flags[12];
+ unsigned short active_flags[k_chud_state_group_count];
  long flash_flags;
  unsigned short hidden_state_flags;
  unsigned short : 16;
@@ -360,14 +378,14 @@ public:
  __forceinline bool has_primary_and_backpack_weapons() const
  {
   bool result = false;
-  if (m_incoming_definition_infos[0].chud_definition_index != -1 && m_incoming_definition_infos[2].chud_definition_index != -1)
+  if (m_incoming_definition_infos[_chud_definition_type_weapon_primary].chud_definition_index != -1 && m_incoming_definition_infos[_chud_definition_type_weapon_backpack].chud_definition_index != -1)
    result = true;
   return result;
  }
  __forceinline bool has_no_secondary_weapons() const
  {
   bool result = true;
-  if (m_incoming_definition_infos[3].weapon_index != -1 || m_incoming_definition_infos[4].weapon_index != -1 || m_incoming_definition_infos[6].chud_definition_index != -1)
+  if (m_incoming_definition_infos[_chud_definition_type_weapon_support].weapon_index != -1 || m_incoming_definition_infos[_chud_definition_type_weapon_parent].weapon_index != -1 || m_incoming_definition_infos[_chud_definition_type_unit_parent].chud_definition_index != -1)
    result = false;
   return result;
  }

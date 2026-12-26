@@ -148,7 +148,16 @@ extern "C" void game_engine_parse_utf_character(wchar_t *buffer)
 void game_engine_get_place_string(long place_index, c_static_wchar_string<256> *string)
 {
     long string_index = 0;
-    long string_indices[16] = { 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223 };
+    long string_indices[16] = {
+        _string_id_global__mp_1st_place, _string_id_global__mp_2nd_place,
+        _string_id_global__mp_3rd_place, _string_id_global__mp_4th_place,
+        _string_id_global__mp_5th_place, _string_id_global__mp_6th_place,
+        _string_id_global__mp_7th_place, _string_id_global__mp_8th_place,
+        _string_id_global__mp_9th_place, _string_id_global__mp_10th_place,
+        _string_id_global__mp_11th_place, _string_id_global__mp_12th_place,
+        _string_id_global__mp_13th_place, _string_id_global__mp_14th_place,
+        _string_id_global__mp_15th_place, _string_id_global__mp_16th_place,
+    };
     if ((unsigned long)place_index <= 15)
         string_index = string_indices[place_index];
     game_engine_get_universal_string(string_index, string);
@@ -214,12 +223,12 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
             short state = tls_game_engine_globals()->current_state;
             if (state == _game_engine_state_post_round && tls_game_globals()->game_finished == 0) {
                 c_static_wchar_string<256> state_message;
-                game_engine_get_universal_string(230, &state_message);
+                game_engine_get_universal_string(_string_id_global__mp_round_over, &state_message);
                 usnzprintf(buffer, 256, state_message.m_string);
                 result = true;
             } else if (state == _game_engine_state_between_rounds) {
                 c_static_wchar_string<256> state_message;
-                game_engine_get_universal_string(231, &state_message);
+                game_engine_get_universal_string(_string_id_global__mp_waiting_for_next_round, &state_message);
                 usnzprintf(buffer, 256, state_message.m_string);
                 result = true;
             } else if (state == _game_engine_state_in_round && (unsigned char)for_hud_rendering == 0) {
@@ -240,7 +249,7 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                                 0,
                                 sizeof(s_multiplayer_runtime_globals_definition));
                             c_static_wchar_string<256> round_count_format;
-                            string_list_get_normal_string(runtime->multiplayer_text.index, 232, &round_count_format);
+                            string_list_get_normal_string(runtime->multiplayer_text.index, _string_id_global__mp_round_progress, &round_count_format);
                             long player_index = -1;
                             if (user_index != -1)
                                 player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];

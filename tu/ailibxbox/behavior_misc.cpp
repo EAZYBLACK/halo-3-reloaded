@@ -74,8 +74,8 @@ short behavior_blind_panic_get_desire(long actor_index, const s_behavior_input *
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
 
     if (actor->unit_index != -1)
-        return 3;
-    return 0;
+        return _desire_important;
+    return _desire_none;
 }
 
 void behavior_blind_panic_deactivate(long actor_index, c_behavior_state *data)
@@ -469,9 +469,9 @@ bool behavior_blind_panic_perform(long, c_behavior_state *)
 }
 
 // @address 0x7e5fa4 ?smash_obstacle_impulse@@3VBehavior_impulse@@A
-Behavior_impulse smash_obstacle_impulse = Behavior_impulse(8, 0x3ff007f8, smash_obstacle_get_impulse);
+Behavior_impulse smash_obstacle_impulse = Behavior_impulse(_smash_obstacle_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_active), k_behavior_on_foot), smash_obstacle_get_impulse);
 
 // @address 0x7e5f58 ?blind_panic_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior blind_panic_behavior = Primitive_behavior(12, -1, behavior_blind_panic_get_desire,
+Primitive_behavior blind_panic_behavior = Primitive_behavior(_blind_panic_behavior, k_behavior_always, behavior_blind_panic_get_desire,
     behavior_blind_panic_next, behavior_blind_panic_activate, behavior_blind_panic_deactivate, -1,
     behavior_blind_panic_perform, behavior_blind_panic_control);

@@ -1,3 +1,4 @@
+#include "game/weapon_set_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "main/port_diagnostics.h"
 #endif
@@ -274,7 +275,7 @@ static __forceinline void motor_tasks_common_actor_handle_seat_exit_start(long a
 
 static __forceinline void motor_tasks_common_ai_player_handle_seat_exit_start(long player_index)
 {
-    c_dialogue_event event(61, datum_get<player_datum>(tls_player_data(), player_index)->unit_index, -1, -1, -1, 0);
+    c_dialogue_event event(_dialogue_vehicle_exit, datum_get<player_datum>(tls_player_data(), player_index)->unit_index, -1, -1, -1, 0);
     ai_dialogue_event(&event);
 }
 
@@ -333,7 +334,7 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
     const biped_definition *definition = ((biped_definition *)tag_get(0, biped->object.definition_index));
     if (!(bool)((definition->unit.flags >> _unit_is_special_bit) & 1))
     {
-        bool relaxing = motor_system_relaxation_state(biped_index) != 0;
+        bool relaxing = motor_system_relaxation_state(biped_index) != _biped_relaxation_state_none;
         bool airborne;
         if (relaxing || magnitude_squared3d(acceleration) > 1.4f * 1.4f)
             airborne = true;
@@ -379,7 +380,7 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
         if (apply_linear || apply_angular)
             object_apply_acceleration(biped_index, -1, NULL, apply_linear ? &linear_acceleration : NULL, apply_angular ? &angular_acceleration : NULL);
         if ((bool)((biped->object.damage_flags >> _object_dead_bit) & 1) && airborne && biped->object.parent_object_index == -1 && biped->biped.physics.get_mode() == c_character_physics_component::_mode_dead &&
-            motor_system_relaxation_state(biped_index) == 0 && acceleration->i * acceleration->i + (acceleration->j * acceleration->j +
+            motor_system_relaxation_state(biped_index) == _biped_relaxation_state_none && acceleration->i * acceleration->i + (acceleration->j * acceleration->j +
                 acceleration->k * acceleration->k) > 1.4f * 1.4f)
         {
             real_vector3d forward = *acceleration;
@@ -485,7 +486,7 @@ e_motor_result weapon_stow_submit(long unit_index, const c_motor_request *reques
 {
     e_motor_result result = _motor_failed;
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-    signed char ready_index = unit->unit.current_weapon_indices[0];
+    signed char ready_index = unit->unit.current_weapon_indices[_unit_weapon_set_primary];
     if (ready_index != -1 && unit->unit.weapon_object_indices[ready_index] != -1 && unit_action_weapon_stow_immediate(unit_index, true))
         result = _motor_immediate;
     return result;
@@ -495,7 +496,7 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
 {
     e_motor_result result = _motor_failed;
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-    if (unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_indices[0]) != -1)
+    if (unit_inventory_get_weapon_or_none(unit_index, unit->unit.current_weapon_indices[_unit_weapon_set_primary]) != -1)
     {
         result = _motor_immediate;
     }
@@ -516,7 +517,7 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
         }
         if (inventory != -1)
         {
-            unit->unit.desired_weapon_indices[0] = (unsigned char)inventory;
+            unit->unit.desired_weapon_indices[_unit_weapon_set_primary] = (unsigned char)inventory;
             long weapon_index = motor_tasks_common_unit_get_desired_ready_weapon_index(unit_index, inventory);
             if (weapon_index != -1)
             {
@@ -551,9 +552,18 @@ e_motor_result weapon_draw_submit(long unit_index, const c_motor_request *reques
     return result;
 }
 
+enum
+{
+    _animation_damage_type_soft_ping = 0,
+    _animation_damage_type_hard_ping,
+    _animation_damage_type_soft_kill,
+    _animation_damage_type_hard_kill,
+    NUMBER_OF_ANIMATION_DAMAGE_TYPES
+};
+
 // Per unit ping type: the animation damage type, animation name and animation class the ping plays.
 // @rdata 0x82028b74..0x82028bd4
-static const long k_unit_ping_damage_types[8] = { -1, 0, 1, 2, 2, -1, -1, 3 };
+static const long k_unit_ping_damage_types[8] = { -1, _animation_damage_type_soft_ping, _animation_damage_type_hard_ping, _animation_damage_type_soft_kill, _animation_damage_type_soft_kill, -1, -1, _animation_damage_type_hard_kill };
 static const long k_unit_ping_animation_names[8] = {
     -1, -1, _string_id_global__h_ping, _string_id_global__landing_dead, _string_id_global__landing_dead, _string_id_global__airborne_dead, _string_id_global__landing_dead, _string_id_global__landing_dead
 };
@@ -981,7 +991,7 @@ bool creature_ground_default_finished(long creature_index, c_motor_task *motor_t
 bool weapon_draw_event(long unit_index, class c_motor_task *motor_task, enum e_motor_event event_type)
 {
     unit_datum *unit = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
-    signed char index = unit->unit.current_weapon_indices[0];
+    signed char index = unit->unit.current_weapon_indices[_unit_weapon_set_primary];
     if (index != -1 && unit->unit.weapon_object_indices[index] != -1)
     {
         return true;

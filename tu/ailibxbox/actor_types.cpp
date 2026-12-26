@@ -20,13 +20,37 @@ const float k_behavior_follow_ranges[2] = { 16.0f, 100.0f };
 // @address 0x242c4 ?g_actor_type_default_team@@3QBFB
 // @rdata 0x820242c4..0x8202432c
 const short g_actor_type_default_team[] = {
-    3, 7, 3, 3, 3, 3, 1, 2, 2, 4, 4, 4, 5,
-    5, -1, 3, 7, 7, 7, 4, 4, 4, 4, 3, 5, 0
+    _campaign_team_covenant,  // _actor_elite
+    _campaign_team_prophet,   // _actor_jackal
+    _campaign_team_covenant,  // _actor_grunt
+    _campaign_team_covenant,  // _actor_hunter
+    _campaign_team_covenant,  // _actor_engineer
+    _campaign_team_covenant,  // _actor_assassin
+    _campaign_team_player,    // _actor_player
+    _campaign_team_human,     // _actor_marine
+    _campaign_team_human,     // _actor_crew
+    _campaign_team_flood,     // _actor_combat_form
+    _campaign_team_flood,     // _actor_infection_form
+    _campaign_team_flood,     // _actor_carrier_form
+    _campaign_team_sentinel,  // _actor_monitor
+    _campaign_team_sentinel,  // _actor_sentinel
+    NONE,                     // _actor_none
+    _campaign_team_covenant,  // _actor_mounted_weapon
+    _campaign_team_prophet,   // _actor_brute
+    _campaign_team_prophet,   // _actor_prophet
+    _campaign_team_prophet,   // _actor_bugger
+    _campaign_team_flood,     // _actor_juggernaut
+    _campaign_team_flood,     // _actor_pureform_stealth
+    _campaign_team_flood,     // _actor_pureform_tank
+    _campaign_team_flood,     // _actor_pureform_ranged
+    _campaign_team_covenant,  // _actor_scarab
+    _campaign_team_sentinel,  // _actor_guardian
+    _campaign_team_default,   // one past the last
 };
 // @address 0x242f8 ?g_actor_type_leader_type@@3QBFB
 const short g_actor_type_leader_type[] = {
-    -1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-    -1, -1, -1, 17, -1, -1, -1, -1, -1, -1, -1, -1, 0
+    -1, -1, _actor_elite, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, _actor_prophet, -1, -1, -1, -1, -1, -1, -1, -1, 0
 };
 // @rdata-end
 // @address 0x51f9c0 ?actor_is_leader@@YA_NJJ@Z

@@ -1,3 +1,4 @@
+#include "items/weapon_part_index_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #if !defined(_XBOX) || defined(__clang__)
 #include "tag_files/string_ids.h"
@@ -1193,8 +1194,8 @@ void players_store_campaign_armamements_weapon(long weapon_index, s_campaign_arm
     campaign_weapon->damage_reporting_type = (short)damage_reporting_type;
     campaign_weapon->battery = (short)(long)((1.0f - weapon->age) * 100.0f + 0.5f);
     if (definition->magazines.s_tag_block::count > 0) {
-        campaign_weapon->rounds_inventory = weapon->magazines[0].rounds_inventory;
-        campaign_weapon->rounds_loaded = weapon->magazines[0].rounds_loaded;
+        campaign_weapon->rounds_inventory = weapon->magazines[_weapon_magazine_primary].rounds_inventory;
+        campaign_weapon->rounds_loaded = weapon->magazines[_weapon_magazine_primary].rounds_loaded;
     }
 }
 // @address 0x1ef280 ?players_build_weapon_from_campaign_armaments_data@@YAJPBUs_campaign_armaments_weapon@@JPA_N@Z
@@ -1240,8 +1241,8 @@ long players_build_weapon_from_campaign_armaments_data(const s_campaign_armament
                 weapon_datum *object = (weapon_datum *)object_get(weapon_index);
                 weapon_definition *definition = (weapon_definition *)tag_get('weap', object->item.object.definition_index);
                 if (definition->magazines.s_tag_block::count > 0) {
-                    object->magazines[0].rounds_loaded = persistent_weapon_loc->rounds_loaded;
-                    object->magazines[0].rounds_inventory = persistent_weapon_loc->rounds_inventory;
+                    object->magazines[_weapon_magazine_primary].rounds_loaded = persistent_weapon_loc->rounds_loaded;
+                    object->magazines[_weapon_magazine_primary].rounds_inventory = persistent_weapon_loc->rounds_inventory;
                 }
                 object->age = (float)(100 - persistent_weapon_loc->battery) * 0.01f;
                 if (object->age < 0.01f)
@@ -1328,10 +1329,10 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
 {
   int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, "", size, 0, __tls_set_g_player_data_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
-  data_set_new_base_address(&player_data, (s_data_array *)(g_restricted_address[3] + offset));
+  data_set_new_base_address(&player_data, (s_data_array *)(g_restricted_address[k_game_state_shared_region] + offset));
   m_member_index = member_index;
   m_thread_id = g_registered_thread_index;
-  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 
@@ -1350,12 +1351,12 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
 {
   int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, (field_proc_t)__tls_set_g_players_globals_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
-  void *address = g_restricted_address[3] + offset;
+  void *address = g_restricted_address[k_game_state_shared_region] + offset;
   int owner = g_registered_thread_index;
   m_member_index = member_index;
   m_thread_id = owner;
   players_globals = (players_global_data *)address;
-  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // The reservation of field layout 3 under an unnamed type.
@@ -1763,12 +1764,12 @@ void *t_restricted_allocation_manager<k_game_state_shared_region, static_cast<vo
 {
   int member_index = g_restricted_regions[k_game_state_shared_region].add_member(name, type, size, 0, __tls_set_g_player_mapping_globals_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
-  void *address = g_restricted_address[3] + offset;
+  void *address = g_restricted_address[k_game_state_shared_region] + offset;
   int owner = g_registered_thread_index;
   m_member_index = member_index;
   m_thread_id = owner;
   player_mapping_globals = (s_player_mapping_globals *)address;
-  return g_restricted_address[3] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_shared_region] + g_restricted_regions[k_game_state_shared_region].get_member_offset(member_index);
 }
 
 // The allocate of player_mapping_globals' allocator (its vtable's slot): a reservation under no type.
@@ -3225,7 +3226,7 @@ extern "C" void player_use_multiplayer_powerup(long player_index, long equipment
     player_datum *player = player_get(player_index);
     s_object_header *header = object_header_get(equipment_index);
     object_datum *object = (object_datum *)header->datum;
-    long *type = (long *)players_powerup_definition_get(object)->equipment_types[1].address;
+    long *type = (long *)players_powerup_definition_get(object)->equipment_types[_equipment_type_multiplayer_powerup].address;
     if (TEST_BIT(header->flags, _object_header_being_deleted_bit))
         return;
     player->powerup_pickup_time[*type] = game_time_globals->time;
@@ -4248,7 +4249,7 @@ extern "C" void player_examine_nearby_item(long player_index, long item_index)
         return;
     long last_weapon = NONE;
     for (long slot_offset = 0; slot_offset < 4; slot_offset++) {
-        long weapon_slot = (long)unit->unit.current_weapon_indices[0];
+        long weapon_slot = (long)unit->unit.current_weapon_indices[_unit_weapon_set_primary];
         if (weapon_slot < 0)
             weapon_slot = 0;
         long weapon_index = unit->unit.weapon_object_indices[(weapon_slot + slot_offset) % 4];
@@ -6922,8 +6923,8 @@ extern "C" void equipment_throw_release(long unit_handle, long premature, const 
     if (definition_index != NONE) {
         definition = (equipment_definition *)
             tag_get(NONE, definition_index);
-        if (definition->equipment_types[2].count > 0)
-            seat = (s_equipment_type_spawner *)definition->equipment_types[2].address;
+        if (definition->equipment_types[_equipment_type_spawner].count > 0)
+            seat = (s_equipment_type_spawner *)definition->equipment_types[_equipment_type_spawner].address;
     }
 
     players_teleport_get_position(unit_handle, unit_index, seat, &position);

@@ -90,8 +90,45 @@ enum e_campaign_id {
 
 enum e_map_id {
     _map_id_mainmenu = 0x10231971,
-    _map_id_first = 0xbbd,
     _map_id_none = -1,
+    // Campaign maps, by file name
+    _map_id_intro = 3005,         // Arrival
+    _map_id_jungle = 3010,        // Sierra 117
+    _map_id_base = 3020,          // Crow's Nest
+    _map_id_outskirts = 3030,     // Tsavo Highway
+    _map_id_voi = 3040,           // The Storm
+    _map_id_floodvoi = 3050,      // Floodgate
+    _map_id_waste = 3070,         // The Ark
+    _map_id_citadel = 3100,       // The Covenant
+    _map_id_highcharity = 3110,   // Cortana
+    _map_id_halo = 3120,          // Halo
+    _map_id_epilogue = 3130,      // Epilogue
+    // Multiplayer maps, by file name
+    _map_id_zanzibar = 30,        // Last Resort
+    _map_id_construct = 300,      // Construct
+    _map_id_deadlock = 310,       // High Ground
+    _map_id_guardian = 320,       // Guardian
+    _map_id_isolation = 330,      // Isolation
+    _map_id_riverworld = 340,     // Valhalla
+    _map_id_salvation = 350,      // Epitaph
+    _map_id_snowbound = 360,      // Snowbound
+    _map_id_chill = 380,          // Narrows
+    _map_id_cyberdyne = 390,      // The Pit
+    _map_id_shrine = 400,         // Sandtrap
+    _map_id_bunkerworld = 410,    // Standoff
+    _map_id_docks = 440,          // Longshore
+    _map_id_sidewinder = 470,     // Avalanche
+    _map_id_warehouse = 480,      // Foundry
+    _map_id_descent = 490,        // Assembly
+    _map_id_spacecamp = 500,      // Orbital
+    _map_id_lockout = 520,        // Blackout
+    _map_id_armory = 580,         // Rat's Nest
+    _map_id_ghosttown = 590,      // Ghost Town
+    _map_id_chillout = 600,       // Cold Storage
+    _map_id_midship = 720,        // Heretic
+    _map_id_sandbox = 730,        // Sandbox
+    _map_id_fortress = 740,       // Citadel
+    _map_id_first = _map_id_intro
 };
 
 enum e_game_engine_type {

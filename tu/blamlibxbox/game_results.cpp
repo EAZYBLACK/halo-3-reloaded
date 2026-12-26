@@ -105,187 +105,187 @@
 
 // @address 0x765118 ?g_game_results_statistic_definitions@@3PAUs_integer_statistic_definition@@A
 s_integer_statistic_definition g_game_results_statistic_definitions[k_game_results_statistic_count] = {
-    { "games-played", 0, 0, 1, 1 },
-    { "games-completed", 0, 0, 1, 1 },
-    { "games-won", 0, 0, 1, 1 },
-    { "games-tied", 0, 0, 1, 1 },
-    { "rounds-completed", 0, 0, 32, 6 },
-    { "rounds-won", 0, 0, 32, 6 },
-    { "in-round-score", 0, 0, 1023, 10 },
-    { "in-game-total-score", 0, 0, 1023, 10 },
-    { "kills", 0, 0, 1023, 10 },
-    { "assists", 0, 0, 1023, 10 },
-    { "deaths", 0, 0, 1023, 10 },
-    { "betrayals", 0, 0, 1023, 10 },
-    { "suicides", 0, 0, 1023, 10 },
-    { "most-kills-in-a-row", 0, 0, 255, 8 },
-    { "seconds-alive", 0, 0, 32767, 15 },
-    { "ctf-flag-scores", 0, 0, 1023, 10 },
-    { "ctf-flag-grabs", 0, 0, 1023, 10 },
-    { "ctf-flag-carrier-kills", 0, 0, 1023, 10 },
-    { "ctf-flag-returns", 0, 0, 1023, 10 },
-    { "assault-bomb-arms", 0, 0, 1023, 10 },
-    { "assault-bomb-grabs", 0, 0, 1023, 10 },
-    { "assault-bomb-disarms", 0, 0, 1023, 10 },
-    { "assault-bomb-detonations", 0, 0, 1023, 10 },
-    { "oddball-time-with-ball", 0, 0, 32767, 15 },
-    { "oddball-unused", 0, 0, 1023, 10 },
-    { "oddball-kills-as-carrier", 0, 0, 32767, 15 },
-    { "oddball-ball-carrier-kills", 0, 0, 1023, 10 },
-    { "king-time-on-hill", 0, 0, 32767, 15 },
-    { "king-total-control-time", 0, 0, 32767, 15 },
-    { "king-unused", 0, 0, 1023, 10 },
-    { "king-unused", 0, 0, 32767, 15 },
-    { "unused", 0, 0, 1023, 10 },
-    { "unused", 1, 0, 32767, 15 },
-    { "unused", 1, 0, 32767, 15 },
-    { "vip-takedowns", 0, 0, 1023, 10 },
-    { "vip-kills-as-vip", 0, 0, 1023, 10 },
-    { "vip-guard-time", 0, 0, 32767, 15 },
-    { "vip-time-as-vip", 0, 0, 32767, 15 },
-    { "vip-lives-as-vip", 0, 0, 1023, 10 },
-    { "juggernaut-kills", 0, 0, 1023, 10 },
-    { "juggernaut-kills-as-juggernaut", 0, 0, 1023, 10 },
-    { "juggernaut-total-control-time", 0, 0, 32767, 15 },
-    { "juggernaut-unused", 0, 0, 1023, 10 },
-    { "juggernaut-unused", 2, 0, 32767, 15 },
-    { "territories-owned", 0, 0, 1023, 10 },
-    { "territories-captures", 0, 0, 1023, 10 },
-    { "territories-ousts", 0, 0, 1023, 10 },
-    { "territories-time-in-territory", 0, 0, 1023, 10 },
-    { "infection-zombie-kills", 0, 0, 1023, 10 },
-    { "infection-infections", 0, 0, 1023, 10 },
-    { "infection-time-as-human", 0, 0, 32767, 15 },
+    { "games-played", _integer_statistic_aggregate_operation_sum, 0, 1, 1 },
+    { "games-completed", _integer_statistic_aggregate_operation_sum, 0, 1, 1 },
+    { "games-won", _integer_statistic_aggregate_operation_sum, 0, 1, 1 },
+    { "games-tied", _integer_statistic_aggregate_operation_sum, 0, 1, 1 },
+    { "rounds-completed", _integer_statistic_aggregate_operation_sum, 0, 32, 6 },
+    { "rounds-won", _integer_statistic_aggregate_operation_sum, 0, 32, 6 },
+    { "in-round-score", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "in-game-total-score", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "kills", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "assists", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "deaths", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "betrayals", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "suicides", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "most-kills-in-a-row", _integer_statistic_aggregate_operation_sum, 0, 255, 8 },
+    { "seconds-alive", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
+    { "ctf-flag-scores", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "ctf-flag-grabs", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "ctf-flag-carrier-kills", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "ctf-flag-returns", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "assault-bomb-arms", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "assault-bomb-grabs", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "assault-bomb-disarms", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "assault-bomb-detonations", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "oddball-time-with-ball", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
+    { "oddball-unused", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "oddball-kills-as-carrier", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
+    { "oddball-ball-carrier-kills", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "king-time-on-hill", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
+    { "king-total-control-time", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
+    { "king-unused", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "king-unused", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
+    { "unused", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "unused", _integer_statistic_aggregate_operation_minimum, 0, 32767, 15 },
+    { "unused", _integer_statistic_aggregate_operation_minimum, 0, 32767, 15 },
+    { "vip-takedowns", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "vip-kills-as-vip", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "vip-guard-time", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
+    { "vip-time-as-vip", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
+    { "vip-lives-as-vip", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "juggernaut-kills", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "juggernaut-kills-as-juggernaut", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "juggernaut-total-control-time", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
+    { "juggernaut-unused", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "juggernaut-unused", _integer_statistic_aggregate_operation_maximum, 0, 32767, 15 },
+    { "territories-owned", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "territories-captures", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "territories-ousts", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "territories-time-in-territory", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "infection-zombie-kills", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "infection-infections", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "infection-time-as-human", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
 };
 
 // @address 0x765448 ?g_game_results_damage_statistic_definitions@@3PAUs_integer_statistic_definition@@A
 s_integer_statistic_definition g_game_results_damage_statistic_definitions[5] = {
-    { "damage-kills", 0, 0, 1023, 10 },
-    { "damage-deaths", 0, 0, 1023, 10 },
-    { "damage-betrayals", 0, 0, 1023, 10 },
-    { "damage-suicides", 0, 0, 1023, 10 },
-    { "damage-headshots", 0, 0, 32767, 15 },
+    { "damage-kills", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "damage-deaths", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "damage-betrayals", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "damage-suicides", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "damage-headshots", _integer_statistic_aggregate_operation_sum, 0, 32767, 15 },
 };
 
 // @address 0x765498 ?g_game_results_player_vs_player_statistic_definitions@@3PAUs_integer_statistic_definition@@A
 s_integer_statistic_definition g_game_results_player_vs_player_statistic_definitions[k_game_results_player_vs_player_statistic_count] = {
-    { "player-vs-player-kills", 0, 0, 1023, 10 },
-    { "player-vs-player-deaths", 0, 0, 1023, 10 },
+    { "player-vs-player-kills", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "player-vs-player-deaths", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
 };
 
 // @address 0x7654b8 ?g_game_results_medal_statistic_definitions@@3PAUs_integer_statistic_definition@@A
 s_integer_statistic_definition g_game_results_medal_statistic_definitions[58] = {
-    { "medeal-extermination", 0, 0, 1023, 10 },
-    { "medeal-perfection", 0, 0, 1023, 10 },
-    { "medeal-multiple-kill-2", 0, 0, 1023, 10 },
-    { "medeal-multiple-kill-3", 0, 0, 1023, 10 },
-    { "medeal-multiple-kill-4", 0, 0, 1023, 10 },
-    { "medeal-multiple-kill-5", 0, 0, 1023, 10 },
-    { "medeal-multiple-kill-6", 0, 0, 1023, 10 },
-    { "medeal-multiple-kill-7", 0, 0, 1023, 10 },
-    { "medeal-multiple-kill-8", 0, 0, 1023, 10 },
-    { "medeal-multiple-kill-9", 0, 0, 1023, 10 },
-    { "medeal-multiple-kill-10", 0, 0, 1023, 10 },
-    { "medeal-5-kills-in-a-row", 0, 0, 1023, 10 },
-    { "medeal-10-kills-in-a-row", 0, 0, 1023, 10 },
-    { "medeal-15-kills-in-a-row", 0, 0, 1023, 10 },
-    { "medeal-20-kills-in-a-row", 0, 0, 1023, 10 },
-    { "medeal-25-kills-in-a-row", 0, 0, 1023, 10 },
-    { "medeal-30-kills-in-a-row", 0, 0, 1023, 10 },
-    { "medeal-sniper-kill-5", 0, 0, 1023, 10 },
-    { "medeal-sniper-kill-10", 0, 0, 1023, 10 },
-    { "medeal-shotgun-kill-5", 0, 0, 1023, 10 },
-    { "medeal-shotgun-kill-10", 0, 0, 1023, 10 },
-    { "medeal-collision-kill-5", 0, 0, 1023, 10 },
-    { "medeal-collision-kill-10", 0, 0, 1023, 10 },
-    { "medeal-sword-kill-5", 0, 0, 1023, 10 },
-    { "medeal-sword-kill-10", 0, 0, 1023, 10 },
-    { "medeal-juggernaut-kill-5", 0, 0, 1023, 10 },
-    { "medeal-juggernaut-kill-10", 0, 0, 1023, 10 },
-    { "medeal-zombie-kill-5", 0, 0, 1023, 10 },
-    { "medeal-zombie-kill-10", 0, 0, 1023, 10 },
-    { "medeal-human-kill-5", 0, 0, 1023, 10 },
-    { "medeal-human-kill-10", 0, 0, 1023, 10 },
-    { "medeal-human-kill-15", 0, 0, 1023, 10 },
-    { "medeal-koth-kill-5", 0, 0, 1023, 10 },
-    { "medeal-shotgun-kill-sword", 0, 0, 1023, 10 },
-    { "medeal-vehicle-impact-kill", 0, 0, 1023, 10 },
-    { "medeal-vehicle-hijack", 0, 0, 1023, 10 },
-    { "medeal-aircraft-hijack", 0, 0, 1023, 10 },
-    { "medeal-deadplayer-kill", 0, 0, 1023, 10 },
-    { "medeal-player-kill-spreeplayer", 0, 0, 1023, 10 },
-    { "medeal-spartanlaser-kill", 0, 0, 1023, 10 },
-    { "medeal-stickygrenade-kill", 0, 0, 1023, 10 },
-    { "medeal-sniper-kill", 0, 0, 1023, 10 },
-    { "medeal-bashbehind-kill", 0, 0, 1023, 10 },
-    { "medeal-bash-kill", 0, 0, 1023, 10 },
-    { "medeal-flame-kill", 0, 0, 1023, 10 },
-    { "medeal-driver-assist-gunner", 0, 0, 1023, 10 },
-    { "medeal-assault-bomb-planted", 0, 0, 1023, 10 },
-    { "medeal-assault-player-kill-carrier", 0, 0, 1023, 10 },
-    { "medeal-vip-player-kill-vip", 0, 0, 1023, 10 },
-    { "medeal-juggernaut-player-kill-juggernaut", 0, 0, 1023, 10 },
-    { "medeal-oddball-carrier-kill-player", 0, 0, 1023, 10 },
-    { "medeal-ctf-flag-captured", 0, 0, 1023, 10 },
-    { "medeal-ctf-flag-player-kill-carrier", 0, 0, 1023, 10 },
-    { "medeal-ctf-flag-carrier-kill-player", 0, 0, 1023, 10 },
-    { "medeal-infection-survive", 0, 0, 1023, 10 },
-    { "unused1", 0, 0, 1023, 10 },
-    { "unused2", 0, 0, 1023, 10 },
-    { "unused3", 0, 0, 1023, 10 },
+    { "medeal-extermination", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-perfection", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-multiple-kill-2", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-multiple-kill-3", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-multiple-kill-4", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-multiple-kill-5", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-multiple-kill-6", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-multiple-kill-7", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-multiple-kill-8", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-multiple-kill-9", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-multiple-kill-10", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-5-kills-in-a-row", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-10-kills-in-a-row", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-15-kills-in-a-row", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-20-kills-in-a-row", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-25-kills-in-a-row", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-30-kills-in-a-row", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-sniper-kill-5", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-sniper-kill-10", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-shotgun-kill-5", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-shotgun-kill-10", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-collision-kill-5", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-collision-kill-10", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-sword-kill-5", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-sword-kill-10", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-juggernaut-kill-5", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-juggernaut-kill-10", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-zombie-kill-5", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-zombie-kill-10", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-human-kill-5", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-human-kill-10", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-human-kill-15", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-koth-kill-5", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-shotgun-kill-sword", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-vehicle-impact-kill", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-vehicle-hijack", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-aircraft-hijack", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-deadplayer-kill", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-player-kill-spreeplayer", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-spartanlaser-kill", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-stickygrenade-kill", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-sniper-kill", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-bashbehind-kill", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-bash-kill", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-flame-kill", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-driver-assist-gunner", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-assault-bomb-planted", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-assault-player-kill-carrier", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-vip-player-kill-vip", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-juggernaut-player-kill-juggernaut", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-oddball-carrier-kill-player", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-ctf-flag-captured", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-ctf-flag-player-kill-carrier", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-ctf-flag-carrier-kill-player", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "medeal-infection-survive", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "unused1", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "unused2", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
+    { "unused3", _integer_statistic_aggregate_operation_sum, 0, 1023, 10 },
 };
 
 // @address 0x765858 ?g_game_results_achievement_statistic_definitions@@3PAUs_integer_statistic_definition@@A
 s_integer_statistic_definition g_game_results_achievement_statistic_definitions[49] = {
-    { "_achievement_complete_mission_jungle", 2, 0, 1, 1 },
-    { "_achievement_complete_mission_base", 2, 0, 1, 1 },
-    { "_achievement_complete_mission_outskirts", 2, 0, 1, 1 },
-    { "_achievement_complete_mission_voi", 2, 0, 1, 1 },
-    { "_achievement_complete_mission_floodvoi", 2, 0, 1, 1 },
-    { "_achievement_complete_mission_wasteland", 2, 0, 1, 1 },
-    { "_achievement_complete_mission_citadel", 2, 0, 1, 1 },
-    { "_achievement_complete_mission_highcharity", 2, 0, 1, 1 },
-    { "_achievement_complete_mission_halo", 2, 0, 1, 1 },
-    { "_achievement_complete_campaign_normal", 2, 0, 1, 1 },
-    { "_achievement_complete_campaign_heroic", 2, 0, 1, 1 },
-    { "_achievement_complete_campaign_legendary", 2, 0, 1, 1 },
-    { "_achievement_complete_access_all_terminals", 2, 0, 1, 1 },
-    { "_achievement_campaign_metagame_guerilla", 2, 0, 1, 1 },
-    { "_achievement_campaign_metagame_demon", 2, 0, 1, 1 },
-    { "_achievement_campaign_metagame_cavalier", 2, 0, 1, 1 },
-    { "_achievement_campaign_metagame_askar", 2, 0, 1, 1 },
-    { "_achievement_campaign_metagame_exterminator", 2, 0, 1, 1 },
-    { "_achievement_campaign_metagame_ranger", 2, 0, 1, 1 },
-    { "_achievement_campaign_metagame_vanguard", 2, 0, 1, 1 },
-    { "_achievement_campaign_metagame_orpheus", 2, 0, 1, 1 },
-    { "_achievement_campaign_metagame_reclaimer", 2, 0, 1, 1 },
-    { "_achievement_iron_skull", 2, 0, 1, 1 },
-    { "_achievement_black_eye_skull", 2, 0, 1, 1 },
-    { "_achievement_tough_luck_skull", 2, 0, 1, 1 },
-    { "_achievement_catch_skull", 2, 0, 1, 1 },
-    { "_achievement_fog_skull", 2, 0, 1, 1 },
-    { "_achievement_famine_skull", 2, 0, 1, 1 },
-    { "_achievement_thunderstorm_skull", 2, 0, 1, 1 },
-    { "_achievement_tilt_skull", 2, 0, 1, 1 },
-    { "_achievement_mythic_skull", 2, 0, 1, 1 },
-    { "_achievement_spartan_recruit", 2, 0, 1, 1 },
-    { "_achievement_spartan_graduate", 2, 0, 1, 1 },
-    { "_achievement_spartan_officer", 2, 0, 1, 1 },
-    { "_achievement_extra_crispy", 2, 0, 1, 1 },
-    { "_achievement_mvp", 2, 0, 1, 1 },
-    { "_achievement_triple_kill", 2, 0, 1, 1 },
-    { "_achievement_overkill", 2, 0, 1, 1 },
-    { "_achievement_kill_frenzy", 2, 0, 1, 1 },
-    { "_achievement_triple_sword_kill", 2, 0, 1, 1 },
-    { "_achievement_mongoose_splatter", 2, 0, 1, 1 },
-    { "_achievement_melee_kill_x5", 2, 0, 1, 1 },
-    { "_achievement_sticky_x5", 2, 0, 1, 1 },
-    { "_achievement_reboard_vehicle", 2, 0, 1, 1 },
-    { "_achievement_needler_kill_x5", 2, 0, 1, 1 },
-    { "_achievement_laser_or_missle_kill_banshee", 2, 0, 1, 1 },
-    { "_achievement_headshot_kill_x10", 2, 0, 1, 1 },
-    { "_achievement_tripmine_vehicle_kill", 2, 0, 1, 1 },
-    { "_achievement_full_vehicle_kill", 2, 0, 1, 1 },
+    { "_achievement_complete_mission_jungle", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_mission_base", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_mission_outskirts", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_mission_voi", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_mission_floodvoi", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_mission_wasteland", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_mission_citadel", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_mission_highcharity", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_mission_halo", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_campaign_normal", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_campaign_heroic", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_campaign_legendary", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_complete_access_all_terminals", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_campaign_metagame_guerilla", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_campaign_metagame_demon", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_campaign_metagame_cavalier", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_campaign_metagame_askar", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_campaign_metagame_exterminator", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_campaign_metagame_ranger", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_campaign_metagame_vanguard", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_campaign_metagame_orpheus", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_campaign_metagame_reclaimer", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_iron_skull", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_black_eye_skull", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_tough_luck_skull", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_catch_skull", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_fog_skull", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_famine_skull", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_thunderstorm_skull", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_tilt_skull", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_mythic_skull", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_spartan_recruit", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_spartan_graduate", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_spartan_officer", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_extra_crispy", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_mvp", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_triple_kill", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_overkill", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_kill_frenzy", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_triple_sword_kill", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_mongoose_splatter", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_melee_kill_x5", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_sticky_x5", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_reboard_vehicle", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_needler_kill_x5", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_laser_or_missle_kill_banshee", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_headshot_kill_x10", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_tripmine_vehicle_kill", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
+    { "_achievement_full_vehicle_kill", _integer_statistic_aggregate_operation_maximum, 0, 1, 1 },
 };
 
 
@@ -310,64 +310,64 @@ c_game_results g_current_game_results;
 // @address 0x343e0 ?g_game_results_medal_info@@3QBUs_medal_info@@B
 // @rdata 0x820343e0..0x820346a4
 const s_medal_info g_game_results_medal_info[58] = {
-    { 0, 2, 0 }, // 0
-    { 0, 1, 0 }, // 1
-    { 3, 1, 0 }, // 2
-    { 3, 2, 0 }, // 3
-    { 3, 3, 0 }, // 4
-    { 3, 4, 0 }, // 5
-    { 3, 5, 0 }, // 6
-    { 3, 6, 0 }, // 7
-    { 3, 7, 0 }, // 8
-    { 3, 8, 0 }, // 9
-    { 3, 9, 0 }, // 10
-    { 2, 1, 0 }, // 11
-    { 2, 2, 0 }, // 12
-    { 2, 3, 0 }, // 13
-    { 2, 4, 0 }, // 14
-    { 2, 5, 0 }, // 15
-    { 2, 6, 0 }, // 16
-    { 1, 1, 0 }, // 17
-    { 1, 2, 0 }, // 18
-    { 1, 1, 0 }, // 19
-    { 1, 2, 0 }, // 20
-    { 1, 1, 0 }, // 21
-    { 1, 2, 0 }, // 22
-    { 1, 1, 0 }, // 23
-    { 1, 2, 0 }, // 24
-    { 1, 1, 0 }, // 25
-    { 1, 2, 0 }, // 26
-    { 1, 1, 0 }, // 27
-    { 1, 2, 0 }, // 28
-    { 1, 1, 0 }, // 29
-    { 1, 2, 0 }, // 30
-    { 1, 3, 0 }, // 31
-    { 1, 1, 0 }, // 32
-    { 5, 0, 0 }, // 33
-    { 6, 0, 0 }, // 34
-    { 5, 0, 0 }, // 35
-    { 5, 0, 0 }, // 36
-    { 5, 0, 0 }, // 37
-    { 5, 0, 0 }, // 38
-    { 6, 0, 0 }, // 39
-    { 6, 0, 0 }, // 40
-    { 6, 0, 0 }, // 41
-    { 6, 0, 0 }, // 42
-    { 6, 0, 0 }, // 43
-    { 6, 0, 0 }, // 44
-    { 5, 0, 0 }, // 45
-    { 4, 0, 0 }, // 46
-    { 4, 0, 0 }, // 47
-    { 4, 0, 0 }, // 48
-    { 4, 0, 0 }, // 49
-    { 4, 0, 0 }, // 50
-    { 4, 0, 0 }, // 51
-    { 4, 0, 0 }, // 52
-    { 4, 0, 0 }, // 53
-    { 4, 0, 0 }, // 54
-    { 4, 0, 0 }, // 55
-    { 4, 0, 0 }, // 56
-    { 4, 0, 0 }, // 57
+    { _medal_class_special, 2, 0 }, // 0
+    { _medal_class_special, 1, 0 }, // 1
+    { _medal_class_multikill, 1, 0 }, // 2
+    { _medal_class_multikill, 2, 0 }, // 3
+    { _medal_class_multikill, 3, 0 }, // 4
+    { _medal_class_multikill, 4, 0 }, // 5
+    { _medal_class_multikill, 5, 0 }, // 6
+    { _medal_class_multikill, 6, 0 }, // 7
+    { _medal_class_multikill, 7, 0 }, // 8
+    { _medal_class_multikill, 8, 0 }, // 9
+    { _medal_class_multikill, 9, 0 }, // 10
+    { _medal_class_spree, 1, 0 }, // 11
+    { _medal_class_spree, 2, 0 }, // 12
+    { _medal_class_spree, 3, 0 }, // 13
+    { _medal_class_spree, 4, 0 }, // 14
+    { _medal_class_spree, 5, 0 }, // 15
+    { _medal_class_spree, 6, 0 }, // 16
+    { _medal_class_role_spree, 1, 0 }, // 17
+    { _medal_class_role_spree, 2, 0 }, // 18
+    { _medal_class_role_spree, 1, 0 }, // 19
+    { _medal_class_role_spree, 2, 0 }, // 20
+    { _medal_class_role_spree, 1, 0 }, // 21
+    { _medal_class_role_spree, 2, 0 }, // 22
+    { _medal_class_role_spree, 1, 0 }, // 23
+    { _medal_class_role_spree, 2, 0 }, // 24
+    { _medal_class_role_spree, 1, 0 }, // 25
+    { _medal_class_role_spree, 2, 0 }, // 26
+    { _medal_class_role_spree, 1, 0 }, // 27
+    { _medal_class_role_spree, 2, 0 }, // 28
+    { _medal_class_role_spree, 1, 0 }, // 29
+    { _medal_class_role_spree, 2, 0 }, // 30
+    { _medal_class_role_spree, 3, 0 }, // 31
+    { _medal_class_role_spree, 1, 0 }, // 32
+    { _medal_class_circumstance, 0, 0 }, // 33
+    { _medal_class_finesse, 0, 0 }, // 34
+    { _medal_class_circumstance, 0, 0 }, // 35
+    { _medal_class_circumstance, 0, 0 }, // 36
+    { _medal_class_circumstance, 0, 0 }, // 37
+    { _medal_class_circumstance, 0, 0 }, // 38
+    { _medal_class_finesse, 0, 0 }, // 39
+    { _medal_class_finesse, 0, 0 }, // 40
+    { _medal_class_finesse, 0, 0 }, // 41
+    { _medal_class_finesse, 0, 0 }, // 42
+    { _medal_class_finesse, 0, 0 }, // 43
+    { _medal_class_finesse, 0, 0 }, // 44
+    { _medal_class_circumstance, 0, 0 }, // 45
+    { _medal_class_objectives, 0, 0 }, // 46
+    { _medal_class_objectives, 0, 0 }, // 47
+    { _medal_class_objectives, 0, 0 }, // 48
+    { _medal_class_objectives, 0, 0 }, // 49
+    { _medal_class_objectives, 0, 0 }, // 50
+    { _medal_class_objectives, 0, 0 }, // 51
+    { _medal_class_objectives, 0, 0 }, // 52
+    { _medal_class_objectives, 0, 0 }, // 53
+    { _medal_class_objectives, 0, 0 }, // 54
+    { _medal_class_objectives, 0, 0 }, // 55
+    { _medal_class_objectives, 0, 0 }, // 56
+    { _medal_class_objectives, 0, 0 }, // 57
 };
 
 // @address 0x345b0 ?g_game_results_damage_type_descriptions@@3QBUe_game_results_damage_type_description@@B
@@ -1917,7 +1917,7 @@ static __forceinline long game_results_medal_count(const s_game_results_player_s
 
 static __forceinline long game_results_damage_kills(const s_game_results_player_statistics *statistics, long damage_type)
 {
-    return statistics->damage_statistics[damage_type].statistics[0].value;
+    return statistics->damage_statistics[damage_type].statistics[_game_results_damage_statistic_kills].value;
 }
 
 // TU2 (12070), guessed name: the Legendary map pack achievements, earned in matchmaking on a Legendary map
@@ -1987,23 +1987,23 @@ static void game_results_update_mythic_achievements(long absolute_player_index)
         const s_game_results_player_statistics *statistics = &results->statistics.player[absolute_player_index];
         switch (results->map_id)
         {
-        case 490: // Assembly
+        case _map_id_descent: // Assembly
             if (game_results_damage_kills(statistics, _damage_reporting_type_gravity_hammer) >= 5)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_hammer_time, true);
             break;
-        case 740: // Citadel
+        case _map_id_fortress: // Citadel
             if (game_results_medal_count(statistics, _game_results_medal_shotgun_kill_5) >= 1)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_pull, true);
             break;
-        case 720: // Heretic
+        case _map_id_midship: // Heretic
             if (game_results_medal_count(statistics, _game_results_medal_sword_kill_5) >= 1)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_blades_of_fury, true);
             break;
-        case 440: // Longshore
+        case _map_id_docks: // Longshore
             if (game_results_damage_kills(statistics, _damage_reporting_type_ghost) >= 3)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_ghost_patrol, true);
             break;
-        case 500: // Orbital
+        case _map_id_spacecamp: // Orbital
             if (game_results_medal_count(statistics, _game_results_medal_deadplayer_kill) >= 2)
                 game_grant_achievement_to_local_player(controller_index, _achievement_dlc_post_mortem, true);
             break;
@@ -2030,12 +2030,12 @@ static void game_results_update_mythic_achievements(long absolute_player_index)
     e_achievement skull_achievement = k_invalid_achievement;
     switch (results->map_id)
     {
-    case 490: skull_achievement = _achievement_dlc_assembly_skull; break;
-    case 740: skull_achievement = _achievement_dlc_citadel_skull; break;
-    case 720: skull_achievement = _achievement_dlc_heretic_skull; break;
-    case 440: skull_achievement = _achievement_dlc_longshore_skull; break;
-    case 500: skull_achievement = _achievement_dlc_orbital_skull; break;
-    case 730: skull_achievement = _achievement_dlc_sandbox_skull; break; // Sandbox
+    case _map_id_descent: skull_achievement = _achievement_dlc_assembly_skull; break;
+    case _map_id_fortress: skull_achievement = _achievement_dlc_citadel_skull; break;
+    case _map_id_midship: skull_achievement = _achievement_dlc_heretic_skull; break;
+    case _map_id_docks: skull_achievement = _achievement_dlc_longshore_skull; break;
+    case _map_id_spacecamp: skull_achievement = _achievement_dlc_orbital_skull; break;
+    case _map_id_sandbox: skull_achievement = _achievement_dlc_sandbox_skull; break; // Sandbox
     }
     if (skull_achievement != k_invalid_achievement && game_results_player_holding_achievement_oddball(absolute_player_index))
         game_grant_achievement_to_local_player(controller_index, skull_achievement, true);

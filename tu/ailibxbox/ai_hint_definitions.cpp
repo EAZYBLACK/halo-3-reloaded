@@ -766,7 +766,7 @@ bool ai_hint_find_root_entry_point(long actor_index, long mode_name, long state_
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         real_matrix4x3 root_matrix;
-        if (ai_hint_find_root_entry_matrix(actor->unit_index, mode_name, 84, anchor_point, anchor_alignment, &root_matrix))
+        if (ai_hint_find_root_entry_matrix(actor->unit_index, mode_name, _string_id_global__enter, anchor_point, anchor_alignment, &root_matrix))
         {
             if (point_ref)
                 *point_ref = root_matrix.position;
@@ -907,7 +907,7 @@ bool ai_hint_get_maneuver_point(long actor_index, float pathfinding_radius, long
                     point_from_line3d(&maneuver_point, global_up3d, k_ai_hint_maneuver_entry_height, &maneuver_point);
                     c_ai_point3d maneuver_ai_point;
                     c_sector_ref maneuver_sector;
-                    if (ai_hint_find_root_entry_point(actor_index, 0x117, 84, &maneuver_point, &direction, 0,
+                    if (ai_hint_find_root_entry_point(actor_index, _string_id_global__vault, _string_id_global__enter, &maneuver_point, &direction, 0,
                         &maneuver_ai_point, 0, &maneuver_sector))
                     {
                         *entry_point_reference = maneuver_ai_point;
@@ -935,17 +935,17 @@ bool ai_hint_get_maneuver_point(long actor_index, float pathfinding_radius, long
                     switch (hoist)
                     {
                     case _action_hoist_crouch:
-                        root_type = 0x1cd;
+                        root_type = _string_id_global__hoist_crouch;
                         break;
                     case _action_hoist_stand:
-                        root_type = 0x1ce;
+                        root_type = _string_id_global__hoist_stand;
                         break;
                     }
                     if (root_type != -1)
-                        success = ai_hint_find_root_entry_point(actor_index, root_type, 84, anchor, &direction, 0,
+                        success = ai_hint_find_root_entry_point(actor_index, root_type, _string_id_global__enter, anchor, &direction, 0,
                             entry_point_reference, 0, entry_sector_reference);
                     if (!success)
-                        success = ai_hint_find_root_entry_point(actor_index, 0x1cc, 84, anchor, &direction, 0,
+                        success = ai_hint_find_root_entry_point(actor_index, _string_id_global__hoist, _string_id_global__enter, anchor, &direction, 0,
                             entry_point_reference, 0, entry_sector_reference);
                     if (success)
                     {

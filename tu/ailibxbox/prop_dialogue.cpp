@@ -400,7 +400,7 @@ void clump_dialogue_update(long clump_index) {
       if(prop->remind_timer>0) --prop->remind_timer;
       if(prop->remind_timer==0) {
        if(clump_dialogue_allowed(clump_index,index,_prop_dialogue_state_acknowledged)) {
-        c_dialogue_event dialogue_event(89,actor->unit_index,prop->object_index,-1,-1,0);
+        c_dialogue_event dialogue_event(_dialogue_remind,actor->unit_index,prop->object_index,-1,-1,0);
         ai_dialogue_event(&dialogue_event);
         prop->dialogue_completed_flags|=FLAG(_prop_remind_bit);
        } else prop->remind_timer=(short)game_seconds_to_ticks_round(3.0f);
@@ -413,7 +413,7 @@ void clump_dialogue_update(long clump_index) {
        if(prop->comment_timer>0) --prop->comment_timer;
        if(prop->comment_timer==0) {
         if(clump_dialogue_allowed(clump_index,index,_prop_dialogue_state_acknowledged)) {
-         c_dialogue_event dialogue_event(81,actor->unit_index,prop->object_index,-1,-1,0);
+         c_dialogue_event dialogue_event(_dialogue_strike,actor->unit_index,prop->object_index,-1,-1,0);
          ai_dialogue_event(&dialogue_event);
         }
         float seconds=_real_random_range(tls_random_seed(),globals->strike_delay_min,globals->strike_delay_max);
@@ -435,8 +435,8 @@ void prop_calculate_dialogue_flags(long clump_index, long prop_index) {
  prop->dialogue_ability_flags=0;
  long unit_index=clump_get_first_unit(clump_index);
  if(unit_index!=-1) {
-  c_dialogue_event visible_event(3,unit_index,prop->object_index,-1,-1,0);
-  c_dialogue_event hostile_event(89,unit_index,prop->object_index,-1,-1,0);
+  c_dialogue_event visible_event(_dialogue_announce,unit_index,prop->object_index,-1,-1,0);
+  c_dialogue_event hostile_event(_dialogue_remind,unit_index,prop->object_index,-1,-1,0);
   if(ai_dialogue_test(&visible_event)) prop->dialogue_ability_flags|=FLAG(_prop_anounce_bit);
   else prop->dialogue_ability_flags&=~FLAG(_prop_anounce_bit);
   if(ai_dialogue_test(&hostile_event)) prop->dialogue_ability_flags|=FLAG(_prop_remind_bit);

@@ -82,7 +82,7 @@ static __forceinline void actor_set_active_camo(long actor_index)
     actor_datum *actor = stalker_actor_get(actor_index);
     unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, _object_mask_unit);
     if (*(long *)((char *)unit + unit->unit.motor_offset) == 0)
-        global_behavior_info[70].pointer->disallowed = g_action_selection_nonce;
+        global_behavior_info[_evasion_impulse].pointer->disallowed = g_action_selection_nonce;
     actor = stalker_actor_get(actor_index);
     if (actor->isolation_count > 0 && actor->isolation_count < 10)
         actor->isolation_count += 10;
@@ -374,7 +374,7 @@ short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *new_
 // @address 0x58c090 ?stealth_stalk_relevant@@YAFJ@Z
 short stealth_stalk_relevant(long actor_index)
 {
-    short result = 0;
+    short result = _desire_none;
     int entry_index = datum_get<actor_datum>(tls_actor_data(), actor_index)->target_prop_index;
     if (entry_index != -1) {
         int datum_index = datum_get<prop_ref_datum>(tls_prop_ref_data(), entry_index)->tracking_index;
@@ -382,7 +382,7 @@ short stealth_stalk_relevant(long actor_index)
             tracking_datum *datum = datum_get<tracking_datum>(tls_prop_data(), datum_index);
             prop_view *view = datum ? &datum->view : 0;
             if (view)
-                result = 3;
+                result = _desire_important;
         }
     }
     return result;
@@ -398,7 +398,7 @@ short behavior_stealth_stalk_get_desire(long actor_index, s_behavior_input const
 bool behavior_stealth_stalk_activate(long actor_index, c_behavior_state *behavior_state)
 {
     c_stalker_stalker_data *stalk = (c_stalker_stalker_data *)behavior_state;
-    bool result = stealth_stalk_relevant(actor_index) > 0;
+    bool result = stealth_stalk_relevant(actor_index) > _desire_none;
     if (result)
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
@@ -732,38 +732,38 @@ void stealth_morph_control(long, c_behavior_state *)
 }
 
 // @address 0x7e6284 ?pureform_search_morph_impulse@@3VBehavior_impulse@@A
-Behavior_impulse pureform_search_morph_impulse = Behavior_impulse(162, -1, pureform_search_morph_get_impulse);
+Behavior_impulse pureform_search_morph_impulse = Behavior_impulse(_pureform_search_morph_impulse, k_behavior_always, pureform_search_morph_get_impulse);
 
 // @address 0x7e625c ?pureform_stealth_active_camo_control_impulse@@3VBehavior_impulse@@A
-Behavior_impulse pureform_stealth_active_camo_control_impulse = Behavior_impulse(163, -1,
+Behavior_impulse pureform_stealth_active_camo_control_impulse = Behavior_impulse(_pureform_stealth_active_camo_control_impulse, k_behavior_always,
     pureform_stealth_active_camo_control_get_impulse);
 
 // @address 0x7e6270 ?pureform_stealth_damage_morph_impulse@@3VBehavior_impulse@@A
-Behavior_impulse pureform_stealth_damage_morph_impulse = Behavior_impulse(164, -1,
+Behavior_impulse pureform_stealth_damage_morph_impulse = Behavior_impulse(_pureform_stealth_damage_morph_impulse, k_behavior_always,
     pureform_stealth_damage_morph_get_impulse);
 
 // @address 0x7e6298 ?pureform_stealth_stalk_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior pureform_stealth_stalk_behavior = Primitive_behavior(165, 0x3ff007f0,
+Primitive_behavior pureform_stealth_stalk_behavior = Primitive_behavior(_pureform_stealth_stalk_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot),
     behavior_stealth_stalk_get_desire, behavior_stealth_stalk_next, behavior_stealth_stalk_activate, 0, -1,
     behavior_stealth_stalk_perform, behavior_stealth_stalk_control);
 
 // @address 0x74cd50 ?behavior_stealth_stalk_group_children@@3PAUchild_entry@@A
 child_entry behavior_stealth_stalk_group_children[3] = {
-    { 165, 0, true, 0, -1, 0.0f },
-    { 27, 0, true, 0, -1, 0.0f },
-    { 168, 0, true, 0, -1, 0.0f },
+    { _pureform_stealth_stalk_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _melee_charge_behavior, 0, true, _check_type_always, -1, 0.0f },
+    { _pureform_stealth_charge_recover_behavior, 0, true, _check_type_always, -1, 0.0f },
 };
 
 // @address 0x7e6338 ?pureform_stealth_stalk_group_behavior@@3VMutex_group@@A
-Mutex_group pureform_stealth_stalk_group_behavior = Mutex_group(167, 0x3ff007f0,
+Mutex_group pureform_stealth_stalk_group_behavior = Mutex_group(_pureform_stealth_stalk_group_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot),
     behavior_stealth_stalk_group_get_desire, behavior_stealth_stalk_group_next, behavior_stealth_stalk_group_activate,
     0, -1, behavior_stealth_stalk_group_decide, 3, behavior_stealth_stalk_group_children);
 
 // @address 0x7e62e8 ?pureform_stealth_charge_recover_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior pureform_stealth_charge_recover_behavior = Primitive_behavior(168, 0x3ff007f0,
+Primitive_behavior pureform_stealth_charge_recover_behavior = Primitive_behavior(_pureform_stealth_charge_recover_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_uninspected), k_behavior_on_foot),
     behavior_charge_recover_get_desire, behavior_charge_recover_next, behavior_charge_recover_activate, 0,
     -1, behavior_charge_recover_perform, behavior_charge_recover_control);
 
 // @address 0x7e6210 ?pureform_stealth_morph_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior pureform_stealth_morph_behavior = Primitive_behavior(172, -1, stealth_morph_get_desire,
+Primitive_behavior pureform_stealth_morph_behavior = Primitive_behavior(_pureform_stealth_morph_behavior, k_behavior_always, stealth_morph_get_desire,
     stealth_morph_next, stealth_morph_activate, 0, -1, stealth_morph_perform, stealth_morph_control);

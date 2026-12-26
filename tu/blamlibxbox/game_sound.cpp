@@ -1,3 +1,4 @@
+#include "game/weapon_set_types.h"
 #include "game/campaign_bots_hooks.h"
 // blamlibxbox/game_sound.obj: from the records 0xa6f80 0xf8248 0xf83a8 0xf8490 0xfc000 0xfd160 0xfd270 0xfd3b0 0xfd418 0xfe0b0 0x122958 0x126f80 0x1275a0 0x128328 0x128430 0x13b698 0x1fbe50 0x1fbeb0 0x1fbec8 0x1fbed8 0x1fbee8 0x1fc000 0x1fc020 0x1fc1e8 0x1fc268 0x1fc558 0x1fc628 0x1fc710 0x1fc7d0 0x1fc848 0x1fc968 0x1fca20 0x1fcb08 0x1fcbd8 0x1fcca0 0x1fcd08 0x1fce88 0x1fcff8 0x1fd070 0x1fd0c8 0x1fd138 0x1fd238 0x1fd398 0x1fd468 0x1fd770 0x1fd940 0x1fda88 0x1fdd60 0x1fde38 0x1fdf68 0x1fe038 0x1fe0f0 0x1fe2a8 0x1fe310 0x1fe398 0x1fe518 0x1fe5c0 0x1fec60 0x1fef30 0x1ff568 0x1ff678 0x1ff7f0 0x1ffc90 0x1ffd40 0x1ffee8 0x200008 0x200110 0x200190 0x2001c8 0x2001f8 0x2002e8 0x200358 0x200498 0x200528 0x2005d0 0x200690 0x200768 0x200850 0x2008f0 0x200a28 0x200a88 0x200b28 0x200b48 0x200be8 0x200c00 0x200c20 0x200cc0 0x200cd8 0x2d6d78 0x4fac20 0x4fb828 0x567dd8 0x707dc0 0x707de0 0x707df0 0x707e00 0x70b978
 // @flags /TP /O2
@@ -1070,10 +1071,10 @@ template<> void *t_restricted_allocation_manager<k_game_state_update_region, sta
 {
     int member_index = g_restricted_regions[k_game_state_update_region].add_member(name, "", size, 0, __tls_set_g_game_looping_sound_data_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
-    data_set_new_base_address(&game_looping_sound_data.get_restricted_data_array_address(), (s_data_array *)(g_restricted_address[1] + offset));
+    data_set_new_base_address(&game_looping_sound_data.get_restricted_data_array_address(), (s_data_array *)(g_restricted_address[k_game_state_update_region] + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
-    return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
+    return g_restricted_address[k_game_state_update_region] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 // @address 0x211270 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_game_looping_sound_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<k_game_state_update_region, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
@@ -1659,7 +1660,7 @@ long unattached_impulse_sound_new(long definition_index, const s_sound_location 
     parameters.deterministic_permutation = 0;
     parameters.object_index = -1;
     parameters.playback_designator = -1;
-    if (g_restricted_address[1] != 0) {
+    if (g_restricted_address[k_game_state_update_region] != 0) {
         result = game_sound_impulse_new_internal(definition_index, &parameters);
     } else {
         game_sound_render_message *message = (game_sound_render_message *)InterlockedPopEntrySList(&g_render_sound_messages.free_list);
@@ -1935,11 +1936,11 @@ extern "C" long first_person_weapon_sound_new_internal(long user_index, long obj
             if (player_index != -1) {
                 unit_datum *object = (unit_datum *)object_header_get(player_index)->datum;
                 long first_identifier = -1;
-                if (object->unit.current_weapon_indices[0] != -1)
-                    first_identifier = object->unit.weapon_object_indices[object->unit.current_weapon_indices[0]];
+                if (object->unit.current_weapon_indices[_unit_weapon_set_primary] != -1)
+                    first_identifier = object->unit.weapon_object_indices[object->unit.current_weapon_indices[_unit_weapon_set_primary]];
                 long second_identifier = -1;
-                if (object->unit.current_weapon_indices[1] != -1)
-                    second_identifier = object->unit.weapon_object_indices[object->unit.current_weapon_indices[1]];
+                if (object->unit.current_weapon_indices[_unit_weapon_set_secondary] != -1)
+                    second_identifier = object->unit.weapon_object_indices[object->unit.current_weapon_indices[_unit_weapon_set_secondary]];
                 if (object_index == second_identifier && first_identifier != -1)
                     *( __int64 *)attachment.identifier = identifiers->identifiers[0];
                 else if (object_index == first_identifier && second_identifier != -1)

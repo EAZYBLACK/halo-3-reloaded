@@ -73,7 +73,7 @@ struct c_replication_entity_status_record {
     long entity_index;
     long type;
     c_replication_entity_status_record *packet_next;
-    __forceinline c_replication_entity_status_record() : type(0), packet_next(0) {}
+    __forceinline c_replication_entity_status_record() : type(_replication_entity_status_type_unknown), packet_next(0) {}
     __forceinline static void *operator new(size_t size) { return network_shared_memory_globals.heap->allocate(size); }
 };
 enum e_replication_entity_request_type

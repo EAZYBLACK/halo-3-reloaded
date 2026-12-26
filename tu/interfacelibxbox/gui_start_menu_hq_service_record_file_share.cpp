@@ -1001,14 +1001,14 @@ static __forceinline long gui_start_menu_hq_service_record_file_share_find_trans
             break;
         }
     }
-    gui_start_menu_hq_service_record_file_share_critical_section_leave(29);
+    gui_start_menu_hq_service_record_file_share_critical_section_leave(k_crit_section_online_files);
     return transfer_index;
 }
 
 static __forceinline const s_queued_work_item_status_tracker *gui_start_menu_hq_service_record_file_share_get_transfer(
     const c_online_files_active_transfer_tracker *tracker, long transfer_index)
 {
-    c_critical_section_scope lock(29);
+    c_critical_section_scope lock(k_crit_section_online_files);
     return &tracker->m_active_transfers[transfer_index];
 }
 

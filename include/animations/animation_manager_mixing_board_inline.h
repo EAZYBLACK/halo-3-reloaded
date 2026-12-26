@@ -9,23 +9,23 @@ __forceinline c_mixing_board_slider *c_animation_manager::get_mixing_board_slide
 {
     const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_definition_index);
     return static_cast<c_mixing_board_slider *>(static_cast<void *>(
-        get_mixing_board_buffer() + definition->m_component_data[0].offset + index * g_mixing_board_component_sizes[0]));
+        get_mixing_board_buffer() + definition->m_component_data[_mixing_board_slider].offset + index * g_mixing_board_component_sizes[_mixing_board_slider]));
 }
 
 __forceinline c_animation_channel *c_animation_manager::get_mixing_board_animation_channel(long index) const
 {
     const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_definition_index);
-    long offset = definition->m_component_data[1].offset;
-    long channel_offset = offset + index * g_mixing_board_component_sizes[1];
+    long offset = definition->m_component_data[_mixing_board_animation_channel].offset;
+    long channel_offset = offset + index * g_mixing_board_component_sizes[_mixing_board_animation_channel];
     return static_cast<c_animation_channel *>(static_cast<void *>(get_mixing_board_buffer() + channel_offset));
 }
 
 __forceinline c_auxilary_channel *c_animation_manager::get_mixing_board_auxilary_channel(long index) const
 {
     const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_definition_index);
-    long channel_offset = index * g_mixing_board_component_sizes[2];
+    long channel_offset = index * g_mixing_board_component_sizes[_mixing_board_auxilary_channel];
     unsigned char *address = get_mixing_board_buffer();
-    address += definition->m_component_data[2].offset;
+    address += definition->m_component_data[_mixing_board_auxilary_channel].offset;
     address += channel_offset;
     return static_cast<c_auxilary_channel *>(static_cast<void *>(address));
 }
@@ -34,7 +34,7 @@ __forceinline c_aiming_channel *c_animation_manager::get_mixing_board_aiming_cha
 {
     const c_mixing_board_definition *definition = mixing_board_definition_get_by_type(m_mixing_board_definition_index);
     return static_cast<c_aiming_channel *>(static_cast<void *>(
-        get_mixing_board_buffer() + definition->m_component_data[3].offset + index * g_mixing_board_component_sizes[3]));
+        get_mixing_board_buffer() + definition->m_component_data[_mixing_board_aiming_channel].offset + index * g_mixing_board_component_sizes[_mixing_board_aiming_channel]));
 }
 
 __forceinline c_facial_animation_channel *c_animation_manager::get_mixing_board_facial_animation_channel() const

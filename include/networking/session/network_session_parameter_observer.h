@@ -24,15 +24,15 @@ class c_network_message_type_collection;
 struct s_network_message_connect_request;
 
 
-// values of c_network_observer::m_expansion_state
-enum e_observer_expansion_state
+// Why a connection lost speed; indexes s_channel_observer::bandwidth_event_counters.
+enum e_observer_bandwidth_event
 {
-    _observer_expansion_state_stable = 0,
-    _observer_expansion_state_initial,
-    _observer_expansion_state_fast,
-    _observer_expansion_state_slow,
-    _observer_expansion_state_balance,
-    k_observer_expansion_state_count
+    _observer_bandwidth_event_none = 0,
+    _observer_bandwidth_event_disconnection,
+    _observer_bandwidth_event_interruption,
+    _observer_bandwidth_event_constriction,
+    _observer_bandwidth_event_limitation,
+    k_observer_bandwidth_event_count
 };
 
 // values of c_network_observer::m_probe_state
@@ -283,7 +283,7 @@ public:
         long bandwidth_monitor_throughput_minimum_bps;
         long bandwidth_monitor_throughput_maximum_bps;
         long bandwidth_monitor_previous_maximum_bps;
-        long bandwidth_event_counters[5];
+        long bandwidth_event_counters[k_observer_bandwidth_event_count];
         unsigned long last_packet_slot_timestamp;
         s_stream_parameters stream;
         bool badness_reported_connectivity;
@@ -428,7 +428,7 @@ private:
     __forceinline void network_observer_bandwidth_monitor_stop(long observer_index)
     {
         s_channel_observer *observer = &m_channel_observers[observer_index];
-        observer->bandwidth_event_counters[1]++;
+        observer->bandwidth_event_counters[_observer_bandwidth_event_disconnection]++;
         observer->bandwidth_monitor_interval_count = 0;
         observer->bandwidth_monitor_period_count = 0;
         observer->bandwidth_monitor_throughput_minimum_bps = 0x100000;

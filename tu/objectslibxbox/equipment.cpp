@@ -131,9 +131,9 @@ bool equipment_compute_function_value(long object_index, long function_type, lon
         if (function_type == _string_id_global__death)
         {
             equipment_definition *definition = (equipment_definition *)tag_get(0, equipment->item.object.definition_index);
-            if (definition->equipment_types[3].count != 0)
+            if (definition->equipment_types[_equipment_type_proximity_mine].count != 0)
             {
-                s_equipment_type_proximity_mine *mine = (s_equipment_type_proximity_mine *)definition->equipment_types[3].address;
+                s_equipment_type_proximity_mine *mine = (s_equipment_type_proximity_mine *)definition->equipment_types[_equipment_type_proximity_mine].address;
                 game_time_globals_definition *game_time = game_time_globals;
                 float elapsed = (float)(double)(game_time->time - equipment->last_use_time) * game_time->tick_length;
                 float remaining = mine->self_destruct_time - elapsed > zero ? mine->self_destruct_time - elapsed : zero;
@@ -295,7 +295,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
                         {
                             equipment_definition *shield_definition = (equipment_definition *)tag_get(0, equipment->item.object.definition_index);
                             ((unit_datum *)object_get_and_verify_type(owner_unit_index, NONE))->object.shield_vitality =
-                                ((s_equipment_type_super_shield *)shield_definition->equipment_types[0].address)->shield_ceiling_multiplier;
+                                ((s_equipment_type_super_shield *)shield_definition->equipment_types[_equipment_type_super_shield].address)->shield_ceiling_multiplier;
                         }
                         result = true;
                         break;
@@ -306,7 +306,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
                             break;
                         {
                             equipment_definition *action_definition = (equipment_definition *)tag_get(0, equipment->item.object.definition_index);
-                            if (((s_equipment_type_spawner *)action_definition->equipment_types[2].address)->spawned_object_definition.index == -1)
+                            if (((s_equipment_type_spawner *)action_definition->equipment_types[_equipment_type_spawner].address)->spawned_object_definition.index == -1)
                                 break;
                             action_request request;
                             csmemset(&request, 0, sizeof(request));
@@ -328,7 +328,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long owner_uni
                     case _equipment_type_invisibility_mode:
                     {
                         equipment_definition *transition_definition = (equipment_definition *)tag_get(0, equipment->item.object.definition_index);
-                        s_equipment_transition_data *transition = (s_equipment_transition_data *)transition_definition->equipment_types[6].address;
+                        s_equipment_transition_data *transition = (s_equipment_transition_data *)transition_definition->equipment_types[_equipment_type_invisibility_mode].address;
                         if (owner_unit_index == -1)
                             break;
                         long player_index = ((unit_datum *)object_get_and_verify_type(owner_unit_index, NONE))->unit.player_index;
@@ -413,7 +413,7 @@ void equipment_update(long equipment_index, long owner_unit_index)
                 case _equipment_type_invincibility:
                 {
                     equipment_definition *definition = (equipment_definition *)tag_get(0, equipment->item.object.definition_index);
-                    s_equipment_type_invincibility *invincibility = (s_equipment_type_invincibility *)definition->equipment_types[7].address;
+                    s_equipment_type_invincibility *invincibility = (s_equipment_type_invincibility *)definition->equipment_types[_equipment_type_invincibility].address;
                     if (equipment->last_use_time != -1)
                     {
                         long elapsed = game_time_get() - equipment->last_use_time;
@@ -519,12 +519,12 @@ static __forceinline bool equipment_animation_state_is_idle(long state)
 
 static __forceinline const s_equipment_type_proximity_mine *equipment_get_proximity_mine_definition(long equipment_definition_index)
 {
-    return (const s_equipment_type_proximity_mine *)((equipment_definition *)tag_get(0, equipment_definition_index))->equipment_types[3].address;
+    return (const s_equipment_type_proximity_mine *)((equipment_definition *)tag_get(0, equipment_definition_index))->equipment_types[_equipment_type_proximity_mine].address;
 }
 
 static __forceinline const s_equipment_type_motion_tracker_noise *equipment_get_orbit_definition(long definition_index)
 {
-    return (const s_equipment_type_motion_tracker_noise *)((equipment_definition *)tag_get(0, definition_index))->equipment_types[4].address;
+    return (const s_equipment_type_motion_tracker_noise *)((equipment_definition *)tag_get(0, definition_index))->equipment_types[_equipment_type_motion_tracker_noise].address;
 }
 
 // @address 0xfaf60 ?equipment_update@@YA_NJ@Z

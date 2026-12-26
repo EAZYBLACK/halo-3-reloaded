@@ -3473,8 +3473,8 @@ static __forceinline void unit_scripting_set_integrated_flashlight(long unit_ind
     if (unit_index != -1) {
         long weapon_index = -1;
         unit_datum *unit = (unit_datum *)object_get(unit_index);
-        if (unit->unit.current_weapon_indices[0] != -1)
-            weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[0]];
+        if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1)
+            weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[_unit_weapon_set_primary]];
         if (enable)
             unit->unit.unit_flags |= FLAG(_unit_integrated_light_on_bit);
         else
@@ -3906,7 +3906,7 @@ extern "C" void unit_scripting_drop_support_weapon_evaluate(short function_index
         long target_index = arguments[0].long_value;
         if (target_index != -1) {
             unit_datum *unit = (unit_datum *)object_get(target_index);
-            int weapon = unit->unit.current_weapon_indices[0];
+            int weapon = unit->unit.current_weapon_indices[_unit_weapon_set_primary];
             if (weapon != -1) {
                 long weapon_index = unit->unit.weapon_object_indices[weapon];
                 if (weapon_index != -1) {
@@ -14613,8 +14613,8 @@ extern "C" void unit_get_current_primary_weapon_evaluate(short function_index, l
     if (arguments) {
         long weapon_index = -1;
         unit_datum *unit = (unit_datum *)object_get(arguments[0].long_value);
-        if (unit->unit.current_weapon_indices[0] != -1)
-            weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[0]];
+        if (unit->unit.current_weapon_indices[_unit_weapon_set_primary] != -1)
+            weapon_index = unit->unit.weapon_object_indices[unit->unit.current_weapon_indices[_unit_weapon_set_primary]];
         hs_return(thread_index, weapon_index);
     }
 }

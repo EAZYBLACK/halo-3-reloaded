@@ -97,10 +97,10 @@ bool c_gui_difficulty_selected_item::find_title_and_description(
     long title_id = NONE;
     long description_id = NONE;
     switch (difficulty) {
-    case _campaign_difficulty_level_easy: title_id = 0x119; description_id = _string_id_gui__easy_description; break;
-    case _campaign_difficulty_level_normal: title_id = 0xad; description_id = _string_id_gui__normal_description; break;
-    case _campaign_difficulty_level_hard: title_id = 0x11a; description_id = _string_id_gui__heroic_description; break;
-    case _campaign_difficulty_level_impossible: title_id = 0x11b; description_id = _string_id_gui__legendary_description; break;
+    case _campaign_difficulty_level_easy: title_id = _string_id_global__easy; description_id = _string_id_gui__easy_description; break;
+    case _campaign_difficulty_level_normal: title_id = _string_id_global__normal; description_id = _string_id_gui__normal_description; break;
+    case _campaign_difficulty_level_hard: title_id = _string_id_global__heroic; description_id = _string_id_gui__heroic_description; break;
+    case _campaign_difficulty_level_impossible: title_id = _string_id_global__legendary; description_id = _string_id_gui__legendary_description; break;
     }
     if (title_id != NONE && description_id != NONE) {
         user_interface_global_string_get(title_id, (unsigned short *)title);

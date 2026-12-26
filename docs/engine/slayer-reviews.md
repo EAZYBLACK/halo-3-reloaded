@@ -84,9 +84,9 @@ The cached lists use [`k_game_engine_scoring_keys_mode0`](../../tu/blamlibxbox/g
 
 ### Scoreboard data rows
 
-**Verified** · [`c_gui_scoreboard_data::update_for_scoreboard_mode`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L1202)
+**Verified** · [`c_gui_scoreboard_data::update_for_scoreboard_mode`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L1203)
 
-A player row in a team game takes the [`game_engine_scoring_get_team_compound_rank`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L1263) result. Individual standing requests can differ from that team place. Rows carry overall and round scores. [`scoreboard_sort_proc`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L269) uses [`game_engine_compare_players`](../../tu/blamlibxbox/game_engine.cpp#L1470) and [`game_engine_compare_teams`](../../tu/blamlibxbox/game_engine.cpp#L1515). For tied players the fixture resolved order by more kills, fewer deaths, more assists and then handle while preserving equal place. A constructed finish sorted rounds won before total even when the rank calculation prioritised total. Real match reachability remains unverified.
+A player row in a team game takes the [`game_engine_scoring_get_team_compound_rank`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L1264) result. Individual standing requests can differ from that team place. Rows carry overall and round scores. [`scoreboard_sort_proc`](../../tu/interfacelibxbox/gui_screen_scoreboard.cpp#L270) uses [`game_engine_compare_players`](../../tu/blamlibxbox/game_engine.cpp#L1470) and [`game_engine_compare_teams`](../../tu/blamlibxbox/game_engine.cpp#L1515). For tied players the fixture resolved order by more kills, fewer deaths, more assists and then handle while preserving equal place. A constructed finish sorted rounds won before total even when the rank calculation prioritised total. Real match reachability remains unverified.
 
 ## Reproduce offline
 

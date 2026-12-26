@@ -68,11 +68,11 @@ extern "C" bool game_time_get_paused(void)
         const bool allowed = campaign && !paused;
         unsigned short flags = game_time_globals->paused_flags;
         result = flag_test(flags, _game_time_pause_debug);
-        if (flag_test(flags, _game_time_pause_debug_menu) || flag_test(flags, _game_time_pause_xbox_guide_ui))
+        if (flag_test(flags, _game_time_pause_ui) || flag_test(flags, _game_time_pause_postgame))
             result = allowed | result;
-        if (flag_test(flags, _game_time_pause_ui) || flag_test(flags, _game_time_pause_controller0_removal) || flag_test(flags, _game_time_pause_controller1_removal) || flag_test(flags, _game_time_pause_controller2_removal))
+        if (flag_test(flags, _game_time_pause_controller0_removal) || flag_test(flags, _game_time_pause_controller1_removal) || flag_test(flags, _game_time_pause_controller2_removal) || flag_test(flags, _game_time_pause_controller3_removal))
             result = allowed | result;
-        if (flag_test(flags, _game_time_pause_controller3_removal))
+        if (flag_test(flags, _game_time_pause_xbox_guide_ui))
             result = allowed | result;
     }
     return result;
@@ -138,7 +138,7 @@ void game_time_set_rate_scale_direct(float rate_scale)
 // @address 0x3d264 k_game_time_pause_reason_for_controller
 // @rdata 0x8203d264..0x8203d274
 extern "C" {
-const long k_game_time_pause_reason_for_controller[4] = { 3, 4, 5, 6 };
+const long k_game_time_pause_reason_for_controller[4] = { _game_time_pause_controller0_removal, _game_time_pause_controller1_removal, _game_time_pause_controller2_removal, _game_time_pause_controller3_removal };
 }
 // @rdata-end
 
@@ -224,8 +224,8 @@ extern "C" void game_time_update_paused_flags(void)
     if (game_time_user_interface_active())
         can_pause = false;
 
-    if (flag_test(globals->paused_flags, _game_time_pause_debug_menu) && !can_pause)
-        game_time_set_paused(0, _game_time_pause_debug_menu);
+    if (flag_test(globals->paused_flags, _game_time_pause_ui) && !can_pause)
+        game_time_set_paused(0, _game_time_pause_ui);
 
     const long *pause_reasons = k_game_time_pause_reason_for_controller;
     e_controller_index controller_index = _controller0;
@@ -241,10 +241,10 @@ extern "C" void game_time_update_paused_flags(void)
     } while (controller_index != k_no_controller);
 
     if (g_message_globals.m_xbox_guide_active) {
-        if (can_pause && !game_time_pause_reason_test(_game_time_pause_controller3_removal))
-            game_time_set_paused(1, _game_time_pause_controller3_removal);
-    } else if (game_time_pause_reason_test(_game_time_pause_controller3_removal)) {
-        game_time_set_paused(0, _game_time_pause_controller3_removal);
+        if (can_pause && !game_time_pause_reason_test(_game_time_pause_xbox_guide_ui))
+            game_time_set_paused(1, _game_time_pause_xbox_guide_ui);
+    } else if (game_time_pause_reason_test(_game_time_pause_xbox_guide_ui)) {
+        game_time_set_paused(0, _game_time_pause_xbox_guide_ui);
     }
     game_time_pause_flag_set(0, false);
 }

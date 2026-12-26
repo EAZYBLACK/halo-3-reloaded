@@ -406,19 +406,19 @@ Turns a flying character towards its aim and leans it into the curve. Going into
 
 ### From controller to action
 
-**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2062)
+**Understood** · [`player_control_update_player`](../../tu/blamlibxbox/player_control.cpp#L2063)
 
-Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1998)).
+Turns sticks and buttons into one action record per player: move, look, fire, grenade, chosen weapon and zoom. This record is the main thing the simulation gets from a player, and it is also what goes over the network and into films. Online, a few actions, such as grenades and melee hits, are also sent as separate requests. A short press on the zoom button changes the zoom; one held for more than 15 ticks goes back when released. On foot, with automatic centring switched on, the view levels out after the player has moved for a while without looking up or down. In a vehicle it can level out at once, if the vehicle's data asks for it. The port holds a quick tap until the next tick has seen it, because it may draw several pictures in one tick ([`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1999)).
 
 ### Help with aiming
 
-**Understood** · [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L302)
+**Understood** · [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L303)
 
-Looks for up to 64 targets near the line of aim and picks the one with the best score that is not behind a wall. The score falls from one at half of the weapon's help angle to zero at its edge, and in the same way with distance. A target has three scores: two for bending shots, called autoaim, and one for slowing the view, called magnetism. A player who is more than 90 percent invisible is never a target, and neither is a dead one. When a shot is fired, its direction is bent towards the target and ahead of its movement by at most the time set for that projectile ([`player_aim_projectile`](../../tu/blamlibxbox/aim_assist.cpp#L1111)).
+Looks for up to 64 targets near the line of aim and picks the one with the best score that is not behind a wall. The score falls from one at half of the weapon's help angle to zero at its edge, and in the same way with distance. A target has three scores: two for bending shots, called autoaim, and one for slowing the view, called magnetism. A player who is more than 90 percent invisible is never a target, and neither is a dead one. When a shot is fired, its direction is bent towards the target and ahead of its movement by at most the time set for that projectile ([`player_aim_projectile`](../../tu/blamlibxbox/aim_assist.cpp#L1112)).
 
 ### Hints for new players
 
-**Understood** · [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1222)
+**Understood** · [`player_training_update_player`](../../tu/blamlibxbox/player_training.cpp#L1223)
 
 Decides when to show a hint such as "press this to reload". A hint needs the right situation for a set time, and ends when the player has done it. Each success is counted in the profile, and a hint that was done often enough does not return. No hints are shown in the campaign on Heroic or Legendary.
 
@@ -468,13 +468,13 @@ Alive on foot means first person; most vehicles, and weapons that ask for it, me
 
 ### Smooth movement of every camera
 
-**Understood** · [`observer_update`](../../tu/blamlibxbox/observer.cpp#L1749)
+**Understood** · [`observer_update`](../../tu/blamlibxbox/observer.cpp#L1750)
 
-Takes the place where the camera wants to be and moves the real one there. Position, distance, direction and field of view each have their own remaining time and follow a curve that starts with the present speed, so there is no jerk even if the target changes on the way. After that the shake from hits is added, and the camera is pulled in if a wall is in between ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1692)). Everything that draws or plays sound uses this result.
+Takes the place where the camera wants to be and moves the real one there. Position, distance, direction and field of view each have their own remaining time and follow a curve that starts with the present speed, so there is no jerk even if the target changes on the way. After that the shake from hits is added, and the camera is pulled in if a wall is in between ([`observer_perform_collision`](../../tu/blamlibxbox/observer.cpp#L1693)). Everything that draws or plays sound uses this result.
 
 ### Watching other players
 
-**Understood** · [`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L603)
+**Understood** · [`c_observer_director::update`](../../tu/blamlibxbox/observer_director.cpp#L604)
 
 For films and for watching a game. The player can go through three views: attached to somebody, orbiting and flying free. When the watched player dies, the camera goes to the body. If there is nothing left to look at, it looks for another player.
 
@@ -510,13 +510,13 @@ Stays above the body. In multiplayer it looks at the attacker who did the most d
 
 ### Circling around something
 
-**Understood** · [`c_orbiting_camera::update`](../../tu/blamlibxbox/orbiting_camera.cpp#L83)
+**Understood** · [`c_orbiting_camera::update`](../../tu/blamlibxbox/orbiting_camera.cpp#L84)
 
 Turns around an object at a distance the player can change. A big object, such as a tank, gets a larger smallest and largest distance.
 
 ### Flying free
 
-**Understood** · [`c_flying_camera::update`](../../tu/blamlibxbox/flying_camera.cpp#L148)
+**Understood** · [`c_flying_camera::update`](../../tu/blamlibxbox/flying_camera.cpp#L149)
 
 The free camera for films. It moves in any direction, speeds up while a trigger is held, and can zoom in. When collision is on it slides along walls. If it leaves the map or the allowed area, it is put behind the nearest player.
 

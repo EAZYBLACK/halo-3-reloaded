@@ -2092,7 +2092,7 @@ extern "C" int material_effect_create_effects(const long *effect_indices, const 
     int count = 3;
     do {
         long effect_index = *effect;
-        if (effect_index != -1 && g_restricted_address[1] != 0) {
+        if (effect_index != -1 && g_restricted_address[k_game_state_update_region] != 0) {
             effect_new_from_point_vector(effect_index, (char *)&offset_origin, (char *)forward, (char *)normal, _match_normal_markers, _effect_not_deterministic, (char *)location_constraint_plane, (char *)location);
             result = 1;
         }

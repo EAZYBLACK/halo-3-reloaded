@@ -204,9 +204,9 @@ void c_gui_model_widget::reset_player_appearance()
             const c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             s_player_appearance appearance;
             memset(&appearance, 0, sizeof(appearance));
-            appearance.change_color_index[0] = (signed char)profile->m_appearance.primary_change_color;
-            appearance.change_color_index[1] = (signed char)profile->m_appearance.secondary_change_color;
-            appearance.change_color_index[2] = (signed char)profile->m_appearance.tertiary_change_color;
+            appearance.change_color_index[_object_change_color_primary] = (signed char)profile->m_appearance.primary_change_color;
+            appearance.change_color_index[_object_change_color_secondary] = (signed char)profile->m_appearance.secondary_change_color;
+            appearance.change_color_index[_object_change_color_tertiary] = (signed char)profile->m_appearance.tertiary_change_color;
             unsigned int model = profile->m_appearance.player_model_choice;
             if (model >= k_player_model_choice_count)
                 model = _player_model_choice_spartan;
@@ -255,7 +255,7 @@ static __forceinline unsigned long c_gui_model_widget_get_pixel_tint(c_gui_widge
 static __forceinline void c_gui_model_widget_set_biped_change_colors(long object_index, e_game_team team_index, const s_player_appearance *appearance)
 {
     real_rgb_color colors[4];
-    network_get_player_colors(team_index, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->change_color_index[0], colors);
+    network_get_player_colors(team_index, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->change_color_index[_object_change_color_primary], colors);
     if (object_header_get(object_index)->object_type == _object_type_biped)
         object_set_base_change_color_by_index(object_index, _object_change_color_primary, &colors[0]);
     if (object_header_get(object_index)->object_type == _object_type_biped)

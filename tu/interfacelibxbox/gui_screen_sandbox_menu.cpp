@@ -185,7 +185,7 @@ bool c_sandbox_budget_items_datasource::get_text_value(
     {
     case _string_id_gui__budget_total_price:
     {
-        gui_screen_sandbox_menu_global_string_get(0x4a0, buffer);
+        gui_screen_sandbox_menu_global_string_get(_string_id_global__halo_currency, buffer);
         buffer->append_print(L"%d", (long)((float)quota->maximum_count * quota->price_per_item));
         return false;
     }
@@ -409,7 +409,7 @@ void c_sandbox_object_menu_screen_widget::initialize_datasource()
     }
     if (local_last_selected_category)
     {
-        long selected = gui_data_find_element_handle_from_string_id_value(categories, 668, local_last_selected_category);
+        long selected = gui_data_find_element_handle_from_string_id_value(categories, _string_id_global__name, local_last_selected_category);
         if (selected != -1 && categories->get_string_id_value(selected, _string_id_global__name, &m_category))
         {
             c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, _string_id_global__category);
@@ -525,7 +525,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
             if (categories)
             {
                 long original = m_category;
-                long handle = gui_data_find_element_handle_from_string_id_value((c_gui_data *)categories, 668, original);
+                long handle = gui_data_find_element_handle_from_string_id_value((c_gui_data *)categories, _string_id_global__name, original);
                 if (component == _controller_component_button_right_shoulder)
                 {
                     long next = categories->get_next_element_handle(handle);
@@ -725,7 +725,7 @@ bool c_gui_placeable_object_datasource::get_text_value(long element_handle, long
     bool result = false;
     if (element_handle >= 0 && element_handle < number_of_placeable_object_types && value_name == _string_id_gui__item_cost)
     {
-        gui_screen_sandbox_menu_global_string_get(0x4a0, buffer);
+        gui_screen_sandbox_menu_global_string_get(_string_id_global__halo_currency, buffer);
         buffer->append_print(L"%d", (long)m_placeable_objects[element_handle].price_per_item);
         result = true;
     }

@@ -878,7 +878,7 @@ void actor_perception_assess_danger_zone_danger(long actor_index, long prop_ref_
     } else {
         equipment_definition *definition = actor_perception_dz_equipment_definition_get((unsigned short)object->definition_index);
         radius = definition->ai_danger_radius;
-        if (definition->equipment_types[4].count != 0) {
+        if (definition->equipment_types[_equipment_type_motion_tracker_noise].count != 0) {
             s_damage_owner info;
             actor_perception_dz_get_owner(prop_ref->object_index, &info);
             if (!game_team_is_enemy((e_game_team)(short)actor->team_index, (e_game_team)info.damage_owner_team_index))
@@ -1039,7 +1039,7 @@ bool actor_perception_assess_suicide_danger(long actor_index, long prop_ref_inde
   unit_definition *definition=actor_perception_suicide_definition_get(unit->definition_index);
   if(motor_animation_get_state(pref->object_index)==_string_id_global__landing_dead) suicide=(definition->flags>>_unit_is_destroyed_after_dying_bit)&1;
   // match: 0x57cf30: fresh prop_ref lookups reload object_index for both calls; pref->object_index reuses the object_get index register
-  else if(unit_animation_get_action_name(actor_perception_suicide_prop_ref_get(prop_ref_index)->object_index)==10) suicide=(definition->flags>>_unit_melee_attack_is_fatal_bit)&1;
+  else if(unit_animation_get_action_name(actor_perception_suicide_prop_ref_get(prop_ref_index)->object_index)==_string_id_global__melee) suicide=(definition->flags>>_unit_melee_attack_is_fatal_bit)&1;
   if(suicide && actor_perception_danger_zone_interesting(actor_index,actor_perception_suicide_prop_ref_get(prop_ref_index)->object_index,pref->distance,_actor_danger_zone_suicide)) {
    prop_datum *prop=actor_perception_suicide_prop_get(pref->prop_index);
    memset(&actor->danger_zone, 0, sizeof(actor->danger_zone));
@@ -1382,11 +1382,11 @@ extern "C" short actor_perception_aiming_vector_test_blockage(const real_point3d
 
 extern "C" {
 // @address 0x74d280 k_clump_state_combat_status
-short k_clump_state_combat_status[] = { 0, 0, 2, 3 };
+short k_clump_state_combat_status[] = { _actor_combat_status_asleep, _actor_combat_status_asleep, _actor_combat_status_alert, _actor_combat_status_active };
 // @address 0x74f78c k_movement_combat_status_index
 short k_movement_combat_status_index[] = { 0, 3, 0, 3 };
 // @address 0x74c808 k_movement_combat_status_table
-short k_movement_combat_status_table[] = { 0, 1, 2, 3 };
+short k_movement_combat_status_table[] = { _actor_combat_status_asleep, _actor_combat_status_idle, _actor_combat_status_alert, _actor_combat_status_active };
 }
 
 static __forceinline short actor_perception_ai_player_index_get(long player_index)
@@ -1520,7 +1520,7 @@ float actor_get_inherent_scariness(long object_index)
                     equipment_definition *definition = (equipment_definition *)scariness_tag_get(equipment->item.object.definition_index);
                     if (fraction > k_actor_perception_real_zero &&
                         (k_actor_perception_real_one - fraction) * definition->duration > definition->ai_awareness_time
-                        && definition->equipment_types[7].count != 0)
+                        && definition->equipment_types[_equipment_type_invincibility].count != 0)
                         scariness += ai_globals->invincible_scariness;
                 }
             }
@@ -1563,15 +1563,15 @@ void actor_perception_unassailable(long actor_index, long prop_ref_index, bool u
 extern "C" {
 // @address 0x74d2b8 global_prop_types
 const prop_type global_prop_types[] = {
-    { 0, 0, -1, 65535, -1, 0, 0 },
-    { 1, 5, 2, 1, 2, 0, 0 },
-    { 2, 2, 2, 1, 0, 0, 0 },
-    { 3, 5, 2, 1, 0, 0, 0 },
-    { 4, 1, 1, 0, 0, 0, 0 },
-    { 5, 1, 1, 0, 0, 0, 0 },
-    { 6, 1, 1, 0, 0, 0, 0 },
-    { 7, 5, 1, 0, 0, 0, 0 },
-    { 8, 1, 1, 0, 0, 0, 0 },
+    { _prop_type_unused, 0, -1, 65535, -1, 0, 0 },
+    { _prop_type_enemy, 5, _prop_acknowledge_never, _prop_update_on_observation, _prop_track_always, 0, 0 },
+    { _prop_type_friend, 2, _prop_acknowledge_never, _prop_update_on_observation, _prop_track_never, 0, 0 },
+    { _prop_type_danger_zone, 5, _prop_acknowledge_never, _prop_update_on_observation, _prop_track_never, 0, 0 },
+    { _prop_type_vehicle, 1, _prop_acknowledge_once, _prop_update_always, _prop_track_never, 0, 0 },
+    { _prop_type_neutral_body, 1, _prop_acknowledge_once, _prop_update_always, _prop_track_never, 0, 0 },
+    { _prop_type_enemy_body, 1, _prop_acknowledge_once, _prop_update_always, _prop_track_never, 0, 0 },
+    { _prop_type_friend_body, 5, _prop_acknowledge_once, _prop_update_always, _prop_track_never, 0, 0 },
+    { _prop_type_interesting_object, 1, _prop_acknowledge_once, _prop_update_always, _prop_track_never, 0, 0 },
 };
 }
 // @address 0x57c710 ?actor_acknowledged_props_update@@YAXJ@Z
@@ -1716,7 +1716,7 @@ static __forceinline const float &actor_perception_danger_zone_zero_reference()
 }
 
 // @rdata 0x820224fc..0x82022468
-static const short actor_perception_combat_status_table[14] = { 1, 1, 1, 2, 3, 4, 6, 7, 8, 8, 9, 9, 9, 9 };
+static const short actor_perception_combat_status_table[14] = { _actor_combat_status_idle, _actor_combat_status_idle, _actor_combat_status_idle, _actor_combat_status_alert, _actor_combat_status_active, _actor_combat_status_uninspected, _actor_combat_status_certain, _actor_combat_status_visible, _actor_combat_status_clear_los, _actor_combat_status_clear_los, _actor_combat_status_dangerous, _actor_combat_status_dangerous, _actor_combat_status_dangerous, _actor_combat_status_dangerous };
 // @rdata-end
 
 // @address 0x57d778 ?actor_combat_status_update@@YAXJ@Z
@@ -2348,7 +2348,7 @@ void actor_perception_refresh_danger_zone(long actor_index)
             }
             case _actor_danger_zone_suicide:
                 if (motor_animation_get_state(actor->danger_zone.object_index) == _string_id_global__landing_dead ||
-                    unit_animation_get_action_name(actor->danger_zone.object_index) == 10)
+                    unit_animation_get_action_name(actor->danger_zone.object_index) == _string_id_global__melee)
                 {
                     float duration;
                     float time = motor_animation_get_animation_time(actor->danger_zone.object_index, &duration);

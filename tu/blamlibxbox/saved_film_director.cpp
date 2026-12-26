@@ -1,6 +1,7 @@
 // @address 0x8e62f8 ?g_camera_globals@@3Us_camera_globals@@A
 // blamlibxbox/saved_film_director.obj: from the records 0x281e18
 // @flags /TP /O2 /Oc
+#include "interface/controller_types.h"
 #include "game/player_control_globals.h"
 
 #include "shell/shell.h"
@@ -49,7 +50,7 @@ void c_saved_film_director::update(float elapsed_time)
             || g_window_manager.get_screen_by_name(_console_window, _string_id_gui__saved_film_snippet) != 0;
         if (game_is_authoritative_playback())
         {
-            float amount = input->abstract_gamepad_buttons[1].down_amount();
+            float amount = input->abstract_gamepad_buttons[_gamepad_analog_button_right_trigger].down_amount();
             if (!player_control_get_machinima_camera_use_old_controls() && !(amount <= 0.0f))
             {
                 m_speed_controlled_by_trigger = true;
@@ -66,7 +67,7 @@ void c_saved_film_director::update(float elapsed_time)
         {
             bool show_menu = false;
             bool film_finished = false;
-            if (input->abstract_gamepad_buttons[12].down_frames() == 1)
+            if (input->abstract_gamepad_buttons[_gamepad_binary_button_x].down_frames() == 1)
             {
                 if (game_is_authoritative_playback())
                     show_menu = true;
@@ -110,7 +111,7 @@ void c_saved_film_director::update(float elapsed_time)
         }
         if (!menu_open)
         {
-            if (input->abstract_gamepad_buttons[10].down_frames() == 1)
+            if (input->abstract_gamepad_buttons[_gamepad_binary_button_a].down_frames() == 1)
             {
                 if (game_is_authoritative_playback())
                 {
@@ -126,16 +127,16 @@ void c_saved_film_director::update(float elapsed_time)
                     user_interface_play_sound(_ui_global_sound_effect_failure, -1);
             }
             bool input_inhibited = player_control_machinima_available() && player_control_globals->machinima_camera_enabled;
-            if (!input_inhibited && input->abstract_gamepad_buttons[2].down_amount() == 0.0f && input->abstract_gamepad_buttons[3].down_amount() == 0.0f)
+            if (!input_inhibited && input->abstract_gamepad_buttons[_gamepad_binary_button_dpad_up].down_amount() == 0.0f && input->abstract_gamepad_buttons[_gamepad_binary_button_dpad_down].down_amount() == 0.0f)
             {
-                if (input->abstract_gamepad_buttons[4].down_frames() == 1)
+                if (input->abstract_gamepad_buttons[_gamepad_binary_button_dpad_left].down_frames() == 1)
                 {
                     if (game_is_authoritative_playback() && saved_film_manager_can_revert(_saved_film_revert_backwards))
                         saved_film_manager_request_revert(_saved_film_revert_backwards);
                     else
                         user_interface_play_sound(_ui_global_sound_effect_failure, -1);
                 }
-                else if (input->abstract_gamepad_buttons[5].down_frames() == 1)
+                else if (input->abstract_gamepad_buttons[_gamepad_binary_button_dpad_right].down_frames() == 1)
                 {
                     if (game_is_authoritative_playback() && saved_film_manager_can_revert(_saved_film_revert_forwards))
                         saved_film_manager_request_revert(_saved_film_revert_forwards);

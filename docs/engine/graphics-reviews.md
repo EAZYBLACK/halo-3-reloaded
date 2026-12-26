@@ -50,7 +50,7 @@ Converts the camera into the slice of space it can see: four sides, a near limit
 
 ### Screen shapes, split screen and the lens
 
-**Understood** · [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L195)
+**Understood** · [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L196)
 
 Lays out one to four player windows and the safe area for their HUD. With two players on a widescreen TV each window is narrower than the screen, with bars at the sides; PC can use the full width. It turns the field of view into the numbers used to draw, and can say how many pixels wide an object appears, always measured as if the screen were 1280 by 720. The curved shape of the HUD is also set up here.
 
@@ -154,7 +154,7 @@ Turns the five steps of the player's brightness option into a table that maps ev
 
 ### Drawing letters
 
-**Understood** · [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L473)
+**Understood** · [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L474)
 
 Letters are read from the font files as they are needed and kept in one 512 by 512 picture. Text is collected first and then drawn in one go for each font and colour, with a shadow or an outline behind it if asked. A letter that is not loaded yet is left out and tried again in a later frame. On PC, text in the game's two main typefaces can be drawn from sharp outlines at the real screen size; other characters still use the original pictures.
 
@@ -204,7 +204,7 @@ A trail is a chain of points. Each new point gets its place, speed, colour, size
 
 ### Beams of light
 
-**Understood** · [`c_light_volume_gpu::render`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L869)
+**Understood** · [`c_light_volume_gpu::render`](../../tu/graphicslibxbox/light_volume_gpu.cpp#L870)
 
 A beam is a row of up to 128 soft discs placed along a line. They have no life of their own: every frame all of them are placed again from the light's position, length and settings. If there is not enough room for the whole beam, none of it is drawn.
 
@@ -238,7 +238,7 @@ Each room has one or more recorded pictures of its surroundings. An object uses 
 
 ### The drawing thread
 
-**Understood** · [`rasterizer_main_try_render_frame`](../../tu/graphicslibxbox/rasterizer_main.cpp#L342)
+**Understood** · [`rasterizer_main_try_render_frame`](../../tu/graphicslibxbox/rasterizer_main.cpp#L343)
 
 Drawing runs beside the game on its own thread. It waits for the game to finish a step, takes a copy of the state, draws from that copy and then waits again, so the two do not disturb each other. This file also starts the graphics system, creates 68 picture surfaces, works out the screen's safe area and builds the grid and glow of the loading screen.
 
@@ -274,7 +274,7 @@ Tells the graphics hardware which list of points to read next, and handles makin
 
 ### The layout of a point
 
-**Understood** · [`rasterizer_vertex_get_stride_from_declaration`](../../tu/graphicslibxbox/rasterizer_vertex_definitions.cpp#L86)
+**Understood** · [`rasterizer_vertex_get_stride_from_declaration`](../../tu/graphicslibxbox/rasterizer_vertex_definitions.cpp#L87)
 
 Adds up how many bytes one point takes from the parts it contains, such as position, direction and picture position.
 

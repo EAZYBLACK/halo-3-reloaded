@@ -1,5 +1,6 @@
 #ifndef CSERIES_ASYNC_DOUBLE_BUFFER_H
 #define CSERIES_ASYNC_DOUBLE_BUFFER_H
+#include "multithreading/registered_thread_types.h"
 #include "multithreading/synchronized_value.h"
 #include "multithreading/threads.h"
 #include "cseries/async_buffer_file_access_types.h"
@@ -97,7 +98,7 @@ public:
 __forceinline bool c_async_double_buffer::handle_write_state()
 {
     bool result = false;
-    bool usable = g_crashed_thread_signal[3].peek() != 1;
+    bool usable = g_crashed_thread_signal[k_thread_async_io].peek() != 1;
     if (usable)
     {
         unsigned long current_state = state;

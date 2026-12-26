@@ -2169,8 +2169,8 @@ extern "C" int content_catalogue_first_content_item_index(const c_content_catalo
     if (content_catalogue_has_storage_device(content_catalogue) && content_catalogue_enumeration_is_complete(content_catalogue))
         result = ::data_next_index(content_catalogue->m_content_item_data_array, -1);
     // match: volatile pointer cast preserves memory access order
-    _InterlockedDecrement(&g_synch_globals.critical_section[21].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_section[21].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[k_crit_section_saved_game].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[k_crit_section_saved_game].critical_section);
     return result;
 }
 

@@ -183,7 +183,7 @@ static __forceinline s_async_queue_element *gui_custom_bitmap_storage_free_list_
     s_async_queue_element *element = 0;
     while (!element)
     {
-        internal_mutex_take(0);
+        internal_mutex_take(k_mutex_async_free_list);
         if (async_globals.free_list)
         {
             element = async_globals.free_list;
@@ -191,8 +191,8 @@ static __forceinline s_async_queue_element *gui_custom_bitmap_storage_free_list_
         }
         if (element)
             element->next = 0;
-        _InterlockedDecrement(&g_synch_globals.mutex[0].lock_count.value);
-        ReleaseMutex(g_synch_globals.mutex[0].handle);
+        _InterlockedDecrement(&g_synch_globals.mutex[k_mutex_async_free_list].lock_count.value);
+        ReleaseMutex(g_synch_globals.mutex[k_mutex_async_free_list].handle);
         if (!element)
         {
             if (!block)

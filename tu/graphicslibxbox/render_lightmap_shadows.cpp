@@ -871,7 +871,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_re
 extern "C" {
 // @address 0x4bfe8 k_lightmap_shadows_quality_shader_indices
 #if !defined(_XBOX) || defined(__clang__)
-const long k_lightmap_shadows_quality_shader_indices[4] = { 0x4c, 0x4f, 0x4d, 0x4e };
+const long k_lightmap_shadows_quality_shader_indices[4] = { c_rasterizer_globals::_shader_shadow_apply_point, c_rasterizer_globals::_shader_shadow_apply_faster, c_rasterizer_globals::_shader_shadow_apply_bilinear, c_rasterizer_globals::_shader_shadow_apply_fancy };
 #endif
 }
 static __forceinline void render_lightmap_shadows_push_structure_marker()

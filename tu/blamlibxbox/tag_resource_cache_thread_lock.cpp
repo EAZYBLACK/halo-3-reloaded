@@ -34,7 +34,7 @@ void c_tag_resource_cache_thread_lock_lock_freeish::publish_access_cache(c_tag_r
     t_event_queue<s_access_cache_available_event,3>::s_entry *on_release_event = allocate_on_release_event(synchronized_access_cache);
     synchronized_access_cache->acquire_for_publishing(on_release_event);
     ++m_reference_count;
-    c_critical_section_scope critical_section(47);
+    c_critical_section_scope critical_section(k_crit_section_resource_cache_publish);
     c_synchronized_access_cache *previous_access_cache = publish_cache(synchronized_access_cache);
     release_access_cache_internal(previous_access_cache);
 }

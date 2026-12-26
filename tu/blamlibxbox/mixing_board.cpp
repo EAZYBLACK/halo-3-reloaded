@@ -1,6 +1,7 @@
 // blamlibxbox/mixing_board.obj: from the records 0xedd58 0x2fd128 0x2fd4f8
 // @flags /TP /O2 /Oc
 
+#include "tag_files/string_ids.h"
 #include "cseries/cseries.h"
 #include "cseries/crt_xdk.h"
 #include "cseries/pointer_utilities.h"
@@ -25,7 +26,11 @@
 // animation_manager.cpp already owns one (0x331f4).
 // @rdata 0x8202b04c..0x8202b070
 // @address 0x2b04c g_facial_animation_emotion_names
-const long g_facial_animation_emotion_names[9] = { 0x3d2, 0x3d3, 0x3d4, 0x3d5, 0x3d6, 0x3d7, 0x3d8, 0x3d9, 0x3da };
+const long g_facial_animation_emotion_names[9] = {
+    _string_id_global__neutral, _string_id_global__happy, _string_id_global__sad,
+    _string_id_global__angry, _string_id_global__disgusted, _string_id_global__scared,
+    _string_id_global__surprised, _string_id_global__pain, _string_id_global__shout,
+};
 // @rdata-end
 
 // @address 0xfdbb0 mixing_board_get_blend_screen_bounds

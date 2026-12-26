@@ -18,7 +18,7 @@ public:
         _preview_state_done
     };
 
-    __forceinline c_screenshots_file_share_previewer_screen_widget(long name) : c_screenshots_screen_widget_base(name), m_state(0) {}
+    __forceinline c_screenshots_file_share_previewer_screen_widget(long name) : c_screenshots_screen_widget_base(name), m_state(_preview_state_none) {}
 
     virtual void initialize();
     virtual void dispose();

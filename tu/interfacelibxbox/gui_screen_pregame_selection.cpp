@@ -769,7 +769,7 @@ void c_gui_screen_pregame_selection::set_current_category(class c_gui_data * dat
         return;
 
     long category = -1;
-    if (data->get_integer_value(category_element_handle, 0xfe, &category))
+    if (data->get_integer_value(category_element_handle, _string_id_global__category, &category))
     {
         switch (this->m_selection_type)
         {

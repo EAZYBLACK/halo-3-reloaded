@@ -73,10 +73,10 @@ static __forceinline bool chud_motion_sensor_equipment_is_active_noise_maker(lon
     object_datum *equipment = (object_datum *)object_get_and_verify_type(equipment_index, _object_mask_equipment);
     equipment_definition *definition = TAG_GET(0, equipment_definition, equipment->definition_index);
     bool result = false;
-    if (definition->equipment_types[4].count && ((equipment_datum *)equipment)->last_use_time != -1 &&
+    if (definition->equipment_types[_equipment_type_motion_tracker_noise].count && ((equipment_datum *)equipment)->last_use_time != -1 &&
         !bit_test(equipment->damage_flags, _object_dead_bit)) {
         float seconds = game_ticks_to_seconds((float)(game_time_get() - ((equipment_datum *)equipment)->last_use_time));
-        if (seconds > *(const float *)definition->equipment_types[4].address)
+        if (seconds > *(const float *)definition->equipment_types[_equipment_type_motion_tracker_noise].address)
             result = true;
     }
     return result;

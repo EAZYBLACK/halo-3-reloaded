@@ -3,6 +3,15 @@
 
 #include <stddef.h>
 
+// values of s_integer_statistic_definition::aggregate_operation
+enum e_integer_statistic_aggregate_operation
+{
+    _integer_statistic_aggregate_operation_sum = 0,
+    _integer_statistic_aggregate_operation_minimum,
+    _integer_statistic_aggregate_operation_maximum,
+    k_integer_statistic_aggregate_operation_count
+};
+
 // The result tables use a 16-byte record (g_game_results_statistic_definitions).
 // March game_results_statistics_encode names the bounds and encoding width;
 // the bounds are unsigned halfwords and the encoding width is a word.

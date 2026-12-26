@@ -1177,12 +1177,12 @@ void *t_restricted_allocation_manager<k_game_state_update_region, static_cast<vo
 {
   int member_index = g_restricted_regions[k_game_state_update_region].add_member(name, type, size, 0, __tls_set_g_deterministic_random_seed_ptr_allocator, 0, 0);
   unsigned int offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
-  void *address = g_restricted_address[1] + offset;
+  void *address = g_restricted_address[k_game_state_update_region] + offset;
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
   TLS_RANDOM_SEED = (unsigned long *)address;
-  return g_restricted_address[1] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
+  return g_restricted_address[k_game_state_update_region] + g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
 }
 
 

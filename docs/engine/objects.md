@@ -26,7 +26,7 @@ An **object** is anything in the world that can move, be used or be destroyed: a
 | Projectile | Object | Never listed |
 | Sound and effect scenery | Object | 256 and 512 |
 
-The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cpp#L422).
+The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cpp#L426).
 
 ## The life of an object
 
@@ -42,7 +42,7 @@ The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cp
 | Garbage | More than 120 pieces | 115 |
 | Memory for objects | Below a limit | Above a higher one |
 
-First only things go that no player sees and whose time is up. If that is not enough, those limits no longer count ([`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L872)). A dropped weapon can therefore stay long in a quiet place and go early in a crowded one. Weapons that a multiplayer map placed also follow [the rules of the match](game-rules.md#weapons-and-vehicles-that-return).
+First only things go that no player sees and whose time is up. If that is not enough, those limits no longer count ([`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L875)). A dropped weapon can therefore stay long in a quiet place and go early in a crowded one. Weapons that a multiplayer map placed also follow [the rules of the match](game-rules.md#weapons-and-vehicles-that-return).
 
 ## Doors, switches and lifts
 
@@ -79,7 +79,7 @@ Start at [`equipment_activate`](../../tu/objectslibxbox/equipment.cpp#L268).
 | Question | Start at |
 | --- | --- |
 | Why did this object not appear? | [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1355) |
-| Why did my dropped weapon vanish? | [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L872) |
+| Why did my dropped weapon vanish? | [`objects_recycling_update`](../../tu/objectslibxbox/object_recycling.cpp#L875) |
 | Why does something slide on a lift? | [`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808) |
 | Why does this door not open? | [`machine_door_test_object`](../../tu/objectslibxbox/device_machines.cpp#L392) |
 | Why can I not use this switch? | [`device_allow_interaction`](../../tu/objectslibxbox/devices.cpp#L916) |

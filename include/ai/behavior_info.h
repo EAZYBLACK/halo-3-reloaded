@@ -13,6 +13,48 @@ typedef void (*behavior_firing_position_proc)(long, c_behavior_state *, bool);
 typedef void (*behavior_clear_state_proc)(c_behavior_state *);
 typedef short (*behavior_decide_proc)(long, short, c_behavior_state *);
 
+// How an actor is riding, as behavior conditions see it.
+enum
+{
+    _vehicle_none = 0,
+    _vehicle_driver,
+    _vehicle_passenger,
+    k_behavior_vehicle_status_count
+};
+
+// The yes/no conditions a behavior can also be tied to.
+enum
+{
+    _behavior_condition_searching = 0,
+    _behavior_condition_combat_suppressed,
+    _behavior_condition_berserk,
+    _behavior_condition_broken,
+    _behavior_condition_covered_exited,
+    k_behavior_condition_count
+};
+
+// Behavior_header::condition_flags lists every state a behavior may run in: one bit for each combat status, one
+// for each way of riding, then two for each yes/no condition, for while it does not hold and for while it does.
+// behavior_build_condition_flags sets the bits that are true of the actor now, and all of them must be listed.
+#define BEHAVIOR_STATUS(lowest, highest) ((2 << (highest)) - (1 << (lowest)))
+#define BEHAVIOR_STATUS_FROM(lowest) BEHAVIOR_STATUS(lowest, _actor_combat_status_dangerous)
+#define BEHAVIOR_RIDING(vehicle_status) (1 << (10 + (vehicle_status)))
+#define BEHAVIOR_WHILE_NOT(condition) (1 << (20 + (condition)))
+#define BEHAVIOR_WHILE(condition) (1 << (25 + (condition)))
+
+enum
+{
+    k_behavior_always = -1,
+    k_behavior_any_status = 0x3ff,
+    k_behavior_on_foot = BEHAVIOR_RIDING(_vehicle_none),
+    k_behavior_driving = BEHAVIOR_RIDING(_vehicle_driver),
+    k_behavior_riding_or_not = BEHAVIOR_RIDING(_vehicle_none) | BEHAVIOR_RIDING(_vehicle_driver) | BEHAVIOR_RIDING(_vehicle_passenger),
+    k_behavior_any_condition = 0x3ff << 20
+};
+
+// In these states, whatever the yes/no conditions; take conditions away with "& ~BEHAVIOR_WHILE(...)".
+#define BEHAVIOR_WHEN(statuses, riding) ((statuses) | (riding) | k_behavior_any_condition)
+
 // values of Behavior_header::type
 enum
 {
@@ -42,7 +84,7 @@ class Behavior_impulse : public Behavior_header
 {
 public:
     Behavior_impulse(short index, long condition_flags, short (*impulse)(long, c_behavior_state *))
-        : Behavior_header(index, 0, condition_flags), get_impulse(impulse) {}
+        : Behavior_header(index, _behavior_type_impulse, condition_flags), get_impulse(impulse) {}
 
     short (*get_impulse)(long, c_behavior_state *);
 };
@@ -87,7 +129,7 @@ public:
         behavior_object_proc handle_delete = 0, behavior_notify_proc flush_structure = 0,
         behavior_firing_position_proc flush_positions = 0, behavior_notify_proc debug = 0,
         behavior_clear_state_proc clear_state = 0)
-        : Behavior(index, 2, flags, desire, next, activate, deactivate, layer, on_delete, flush_prop,
+        : Behavior(index, _behavior_type_primitive, flags, desire, next, activate, deactivate, layer, on_delete, flush_prop,
               handle_delete, flush_structure, flush_positions, debug, clear_state),
           perform(perform), control(control) {}
 
@@ -104,7 +146,7 @@ public:
         behavior_object_proc handle_delete = 0, behavior_notify_proc flush_structure = 0,
         behavior_firing_position_proc flush_positions = 0, behavior_notify_proc debug = 0,
         behavior_clear_state_proc clear_state = 0)
-        : Behavior(index, 1, flags, desire, next, activate, deactivate, layer, on_delete, flush_prop,
+        : Behavior(index, _behavior_type_mutex, flags, desire, next, activate, deactivate, layer, on_delete, flush_prop,
               handle_delete, flush_structure, flush_positions, debug, clear_state),
           decide(decide), num_children(count), children(children) {}
 

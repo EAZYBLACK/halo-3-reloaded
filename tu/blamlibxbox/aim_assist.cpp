@@ -1,3 +1,4 @@
+#include "game/weapon_set_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "main/port_diagnostics.h"
 #endif
@@ -907,7 +908,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
         break;
     s_object_header *object_headers = ((s_object_header *)object_header_data->data);
     unit = (unit_datum *)object_headers[DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum;
-    primary_weapon_index = unit_inventory_weapon_from_datum(unit, unit->unit.current_weapon_indices[0]);
+    primary_weapon_index = unit_inventory_weapon_from_datum(unit, unit->unit.current_weapon_indices[_unit_weapon_set_primary]);
     if (primary_weapon_index == -1)
         break;
     weapon_datum *weapon = (weapon_datum *)object_headers[DATUM_INDEX_TO_ABSOLUTE_INDEX(primary_weapon_index)].datum;
@@ -976,7 +977,7 @@ bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_fla
         }
     }
     unit = (unit_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
-    long secondary_weapon_index = unit_inventory_weapon_from_datum(unit, unit->unit.current_weapon_indices[1]);
+    long secondary_weapon_index = unit_inventory_weapon_from_datum(unit, unit->unit.current_weapon_indices[_unit_weapon_set_secondary]);
     if (secondary_weapon_index != -1)
     {
         weapon_datum *secondary_weapon = (weapon_datum *)object_get_and_verify_type(secondary_weapon_index, _object_mask_weapon);

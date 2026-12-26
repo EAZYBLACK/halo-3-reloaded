@@ -1,6 +1,7 @@
 // interfacelibxbox/gui_screen_observer_camera_list.obj: from the records 0x488df8 0x488fa0 0x4890b0 0x489198 0x4891d0 0x489200 0x4892d0 0x4892e8 0x489338 0x489420 0x4894c8 0x489568 0x4de4b8
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "objects/object_change_color_types.h"
 #include "interface/gui_screen_widget_legacy.h"
 #include "memory/data_types.h"
 #include "interface/gui_widget_tree.h"
@@ -120,7 +121,7 @@ bool c_camera_list_datasource::get_integer_value(long element_handle, long value
             if (m_camera_entries[element_handle].type == _camera_type_player && m_camera_entries[element_handle].index != NONE) {
                 player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_camera_entries[element_handle].index);
                 if (player) {
-                    *value = player->configuration.client.appearance.change_color_index[0];
+                    *value = player->configuration.client.appearance.change_color_index[_object_change_color_primary];
                     result = true;
                 }
             }

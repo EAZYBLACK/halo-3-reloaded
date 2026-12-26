@@ -107,35 +107,35 @@ s_atom_definition *g_atom_definitions[29] = {
 #endif
 // @address 0x74fc98 g_atom_info
 s_atom_info g_atom_info[29] = {
-    { 0, 0, 1 },
-    { 1, 0, 1 },
-    { 2, 0, 0 },
-    { 3, 0, 0 },
-    { 4, 0, 0 },
-    { 5, 0, 1 },
-    { 6, 0, 1 },
-    { 7, 1, 0 },
-    { 8, 1, 0 },
-    { 9, 0, 0 },
-    { 10, 0, 1 },
-    { 11, 0, 1 },
-    { 12, 0, 0 },
-    { 13, 1, 0 },
-    { 14, 2, 0 },
-    { 15, 1, 0 },
-    { 16, 0, 0 },
-    { 17, 0, 0 },
-    { 18, 0, 0 },
-    { 19, 0, 0 },
-    { 20, 0, 0 },
-    { 21, 0, 0 },
-    { 22, 0, 0 },
-    { 23, 0, 0 },
-    { 24, 2, 0 },
-    { 25, 1, 0 },
-    { 26, 1, 0 },
-    { 27, 0, 1 },
-    { 28, 0, 1 },
+    { _ai_atom_pause, _atom_channel_movement, 1 },
+    { _ai_atom_go_to, _atom_channel_movement, 1 },
+    { _ai_atom_go_by, _atom_channel_movement, 0 },
+    { _ai_atom_go_to_and_face, _atom_channel_movement, 0 },
+    { _ai_atom_go_to_and_posture, _atom_channel_movement, 0 },
+    { _ai_atom_move_direction, _atom_channel_movement, 1 },
+    { _ai_atom_move_towards, _atom_channel_movement, 1 },
+    { _ai_atom_grenade, _atom_channel_action, 0 },
+    { _ai_atom_equipment, _atom_channel_action, 0 },
+    { _ai_atom_vehicle, _atom_channel_movement, 0 },
+    { _ai_atom_jump, _atom_channel_movement, 1 },
+    { _ai_atom_targeted_jump, _atom_channel_movement, 1 },
+    { _ai_atom_recording, _atom_channel_movement, 0 },
+    { _ai_atom_action, _atom_channel_action, 0 },
+    { _ai_atom_vocalize, _atom_channel_dialogue, 0 },
+    { _ai_atom_die, _atom_channel_action, 0 },
+    { _ai_atom_behavior, _atom_channel_movement, 0 },
+    { _ai_atom_fly_to, _atom_channel_movement, 0 },
+    { _ai_atom_fly_by, _atom_channel_movement, 0 },
+    { _ai_atom_fly_to_and_face, _atom_channel_movement, 0 },
+    { _ai_atom_formation, _atom_channel_movement, 0 },
+    { _ai_atom_approach, _atom_channel_movement, 0 },
+    { _ai_atom_deploy_turret, _atom_channel_movement, 0 },
+    { _ai_atom_custom_animation, _atom_channel_movement, 0 },
+    { _ai_atom_play_sound, _atom_channel_dialogue, 0 },
+    { _ai_atom_melee, _atom_channel_action, 0 },
+    { _ai_atom_smash, _atom_channel_action, 0 },
+    { _ai_atom_swarm_to, _atom_channel_movement, 1 },
+    { _ai_atom_swarm_from, _atom_channel_movement, 1 },
 };
 
 // @flags /TP /O2 /Oc
@@ -291,7 +291,7 @@ short cs_command_end(long actor_index, long object_index, cs_command *dont_use_m
         g_atom_definitions[type]->end(actor_index, object_index, control, cs_index);
     }
     control->status = _cs_finished;
-    return 0;
+    return _cs_finished;
 }
 
 // @address 0x5171b8 cs_control_query

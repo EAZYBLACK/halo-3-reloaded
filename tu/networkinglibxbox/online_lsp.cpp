@@ -40,8 +40,8 @@ public:
     __forceinline ~c_online_lsp_update_scope()
     {
         // match: volatile pointer cast preserves memory access order
-        _InterlockedDecrement(&g_synch_globals.critical_section[28].lock_count.value);
-        RtlLeaveCriticalSection(&g_synch_globals.critical_section[28].critical_section);
+        _InterlockedDecrement(&g_synch_globals.critical_section[k_crit_section_lsp_manager].lock_count.value);
+        RtlLeaveCriticalSection(&g_synch_globals.critical_section[k_crit_section_lsp_manager].critical_section);
     }
 };
 }
@@ -94,13 +94,13 @@ const s_server_connect_info k_additional_raw_upload_address_list[1] = { { "0.0.0
 const c_static_string<4> g_server_descriptions[5] = { "ttl", "usr", "shr", "web", "dbg" };
 
 void c_online_lsp_manager::server_connected(long connection_token) {
-    c_critical_section_scope lock(28);
+    c_critical_section_scope lock(k_crit_section_lsp_manager);
     long slot_index = find_slot_index_from_token(connection_token);
     if (slot_index != -1 && m_current_clients[slot_index].client_state == _client_state_connecting)
         m_current_clients[slot_index].client_state = _client_state_connected;
 }
 void c_online_lsp_manager::disconnect_from_server(long connection_token, bool client_completed_successfully) {
-    c_critical_section_scope lock(28);
+    c_critical_section_scope lock(k_crit_section_lsp_manager);
     long slot_index = find_slot_index_from_token(connection_token);
     if (slot_index != -1) {
         if (!client_completed_successfully) {
@@ -132,7 +132,7 @@ void c_online_lsp_manager::reset() {
 void c_online_lsp_manager::update() {
     bool idle = true;
     bool service_available = online_lsp_service_available();
-    c_online_lsp_update_scope lock(28);
+    c_online_lsp_update_scope lock(k_crit_section_lsp_manager);
     for (long type = 0; type < 5; type++) {
         idle &= !anyone_connecting(type);
         idle &= !anyone_connected(type);
@@ -332,7 +332,7 @@ e_online_lsp_server_acquire_result c_online_lsp_manager::acquire_server(
         }
     }
     long random_port = online_lsp3_random_port();
-    c_online_lsp_update_scope lock(28);
+    c_online_lsp_update_scope lock(k_crit_section_lsp_manager);
     online_lsp3_initialize_configuration();
     if (slot_index != -1) {
         if (!m_crash_mode && anyone_connecting(service_type)) {

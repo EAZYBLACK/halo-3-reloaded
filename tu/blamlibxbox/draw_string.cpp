@@ -101,6 +101,7 @@ static const real_argb_color *const draw_string_global_real_argb_black = &global
 
 #include "interface/chud/chud_draw_string.h"
 #include "text/rasterizer_draw_string_types.h"
+#include "interface/user_interface_text_render.h"
 
 
 static __forceinline rectangle2d *draw_string_set_rectangle2d(rectangle2d *rectangle, short x0, short y0, short x1, short y1)
@@ -426,7 +427,7 @@ c_draw_string::c_draw_string() :
     m_styled_font_header(font_get_header(_terminal_font)),
     m_style(_text_style_plain),
     m_justification(_text_justification_left),
-    m_drop_shadow_style(1),
+    m_drop_shadow_style(_shadow_drop),
     m_color(*draw_string_global_real_argb_white),
     m_shadow_color(*draw_string_global_real_argb_black),
     m_scale(1.0f),

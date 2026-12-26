@@ -105,7 +105,10 @@ struct s_animation_resource_data { s_tag_block members; };
 
 // Damage-type index to animation-name string id.
 // @address 0x75e720 damage_type_string_id_list
-long damage_type_string_id_list[4] = { 0x93, 0x94, 0x95, 0x96 };
+long damage_type_string_id_list[4] = {
+    _string_id_global__s_ping, _string_id_global__h_ping,
+    _string_id_global__s_kill, _string_id_global__h_kill,
+};
 
 static __forceinline const c_model_animation_graph *definition_get_child(const c_model_animation_graph *definition, long index)
 {

@@ -365,15 +365,15 @@ void pureform_ranged_uncover_control(long, c_behavior_state *)
 }
 
 // @address 0x7e63d4 ?pureform_ranged_proximity_morph_impulse@@3VBehavior_impulse@@A
-Behavior_impulse pureform_ranged_proximity_morph_impulse = Behavior_impulse(169, 0x3ff007c0,
+Behavior_impulse pureform_ranged_proximity_morph_impulse = Behavior_impulse(_pureform_ranged_proximity_morph_impulse, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_certain), k_behavior_on_foot),
     pureform_ranged_proximity_morph_get_impulse);
 
 // @address 0x7e6388 ?pureform_ranged_morph_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior pureform_ranged_morph_behavior = Primitive_behavior(174, -1, ranged_morph_get_desire,
+Primitive_behavior pureform_ranged_morph_behavior = Primitive_behavior(_pureform_ranged_morph_behavior, k_behavior_always, ranged_morph_get_desire,
     ranged_morph_next, ranged_morph_activate, 0, -1, ranged_morph_perform, ranged_morph_control);
 
 // @address 0x7e63e8 ?pureform_ranged_turtle_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior pureform_ranged_turtle_behavior = Primitive_behavior(175, -1, ranged_turtle_get_desire,
+Primitive_behavior pureform_ranged_turtle_behavior = Primitive_behavior(_pureform_ranged_turtle_behavior, k_behavior_always, ranged_turtle_get_desire,
     ranged_turtle_next, ranged_turtle_activate, ranged_turtle_deactivate, -1, ranged_turtle_perform,
     ranged_turtle_control);
 
@@ -384,6 +384,6 @@ short pureform_ranged_uncover_next(long, c_behavior_state *, c_behavior_state *)
 }
 
 // @address 0x7e6438 ?pureform_ranged_uncover_behavior@@3VPrimitive_behavior@@A
-Primitive_behavior pureform_ranged_uncover_behavior = Primitive_behavior(176, 0x3ff007fc,
+Primitive_behavior pureform_ranged_uncover_behavior = Primitive_behavior(_pureform_ranged_uncover_behavior, BEHAVIOR_WHEN(BEHAVIOR_STATUS_FROM(_actor_combat_status_alert), k_behavior_on_foot),
     pureform_ranged_uncover_get_desire, pureform_ranged_uncover_next, pureform_ranged_uncover_activate,
     pureform_ranged_uncover_deactivate, -1, pureform_ranged_uncover_perform, pureform_ranged_uncover_control);

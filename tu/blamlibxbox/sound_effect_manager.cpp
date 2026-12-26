@@ -442,8 +442,8 @@ static const sound_effect_manager_component_callbacks g_sound_effect_component_t
 {
     sound_effect_track_component_sound, { 0, 0, 0, 0, 0, 0, 0 }
 };
-static const long k_sound_effect_manager_effect_refresh_states[3] = { 0, 1, 2 };
-static const long k_sound_effect_manager_game_refresh_states[4] = { 0, 1, 2, 2 };
+static const long k_sound_effect_manager_effect_refresh_states[3] = { _looping_sound_refresh_start, _looping_sound_refresh_loop, _looping_sound_refresh_stop };
+static const long k_sound_effect_manager_game_refresh_states[4] = { _looping_sound_refresh_start, _looping_sound_refresh_loop, _looping_sound_refresh_stop, _looping_sound_refresh_stop };
 // @rdata-end
 
 // @address 0x20a8f8

@@ -245,8 +245,8 @@ bool c_gui_data_array_test::initialize(long name)
 {
     internal_critical_section_enter(k_crit_section_ui_memory_lock);
     s_data_array *data = data_new("test data array", 101, 4, 0, get_user_interface_allocation());
-    _InterlockedDecrement(&g_synch_globals.critical_section[19].lock_count.value);
-    RtlLeaveCriticalSection(&g_synch_globals.critical_section[19].critical_section);
+    _InterlockedDecrement(&g_synch_globals.critical_section[k_crit_section_ui_memory_lock].lock_count.value);
+    RtlLeaveCriticalSection(&g_synch_globals.critical_section[k_crit_section_ui_memory_lock].critical_section);
     m_list_data = data;
     if (data)
         return c_gui_data_array::initialize(name);

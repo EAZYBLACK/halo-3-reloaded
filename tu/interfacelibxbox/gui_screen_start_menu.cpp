@@ -356,7 +356,7 @@ static __forceinline bool game_time_get_paused_inline()
 {
     bool result;
     if (tls_game_time_globals()->initialized)
-        result = (tls_game_time_globals()->paused_flags & FLAG(_game_time_pause_debug_menu)) != 0;
+        result = (tls_game_time_globals()->paused_flags & FLAG(_game_time_pause_ui)) != 0;
     else
         result = false;
     return result;
@@ -571,11 +571,11 @@ void c_start_menu_screen_widget::dispose()
         saved_film_manager_set_playback_game_speed(m_old_film_playback_speed);
     unsigned char paused;
     if (tls_game_time_globals()->initialized)
-        paused = (tls_game_time_globals()->paused_flags >> _game_time_pause_debug_menu) & 1;
+        paused = (tls_game_time_globals()->paused_flags >> _game_time_pause_ui) & 1;
     else
         paused = 0;
     if (paused != 0)
-        game_time_set_paused(0, _game_time_pause_debug_menu);
+        game_time_set_paused(0, _game_time_pause_ui);
 }
 
 // 0x4977d0
@@ -685,7 +685,7 @@ void c_start_menu_screen_widget::update(unsigned long current_milliseconds)
     if (m_wants_to_pause_game_time && !transitioning_in() && !transitioning_out() &&
         !game_time_get_paused_inline() && gui_screen_start_menu_can_pause_game())
     {
-        game_time_set_paused(true, _game_time_pause_debug_menu);
+        game_time_set_paused(true, _game_time_pause_ui);
         m_wants_to_pause_game_time = false;
     }
     c_gui_screen_widget::update(current_milliseconds);

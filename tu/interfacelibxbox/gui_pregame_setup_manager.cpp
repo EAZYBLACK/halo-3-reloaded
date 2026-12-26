@@ -458,7 +458,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
                 campaign = &request.campaign();
             }
             difficulty = campaign->difficulty;
-            if (campaign->campaign_id == _campaign_id_default && campaign->map_id == 0xbbd) {
+            if (campaign->campaign_id == _campaign_id_default && campaign->map_id == _map_id_first) {
                 campaign_id = _campaign_id_default;
                 map_id = 0xbbd;
             }

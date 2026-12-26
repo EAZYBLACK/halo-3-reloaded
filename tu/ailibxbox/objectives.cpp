@@ -363,7 +363,7 @@ void task_update_behaviors(long objective_index, short task_index)
                         long dialogue_unit_index = datum_get<actor_datum>(actor_data, leader)->unit_index;
                         if (dialogue_unit_index != NONE)
                         {
-                            c_dialogue_event event(82, dialogue_unit_index, NONE, NONE, NONE, 0);
+                            c_dialogue_event event(_dialogue_open_fire, dialogue_unit_index, NONE, NONE, NONE, 0);
                             event.required_state = _prop_dialogue_state_none;
                             ai_dialogue_event(&event);
                         }
@@ -488,10 +488,10 @@ actor_datum *task_actor_iterator_next(task_actor_iterator *__restrict iterator)
 // @address 0x74d288 global_group_states
 group_behavior_state global_group_states[] =
 {
-    { 0, 0, 0 },
-    { 1, 0, group_state_postcombat_next_state },
-    { 2, group_state_searching_override, group_state_searching_next_state },
-    { 3, group_state_attacking_override, group_state_attacking_next_state },
+    { _group_state_idle, 0, 0 },
+    { _group_state_postcombat, 0, group_state_postcombat_next_state },
+    { _group_state_searching, group_state_searching_override, group_state_searching_next_state },
+    { _group_state_attacking, group_state_attacking_override, group_state_attacking_next_state },
 };
 
 // 0xaa420
@@ -2014,7 +2014,7 @@ bool objective_task_is_vehicle_task(long objective_index, long task_index)
 namespace {
 static __forceinline void *restricted_region_get_task_member_address(long member_index)
 {
-    char *base_address = g_restricted_address[1];
+    char *base_address = g_restricted_address[k_game_state_update_region];
     long offset = g_restricted_regions[k_game_state_update_region].get_member_offset(member_index);
     return base_address + offset;
 }

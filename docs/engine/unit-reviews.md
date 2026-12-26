@@ -35,7 +35,7 @@ Only `--history` needs the historical Git object. The [fixture runner](../../por
 
 **Verified** · [`weapon_definition_get_first_person_interface_by_character`](../../tu/objectslibxbox/weapon_definitions.cpp#L9)
 
-The first-person weapon caller ([`weapon_definition_get_first_person_interface_by_character`](../../tu/interfacelibxbox/first_person_weapons.cpp#L748)) passes the player's character type. Types 1, 3 and 4 prefer interface 1, while 0, 2 and unknown values use interface 0. The check covers types 0–5, an empty block returning null and fallback to the first interface when the second is absent. A valid interface alone cannot guarantee the animation or model exists.
+The first-person weapon caller ([`weapon_definition_get_first_person_interface_by_character`](../../tu/interfacelibxbox/first_person_weapons.cpp#L749)) passes the player's character type. Types 1, 3 and 4 prefer interface 1, while 0, 2 and unknown values use interface 0. The check covers types 0–5, an empty block returning null and fallback to the first interface when the second is absent. A valid interface alone cannot guarantee the animation or model exists.
 
 ### Physics model construction
 
@@ -53,7 +53,7 @@ Lights ([`geometry_compute_points_minimum_bounding_sphere`](../../tu/objectslibx
 
 **Verified** · [`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L52)
 
-The render path ([`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/main_render.cpp#L749)) starts with the level section's geometry. [`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L30) also serves geometry sampling ([`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/geometry_sampling.cpp#L1487)). The check verified selection of baked geometry and fallback to the base mesh when the lightmap tag, per-section data or either lighting bitmap is absent, or when checksum or mesh count differs. It checks selection, not the resulting image.
+The render path ([`scenario_structure_bsp_get_render_geometry`](../../tu/blamlibxbox/main_render.cpp#L751)) starts with the level section's geometry. [`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/scenario_geometry.cpp#L30) also serves geometry sampling ([`scenario_structure_bsp_has_valid_lightmap_geometry`](../../tu/blamlibxbox/geometry_sampling.cpp#L1487)). The check verified selection of baked geometry and fallback to the base mesh when the lightmap tag, per-section data or either lighting bitmap is absent, or when checksum or mesh count differs. It checks selection, not the resulting image.
 
 ### Forge property values
 
@@ -65,7 +65,7 @@ The object properties menu ([`map_variant_value_pair_get_value_index`](../../tu/
 
 **Verified** · [`string_id_number`](../../tu/blamlibxbox/string_ids.cpp#L4)
 
-The team display ([`string_id_number`](../../tu/blamlibxbox/game_engine_display.cpp#L184)) requests a string identifier. The test covers every integer 0–100 mapping to 312–412, plus −1 and 101 returning 0. This only selects a key. Translation and formatting happen elsewhere.
+The team display ([`string_id_number`](../../tu/blamlibxbox/game_engine_display.cpp#L193)) requests a string identifier. The test covers every integer 0–100 mapping to 312–412, plus −1 and 101 returning 0. This only selects a key. Translation and formatting happen elsewhere.
 
 ### Audio listener updates
 
@@ -147,15 +147,15 @@ HS argument evaluation ([`simulation_campaign_state_record_call`](../../tu/blaml
 
 **Verified** · [`simulation_netstats_input_poll`](../../tu/networkinglibxbox/simulation_netstats.cpp#L591)
 
-The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2915)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L857)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1392)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
+The main loop ([`simulation_netstats_input_poll`](../../tu/blamlibxbox/main.cpp#L2915)) records input polls. Player control ([`simulation_netstats_input_submit`](../../tu/blamlibxbox/player_control.cpp#L858)) calls [`simulation_netstats_input_submit`](../../tu/networkinglibxbox/simulation_netstats.cpp#L605) on submission. A second poll replaces the pending timestamp. Polls at 10 and 15 ms followed by submits at 23 and 31 ms produced one 8 ms sample. This measures local poll-to-submit time, not network round-trip time. Simulation ([`simulation_netstats_update`](../../tu/networkinglibxbox/simulation.cpp#L1393)) calls [`simulation_netstats_update`](../../tu/networkinglibxbox/simulation_netstats.cpp#L626), which can close the summary on finish, connection loss or restart. Peer sampling, frame gaps and end-of-game reporting remain outside the timing fixture.
 
 ## PC table and empty units
 
 ### PC script descriptors
 
-**Verified** · [`hs_function_table`](../../tu/blamlibxbox/hs_function_definitions.cpp#L2416)
+**Verified** · [`hs_function_table`](../../tu/blamlibxbox/hs_function_definitions.cpp#L2418)
 
-The checked claim is table structure. Script dispatch ([`hs_function_table`](../../tu/blamlibxbox/hs_runtime.cpp#L471)) indexes descriptors by opcode. Each supplies a result type, flags, evaluator and parameter information. The PC [`k_campaign_relay_functions`](../../tu/blamlibxbox/hs_function_definitions.cpp#L2914) list supplies evaluator-based policies. [Index tests](../../port/tools/tests/test_hs_index.py) check table order, missing definitions, counts, shared handlers and selected policies. The [name comparison](script-names.md) covers all 1,465 slots. Individual mission behaviour and null slot reachability are separate questions.
+The checked claim is table structure. Script dispatch ([`hs_function_table`](../../tu/blamlibxbox/hs_runtime.cpp#L471)) indexes descriptors by opcode. Each supplies a result type, flags, evaluator and parameter information. The PC [`k_campaign_relay_functions`](../../tu/blamlibxbox/hs_function_definitions.cpp#L2916) list supplies evaluator-based policies. [Index tests](../../port/tools/tests/test_hs_index.py) check table order, missing definitions, counts, shared handlers and selected policies. The [name comparison](script-names.md) covers all 1,465 slots. Individual mission behaviour and null slot reachability are separate questions.
 
 ### Breakable surface placeholder
 

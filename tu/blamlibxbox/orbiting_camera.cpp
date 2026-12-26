@@ -1,6 +1,7 @@
 // blamlibxbox/orbiting_camera.obj: from the records 0x296408 0x296410 0x296418 0x296420 0x2964a8 0x296900
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
+#include "interface/controller_types.h"
 #include "math/matrix_math_types.h"
 #include <math.h>
 #include "cseries/cseries.h"
@@ -110,7 +111,7 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
             s_game_input_state *input_state = &input_abstraction_globals.input_state[controller_index];
             float v_sens = input_abstraction_globals.player_controller_settings[controller_index].preferences.pitch_rate;
             float v_scale = v_sens * 0.017453292f;
-            float scale = (float)pow((double)camera_globals->flying_camera_maximum_boost_speed, (double)input_state->abstract_gamepad_buttons[0].down_amount());
+            float scale = (float)pow((double)camera_globals->flying_camera_maximum_boost_speed, (double)input_state->abstract_gamepad_buttons[_gamepad_analog_button_left_trigger].down_amount());
             if (m_orientation_enabled)
             {
 #if !defined(_XBOX) || defined(__clang__)
@@ -135,9 +136,9 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
                     m_orientation.yaw -= adjust;
                 }
                 m_distance = focus - input_state->throttle.i * camera_globals->camera_forward_scale * scale * seconds;
-                if (input_state->abstract_gamepad_buttons[15].down_amount() == 1.0f)
+                if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_right_bumper].down_amount() == 1.0f)
                     m_orientation.pitch -= camera_globals->camera_up_scale / m_distance * scale * seconds;
-                else if (input_state->abstract_gamepad_buttons[14].down_amount() == 1.0f)
+                else if (input_state->abstract_gamepad_buttons[_gamepad_binary_button_left_bumper].down_amount() == 1.0f)
                     m_orientation.pitch += camera_globals->camera_up_scale / m_distance * scale * seconds;
                 make_valid_real_euler_angles2d(&m_orientation);
             }
