@@ -65,23 +65,7 @@
 // @address 0x58ec58 ?behavior_scarab_search_pause_activate@@YA_NJPAVc_behavior_state@@@Z
 
 
-// The scarab behaviors' data after the layer header.
-class c_scarab_fight_data : public c_behavior_state {
-public:
-    unsigned char retreating;
-    unsigned char finished;
-};
-class c_search_state_data : public c_behavior_state {
-public:
-    short search_desired_time;
-    long start_time;
-    long cached_target_prop;
-};
-class c_scarab_search_pause_data : public c_behavior_state {
-public:
-    long end_time;
-    bool crouch;
-};
+#include "ai/behavior_state_data.h"
 struct s_behavior_input;
 struct s_behavior_arguments;
 

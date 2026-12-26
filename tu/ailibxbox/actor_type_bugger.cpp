@@ -11,12 +11,7 @@
 #include "ai/clump.h"
 struct s_behavior_input;
 struct s_behavior_arguments;
-// behavior_bugger_group_uncover's data after the layer header
-class c_bugger_group_uncover_data : public c_behavior_state {
-public:
-    short pad24;
-    short timer;
-};
+#include "ai/behavior_state_data.h"
 
 
 static __forceinline void *bugger_datum_get(s_data_array *array,long index,long size) { return array->data+(index&0xffff)*size; }
@@ -56,11 +51,11 @@ short behavior_bugger_group_uncover_get_desire(long actor_index,const s_behavior
 }
 
 bool behavior_bugger_group_uncover_activate(long actor_index,c_behavior_state *behavior_state) {
- c_bugger_group_uncover_data *state=(c_bugger_group_uncover_data*)behavior_state;
+ c_generic_data *state=(c_generic_data*)behavior_state;
  bool result=false;
  actor_datum *actor=(actor_datum*)bugger_datum_get(tls_actor_data(),actor_index,sizeof(actor_datum));
  if(actor->clump_index!=-1) {
-  state->timer=0;
+  state->ticks=0;
   clump_datum *clump=(clump_datum*)bugger_datum_get(tls_clump_data(),actor->clump_index,sizeof(clump_datum));
   clump_actor_iterator iterator;
   bugger_clump_actor_iterator_new(&iterator,clump);
@@ -69,10 +64,10 @@ bool behavior_bugger_group_uncover_activate(long actor_index,c_behavior_state *b
    if(other!=actor) {
     short layer=actor_executing_layer(iterator.index,_bugger_group_uncover_behavior);
     if(layer>=0&&layer<=other->leaf_layer) {
-     c_bugger_group_uncover_data *other_state=0;
-     if(layer<8) other_state=(c_bugger_group_uncover_data*)(other->behavior_state_data+other->behavior_state_offsets[layer]);
-     short timer=(short)other_state->timer;
-     if(timer>(short)state->timer) state->timer=timer;
+     c_generic_data *other_state=0;
+     if(layer<8) other_state=(c_generic_data*)(other->behavior_state_data+other->behavior_state_offsets[layer]);
+     short timer=(short)other_state->ticks;
+     if(timer>(short)state->ticks) state->ticks=timer;
     }
    }
   }
@@ -82,9 +77,9 @@ bool behavior_bugger_group_uncover_activate(long actor_index,c_behavior_state *b
 }
 
 short behavior_bugger_group_uncover_next(long actor_index,c_behavior_state *behavior_state,c_behavior_state *next_data) {
- c_bugger_group_uncover_data *state=(c_bugger_group_uncover_data*)behavior_state;
- state->timer=(short)(state->timer+1);
- if(state->timer<=(int)(tls_game_time_globals()->tick_rate*1.5f+0.5f)) return -2;
+ c_generic_data *state=(c_generic_data*)behavior_state;
+ state->ticks=(short)(state->ticks+1);
+ if(state->ticks<=(int)(tls_game_time_globals()->tick_rate*1.5f+0.5f)) return -2;
  return -3;
 }
 

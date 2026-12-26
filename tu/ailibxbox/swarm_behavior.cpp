@@ -47,7 +47,7 @@ struct s_behavior_input;
 struct s_behavior_arguments;
 
 // behavior_swarm_scatter's data after the layer header
-struct c_scatter_data : public c_behavior_state { bool safe; char pad25; short safe_ticks; };
+#include "ai/behavior_state_data.h"
 
 static __forceinline void swarm_clump_actor_iterator_new(clump_actor_iterator *iterator, long index)
 {

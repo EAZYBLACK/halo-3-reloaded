@@ -45,19 +45,7 @@ struct s_behavior_arguments;
 #include "ai/pathfinding_data.h"
 #include "ai/path_state.h"
 #include "ai/actor_types.h"
-// The stalker behaviors' data after the layer header.
-
-class c_stalker_stalk_group_data : public c_behavior_state {
-public:
-    short looking_ticks;
-};
-class c_stalker_charge_recovery_data : public c_behavior_state {
-public:
-    union {
-        real_point3d hint_vector;
-        real_vector3d target_forward;
-    };
-};
+#include "ai/behavior_state_data.h"
 struct s_behavior_input;
 struct s_behavior_arguments;
 
@@ -590,12 +578,12 @@ bool behavior_charge_recover_activate(long actor_index, c_behavior_state *data)
     if ((object_type_bit & _object_mask_unit) != 0)
     {
         unit_datum *unit = (unit_datum *)header->datum;
-        recover->hint_vector = unit->unit.aiming_vector_as_point;
+        recover->hint_vector_as_point = unit->unit.aiming_vector_as_point;
     }
     else
     {
         real_vector3d up;
-        object_get_orientation(object_index, &recover->target_forward, &up);
+        object_get_orientation(object_index, &recover->hint_vector, &up);
     }
     return true;
 }
@@ -622,7 +610,7 @@ bool behavior_charge_recover_perform(long actor_index, c_behavior_state *data)
         context.panic_minimum_target_distance = 8.0f;
         context.panic_ideal_target_distance = 15.0f;
         context.maximum_search_range = 50.0f;
-        context.target_hint_position = recover->hint_vector;
+        context.target_hint_position = recover->hint_vector_as_point;
         context.evaluation_mode = _firing_point_evaluation_mode_vehicle_cover;
         context.target_vector_avoid = false;
         firing_position_ref ref = actor_active_select_firing_position(actor_index, &context,

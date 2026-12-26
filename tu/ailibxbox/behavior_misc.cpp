@@ -47,21 +47,8 @@
 #include "objects/object_header.h"
 #include "memory/datum_index.h"
 #include "motor/mover_action_state.h"
+#include "ai/behavior_state_data.h"
 
-struct s_blind_panic_timer_state : public c_behavior_state
-{
-    short ticks;                     // 36
-};
-struct c_blind_panic_data : public c_behavior_state
-{
-    short ticks;                     // 36
-    real_point3d direction;        // 40
-};
-struct s_blind_panic_activate_state : public c_behavior_state
-{
-    short ticks;                     // 36
-    real_vector3d direction;         // 40
-};
 
 static __forceinline long behavior_misc_seconds_to_ticks_round(float seconds)
 {
@@ -89,7 +76,7 @@ void behavior_blind_panic_deactivate(long actor_index, c_behavior_state *data)
 short behavior_blind_panic_next(long actor_index, c_behavior_state *data, c_behavior_state *next_state)
 {
     const float panic_interval = 0.5f;
-    s_blind_panic_timer_state *timer = (s_blind_panic_timer_state *)data;
+    c_blind_panic_data *timer = (c_blind_panic_data *)data;
     short result = -2;
 
     --timer->ticks;
@@ -126,7 +113,7 @@ void behavior_blind_panic_control(long actor_index, c_behavior_state *data)
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     c_blind_panic_data *blind_panic_state = (c_blind_panic_data *)data;
 
-    actor->override_movement_direction_vector_as_point = blind_panic_state->direction;
+    actor->override_movement_direction_vector_as_point = blind_panic_state->direction_as_point;
     actor->override_movement_type = _actor_movement_type_panic;
     actor->override_movement_direction = true;
 }
@@ -282,7 +269,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *data)
     bool result = false;
     if (actor->unit_index != -1)
     {
-        s_blind_panic_activate_state *panic = (s_blind_panic_activate_state *)data;
+        c_blind_panic_data *panic = (c_blind_panic_data *)data;
         panic->ticks = (short)(TLS_GAME_TIME_GLOBALS->tick_rate * 10);
         panic->direction = actor->facing_vector;
         panic->direction.k = 0.0f;

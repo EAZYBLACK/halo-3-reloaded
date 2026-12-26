@@ -32,11 +32,10 @@
 // @address 0x58b3f8 ?guardian_danger_surge_get_impulse@@YAFJPAVc_behavior_state@@@Z
 
 
+#include "ai/behavior_state_data.h"
+
 static const float actor_type_guardian_default_proximity(2.0f);
 
-struct s_guardian_surge_behavior_state : public c_behavior_state {
-  bool performed;
-};
 
 // @address 0x58b150 ?guardian_check_surge_timer@@YA_NJ@Z
 bool guardian_check_surge_timer(long actor_index)
@@ -178,7 +177,7 @@ bool behavior_surge_activate(long actor_index, c_behavior_state *data)
     no_firing_position.reference = FP_REF_NONE;
     actor_set_current_firing_position(actor_index, no_firing_position.word);
     actor->flags &= ~FLAG(_actor_control_phase_destination_valid_bit);
-    static_cast<s_guardian_surge_behavior_state *>(data)->performed = false;
+    static_cast<c_generic_data *>(data)->finished = false;
     actor->behavior_check_timer[12] = tls_game_time_globals()->time;
     result = true;
   }
@@ -190,7 +189,7 @@ short behavior_surge_next(long actor_index, c_behavior_state *surge_state, c_beh
 {
   short result;
   result = -2;
-  if ((static_cast<s_guardian_surge_behavior_state *>(surge_state)->performed != '\0') && (guardian_is_surging(actor_index) == 0)) {
+  if ((static_cast<c_generic_data *>(surge_state)->finished != '\0') && (guardian_is_surging(actor_index) == 0)) {
     result = -1;
   }
   return result;
@@ -199,10 +198,10 @@ short behavior_surge_next(long actor_index, c_behavior_state *surge_state, c_beh
 // @address 0x58b698 ?behavior_surge_perform@@YA_NJPAVc_behavior_state@@@Z
 bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
 {
-  s_guardian_surge_behavior_state *state = (s_guardian_surge_behavior_state *)behavior_state;
+  c_generic_data *state = (c_generic_data *)behavior_state;
   actor_datum *a = datum_get<actor_datum>(tls_actor_data(), actor_index);
   bool result = true;
-  if (a->pathfinding_timeslice && !state->performed) {
+  if (a->pathfinding_timeslice && !state->finished) {
     float self_radius = 5.0f;
     float target_radius = 3.0f;
     character_guardian_properties *properties = character_definition_guardian_properties_get(a->character_index);
@@ -241,7 +240,7 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
       a->phase_destination = position.definition->position;
       a->flags |= FLAG(_actor_control_phase_destination_valid_bit);
     }
-    state->performed = true;
+    state->finished = true;
   }
   return result;
 }

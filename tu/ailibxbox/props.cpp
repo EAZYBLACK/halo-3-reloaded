@@ -140,9 +140,9 @@ __declspec(thread) s_data_array *tracking_data;
 
 #include "ai/prop_view.h"
 // 0xd23e0
-struct search_state : c_behavior_state { short duration; long time; };
-typedef char search_duration_offset[(offsetof(search_state, duration) == 0x24) ? 1 : -1];
-typedef char search_time_offset[(offsetof(search_state, time) == 0x28) ? 1 : -1];
+#include "ai/behavior_state_data.h"
+typedef char search_duration_offset[(offsetof(c_search_state_data, search_desired_time) == 0x24) ? 1 : -1];
+typedef char search_time_offset[(offsetof(c_search_state_data, start_time) == 0x28) ? 1 : -1];
 
 
 // 0x552d78
@@ -423,7 +423,7 @@ static __forceinline unsigned long props_search_behavior_is_allowed(long index, 
 
 short behavior_search_next(long actor_index, c_behavior_state *behavior_state, c_behavior_state *new_data)
 {
-    search_state *state = static_cast<search_state *>(behavior_state);
+    c_search_state_data *state = static_cast<c_search_state_data *>(behavior_state);
     short result = -1;
     character_search_properties *properties = character_definition_search_multi_properties_get(actor_index);
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
@@ -438,7 +438,7 @@ short behavior_search_next(long actor_index, c_behavior_state *behavior_state, c
             prop_view *view = (prop_view *)prop_view_from_reference(ref);
             if (view && (view->flags & FLAG(_actor_view_abandoned_search_bit)) == 0)
             {
-                if (state->duration + state->time < tls_game_time_globals()->time && !keep_searching)
+                if (state->search_desired_time + state->start_time < tls_game_time_globals()->time && !keep_searching)
                     actor_prop_abandon_search(actor_index, actor->target_prop_index, 1);
                 else
                     result = -2;

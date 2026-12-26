@@ -26,12 +26,8 @@
 #include "ai/prop_ref_datum.h"
 #include "ai/clump_actor_cursor_types.h"
 #include "ai/swarms.h"
+#include "ai/behavior_state_data.h"
 
-// behavior_flood_eject_parasite's data after the layer header
-class c_flood_eject_parasite_data : public c_behavior_state {
-public:
-    short ticks;
-};
 struct s_behavior_input;
 struct s_behavior_arguments;
 
@@ -61,12 +57,12 @@ short behavior_flood_eject_parasite_get_desire(long actor_index, const s_behavio
 // @address 0x583a48 ?behavior_flood_eject_parasite_activate@@YA_NJPAVc_behavior_state@@@Z
 bool behavior_flood_eject_parasite_activate(long actor_index, c_behavior_state *behavior_state)
 {
-    c_flood_eject_parasite_data *eject_data = (c_flood_eject_parasite_data *)behavior_state;
+    c_infection_form_eject *eject_data = (c_infection_form_eject *)behavior_state;
     unsigned long *seed = tls_random_seed();
     random_seed_next(seed);
     float fraction = (float)(*seed >> 16) * 1.5259022e-05f;
     float scale = fraction * 2.0f + 2.0f;
-    eject_data->ticks = (short)(long)(scale * (float)tls_game_time_globals()->tick_rate + 0.5f);
+    eject_data->ejection_ticks = (short)(long)(scale * (float)tls_game_time_globals()->tick_rate + 0.5f);
     return true;
 }
 
@@ -132,10 +128,10 @@ extern "C" void actor_flood_eject_parasite(long actor_index)
 // @address 0x583c90 ?behavior_flood_eject_parasite_next@@YAFJPAVc_behavior_state@@0@Z
 short behavior_flood_eject_parasite_next(long actor_index, c_behavior_state *behavior_state, c_behavior_state *)
 {
-    c_flood_eject_parasite_data *eject_data = (c_flood_eject_parasite_data *)behavior_state;
+    c_infection_form_eject *eject_data = (c_infection_form_eject *)behavior_state;
     short result = -2;
-    eject_data->ticks--;
-    if (eject_data->ticks <= 0)
+    eject_data->ejection_ticks--;
+    if (eject_data->ejection_ticks <= 0)
     {
         actor_flood_eject_parasite(actor_index);
         actor_kill(actor_index, true, true);

@@ -4,7 +4,7 @@
 #include "ai/behavior.h"
 #include "math/real_math_types.h"
 
-// bits of c_cover_state_data::flags, cover_peek_state::flags
+// bits of c_cover_state_data::flags
 enum
 {
     _cover_flags_initialized_bit = 0,
